@@ -70,8 +70,9 @@ export function tableState(
 	if (block) state.block = block;
 	// What the town saw only while the Storyteller shows it (Trevor, 2026-12-18: "some
 	// storytellers don't want this shown").
-	if (log && gameSettings.of(game.gameId).dayForPlayers)
-		state.history = historyOf(log, game, characters);
+	const { dayForPlayers, slow } = gameSettings.of(game.gameId);
+	if (slow) state.slow = slow;
+	if (log && dayForPlayers) state.history = historyOf(log, game, characters);
 	// The Storyteller's own avatar and laurel, as each phone shares its own (Trevor, 2026-10-30).
 	const storyteller = storytellerLook(host.code);
 	return storyteller ? { ...state, storyteller } : state;

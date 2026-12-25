@@ -136,8 +136,8 @@
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import RuleAsks from './RuleAsks.svelte';
-	import ExecutionPickBar from './ExecutionPickBar.svelte';
-	import DealCheckBar from './DealCheckBar.svelte';
+	import BankAsks from './BankAsks.svelte';
+	import { RoomMoves } from './room-moves.svelte.ts';
 	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
 	import BoardMiddle from './BoardMiddle.svelte';
@@ -195,8 +195,10 @@
 	let board = $state<HTMLElement>();
 	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
 	const loose = $derived(!watching && seatsBeside());
+	/** What was dragged about the room during this game, until Done. */
+	const roomMoves = new RoomMoves(() => grimoire);
 	const seatArr: SeatArranging = new SeatArranging(() => ({
-		table: grimoire,
+		table: roomMoves.table(layout, () => seatArr.arranging),
 		seating: game.seating,
 		layout,
 		points,
@@ -905,8 +907,7 @@
 				run={votes.open && asks.run ? { ...asks.run, disabled: true } : asks.run}
 				disabled={watching}
 			>
-				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
-				{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
+				<BankAsks {grimoire} {flow} {asks} moves={roomMoves} />
 			</ReminderBank>
 			{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 		{/if}

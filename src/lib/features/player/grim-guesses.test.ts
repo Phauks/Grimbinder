@@ -13,15 +13,15 @@ import {
 
 describe("a player's guesses on their Grim tab", () => {
 	it('sets and clears one seat at a time', () => {
-		let guesses = toggleGuess({}, 's1', 'empath');
-		guesses = toggleGuess(guesses, 's2', 'imp');
-		expect(guesses).toEqual({ s1: ['empath'], s2: ['imp'] });
-		expect(toggleGuess(guesses, 's2', 'imp')).toEqual({ s1: ['empath'] });
+		let guesses = toggleGuess({}, 's1', 'pianoplayer');
+		guesses = toggleGuess(guesses, 's2', 'outlaw');
+		expect(guesses).toEqual({ s1: ['pianoplayer'], s2: ['outlaw'] });
+		expect(toggleGuess(guesses, 's2', 'outlaw')).toEqual({ s1: ['pianoplayer'] });
 	});
 
 	it('keeps only the newest guesses a room could hold', () => {
 		let guesses: Guesses = {};
-		for (let i = 0; i < 45; i++) guesses = toggleGuess(guesses, `s${i}`, 'chef');
+		for (let i = 0; i < 45; i++) guesses = toggleGuess(guesses, `s${i}`, 'cardcounter');
 		expect(Object.keys(guesses)).toHaveLength(40);
 		expect(guesses).not.toHaveProperty('s0');
 		expect(guesses).toHaveProperty('s44');
@@ -29,27 +29,29 @@ describe("a player's guesses on their Grim tab", () => {
 
 	it('reads anything else as no guesses', () => {
 		expect(parseGuesses('x')).toEqual({});
-		expect(parseGuesses(['chef'])).toEqual({});
-		expect(parseGuesses({ s1: 3, s2: '', s3: 'imp', s4: [], s5: ['imp', 'imp', 'spy'] })).toEqual({
-			s5: ['imp', 'spy']
+		expect(parseGuesses(['cardcounter'])).toEqual({});
+		expect(
+			parseGuesses({ s1: 3, s2: '', s3: 'outlaw', s4: [], s5: ['outlaw', 'outlaw', 'peepingtom'] })
+		).toEqual({
+			s5: ['outlaw', 'peepingtom']
 		});
 	});
 });
 
 describe('several guesses on one seat (Trevor, 2026-10-25)', () => {
 	it('a new guess goes first, and a seat holds three at most', () => {
-		let guesses = toggleGuess({}, 's1', 'chef');
-		guesses = toggleGuess(guesses, 's1', 'empath');
-		guesses = toggleGuess(guesses, 's1', 'spy');
-		expect(guessesOf(guesses, 's1')).toEqual(['spy', 'empath', 'chef']);
-		guesses = toggleGuess(guesses, 's1', 'imp');
-		expect(guessesOf(guesses, 's1')).toEqual(['imp', 'spy', 'empath']);
+		let guesses = toggleGuess({}, 's1', 'cardcounter');
+		guesses = toggleGuess(guesses, 's1', 'pianoplayer');
+		guesses = toggleGuess(guesses, 's1', 'peepingtom');
+		expect(guessesOf(guesses, 's1')).toEqual(['peepingtom', 'pianoplayer', 'cardcounter']);
+		guesses = toggleGuess(guesses, 's1', 'outlaw');
+		expect(guessesOf(guesses, 's1')).toEqual(['outlaw', 'peepingtom', 'pianoplayer']);
 	});
 
 	it('tapping a guess again takes it off', () => {
-		const guesses = toggleGuess(toggleGuess({}, 's1', 'chef'), 's1', 'spy');
-		expect(guessesOf(toggleGuess(guesses, 's1', 'spy'), 's1')).toEqual(['chef']);
-		expect(toggleGuess(toggleGuess({}, 's1', 'chef'), 's1', 'chef')).toEqual({});
+		const guesses = toggleGuess(toggleGuess({}, 's1', 'cardcounter'), 's1', 'peepingtom');
+		expect(guessesOf(toggleGuess(guesses, 's1', 'peepingtom'), 's1')).toEqual(['cardcounter']);
+		expect(toggleGuess(toggleGuess({}, 's1', 'cardcounter'), 's1', 'cardcounter')).toEqual({});
 	});
 });
 
@@ -63,7 +65,7 @@ describe('generic guesses (Trevor, 2026-10-24)', () => {
 			team: 'evil'
 		});
 		expect(genericGuess(guesses.s2[0])).toEqual({ key: 'team:good', team: 'good' });
-		expect(genericGuess('imp')).toBeUndefined();
+		expect(genericGuess('outlaw')).toBeUndefined();
 		expect(GENERIC_GUESSES.map((g) => g.key)).toEqual([
 			'type:townsfolk',
 			'type:outsider',
@@ -86,19 +88,19 @@ describe("a Traveller's seat (Trevor, 2026-10-26)", () => {
 	});
 
 	it('ignores a character guess left on the seat', () => {
-		const guesses: Guesses = { s1: ['imp', 'type:minion'] };
+		const guesses: Guesses = { s1: ['outlaw', 'type:minion'] };
 		expect(travellerTeam(guesses, 's1')).toBeUndefined();
-		expect(travellerTeam({ s1: ['imp', 'team:evil'] }, 's1')?.team).toBe('evil');
-		expect(travellerGuess(guesses, 's1', 'imp')).toEqual({});
+		expect(travellerTeam({ s1: ['outlaw', 'team:evil'] }, 's1')?.team).toBe('evil');
+		expect(travellerGuess(guesses, 's1', 'outlaw')).toEqual({});
 	});
 });
 
 describe('the characters a seat is guessed as, for the Notes tab (Trevor, 2026-10-27)', () => {
 	it('names every character guessed, newest first, without a type or team', () => {
-		let guesses = toggleGuess({}, 's1', 'empath');
+		let guesses = toggleGuess({}, 's1', 'pianoplayer');
 		guesses = toggleGuess(guesses, 's1', 'type:minion');
-		guesses = toggleGuess(guesses, 's1', 'spy');
-		expect(characterGuesses(guesses, 's1')).toEqual(['spy', 'empath']);
+		guesses = toggleGuess(guesses, 's1', 'peepingtom');
+		expect(characterGuesses(guesses, 's1')).toEqual(['peepingtom', 'pianoplayer']);
 		expect(characterGuesses(guesses, 's2')).toEqual([]);
 	});
 });

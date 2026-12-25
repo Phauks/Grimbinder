@@ -1,6 +1,6 @@
 /**
- * Today's counts (`dayTally`): the Yaggababble's phrase said aloud, each time letting one player
- * die from its ability, by day or that night (https://wiki.bloodontheclocktower.com/Yaggababble).
+ * Today's counts (`dayTally`): the Whispering Canyon's phrase said aloud, each time letting one player
+ * die from its ability, by day or that night.
  */
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
@@ -17,20 +17,20 @@ import { dayTallyOf, tallyCount, tallyKiller, tallyKills } from './day-tally.ts'
 
 const set = (count: number) => ({
 	type: 'SetDayTally' as const,
-	characterId: 'yaggababble',
+	characterId: 'whisperingcanyon',
 	count
 });
 
 describe('dayTally', () => {
-	const day = scenario(['yaggababble', 'chef', 'empath', 'monk']).newDay();
+	const day = scenario(['whisperingcanyon', 'cardcounter', 'pianoplayer', 'deputy']).newDay();
 
 	it('starts at none, and each new day starts at none again', () => {
-		expect(tallyCount(day.game.today, 'yaggababble')).toBe(0);
+		expect(tallyCount(day.game.today, 'whisperingcanyon')).toBe(0);
 		const two = day.do(set(2));
-		expect(two.game.today.tallies).toEqual({ yaggababble: { count: 2 } });
+		expect(two.game.today.tallies).toEqual({ whisperingcanyon: { count: 2 } });
 		const next = two.newDay();
 		expect(next.game.today.tallies).toBeUndefined();
-		expect(tallyCount(next.game.pastDays.at(-1)!, 'yaggababble')).toBe(2);
+		expect(tallyCount(next.game.pastDays.at(-1)!, 'whisperingcanyon')).toBe(2);
 	});
 
 	it('clears at 0 and undoes', () => {
@@ -44,22 +44,22 @@ describe('dayTally', () => {
 		expect(refused(day.session, day.ctx, set(1.5))).toBe('invalid-day-tally');
 		expect(warned(day.session, day.ctx, set(0))).toEqual(['no-change']);
 		expect(
-			warned(day.session, day.ctx, { type: 'SetDayTally', characterId: 'chef', count: 1 })
+			warned(day.session, day.ctx, { type: 'SetDayTally', characterId: 'cardcounter', count: 1 })
 		).toEqual(['no-day-tally']);
 	});
 
 	it('counts deaths by the character against today’s count, and warns past it', () => {
 		const one = day.do(set(1));
-		const cause = { type: 'SetDead' as const, dead: true, cause: 'yaggababble' };
-		expect(warned(one.session, one.ctx, { ...cause, seatId: one.seat('chef') })).toEqual([]);
-		const died = one.dies('chef', 'yaggababble');
-		expect(tallyKills(died.game, 'yaggababble', died.characters)).toEqual({
+		const cause = { type: 'SetDead' as const, dead: true, cause: 'whisperingcanyon' };
+		expect(warned(one.session, one.ctx, { ...cause, seatId: one.seat('cardcounter') })).toEqual([]);
+		const died = one.dies('cardcounter', 'whisperingcanyon');
+		expect(tallyKills(died.game, 'whisperingcanyon', died.characters)).toEqual({
 			count: 1,
-			died: [died.seat('chef')],
+			died: [died.seat('cardcounter')],
 			left: 0,
 			over: false
 		});
-		expect(warned(died.session, died.ctx, { ...cause, seatId: died.seat('empath') })).toEqual([
+		expect(warned(died.session, died.ctx, { ...cause, seatId: died.seat('pianoplayer') })).toEqual([
 			'beyond-tally'
 		]);
 		// Lowering the count below the deaths warns too.
@@ -67,27 +67,31 @@ describe('dayTally', () => {
 	});
 
 	it('leaves out other causes, and a player brought back', () => {
-		const one = day.do(set(1)).dies('chef', 'imp');
-		expect(tallyKills(one.game, 'yaggababble', one.characters)?.left).toBe(1);
+		const one = day.do(set(1)).dies('cardcounter', 'outlaw');
+		expect(tallyKills(one.game, 'whisperingcanyon', one.characters)?.left).toBe(1);
 		const back = day
 			.do(set(1))
-			.dies('chef', 'yaggababble')
-			.do((s) => ({ type: 'SetDead', seatId: s.seat('chef'), dead: false }));
-		expect(tallyKills(back.game, 'yaggababble', back.characters)?.left).toBe(1);
+			.dies('cardcounter', 'whisperingcanyon')
+			.do((s) => ({ type: 'SetDead', seatId: s.seat('cardcounter'), dead: false }));
+		expect(tallyKills(back.game, 'whisperingcanyon', back.characters)?.left).toBe(1);
 		// A cause recorded later counts too.
 		const later = day
 			.do(set(1))
-			.dies('chef')
-			.do((s) => ({ type: 'SetDeathCause', seatId: s.seat('chef'), cause: 'yaggababble' }));
-		expect(tallyKills(later.game, 'yaggababble', later.characters)?.died).toEqual([
-			later.seat('chef')
+			.dies('cardcounter')
+			.do((s) => ({
+				type: 'SetDeathCause',
+				seatId: s.seat('cardcounter'),
+				cause: 'whisperingcanyon'
+			}));
+		expect(tallyKills(later.game, 'whisperingcanyon', later.characters)?.died).toEqual([
+			later.seat('cardcounter')
 		]);
 	});
 
 	it('is only for a character with a kills tally', () => {
-		expect(tallyKills(day.game, 'chef', day.characters)).toBeUndefined();
-		expect(tallyKiller(day.game, 'yaggababble', day.characters)).toBe('yaggababble');
-		expect(tallyKiller(day.game, 'imp', day.characters)).toBeUndefined();
+		expect(tallyKills(day.game, 'cardcounter', day.characters)).toBeUndefined();
+		expect(tallyKiller(day.game, 'whisperingcanyon', day.characters)).toBe('whisperingcanyon');
+		expect(tallyKiller(day.game, 'outlaw', day.characters)).toBeUndefined();
 		expect(dayTallyOf(plainGame(), undefined, testCharacters)).toBeUndefined();
 	});
 

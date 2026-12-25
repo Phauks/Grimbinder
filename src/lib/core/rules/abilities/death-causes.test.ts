@@ -11,7 +11,7 @@ import {
 	plainGame,
 	testCharacters,
 	inPlayRules
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';

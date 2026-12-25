@@ -18,10 +18,10 @@ import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 
 const script = [
 	{ id: '_meta', name: 'Ünïcode & “quotes”', author: 'Trevor' },
-	'washerwoman',
-	'chef',
+	'barkeep',
+	'cardcounter',
 	{ id: 'stormwarden', name: 'Storm Warden', team: 'townsfolk', ability: 'Each night…' },
-	'imp'
+	'outlaw'
 ];
 
 describe('share links', () => {
@@ -143,14 +143,14 @@ describe('offline codes', () => {
 		const json = [
 			{ id: '_meta', name: 'Flavoured' },
 			{ id: 'own', name: 'Own', team: 'townsfolk', ability: 'Learn.', flavor: 'Once upon a time.' },
-			'chef'
+			'cardcounter'
 		];
 		const code = await offlineCode(origin, { json });
 		const ref = sharedRefFromHash(new URL(code.url).hash) as { payload: string };
 		expect(await decodeSharedScript(ref.payload)).toEqual([
 			json[0],
 			{ id: 'own', name: 'Own', team: 'townsfolk', ability: 'Learn.' },
-			'chef'
+			'cardcounter'
 		]);
 	});
 

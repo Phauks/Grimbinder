@@ -5,9 +5,9 @@ import type { Character } from '#lib/core/data/index.ts';
 import type { Seat } from '#lib/core/model/index.ts';
 import SeatToken from './SeatToken.svelte';
 
-const chef: Character = {
-	id: 'chef',
-	name: 'Chef',
+const cardcounter: Character = {
+	id: 'cardcounter',
+	name: 'Card Counter',
 	type: 'townsfolk',
 	ability: '',
 	setup: false,
@@ -19,7 +19,7 @@ const chef: Character = {
 const seat = {
 	seatId: 's1',
 	playerName: 'Alex Kim',
-	characterId: 'chef',
+	characterId: 'cardcounter',
 	alignment: 'good',
 	dead: false,
 	ghostVoteUsed: false,
@@ -40,9 +40,9 @@ describe('SeatToken top marks', () => {
 			const screen = render(SeatToken, {
 				seat,
 				number: 1,
-				character: chef,
+				character: cardcounter,
 				size,
-				issues: [{ kind: 'off-script', characterId: 'zombuul' }],
+				issues: [{ kind: 'off-script', characterId: 'revenant' }],
 				nominations: { made: false, received: false },
 				onTap: () => {}
 			});
@@ -67,7 +67,7 @@ describe('SeatToken top marks', () => {
 		const screen = render(SeatToken, {
 			seat,
 			number: 1,
-			character: chef,
+			character: cardcounter,
 			size: 64,
 			issues: [],
 			onTap: () => {}

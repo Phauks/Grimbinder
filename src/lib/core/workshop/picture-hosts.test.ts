@@ -5,7 +5,7 @@ describe('pictureHosts', () => {
 	it("names each host a script's logo, background and characters' pictures load from", () => {
 		const script = [
 			{ id: '_meta', name: 'Harvest', logo: 'https://Logos.example.org/h.png' },
-			'imp',
+			'outlaw',
 			{
 				id: 'lantern',
 				name: 'Lantern',

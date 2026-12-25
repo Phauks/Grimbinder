@@ -33,7 +33,7 @@ import { toast } from '#lib/ui/primitives/toaster.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { reminderFitWarning, warningText } from './board.ts';
 import { reminderKey } from '#lib/features/board/reminders.ts';
-import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import { EMPTY_ROOM_MAP, type RoomMap } from '#lib/ui/seating/room-map.ts';
 import type { Room } from '#lib/ui/seating/rooms.ts';
 import {
 	DEFAULT_SEAT_LAYOUT,
@@ -41,7 +41,7 @@ import {
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
-import { newRoomName } from '#lib/features/room-map/room-labels.ts';
+import { newRoomName, roomName } from '#lib/features/room-map/room-labels.ts';
 import type { Game, Reminder, ReminderId } from '#lib/core/model/index.ts';
 import {
 	bankCopies,
@@ -363,16 +363,34 @@ export class Grimoire {
 		bankCopies.write(this.game.gameId, next);
 	}
 
-	/** Changes where seats are drawn on this device; the seating order is untouched. */
-	setLayout(layout: SeatLayout): void {
-		// The room map outlasts the game: a change to it is kept in the room the game started
-		// in, or a game with none gets a new room once its map has anything on it.
-		if (layout.map !== this.layout.map && !isSideGame(this.game.gameId)) {
-			const { gameId, seating } = this.game;
-			rooms.keepFromGame(gameId, layout.map, seating.length, () => newRoomName(rooms.read()));
+	/**
+	 * Changes where seats are drawn on this device; the seating order is untouched. `keep`: a
+	 * changed room map is kept in the room, or for this game only (room-moves.svelte.ts).
+	 */
+	setLayout(layout: SeatLayout, keep: 'room' | 'game' = 'room'): void {
+		if (layout.map !== this.layout.map) {
+			// A map drawn for another number of players already says which (room-counts.ts).
+			const { template, seats = this.game.seating.length } = layout.map;
+			if (!template && !layout.map.seats) layout = { ...layout, map: { ...layout.map, seats } };
+			// The room map outlasts the game: a change to it is kept in the room the game started
+			// in, or a game with none gets a new room once its map has anything on it.
+			if (keep === 'room') this.#keepMap(layout.map);
 		}
 		this.layout = layout;
 		seatLayouts.write(this.game.gameId, layout);
+	}
+
+	#keepMap(map: RoomMap): void {
+		const { gameId, seating } = this.game;
+		if (isSideGame(gameId)) return;
+		rooms.keepFromGame(gameId, map, seating.length, () => newRoomName(rooms.read()));
+	}
+
+	/** Keeps the room as it is on the board now, moves made for this game included: its name. */
+	keepRoom(): string | undefined {
+		this.#keepMap(this.layout.map);
+		const room = rooms.ofGame(this.game.gameId);
+		return room && roomName(room);
 	}
 
 	/**

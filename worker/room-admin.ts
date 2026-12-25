@@ -10,6 +10,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
+import { roomIdleMs } from '../src/lib/core/sync/slow-game.ts';
 import { accountSockets, reportedAccount, socketAccount } from './room-accounts.ts';
 import { gamesRun } from './room-ledger.ts';
 import { LISTING_KEY, listedName, unlist, type ListingRoom } from './room-listing.ts';
@@ -25,12 +26,11 @@ import { accountGone } from './room-stream-messages.ts';
 import { endCallOf, type VoiceHost } from './room-voice.ts';
 import { endWaitingCallOf } from './room-waiting.ts';
 
-/** What Live games shows of a room that expires once nothing was heard from it for `idle`. */
+/** What Live games shows of a room. */
 export async function roomLiveGame(
 	ctx: DurableObjectState,
 	room: RoomState | undefined,
 	code: string,
-	idle: number,
 	opened?: number
 ): Promise<LiveGame | undefined> {
 	if (!room) return undefined;
@@ -40,7 +40,7 @@ export async function roomLiveGame(
 		phones: presentMembers(ctx).size,
 		storyteller: hostConnected(ctx),
 		games: await gamesRun(ctx.storage),
-		active: expires === null ? Date.now() : expires - idle,
+		active: expires === null ? Date.now() : expires - roomIdleMs(room),
 		...(opened === undefined ? {} : { opened })
 	});
 }

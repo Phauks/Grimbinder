@@ -19,8 +19,8 @@ describe('a line cut into phrases', () => {
 
 	it('keeps numbers, times and quotes whole', () => {
 		expect(texts('Pay 1,000 coins at 7:30.')).toEqual(['Pay 1,000 coins at 7:30.']);
-		expect(texts('Say "I am the Mayor." Then sit.')).toEqual([
-			'Say "I am the Mayor."',
+		expect(texts('Say "I am the Saloon Owner." Then sit.')).toEqual([
+			'Say "I am the Saloon Owner."',
 			'Then sit.'
 		]);
 	});

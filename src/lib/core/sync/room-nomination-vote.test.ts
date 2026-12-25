@@ -64,7 +64,7 @@ const handsSeen = (r: RoomState, by: string) => playerView(r, by).nominationVote
 
 describe('a vote on a nomination', () => {
 	it('goes clockwise and ends with the nominated player', () => {
-		// https://wiki.bloodontheclocktower.com/Glossary, "Vote":
+		// Glossary, "Vote":
 		// "The votes are tallied clockwise, ending with the nominated player."
 		expect(voteOrder(SEATS, SEATS[1])).toEqual(['s3', 's4', 's1', 's2']);
 	});
@@ -79,7 +79,7 @@ describe('a vote on a nomination', () => {
 	});
 
 	it('counts a hand as it is when the count reaches it, and locks it there', () => {
-		// https://wiki.bloodontheclocktower.com/Rules_Explanation: "if your hand is up when I get
+		// Rules Explanation: "if your hand is up when I get
 		// to you, that's a vote, and if your hand is down, that's not a vote."
 		let r = count(hand(open(), 'cy'), 1);
 		expect(hand(r, 'cy', false)).toBe(r);
@@ -127,7 +127,7 @@ describe('a vote on a nomination', () => {
 	});
 
 	describe('a hand that isn’t worth one vote', () => {
-		// https://wiki.bloodontheclocktower.com/Bureaucrat and /Thief: their marked player's vote is
+		// Election Official and /Vote Snatcher: their marked player's vote is
 		// counted as three, or takes one away, "out loud, as normal".
 		const worth = { [SEATS[2]]: 3, [SEATS[0]]: -1 };
 		const told = (r: RoomState, by = 'bo') => playerView(r, by).nominationVote?.worth;
@@ -163,7 +163,7 @@ describe('a vote on a nomination', () => {
 	});
 
 	it('opens with no nominator when the Storyteller nominates, not with an unknown one', () => {
-		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
+		// Presiding Officer: "Only the Storyteller can nominate."
 		const r = open({ nominator: undefined });
 		expect(playerView(r, 'ana').nominationVote).toMatchObject({ nominee: 's2' });
 		expect(r.nominationVote).not.toHaveProperty('nominator');

@@ -1,7 +1,7 @@
 /**
  * Who changed character since dawn, for the night order's wake steps. The player learns
- * their new character: https://wiki.bloodontheclocktower.com/Imp (the new Imp is shown the
- * Imp token), https://wiki.bloodontheclocktower.com/Pit-Hag.
+ * their new character: Outlaw (the new Outlaw is shown the
+ * Outlaw token), Taxidermist.
  */
 import { describe, expect, it } from 'vitest';
 import { castGame, run } from '#lib/core/model/fixtures.test-support.ts';
@@ -9,60 +9,64 @@ import type { Command } from './commands.ts';
 import { changedCharacters, diedToday } from './changed-characters.ts';
 import { undo } from './log.ts';
 
-const TB = ['chef', 'empath', 'monk', 'mayor', 'poisoner', 'imp'];
+const TB = ['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'apothecary', 'outlaw'];
 const become =
 	(i: number, characterId: string) =>
 	(s: string[]): Command => ({ type: 'AssignCharacter', seatId: s[i], characterId });
 
 describe('changedCharacters', () => {
 	it('lists nothing before the first New day: the first night is still setup', () => {
-		const { session } = castGame(TB, become(0, 'empath'));
+		const { session } = castGame(TB, become(0, 'pianoplayer'));
 		expect(changedCharacters(session.log, session.game)).toEqual([]);
 	});
 
-	it('lists a Minion who became the Imp since dawn', () => {
+	it('lists a Minion who became the Outlaw since dawn', () => {
 		const { session, ctx, seats } = castGame(TB, { type: 'NewDay' });
 		const s = run(
 			session,
 			ctx,
 			{ type: 'SetDead', seatId: seats[5], dead: true, cause: 'demon' },
-			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'imp' }
+			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'outlaw' }
 		);
 		expect(changedCharacters(s.log, s.game)).toEqual([
-			{ seatId: seats[4], from: 'poisoner', characterId: 'imp' }
+			{ seatId: seats[4], from: 'apothecary', characterId: 'outlaw' }
 		]);
 	});
 
-	// Wiki: "Wake the new Imp, show them the '''YOU ARE''' info token, then show them the Imp token."
-	it("names the ability that made the change, so the Imp's own step can wake the new Imp", () => {
+	it("names the ability that made the change, so the Outlaw's own step can wake the new Outlaw", () => {
 		const { session, ctx, seats } = castGame(TB, { type: 'NewDay' });
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[4],
-			characterId: 'imp',
-			by: 'imp'
+			characterId: 'outlaw',
+			by: 'outlaw'
 		});
 		expect(changedCharacters(s.log, s.game)).toEqual([
-			{ seatId: seats[4], from: 'poisoner', characterId: 'imp', by: 'imp' }
+			{ seatId: seats[4], from: 'apothecary', characterId: 'outlaw', by: 'outlaw' }
 		]);
 	});
 
 	it('forgets a change made before dawn, changed back, or undone', () => {
-		const { session, ctx, seats } = castGame(TB, become(0, 'monk'), { type: 'NewDay' });
+		const { session, ctx, seats } = castGame(TB, become(0, 'deputy'), { type: 'NewDay' });
 		expect(changedCharacters(session.log, session.game)).toEqual([]);
-		const back = run(session, ctx, become(1, 'chef')(seats), become(1, 'empath')(seats));
+		const back = run(
+			session,
+			ctx,
+			become(1, 'cardcounter')(seats),
+			become(1, 'pianoplayer')(seats)
+		);
 		expect(changedCharacters(back.log, back.game)).toEqual([]);
-		const changed = run(session, ctx, become(2, 'mayor')(seats));
+		const changed = run(session, ctx, become(2, 'saloonowner')(seats));
 		const undone = undo(changed);
 		expect(changedCharacters(undone.log, undone.game)).toEqual([]);
 	});
 });
 
 describe('diedToday', () => {
-	// https://wiki.bloodontheclocktower.com/Godfather: "if an Outsider died today".
+	// Cattle Rustler: "if an Outsider died today".
 	it('lists players who died since the New day, however they died, and only them', () => {
 		const { session, ctx, seats } = castGame(
-			['chef', 'butler', 'saint', 'godfather', 'imp'],
+			['cardcounter', 'hiredhand', 'folkhero', 'cattlerustler', 'outlaw'],
 			(s) => ({ type: 'SetDead', seatId: s[0], dead: true, cause: 'demon' }),
 			{ type: 'NewDay' }
 		);
@@ -70,14 +74,14 @@ describe('diedToday', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'SetDead', seatId: seats[2], dead: true, cause: 'slayer' },
+			{ type: 'SetDead', seatId: seats[2], dead: true, cause: 'gunfighter' },
 			{ type: 'Execute', seatId: seats[1] }
 		);
 		expect(diedToday(s.log, s.game)).toEqual([seats[1], seats[2]]);
 	});
 
 	it('lists nothing before the first New day', () => {
-		const { session } = castGame(['chef', 'imp'], (s) => ({
+		const { session } = castGame(['cardcounter', 'outlaw'], (s) => ({
 			type: 'SetDead',
 			seatId: s[0],
 			dead: true

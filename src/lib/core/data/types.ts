@@ -152,6 +152,21 @@ export interface Special {
 	global?: SpecialGlobal;
 }
 
+/** A custom character's almanac, as plain text with one paragraph a line (`character-about.ts`). */
+export interface CharacterAlmanac {
+	overview?: string;
+	howToRun?: string;
+	examples?: string;
+	tips?: string;
+}
+
+/** Who made a custom character, whose art it uses and the page it came from. */
+export interface CharacterCredit {
+	by?: string;
+	art?: string;
+	page?: string;
+}
+
 export interface Character {
 	id: CharacterId;
 	name: CharacterName;
@@ -190,6 +205,10 @@ export interface Character {
 	 * characters' blocks are our overlay files, read with `rulesOf`.
 	 */
 	rules?: CharacterRules;
+	/** Only from custom scripts (an app extension): what its maker wrote about it. */
+	almanac?: CharacterAlmanac;
+	/** Only from custom scripts (an app extension): who made it. */
+	credit?: CharacterCredit;
 }
 
 /** One jinx between two characters, in the order TPI lists them (`jinxes.json`). */

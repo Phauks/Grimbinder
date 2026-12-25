@@ -59,7 +59,7 @@ describe('ready-made room layouts', () => {
 		expect(drawn.template).toBeUndefined();
 		const changed = addBlocker(drawn, 'box');
 		expect(changed.blockers).toHaveLength(2);
-		expect(laidOut(changed, 12, PICTURE_BOARD)).toBe(changed);
+		expect(laidOut(changed, 8, PICTURE_BOARD)).toBe(changed);
 		expect(parseRoomMap({ template: 'gone' })).toEqual({ spots: [], blockers: [] });
 	});
 

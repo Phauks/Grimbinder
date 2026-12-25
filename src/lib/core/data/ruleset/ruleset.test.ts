@@ -1,7 +1,7 @@
 /**
  * The Blood on the Clocktower ruleset answers its ports with the base game's rules, paraphrased
- * from https://wiki.bloodontheclocktower.com/Rules_Explanation and the setup sheet
- * (https://wiki.bloodontheclocktower.com/Setup points to the sheet for the counts).
+ * from Rules Explanation and the setup sheet
+ * (Setup points to the sheet for the counts).
  */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from './botc.ts';
@@ -45,7 +45,7 @@ describe('Blood on the Clocktower ruleset', () => {
 
 	it('starts with 5 players, and more than 15 when the rest join as Travellers', () => {
 		// Players past the setup sheet's 15 join as Travellers
-		// (https://wiki.bloodontheclocktower.com/Travellers); New game goes up to 20.
+		// (Travellers); New game goes up to 20.
 		expect(playerRange(BOTC, 20)).toEqual({ min: 5, max: 20 });
 		// Werewolf has no Travellers, so it starts within its own table.
 		expect(playerRange(WEREWOLF, 20)).toEqual({ min: 6, max: 15 });
@@ -76,7 +76,7 @@ describe('Blood on the Clocktower ruleset', () => {
 		expect(finalAlive(BOTC)).toBe(3);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Character_Types: Townsfolk and Outsiders start good,
+	// Character Types: Townsfolk and Outsiders start good,
 	// Minions and Demons start evil, and a Traveller's alignment is the Storyteller's choice.
 	it('each character type starts good or evil, and Travellers start with neither', () => {
 		expect(startingAlignment(BOTC, 'townsfolk')).toBe('good');
@@ -184,7 +184,7 @@ describe('a game with every optional part left out', () => {
 
 describe('when a team learns its own players', () => {
 	it('is from 7 players in Blood on the Clocktower, the game file says', () => {
-		// https://wiki.bloodontheclocktower.com/Teensyville: below 7 players the Minions and Demon
+		// Teensyville: below 7 players the Minions and Demon
 		// don't learn each other.
 		expect(teamInfoFrom(BOTC)).toBe(7);
 	});
@@ -196,7 +196,7 @@ describe('when a team learns its own players', () => {
 
 describe('how each type comes into the game', () => {
 	it('is the role its game file gives it, dealt when it gives none', () => {
-		// https://wiki.bloodontheclocktower.com/Travellers: Travellers join beyond the table.
+		// Travellers: Travellers join beyond the table.
 		expect(typeRole(BOTC, 'townsfolk')).toBe('dealt');
 		expect(typeRole(BOTC, 'traveller')).toBe('joins');
 		expect(typeRole(BOTC, 'fabled')).toBe('rule');

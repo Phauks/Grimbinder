@@ -1,9 +1,9 @@
 /**
  * The day log: nominations, executions, ability uses, notes and night info, cleared by hand
  * with "New day". Rules sources:
- * - https://wiki.bloodontheclocktower.com/Glossary ("Nomination", "Execution")
- * - https://wiki.bloodontheclocktower.com/Slayer and /Virgin ("No Ability" once used)
- * - https://wiki.bloodontheclocktower.com/Exile (Travellers are exiled; exile is not an
+ * - Glossary ("Nomination", "Execution")
+ * - Gunfighter and /Newlywed ("No Ability" once used)
+ * - Exile (Travellers are exiled; exile is not an
  *   execution)
  */
 import { describe, expect, it } from 'vitest';
@@ -19,11 +19,11 @@ function setup() {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'slayer' },
-		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'virgin' },
-		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'poisoner' },
-		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'washerwoman' }
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'gunfighter' },
+		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'newlywed' },
+		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'apothecary' },
+		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'barkeep' }
 	);
 	return { session: s, ctx, seats };
 }
@@ -87,7 +87,7 @@ describe('Nominate', () => {
 		expect(s.game.today.entries).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Big_Wig: the nominee chooses a player to speak.
+	// Defence Counsel: the nominee chooses a player to speak.
 	it('records whom the nominee chose, kept while the nominee stays the same', () => {
 		const { session, ctx, seats } = setup();
 		let s = run(session, ctx, { type: 'Nominate', nominator: seats[0], nominee: seats[1] });
@@ -126,55 +126,57 @@ describe('SetDayMark', () => {
 		expect(undo(s).game.today.marks?.['demon-voted']).toBeUndefined();
 	});
 
-	// https://wiki.bloodontheclocktower.com/Flowergirl (How to Run: swap the two tokens)
-	it('swaps the Flowergirl’s Demon Not Voted and Demon Voted tokens with the mark', () => {
+	// Poll Watcher (How to Run: swap the two tokens)
+	it('swaps the Poll Watcher’s Demon Not Voted and Demon Voted tokens with the mark', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[4],
-			characterId: 'flowergirl'
+			characterId: 'pollwatcher'
 		});
 		const labels = (g: GameSession) => g.game.seats[seats[4]].reminders.map((r) => r.label);
 		const no = run(s, ctx, { type: 'SetDayMark', mark: 'demon-voted', value: false });
-		expect(labels(no)).toEqual(['Demon Not Voted']);
+		expect(labels(no)).toEqual(['Beast Not Voted']);
 		const yes = run(no, ctx, { type: 'SetDayMark', mark: 'demon-voted', value: true });
-		expect(labels(yes)).toEqual(['Demon Voted']);
+		expect(labels(yes)).toEqual(['Beast Voted']);
 		expect(labels(run(yes, ctx, { type: 'SetDayMark', mark: 'demon-voted' }))).toEqual([]);
-		expect(labels(undo(yes))).toEqual(['Demon Not Voted']);
+		expect(labels(undo(yes))).toEqual(['Beast Not Voted']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Town_Crier (How to Run: swap the two tokens)
-	it('marks whether a Minion nominated with the Town Crier’s tokens', () => {
+	// Newspaper Editor (How to Run: swap the two tokens)
+	it('marks whether a Minion nominated with the Newspaper Editor’s tokens', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'towncrier' },
+			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'newspapereditor' },
 			{ type: 'SetDayMark', mark: 'minion-nominated', value: true }
 		);
 		expect(s.game.today.marks).toEqual({ 'minion-nominated': true });
-		expect(s.game.seats[seats[4]].reminders.map((r) => r.label)).toEqual(['Minion Nominated']);
+		expect(s.game.seats[seats[4]].reminders.map((r) => r.label)).toEqual(['Henchman Nominated']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Town_Crier: a Minion's nomination is a yes.
+	// Newspaper Editor: a Minion's nomination is a yes.
 	it('marks a Minion nominated when a Minion’s nomination is recorded', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[4],
-			characterId: 'towncrier'
+			characterId: 'newspapereditor'
 		});
-		// The Slayer's nomination changes nothing; the Poisoner's marks it, tokens and all.
+		// The Gunfighter's nomination changes nothing; the Apothecary's marks it, tokens and all.
 		const good = run(s, ctx, { type: 'Nominate', nominator: seats[1], nominee: seats[2] });
 		expect(good.game.today.marks).toBeUndefined();
 		const minion = run(good, ctx, { type: 'Nominate', nominator: seats[3], nominee: seats[0] });
 		expect(minion.game.today.marks).toEqual({ 'minion-nominated': true });
-		expect(minion.game.seats[seats[4]].reminders.map((r) => r.label)).toEqual(['Minion Nominated']);
+		expect(minion.game.seats[seats[4]].reminders.map((r) => r.label)).toEqual([
+			'Henchman Nominated'
+		]);
 		// One undo takes back the nomination and its mark together.
 		expect(undo(minion).game.today.marks).toBeUndefined();
 	});
 
-	it('leaves the mark alone without a Town Crier in play', () => {
+	it('leaves the mark alone without a Newspaper Editor in play', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, { type: 'Nominate', nominator: seats[3], nominee: seats[0] });
 		expect(s.game.today.marks).toBeUndefined();
@@ -195,11 +197,11 @@ describe('SetDayMark', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Yaggababble (the Storyteller picks the phrase)
+// Whispering Canyon (the Storyteller picks the phrase)
 describe('SetPrepValue', () => {
 	it('stores, replaces and clears a value chosen during prep, with undo', () => {
 		const { session, ctx } = setup();
-		const key = 'yaggababble.phrase';
+		const key = 'whisperingcanyon.phrase';
 		const s = run(session, ctx, { type: 'SetPrepValue', key, value: '  I am the walrus ' });
 		expect(s.game.prepValues).toEqual({ [key]: 'I am the walrus' });
 		expect(warned(s, ctx, { type: 'SetPrepValue', key, value: 'I am the walrus' })).toEqual([
@@ -239,12 +241,12 @@ describe('Execute', () => {
 		expect(back.game.today.entries).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Virgin: the Townsfolk who nominates it is executed,
-	// so the Virgin is the cause (Trevor, 2026-10-27).
+	// Newlywed: the Townsfolk who nominates it is executed,
+	// so the Newlywed is the cause (Trevor, 2026-10-27).
 	it('records the character whose ability executed the player as the cause', () => {
 		const { session, ctx, seats } = setup();
-		const s = run(session, ctx, { type: 'Execute', seatId: seats[3], cause: 'virgin' });
-		expect(s.game.seats[seats[3]]).toMatchObject({ dead: true, deathCause: 'virgin' });
+		const s = run(session, ctx, { type: 'Execute', seatId: seats[3], cause: 'newlywed' });
+		expect(s.game.seats[seats[3]]).toMatchObject({ dead: true, deathCause: 'newlywed' });
 		expect(s.game.today.entries[0]).toMatchObject({ kind: 'execution', died: true });
 	});
 
@@ -257,14 +259,14 @@ describe('Execute', () => {
 		expect(after.game.today.entries[0]).toMatchObject({ kind: 'execution', died: false });
 	});
 
-	it("logs a player the Devil's Advocate chose as executed and alive", () => {
-		// https://wiki.bloodontheclocktower.com/Devil%27s_Advocate: the chosen player survives
+	it('logs a player the Crooked Judge chose as executed and alive', () => {
+		// Crooked Judge: the chosen player survives
 		// execution tomorrow.
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AddReminder',
 			seatId: seats[3],
-			reminder: { characterId: 'devilsadvocate', label: 'Survives Execution' }
+			reminder: { characterId: 'crookedjudge', label: 'Survives Execution' }
 		});
 		expect(warned(s, ctx, { type: 'Execute', seatId: seats[3] })).toEqual(['survives-execution']);
 		const after = run(s, ctx, { type: 'Execute', seatId: seats[3] });
@@ -272,18 +274,18 @@ describe('Execute', () => {
 		expect(after.game.today.entries[0]).toMatchObject({
 			kind: 'execution',
 			died: false,
-			savedBy: { characterId: 'devilsadvocate' }
+			savedBy: { characterId: 'crookedjudge' }
 		});
 		// The Storyteller rules otherwise: they die.
 		const ruled = run(s, ctx, { type: 'Execute', seatId: seats[3], dies: true });
 		expect(ruled.game.seats[seats[3]].dead).toBe(true);
 		// The token is no protection from the Demon.
-		const imp = run(s, ctx, { type: 'SetDead', seatId: seats[3], dead: true, cause: 'demon' });
-		expect(imp.game.seats[seats[3]].dead).toBe(true);
+		const outlaw = run(s, ctx, { type: 'SetDead', seatId: seats[3], dead: true, cause: 'demon' });
+		expect(outlaw.game.seats[seats[3]].dead).toBe(true);
 	});
 
-	it("does not let the Innkeeper's tonight-only protection stop an execution", () => {
-		// https://wiki.bloodontheclocktower.com/Innkeeper: "can't die tonight".
+	it("does not let the Landlady's tonight-only protection stop an execution", () => {
+		// Landlady: "can't die tonight".
 		const { session, ctx, seats } = setup();
 		const s = run(
 			session,
@@ -291,63 +293,63 @@ describe('Execute', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[3],
-				reminder: { characterId: 'innkeeper', label: 'Safe' }
+				reminder: { characterId: 'landlady', label: 'Safe' }
 			},
 			{ type: 'Execute', seatId: seats[3] }
 		);
 		expect(s.game.seats[seats[3]].dead).toBe(true);
 	});
 
-	it("applies the Pacifist's save when the Storyteller picks it for a good player", () => {
-		// https://wiki.bloodontheclocktower.com/Pacifist: the Storyteller decides whether an
+	it("applies the Peacemaker's save when the Storyteller picks it for a good player", () => {
+		// Peacemaker: the Storyteller decides whether an
 		// executed good player dies, so the grimoire never applies it unasked.
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[1],
-			characterId: 'pacifist'
+			characterId: 'peacemaker'
 		});
 		const plain = run(s, ctx, { type: 'Execute', seatId: seats[4] });
 		expect(plain.game.seats[seats[4]].dead).toBe(true);
-		expect(warned(s, ctx, { type: 'Execute', seatId: seats[4], savedBy: 'pacifist' })).toEqual([
+		expect(warned(s, ctx, { type: 'Execute', seatId: seats[4], savedBy: 'peacemaker' })).toEqual([
 			'survives-execution'
 		]);
-		const saved = run(s, ctx, { type: 'Execute', seatId: seats[4], savedBy: 'pacifist' });
+		const saved = run(s, ctx, { type: 'Execute', seatId: seats[4], savedBy: 'peacemaker' });
 		expect(saved.game.seats[seats[4]].dead).toBe(false);
 		expect(saved.game.today.entries[0]).toMatchObject({
 			died: false,
-			savedBy: { characterId: 'pacifist', seatId: seats[1] }
+			savedBy: { characterId: 'peacemaker', seatId: seats[1] }
 		});
 	});
 
 	it('warns, but still saves, when the pick does not cover the player', () => {
-		// https://wiki.bloodontheclocktower.com/Pacifist: only good players; the Storyteller
+		// Peacemaker: only good players; the Storyteller
 		// may still rule otherwise (warn, never lock).
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[1],
-			characterId: 'pacifist'
+			characterId: 'peacemaker'
 		});
-		expect(warned(s, ctx, { type: 'Execute', seatId: seats[3], savedBy: 'pacifist' })).toEqual([
+		expect(warned(s, ctx, { type: 'Execute', seatId: seats[3], savedBy: 'peacemaker' })).toEqual([
 			'save-may-not-apply',
 			'survives-execution'
 		]);
-		const saved = run(s, ctx, { type: 'Execute', seatId: seats[3], savedBy: 'pacifist' });
+		const saved = run(s, ctx, { type: 'Execute', seatId: seats[3], savedBy: 'peacemaker' });
 		expect(saved.game.seats[seats[3]].dead).toBe(false);
 	});
 
-	it('keeps the executed Vizier alive unasked', () => {
-		// https://wiki.bloodontheclocktower.com/Vizier: cannot die during the day.
+	it('keeps the executed Land Boss alive unasked', () => {
+		// Land Boss: cannot die during the day.
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[3],
-			characterId: 'vizier'
+			characterId: 'landboss'
 		});
 		const after = run(s, ctx, { type: 'Execute', seatId: seats[3] });
 		expect(after.game.seats[seats[3]].dead).toBe(false);
-		expect(after.game.today.entries[0]).toMatchObject({ savedBy: { characterId: 'vizier' } });
+		expect(after.game.today.entries[0]).toMatchObject({ savedBy: { characterId: 'landboss' } });
 	});
 
 	it('warns about a second execution in one day', () => {
@@ -390,7 +392,7 @@ describe('Exile', () => {
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[4],
-			characterId: 'beggar',
+			characterId: 'panhandler',
 			alignment: 'good'
 		});
 		return { session: s, ctx, seats };
@@ -424,50 +426,50 @@ describe('Exile', () => {
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Tea_Lady: "can't die" covers an exile too.
+	// Schoolteacher: "can't die" covers an exile too.
 	it('keeps a protected Traveller alive, unless the Storyteller says they die', () => {
 		const { session, ctx, seats } = withTraveller();
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'tealady' },
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'schoolteacher' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{
 				type: 'AddReminder',
 				seatId: seats[4],
-				reminder: { characterId: 'tealady', label: 'Cannot Die' }
+				reminder: { characterId: 'schoolteacher', label: 'Cannot Die' }
 			}
 		);
 		expect(warned(s, ctx, { type: 'Exile', seatId: seats[4] })).toEqual(['survives-exile']);
 		const exiled = run(s, ctx, { type: 'Exile', seatId: seats[4] });
 		expect(exiled.game.seats[seats[4]].dead).toBe(false);
 		expect(exiled.game.today.entries).toMatchObject([
-			{ kind: 'exile', died: false, savedBy: { characterId: 'tealady', seatId: seats[3] } }
+			{ kind: 'exile', died: false, savedBy: { characterId: 'schoolteacher', seatId: seats[3] } }
 		]);
 		const dies = run(s, ctx, { type: 'Exile', seatId: seats[4], dies: true });
 		expect(dies.game.seats[seats[4]]).toMatchObject({ dead: true, deathCause: 'exile' });
 	});
 
-	// https://wiki.bloodontheclocktower.com/Deviant: the Storyteller judges "funny".
+	// Comedian: the Storyteller judges "funny".
 	it("logs the Storyteller's pick of what kept them alive, warning when it may not apply", () => {
 		const { session, ctx, seats } = withTraveller();
-		const deviant = run(session, ctx, {
+		const comedian = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[4],
-			characterId: 'deviant',
+			characterId: 'comedian',
 			alignment: 'good'
 		});
-		expect(warned(deviant, ctx, { type: 'Exile', seatId: seats[4] })).toEqual([]);
-		expect(warned(deviant, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'deviant' })).toEqual([
-			'survives-exile'
-		]);
-		const kept = run(deviant, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'deviant' });
+		expect(warned(comedian, ctx, { type: 'Exile', seatId: seats[4] })).toEqual([]);
+		expect(warned(comedian, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'comedian' })).toEqual(
+			['survives-exile']
+		);
+		const kept = run(comedian, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'comedian' });
 		expect(kept.game.seats[seats[4]].dead).toBe(false);
 		expect(kept.game.today.entries).toMatchObject([
-			{ kind: 'exile', died: false, savedBy: { characterId: 'deviant', seatId: seats[4] } }
+			{ kind: 'exile', died: false, savedBy: { characterId: 'comedian', seatId: seats[4] } }
 		]);
 		// The beggar has no such ability: applied anyway, with a warning.
-		expect(warned(session, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'deviant' })).toEqual([
+		expect(warned(session, ctx, { type: 'Exile', seatId: seats[4], savedBy: 'comedian' })).toEqual([
 			'save-may-not-apply',
 			'survives-exile'
 		]);
@@ -475,46 +477,50 @@ describe('Exile', () => {
 });
 
 describe('UseAbility', () => {
-	it('places the "No Ability" token for a once-per-game ability (Slayer)', () => {
+	it('places the "No Ability" token for a once-per-game ability (Gunfighter)', () => {
 		const { session, ctx, seats } = setup();
-		const s = run(session, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'slayer' });
+		const s = run(session, ctx, {
+			type: 'UseAbility',
+			seatId: seats[1],
+			characterId: 'gunfighter'
+		});
 		const [token] = s.game.seats[seats[1]].reminders;
-		expect(token).toMatchObject({ characterId: 'slayer', label: 'No Ability' });
+		expect(token).toMatchObject({ characterId: 'gunfighter', label: 'No Ability' });
 		expect(s.game.today.entries).toEqual([
 			{
 				kind: 'ability',
 				entryId: expect.any(String),
 				seatId: seats[1],
-				characterId: 'slayer',
+				characterId: 'gunfighter',
 				reminderId: token.reminderId
 			}
 		]);
 		expect(undo(s).game.seats[seats[1]].reminders).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Slayer: the Slayer publicly chooses a player.
+	// Gunfighter: the Gunfighter publicly chooses a player.
 	it('logs the player the use was about', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'UseAbility',
 			seatId: seats[1],
-			characterId: 'slayer',
+			characterId: 'gunfighter',
 			on: seats[3]
 		});
 		expect(s.game.today.entries[0]).toMatchObject({ kind: 'ability', on: seats[3] });
 	});
 
-	// https://wiki.bloodontheclocktower.com/Golem: May Not Nominate marks the nomination spent.
-	it('places its own spent token when its rules name one (the Golem)', () => {
+	// Battering Ram: May Not Nominate marks the nomination spent.
+	it('places its own spent token when its rules name one (the Battering Ram)', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'golem' },
-			{ type: 'UseAbility', seatId: seats[0], characterId: 'golem' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'batteringram' },
+			{ type: 'UseAbility', seatId: seats[0], characterId: 'batteringram' }
 		);
 		expect(s.game.seats[seats[0]].reminders).toMatchObject([
-			{ characterId: 'golem', label: 'May Not Nominate' }
+			{ characterId: 'batteringram', label: 'May Not Nominate' }
 		]);
 	});
 
@@ -523,37 +529,45 @@ describe('UseAbility', () => {
 		const s = run(session, ctx, {
 			type: 'UseAbility',
 			seatId: seats[4],
-			characterId: 'washerwoman'
+			characterId: 'barkeep'
 		});
 		expect(s.game.seats[seats[4]].reminders).toEqual([]);
 		expect(s.game.today.entries[0]).toEqual({
 			kind: 'ability',
 			entryId: expect.any(String),
 			seatId: seats[4],
-			characterId: 'washerwoman'
+			characterId: 'barkeep'
 		});
 	});
 
 	it('warns when the token is already there, and does not place a second', () => {
 		const { session, ctx, seats } = setup();
-		const s = run(session, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'slayer' });
-		expect(warned(s, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'slayer' })).toEqual(
-			['already-used']
-		);
-		const twice = run(s, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'slayer' });
+		const s = run(session, ctx, {
+			type: 'UseAbility',
+			seatId: seats[1],
+			characterId: 'gunfighter'
+		});
+		expect(
+			warned(s, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'gunfighter' })
+		).toEqual(['already-used']);
+		const twice = run(s, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'gunfighter' });
 		expect(twice.game.seats[seats[1]].reminders).toHaveLength(1);
 	});
 
 	it('warns when the seat is not that character', () => {
 		const { session, ctx, seats } = setup();
 		expect(
-			warned(session, ctx, { type: 'UseAbility', seatId: seats[0], characterId: 'slayer' })
+			warned(session, ctx, { type: 'UseAbility', seatId: seats[0], characterId: 'gunfighter' })
 		).toEqual(['not-seat-character']);
 	});
 
 	it('removing the use takes the token back off', () => {
 		const { session, ctx, seats } = setup();
-		const s = run(session, ctx, { type: 'UseAbility', seatId: seats[1], characterId: 'slayer' });
+		const s = run(session, ctx, {
+			type: 'UseAbility',
+			seatId: seats[1],
+			characterId: 'gunfighter'
+		});
 		const removed = run(s, ctx, {
 			type: 'RemoveDayEntry',
 			entryId: s.game.today.entries[0].entryId
@@ -567,11 +581,11 @@ describe('DayNote', () => {
 	it('keeps long, multi-line text as written', () => {
 		const { session, ctx, seats } = setup();
 		const text = `Asked: is the Demon a neighbour of mine?\n\n${'Answered after a long think. '.repeat(200)}`;
-		const s = run(session, ctx, { type: 'DayNote', characterId: 'artist', seatId: seats[2], text });
+		const s = run(session, ctx, { type: 'DayNote', characterId: 'lawyer', seatId: seats[2], text });
 		expect(s.game.today.entries[0]).toEqual({
 			kind: 'note',
 			entryId: expect.any(String),
-			characterId: 'artist',
+			characterId: 'lawyer',
 			seatId: seats[2],
 			text
 		});
@@ -580,12 +594,12 @@ describe('DayNote', () => {
 	it('stores structured guesses, checked against seats and characters', () => {
 		const { session, ctx, seats } = setup();
 		const guesses = [
-			{ seatId: seats[0], characterId: 'imp' },
-			{ seatId: seats[3], characterId: 'baron' }
+			{ seatId: seats[0], characterId: 'outlaw' },
+			{ seatId: seats[3], characterId: 'railroadtycoon' }
 		];
 		const s = run(session, ctx, {
 			type: 'DayNote',
-			characterId: 'juggler',
+			characterId: 'tipster',
 			seatId: seats[4],
 			text: '',
 			guesses
@@ -594,40 +608,46 @@ describe('DayNote', () => {
 		expect(
 			refused(session, ctx, {
 				type: 'DayNote',
-				characterId: 'juggler',
+				characterId: 'tipster',
 				text: '',
 				guesses: [{ seatId: seats[0], characterId: 'nobody' }]
 			})
 		).toBe('unknown-character');
 	});
 
-	// https://wiki.bloodontheclocktower.com/Juggler: up to 5 guesses, a player more than once.
-	it('keeps a player guessed as several characters, and warns past the Juggler’s 5', () => {
+	// Tipster: up to 5 guesses, a player more than once.
+	it('keeps a player guessed as several characters, and warns past the Tipster’s 5', () => {
 		const { session, ctx, seats } = setup();
 		const pair = (seat: number, characterId: string) => ({ seatId: seats[seat], characterId });
-		const five = [pair(0, 'imp'), pair(0, 'baron'), pair(1, 'imp'), pair(2, 'imp'), pair(3, 'imp')];
+		const five = [
+			pair(0, 'outlaw'),
+			pair(0, 'railroadtycoon'),
+			pair(1, 'outlaw'),
+			pair(2, 'outlaw'),
+			pair(3, 'outlaw')
+		];
 		const note = (guesses: typeof five): Command => ({
 			type: 'DayNote',
-			characterId: 'juggler',
+			characterId: 'tipster',
 			text: '',
 			guesses
 		});
 		const s = run(session, ctx, note(five));
 		expect(s.game.today.entries[0]).toMatchObject({ kind: 'note', guesses: five });
 		expect(warned(session, ctx, note(five))).toEqual([]);
-		expect(warned(session, ctx, note([...five, pair(4, 'imp')]))).toEqual(['too-many-guesses']);
+		expect(warned(session, ctx, note([...five, pair(4, 'outlaw')]))).toEqual(['too-many-guesses']);
 	});
 
 	it('skips an empty note: nothing requires one', () => {
 		const { session, ctx } = setup();
-		expect(warned(session, ctx, { type: 'DayNote', characterId: 'gossip', text: '  ' })).toEqual([
-			'no-change'
-		]);
+		expect(
+			warned(session, ctx, { type: 'DayNote', characterId: 'rumourmonger', text: '  ' })
+		).toEqual(['no-change']);
 	});
 
 	it('can be edited, and clearing it removes it', () => {
 		const { session, ctx } = setup();
-		let s = run(session, ctx, { type: 'DayNote', characterId: 'gossip', text: 'first' });
+		let s = run(session, ctx, { type: 'DayNote', characterId: 'rumourmonger', text: 'first' });
 		const entryId = s.game.today.entries[0].entryId;
 		s = run(s, ctx, { type: 'EditDayNote', entryId, text: 'second' });
 		expect(s.game.today.entries[0]).toMatchObject({ text: 'second' });
@@ -650,23 +670,23 @@ describe('RecordNightInfo', () => {
 		const s = run(session, ctx, {
 			type: 'RecordNightInfo',
 			seatId: seats[4],
-			characterId: 'washerwoman',
-			text: 'Ben or Cat is the Slayer',
+			characterId: 'barkeep',
+			text: 'Ben or Cat is the Gunfighter',
 			reminders: [
-				{ seatId: seats[1], reminder: { characterId: 'washerwoman', label: 'Townsfolk' } },
-				{ seatId: seats[2], reminder: { characterId: 'washerwoman', label: 'Wrong' } }
+				{ seatId: seats[1], reminder: { characterId: 'barkeep', label: 'Citizen' } },
+				{ seatId: seats[2], reminder: { characterId: 'barkeep', label: 'Wrong' } }
 			]
 		});
 		const townsfolk = s.game.seats[seats[1]].reminders[0];
 		const wrong = s.game.seats[seats[2]].reminders[0];
-		expect(townsfolk.label).toBe('Townsfolk');
+		expect(townsfolk.label).toBe('Citizen');
 		expect(wrong.label).toBe('Wrong');
 		expect(s.game.today.entries[0]).toEqual({
 			kind: 'info',
 			entryId: expect.any(String),
 			seatId: seats[4],
-			characterId: 'washerwoman',
-			text: 'Ben or Cat is the Slayer',
+			characterId: 'barkeep',
+			text: 'Ben or Cat is the Gunfighter',
 			reminderIds: [townsfolk.reminderId, wrong.reminderId]
 		});
 		const removed = run(s, ctx, {
@@ -677,24 +697,24 @@ describe('RecordNightInfo', () => {
 		expect(removed.game.seats[seats[2]].reminders).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Mathematician: abnormal info is recorded with why.
+	// Auditor: abnormal info is recorded with why.
 	it('records why the info worked abnormally, and refuses an unknown reason', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'RecordNightInfo',
 			seatId: seats[4],
-			characterId: 'washerwoman',
+			characterId: 'barkeep',
 			text: 'Shown a lie',
-			abnormal: [{ reason: 'poisoned', characterId: 'poisoner', seatId: seats[3] }]
+			abnormal: [{ reason: 'poisoned', characterId: 'apothecary', seatId: seats[3] }]
 		});
 		expect(s.game.today.entries[0]).toMatchObject({
-			abnormal: [{ reason: 'poisoned', characterId: 'poisoner', seatId: seats[3] }]
+			abnormal: [{ reason: 'poisoned', characterId: 'apothecary', seatId: seats[3] }]
 		});
 		expect(
 			refused(session, ctx, {
 				type: 'RecordNightInfo',
 				seatId: seats[4],
-				characterId: 'washerwoman',
+				characterId: 'barkeep',
 				text: 'x',
 				abnormal: [{ reason: 'bad' as 'other' }]
 			})
@@ -721,19 +741,18 @@ describe('NewDay', () => {
 		expect(undo(next).game.pastDays).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Savant: the information is for the day, set before
+	// Snake Oil Seller: the information is for the day, set before
 	// Dawn (Trevor, 2026-11-06), so New day keeps a note written overnight for that day.
 	it('keeps a note written overnight for the coming day in the new day’s log', () => {
-		// Wiki: "Each day, you may visit the Storyteller to learn 2 things in private: 1 is true & 1 is false."
 		const { session, ctx, seats } = setup();
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'savant' },
-			{ type: 'DayNote', characterId: 'savant', seatId: seats[2], text: 'True: yesterday' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'snakeoilseller' },
+			{ type: 'DayNote', characterId: 'snakeoilseller', seatId: seats[2], text: 'True: yesterday' },
 			{
 				type: 'DayNote',
-				characterId: 'savant',
+				characterId: 'snakeoilseller',
 				seatId: seats[2],
 				text: 'True: for today',
 				forComingDay: true
@@ -746,7 +765,7 @@ describe('NewDay', () => {
 			{
 				kind: 'note',
 				entryId: ahead.entryId,
-				characterId: 'savant',
+				characterId: 'snakeoilseller',
 				seatId: seats[2],
 				text: 'True: for today'
 			}
@@ -762,22 +781,21 @@ describe('NewDay', () => {
 		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Alsaahir: one guess a day, so a guess written for the
+	// Star Witness: one guess a day, so a guess written for the
 	// coming day doesn't count against the day ending.
 	it('counts a note for the coming day towards that day, not the one ending', () => {
-		// Wiki: "Each day, if you publicly guess which players are Minion(s) and which are Demon(s), good wins."
 		const { session, ctx, seats } = setup();
 		const s = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[2],
-			characterId: 'alsaahir'
+			characterId: 'starwitness'
 		});
 		const note = (forComingDay: boolean): Command => ({
 			type: 'DayNote',
-			characterId: 'alsaahir',
+			characterId: 'starwitness',
 			seatId: seats[2],
 			text: '',
-			guesses: [{ seatId: seats[0], characterId: 'imp' }],
+			guesses: [{ seatId: seats[0], characterId: 'outlaw' }],
 			forComingDay
 		});
 		const once = run(s, ctx, note(false));
@@ -791,22 +809,22 @@ describe('NewDay', () => {
 		expect(warned(session, ctx, { type: 'NewDay' })).toEqual(['empty-day']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Flowergirl and /Town_Crier (How to Run: each dawn,
+	// Poll Watcher and /Town_Crier (How to Run: each dawn,
 	// the "not" token goes on and the other comes off).
 	it('puts each day mark’s "no" token on at dawn, leaving the mark unset', () => {
 		const { session, ctx, seats } = setup();
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'flowergirl' },
-			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'towncrier' },
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'pollwatcher' },
+			{ type: 'AssignCharacter', seatId: seats[4], characterId: 'newspapereditor' },
 			{ type: 'SetDayMark', mark: 'demon-voted', value: true }
 		);
 		const next = run(s, ctx, { type: 'NewDay' });
 		const labels = (seat: string) => next.game.seats[seat].reminders.map((r) => r.label);
-		expect(labels(seats[2])).toEqual(['Demon Not Voted']);
-		expect(labels(seats[4])).toEqual(['Minions Not Nominated']);
+		expect(labels(seats[2])).toEqual(['Beast Not Voted']);
+		expect(labels(seats[4])).toEqual(['Henchmen Not Nominated']);
 		expect(next.game.today).toEqual({ entries: [] });
-		expect(undo(next).game.seats[seats[2]].reminders.map((r) => r.label)).toEqual(['Demon Voted']);
+		expect(undo(next).game.seats[seats[2]].reminders.map((r) => r.label)).toEqual(['Beast Voted']);
 	});
 });

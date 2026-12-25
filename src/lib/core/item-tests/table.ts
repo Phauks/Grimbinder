@@ -191,14 +191,26 @@ export class Scenario {
 		return pickHistory(this.session.log);
 	}
 
-	/** The Poisoner's Poisoned reminder on a seat. */
+	/** A Poisoned reminder on a seat, from the game's character that places one until dusk. */
 	poisoned(on: SeatRef): Scenario {
-		return this.reminder(on, 'poisoner', 'Poisoned');
+		const poisons = [...this.characters.values()].find(
+			(c) => c.rules?.reminderEnds?.Poisoned === 'dusk'
+		);
+		if (!poisons) throw new Error('no character here places a Poisoned reminder until dusk');
+		return this.reminder(on, poisons.id, 'Poisoned');
 	}
 
-	/** The Drunk's Is The Drunk reminder on a seat: they think they are the character cast. */
+	/**
+	 * The reminder that a seat's player only thinks they are the character cast, from the game's
+	 * character that is drunk all game (the Drunk's Is The Drunk).
+	 */
 	drunk(on: SeatRef): Scenario {
-		return this.reminder(on, 'drunk', 'Is The Drunk');
+		const isDrunk = [...this.characters.values()].find(
+			({ rules }) => rules?.impairs?.self?.reason === 'drunk'
+		);
+		const label = isDrunk && [...isDrunk.reminders, ...isDrunk.remindersGlobal][0];
+		if (!label) throw new Error('no character here is drunk all game');
+		return this.reminder(on, isDrunk.id, label);
 	}
 
 	/** Marks a seat dead, by `cause` when given (a death cause or the character that killed). */

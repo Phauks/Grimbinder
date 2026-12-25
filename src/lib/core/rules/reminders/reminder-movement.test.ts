@@ -5,7 +5,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/commands.ts';
-import { newGame, plainGame, run, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	newGame,
+	plainGame,
+	run,
+	testCharacters
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import { undo } from '#lib/core/engine/log.ts';
 import { committedGameData, committedCharacter } from '#lib/core/testing/committed-data.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';

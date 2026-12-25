@@ -2,11 +2,13 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { ALMANAC_SECTIONS, type AlmanacSection } from '#lib/core/data/character-about.ts';
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
 	import GlossaryText from '#lib/features/glossary/GlossaryText.svelte';
 	import { clearTermHandler } from '#lib/features/glossary/term-handler.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { jinxesFor } from '#lib/core/data/jinxes.ts';
+	import CharacterCredit from './CharacterCredit.svelte';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import { officialData } from './game-data.svelte.ts';
 	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
@@ -35,7 +37,8 @@
 	clearTermHandler();
 	// Its own badge in the text draws the eye back to the summary at the top (Trevor, 2026-10-20).
 	let summaryEl = $state<HTMLElement>();
-	let jinxesEl = $state<HTMLElement>();
+	/** The page shown beside or instead of the summary: an almanac section or the jinxes. */
+	let pageEl = $state<HTMLElement>();
 	let pulse = $state(false);
 	provideShownCharacter({
 		id: () => character.id,
@@ -54,20 +57,30 @@
 	);
 	/** Full screen, to read from across the table (Trevor, 2026-12-24: "to make big"). */
 	let fullScreen = $state(false);
-	/** Jinxes shown instead of the summary. */
-	let selected = $state<'jinxes'>();
+	/** The page shown instead of the summary. */
+	let selected = $state<AlmanacSection | 'jinxes'>();
 	// Back to the Summary whenever the dialog opens again or shows another character.
 	$effect(() => {
 		void character.id;
 		if (!open) selected = undefined;
 	});
+	/** Its maker's almanac sections that hold something; the art's credit sits under Overview. */
+	const sections = $derived(
+		ALMANAC_SECTIONS.filter(
+			(key) => character.almanac?.[key] || (key === 'overview' && character.credit?.art)
+		)
+	);
 	const items = $derived<ContentsItem[]>([
 		{ id: 'summary', label: t('characters.summary'), wideOnly: true },
+		...sections.map((id) => ({ id, label: t(`characters.almanac.${id}`) })),
 		{ id: 'jinxes', label: t('characters.jinxes'), count: jinxes.length }
 	]);
-	const current = $derived(selected ?? 'summary');
+	const shown = $derived(
+		selected === 'jinxes' || (selected && sections.includes(selected)) ? selected : undefined
+	);
+	const current = $derived(shown ?? 'summary');
 	function go(id: string) {
-		selected = id === 'jinxes' ? 'jinxes' : undefined;
+		selected = id === 'jinxes' ? id : sections.find((key) => key === id);
 	}
 </script>
 
@@ -85,20 +98,21 @@
 	>
 		<CharacterSummary {character} {alignment} {seat} />
 	</div>
+	{#if character.credit}<CharacterCredit credit={character.credit} />{/if}
 	<ContentsLayout
 		label={t('characters.more')}
 		{items}
 		{current}
 		onSelect={go}
-		home={selected === undefined}
+		home={shown === undefined}
 		backLabel={t('characters.summary')}
 		onBack={() => go('summary')}
 		hideNav={!officialData.current}
 	>
-		{#if selected === 'jinxes'}
+		{#if shown === 'jinxes'}
 			<section
-				class="jinx-page"
-				bind:this={jinxesEl}
+				class="text-page"
+				bind:this={pageEl}
 				data-testid="jinx-section"
 				aria-label={t('characters.jinxes')}
 			>
@@ -116,6 +130,22 @@
 					<NoneState icon="yourCharacter" text={t('none.jinxes')} />
 				{/each}
 			</section>
+		{:else if shown}
+			<section
+				class="text-page"
+				bind:this={pageEl}
+				data-testid="almanac-section"
+				aria-label={t(`characters.almanac.${shown}`)}
+			>
+				<h3>{t(`characters.almanac.${shown}`)}</h3>
+				<!-- eslint-disable-next-line svelte/require-each-key -- lines of text, never reordered -->
+				{#each character.almanac?.[shown]?.split('\n') ?? [] as line}
+					<p><GlossaryText text={line} /></p>
+				{/each}
+				{#if shown === 'overview' && character.credit?.art}
+					<p>{t('characters.artCredit', { art: character.credit.art })}</p>
+				{/if}
+			</section>
 		{/if}
 	</ContentsLayout>
 	<!-- Inside the dialog, so it stays open underneath, as a seat's sheet does. -->
@@ -125,10 +155,7 @@
 		characters={[{ character, alignment: seat?.alignment ?? alignment }]}
 	/>
 	{#snippet headActions()}
-		<ReadAloudButton
-			target={selected === 'jinxes' ? jinxesEl : summaryEl}
-			subject="{character.id} {current}"
-		/>
+		<ReadAloudButton target={shown ? pageEl : summaryEl} subject="{character.id} {current}" />
 		<IconButton
 			icon="showToPlayer"
 			label={t('characters.fullScreen')}
@@ -146,17 +173,17 @@
 </Dialog>
 
 <style>
-	.jinx-page {
+	.text-page {
 		line-height: calc(1.5 * var(--line-spacing));
 	}
-	.jinx-page h3 {
+	.text-page h3 {
 		margin: 0 0 var(--space-2);
 		font-size: 1rem;
 	}
-	.jinx-page p {
+	.text-page p {
 		margin: 0 0 var(--space-2);
 	}
-	.jinx-page .jinx-text {
+	.text-page .jinx-text {
 		margin: 0;
 	}
 	/* A colour flash, not movement, so it shows with animations off too. */

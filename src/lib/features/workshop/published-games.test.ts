@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isTableFile } from '#lib/core/modes/index.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { testsToPublish } from './publish-tests.ts';
 
 vi.mock('#lib/features/characters/game-data.svelte.ts', () => ({ loadOfficialData: vi.fn() }));
@@ -24,7 +24,7 @@ const tableGames = Object.entries(files).filter(([, file]) => isTableFile(file))
 
 describe.each(tableGames)('%s', (path, file) => {
 	it('reads as a file someone shares', () => {
-		const read = checkSharedFile('game', file, committedGameData());
+		const read = checkSharedFile('game', file, testGameData());
 		expect(read).toMatchObject({ ok: true });
 	});
 

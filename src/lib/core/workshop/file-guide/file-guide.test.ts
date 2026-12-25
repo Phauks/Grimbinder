@@ -4,13 +4,13 @@
  * every field the example holds has a row.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { checkSharedFile, SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readAnyGameFile } from '#lib/core/modes/kept-files.ts';
 import { fitsKind } from '../workshop.ts';
 import { FILE_GUIDES } from './index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 /** Every problem the app finds in a `kind` file; a game's is what Import lists too. */
 function problems(kind: SharedKind, file: unknown): string[] {

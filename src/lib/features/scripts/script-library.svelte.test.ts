@@ -22,7 +22,7 @@ afterEach(async () => {
 
 const script = (name: string) => ({
 	name,
-	json: [{ id: '_meta', name }, 'chef', 'imp'],
+	json: [{ id: '_meta', name }, 'cardcounter', 'outlaw'],
 	source: { kind: 'paste' } as const
 });
 
