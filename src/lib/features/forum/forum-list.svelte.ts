@@ -2,7 +2,7 @@
  * The forum's list as it was left, so coming back from a post finds the same page, board and
  * search. Kept while the app is open.
  */
-import type { ForumBoard, ForumList } from '#lib/core/forum/forum.ts';
+import type { ForumBoard, ForumList, RequestStatus } from '#lib/core/forum/forum.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { fetchPosts } from './forum-api.ts';
 import { forumRules } from './forum-rules.svelte.ts';
@@ -12,6 +12,8 @@ const SEARCH_WAIT_MS = 300;
 class ForumListState {
 	board = $state<ForumBoard>();
 	game = $state<string>();
+	/** Of App requests, only those this far. */
+	status = $state<RequestStatus>();
 	/** Only what reports hid, for admins. */
 	hidden = $state(false);
 	search = $state('');
@@ -29,6 +31,7 @@ class ForumListState {
 			const data = await fetchPosts({
 				board: this.board,
 				game: this.game,
+				status: this.status,
 				search: this.search,
 				hidden: this.hidden,
 				page: this.page
@@ -45,8 +48,16 @@ class ForumListState {
 	}
 
 	/** Narrows the list, from its first page. */
-	narrow(to: { board?: ForumBoard; hidden: boolean } | { game?: string }): void {
-		if ('hidden' in to) [this.board, this.hidden] = [to.board, to.hidden];
+	narrow(
+		to: { board?: ForumBoard; hidden: boolean } | { game?: string } | { status?: RequestStatus }
+	): void {
+		if ('hidden' in to) {
+			[this.board, this.hidden] = [to.board, to.hidden];
+			// App requests have a status in place of a game, and the filter takes its place.
+			if (to.board === 'requests') this.game = undefined;
+			else this.status = undefined;
+		}
+		if ('status' in to) this.status = to.status;
 		if ('game' in to) this.game = to.game;
 		this.page = 1;
 		void this.load();
@@ -67,7 +78,7 @@ class ForumListState {
 
 	/** Shows every post again, newest first: after writing one, so it is there. */
 	reset(): void {
-		this.board = this.game = undefined;
+		this.board = this.game = this.status = undefined;
 		this.hidden = false;
 		this.search = '';
 		this.page = 1;

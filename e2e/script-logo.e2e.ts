@@ -73,7 +73,7 @@ test("Search shows a script's own logo beside its name, and in its details", asy
 	});
 	await botcHas(page, result(1, 'Storm Front', LOGO), result(2, 'No Logo Town'));
 	await page.route(LOGO, (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 
 	const row = (name: string) =>
 		page.getByRole('button', { name: new RegExp(`^${name}`) }).getByTestId('script-logo');

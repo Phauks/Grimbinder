@@ -33,9 +33,7 @@
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { profileDialog } from './profile-dialog.svelte.ts';
 
 	/**
@@ -82,9 +80,8 @@
 			return t('player.frameFind');
 		},
 		onclick: (kind: 'laurel' | 'laurel-motion') => {
-			keepSearchKind(kind);
 			profileDialog.open = false;
-			void goto(resolve('/scripts'));
+			openSearch(kind);
 		}
 	};
 

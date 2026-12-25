@@ -25,6 +25,8 @@
 		have?: boolean;
 		/** Buttons after the state. */
 		end?: Snippet;
+		/** Under the row, from its name to its end: what someone wrote about the item. */
+		below?: Snippet;
 	}
 
 	let {
@@ -37,7 +39,8 @@
 		dashed = false,
 		state,
 		have = false,
-		end
+		end,
+		below
 	}: Props = $props();
 </script>
 
@@ -57,7 +60,8 @@
 		<span class="what">{@render what()}</span>
 	{/if}
 	<span class="state" class:have>{@render state?.()}</span>
-	{@render end?.()}
+	{#if end}<span class="end">{@render end()}</span>{/if}
+	{#if below}<div class="below">{@render below()}</div>{/if}
 </li>
 
 <style>
@@ -72,6 +76,12 @@
 	}
 	.row.ended {
 		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	}
+	.end {
+		display: flex;
+	}
+	.below {
+		grid-column: 2 / -1;
 	}
 	.row.dashed {
 		border-bottom-style: dashed;

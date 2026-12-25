@@ -19,7 +19,7 @@ import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { partsOf } from './shell.ts';
+import { goTo, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
@@ -508,10 +508,9 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 
 	const { page } = await signedIn(browser, 'reader');
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify(['workshop']));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('searchbox').fill(mark);
 	await page
 		.getByRole('table', { name: 'Scripts' })
@@ -1059,13 +1058,14 @@ test("a special rule's page lists its choices, what it changes and its credits",
 
 	const { page } = await signedIn(browser, 'listener');
 	await page.goto(`/workshop/${published.body.id}`);
-	const choices = page.getByTestId('workshop-rule-choices').getByRole('listitem');
+	const choices = page.getByTestId('rule-choices').getByRole('listitem');
 	await expect(choices).toHaveCount(4);
 	await expect(choices.first()).toContainText('A Terrifying Whisper');
 	await expect(choices.first()).toContainText('Starts off');
+	await expect(choices.first()).toContainText('Once privately and once publicly');
+	await expect(choices.nth(1)).toContainText('you may add its vote to one nomination');
 	const seats = page.getByRole('main').locator('[data-part="seats"]');
 	await expect(seats).toContainText('Run by the Storyteller');
-	await expect(seats).toContainText('Make its choices arbitrarily');
 	await expect(page.getByTestId('workshop-rule-credits').getByRole('link')).toHaveAttribute(
 		'href',
 		/^https:\/\/beardytas\.com\//
@@ -1140,10 +1140,9 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
 	await expect(
 		page.getByTestId('search-connectors').getByRole('checkbox', { name: `${mark} Lists` })
@@ -1222,10 +1221,9 @@ test('a connector that searches asks its site for the words and the next page', 
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Script 1 / })).toBeVisible();
 	await expect(page.getByTestId('picker-status')).toContainText(`80 on ${mark} Search`);
@@ -1313,10 +1311,9 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const row = page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: /^Storm Front/ });
@@ -1333,7 +1330,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	);
 
 	// A link without a version opens the latest.
-	await page.goto('/scripts');
+	await page.reload();
 	await page.getByRole('searchbox').fill('https://example.org/script/19');
 	await row.tap();
 	await expect(pane).toContainText('Mayor');
@@ -1394,10 +1391,9 @@ test('a connector that only names its scripts loads one when it is opened, then 
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.evaluate(() => {
-		localStorage.setItem('grim-games:search:kind:v1', 'script');
 		localStorage.setItem('grim-games:scripts:sources', JSON.stringify([]));
 	});
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Rain Dance/ })).toBeVisible();
 	const row = table.getByRole('button', { name: /^Storm Front/ });
@@ -1416,8 +1412,7 @@ test('a new connector needs an https link to another site, then goes to Publish'
 	browser
 }) => {
 	const { page } = await signedIn(browser, 'maker');
-	await page.evaluate(() => localStorage.setItem('grim-games:search:kind:v1', 'script'));
-	await page.goto('/scripts');
+	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Sources/ }).tap();
 	await page.getByRole('button', { name: 'New connector' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New connector' });
@@ -1916,6 +1911,8 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 });
 
 // The Files tab (round 2, Trevor 2026-12-18): a version's files, looked at without downloading.
+// A rule's file opens as Inspect shows it, the raw file closed at the end (Trevor, 2026-12-25, on
+// the raw one: "Lots of weird data in here").
 test("an item's Files tab shows each kept version's file without downloading it", async ({
 	browser,
 	page
@@ -1937,17 +1934,42 @@ test("an item's Files tab shows each kept version's file without downloading it"
 	);
 	await openTab(page, 'Files');
 	const files = page.getByTestId('workshop-files');
-	const text = page.getByTestId('workshop-file-text');
+	const rawFile = page.getByRole('dialog').getByRole('button', { name: 'Rule file' });
+	const text = page.getByTestId('mode-file-view');
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
-	await expect(text).toContainText('Whispers allowed.');
+	await expect(page.getByTestId('inspect-about')).toContainText('Whispers allowed.');
+	await expect(text).toBeHidden();
+	await rawFile.tap();
+	await expect(text).toContainText('"text": ["Whispers allowed."]');
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
 
 	await files.getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: /^Version 1\.0 / }).tap();
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
-	await expect(text).toContainText('No talking at night.');
+	await expect(page.getByRole('dialog')).toContainText('No talking at night.');
 	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('workshop-downloads')).toHaveText('0');
+
+	// A game mode opens the same way.
+	const mode = (
+		await post(author.page, '/api/workshop/publish', {
+			...rule,
+			kind: 'game-mode',
+			name: 'Filed Mode',
+			file: {
+				id: 'filed-mode',
+				name: 'Filed Mode',
+				revision: 50,
+				games: [{ id: 'botc', version: 1 }],
+				sources: [],
+				setup: { pool: { kind: 'all-characters', instructions: 'Any character may be in play.' } }
+			}
+		})
+	).body;
+	await page.goto(`/workshop/${mode.id}`);
+	await openTab(page, 'Files');
+	await files.getByRole('button', { name: 'View filed-mode.json' }).tap();
+	await expect(page.getByRole('dialog').locator('li[data-part="pool"]')).toBeVisible();
 });
 
 // Reviews like Steam's (round 2, approved by Trevor 2026-12-18): one per account, never the
@@ -2083,6 +2105,74 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 
 // Collections of any items (round 2, approved by Trevor 2026-12-18): Add to Collection on an item's page
 // adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
+// Notes on what a collection holds (Trevor, 2026-12-25: "A description for what they like or
+// dislike or why it is in the list", "Allow public or private notes").
+test('a collector writes a note on each item, and others read only the public one', async ({
+	browser
+}, testInfo) => {
+	const { page } = await signedIn(browser, 'curator');
+	const names = [runName('Loud Rule', testInfo), runName('Slow Rule', testInfo)];
+	const title = runName('Party Night', testInfo);
+	for (const [n, name] of names.entries()) {
+		const made = await post(page, '/api/workshop/publish', quietRule(`noted-${n}`, name, []));
+		await page.goto(`/workshop/${made.body.id}`);
+		await page.getByRole('button', { name: 'Add to Collection', exact: true }).tap();
+		const adding = page.getByRole('dialog', { name: `Add ${name} to a collection` });
+		if (n === 0) {
+			await adding.getByRole('button', { name: 'New collection' }).tap();
+			const naming = page.getByRole('dialog', { name: 'New collection' });
+			await naming.getByRole('textbox').fill(title);
+			await naming.getByRole('button', { name: 'Confirm' }).tap();
+		} else {
+			// No note before the item is in it.
+			await expect(adding.getByRole('button', { name: `Note in ${title}` })).toBeDisabled();
+			await adding.getByText(title).tap();
+		}
+		await expect(adding.getByRole('checkbox', { name: title })).toBeChecked();
+		if (n === 0) {
+			await adding.getByRole('button', { name: `Note in ${title}` }).tap();
+			const writing = page.getByRole('dialog', { name: `Note on ${name}` });
+			await writing.getByLabel('Your note').fill('Great for loud groups.');
+			await writing.getByRole('button', { name: 'Confirm' }).tap();
+			await expect(writing).toBeHidden();
+		}
+	}
+
+	await page.goto('/library');
+	await page.locator('[data-kind="bundle"]', { hasText: title }).tap();
+	const opened = page
+		.getByRole('dialog', { name: title })
+		.or(page.getByRole('region', { name: title }));
+	await expect(opened.getByTestId('item-note')).toHaveText('Great for loud groups.');
+	await opened.getByRole('button', { name: `Note on ${names[1]}` }).tap();
+	const writing = page.getByRole('dialog', { name: `Note on ${names[1]}` });
+	await writing.getByLabel('Your note').fill('Sam found it slow.');
+	await writing.getByText('Only you', { exact: true }).tap();
+	await writing.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(opened.getByTestId('item-note')).toHaveText([
+		'Great for loud groups.',
+		'Only youSam found it slow.'
+	]);
+
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	const dialog = page.getByRole('dialog', { name: /^Publish / });
+	await sayNoAi(dialog);
+	await dialog.getByLabel("What's new").fill('First version.');
+	await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	const reader = await (await browser.newContext(testInfo.project.use)).newPage();
+	const file = reader.waitForResponse(/\/file(\?|$)/);
+	await reader.goto(page.url());
+	const contents = reader.getByTestId('bundle-contents');
+	await expect(contents.getByTestId('item-note')).toHaveText('Great for loud groups.');
+	await contents.getByText(names[1]).waitFor();
+	// The private one isn't only hidden: it never left the collector's Library.
+	expect(await (await file).text()).not.toContain('Sam');
+	await reader.getByRole('radiogroup', { name: 'Show as' }).locator('label').last().tap();
+	await expect(contents.getByTestId('item-note')).toHaveText('Great for loud groups.');
+});
+
 test('a collection is made, published and subscribed to, and brings what is added later', async ({
 	browser
 }, testInfo) => {
@@ -2220,7 +2310,9 @@ test('a collection links to scripts that load from their own sites', async ({ br
 	// Two accounts sign in.
 	test.slow();
 	const { page, name, contents, opened } = await linkedCup(browser);
-	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
+	const boozling = contents.getByRole('button', { name: /Boozling/ });
+	await expect(boozling).toContainText('Lau');
+	await expect(boozling.getByTestId('item-note')).toHaveText('Winner');
 	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
 	await expect(opened).toContainText('Mayor');
@@ -2740,6 +2832,8 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 test('Publish asks whether AI was used, the page says it, Search filters by it, an admin corrects it', async ({
 	browser
 }, testInfo) => {
+	// Three accounts sign in, more than a busy machine can always fit in 30 seconds.
+	test.slow();
 	const name = runName('Lantern Rule', testInfo);
 	const { page } = await signedIn(browser, 'lantern');
 	await page.goto('/library');
@@ -2827,4 +2921,36 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	const again = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await expect(again.getByRole('combobox', { name: 'AI use' })).toBeDisabled();
 	await expect(again).toContainText('Corrected by an admin');
+});
+
+// Trevor, 2026-12-25: "Always opens on achievements, not all".
+test('a link to one kind sets Search for that visit; Back keeps it and the menu opens all', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Kept Rule', testInfo);
+	const { page } = await signedIn(browser, 'searcher');
+	await post(page, '/api/workshop/publish', quietRule('kept-rule', name, []));
+	const kind = page.getByRole('combobox', { name: 'Kind' });
+	await page.goto('/achievements');
+	await page.getByRole('button', { name: 'Find sets in the Workshop' }).tap();
+	await expect(kind).toHaveText('Achievements');
+
+	await pickOption(page, kind, 'Special rules');
+	await page.getByRole('searchbox').fill(name);
+	await page.getByTestId('workshop-table').getByText(name, { exact: true }).tap();
+	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await page.goBack();
+	await expect(kind).toHaveText('Special rules');
+	await page.goForward();
+	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
+	await crumbs.getByRole('link', { name: 'Search' }).tap();
+	await expect(kind).toHaveText('Special rules');
+	await page.reload();
+	await expect(kind).toHaveText('Special rules');
+
+	await goTo(page, 'Workshop', 'Search');
+	await expect(kind).toHaveText('All kinds');
+	await goTo(page, 'Workshop', 'Charts');
+	await goTo(page, 'Workshop', 'Search');
+	await expect(kind).toHaveText('All kinds');
 });

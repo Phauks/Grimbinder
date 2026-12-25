@@ -296,7 +296,15 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	const list = theirs.getByRole('log', { name: 'Transcript' });
 	await expect(list).toContainText('No captions');
 	player.agreed('Storyteller', 'Ann');
-	await expect(theirs).toContainText('People with Caption my voice on: 2 of 2.');
+	// Who's captioned, by name, in a list with this person's own switch.
+	await theirs.getByRole('button', { name: 'Who’s captioned · 1 of 1' }).tap();
+	const who = phone.getByRole('dialog', { name: 'Captions in this call' });
+	await expect(who).toContainText('Captioned · 1');
+	await expect(who.getByText('Storyteller')).toBeVisible();
+	await expect(who.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
+	await expect(who.getByTestId('captions-download')).toBeInViewport({ ratio: 1 });
+	await phone.keyboard.press('Escape');
+	await expect(who).toHaveCount(0);
 	const foot = theirs.getByText('They’re deleted when you leave the game.');
 	const before = await foot.boundingBox();
 	await expect(

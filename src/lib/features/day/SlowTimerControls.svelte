@@ -27,10 +27,8 @@
 
 	/** Time added once it is up is all still to come. */
 	function move(hours: number): void {
-		end(Math.max(stage.endsAt, Date.now()) + hours * HOUR_MS);
-	}
-	function end(at: number): void {
-		if (!roomHost().phase.endStageAt(at)) toast(t('room.transfer.failed'));
+		const endsAt = Math.max(stage.endsAt, Date.now()) + hours * HOUR_MS;
+		if (!roomHost().phase.endStageAt(endsAt)) toast(t('room.transfer.failed'));
 	}
 </script>
 
@@ -48,7 +46,9 @@
 		<Button disabled={timer.done} onclick={() => move(-1)}>{t('day.slow.hourLess')}</Button>
 		<Button onclick={() => move(1)}>{t('day.slow.hourMore')}</Button>
 		<Button onclick={() => move(24)}>{t('day.slow.dayMore')}</Button>
-		<Button disabled={timer.done} onclick={() => end(0)}>{t('day.slow.endNow')}</Button>
+		<Button disabled={timer.done} onclick={() => (roomHost().phase.askEnd = true)}
+			>{t('day.slow.endNow')}</Button
+		>
 	</div>
 	<Button variant="quiet" icon="callTown" disabled={!canCallTown} onclick={onTown}
 		>{t('room.callTown')}</Button

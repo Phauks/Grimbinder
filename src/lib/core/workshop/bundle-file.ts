@@ -18,6 +18,8 @@ export interface BundleItem {
 	id: string;
 	kind: SharedKind;
 	name: string;
+	/** What its collector says about it (Trevor, 2026-12-25), for everyone to read. */
+	note?: string;
 }
 
 /** A script on another site: only what names it, credits it and finds it. */
@@ -27,7 +29,7 @@ export interface BundleScript {
 	link: string;
 	/** Left out when nobody knows. */
 	author?: string;
-	/** A few words on it, such as how far it got in a contest. */
+	/** What its collector says about it, as an item's. */
 	note?: string;
 }
 
@@ -49,7 +51,8 @@ export const MAX_BUNDLE_NAME = 60;
 export const MAX_BUNDLE_ITEMS = 50;
 /** The most scripts on other sites one may list. */
 export const MAX_BUNDLE_SCRIPTS = 100;
-export const MAX_SCRIPT_NOTE = 60;
+/** The longest note on an item or a script. */
+export const MAX_ITEM_NOTE = 300;
 const MAX_LINK = 500;
 
 /** One item as a collection keeps it; a collection never holds another. */
@@ -57,7 +60,10 @@ function readItem(raw: unknown): BundleItem | undefined {
 	if (!isObject(raw) || !isItemId(raw.id)) return undefined;
 	const kind = SHARED_KINDS.find((k) => k === raw.kind);
 	const name = plainText(raw.name, MAX_BUNDLE_NAME);
-	return kind && kind !== 'bundle' && name ? { id: raw.id, kind, name } : undefined;
+	const note = plainText(raw.note, MAX_ITEM_NOTE);
+	return kind && kind !== 'bundle' && name
+		? { id: raw.id, kind, name, ...(note ? { note } : {}) }
+		: undefined;
 }
 
 /** The https address of a script elsewhere, without a sign-in in it; undefined for anything else. */
@@ -74,7 +80,7 @@ function readScript(raw: unknown): BundleScript | undefined {
 	const link = readLink(raw.link);
 	if (!name || !link) return undefined;
 	const author = plainText(raw.author, MAX_BUNDLE_NAME);
-	const note = plainText(raw.note, MAX_SCRIPT_NOTE);
+	const note = plainText(raw.note, MAX_ITEM_NOTE);
 	return { name, link, ...(author ? { author } : {}), ...(note ? { note } : {}) };
 }
 
