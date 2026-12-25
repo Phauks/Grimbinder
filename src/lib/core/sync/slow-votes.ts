@@ -15,6 +15,7 @@ import type { ClientMessage } from './room-protocol.ts';
 import type { NominationOffer } from './room-nomination-vote.ts';
 import { STORYTELLER } from './room-voice.ts';
 import type { RoomState } from './room.ts';
+import type { SlowPlanView } from './slow-plans.ts';
 
 const MAX_VOTES = 40;
 const MAX_ID = 100;
@@ -50,6 +51,8 @@ export interface SlowVotesView {
 	mayVote?: true;
 	/** The day's time is up: no hand moves. */
 	over?: true;
+	/** What this player planned ahead (slow-plans.ts); on nobody else's device. */
+	plans?: SlowPlanView[];
 }
 
 /** The day being played in a slow game, on the room's clock. */

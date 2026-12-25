@@ -16,6 +16,7 @@ import type { PlayerView, SharedGrimoire, WaitingView } from '#lib/core/sync/roo
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
+import type { PlanDoes } from '#lib/core/sync/slow-plans.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
@@ -435,6 +436,15 @@ export class RoomPlayer {
 	/** This player's own hand in one of a slow game's votes. */
 	slowVote(voteId: string, up: boolean): boolean {
 		return this.#socket.send({ type: 'raise-hand', voteId, up });
+	}
+
+	/** Plans one action ahead in a slow game, for the room to do at its moment. */
+	plan(plan: PlanDoes): boolean {
+		return this.#socket.send({ type: 'plan', id: crypto.randomUUID(), plan });
+	}
+
+	dropPlan(id: string): boolean {
+		return this.#socket.send({ type: 'drop-plan', id });
 	}
 
 	/** Nominates `nominee`, whom the room says this phone may (`view.nominate`). */

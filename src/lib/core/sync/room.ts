@@ -34,8 +34,8 @@ import { ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
-import type { SlowStage } from './slow-stage.ts';
-import { slowHostView, slowNominees, slowVotesView, type SlowVotes } from './slow-votes.ts';
+import { slowPlayView, type SlowRoomState } from './slow-room.ts';
+import { slowHostView, slowNominees } from './slow-votes.ts';
 import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
@@ -123,7 +123,7 @@ export interface RoomMember {
 	game?: string;
 }
 
-export interface RoomState {
+export interface RoomState extends SlowRoomState {
 	/** The stored shape's version (room-state.ts). */
 	schemaVersion?: number;
 	/** SHA-256 (hex) of the Storyteller's host key. */
@@ -204,9 +204,6 @@ export interface RoomState {
 	lobby?: RoomLobby;
 	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
 	storytellerLeftAt?: number;
-	/** How long a slow game's day or night goes on (slow-stage.ts). */
-	stage?: SlowStage;
-	slowVotes?: SlowVotes; // A slow game's open votes (slow-votes.ts).
 	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
@@ -390,7 +387,7 @@ export function playerView(
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const nominationVote = nominationVoteView(room, me.seatId);
 	if (nominationVote) view.nominationVote = nominationVote;
-	view.slowVotes = slowVotesView(room, me.seatId);
+	view.slowVotes = slowPlayView(room, me.seatId);
 	const nominate = slowNominees(room, me.seatId) ?? nominationsFor(room, me.seatId);
 	if (nominate) view.nominate = nominate;
 	if (nominate && room.nominating?.closed === true && !room.ended) view.nominationsClosed = true;
