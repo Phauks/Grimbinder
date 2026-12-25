@@ -8,7 +8,8 @@
 	import type { HomeGame } from './home-games.ts';
 
 	/**
-	 * Home's games (plan M191), each opening New game with it chosen. The tiles keep their places
+	 * Home's games (plan M191), each opening New game with it chosen, or its Workshop page when
+	 * this device hasn't got it. The tiles keep their places
 	 * while the games load, so nothing moves. A narrow screen shows the first four.
 	 */
 	const TILES = 9;
@@ -24,6 +25,20 @@
 	}
 </script>
 
+{#snippet face(game: HomeGame)}
+	<span class="art">
+		{#each game.pictures as src, i (src)}
+			<img {src} alt="" class:middle={i === 1 || game.pictures.length === 1} />
+		{:else}
+			<span class="icon"><Icon name={game.icon} /></span>
+		{/each}
+	</span>
+	<span class="words">
+		<span class="name">{game.name}</span>
+		<span class="players">{t('shell.home.players', game.players)}</span>
+	</span>
+{/snippet}
+
 <PageSection title={t('shell.home.games')}>
 	{#snippet aside()}
 		<Button variant="quiet" icon="search" href={resolve('/scripts')}
@@ -36,19 +51,15 @@
 				{@const game = games?.[n]}
 				{#if game}
 					<li>
-						<button type="button" class="tile" onclick={() => void play(game)}>
-							<span class="art">
-								{#each game.pictures as src, i (src)}
-									<img {src} alt="" class:middle={i === 1 || game.pictures.length === 1} />
-								{:else}
-									<span class="icon"><Icon name={game.icon} /></span>
-								{/each}
-							</span>
-							<span class="words">
-								<span class="name">{game.name}</span>
-								<span class="players">{t('shell.home.players', game.players)}</span>
-							</span>
-						</button>
+						{#if game.item}
+							<a class="tile" href={resolve('/workshop/[id]', { id: game.item })}
+								>{@render face(game)}</a
+							>
+						{:else}
+							<button type="button" class="tile" onclick={() => void play(game)}
+								>{@render face(game)}</button
+							>
+						{/if}
 					</li>
 				{:else if !games}
 					<li class="tile" aria-hidden="true">
@@ -100,13 +111,14 @@
 		color: var(--on-surface);
 		font: inherit;
 		text-align: start;
+		text-decoration: none;
 		cursor: pointer;
 	}
 	li.tile {
 		cursor: default;
 	}
 	@media (hover: hover) and (pointer: fine) {
-		button.tile:hover {
+		:is(a, button).tile:hover {
 			border-color: var(--heading);
 		}
 	}

@@ -154,12 +154,16 @@ async function gamesOn(page: Page) {
 // Plan M191 (Trevor, 2026-12-24, picked "B: Games lead").
 test("Home's games open New game with that game chosen", async ({ page }) => {
 	await page.goto('/');
-	const tiles = page.getByTestId('home-games').getByRole('button');
-	await expect(tiles.first()).toBeVisible();
-	const shown = tiles.filter({ visible: true });
+	const games = page.getByTestId('home-games');
+	await expect(games.getByRole('button').first()).toBeVisible();
 	// Two columns of two on a narrow screen, three of three with room for them.
-	expect([4, 9]).toContain(await shown.count());
-	const tile = shown.nth(3);
+	expect([4, 9]).toContain(await games.locator('.tile').filter({ visible: true }).count());
+	// One the app no longer brings opens its Workshop page.
+	await expect(games.getByRole('link', { name: 'Werewolf' })).toHaveAttribute(
+		'href',
+		/\/workshop\/\w+$/
+	);
+	const tile = games.getByRole('button').filter({ visible: true }).last();
 	const name = (await tile.locator('.name').textContent())!;
 	await expect(tile).toContainText(/\d+ to \d+ players/);
 	await tile.tap();
