@@ -36,7 +36,6 @@
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
-	import { openPlayersOnly } from '#lib/features/player/open-players-only.ts';
 	import GamePicker from '#lib/features/modes/GamePicker.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { holdChoosing } from '#lib/features/room/choosing.ts';
@@ -57,7 +56,6 @@
 		type NextGame
 	} from '#lib/features/game/next-game.ts';
 	import { isSideGame } from '#lib/features/game/side-games.ts';
-	import { lastLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import type { LocalTown } from '#lib/core/town/local-town.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -393,8 +391,10 @@
 	});
 
 	async function findLastSeats() {
-		lastTown = lastLocalTown();
 		try {
+			// The player's notes and reminders come with it, so it isn't part of opening this screen.
+			const { lastLocalTown } = await import('#lib/features/player/local-town.svelte.ts');
+			lastTown = lastLocalTown();
 			foundSeats = await lastGameSeats(gameStore(), isSideGame);
 		} catch (e) {
 			reportError(e, { area: 'grimoire', notify: false });
@@ -447,6 +447,7 @@
 		saveDraft({ edition, players });
 		try {
 			const loaded = playing(loadScriptChoice(choice, await loadOfficialData()));
+			const { openPlayersOnly } = await import('#lib/features/player/open-players-only.ts');
 			await openPlayersOnly(loaded, scriptChoiceSource(choice), {
 				fresh: true,
 				...(seatsKept && lastTown ? { keepSeats: lastTown } : {})
