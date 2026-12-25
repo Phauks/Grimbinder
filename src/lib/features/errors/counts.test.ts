@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 it('counts an error once a visit, with no message, page or cookie', async () => {
-	const error = new TypeError('Sam is the Imp');
+	const error = new TypeError('Sam is the Outlaw');
 	error.stack = 'at pick (src/lib/features/grimoire/Board.svelte:212:9)';
 	reportError(error, { area: 'grimoire' });
 	reportError(error, { area: 'grimoire' });

@@ -9,11 +9,11 @@ import {
 	plainGame,
 	testCharacters,
 	testCharacters as characters
-} from '#lib/core/model/fixtures.test-support.ts';
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { scenario } from '#lib/core/testing/scenario.ts';
+import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
 import { nightStepAlerts } from './night-alerts.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { nightKiller } from './night-killers.ts';

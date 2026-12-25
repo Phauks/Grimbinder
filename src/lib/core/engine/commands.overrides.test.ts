@@ -20,7 +20,10 @@ describe('night-order overrides', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AddNightStepOverride', override: { kind: 'hide', id: 'chef', night: 'first' } },
+			{
+				type: 'AddNightStepOverride',
+				override: { kind: 'hide', id: 'cardcounter', night: 'first' }
+			},
 			{
 				type: 'AddNightStepOverride',
 				override: {
@@ -28,36 +31,36 @@ describe('night-order overrides', () => {
 					id: 'custom-1',
 					text: '  Check the house rule  ',
 					title: ' House rule ',
-					characterId: 'imp',
+					characterId: 'outlaw',
 					after: null
 				}
 			},
 			{
 				type: 'AddNightStepOverride',
 				index: 0,
-				override: { kind: 'move', id: 'monk', after: 'poisoner' }
+				override: { kind: 'move', id: 'deputy', after: 'apothecary' }
 			}
 		);
 		expect(s.game.nightOrderOverrides).toEqual([
-			{ kind: 'move', id: 'monk', after: 'poisoner' },
-			{ kind: 'hide', id: 'chef', night: 'first' },
+			{ kind: 'move', id: 'deputy', after: 'apothecary' },
+			{ kind: 'hide', id: 'cardcounter', night: 'first' },
 			{
 				kind: 'add',
 				id: 'custom-1',
 				text: '  Check the house rule  ',
 				title: 'House rule',
-				characterId: 'imp',
+				characterId: 'outlaw',
 				after: null
 			}
 		]);
 		const replaced = run(s, ctx, {
 			type: 'ReplaceNightStepOverride',
 			index: 1,
-			override: { kind: 'edit', id: 'chef', text: 'Show a number' }
+			override: { kind: 'edit', id: 'cardcounter', text: 'Show a number' }
 		});
 		expect(replaced.game.nightOrderOverrides[1]).toEqual({
 			kind: 'edit',
-			id: 'chef',
+			id: 'cardcounter',
 			text: 'Show a number'
 		});
 		const removed = run(replaced, ctx, { type: 'RemoveNightStepOverride', index: 0 });
@@ -70,7 +73,7 @@ describe('night-order overrides', () => {
 
 	it('refuses bad indexes and malformed overrides', () => {
 		const { session, ctx } = newGame(names);
-		const hide = { kind: 'hide', id: 'chef' } as const;
+		const hide = { kind: 'hide', id: 'cardcounter' } as const;
 		expect(refused(session, ctx, { type: 'RemoveNightStepOverride', index: 0 })).toBe(
 			'invalid-position'
 		);
@@ -82,10 +85,10 @@ describe('night-order overrides', () => {
 		);
 		for (const override of [
 			{ kind: 'hide', id: '' },
-			{ kind: 'hide', id: 'chef', night: 'third' },
-			{ kind: 'edit', id: 'chef' },
-			{ kind: 'move', id: 'chef', after: '' },
-			{ kind: 'wobble', id: 'chef' }
+			{ kind: 'hide', id: 'cardcounter', night: 'third' },
+			{ kind: 'edit', id: 'cardcounter' },
+			{ kind: 'move', id: 'cardcounter', after: '' },
+			{ kind: 'wobble', id: 'cardcounter' }
 		]) {
 			expect(refused(session, ctx, { type: 'AddNightStepOverride', override } as Command)).toBe(
 				'invalid-override'
@@ -153,7 +156,7 @@ describe('day-reminder overrides', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'saint' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'folkhero' },
 			{ type: 'SetDead', seatId: seats[0], dead: true, cause: 'execution' },
 			{
 				type: 'AddDayReminderOverride',

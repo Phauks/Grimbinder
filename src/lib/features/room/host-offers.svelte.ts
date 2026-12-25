@@ -15,8 +15,7 @@ import { nominationClocks } from '#lib/features/nomination-clock/nomination-cloc
 import { uploadClock } from '#lib/features/nomination-clock/room-clock.svelte.ts';
 import { offerSounds, roomSoundPacks } from '#lib/features/sound/room-offer.svelte.ts';
 import { workshopItemOf } from '#lib/features/workshop/workshop-library.svelte.ts';
-import { readStored } from '#lib/ui/stored.ts';
-import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
+import { hostRoom } from './host-storage.ts';
 import { roomNeedsOf, usedItems } from './room-needs-host.ts';
 
 /**
@@ -35,7 +34,7 @@ export function followOffers(
 	/** The room this device hosts while it is open, with its key. */
 	const room = () => {
 		const open = code();
-		const stored = readStored<StoredRoom>(STORAGE_KEY);
+		const stored = hostRoom.read();
 		return open && stored?.code === open ? stored : undefined;
 	};
 	$effect(() => {

@@ -90,9 +90,9 @@ describe('one chat', () => {
 		const cutOff = { ...call, say: () => connected } as unknown as VoiceCall;
 		const screen = await render(ChatThreadTest, { call: cutOff, chat });
 		const field = screen.getByRole('textbox');
-		await field.fill('Who claims Chef?');
+		await field.fill('Who claims Card Counter?');
 		await screen.getByRole('button', { name: 'Send' }).click();
-		await expect.element(field).toHaveValue('Who claims Chef?');
+		await expect.element(field).toHaveValue('Who claims Card Counter?');
 		connected = true;
 		await screen.getByRole('button', { name: 'Send' }).click();
 		await expect.element(field).toHaveValue('');

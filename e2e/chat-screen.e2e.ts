@@ -307,3 +307,47 @@ test('someone you block in a game is covered, and pressing Show message reads it
 	await ann.context().close();
 	await ben.context().close();
 });
+
+test('a slur is stopped before it is sent, and the window says which word and where to read more', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await hostRoom(page);
+	const ann = await joinSeated(browser, testInfo, code, 'Ann', 1);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Chat', exact: true })).toBeChecked();
+	await openTab(ann, 'Chat');
+	await openChat(ann, { id: 'room' });
+	const thread = ann.getByTestId('chat-thread');
+	const send = () => thread.getByRole('button', { name: 'Send', exact: true }).tap();
+	await thread.getByRole('textbox').fill('Ben is a f4ggot');
+	await send();
+	const stopped = ann.getByRole('dialog', { name: "You can't send that" });
+	await expect(stopped.getByTestId('stopped-word')).toContainText('“f4ggot”');
+
+	const opened = ann.context().waitForEvent('page');
+	await stopped.getByRole('link', { name: 'Words we stop' }).tap();
+	const terms = await opened;
+	await expect(terms.getByRole('heading', { name: 'Words we stop' })).toBeInViewport();
+	await terms.close();
+
+	// What it sends to an admin is there to read first.
+	await stopped.getByRole('button', { name: 'This is a mistake' }).tap();
+	const report = ann.getByTestId('report-form');
+	await expect(report.getByRole('textbox', { name: 'Description' })).toHaveValue(
+		'I wrote: Ben is a f4ggot'
+	);
+	await expect(report.getByRole('combobox', { name: 'Kind' })).toContainText(
+		'Word stopped by mistake'
+	);
+	await escapeFrom(ann.getByRole('dialog', { name: 'Report' }));
+
+	// Nothing went, and the words are still in the field to change.
+	await expect(ann.getByTestId('chat-line')).toHaveCount(0);
+	await expect(thread.getByRole('textbox')).toHaveValue('Ben is a f4ggot');
+	await thread.getByRole('textbox').fill('Ben is a damn liar');
+	await send();
+	await expect(lineOf(ann, 'Ben is a damn liar')).toBeVisible();
+	await ann.context().close();
+});

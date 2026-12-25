@@ -16,10 +16,10 @@ const recap: GameRecap = {
 	storyteller: 'Sam',
 	days: 2,
 	seats: [
-		{ seatId: 'a', number: 1, name: 'Ana', end: { name: 'Imp', alignment: 'evil' }, dead: false }
+		{ seatId: 'a', number: 1, name: 'Ana', end: { name: 'Outlaw', alignment: 'evil' }, dead: false }
 	],
-	log: [{ time: '8:42 PM', text: 'Ana (Imp) was nominated' }],
-	notes: [{ about: 'Ana', text: 'Bluffed Chef' }]
+	log: [{ time: '8:42 PM', text: 'Ana (Outlaw) was nominated' }],
+	notes: [{ about: 'Ana', text: 'Bluffed Card Counter' }]
 };
 
 const ID = 'AbC_-123456789abcdefgh';
@@ -50,7 +50,7 @@ describe('resultRecap', () => {
 	it('names nobody and keeps who played what', () => {
 		const withId: GameRecap = {
 			...recap,
-			seats: [{ ...recap.seats[0], end: { name: 'Imp', id: 'imp', alignment: 'evil' } }]
+			seats: [{ ...recap.seats[0], end: { name: 'Outlaw', id: 'outlaw', alignment: 'evil' } }]
 		};
 		const result = resultRecap(withId);
 		const json = JSON.stringify(result);
@@ -60,7 +60,7 @@ describe('resultRecap', () => {
 				seatId: 'a',
 				number: 1,
 				name: '',
-				end: { name: 'Imp', id: 'imp', alignment: 'evil' },
+				end: { name: 'Outlaw', id: 'outlaw', alignment: 'evil' },
 				dead: false
 			}
 		]);
@@ -86,7 +86,7 @@ describe('readSharedRecap', () => {
 		).toBeUndefined();
 		expect(readSharedRecap({ ...good, image: 'javascript:alert(1)' })).toBeUndefined();
 		expect(readSharedRecap({ ...good, parts: { log: true } })).toBeUndefined();
-		const badId = { ...recap.seats[0], end: { name: 'Imp', id: 5 } };
+		const badId = { ...recap.seats[0], end: { name: 'Outlaw', id: 5 } };
 		expect(readSharedRecap({ ...good, recap: { ...recap, seats: [badId] } })).toBeUndefined();
 	});
 });

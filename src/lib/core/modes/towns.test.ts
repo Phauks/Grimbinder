@@ -1,5 +1,5 @@
 /**
- * Towns: Two Towns and a Boomdandy (https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/)
+ * Towns: Two Towns and a Powder Keg (https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/)
  * and Two games at once (Trevor, 2026-10-17).
  */
 import { describe, expect, it } from 'vitest';
@@ -39,18 +39,18 @@ describe('inEveryTown', () => {
 				{
 					playerName: 'Ana',
 					characters: [
-						{ id: 'imp', type: 'demon' },
-						{ id: 'vigormortis', type: 'demon' }
+						{ id: 'outlaw', type: 'demon' },
+						{ id: 'bonerancher', type: 'demon' }
 					]
 				},
 				{
 					playerName: 'Ben',
 					characters: [
-						{ id: 'saint', type: 'outsider' },
-						{ id: 'vigormortis', type: 'demon' }
+						{ id: 'folkhero', type: 'outsider' },
+						{ id: 'bonerancher', type: 'demon' }
 					]
 				},
-				{ playerName: 'Cy', characters: [{ id: 'imp', type: 'demon' }, undefined] }
+				{ playerName: 'Cy', characters: [{ id: 'outlaw', type: 'demon' }, undefined] }
 			])
 		).toEqual([{ playerName: 'Ana', type: 'demon' }]);
 	});
@@ -60,7 +60,7 @@ describe('moving a player to the other town', () => {
 	const seat: Seat = {
 		seatId: 's1' as SeatId,
 		playerName: 'Ana',
-		characterId: 'mayor' as CharacterId,
+		characterId: 'saloonowner' as CharacterId,
 		alignment: 'good',
 		dead: false,
 		ghostVoteUsed: false,
@@ -68,7 +68,7 @@ describe('moving a player to the other town', () => {
 		reminders: [
 			{
 				reminderId: 'r1' as ReminderId,
-				characterId: 'poisoner' as CharacterId,
+				characterId: 'apothecary' as CharacterId,
 				label: 'Poisoned' as ReminderLabel
 			}
 		]
@@ -76,11 +76,11 @@ describe('moving a player to the other town', () => {
 
 	it('keeps their character, alignment and the reminders on their seat', () => {
 		expect(moveIntoTown(seat, 'n1' as SeatId)).toEqual([
-			{ type: 'AssignCharacter', seatId: 'n1', characterId: 'mayor', alignment: 'good' },
+			{ type: 'AssignCharacter', seatId: 'n1', characterId: 'saloonowner', alignment: 'good' },
 			{
 				type: 'AddReminder',
 				seatId: 'n1',
-				reminder: { characterId: 'poisoner', label: 'Poisoned' }
+				reminder: { characterId: 'apothecary', label: 'Poisoned' }
 			}
 		]);
 	});
@@ -96,12 +96,12 @@ describe('pairTiles', () => {
 	// One token for both games (Trevor, 2026-10-18).
 	const mode = gameModeById('two-games-at-once')!;
 	const TYPES: Record<string, 'townsfolk' | 'demon'> = {
-		imp: 'demon',
-		vigormortis: 'demon',
-		chef: 'townsfolk',
-		clockmaker: 'townsfolk',
-		empath: 'townsfolk',
-		dreamer: 'townsfolk'
+		outlaw: 'demon',
+		bonerancher: 'demon',
+		cardcounter: 'townsfolk',
+		surveyor: 'townsfolk',
+		pianoplayer: 'townsfolk',
+		hypnotist: 'townsfolk'
 	};
 	const typeOf = (id: CharacterId) => TYPES[id];
 	function bag(ids: Record<string, CharacterId>, drawn: Record<string, SeatId> = {}): Bag {
@@ -130,7 +130,7 @@ describe('pairTiles', () => {
 	it('pairs tile for tile, and refuses bags of different sizes', () => {
 		const pairs = pairTiles(
 			mode,
-			[bag({ t1: 'chef', t2: 'imp' }), bag({ u1: 'empath', u2: 'vigormortis' })],
+			[bag({ t1: 'cardcounter', t2: 'outlaw' }), bag({ u1: 'pianoplayer', u2: 'bonerancher' })],
 			games,
 			typeOf
 		)!;
@@ -140,7 +140,12 @@ describe('pairTiles', () => {
 		]);
 		expect(pairs.every((p) => p.state === 'in-bag')).toBe(true);
 		expect(
-			pairTiles(mode, [bag({ t1: 'chef' }), bag({ u1: 'empath', u2: 'imp' })], games, typeOf)
+			pairTiles(
+				mode,
+				[bag({ t1: 'cardcounter' }), bag({ u1: 'pianoplayer', u2: 'outlaw' })],
+				games,
+				typeOf
+			)
 		).toBeUndefined();
 	});
 
@@ -148,8 +153,8 @@ describe('pairTiles', () => {
 		const pairs = pairTiles(
 			mode,
 			[
-				bag({ t1: 'imp', t2: 'chef', t3: 'clockmaker' }),
-				bag({ u1: 'vigormortis', u2: 'empath', u3: 'dreamer' })
+				bag({ t1: 'outlaw', t2: 'cardcounter', t3: 'surveyor' }),
+				bag({ u1: 'bonerancher', u2: 'pianoplayer', u3: 'hypnotist' })
 			],
 			[game('a', [undefined, undefined, undefined]), game('b', [undefined, undefined, undefined])],
 			typeOf
@@ -162,8 +167,8 @@ describe('pairTiles', () => {
 		const pairs = pairTiles(
 			mode,
 			[
-				bag({ t1: 'chef', t2: 'imp' }, { t1: 'a0' }),
-				bag({ u1: 'empath', u2: 'vigormortis' }, { u1: 'b0' })
+				bag({ t1: 'cardcounter', t2: 'outlaw' }, { t1: 'a0' }),
+				bag({ u1: 'pianoplayer', u2: 'bonerancher' }, { u1: 'b0' })
 			],
 			games,
 			typeOf

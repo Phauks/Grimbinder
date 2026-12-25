@@ -1,7 +1,7 @@
 /**
- * The Storyteller's pretend evil team (M26). With the Atheist in play there are no evil
+ * The Storyteller's pretend evil team (M26). With the Sceptic in play there are no evil
  * players, and the Storyteller simulates evil characters that are not in play
- * (https://wiki.bloodontheclocktower.com/Atheist). The pretend team lets information fit them.
+ * (Sceptic). The pretend team lets information fit them.
  */
 import { describe, expect, it } from 'vitest';
 import { warned } from '#lib/core/model/fixtures.test-support.ts';
@@ -12,55 +12,63 @@ import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { pretendChoices, pretendGame, pretendTeam } from './pretend.ts';
 import { validInformation } from '#lib/core/rules/night/info/valid-info.ts';
 
-// Seats in a circle: the Atheist, the Empath, the Chef, the Monk.
-const cast = ['atheist', 'empath', 'chef', 'monk'];
+// Seats in a circle: the Sceptic, the Piano Player, the Card Counter, the Deputy.
+const cast = ['sceptic', 'pianoplayer', 'cardcounter', 'deputy'];
 
 describe('setting the pretend team', () => {
 	it('records and clears a seat’s pretend character', () => {
 		const s = scenario(cast).do((at) => ({
 			type: 'SetPretend',
-			seatId: at.seat('chef'),
-			characterId: 'imp'
+			seatId: at.seat('cardcounter'),
+			characterId: 'outlaw'
 		}));
 		expect(pretendTeam(s.game, s.characters)).toEqual([
-			{ seatId: s.seat('chef'), characterId: 'imp' }
+			{ seatId: s.seat('cardcounter'), characterId: 'outlaw' }
 		]);
-		const cleared = s.do({ type: 'SetPretend', seatId: s.seat('chef') });
+		const cleared = s.do({ type: 'SetPretend', seatId: s.seat('cardcounter') });
 		expect(cleared.game.pretend).toBeUndefined();
 	});
 
 	it('warns without a character that allows it, or for a character that is not evil', () => {
-		const s = scenario(['empath', 'chef', 'monk']);
+		const s = scenario(['pianoplayer', 'cardcounter', 'deputy']);
 		expect(
-			warned(s.session, s.ctx, { type: 'SetPretend', seatId: s.seat('chef'), characterId: 'imp' })
+			warned(s.session, s.ctx, {
+				type: 'SetPretend',
+				seatId: s.seat('cardcounter'),
+				characterId: 'outlaw'
+			})
 		).toContain('no-pretend-team');
 		const a = scenario(cast);
 		expect(
 			warned(a.session, a.ctx, {
 				type: 'SetPretend',
-				seatId: a.seat('chef'),
-				characterId: 'washerwoman'
+				seatId: a.seat('cardcounter'),
+				characterId: 'barkeep'
 			})
 		).toContain('not-pretend-type');
 	});
 
 	it('counts for nothing once no character that allows it is in play', () => {
 		const s = scenario(cast)
-			.do((at) => ({ type: 'SetPretend', seatId: at.seat('chef'), characterId: 'imp' }))
-			.do((at) => ({ type: 'AssignCharacter', seatId: at.seat('atheist'), characterId: 'mayor' }));
+			.do((at) => ({ type: 'SetPretend', seatId: at.seat('cardcounter'), characterId: 'outlaw' }))
+			.do((at) => ({
+				type: 'AssignCharacter',
+				seatId: at.seat('sceptic'),
+				characterId: 'saloonowner'
+			}));
 		expect(pretendTeam(s.game, s.characters)).toEqual([]);
 		expect(pretendGame(s.game, s.characters)).toBeUndefined();
 	});
 });
 
 describe('information that fits the pretend team', () => {
-	it('suggests the Empath’s number as if the pretend Imp were evil', () => {
+	it('suggests the Piano Player’s number as if the pretend Outlaw were evil', () => {
 		const s = scenario(cast).do((at) => ({
 			type: 'SetPretend',
-			seatId: at.seat('chef'),
-			characterId: 'imp'
+			seatId: at.seat('cardcounter'),
+			characterId: 'outlaw'
 		}));
-		const picker = infoPicker(s.game, s.seat('empath'), 'empath', s.characters)!;
+		const picker = infoPicker(s.game, s.seat('pianoplayer'), 'pianoplayer', s.characters)!;
 		expect(picker.options.map((o) => o.number)).toContain(0);
 		expect(picker.pretend?.map((o) => o.number)).toEqual([1]);
 		expect(picker.anyAllowed).toBe(true);
@@ -68,7 +76,9 @@ describe('information that fits the pretend team', () => {
 
 	it('has no pretend options without a pretend team', () => {
 		const s = scenario(cast);
-		expect(infoPicker(s.game, s.seat('empath'), 'empath', s.characters)!.pretend).toBeUndefined();
+		expect(
+			infoPicker(s.game, s.seat('pianoplayer'), 'pianoplayer', s.characters)!.pretend
+		).toBeUndefined();
 	});
 });
 
@@ -76,16 +86,16 @@ describe('secrecy and the game’s end', () => {
 	it('never reaches the players’ phones', () => {
 		const s = scenario(cast).do((at) => ({
 			type: 'SetPretend',
-			seatId: at.seat('chef'),
-			characterId: 'imp'
+			seatId: at.seat('cardcounter'),
+			characterId: 'outlaw'
 		}));
-		expect(JSON.stringify(publicProjection(s.game))).not.toContain('imp');
+		expect(JSON.stringify(publicProjection(s.game))).not.toContain('outlaw');
 	});
 
 	it('a dead pretend Demon does not end the game', () => {
 		const s = scenario(cast)
-			.do((at) => ({ type: 'SetPretend', seatId: at.seat('chef'), characterId: 'imp' }))
-			.dies('chef');
+			.do((at) => ({ type: 'SetPretend', seatId: at.seat('cardcounter'), characterId: 'outlaw' }))
+			.dies('cardcounter');
 		expect(gameEnds(s.game, s.characters)).toEqual([]);
 	});
 });
@@ -104,12 +114,12 @@ describe('fake team choices and information', () => {
 	it('lists the information that fits the fake team first, once', () => {
 		const s = scenario(cast).do((at) => ({
 			type: 'SetPretend',
-			seatId: at.seat('chef'),
-			characterId: 'imp'
+			seatId: at.seat('cardcounter'),
+			characterId: 'outlaw'
 		}));
 		const valid = validInformation(
 			s.game,
-			infoPicker(s.game, s.seat('empath'), 'empath', s.characters)!
+			infoPicker(s.game, s.seat('pianoplayer'), 'pianoplayer', s.characters)!
 		);
 		expect(valid[0]).toMatchObject({ reason: 'pretend', number: 1 });
 		expect(valid.filter((v) => v.number === 1)).toHaveLength(1);

@@ -4,7 +4,12 @@
  * cite the pages they encode.
  */
 import { describe, expect, it } from 'vitest';
-import { newGame, plainGame, run, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
+import {
+	newGame,
+	plainGame,
+	run,
+	testCharacters
+} from '#lib/core/testing/official-fixtures.test-support.ts';
 import type { Command } from '#lib/core/engine/commands.ts';
 import type { GameSession } from '#lib/core/engine/log.ts';
 import { pickHistory } from '#lib/core/engine/pick-history.ts';

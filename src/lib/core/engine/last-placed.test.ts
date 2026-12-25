@@ -4,7 +4,7 @@ import type { GameSession } from './log.ts';
 import type { Command } from './commands.ts';
 import { lastPlaced, tokenHistory } from './last-placed.ts';
 
-const token = { characterId: 'poisoner', label: 'Poisoned' };
+const token = { characterId: 'apothecary', label: 'Poisoned' };
 const add = (seatId: string): Command => ({ type: 'AddReminder', seatId, reminder: token });
 /** The id of the newest copy of the token on the board. */
 function newest(s: GameSession): string {

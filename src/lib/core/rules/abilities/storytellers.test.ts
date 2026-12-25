@@ -1,5 +1,5 @@
 /**
- * Two Storytellers (`twoStorytellers`): https://wiki.bloodontheclocktower.com/Knaves. One
+ * Two Storytellers (`twoStorytellers`): Two Bartenders. One
  * lies about ability information, the players pick which one they go to, and they may switch
  * once.
  */
@@ -14,78 +14,84 @@ import {
 } from './storytellers.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 
-const cast = ['chef', 'poisoner', 'imp', 'empath', 'savant'];
+const cast = ['cardcounter', 'apothecary', 'outlaw', 'pianoplayer', 'snakeoilseller'];
 
 describe('two Storytellers', () => {
 	it('needs a rule character with the rule in play', () => {
 		const s = scenario(cast);
 		expect(twoStorytellersBy(s.game, s.characters)).toBeUndefined();
-		expect(twoStorytellersBy(s.rule('knaves').game, s.characters)).toBe('knaves');
+		expect(twoStorytellersBy(s.rule('twobartenders').game, s.characters)).toBe('twobartenders');
 	});
 
 	it('the truthful Storyteller gives normal information', () => {
 		const s = scenario(cast)
-			.rule('knaves')
+			.rule('twobartenders')
 			.do({ type: 'SetStorytellers', liar: 1 }, (at) => ({
 				type: 'SetStorytellerVisit',
-				seatId: at.seat('chef'),
+				seatId: at.seat('cardcounter'),
 				storyteller: 0
 			}));
-		expect(storytellerVisit(s.game, s.seat('chef'), s.characters)).toEqual({
+		expect(storytellerVisit(s.game, s.seat('cardcounter'), s.characters)).toEqual({
 			storyteller: 0,
 			lies: false,
-			by: 'knaves'
+			by: 'twobartenders'
 		});
-		const picker = infoPicker(s.game, s.seat('chef'), 'chef', s.characters)!;
+		const picker = infoPicker(s.game, s.seat('cardcounter'), 'cardcounter', s.characters)!;
 		expect(picker.mustBeFalse).toBeUndefined();
 	});
 
 	it('the liar can still say anything to a drunk or poisoned player', () => {
 		const s = scenario(cast)
-			.rule('knaves')
-			.poisoned('chef')
+			.rule('twobartenders')
+			.poisoned('cardcounter')
 			.do({ type: 'SetStorytellers', liar: 1 }, (at) => ({
 				type: 'SetStorytellerVisit',
-				seatId: at.seat('chef'),
+				seatId: at.seat('cardcounter'),
 				storyteller: 1
 			}));
-		const picker = infoPicker(s.game, s.seat('chef'), 'chef', s.characters)!;
+		const picker = infoPicker(s.game, s.seat('cardcounter'), 'cardcounter', s.characters)!;
 		expect(picker).toMatchObject({ unreliable: 'poisoned', anyAllowed: true });
-		expect(savantSituation(s.game, s.seat('savant'), s.characters).mode).toBe('one-each');
+		expect(savantSituation(s.game, s.seat('snakeoilseller'), s.characters).mode).toBe('one-each');
 	});
 
-	it('a Savant who goes to the liar hears two false statements', () => {
+	it('a Snake Oil Seller who goes to the liar hears two false statements', () => {
 		const s = scenario(cast)
-			.rule('knaves')
+			.rule('twobartenders')
 			.do({ type: 'SetStorytellers', liar: 0 }, (at) => ({
 				type: 'SetStorytellerVisit',
-				seatId: at.seat('savant'),
+				seatId: at.seat('snakeoilseller'),
 				storyteller: 0
 			}));
-		expect(savantSituation(s.game, s.seat('savant'), s.characters)).toMatchObject({
+		expect(savantSituation(s.game, s.seat('snakeoilseller'), s.characters)).toMatchObject({
 			mode: 'both-false',
-			falseBy: 'knaves',
+			falseBy: 'twobartenders',
 			storyteller: { lies: true }
 		});
 	});
 
 	it('nothing changes until the Storyteller says who lies', () => {
 		const s = scenario(cast)
-			.rule('knaves')
-			.do((at) => ({ type: 'SetStorytellerVisit', seatId: at.seat('chef'), storyteller: 1 }));
-		expect(storytellerVisit(s.game, s.seat('chef'), s.characters)).toEqual({
+			.rule('twobartenders')
+			.do((at) => ({
+				type: 'SetStorytellerVisit',
+				seatId: at.seat('cardcounter'),
+				storyteller: 1
+			}));
+		expect(storytellerVisit(s.game, s.seat('cardcounter'), s.characters)).toEqual({
 			storyteller: 1,
-			by: 'knaves'
+			by: 'twobartenders'
 		});
-		expect(infoPicker(s.game, s.seat('chef'), 'chef', s.characters)!.mustBeFalse).toBeUndefined();
+		expect(
+			infoPicker(s.game, s.seat('cardcounter'), 'cardcounter', s.characters)!.mustBeFalse
+		).toBeUndefined();
 	});
 
 	it('visits are for one day', () => {
 		const s = scenario(cast)
-			.rule('knaves')
-			.do((at) => ({ type: 'SetStorytellerVisit', seatId: at.seat('chef'), storyteller: 1 }))
+			.rule('twobartenders')
+			.do((at) => ({ type: 'SetStorytellerVisit', seatId: at.seat('cardcounter'), storyteller: 1 }))
 			.newDay();
-		expect(storytellerVisit(s.game, s.seat('chef'), s.characters)).toBeUndefined();
+		expect(storytellerVisit(s.game, s.seat('cardcounter'), s.characters)).toBeUndefined();
 	});
 
 	it('switching swaps the liar, and a second switch only warns', () => {
@@ -95,7 +101,7 @@ describe('two Storytellers', () => {
 			switched: true
 		});
 		const s = scenario(cast)
-			.rule('knaves')
+			.rule('twobartenders')
 			.do({ type: 'SetStorytellers', liar: 1 }, { type: 'SwitchStorytellers' })
 			.do({ type: 'SwitchStorytellers' });
 		expect(s.game.storytellerPair).toEqual({ liar: 1, switched: true });

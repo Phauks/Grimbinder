@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { loadScriptText, scriptToJson } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	almanacPage,
 	describeSource,
@@ -13,14 +13,14 @@ import {
 	type SavedScript
 } from './saved-scripts.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function record(overrides: Partial<SavedScript> = {}): SavedScript {
 	return {
 		schemaVersion: SAVED_SCRIPT_VERSION,
 		scriptId: 'a',
 		name: 'Test',
-		json: ['chef', 'empath', 'poisoner', 'imp', 'saint'],
+		json: ['cardcounter', 'pianoplayer', 'apothecary', 'outlaw', 'folkhero'],
 		source: { kind: 'paste' },
 		addedAt: 1,
 		lastUsedAt: 1,
@@ -39,7 +39,7 @@ describe('saved scripts', () => {
 
 	it('matches the same script whatever its source', () => {
 		expect(sameScript(record(), record({ scriptId: 'b', source: { kind: 'share' } }))).toBe(true);
-		expect(sameScript(record(), record({ json: ['chef'] }))).toBe(false);
+		expect(sameScript(record(), record({ json: ['cardcounter'] }))).toBe(false);
 		expect(sameScript(record({ edition: 'tb' }), record({ edition: 'tb', json: [] }))).toBe(true);
 		expect(sameScript(record({ edition: 'tb' }), record())).toBe(false);
 	});
@@ -48,14 +48,14 @@ describe('saved scripts', () => {
 		expect(reloadSavedScript(record({ edition: 'bmr' }), data)?.name).toBe('Bad Moon Rising');
 		const text = JSON.stringify([
 			{ id: '_meta', name: 'Brew' },
-			'chef',
+			'cardcounter',
 			{ id: 'stormwarden', name: 'Storm Warden', team: 'townsfolk', ability: 'Protect.' },
-			'imp'
+			'outlaw'
 		]);
 		const loaded = loadScriptText(text, data).script!;
 		const again = reloadSavedScript(record({ json: scriptToJson(loaded) }), data);
 		expect(again?.name).toBe('Brew');
-		expect(again?.characters.map((c) => c.id)).toEqual(['chef', 'stormwarden', 'imp']);
+		expect(again?.characters.map((c) => c.id)).toEqual(['cardcounter', 'stormwarden', 'outlaw']);
 		expect(again?.homebrew).toEqual(['stormwarden']);
 	});
 

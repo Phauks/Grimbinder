@@ -2,15 +2,15 @@
  * Who has a character's ability (`abilityHolders`, `abilitiesOfSeat`): a borrowed ability is the
  * whole ability, used where the character's own is (Trevor, 2026-11-03).
  *
- * Wiki: https://wiki.bloodontheclocktower.com/Boffin
- * Wiki: https://wiki.bloodontheclocktower.com/Huntsman
- * Wiki: https://wiki.bloodontheclocktower.com/Alchemist
- * Wiki: https://wiki.bloodontheclocktower.com/Pixie
+ * Wiki: Gunsmith
+ * Wiki: Pony Express Rider
+ * Wiki: Assayer
+ * Wiki: Understudy
  */
 import { describe, expect, it } from 'vitest';
 import type { Script } from '#lib/core/data/index.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { changeableSeats, characterChanger } from './becomes.ts';
 import {
 	abilitiesOfSeat,
@@ -23,15 +23,15 @@ import { stepHolders } from '#lib/core/rules/night/board-steps.ts';
 import { gainedPartnerJinx } from '#lib/core/rules/jinxes/jinx-effects.ts';
 
 const BASE_IDS = [
-	'boffin',
-	'imp',
-	'huntsman',
-	'damsel',
-	'chef',
-	'alchemist',
-	'poisoner',
-	'pixie',
-	'drunk'
+	'gunsmith',
+	'outlaw',
+	'ponyexpressrider',
+	'runawayheiress',
+	'cardcounter',
+	'assayer',
+	'apothecary',
+	'understudy',
+	'impostor'
 ];
 
 const scriptOf = (ids: string[]): Script => ({
@@ -41,49 +41,55 @@ const scriptOf = (ids: string[]): Script => ({
 
 describe('abilityHolders', () => {
 	const script = scriptOf([
-		'boffin',
-		'imp',
-		'huntsman',
-		'damsel',
-		'chef',
-		'alchemist',
-		'poisoner',
-		'pixie',
-		'drunk'
+		'gunsmith',
+		'outlaw',
+		'ponyexpressrider',
+		'runawayheiress',
+		'cardcounter',
+		'assayer',
+		'apothecary',
+		'understudy',
+		'impostor'
 	]);
-	// Seat 0 the Imp, 1 the Boffin, 2 the Damsel, 3 the Chef, 4 the Poisoner.
-	const base = scenario(['imp', 'boffin', 'damsel', 'chef', 'poisoner'], { script });
+	// Seat 0 the Outlaw, 1 the Gunsmith, 2 the Runaway Heiress, 3 the Card Counter, 4 the Apothecary.
+	const base = scenario(['outlaw', 'gunsmith', 'runawayheiress', 'cardcounter', 'apothecary'], {
+		script
+	});
 	const boffinHuntsman = base.do((s) => ({
 		type: 'SetHeldAbility',
-		seatId: s.seat('imp'),
-		via: 'boffin',
-		characterId: 'huntsman'
+		seatId: s.seat('outlaw'),
+		via: 'gunsmith',
+		characterId: 'ponyexpressrider'
 	}));
 
 	it('lists a player by their own character', () => {
-		expect(abilityHolders(base.game, 'chef', base.characters)).toEqual([base.seat('chef')]);
-		expect(abilitiesOfSeat(base.game, base.seat('chef'), base.characters)).toEqual([
-			{ characterId: 'chef', how: 'own' }
+		expect(abilityHolders(base.game, 'cardcounter', base.characters)).toEqual([
+			base.seat('cardcounter')
+		]);
+		expect(abilitiesOfSeat(base.game, base.seat('cardcounter'), base.characters)).toEqual([
+			{ characterId: 'cardcounter', how: 'own' }
 		]);
 	});
 
-	it('lists the Demon the Boffin gave a good ability to', () => {
-		// The Boffin's page: the Demon has a not-in-play good ability.
+	it('lists the Demon the Gunsmith gave a good ability to', () => {
+		// The Gunsmith's page: the Demon has a not-in-play good ability.
 		const s = boffinHuntsman;
-		expect(abilityHolders(s.game, 'huntsman', s.characters)).toEqual([s.seat('imp')]);
-		expect(hasAbilityOf(s.game, s.seat('imp'), 'huntsman', s.characters)).toBe(true);
-		// Only while the Boffin's ability works.
-		const poisoned = s.poisoned('boffin');
-		expect(abilityHolders(poisoned.game, 'huntsman', poisoned.characters)).toEqual([]);
+		expect(abilityHolders(s.game, 'ponyexpressrider', s.characters)).toEqual([s.seat('outlaw')]);
+		expect(hasAbilityOf(s.game, s.seat('outlaw'), 'ponyexpressrider', s.characters)).toBe(true);
+		// Only while the Gunsmith's ability works.
+		const poisoned = s.poisoned('gunsmith');
+		expect(abilityHolders(poisoned.game, 'ponyexpressrider', poisoned.characters)).toEqual([]);
 	});
 
-	it("runs a Boffin-given night ability at its step through the same query (the Huntsman's)", () => {
-		// The Huntsman's page: at night they may choose a player, and the Damsel, if chosen,
+	it("runs a Gunsmith-given night ability at its step through the same query (the Pony Express Rider's)", () => {
+		// The Pony Express Rider's page: at night they may choose a player, and the Runaway Heiress, if chosen,
 		// becomes a not-in-play Townsfolk.
 		const s = boffinHuntsman.newDay();
-		expect(characterChanger(s.game, 'huntsman', s.characters)).toBe(s.seat('imp'));
-		expect(changeableSeats(s.game, 'huntsman', s.characters)).toEqual([s.seat('damsel')]);
-		const data = committedGameData();
+		expect(characterChanger(s.game, 'ponyexpressrider', s.characters)).toBe(s.seat('outlaw'));
+		expect(changeableSeats(s.game, 'ponyexpressrider', s.characters)).toEqual([
+			s.seat('runawayheiress')
+		]);
+		const data = testGameData();
 		const inPlay = s.game.seating.flatMap((id) => {
 			const c = s.characters.get(s.game.seats[id].characterId ?? '');
 			return c ? [c] : [];
@@ -95,78 +101,75 @@ describe('abilityHolders', () => {
 			s.characters,
 			'other',
 			data.nightSheet.otherNight
-		).find((step) => step.gained?.characterId === 'huntsman');
-		expect(gained?.gained).toMatchObject({ seatId: s.seat('imp'), status: 'has-ability' });
+		).find((step) => step.gained?.characterId === 'ponyexpressrider');
+		expect(gained?.gained).toMatchObject({ seatId: s.seat('outlaw'), status: 'has-ability' });
 		// Once used, its No Ability on the Demon ends it.
-		const used = s.reminder('imp', 'huntsman', 'No Ability');
-		expect(characterChanger(used.game, 'huntsman', used.characters)).toBe(undefined);
+		const used = s.reminder('outlaw', 'ponyexpressrider', 'No Ability');
+		expect(characterChanger(used.game, 'ponyexpressrider', used.characters)).toBe(undefined);
 	});
 
-	it("lists the Alchemist with their Minion's ability by token", () => {
-		// The Alchemist's page: they have a not-in-play Minion ability.
-		const s = scenario(['poisoner', 'chef', 'imp'], { script })
+	it("lists the Assayer with their Minion's ability by token", () => {
+		// The Assayer's page: they have a not-in-play Minion ability.
+		const s = scenario(['apothecary', 'cardcounter', 'outlaw'], { script })
 			.do((at) => ({ type: 'SetAlignment', seatId: at.seat(0), alignment: 'good' }))
-			.reminder(0, 'alchemist', 'Is The Alchemist');
+			.reminder(0, 'assayer', 'Is The Assayer');
 		expect(abilitiesOfSeat(s.game, s.seat(0), s.characters)).toEqual([
-			{ characterId: 'alchemist', how: 'own' },
-			{ characterId: 'poisoner', how: 'token', via: 'alchemist' }
+			{ characterId: 'assayer', how: 'own' },
+			{ characterId: 'apothecary', how: 'token', via: 'assayer' }
 		]);
-		expect(abilityHolders(s.game, 'poisoner', s.characters)).toEqual([s.seat(0)]);
+		expect(abilityHolders(s.game, 'apothecary', s.characters)).toEqual([s.seat(0)]);
 	});
 
-	it('gives the Alchemist a Minion ability from Gain ability, keeping their own token', () => {
-		// Wiki: "They are still a good Townsfolk. They win when good wins, and lose when good loses. They register as good and as the Alchemist."
-		const s = scenario(['alchemist', 'chef', 'imp', 'poisoner'], {
-			script: scriptOf([...BASE_IDS, 'witch', 'spy'])
+	it('gives the Assayer a Minion ability from Gain ability, keeping their own token', () => {
+		const s = scenario(['assayer', 'cardcounter', 'outlaw', 'apothecary'], {
+			script: scriptOf([...BASE_IDS, 'hexer', 'peepingtom'])
 		})
-			.reminder('alchemist', 'alchemist', 'Is The Alchemist')
+			.reminder('assayer', 'assayer', 'Is The Assayer')
 			.do((at) => ({
 				type: 'GiveAbility',
-				seatId: at.seat('alchemist'),
-				ability: { characterId: 'witch', via: 'alchemist' }
+				seatId: at.seat('assayer'),
+				ability: { characterId: 'hexer', via: 'assayer' }
 			}));
-		const seat = s.seat('alchemist');
-		expect(s.game.seats[seat].characterId).toBe('alchemist');
+		const seat = s.seat('assayer');
+		expect(s.game.seats[seat].characterId).toBe('assayer');
 		expect(s.game.seats[seat].alignment).toBe('good');
-		expect(s.game.seats[seat].reminders.map((r) => r.label)).toContain('Is The Alchemist');
+		expect(s.game.seats[seat].reminders.map((r) => r.label)).toContain('Is The Assayer');
 		expect(abilitiesOfSeat(s.game, seat, s.characters)).toEqual([
-			{ characterId: 'alchemist', how: 'own' },
-			{ characterId: 'witch', how: 'held', via: 'alchemist' }
+			{ characterId: 'assayer', how: 'own' },
+			{ characterId: 'hexer', how: 'held', via: 'assayer' }
 		]);
-		expect(hasAbilityOf(s.game, seat, 'witch', s.characters)).toBe(true);
+		expect(hasAbilityOf(s.game, seat, 'hexer', s.characters)).toBe(true);
 	});
 
-	it('never wakes the Alchemist with the Minions', () => {
-		// Wiki: "The Alchemist does not wake to learn who the other Minions are or who the Demon is, like Minions do."
-		const s = scenario(['alchemist', 'chef', 'imp', 'poisoner'], {
-			script: scriptOf([...BASE_IDS, 'witch'])
+	it('never wakes the Assayer with the Minions', () => {
+		const s = scenario(['assayer', 'cardcounter', 'outlaw', 'apothecary'], {
+			script: scriptOf([...BASE_IDS, 'hexer'])
 		}).do((at) => ({
 			type: 'GiveAbility',
-			seatId: at.seat('alchemist'),
-			ability: { characterId: 'witch', via: 'alchemist' }
+			seatId: at.seat('assayer'),
+			ability: { characterId: 'hexer', via: 'assayer' }
 		}));
 		const minionInfo = { id: 'minioninfo', kind: 'marker' } as NightStep;
-		expect(stepHolders(s.game, minionInfo, s.characters)).toEqual([s.seat('poisoner')]);
+		expect(stepHolders(s.game, minionInfo, s.characters)).toEqual([s.seat('apothecary')]);
 	});
 
-	it("reads the Alchemist's jinx with the Minion ability they were given", () => {
-		// Wiki: "An Alchemist-Spy has no Spy ability & a Spy is in play."
-		const s = scenario(['alchemist', 'chef', 'imp', 'poisoner'], {
-			script: scriptOf([...BASE_IDS, 'spy'])
+	it("reads the Assayer's jinx with the Minion ability they were given", () => {
+		const s = scenario(['assayer', 'cardcounter', 'outlaw', 'apothecary'], {
+			script: scriptOf([...BASE_IDS, 'peepingtom'])
 		}).do((at) => ({
 			type: 'GiveAbility',
-			seatId: at.seat('alchemist'),
-			ability: { characterId: 'spy', via: 'alchemist' }
+			seatId: at.seat('assayer'),
+			ability: { characterId: 'peepingtom', via: 'assayer' }
 		}));
-		expect(gainedPartnerJinx(s.game, s.seat('alchemist'), s.characters)).toMatchObject({
-			owner: 'alchemist',
-			partner: 'spy'
+		expect(gainedPartnerJinx(s.game, s.seat('assayer'), s.characters)).toMatchObject({
+			owner: 'assayer',
+			partner: 'peepingtom'
 		});
 	});
 
 	it('never lists a Drunk who thinks they have the token', () => {
 		// The Drunk's page: they think they are a Townsfolk, and have no ability.
-		const s = scenario(['pixie', 'chef', 'imp'], { script }).drunk(0);
-		expect(abilityHolders(s.game, 'pixie', s.characters)).toEqual([]);
+		const s = scenario(['understudy', 'cardcounter', 'outlaw'], { script }).drunk(0);
+		expect(abilityHolders(s.game, 'understudy', s.characters)).toEqual([]);
 	});
 });

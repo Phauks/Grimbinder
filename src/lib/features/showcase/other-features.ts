@@ -497,6 +497,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/friends' }
 			},
 			{
+				// Said where people read what is allowed (Trevor, 2026-12-25).
+				id: 'stopped-words',
+				icon: 'protected',
+				title: 'showcase.stoppedWords',
+				line: 'showcase.stoppedWordsLine',
+				target: { page: '/terms' }
+			},
+			{
 				// One list for everyone (Trevor, 2026-12-23).
 				id: 'forum',
 				icon: 'forum',

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { scenario } from '#lib/core/testing/scenario.ts';
+import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { ruleEntries } from '#lib/core/data/parts/info-token-characters.ts';
 import { infoTokensNamedIn } from '#lib/core/data/info-tokens.ts';

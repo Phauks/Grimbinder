@@ -25,8 +25,8 @@ const art = {
 	id: 'inked',
 	name: 'Inked',
 	pictures: {
-		imp: { evil: PNG },
-		chef: { default: PNG }
+		outlaw: { evil: PNG },
+		cardcounter: { default: PNG }
 	}
 };
 
@@ -138,11 +138,11 @@ describe('readPublish', () => {
 	it('takes an art pack larger than other files, up to its own limit', () => {
 		// A picture with room after it: its header still reads, and the file is that much bigger.
 		const picture = `${PNG}${'A'.repeat(MAX_FILE)}`;
-		const big = { ...art, pictures: { imp: { default: picture } } };
+		const big = { ...art, pictures: { outlaw: { default: picture } } };
 		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: big })?.file).toEqual(big);
 		const huge = {
 			...art,
-			pictures: { imp: { default: `${picture}${'A'.repeat(maxFile('art-pack'))}` } }
+			pictures: { outlaw: { default: `${picture}${'A'.repeat(maxFile('art-pack'))}` } }
 		};
 		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: huge })).toBeUndefined();
 	});
@@ -207,14 +207,14 @@ describe('fitsKind', () => {
 
 	it('takes a collection of official ids and whole characters', () => {
 		const lamplighter = { id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk' };
-		expect(fitsKind('collection', { id: 'c', characters: ['imp', lamplighter] })).toBe(true);
+		expect(fitsKind('collection', { id: 'c', characters: ['outlaw', lamplighter] })).toBe(true);
 		expect(fitsKind('collection', { id: 'c', characters: [''] })).toBe(false);
 		expect(fitsKind('collection', { id: 'c' })).toBe(false);
 	});
 
 	it('takes an art pack only when the app can read it as one', () => {
 		expect(fitsKind('art-pack', art)).toBe(true);
-		expect(fitsKind('art-pack', { ...art, pictures: { imp: 'https://art.test/imp.png' } })).toBe(
+		expect(fitsKind('art-pack', { ...art, pictures: { outlaw: 'https://art.test/imp.png' } })).toBe(
 			false
 		);
 		expect(fitsKind('art-pack', { ...art, pictures: {} })).toBe(false);
@@ -231,7 +231,7 @@ describe('itemFacets', () => {
 	it("reads a character's type and a collection's size", () => {
 		expect(itemFacets('character', { id: 'x', team: 'outsider' })).toEqual({ type: 'outsider' });
 		expect(itemFacets('character', { id: 'x', team: 'Not a type!' })).toEqual({});
-		expect(itemFacets('collection', { id: 'c', characters: ['imp', 'spy'] })).toEqual({
+		expect(itemFacets('collection', { id: 'c', characters: ['outlaw', 'peepingtom'] })).toEqual({
 			count: 2
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});

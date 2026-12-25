@@ -15,11 +15,10 @@ const seeded = (seed = 1) => {
 };
 
 describe('placeLabSetup', () => {
-	// https://wiki.bloodontheclocktower.com/Fortune_Teller
-	it("puts the Fortune Teller's Red Herring on a good player", () => {
-		// Wiki: "put the Fortune Teller's RED HERRING reminder token by any good character token"
+	// Card Reader
+	it("puts the Card Reader's Red Herring on a good player", () => {
 		for (const seed of [1, 2, 3, 4]) {
-			const s = scenario(['fortuneteller', 'chef', 'empath', 'imp', 'poisoner']);
+			const s = scenario(['cardreader', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
 			const placed = placeLabSetup(
 				s.game,
 				s.characters,
@@ -29,12 +28,12 @@ describe('placeLabSetup', () => {
 			const herring = placed.filter((p) => p.reminder.label === 'Red Herring');
 			expect(herring).toHaveLength(1);
 			const on = trueCharacter(s.game, herring[0].seatId, s.characters);
-			expect(['fortuneteller', 'chef', 'empath']).toContain(on);
+			expect(['cardreader', 'cardcounter', 'pianoplayer']).toContain(on);
 		}
 	});
 
 	it('places nothing when no setup token is needed', () => {
-		const s = scenario(['chef', 'empath', 'monk', 'imp', 'poisoner']);
+		const s = scenario(['cardcounter', 'pianoplayer', 'deputy', 'outlaw', 'apothecary']);
 		const placed = placeLabSetup(s.game, s.characters, () => s.game);
 		expect(placed).toEqual([]);
 	});

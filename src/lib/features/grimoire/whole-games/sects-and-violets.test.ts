@@ -1,12 +1,12 @@
 /**
  * A whole Sects and Violets game, night by night, through the engine (M42): who wakes each
- * night, the Vortox turning every Townsfolk's information false, the Witch's curse, the
- * Sweetheart and the Sage waking only on the night they die, the Juggler on the night after the
- * first day, the Snake Charmer swapping with the Demon, and how the game ends. Each character
+ * night, the Liar King turning every Townsfolk's information false, the Hexer's curse, the
+ * Heartbreaker and the Retired Ranger waking only on the night they die, the Tipster on the night after the
+ * first day, the Rattlesnake Handler swapping with the Demon, and how the game ends. Each character
  * has its own tests; this finds what goes wrong between them over a game (Trevor, 2026-11-03:
  * "Whole-game run-throughs").
  *
- * Rules: https://wiki.bloodontheclocktower.com/Sects_%26_Violets and each character's page.
+ * Rules: Sects %26 Violets and each character's page.
  */
 import { describe, expect, it } from 'vitest';
 import { editionScript, toScript } from '#lib/core/data/index.ts';
@@ -15,25 +15,25 @@ import { characterNominationPrompts } from '#lib/core/rules/day/nominations.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker, isAllowed } from '#lib/core/rules/night/info/picker.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('snv', data)!);
 
-// Ten players: 6 Townsfolk, 1 Outsider, 2 Minions, 1 Demon (the Vortox).
+// Ten players: 6 Townsfolk, 1 Outsider, 2 Minions, 1 Demon (the Liar King).
 const cast = [
-	'clockmaker',
-	'dreamer',
-	'snakecharmer',
-	'juggler',
-	'sage',
-	'flowergirl',
-	'sweetheart',
-	'witch',
-	'cerenovus',
-	'vortox'
+	'surveyor',
+	'hypnotist',
+	'rattlesnakehandler',
+	'tipster',
+	'retiredranger',
+	'pollwatcher',
+	'heartbreaker',
+	'hexer',
+	'stagemanager',
+	'liarking'
 ];
 
 function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
@@ -47,51 +47,52 @@ function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
 describe('a Sects and Violets game (M42)', () => {
 	const setup = scenario(cast, { script });
 
-	it('night 1 wakes the evil team, the Snake Charmer, the Minions, then the first-night info', () => {
+	it('night 1 wakes the evil team, the Rattlesnake Handler, the Minions, then the first-night info', () => {
 		expect(wakes(setup)).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'snakecharmer',
-			'witch',
-			'cerenovus',
-			'clockmaker',
-			'dreamer',
+			'rattlesnakehandler',
+			'hexer',
+			'stagemanager',
+			'surveyor',
+			'hypnotist',
 			'dawn'
 		]);
 	});
 
-	it('night 1: with the Vortox alive, the Clockmaker is told a false number', () => {
-		// Wiki (Vortox): "While the Vortox is alive, you must give false information whenever a Townsfolk ability prompts you to give information."
-		const clock = infoPicker(setup.game, setup.seat('clockmaker'), 'clockmaker', setup.characters)!;
-		// The Cerenovus sits next to the Vortox: the true distance is 1.
+	it('night 1: with the Liar King alive, the Surveyor is told a false number', () => {
+		const clock = infoPicker(setup.game, setup.seat('surveyor'), 'surveyor', setup.characters)!;
+		// The Stage Manager sits next to the Liar King: the true distance is 1.
 		expect(isAllowed(clock, { seats: [], number: 1 })).toBe(false);
 		expect(isAllowed(clock, { seats: [], number: 2 })).toBe(true);
 	});
 
-	it('night 1: the Dreamer is not shown the true character', () => {
-		// Wiki (Vortox): "While the Vortox is alive, you must give false information whenever a Townsfolk ability prompts you to give information."
-		const dreamer = infoPicker(setup.game, setup.seat('dreamer'), 'dreamer', setup.characters)!;
-		const clockmaker = setup.seat('clockmaker');
-		expect(isAllowed(dreamer, { seats: [clockmaker], characterId: 'clockmaker' })).toBe(false);
-		expect(isAllowed(dreamer, { seats: [clockmaker], characterId: 'witch' })).toBe(true);
+	it('night 1: the Hypnotist is not shown the true character', () => {
+		const hypnotist = infoPicker(
+			setup.game,
+			setup.seat('hypnotist'),
+			'hypnotist',
+			setup.characters
+		)!;
+		const surveyor = setup.seat('surveyor');
+		expect(isAllowed(hypnotist, { seats: [surveyor], characterId: 'surveyor' })).toBe(false);
+		expect(isAllowed(hypnotist, { seats: [surveyor], characterId: 'hexer' })).toBe(true);
 	});
 
-	// Night 1: the Witch curses the Juggler.
-	const day1 = setup.reminder('juggler', 'witch', 'Cursed').newDay();
+	// Night 1: the Hexer curses the Tipster.
+	const day1 = setup.reminder('tipster', 'hexer', 'Cursed').newDay();
 
-	it('day 1: the cursed Juggler nominates and dies', () => {
-		// Wiki (Witch): "The next day, if the player marked '''CURSED''' makes a nomination, immediately declare that they die."
-		const nomination = { nominator: day1.seat('juggler'), nominee: day1.seat('sage') };
+	it('day 1: the cursed Tipster nominates and dies', () => {
+		const nomination = { nominator: day1.seat('tipster'), nominee: day1.seat('retiredranger') };
 		expect(characterNominationPrompts(day1.game, nomination, day1.characters)).toMatchObject([
-			{ kind: 'kills-nominator', characterId: 'witch', nominator: day1.seat('juggler') }
+			{ kind: 'kills-nominator', characterId: 'hexer', nominator: day1.seat('tipster') }
 		]);
-		const byOther = { nominator: day1.seat('sage'), nominee: day1.seat('juggler') };
+		const byOther = { nominator: day1.seat('retiredranger'), nominee: day1.seat('tipster') };
 		expect(characterNominationPrompts(day1.game, byOther, day1.characters)).toEqual([]);
 	});
 
 	it('day 1: a day with no execution ends the game at dusk, evil wins', () => {
-		// Wiki (Vortox): "Each dusk, if no player was executed today, the game ends and the evil team wins."
 		const quiet = day1.dusk();
 		expect(gameEnds(quiet.game, quiet.characters, { dayEnded: true })[0]).toMatchObject({
 			rule: 'day-without-execution',
@@ -99,72 +100,87 @@ describe('a Sects and Violets game (M42)', () => {
 		});
 	});
 
-	// Day 1: the Juggler dies to the curse; the Sweetheart is executed.
+	// Day 1: the Tipster dies to the curse; the Heartbreaker is executed.
 	const dusk1 = day1
-		.nominate('juggler', 'sage')
-		.dies('juggler', 'witch')
-		.nominate('sage', 'sweetheart')
-		.execute('sweetheart')
+		.nominate('tipster', 'retiredranger')
+		.dies('tipster', 'hexer')
+		.nominate('retiredranger', 'heartbreaker')
+		.execute('heartbreaker')
 		.dusk();
-	const diedToday = [dusk1.seat('juggler'), dusk1.seat('sweetheart')];
+	const diedToday = [dusk1.seat('tipster'), dusk1.seat('heartbreaker')];
 
 	it('day 1: an execution keeps the game going', () => {
 		expect(gameEnds(dusk1.game, dusk1.characters, { dayEnded: true })).toEqual([]);
 	});
 
-	it('night 2: the Sweetheart’s step comes the night it died; the dead Juggler and the living Sage sleep', () => {
-		// Wiki (Sweetheart): "If the Sweetheart dies, you choose any one player to become '''drunk''' - mark this player with the '''DRUNK''' reminder."
-		// Wiki (Sage): "If the Sage was killed by the Demon, wake the Sage."
+	it('night 2: the Heartbreaker’s step comes the night it died; the dead Tipster and the living Retired Ranger sleep', () => {
 		const ids = wakes(dusk1, diedToday);
-		expect(ids).toContain('sweetheart');
-		expect(ids).not.toContain('juggler');
-		expect(ids).not.toContain('sage');
-		expect(ids).toEqual(expect.arrayContaining(['vortox', 'witch', 'cerenovus', 'dreamer']));
+		expect(ids).toContain('heartbreaker');
+		expect(ids).not.toContain('tipster');
+		expect(ids).not.toContain('retiredranger');
+		expect(ids).toEqual(expect.arrayContaining(['liarking', 'hexer', 'stagemanager', 'hypnotist']));
 	});
 
-	it('night 2: the Juggler would wake on the night after the first day, if alive', () => {
-		// Wiki (Juggler): "That night, wake the Juggler."
-		const alive = setup.newDay().nominate('sage', 'sweetheart').execute('sweetheart').dusk();
-		expect(wakes(alive, [alive.seat('sweetheart')])).toContain('juggler');
-		expect(wakes(alive.newDay().execute('dreamer').dusk())).not.toContain('juggler');
+	it('night 2: the Tipster would wake on the night after the first day, if alive', () => {
+		const alive = setup
+			.newDay()
+			.nominate('retiredranger', 'heartbreaker')
+			.execute('heartbreaker')
+			.dusk();
+		expect(wakes(alive, [alive.seat('heartbreaker')])).toContain('tipster');
+		expect(wakes(alive.newDay().execute('hypnotist').dusk())).not.toContain('tipster');
 	});
 
-	// Night 2: the Vortox kills the Sage.
-	const night2 = dusk1.reminder('sage', 'vortox', 'Dead').dies('sage', 'vortox');
+	// Night 2: the Liar King kills the Retired Ranger.
+	const night2 = dusk1
+		.reminder('retiredranger', 'liarking', 'Dead')
+		.dies('retiredranger', 'liarking');
 
-	it('night 2: the Sage killed by the Vortox wakes and learns two players, neither the Demon', () => {
-		expect(wakes(night2, [...diedToday, night2.seat('sage')])).toContain('sage');
-		// Wiki (Vortox): "The Vortox kills the {{Good|Sage}}. The {{Good|Sage}} learns two players, both of which are not Demons."
-		const sage = infoPicker(night2.game, night2.seat('sage'), 'sage', night2.characters)!;
+	it('night 2: the Retired Ranger killed by the Liar King wakes and learns two players, neither the Demon', () => {
+		expect(wakes(night2, [...diedToday, night2.seat('retiredranger')])).toContain('retiredranger');
+		const retiredranger = infoPicker(
+			night2.game,
+			night2.seat('retiredranger'),
+			'retiredranger',
+			night2.characters
+		)!;
 		const s = night2;
-		expect(isAllowed(sage, { seats: [s.seat('vortox'), s.seat('dreamer')] })).toBe(false);
-		expect(isAllowed(sage, { seats: [s.seat('clockmaker'), s.seat('dreamer')] })).toBe(true);
+		expect(isAllowed(retiredranger, { seats: [s.seat('liarking'), s.seat('hypnotist')] })).toBe(
+			false
+		);
+		expect(isAllowed(retiredranger, { seats: [s.seat('surveyor'), s.seat('hypnotist')] })).toBe(
+			true
+		);
 	});
 
-	it('night 2: a Sage killed by a Minion does not wake', () => {
-		const byWitch = dusk1.dies('sage', 'witch');
-		expect(wakes(byWitch, [...diedToday, byWitch.seat('sage')])).not.toContain('sage');
+	it('night 2: a Retired Ranger killed by a Minion does not wake', () => {
+		const byWitch = dusk1.dies('retiredranger', 'hexer');
+		expect(wakes(byWitch, [...diedToday, byWitch.seat('retiredranger')])).not.toContain(
+			'retiredranger'
+		);
 	});
 
-	// Day 2: the Cerenovus is executed. Night 3: the Snake Charmer chooses the Vortox and the two
-	// swap, the old Vortox now a poisoned good Snake Charmer.
+	// Day 2: the Stage Manager is executed. Night 3: the Rattlesnake Handler chooses the Liar King and the two
+	// swap, the old Liar King now a poisoned good Rattlesnake Handler.
 	const charmed = night2
 		.newDay()
-		.nominate('dreamer', 'cerenovus')
-		.execute('cerenovus')
+		.nominate('hypnotist', 'stagemanager')
+		.execute('stagemanager')
 		.dusk()
-		.becomes('snakecharmer', 'vortox', 'evil')
-		.becomes('vortox', 'snakecharmer', 'good')
-		.reminder('vortox', 'snakecharmer', 'Poisoned');
+		.becomes('rattlesnakehandler', 'liarking', 'evil')
+		.becomes('liarking', 'rattlesnakehandler', 'good')
+		.reminder('liarking', 'rattlesnakehandler', 'Poisoned');
 
-	it('night 3: the Snake Charmer becomes the evil Demon, and the game goes on', () => {
-		// Wiki (Snake Charmer): "If that player is the Demon, the old Snake Charmer changes into the new (''evil'') Demon, and the old Demon changes into the new (''good'') Snake Charmer"
+	it('night 3: the Rattlesnake Handler becomes the evil Demon, and the game goes on', () => {
 		expect(gameEnds(charmed.game, charmed.characters)).toEqual([]);
-		expect(wakes(charmed)).toContain('vortox');
+		expect(wakes(charmed)).toContain('liarking');
 	});
 
-	it('day 3: executing the new Vortox ends the game, good wins', () => {
-		const end = charmed.newDay().nominate('clockmaker', 'snakecharmer').execute('snakecharmer');
+	it('day 3: executing the new Liar King ends the game, good wins', () => {
+		const end = charmed
+			.newDay()
+			.nominate('surveyor', 'rattlesnakehandler')
+			.execute('rattlesnakehandler');
 		expect(gameEnds(end.game, end.characters)[0]).toMatchObject({ winner: 'good' });
 	});
 });
