@@ -1,0 +1,46 @@
+import type { GamePhase, PlayersPhase } from '#lib/core/rules/game-phase.ts';
+import type { ClientMessage } from '#lib/core/sync/room.ts';
+import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
+
+/** Where the open board's game is up to, as players see it: the phase, and Back to town. */
+export class HostPhase {
+	/** Where the open board's game is up to (show): players see it, and the day's timer. */
+	#phase = $state.raw<{ gameId: string; phase: GamePhase }>();
+	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
+	#send: (message: ClientMessage) => boolean;
+
+	constructor(send: (message: ClientMessage) => boolean) {
+		this.#send = send;
+	}
+
+	/**
+	 * Where the open board's game is up to, or nothing once it has ended (Trevor, 2026-10-26):
+	 * players' phones show it as their status line, with the day timer during the day.
+	 */
+	show(gameId: string, phase: GamePhase | undefined): void {
+		if (!phase) {
+			if (this.#phase?.gameId === gameId) this.#phase = undefined;
+			return;
+		}
+		const next = { gameId, phase: $state.snapshot(phase) as GamePhase };
+		if (JSON.stringify(next) !== JSON.stringify(this.#phase)) this.#phase = next;
+	}
+
+	/** The board's phase, with a day called Back to town shown as Town (plan J29). */
+	forPlayers(gameId: string): PlayersPhase | undefined {
+		const phase = this.#phase?.gameId === gameId ? this.#phase.phase : undefined;
+		if (phase?.kind !== 'day') return phase;
+		const town = this.#town?.gameId === gameId && this.#town.number === phase.number;
+		return town ? { kind: 'town', number: phase.number } : phase;
+	}
+
+	/** Calls every player back to town (plan U2) with `sound`; false when the room can't be reached. */
+	callTown(sound?: string): boolean {
+		const sent = this.#send({ type: 'call-town', ...(sound ? { sound } : {}) });
+		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
+		const day = this.#phase?.phase;
+		if (sent && day?.kind === 'day')
+			this.#town = keepTown({ gameId: this.#phase!.gameId, number: day.number });
+		return sent;
+	}
+}

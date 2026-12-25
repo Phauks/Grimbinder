@@ -182,7 +182,7 @@
 		boxHeight
 	}: Props = $props();
 	/** Spectators on this game's view-only link, as the room reports them; none for a viewer. */
-	const watcherCount = $derived(!watching && roomHost().code ? roomHost().watchers : 0);
+	const watcherCount = $derived(!watching && roomHost().code ? roomHost().grimoire.watchers : 0);
 
 	const game = $derived(grimoire.game);
 	/** Characters a special rule put in play from off the script, not flagged (+1). */
@@ -244,7 +244,7 @@
 	// Every shared grim keeps each seat at this board's place round the ring (Trevor, 2026-10-27).
 	const aspect = $derived(boardAspect({ width, height }));
 	$effect(() => {
-		if (!watching) roomHost().showAspect(game.gameId, aspect);
+		if (!watching) roomHost().table.showAspect(game.gameId, aspect);
 	});
 
 	/** The game's info under the bank, for Export's picture. */
@@ -544,7 +544,7 @@
 			...(ended.winner ? { winner: ended.winner } : {}),
 			...(ended.reason ? { reason: ended.reason } : {})
 		};
-		if (!watching) roomHost().setEnded(game.gameId, over || undefined);
+		if (!watching) roomHost().table.setEnded(game.gameId, over || undefined);
 	});
 	// Phones in the room get the game's name-free result page to share (plan R4).
 	$effect(() => {
@@ -552,7 +552,7 @@
 		const gameId = game.gameId;
 		void untrack(exportGame)
 			.then(gameResult)
-			.then((id) => roomHost().setResult(gameId, id))
+			.then((id) => roomHost().table.setResult(gameId, id))
 			// Offline: the phones get no link, and their Share result stays off.
 			.catch(() => undefined);
 	});
@@ -592,10 +592,12 @@
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId
 			? {
 					shared:
-						roomHost().revealed?.gameId === game.gameId ? roomHost().revealed?.choices : undefined,
+						roomHost().grimoire.revealed?.gameId === game.gameId
+							? roomHost().grimoire.revealed?.choices
+							: undefined,
 					share: (choices: ShareChoices) =>
-						roomHost().reveal(grimoire.open, choices) || toast(t('room.shareGrim.failed')),
-					stop: () => roomHost().unreveal(game.gameId) || toast(t('room.shareGrim.failed'))
+						roomHost().grimoire.reveal(grimoire.open, choices) || toast(t('room.shareGrim.failed')),
+					stop: () => roomHost().grimoire.unreveal(game.gameId) || toast(t('room.shareGrim.failed'))
 				}
 			: undefined
 	);
@@ -625,7 +627,7 @@
 	// it shows (2026-11-02); disabled only on a spectator's board and once the game is over.
 	const town = $derived({
 		can: !watching && !ended,
-		called: roomHost().playersPhase(game.gameId)?.kind === 'town'
+		called: roomHost().phase.forPlayers(game.gameId)?.kind === 'town'
 	});
 	let scriptOpen = $state(false); // The players' copy of the script.
 	const loadedScript = $derived(
