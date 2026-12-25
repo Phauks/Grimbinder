@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Character, GameData } from '#lib/core/data/index.ts';
-import { botcCard, looseId } from './botcscripts-cards.ts';
+import { scriptCard, looseId } from './script-cards.ts';
 
 const character = (id: string, name: string, type: Character['type']) =>
 	({ id, name, type }) as Character;
@@ -21,7 +21,7 @@ describe('BotC Scripts cards', () => {
 	});
 
 	it('counts each type, lists the Demons and keeps type order', () => {
-		const card = botcCard(
+		const card = scriptCard(
 			[{ id: 'imp' }, { id: 'chef' }, { id: 'fortune_teller' }, { id: 'drunk' }, { id: 'po' }],
 			data
 		);
@@ -32,7 +32,10 @@ describe('BotC Scripts cards', () => {
 	});
 
 	it('lists a character once when the script repeats it or spells its id two ways', () => {
-		const card = botcCard([{ id: 'fortuneteller' }, { id: 'fortune_teller' }, { id: 'imp' }], data);
+		const card = scriptCard(
+			[{ id: 'fortuneteller' }, { id: 'fortune_teller' }, { id: 'imp' }],
+			data
+		);
 		expect(card.groups.flatMap((g) => g.characters.map((c) => c.id))).toEqual([
 			'fortuneteller',
 			'imp'
@@ -40,7 +43,7 @@ describe('BotC Scripts cards', () => {
 	});
 
 	it('uses a homebrew character’s own name and team, and marks the script', () => {
-		const card = botcCard(
+		const card = scriptCard(
 			[{ id: 'stormwarden', name: 'Storm Warden', team: 'townsfolk' }, { id: 'mystery' }],
 			data
 		);

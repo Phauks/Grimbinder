@@ -4,10 +4,6 @@
  */
 import { relaxJson } from './relaxed-json.ts';
 
-export function driveViewUrl(fileId: string): string {
-	return `https://drive.google.com/file/d/${fileId}/view`;
-}
-
 /**
  * Where a Drive file's bytes are served. Drive's old `uc?export=download` address now
  * redirects here; `confirm=t` skips the "can't scan for viruses" page.

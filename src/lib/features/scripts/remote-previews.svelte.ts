@@ -1,25 +1,16 @@
 /**
- * Scripts fetched for a script's details, from BotC Scripts, the BOTC HomeBrew Wiki or
- * Bloodstar Clocktica through our Worker: once per page visit per script and version, shared by every view of a
- * script (Search, the Library) and by Save, so a script shown then saved is only asked for
- * once.
+ * Scripts fetched for a script's details, from a connector's site or the Workshop: once per page
+ * visit per script and version, shared by every view of a script (Search, the Library) and by
+ * Save, so a script shown then saved is only asked for once.
  */
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import {
-	fetchBloodstarScript,
-	fetchHomebrewScript,
-	fetchLinkTarget,
-	type FetchedScript
-} from './fetch-script.ts';
+import { fetchLinkTarget, type FetchedScript } from './fetch-script.ts';
 import { fetchItemFile } from '#lib/features/workshop/workshop-api.ts';
 import { fetchLinked } from './linked-open.ts';
 import type { LoadTarget } from './script-providers.ts';
 
 /** The rows whose script is fetched when shown. */
-export type RemoteTarget = Extract<
-	LoadTarget,
-	{ kind: 'botcscripts' | 'connector' | 'homebrew' | 'bloodstar' | 'workshop' | 'linked' }
->;
+export type RemoteTarget = Extract<LoadTarget, { kind: 'connector' | 'workshop' | 'linked' }>;
 
 const fetches = new SvelteMap<string, Promise<FetchedScript>>();
 const fetched = new SvelteMap<string, FetchedScript>();
@@ -28,16 +19,10 @@ const failed = new SvelteSet<string>();
 
 function keyOf(target: RemoteTarget): string {
 	switch (target.kind) {
-		case 'botcscripts':
-			return `botc:${JSON.stringify(target.ref)}`;
 		case 'connector':
 			return 'id' in target
 				? `connector:${target.item}:id:${target.id}`
 				: `connector:${target.item}:${target.number}:${target.version ?? ''}`;
-		case 'homebrew':
-			return `homebrew:${target.slug}`;
-		case 'bloodstar':
-			return `bloodstar:${target.script.user}/${target.script.edition}`;
 		case 'workshop':
 			return `workshop:${target.id}`;
 		case 'linked':
@@ -71,14 +56,8 @@ async function fetchWorkshopScript(id: string): Promise<FetchedScript> {
 
 function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
 	switch (target.kind) {
-		case 'botcscripts':
-			return fetchLinkTarget({ kind: 'botcscripts', ref: target.ref }, '');
 		case 'connector':
 			return fetchLinkTarget(target, '');
-		case 'homebrew':
-			return fetchHomebrewScript(target.slug);
-		case 'bloodstar':
-			return fetchBloodstarScript(target.script);
 		case 'workshop':
 			return fetchWorkshopScript(target.id);
 		case 'linked':
@@ -87,14 +66,7 @@ function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
 }
 
 export function isRemote(target: LoadTarget | undefined): target is RemoteTarget {
-	return (
-		target?.kind === 'botcscripts' ||
-		target?.kind === 'connector' ||
-		target?.kind === 'homebrew' ||
-		target?.kind === 'bloodstar' ||
-		target?.kind === 'workshop' ||
-		target?.kind === 'linked'
-	);
+	return target?.kind === 'connector' || target?.kind === 'workshop' || target?.kind === 'linked';
 }
 
 export const remotePreviews = {

@@ -75,7 +75,7 @@
 	const convertible = $derived(libraryConverters.list.some((c) => converts(c, row.shareable.json)));
 
 	/**
-	 * The version shown: the saved one, or another BotC Scripts version picked in the details
+	 * The version shown: the saved one, or another version on its site picked in the details
 	 * (Trevor, 2026-10-17: a saved script still offers all its versions). Another version stays
 	 * a preview until Save; the saved one stays in the Library either way.
 	 */
@@ -93,7 +93,7 @@
 	let saving = $state(false);
 	async function saveViewed() {
 		const listing = viewed;
-		if (!listing || listing.target.kind !== 'botcscripts') return;
+		if (!listing || listing.target.kind !== 'connector') return;
 		saving = true;
 		try {
 			const fetched = await fetchLinkTarget(listing.target, '');

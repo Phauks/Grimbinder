@@ -76,7 +76,9 @@ async function deal(page: Page): Promise<Saved['round']> {
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		const last = i === artists.length - 1;
 		await page
-			.getByRole('button', { name: last ? 'Seen, start drawing' : 'I’ve seen it, pass it on' })
+			.getByRole('button', {
+				name: last ? 'I’ve seen it, start drawing' : 'I’ve seen it, pass it on'
+			})
 			.tap();
 	}
 	await expect(page.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'clues');

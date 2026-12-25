@@ -15,9 +15,7 @@
 		type GameData,
 		type LoadedScript
 	} from '#lib/core/data/index.ts';
-	import PrintScriptButton, {
-		type SourcePrint
-	} from '#lib/features/player/PrintScriptButton.svelte';
+	import PrintScriptButton from '#lib/features/player/PrintScriptButton.svelte';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
 	import { STANDARD } from '#lib/core/modes/index.ts';
 	import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
@@ -32,7 +30,6 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { rowSourceLabel } from './picker-columns.ts';
 	import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
-	import { scriptPageUrl } from './botcscripts-address.ts';
 	import { fetchRemote, isRemote, remotePreviews } from './remote-previews.svelte.ts';
 	import { siteScript, siteTarget, siteVersions } from './site-versions.svelte.ts';
 	import { playScript, recentScripts } from './current-script.svelte.ts';
@@ -92,7 +89,7 @@
 		show = 'all'
 	}: Props = $props();
 
-	// ---- Versions: BotC Scripts (and the World Cups, which load from it) and connectors have them ----
+	// ---- Versions: a connector's site may keep them ----
 
 	/** The script on its own site, with its version, when it came from one that has versions. */
 	const base = $derived.by(() => {
@@ -102,9 +99,6 @@
 		// Known once the script has loaded.
 		if (listing.target.kind === 'connector' || listing.target.kind === 'linked') {
 			return siteScript(remotePreviews.get(listing.target)?.source);
-		}
-		if (row.number !== undefined && row.version !== undefined) {
-			return siteScript({ kind: 'botcscripts', scriptId: row.number, version: row.version });
 		}
 		return siteScript(findSaved(recentScripts.list, listing)?.source);
 	});
@@ -125,21 +119,15 @@
 		if (!listing || !base || !pickedVersion || pickedVersion === base.version) return undefined;
 		const { ref } = base;
 		const target = siteTarget(ref, pickedVersion);
-		const source = target.kind === 'connector' && remotePreviews.get(target)?.source;
+		const source = remotePreviews.get(target)?.source;
 		return {
 			row: {
 				...listing.row,
 				key: `site-version:${baseKey}:${pickedVersion}`,
-				source: ref.site,
 				number: ref.number,
 				version: pickedVersion,
-				// A connector's site says where the version's page is once it is fetched.
-				page:
-					ref.site === 'botc'
-						? scriptPageUrl(ref.number, pickedVersion)
-						: source
-							? sourcePage(source)
-							: undefined
+				// Its site says where the version's page is once it is fetched.
+				page: source && sourcePage(source)
 			},
 			target
 		};
@@ -175,7 +163,7 @@
 
 	/**
 	 * The shown script as players see it (Trevor, 2026-10-16): names and abilities by type,
-	 * with jinxes. A BotC Scripts row has it once its fetch arrives. Until then the space
+	 * with jinxes. A row that names its script has it once its fetch arrives. Until then the space
 	 * stays empty (Trevor, 2026-10-17: only the abilities, never a line of characters that
 	 * then changes); only a script that can't be loaded lists its characters as badges.
 	 */
@@ -191,10 +179,7 @@
 				return reloadSavedScript(target.saved, data);
 			case 'json':
 				return loadScript(target.json, data).script;
-			case 'botcscripts':
 			case 'connector':
-			case 'homebrew':
-			case 'bloodstar':
 			case 'workshop':
 			case 'linked': {
 				const fetched = remotePreviews.get(target);
@@ -231,23 +216,12 @@
 				return target.saved.source;
 			case 'json':
 				return target.source;
-			case 'botcscripts':
 			case 'connector':
-			case 'homebrew':
-			case 'bloodstar':
 			case 'workshop':
 			case 'linked':
 				return remotePreviews.get(target)?.source;
 		}
 		return undefined;
-	});
-
-	/** The PDF the shown script's source publishes, for Print (Trevor, 2026-10-19): linked only. */
-	const sourcePrints = $derived.by((): SourcePrint[] => {
-		const listing = shownListing;
-		const target = listing?.target;
-		const pdf = listing?.pdf ?? (isRemote(target) ? remotePreviews.get(target)?.pdf : undefined);
-		return pdf ? [{ label: t('scripts.print.sourcePdf'), url: pdf }] : [];
 	});
 
 	/** Whether the shown script has loaded, so Play, Print and Share work. */
@@ -273,14 +247,10 @@
 	/** Where the shown script came from, and its own page there (Trevor, 2026-10-16). */
 	const origin = $derived.by(() => {
 		const row = shownListing?.row;
-		const rowSource: ScriptSource | undefined =
-			row?.source === 'botc' && row.number !== undefined
-				? { kind: 'botcscripts', scriptId: row.number, version: row.version ?? '' }
-				: connectorSource;
 		// A Search row keeps its own Source, saved or not (Trevor, 2026-10-19: the Save toggle
 		// already shows it is saved); a Library row shows where its script came from.
 		const fromLibrary = !row || row.source === 'recent' || row.source === 'profile';
-		const source = fromLibrary ? (shownSaved?.source ?? rowSource) : rowSource;
+		const source = fromLibrary ? (shownSaved?.source ?? connectorSource) : connectorSource;
 		const page = (source && sourcePage(source)) ?? row?.page;
 		const label = source
 			? describeSource(source)
@@ -434,7 +404,6 @@
 		bind:this={printer}
 		script={preview}
 		version={shownVersion}
-		{sourcePrints}
 		share={printShare}
 		{button}
 	/>
