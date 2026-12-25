@@ -34,22 +34,19 @@ export class CallCaptions {
 	readonly #send: (message: VoiceClientMessage) => void;
 	/** The room's code, which stands for the game in kept lines; none outside a room. */
 	readonly #code: string | undefined;
-	readonly #names: () => Readonly<Record<string, string>>;
-	/** Who this device's owner is in the call. */
-	readonly #you: () => string | undefined;
+	/** The call these are of: who is in it, and who this device's owner is. */
+	readonly #call: { readonly names: Readonly<Record<string, string>>; readonly you?: string };
 	/** Writes the lines, while this device's owner reads them (follow-captions.svelte.ts). */
 	#listener: VoiceListener | undefined;
 
 	constructor(
 		send: (message: VoiceClientMessage) => void,
 		code: string | undefined,
-		names: () => Readonly<Record<string, string>>,
-		you: () => string | undefined
+		call: { readonly names: Readonly<Record<string, string>>; readonly you?: string }
 	) {
 		this.#send = send;
 		this.#code = code;
-		this.#names = names;
-		this.#you = you;
+		this.#call = call;
 	}
 
 	/** Lets this device's own voice be captioned, or stops it, where the room has it otherwise. */
@@ -86,11 +83,11 @@ export class CallCaptions {
 	 */
 	wrote({ text = t('voice.captions.missed'), ...said }: Written): void {
 		const { speaker } = said;
-		if (speaker !== this.#you() && !this.state.speakers.includes(speaker)) return;
+		if (speaker !== this.#call.you && !this.state.speakers.includes(speaker)) return;
 		const line = { ...said, text };
 		this.lines = [...this.lines, line].slice(-LINES_KEPT);
 		this.onLine?.(line);
-		if (this.state.kept && this.#code) keepTranscript(this.#code, [line], this.#names());
+		if (this.state.kept && this.#code) keepTranscript(this.#code, [line], this.#call.names);
 	}
 
 	/** The Storyteller's choice, on no screen yet: devices keep their lines after the game. */
@@ -101,7 +98,7 @@ export class CallCaptions {
 	receive({ kept, me, speakers }: State): void {
 		// Keeps this game's lines on this device after the game, or forgets them.
 		if (this.#code && !(kept && this.state.kept))
-			this.lines = keepingTranscript(this.#code, kept, this.lines, this.#names());
+			this.lines = keepingTranscript(this.#code, kept, this.lines, this.#call.names);
 		this.state = { kept, me, speakers };
 	}
 }
