@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import barTheDoors from '../src/lib/core/testing/games/bar-the-doors.game.json' with { type: 'json' };
 import beforeSunup from '../src/lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
 import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
 import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
@@ -21,6 +22,7 @@ export const WEREWOLF_FILE = werewolf;
 const FILES = {
 	werewolf,
 	mafia,
+	'bar-the-doors': barTheDoors,
 	imposter,
 	'crooked-council': crookedCouncil,
 	'crossed-wires': crossedWires,

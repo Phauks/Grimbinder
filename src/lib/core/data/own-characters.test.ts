@@ -1,26 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import {
+	addTestGames,
+	BAR_THE_DOORS,
+	BAR_THE_DOORS_FILE,
+	classicScript
+} from '#lib/core/testing/games/index.ts';
 import { isCustomCharacter } from './character-type.ts';
 import { loadScript, scriptToJson } from './script.ts';
-import { collectionScripts, SCRIPT_COLLECTIONS } from './script-collections.ts';
 
-/** Ultimate Werewolf's script JSON, as bundled. */
-function werewolfScript(): unknown[] {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf');
-	return collection ? (collectionScripts(collection)[0]?.json ?? []) : [];
-}
+addTestGames();
+
+/** Bar the Doors' own script, carrying the game. */
+const barTheDoors = () => classicScript(BAR_THE_DOORS_FILE);
 
 // Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game".
 describe("a game's own characters", () => {
 	it('come with the game, so they are not custom', () => {
-		const loaded = loadScript(werewolfScript(), committedGameData()).script;
+		const loaded = loadScript(barTheDoors(), committedGameData()).script;
 		expect(loaded?.characters.length).toBeGreaterThan(2);
 		for (const c of loaded!.characters)
-			expect([c.game, isCustomCharacter(c)], c.id).toEqual(['ultimate-werewolf', false]);
+			expect([c.game, isCustomCharacter(c)], c.id).toEqual([BAR_THE_DOORS.id, false]);
 	});
 
 	it('are custom once changed', () => {
-		const changed = werewolfScript().map((e) =>
+		const changed = barTheDoors().map((e) =>
 			typeof e === 'object' && e !== null && (e as { id?: string }).id === 'seer'
 				? { ...e, ability: 'Each night, choose a player: you learn their character.' }
 				: e
@@ -33,7 +37,7 @@ describe("a game's own characters", () => {
 	});
 
 	it("don't load in a script that plays another game, whose types they aren't", () => {
-		const asBotc = werewolfScript().filter(
+		const asBotc = barTheDoors().filter(
 			(e) => !(typeof e === 'object' && e !== null && (e as { id?: string }).id === '_meta')
 		);
 		const loaded = loadScript(asBotc, committedGameData());
@@ -44,23 +48,10 @@ describe("a game's own characters", () => {
 	});
 
 	it("stay the game's own after a round trip, as a phone saves the game's script", () => {
-		const once = loadScript(werewolfScript(), committedGameData()).script!;
+		const once = loadScript(barTheDoors(), committedGameData()).script!;
 		const again = loadScript(scriptToJson(once), committedGameData()).script;
 		expect(again?.characters.map((c) => [c.id, c.game])).toEqual(
-			once.characters.map((c) => [c.id, 'ultimate-werewolf'])
+			once.characters.map((c) => [c.id, BAR_THE_DOORS.id])
 		);
-	});
-});
-
-// Trevor, 2026-12-18: "Collection was missing names for scripts". New game's list and
-// preview take it from the script's `_meta`.
-describe('collection scripts', () => {
-	const scripts = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
-	it.each(scripts.map((s) => [s.id, s] as const))('%s has a name', (_, script) => {
-		const meta = script.json.find(
-			(e): e is { id: string; name?: unknown } =>
-				typeof e === 'object' && e !== null && (e as { id?: unknown }).id === '_meta'
-		);
-		expect(typeof meta?.name === 'string' && meta.name.trim().length > 0).toBe(true);
 	});
 });

@@ -355,7 +355,6 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
 		'Hosting',
 		'Blood on the Clocktower',
-		'Ultimate Werewolf',
 		// The Library's games come after the app's own.
 		'Werewolf'
 	]);

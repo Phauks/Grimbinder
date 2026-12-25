@@ -162,7 +162,10 @@ test('the editor fits above the keyboard: tabs, a bare character icon, search, a
 	await editor.getByRole('radio', { name: 'Vortox' }).locator('..').tap();
 	await expect(preview.locator('img')).toBeVisible();
 	await editor.getByRole('tab', { name: 'Characters', exact: true }).tap();
-	await expect(editor.getByRole('radio', { name: 'Vortox' })).toBeChecked();
+	// In its own tab: for a moment after the tap, Search's panel still shows one too.
+	await expect(
+		editor.getByRole('tabpanel', { name: 'Characters' }).getByRole('radio', { name: 'Vortox' })
+	).toBeChecked();
 	// Everything is on screen with the keyboard taking the lower part (a phone held upright).
 	await page.evaluate(() =>
 		document.documentElement.style.setProperty(

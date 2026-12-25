@@ -1,8 +1,3 @@
-import {
-	collectionGame,
-	collectionScripts,
-	SCRIPT_COLLECTIONS
-} from '#lib/core/data/script-collections.ts';
 import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
@@ -87,21 +82,13 @@ function testable(key: string, game: string, json: readonly unknown[]): Testable
 	};
 }
 
-/** The bundled scripts a test can play on, by the key a tests file names them with. */
-const BUNDLED_SCRIPTS: readonly TestableScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
-	collectionScripts(collection).map((script) =>
-		testable(script.id, collectionGame(collection), script.json)
-	)
-);
-
-/** Those and the scripts of the Library's games (`testsContext` finds both). */
+/** The scripts a test can play on, the Library's games', by the key a tests file names them with. */
 export function testScripts(): TestableScript[] {
-	const library = libraryGames().flatMap(({ ruleset, scripts }) =>
-		scripts.map(({ id, json }) => testable(id, ruleset.id, json))
-	);
-	return [...BUNDLED_SCRIPTS, ...library].filter(
-		(script, at, all) => all.findIndex((s) => s.key === script.key) === at
-	);
+	return libraryGames()
+		.flatMap(({ ruleset, scripts }) =>
+			scripts.map(({ id, json }) => testable(id, ruleset.id, json))
+		)
+		.filter((script, at, all) => all.findIndex((s) => s.key === script.key) === at);
 }
 
 /** The name of the game a script plays, its heading in the Script drop-down. */

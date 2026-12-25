@@ -31,7 +31,7 @@ import { WORD_FORMS, type WordFormId } from '#lib/core/item-tests/word-forms.ts'
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
+import { BUNDLED_TESTS, bundledContext, GAME_TESTS } from './bundled.ts';
 import councilTests from '../games/crooked-council.tests.json' with { type: 'json' };
 import countyTests from '../games/dry-county.tests.json' with { type: 'json' };
 import crossedTests from '../games/crossed-wires.tests.json' with { type: 'json' };
@@ -41,7 +41,7 @@ import sunupTests from '../games/before-sunup.tests.json' with { type: 'json' };
 import imposterTests from '../games/imposter.tests.json' with { type: 'json' };
 import { electionRules, nightRules, wordRules } from '../games/game-files.test-support.ts';
 
-const FILES = Object.entries(BUNDLED_TESTS);
+const FILES = Object.entries({ ...BUNDLED_TESTS, ...GAME_TESTS });
 /** The election games' own tests, by their game. */
 const ELECTION_FILES = [
 	['crooked-council', councilTests],
@@ -71,7 +71,7 @@ describe("a test's entries as forms", () => {
 	});
 
 	it('writes the entry a parsed file holds as the file had it', () => {
-		const file = BUNDLED_TESTS['/src/lib/core/data/ruleset/ultimate-werewolf.tests.json'];
+		const file = GAME_TESTS['/src/lib/core/testing/games/bar-the-doors.tests.json'];
 		const parsed = parseItemTests(file).file!;
 		expect(parsed.tests.map((test) => test.steps.map(rawEntry))).toEqual(
 			rawTests(file).map((test) => test.steps)
