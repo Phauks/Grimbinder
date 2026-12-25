@@ -209,6 +209,13 @@ describe('voice protocol: your own camera and microphone', () => {
 			expect(parseVoiceMessage({ type })).toBeNull();
 		}
 	});
+
+	it("takes a quick emoji from any device, only one of the chat's", () => {
+		const react = parseVoiceMessage({ type: 'voice-react', emoji: '😂', from: 'bob' });
+		expect(react).toEqual({ type: 'voice-react', emoji: '😂' });
+		expect(storytellerOnly(react!)).toBe(false);
+		expect(parseVoiceMessage({ type: 'voice-react', emoji: 'I am the Imp' })).toBeNull();
+	});
 });
 
 describe('how long a call description may be', () => {

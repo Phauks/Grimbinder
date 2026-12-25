@@ -75,6 +75,9 @@ export const workshop = {
 		'Only this site. The app’s server asks it for you, because most sites don’t allow browsers to.',
 	'workshop.reaches.sendsNothing': 'Sends nothing about you',
 	'workshop.reaches.sendsNothingWhy': 'Not your searches, your games or your Library.',
+	'workshop.reaches.sendsSearch': 'Sends what you search for',
+	'workshop.reaches.sendsSearchWhy':
+		'The words and filters you search scripts with, but never who you are.',
 	'workshop.reaches.scripts': 'Brings back scripts',
 	'workshop.reaches.scriptsWhy': 'Each one is checked before it is listed in Search.',
 	'workshop.filter.kind': 'Kind',

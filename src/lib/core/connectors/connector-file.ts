@@ -6,14 +6,25 @@
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { BRAND } from '#lib/core/brand.ts';
+import {
+	entryPage,
+	readConnectorFields,
+	readConnectorSearch,
+	type ConnectorFields,
+	type ConnectorSearch
+} from './connector-search.ts';
 
 export interface ConnectorFile {
 	id: string;
 	name: string;
 	/** What it reads: a list of scripts, for now. */
 	reads: 'scripts';
-	/** The https link to the list. */
+	/** The https link to the list, or to the site's search. */
 	url: string;
+	/** Where the list keeps each thing, when it names its fields its own way. */
+	fields?: ConnectorFields;
+	/** Set for a site searched page by page, rather than read as one list. */
+	search?: ConnectorSearch;
 }
 
 /** One script a connector's list holds, before the app's script checks read it. */
@@ -24,12 +35,25 @@ export interface ConnectorScript {
 	json: unknown[];
 	/** A page about the script on the site, when the list names one. */
 	page?: string;
+	version?: string;
+	/** Its votes on the site, and its number there. */
+	likes?: number;
+	number?: number;
+	type?: 'Full' | 'Teensyville';
 }
 
-/** What our server answers for a connector: the scripts its list held, and which version read it. */
-export interface ConnectorList {
-	version: number;
+/** What one answer from the site held. */
+export interface ConnectorPage {
 	scripts: ConnectorScript[];
+	/** How many match in all, when the site says. */
+	count?: number;
+	/** Whether the site has another page of them. */
+	hasMore: boolean;
+}
+
+/** What our server answers for a connector: the scripts it held, and which version read them. */
+export interface ConnectorList extends ConnectorPage {
+	version: number;
 }
 
 export const MAX_CONNECTOR_NAME = 60;
@@ -38,6 +62,8 @@ export const MAX_CONNECTOR_URL = 500;
 export const MAX_CONNECTOR_SCRIPTS = 500;
 /** The largest list our server reads, in bytes. */
 export const MAX_CONNECTOR_BYTES = 2_000_000;
+/** The largest page of a search it reads: 50 whole scripts, homebrew abilities included. */
+export const MAX_CONNECTOR_PAGE_BYTES = 6_000_000;
 
 /** Hosts a connector may not reach: our own, and numbers in place of a name. */
 function refusedHost(host: string): boolean {
@@ -87,7 +113,18 @@ export function readConnectorFile(
 	if (!url) {
 		return { ok: false, where: 'url', problem: 'must be an https link to another site' };
 	}
-	return { ok: true, file: { id: raw.id, name, reads: 'scripts', url } };
+	const file: ConnectorFile = { id: raw.id, name, reads: 'scripts', url };
+	if (raw.fields !== undefined) {
+		const fields = readConnectorFields(raw.fields);
+		if (!fields.ok) return fields;
+		file.fields = fields.value;
+	}
+	if (raw.search !== undefined) {
+		const search = readConnectorSearch(raw.search);
+		if (!search.ok) return search;
+		file.search = search.value;
+	}
+	return { ok: true, file };
 }
 
 function line(value: unknown, max: number): string {
@@ -102,35 +139,59 @@ function metaOf(json: readonly unknown[]): { name: string; author: string } {
 		: { name: '', author: '' };
 }
 
+const whole = (value: unknown): number | undefined =>
+	Number.isSafeInteger(value) ? (value as number) : undefined;
+
+/** What the site says of a script beside its JSON, under the names `fields` gives. */
+function extras(entry: Record<string, unknown>, fields: ConnectorFields): Partial<ConnectorScript> {
+	const at = (name: string | undefined) => (name ? entry[name] : undefined);
+	const version = line(at(fields.version), 32);
+	const likes = whole(at(fields.likes));
+	const number = whole(at(fields.number));
+	const type = at(fields.type);
+	const page = connectorUrl(entryPage(fields.page, entry));
+	return {
+		...(page ? { page } : {}),
+		...(version ? { version } : {}),
+		...(likes === undefined ? {} : { likes }),
+		...(number === undefined ? {} : { number }),
+		...(type === 'Full' || type === 'Teensyville' ? { type } : {})
+	};
+}
+
 /**
- * The scripts a connector's list holds. The list is an array, or an object whose `scripts` is
- * one. Each entry is a script's JSON, or an object with the script under `script` (or `json`
- * or `content`) beside its `name`, `author` and `page`. Anything else is passed over.
+ * What one answer from the site holds. The list is an array, or an object whose `scripts` (or
+ * `fields.list`) is one. Each entry is a script's JSON, or an object with the script under
+ * `script` (or `json` or `content`, or `fields.script`) beside its `name`, `author` and `page`.
+ * Anything else is passed over.
  */
-export function readConnectorScripts(raw: unknown): ConnectorScript[] {
-	const list = Array.isArray(raw)
-		? raw
-		: isObject(raw) && Array.isArray(raw.scripts)
-			? raw.scripts
-			: [];
+export function readConnectorPage(raw: unknown, fields: ConnectorFields = {}): ConnectorPage {
+	const top = isObject(raw) && !Array.isArray(raw) ? raw : {};
+	const held = top[fields.list ?? 'scripts'];
+	const list = Array.isArray(raw) ? raw : Array.isArray(held) ? held : [];
 	const scripts: ConnectorScript[] = [];
 	for (const entry of list) {
 		if (scripts.length >= MAX_CONNECTOR_SCRIPTS) break;
+		const own = isObject(entry) && !Array.isArray(entry) ? entry : {};
 		const json = Array.isArray(entry)
 			? entry
-			: isObject(entry)
-				? [entry.script, entry.json, entry.content].find(Array.isArray)
-				: undefined;
+			: (fields.script ? [own[fields.script]] : [own.script, own.json, own.content]).find(
+					Array.isArray
+				);
 		if (!json || json.length === 0) continue;
 		const meta = metaOf(json);
-		const own = isObject(entry) && !Array.isArray(entry) ? entry : {};
-		const page = connectorUrl(own.page);
 		scripts.push({
-			name: line(own.name, 120) || meta.name,
-			author: line(own.author, 120) || meta.author,
+			name: line(own[fields.name ?? 'name'], 120) || meta.name,
+			author: line(own[fields.author ?? 'author'], 120) || meta.author,
 			json,
-			...(page ? { page } : {})
+			...extras(own, fields)
 		});
 	}
-	return scripts;
+	const count = fields.count ? whole(top[fields.count]) : undefined;
+	return {
+		scripts,
+		...(count === undefined ? {} : { count }),
+		// A site that doesn't say is asked again until a page comes back empty.
+		hasMore: fields.next ? !!top[fields.next] : list.length > 0
+	};
 }

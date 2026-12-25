@@ -43,6 +43,8 @@ export const characterBuilder = {
 	'character-builder.icon.look.grey': 'Grey',
 	'character-builder.icon.look.own': 'Custom',
 	'character-builder.icon.own': 'Custom colour',
+	'character-builder.icon.noTeam': 'No team',
+	'character-builder.icon.plainNoTeam': 'Original colours when there’s no team',
 	'character-builder.icon.strength': 'Strength',
 	'character-builder.icon.remove': 'Remove icon',
 	'character-builder.id': 'ID',
