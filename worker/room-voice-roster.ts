@@ -82,11 +82,15 @@ export function voiceRosterKey(room: RoomState): string {
 		namesOf(room),
 		picturesOf(room),
 		seatsOf(room),
-		vote && [vote.nominator, vote.nominee, talkPart(vote)],
+		vote && !vote.outcome && [vote.nominator, vote.nominee, talkPart(vote)],
 		// A new game, Game over or a new Storyteller device changes what is recorded
 		// (room-record.ts followRecordGame).
 		room.gameId,
 		room.ended?.gameId,
-		room.hostKeyHash
+		room.hostKeyHash,
+		// The same people playing a game with no Storyteller again: another game to stream.
+		room.party?.game?.gameId,
+		// The board's night stops a stream even before the call's own phase does.
+		room.public?.now?.kind === 'night'
 	]);
 }

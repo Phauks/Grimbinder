@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarCropDialog from './AvatarCropDialog.svelte';
-	import ReadyMadePictures from './ReadyMadePictures.svelte';
 	import type { AvatarCrop } from '#lib/core/avatars/crop.ts';
 
 	/**
@@ -113,7 +113,7 @@
 	{/snippet}
 </SettingRow>
 
-<ReadyMadePictures bind:open={ready} onPick={keep} />
+<LazyDialog load={() => import('./ReadyMadePictures.svelte')} bind:open={ready} onPick={keep} />
 <AvatarCropDialog bind:open={cropping} file={picking} initial={start} onSave={save} />
 
 <style>

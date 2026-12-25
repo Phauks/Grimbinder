@@ -5,7 +5,6 @@
  */
 import type { ScriptProblem } from '#lib/core/data/script.ts';
 import type { ScriptMeta } from '#lib/core/data/types.ts';
-import { anyGames } from './games.ts';
 import { readSpecialRuleFile, stampRevision } from './kept-files.ts';
 import type { SpecialRule } from './types.ts';
 
@@ -17,7 +16,7 @@ export function readScriptRules(meta: Pick<ScriptMeta, 'specialRules'> | undefin
 	const rules: SpecialRule[] = [];
 	const problems: ScriptProblem[] = [];
 	for (const [i, file] of (meta?.specialRules ?? []).entries()) {
-		const read = readSpecialRuleFile(file, undefined, anyGames);
+		const read = readSpecialRuleFile(file);
 		const name = typeof file.name === 'string' && file.name ? file.name : `${i + 1}`;
 		if (!read.ok)
 			problems.push({

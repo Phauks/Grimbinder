@@ -3,7 +3,7 @@
 	import { FILE_ROOM, HELPER_ASKS, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
 	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -25,20 +25,19 @@
 
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
-	let signIn = $state(false);
 	let giving = $state(false);
 	let trying = $state(false);
-	/** What signing in was for. */
-	let forTrial = $state(false);
+	/** What is on sale opens once it is read for the account. */
+	async function signInFor(trial: boolean) {
+		if (!(await ensureSignedIn(t('plans.signIn')))) return;
+		if (trial) trying = true;
+		else buying = true;
+	}
 	/** Nothing for someone who has Pro already. */
 	const offers = $derived(status && !status.subscribed ? status.plans : []);
 	const trialOf = $derived(
 		status?.trial === 'open' ? offers.find(({ every }) => every === 'month') : undefined
 	);
-	const askSignIn = (trial: boolean) => {
-		forTrial = trial;
-		signIn = true;
-	};
 	$effect(() => {
 		if (account.status !== 'signed-in' || !(PLANS_OPEN || account.admin)) return;
 		// Left as it is when payments can't be reached: the button stays off.
@@ -133,8 +132,8 @@
 							: t('plans.trial.title', { count: TRIAL_DAYS })}</Button
 					>
 				{:else}
-					<Button onclick={() => askSignIn(false)}>{t('plans.get')}</Button>
-					<Button variant="accent" onclick={() => askSignIn(true)}
+					<Button onclick={() => signInFor(false)}>{t('plans.get')}</Button>
+					<Button variant="accent" onclick={() => signInFor(true)}
 						>{t('plans.trial.title', { count: TRIAL_DAYS })}</Button
 					>
 				{/if}
@@ -147,12 +146,6 @@
 			load={() => import('./TrialSheet.svelte')}
 			bind:open={() => trying && trialOf !== undefined, (value) => (trying = value)}
 			offer={trialOf!}
-		/>
-		<!-- What is on sale opens once it is read for the account. -->
-		<SignInSheet
-			bind:open={signIn}
-			reason={t('plans.signIn')}
-			onSignedIn={() => (forTrial ? (trying = true) : (buying = true))}
 		/>
 	{:else}
 		<NoneState text={t('plans.notOpen')} />

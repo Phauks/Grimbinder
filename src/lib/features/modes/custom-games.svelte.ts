@@ -1,11 +1,19 @@
 /**
- * Games people make themselves in the Mode builder (Trevor, 2026-12-17: one builder makes games
+ * Games people make themselves in the Game designer (Trevor, 2026-12-17: one builder makes games
  * and modes) or add from someone else, on the board or run by the app, kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
  * stored game that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
 import {
+	movedGame,
+	setLibraryGames,
+	type LibraryGame
+} from '#lib/core/data/ruleset/moved-games.ts';
+import {
+	gameFileRuleset,
+	gameScriptJson,
+	gameScripts,
 	isTableFile,
 	type AnyGameFile,
 	type GameFile,
@@ -24,9 +32,9 @@ const KEY = 'grim-games:custom-games:v1';
  */
 export const OWN_GAME = 'own:';
 
-/** Whether the app brings a game with this id, so no file may take it. */
+/** Whether the app brings, or once brought, a game with this id, so no file may take it. */
 export const isBuiltInGame = (id: string): boolean =>
-	rulesetById(id) !== undefined || PARTY_KINDS.includes(id);
+	isBundledGame(id) || movedGame(id) !== undefined || PARTY_KINDS.includes(id);
 
 function read(): AnyGameFile[] {
 	const raw = readStored(KEY);
@@ -85,3 +93,20 @@ export const customGames = {
 		onChange = listener;
 	}
 };
+
+/** Each game's file as the rules read it, worked out once: a file never changes, only its place. */
+const READ = new WeakMap<GameFile, LibraryGame>();
+function asLibraryGame(file: GameFile): LibraryGame {
+	let game = READ.get(file);
+	if (!game) {
+		game = {
+			ruleset: gameFileRuleset(file),
+			characters: file.characters ?? [],
+			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
+		};
+		READ.set(file, game);
+	}
+	return game;
+}
+
+setLibraryGames(() => customGames.list.map(asLibraryGame));

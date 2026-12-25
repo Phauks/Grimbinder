@@ -1,3 +1,5 @@
+// The Library's games, which what is read here may name.
+import '#lib/features/modes/custom-games.svelte.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { characterEntry } from '#lib/core/rules/character-builder.ts';

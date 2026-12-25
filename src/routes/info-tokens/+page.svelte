@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { isSeatable } from '#lib/core/data/index.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { builderRuleset, gameCharacters } from '#lib/core/data/game-characters.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -25,7 +25,7 @@
 	 * Character Analyzer choose their game; Info tokens too), as it was last.
 	 */
 	let game = $state(storedInfoTokensGame());
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const gameOptions = $derived(boardGameOptions());
 	useGameWords(() => builderRuleset(game));
 	// Until a game's script is open, any of the game's characters can be shown with a card.
 	const characters = $derived.by(() => {

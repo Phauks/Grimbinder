@@ -11,7 +11,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
-	import { roomScript } from './room-script.svelte.ts';
+	import { roomCharacters } from './room-script.svelte.ts';
 
 	/**
 	 * The top of the Game over sheet (Trevor, 2026-11-12, plan R4 option A): this phone's
@@ -48,7 +48,7 @@
 		const characterId = end?.id;
 		if (!characterId) return undefined;
 		return (
-			roomScript(player.code)?.characters.find((c) => c.id === characterId) ??
+			roomCharacters(player.code)?.find((c) => c.id === characterId) ??
 			officialData.current?.characters.find((c) => c.id === characterId)
 		);
 	});

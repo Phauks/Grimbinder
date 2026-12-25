@@ -8,7 +8,7 @@
 	type MenuItems = ComponentProps<typeof Menu>['items'];
 
 	/**
-	 * The title row's tools on a builder page (Script, Character and Mode builder), one look
+	 * The title row's tools on a builder page (Script builder, Character builder, Game designer), one look
 	 * for every builder (component review, 2026-10-17): Save, anything extra (Share), then ⋯
 	 * with the page's own items, Save as new, Open, Download and Clear (Trevor, 2026-12-18:
 	 * three icons at most on a title row, the rest in ⋯).

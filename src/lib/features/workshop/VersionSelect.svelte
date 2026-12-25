@@ -5,7 +5,8 @@
 
 	/**
 	 * Which version an item's page downloads and plays (Trevor, 2026-12-22, mockups-13): Latest,
-	 * or for a beta tester its beta. Anyone else may enter a beta code here.
+	 * or for a beta tester its beta. Anyone else may enter a beta code here. An item with no beta
+	 * never mentions one (Trevor, 2026-12-24: "Versions shouldn't have Beta unless actually set").
 	 */
 	interface Props {
 		/** None until the item arrives; the control keeps its place. */
@@ -18,6 +19,7 @@
 
 	type Channel = 'latest' | 'beta' | 'code';
 	const newestBeta = $derived(page && newestFor(page, true));
+	const hasBeta = $derived(page !== undefined && newestBeta !== page.item.version);
 	const options = $derived<{ value: Channel; label: string; description?: string }[]>([
 		{
 			value: 'latest',
@@ -25,14 +27,11 @@
 				? t('workshop.channel.latest', { version: page.item.version })
 				: t('workshop.latest')
 		},
-		...(page?.tester
+		...(hasBeta
 			? [
 					{
 						value: 'beta' as const,
-						label:
-							newestBeta === page.item.version
-								? t('workshop.channel.noBeta')
-								: t('workshop.channel.beta', { version: newestBeta ?? 0 }),
+						label: t('workshop.channel.beta', { version: newestBeta ?? 0 }),
 						description: t('workshop.channel.betaNote')
 					}
 				]
@@ -43,10 +42,10 @@
 <Select
 	label={t('workshop.fact.version')}
 	testid="workshop-channel"
-	value={beta && page?.tester ? 'beta' : 'latest'}
+	value={beta && hasBeta ? 'beta' : 'latest'}
 	{options}
 	disabled={!page || page.hidden}
-	action={page && !page.tester
+	action={page?.takesCode && !page.tester
 		? { value: 'code', label: t('workshop.beta.enter'), run: onEnterCode }
 		: undefined}
 	onChange={(channel) => onChange(channel === 'beta')}

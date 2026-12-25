@@ -7,6 +7,7 @@
 import {
 	achievementSetFile,
 	readAchievementSet,
+	type Achievement,
 	type AchievementSet
 } from '#lib/core/achievements/index.ts';
 import type { ShownAchievement } from '#lib/core/profile/index.ts';
@@ -14,6 +15,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export const SETS_KEY = 'grim-games:achievement-sets:v1';
 export const SHOWN_KEY = 'grim-games:achievements-shown:v1';
+export const REVEALED_KEY = 'grim-games:achievements-revealed:v1';
 /** The most achievements one profile shows. */
 export const MAX_SHOWN = 6;
 
@@ -31,7 +33,7 @@ function readSets(): AchievementSet[] {
 	});
 }
 
-/** What was stored, or synced, as shown on the profile. */
+/** What was stored, or synced, as shown on the profile, or as revealed. */
 export function parseShown(raw: unknown): ShownId[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.filter((id): id is ShownId => typeof id === 'string' && id.includes('/'));
@@ -42,6 +44,8 @@ const byName = (a: AchievementSet, b: AchievementSet) => a.name.localeCompare(b.
 class AchievementSets {
 	list = $state.raw<AchievementSet[]>(readSets().sort(byName));
 	shown = $state.raw<ShownId[]>(parseShown(readStored(SHOWN_KEY)));
+	/** Hidden achievements this player chose to see before earning them (Trevor, 2026-12-24). */
+	revealed = $state.raw<ShownId[]>(parseShown(readStored(REVEALED_KEY)));
 
 	get(id: string): AchievementSet | undefined {
 		return this.list.find((set) => set.id === id);
@@ -73,6 +77,26 @@ class AchievementSets {
 		const rest = this.shown.filter((s) => s !== id);
 		const next = on ? [...rest, id].slice(-MAX_SHOWN) : rest;
 		this.showOnProfile(next);
+	}
+
+	/** Whether an achievement keeps its secret from this player: hidden, not earned nor revealed. */
+	isSecret(setId: string, achievement: Achievement, earned: boolean): boolean {
+		return (
+			achievement.hidden === true &&
+			!earned &&
+			!this.revealed.includes(shownId(setId, achievement.id))
+		);
+	}
+
+	/** Shows a hidden achievement to this player from now on. */
+	reveal(setId: string, achievementId: string): void {
+		this.showRevealed([...new Set([...this.revealed, shownId(setId, achievementId)])]);
+	}
+
+	/** Exactly these hidden achievements are revealed. */
+	showRevealed(ids: ShownId[]): void {
+		this.revealed = ids;
+		writeStored(REVEALED_KEY, ids.length ? ids : undefined);
 	}
 
 	/** Shows exactly these on this player's profile. */

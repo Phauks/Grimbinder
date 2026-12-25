@@ -45,6 +45,7 @@
 		if ('trial' in notice) {
 			return t(notice.trial === 'ends' ? 'account.notice.trialEnds' : 'account.notice.trialUsed');
 		}
+		if ('closedGroup' in notice) return t('account.notice.groupClosed');
 		const { action, group, from } = notice;
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Gift`, { name: from || t('plans.gifts.friend') });
@@ -88,6 +89,8 @@
 							})
 						: t('account.notice.trialUsedText')}
 				</p>
+			{:else if 'closedGroup' in notice}
+				<p>{t('account.notice.groupClosedText', { name: notice.closedGroup })}</p>
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}

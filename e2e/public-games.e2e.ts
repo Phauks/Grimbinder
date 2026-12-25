@@ -76,7 +76,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
-	await expect(page.getByRole('dialog', { name: 'Sign in or sign up' })).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`/sign-in#/public-games/${code}$`));
+	await expect(page.getByTestId('sign-in')).toBeVisible();
 	await page.goto('/join');
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
@@ -180,7 +181,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 
 	// The Storyteller plays it from the Workshop and lists the game.
 	await host.page.goto(`/workshop/${id}`);
-	await host.page.getByRole('button', { name: 'Download' }).tap();
+	await host.page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(host.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await host.page.goto('/new');
 	await chooseCustom(host.page);
@@ -218,7 +219,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	// Answered already, so the game doesn't ask again.
 	await expect(visitor.page.getByRole('dialog', { name: 'This game uses' })).toBeHidden();
 	await visitor.page.goto(`/workshop/${id}`);
-	await expect(visitor.page.getByRole('button', { name: 'Download' })).toBeVisible();
+	await expect(visitor.page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	// Another joins by the code alone: the game asks on their phone, and they keep it.
 	const keeper = await signedIn(browser, 'keeper');
@@ -265,7 +266,37 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(answer).toHaveText('Not confirmed yet');
 	await page.reload();
 	await expect(answer).toHaveText('Not confirmed yet');
+
+	// In the Profile too, before anything asks (Trevor, 2026-12-25: "Age should be settable under
+	// profile?").
+	await page.goto('/profile');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/account');
+	await expect(answer).toContainText('Confirmed on');
 	await page.context().close();
+});
+
+test('without an account, the Profile keeps the 18 or over answer on the device', async ({
+	page
+}) => {
+	await page.goto('/profile');
+	const answer = page.getByTestId('account-adult');
+	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
+	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await expect(answer).toContainText('Confirmed on');
+	await page.goto('/ages');
+	await expect(answer).toContainText('Confirmed on');
+	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Withdraw your answer?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(answer).toHaveText('Not confirmed yet');
+	await page.goto('/profile');
+	await expect(page.getByRole('button', { name: 'I am 18 or over' })).toBeEnabled();
+	await expect(answer).toContainText('Not confirmed yet');
 });
 
 // Trevor (2026-12-23): "Allow ppl to select language of room so ppl can find rooms in their

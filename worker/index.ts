@@ -3,6 +3,7 @@ import { handleAdminAct } from './admin-act.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
+import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
 import { handleAdminStatus } from './admin-status.ts';
 import { handleCallDays, keepCallDays } from './call-days.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
@@ -65,6 +66,7 @@ export {
 };
 export { AccountLine } from './messages/line.ts';
 export { DiscordGroup } from './discord/group-posts.ts';
+export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
@@ -80,6 +82,7 @@ export interface Env
 		LiveGamesEnv,
 		ReportsEnv,
 		CountsEnv,
+		AdminKeysEnv,
 		MirrorEnv,
 		PaymentRoutesEnv,
 		HelperEnv,
@@ -129,6 +132,9 @@ async function route(
 	if (narratorVoice) return narratorVoice;
 	const recordings = await handleRecordings(request, env, url);
 	if (recordings) return recordings;
+	// Before the admins' own routes: a request with a key reaches only what this lists.
+	const adminKey = await handleAdminKey(request, env, url);
+	if (adminKey) return adminKey;
 	const liveGames = await handleLiveGames(request, env, url);
 	if (liveGames) return liveGames;
 	const gameAlerts = await handleGameAlerts(request, env, url);

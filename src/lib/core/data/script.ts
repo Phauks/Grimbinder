@@ -11,6 +11,8 @@
  * Format reference: https://wiki.bloodontheclocktower.com/Script_Tool links to the tool;
  * the JSON format itself is TPI's `script-schema.json` (botc-release).
  */
+import { scriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
+import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { GameData } from './game-data.ts';
 import { parseImageColour } from './image-colour.ts';
 import { findJinx } from './jinxes.ts';
@@ -30,6 +32,7 @@ import {
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
+import { missingGame } from './ruleset/moved-games.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
 import { suggest } from './script-suggest.ts';
@@ -70,6 +73,8 @@ export interface LoadedScript {
 	homebrewJinxes: Jinx[];
 	/** Ids the loader rewrote, original → id used ("fortune_teller" → "fortuneteller"). */
 	renamedIds: Record<string, CharacterId>;
+	/** Its words in other languages, kept beside its file and never in it (`scriptToJson`). */
+	languages?: ItemLanguages;
 }
 
 export interface ScriptLoadResult {
@@ -288,13 +293,18 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 		return undefined;
 	};
 
-	const types = scriptTypes(
+	const details =
 		metaRaw ??
-			list.find(
-				(raw): raw is Json =>
-					isObject(raw) && typeof raw.id === 'string' && normaliseCharacterId(raw.id) === 'meta'
-			)
-	);
+		list.find(
+			(raw): raw is Json =>
+				isObject(raw) && typeof raw.id === 'string' && normaliseCharacterId(raw.id) === 'meta'
+		);
+	const missing = missingGame(details);
+	if (missing) {
+		const message = `This script plays ${missing}, which is now a Workshop game. Add ${missing} to your Library from the Workshop, then open the script again.`;
+		return { problems: [error('Script', message)], ok: false };
+	}
+	const types = scriptTypes(details);
 
 	list.forEach((raw, index) => {
 		if (typeof raw === 'string') {
@@ -734,6 +744,8 @@ export function toScript(loaded: LoadedScript): Script {
 		)
 	};
 	if (loaded.homebrewJinxes.length > 0) script.jinxes = [...loaded.homebrewJinxes];
+	const languages = scriptLanguages(loaded.languages, loaded.homebrew);
+	if (languages) script.languages = languages;
 	return script;
 }
 
@@ -779,7 +791,8 @@ export function fromScript(
 			characters,
 			homebrew,
 			homebrewJinxes: [...(script.jinxes ?? [])],
-			renamedIds: {}
+			renamedIds: {},
+			...(script.languages ? { languages: script.languages } : {})
 		},
 		missing
 	};

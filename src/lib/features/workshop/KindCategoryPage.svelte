@@ -8,7 +8,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { ageOptions, chartOptions } from './workshop-options.ts';
-	import { categoryName } from './workshop-text.ts';
+	import { categoryName } from './workshop-names.ts';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
