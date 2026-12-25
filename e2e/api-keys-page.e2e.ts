@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
+import { openTab } from './tabs.ts';
 
 // The API keys page (Trevor, 2026-12-19): made, shown once, edited and revoked from its own
 // page under Account, with Read and Write for each category and its parts. What a key may
@@ -132,7 +133,7 @@ test('an admin makes an admin key apart from other keys, and the admin log has i
 		.tap();
 	await expect(card).toHaveCount(0);
 	await page.goto('/server');
-	await page.getByRole('tab', { name: 'Admin log' }).tap();
+	await openTab(page, 'Admin log');
 	const log = page.getByTestId('admin-log');
 	await expect(log.getByRole('row').filter({ hasText: name })).toHaveCount(2);
 	await expect(log).toContainText('Admin key made');

@@ -3,7 +3,7 @@ export const nominationVote = {
 	'nomination-vote.title': 'Vote',
 	'nomination-vote.open': 'Open nominations',
 	'nomination-vote.opened': 'Nominations are open',
-	'nomination-vote.notOpen': 'Nominations are not open yet',
+	'nomination-vote.notOpen': 'Nominations aren’t open yet',
 	'nomination-vote.nominate': 'Nominate',
 	'nomination-vote.ask': 'Nominate {name}?',
 	'nomination-vote.askEveryone': 'Everyone sees it at once.',

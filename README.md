@@ -93,6 +93,12 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 - Phones keep the build they have for hours, and saved games are never converted. An older build refuses a game a newer one saved, and its Refresh finds nothing newer, so `SAVED_GAME_VERSION` (`src/lib/core/engine/saved-game-version.ts`), `ROOM_PROTOCOL` and `MIN_ROOM_PROTOCOL` (`src/lib/core/sync/room-version.ts`) never go down. A revert keeps them as they are; CI fails a pull request that lowers one (`scripts/check-versions.ts`).
 - Cloudflare refuses a rollback to a version before a Durable Object migration ([Rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)), and `wrangler.jsonc` has several.
 
+### Maintenance
+
+An admin closes the site for a while in the app: Server, then Maintenance. Everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
+
+The plan is the `maintenance` entry of the KV namespace `grim-games-site`. When the app's own admin page is what broke, add that entry in Cloudflare's dashboard (Storage & Databases, Workers KV) with any value, such as `on`, and delete it to open again. A change takes up to a minute to reach everywhere ([How KV works](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)). Previews have no such namespace, so a fix can be tried on one meanwhile.
+
 ## Payments
 
 Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.
