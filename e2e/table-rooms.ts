@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { chooseGame } from './new-game.ts';
 
 /**
@@ -13,7 +13,7 @@ export async function hostRoom(page: Page, game: string, route: string): Promise
 	await expect(page).toHaveURL(new RegExp(`/${route}$`));
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /Each player’s own device/ }).tap();
-	const code = page.getByTestId(`${route}-code`);
+	const code = page.getByTestId('room-code');
 	await expect(code).toHaveText(/^\d{3} \d{3}$/);
 	await joinAs(page, route, 'Alex');
 	return (await code.textContent())!.replace(/\s/g, '');
@@ -58,4 +58,31 @@ export async function vote(phone: Page, route: string, name: string): Promise<vo
 	await expect(phone.getByTestId(route)).toHaveAttribute('data-phase', 'day');
 	await phone.locator('[data-testid^="table-seat-"]').filter({ hasText: name }).tap();
 	await phone.getByTestId('vote').tap();
+}
+
+/** An election game on this device passed round, chosen at its room's table, where it opens. */
+export async function playElectionShared(page: Page): Promise<void> {
+	const on = page.getByTestId('election-play-on');
+	await expect(on).toContainText("Each player's own device");
+	await on.tap();
+	await page.getByRole('option', { name: 'This device, passed around' }).tap();
+}
+
+/** Back to the table: a phone's own tab, or the pane's Room or Turn beside a wide one. */
+export const toTable = (device: Page): Promise<void> =>
+	device
+		.getByRole('tab', { name: /^(Table|Room|Turn)$/ })
+		.first()
+		.tap();
+
+/** The pane's Call view, which is under Players in a phone's bar. */
+export async function toCall(device: Page): Promise<Locator> {
+	const call = device.getByRole('tab', { name: /^Call/ });
+	if (!(await call.isVisible()))
+		await device
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+	await call.tap();
+	return device.getByTestId('call-view');
 }

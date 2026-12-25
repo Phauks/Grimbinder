@@ -1,9 +1,14 @@
 import { LOGO_ART } from '../logo-art.ts';
-import type { MoonEase, MoonMove, MoonPose } from './moves.ts';
+import { MOON_PHASES, type MoonEase, type MoonMove } from './moves.ts';
 
 /** Turns a move into shapes: how each moon stands at a time, and how that is drawn. */
 
-type Pose = Required<MoonPose>;
+/** How a moon stands: `phase` counts months from new moon, and goes on past 1 as months pass. */
+export interface Pose {
+	sunk: number;
+	turn: number;
+	phase: number;
+}
 export type Moon = (typeof LOGO_ART.moons)[number];
 
 const EASES: Record<MoonEase, (part: number) => number> = {
@@ -12,47 +17,62 @@ const EASES: Record<MoonEase, (part: number) => number> = {
 	settle: (part) => 1 + 2.2 * (part - 1) ** 3 + 1.2 * (part - 1) ** 2
 };
 
-const whole = ({ sunk = 0, full = 0, turn = 0 }: MoonPose): Pose => ({ sunk, full, turn });
-
-/** How the moons stand between moves: full at night, the logo's crescents otherwise. */
-export const standing = (night: boolean): Pose => whole({ full: night ? 1 : 0 });
+/** How a moon stands between moves: full at night, the logo's crescent otherwise. */
+export const standing = (night: boolean, moon: Moon): Pose => ({
+	sunk: 0,
+	turn: 0,
+	phase: night ? MOON_PHASES.full : moon.phase
+});
 
 /** How long a move takes, both moons done. */
 export const lengthOf = (move: MoonMove): number =>
 	move.ms + move.stagger * (LOGO_ART.moons.length - 1);
 
-/** How moon `index` stands `ms` into the move. */
-export function poseAt(move: MoonMove, ms: number, index: number): Pose {
-	const at = Math.min(1, Math.max(0, (ms - index * move.stagger) / move.ms));
-	const next = move.frames.findIndex((frame) => frame.at >= at);
-	const to = move.frames[next] ?? move.frames[0];
-	const from = move.frames[next - 1] ?? to;
-	const span = to.at - from.at;
-	const part = span > 0 ? EASES[to.ease ?? 'smooth']((at - from.at) / span) : 1;
-	const [a, b] = [whole(from), whole(to)];
-	const between = (key: keyof Pose) => a[key] + (b[key] - a[key]) * part;
-	return { sunk: between('sunk'), full: between('full'), turn: between('turn') };
+/** A move's frames as one moon goes through them, always forward through the month. */
+function posesOf({ frames }: MoonMove, moon: Moon): Pose[] {
+	let phase = 0;
+	return frames.map((frame, index) => {
+		const named = frame.phase ? MOON_PHASES[frame.phase] : moon.phase;
+		phase = index === 0 ? named : named + Math.ceil(phase - named - 1e-9) + (frame.months ?? 0);
+		return { sunk: frame.sunk ?? 0, turn: frame.turn ?? 0, phase };
+	});
 }
 
-/** How far the shadow's middle is from the moon's: over it for the crescent, clear of it when full. */
-export const shadowOffset = ({ full }: Pose): number => {
-	const { moonRadius, shadowRadius, shadowOffset: crescent } = LOGO_ART;
-	return crescent + full * (moonRadius + shadowRadius - crescent);
-};
+/** How moon `index` stands `ms` into the move. */
+export function poseAt(move: MoonMove, ms: number, index: number): Pose {
+	const poses = posesOf(move, LOGO_ART.moons[index]);
+	const at = Math.min(1, Math.max(0, (ms - index * move.stagger) / move.ms));
+	const next = Math.max(
+		1,
+		move.frames.findIndex((frame) => frame.at >= at)
+	);
+	const [from, to] = [move.frames[next - 1], move.frames[next]];
+	const part = EASES[to.ease ?? 'smooth']((at - from.at) / (to.at - from.at));
+	const [a, b] = [poses[next - 1], poses[next]];
+	const between = (key: keyof Pose) => a[key] + (b[key] - a[key]) * part;
+	return { sunk: between('sunk'), turn: between('turn'), phase: between('phase') };
+}
 
-/** The lit part of a moon: its disc less the shadow. */
-export function litPath(moon: Moon, pose: Pose): string {
-	const { moonRadius: r, shadowRadius: s, moonsY: y } = LOGO_ART;
-	const offset = shadowOffset(pose);
-	if (offset >= r + s - 0.01)
-		return `M${moon.x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-	// Where the shadow's edge crosses the moon's.
-	const across = (offset * offset + r * r - s * s) / (2 * offset);
-	const up = Math.sqrt(r * r - across * across);
-	const x = (moon.x + moon.shadow * across).toFixed(2);
-	const [top, bottom] = [(y - up).toFixed(2), (y + up).toFixed(2)];
-	const way = moon.shadow === 1 ? 0 : 1;
-	return `M${x} ${top}A${r} ${r} 0 1 ${way} ${x} ${bottom}A${s} ${s} 0 0 ${1 - way} ${x} ${top}Z`;
+/**
+ * Where the line between light and dark crosses the middle of a moon, and which half is lit.
+ * That line is a circle seen at an angle, so half an ellipse, as wide as the cosine of how far
+ * round the moon has gone. `bulge` is 1 at new moon (all dark), 0 at the quarters (a straight
+ * line) and -1 at full.
+ */
+export function lightOn(phase: number): { waxing: boolean; bulge: number } {
+	const part = phase - Math.floor(phase);
+	return { waxing: part < 0.5, bulge: Math.cos(2 * Math.PI * part) };
+}
+
+/** The lit part of a moon: the half that faces the sun, less or plus the ellipse's half. */
+export function litPath(moon: Moon, { phase }: Pose): string {
+	const { moonRadius: r, moonsY: y } = LOGO_ART;
+	const { waxing, bulge } = lightOn(phase);
+	const [top, bottom] = [(y - r).toFixed(2), (y + r).toFixed(2)];
+	const outer = waxing ? 1 : 0;
+	const inner = waxing === bulge > 0 ? 0 : 1;
+	const across = (Math.abs(bulge) * r).toFixed(2);
+	return `M${moon.x} ${top}A${r} ${r} 0 0 ${outer} ${moon.x} ${bottom}A${across} ${r} 0 0 ${inner} ${moon.x} ${top}Z`;
 }
 
 /** Where a moon is and how it has swung, as a CSS transform in the logo's own units. */

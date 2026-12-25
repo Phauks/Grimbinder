@@ -417,6 +417,17 @@ export class FriendBook extends DurableObject {
 			.map((row) => row.code);
 	}
 
+	/**
+	 * Every room this account is in, also while it hides its presence: for the server's own checks
+	 * (a question about a game never reaches its players), never to tell anyone.
+	 */
+	async roomsPrivately(now: number): Promise<string[]> {
+		return this.entries(
+			'SELECT code AS id, at FROM playing WHERE at >= ?',
+			now - PRESENCE_TTL_MS
+		).map(({ id }) => id);
+	}
+
 	/** Counts an invite this account sends against the day's limit; false when it is used up. */
 	async spendInvite(now: number): Promise<boolean> {
 		this.sql.exec('DELETE FROM invited WHERE at < ?', now - DAY_MS);

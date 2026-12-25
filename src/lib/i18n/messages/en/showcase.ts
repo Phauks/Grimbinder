@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.reactions': 'Emoji reactions',
+	'showcase.reactionsLine':
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
@@ -200,6 +203,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+	'showcase.gameAlerts': 'Game alerts',
+	'showcase.gameAlertsLine':
+		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine':
 		'Find games, game modes, rules, scripts and characters that people have published.',
@@ -221,6 +227,9 @@ export const showcase = {
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
+	'showcase.connectors': 'Connectors',
+	'showcase.connectorsLine':
+		"Add a connector from the Workshop, and another site's scripts show up in Search.",
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',
@@ -296,12 +305,17 @@ export const showcase = {
 	'showcase.analyzerLine':
 		'Look up any character, and choose a game to check it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
-	'showcase.gamesHistoryLine': 'The games you’ve played on this device, with totals.',
+	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
 		'The app looks for the newest version when it opens, for up to 5 seconds. You can also update from the menu any time.',
 	'showcase.messages': 'Messages',
+	'showcase.rulings': 'Ask for a ruling',
+	'showcase.rulingsLine':
+		'Ask friends and groups how they would rule, and choose who gets each question.',
+	'showcase.answerRulings': 'Rulings',
+	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',

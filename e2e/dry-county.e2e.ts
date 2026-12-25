@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { playElectionShared } from './table-rooms.ts';
 
 /**
  * Dry County on one device passed round, on the election game's screen (Crooked Council's rounds,
@@ -29,7 +30,7 @@ test('Dry County: a truck is voted for and plays its cards, a Bootlegger only De
 	await chooseGame(page, 'Dry County (Beta)');
 	await page.getByTestId('table-game-create').tap();
 	await expect(page).toHaveURL(/\/dry-county$/);
-	await page.getByTestId('election-play-on').getByText('This device, passed around').tap();
+	await playElectionShared(page);
 	await addPlayers(page, PLAYERS);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 
