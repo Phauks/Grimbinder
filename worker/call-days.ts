@@ -24,7 +24,7 @@ export async function keepCallDays(
 }
 
 /** Every day kept, today's so far with them. */
-async function everyCallDay(env: GameLedgerEnv & VoiceBudgetEnv): Promise<CallDay[]> {
+export async function everyCallDay(env: GameLedgerEnv & VoiceBudgetEnv): Promise<CallDay[]> {
 	const now = Date.now();
 	const recent = await recentCallDays(env, dayOf(now - LOOK_BACK_MS), dayOf(now));
 	try {

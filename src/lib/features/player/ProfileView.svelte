@@ -25,6 +25,7 @@
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import AdultRow from '#lib/features/account/AdultRow.svelte';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
@@ -194,6 +195,8 @@
 				else if (playerSettings.current.flags?.everyone) void ensureAdult('profile-flags');
 			}}
 		/>
+		<!-- Their 18 or over answer, beside what needs it: links and flags for everyone, the rating. -->
+		<AdultRow onProfile />
 		<StorytellerRatingRow />
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
