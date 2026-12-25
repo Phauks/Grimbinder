@@ -47,6 +47,13 @@ export type TalkLook = (typeof TALK_LOOKS)[number];
 export const NOISE_REMOVALS = ['strong', 'standard', 'off'] as const;
 export type NoiseRemoval = (typeof NOISE_REMOVALS)[number];
 
+/**
+ * Where a shared screen shows on this device (Trevor, 2026-12-24: "Allow both"): over the board,
+ * large, or in the middle of it with everyone still round it.
+ */
+export const SCREEN_PLACES = ['over', 'middle'] as const;
+export type ScreenPlace = (typeof SCREEN_PLACES)[number];
+
 /** The key held to talk: `code` is its place on the keyboard, `label` what is printed on it. */
 export interface TalkKey {
 	code: string;
@@ -59,6 +66,7 @@ export interface CallSettings {
 	size: FaceSize;
 	shape: FaceShape;
 	talkLook: TalkLook;
+	screen: ScreenPlace;
 	/** The microphone starts on: a table where people talk, as they would sitting round it. */
 	mic: boolean;
 	/** The camera starts off until this device turns it on once, then as it was last left. */
@@ -92,6 +100,7 @@ const DEFAULTS: CallSettings = {
 	size: 'small',
 	shape: 'circle',
 	talkLook: 'grim',
+	screen: 'over',
 	mic: true,
 	camera: false,
 	ready: false,
@@ -126,6 +135,7 @@ function parse(raw: unknown): CallSettings {
 		size: FACE_SIZES.find((size) => size === stored.size) ?? DEFAULTS.size,
 		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
 		talkLook: TALK_LOOKS.find((look) => look === stored.talkLook) ?? DEFAULTS.talkLook,
+		screen: SCREEN_PLACES.find((place) => place === stored.screen) ?? DEFAULTS.screen,
 		mic: stored.mic !== false,
 		camera: stored.camera === true,
 		ready: stored.ready === true,

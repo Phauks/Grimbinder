@@ -150,7 +150,13 @@ export const STACKING_SECTIONS = [
 export type StackingSection = (typeof STACKING_SECTIONS)[number];
 
 /** Parts only a special rule sets, in the order Inspect shows them. */
-export const RULE_ONLY_SECTIONS = ['text', 'travellers', 'seats', 'deaths'] as const;
+export const RULE_ONLY_SECTIONS = [
+	'text',
+	'travellers',
+	'seats',
+	'deaths',
+	'privateMessages'
+] as const;
 export type RuleOnlySection = (typeof RULE_ONLY_SECTIONS)[number];
 
 /** Every part a special rule can set. */

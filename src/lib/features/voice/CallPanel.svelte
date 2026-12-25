@@ -11,6 +11,7 @@
 	import OwnFace from './OwnFace.svelte';
 	import CallRemovedState from './moderation/CallRemovedState.svelte';
 	import ReportCameraButton from './moderation/ReportCameraButton.svelte';
+	import { watchFace } from './watch-face.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -30,19 +31,6 @@
 
 	const all = $derived(callFaces(facesOf(call), false));
 	const faces = $derived(arrangeFaces(all, call.placed.pinned, call.placed.order, call.spotlit));
-	// A tile scrolled out of the column gets no camera (Trevor, 2026-12-18: saving data).
-	function watched(speaker: string) {
-		return (node: HTMLElement) => {
-			const observer = new IntersectionObserver(([entry]) =>
-				call.unseen.seen(speaker, entry.isIntersecting)
-			);
-			observer.observe(node);
-			return () => {
-				observer.disconnect();
-				call.unseen.seen(speaker, true);
-			};
-		};
-	}
 	const reorder = (id: string, onto: string) =>
 		call.placed.arrange(
 			id,
@@ -96,7 +84,7 @@
 						data-reorder-id={face.id}
 						data-testid="call-tile"
 						{@attach dragReorder({ id: face.id, onmove: reorder })}
-						{@attach watched(face.id)}
+						{@attach watchFace(call, face.id)}
 					>
 						<button
 							type="button"

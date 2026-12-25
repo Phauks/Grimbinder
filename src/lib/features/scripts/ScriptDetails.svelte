@@ -15,8 +15,8 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { BotcScriptsEntry } from './botcscripts-api.ts';
-	import { botcCard } from './botcscripts-cards.ts';
+	import type { ScriptEntry } from './site-scripts.ts';
+	import { scriptCard } from './script-cards.ts';
 	import ScriptName from './ScriptName.svelte';
 	import ScriptRatingRow from './ScriptRatingRow.svelte';
 	import { pinnedRow } from '#lib/ui/layout/pinned.ts';
@@ -34,7 +34,7 @@
 		/** The script's logo (`scriptLogo`), before the name as on /play. */
 		logo?: string;
 		facts: readonly ScriptFact[];
-		entries: readonly BotcScriptsEntry[];
+		entries: readonly ScriptEntry[];
 		data: GameData | undefined;
 		actions?: Snippet;
 		/**
@@ -77,7 +77,7 @@
 		bare = false
 	}: Props = $props();
 
-	const card = $derived(data ? botcCard(entries, data) : undefined);
+	const card = $derived(data ? scriptCard(entries, data) : undefined);
 </script>
 
 <!-- The sheet's pinned type headings stop under the pinned header, not over the title

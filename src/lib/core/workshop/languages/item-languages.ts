@@ -14,6 +14,8 @@ export interface Translation {
 	of: string;
 	/** A person wrote it, or read it and said it is right. */
 	checked?: true;
+	/** The Helper wrote it, which Publish says of the item; still so once a person has checked it. */
+	helper?: true;
 }
 
 /** One language's words, by the place of the text each translates (`ItemText.place`). */
@@ -109,11 +111,12 @@ function readWords(value: unknown): Words | undefined {
 	const words: Record<string, Translation> = {};
 	for (const [place, raw] of entries) {
 		if (!PLACE.test(place) || place === '__proto__' || !isObject(raw)) return undefined;
-		const { text, of, checked } = raw;
+		const { text, of, checked, helper } = raw;
 		if (typeof text !== 'string' || !text.trim() || text.length > MAX_TRANSLATION) return undefined;
 		if (typeof of !== 'string' || !FINGERPRINT.test(of)) return undefined;
 		if (checked !== undefined && checked !== true) return undefined;
-		words[place] = { text, of, ...(checked ? { checked } : {}) };
+		if (helper !== undefined && helper !== true) return undefined;
+		words[place] = { text, of, ...(checked ? { checked } : {}), ...(helper ? { helper } : {}) };
 	}
 	return words;
 }
@@ -208,6 +211,10 @@ export function currentLanguages(
 export function withWords(languages: ItemLanguages | undefined): ItemLanguages | undefined {
 	return languages && Object.keys(languages.words).length ? languages : undefined;
 }
+
+/** Whether the Helper wrote any of it, so its item can't say no AI was used. */
+export const helperTranslated = ({ words }: ItemLanguages): boolean =>
+	Object.values(words).some((all) => Object.values(all).some(({ helper }) => helper));
 
 /** What an item's row keeps of its languages. */
 export function listedLanguages(

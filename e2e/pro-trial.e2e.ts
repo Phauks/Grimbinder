@@ -11,7 +11,7 @@ test('someone tries Pro free with a card, and cancels before it is charged', asy
 	page,
 	request
 }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 20));
+	await signIn(page, listedAdmin(testInfo, 22));
 	await page.goto('/plans');
 	await page.getByRole('button', { name: 'Try Pro free for 7 days' }).tap();
 	const sheet = page.getByTestId('trial');

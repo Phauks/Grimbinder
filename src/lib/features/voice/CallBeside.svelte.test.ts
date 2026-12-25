@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import CallBesideTest from './CallBeside.test-support.svelte';
+import { fullScreenPart } from '#lib/ui/full-screen.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
@@ -18,9 +19,16 @@ function room() {
 		},
 		send: () => {}
 	} as unknown as VoiceSocket;
-	const call = (on: boolean) => {
+	const call = (on: boolean, screen?: string) => {
 		const view = { here: 'town', rooms: [], communication: {} };
-		listener?.receive({ type: 'voice-view', on, you: 'me', view, names: {} } as never);
+		listener?.receive({
+			type: 'voice-view',
+			on,
+			you: 'me',
+			view,
+			names: { ann: 'Ann' },
+			...(screen && { screens: true, screen })
+		} as never);
 	};
 	/** The room says whose cameras to show mirrored. */
 	const mirror = (speakers: string[]) =>
@@ -80,5 +88,71 @@ describe('the faces beside the board', () => {
 		await expect.poll(swapped).toEqual(['ann']);
 		mirror([]);
 		await expect.poll(swapped).toEqual([]);
+	});
+});
+
+// Trevor, 2026-12-23: "Build functionality so ppl can share screens".
+describe('a shared screen', () => {
+	it('takes the place of the board, which stays as it was until it is back', async () => {
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ view: 'seats', ready: true });
+		const { socket, call } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: ['ann'] } });
+		call(true);
+		const board = screen.getByTestId('board').element();
+		call(true, 'ann');
+		await expect.element(screen.getByRole('heading', { name: "Ann's screen" })).toBeVisible();
+		await expect.element(screen.getByTestId('board')).not.toBeVisible();
+
+		await screen.getByRole('button', { name: 'Show the board' }).click();
+		await expect.element(screen.getByTestId('shared-screen')).not.toBeInTheDocument();
+		expect(screen.getByTestId('board').element()).toBe(board);
+		await screen.getByRole('button', { name: 'Show the shared screen' }).click();
+		await expect.element(screen.getByTestId('shared-screen')).toBeVisible();
+
+		call(true);
+		await expect.element(screen.getByTestId('shared-screen')).not.toBeInTheDocument();
+		expect(screen.getByTestId('board').element()).toBe(board);
+	});
+
+	// Trevor, 2026-12-24: "Allow both".
+	it('stays beside the board for someone who has it in the middle, until Full screen', async () => {
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ view: 'seats', screen: 'middle', ready: true });
+		const { socket, call } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: ['ann'] }, middle: true });
+		call(true, 'ann');
+		await expect.element(screen.getByTestId('shared-screen')).toBeVisible();
+		await expect.element(screen.getByTestId('board')).toBeVisible();
+
+		fullScreenPart.current = screen.container.querySelector<HTMLElement>('.stage')!;
+		await expect.element(screen.getByRole('button', { name: 'Show the board' })).toBeVisible();
+		fullScreenPart.current = undefined;
+		await expect.element(screen.getByTestId('board')).toBeVisible();
+	});
+
+	it('goes over a board whose middle the game needs, wherever its owner has it', async () => {
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ view: 'seats', screen: 'middle', ready: true });
+		const { socket, call } = room();
+		const screen = render(CallBesideTest, { socket, people: { here: ['ann'] } });
+		call(true, 'ann');
+		await expect.element(screen.getByRole('button', { name: 'Show the board' })).toBeVisible();
+		await expect.element(screen.getByTestId('board')).not.toBeVisible();
+	});
+
+	it('gives way to a vote, and is back after it', async () => {
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
+		callSettings.update({ view: 'seats', screen: 'over', ready: true });
+		const { socket, call } = room();
+		const people = { here: ['ann'] };
+		const screen = render(CallBesideTest, { socket, people });
+		call(true, 'ann');
+		await expect.element(screen.getByTestId('shared-screen')).toBeVisible();
+		await screen.rerender({ socket, people, vote: true });
+		await expect.element(screen.getByTestId('board')).toBeVisible();
+		await expect.element(screen.getByTestId('shared-screen')).not.toBeInTheDocument();
+		await screen.rerender({ socket, people, vote: false });
+		await expect.element(screen.getByTestId('shared-screen')).toBeVisible();
 	});
 });

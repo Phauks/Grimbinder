@@ -36,6 +36,9 @@ export const discord = {
 	'discord.does.choose': 'Your choice',
 	'discord.does.choose.text':
 		'You choose the channel and what goes there. Disconnect whenever you like.',
+	'discord.does.calls': 'No calls',
+	'discord.does.calls.text':
+		'The bot only posts about games. Discord calls stay on Discord. They don’t come into the app.',
 	'discord.setUp': 'Setting it up',
 	'discord.setUp.choose': 'Choose one of your groups and press Add to Discord.',
 	'discord.setUp.server': 'Discord asks which server. You need permission to manage it.',

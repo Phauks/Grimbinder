@@ -8,7 +8,7 @@
  * current game only; a new game starts with none.
  */
 import { parsePlayersPhase, type PlayersPhase } from '#lib/core/rules/game-phase.ts';
-import type { Reaction } from './room-chat.ts';
+import { chatRate, type Reaction } from './room-chat.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
 /**
@@ -24,8 +24,6 @@ export const MAX_MESSAGE_LENGTH = 2000;
 export const MAX_ROOM_MESSAGE_CHARS = 200_000;
 /** One player's chat with the Storyteller holds at most this many messages a game, both sides. */
 export const MAX_MESSAGES_PER_MEMBER = 200;
-/** A second message from one side of a chat sooner than this after its last is dropped. */
-export const MESSAGE_GAP_MS = 1000;
 
 /** One message in a player's chat with the Storyteller, as the room keeps it. */
 export interface PlayerMessage {
@@ -108,8 +106,14 @@ export function addMessage(
 	if (chat.length >= MAX_MESSAGES_PER_MEMBER) return room;
 	const used = all.reduce((sum, m) => sum + m.text.length, 0);
 	if (used + text.length > MAX_ROOM_MESSAGE_CHARS) return room;
-	const last = chat.findLast((m) => !!m.fromStoryteller === !!about.fromStoryteller);
-	if (last && at - last.at < MESSAGE_GAP_MS) return room;
+	const sent = chat.filter((m) => !!m.fromStoryteller === !!about.fromStoryteller);
+	if (
+		!chatRate(
+			sent.map((m) => m.at),
+			at
+		).allowed
+	)
+		return room;
 	const message: PlayerMessage = { id, memberId, text, at };
 	if (about.fromStoryteller) message.fromStoryteller = true;
 	if (consult) message.consult = true;

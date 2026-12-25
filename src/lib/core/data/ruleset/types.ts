@@ -13,6 +13,7 @@
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { SetCard } from '#lib/core/data/info-token-cards.ts';
+import type { NightSheet } from '#lib/core/data/types.ts';
 import type { GAME_PARTS } from './parts/index.ts';
 
 type PartValue<K extends keyof typeof GAME_PARTS> = SpecValue<(typeof GAME_PARTS)[K]['spec']>;
@@ -88,6 +89,11 @@ export type Ruleset = {
 	 * carries them, from its file (`modes/game-contents.ts`).
 	 */
 	infoTokens?: SetCard[];
+	/**
+	 * The night order of every character the game holds, worked out from their own places
+	 * (`rules/night/game-sheet.ts`), so a script with only some of them keeps it.
+	 */
+	nightSheet?: NightSheet;
 	/**
 	 * The fonts its creator chose (Trevor, 2026-12-22); a script's own, and a reader's, win. Only
 	 * a game of one's own carries them.

@@ -4,9 +4,9 @@
  * The collection only names it, credits its author and says where it is
  * (`core/workshop/bundle-file.ts`).
  */
+import { knownSite } from '#lib/core/connectors/known-sites.ts';
 import type { BundleFile, BundleScript } from '#lib/core/workshop/bundle-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { bloodstarPage } from './bloodstar-api.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import { resolveLink } from './script-links.ts';
@@ -31,10 +31,12 @@ export const linkedScripts = (
 /** The site a script is on, as people know it. */
 export function linkedSite(link: string): string {
 	const target = resolveLink(link);
-	if (target.kind === 'botcscripts') return t('scripts.sourceLabel.botc');
-	if (target.kind === 'bloodstar') return t('scripts.sourceLabel.bloodstar');
-	const connector = target.kind === 'connector' ? libraryConnectors.get(target.item) : undefined;
-	return connector?.file.name ?? new URL(link).hostname.replace(/^www\./, '');
+	const item = target.kind === 'connector' ? target.item : '';
+	return (
+		libraryConnectors.get(item)?.file.name ??
+		knownSite(item)?.name ??
+		new URL(link).hostname.replace(/^www\./, '')
+	);
 }
 
 /** Its author and what the collection says of it, on one line; '' when it says neither. */
@@ -45,20 +47,12 @@ export const linkedLine = ({ author, note }: BundleScript): string =>
 export function isFromLink(source: ScriptSource, link: string): boolean {
 	const target = resolveLink(link);
 	switch (target.kind) {
-		case 'botcscripts':
-			return (
-				source.kind === 'botcscripts' &&
-				target.ref.kind === 'script' &&
-				source.scriptId === target.ref.scriptId
-			);
 		case 'connector':
 			return (
 				source.kind === 'connector' &&
 				source.item === target.item &&
 				('id' in target ? source.id === target.id : source.number === target.number)
 			);
-		case 'bloodstar':
-			return source.kind === 'link' && source.page === bloodstarPage(target.script);
 		default:
 			return source.kind === 'link' && source.url === link;
 	}
