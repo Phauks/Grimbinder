@@ -11,6 +11,7 @@ import {
 	type AchievementSet
 } from '#lib/core/achievements/index.ts';
 import type { ShownAchievement } from '#lib/core/profile/index.ts';
+import { gameHere } from '#lib/features/workshop/game-item.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export const SETS_KEY = 'grim-games:achievement-sets:v1';
@@ -46,6 +47,14 @@ class AchievementSets {
 	shown = $state.raw<ShownId[]>(parseShown(readStored(SHOWN_KEY)));
 	/** Hidden achievements this player chose to see before earning them (Trevor, 2026-12-24). */
 	revealed = $state.raw<ShownId[]>(parseShown(readStored(REVEALED_KEY)));
+
+	/**
+	 * The sets as a person's games count towards them: each names its game as the Library does,
+	 * where its file may name a Workshop game by its item.
+	 */
+	get counted(): AchievementSet[] {
+		return this.list.map((set) => ({ ...set, game: gameHere(set.game) }));
+	}
 
 	get(id: string): AchievementSet | undefined {
 		return this.list.find((set) => set.id === id);
@@ -119,7 +128,7 @@ class AchievementSets {
 				{
 					name: achievement.name,
 					set: set.name,
-					game: set.game,
+					game: gameHere(set.game),
 					...(achievement.character ? { character: achievement.character } : {})
 				}
 			];
