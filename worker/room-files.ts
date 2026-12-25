@@ -42,7 +42,7 @@ export function roomFile(
 	const clock = parseRoomClockPath(pathname);
 	if (clock) return roomClock(storage, request, room, clock.hash, touch);
 	const background = parseRoomBackgroundPath(pathname);
-	if (background) return roomBackground(storage, request, room, background.hash, touch);
+	if (background) return roomBackground(storage, request, room, background.hash, touch, checked);
 	const script = parseRoomScriptPath(pathname);
 	if (script) return roomScript(storage, request, room, script.hash);
 	return undefined;

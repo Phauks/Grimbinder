@@ -8,6 +8,7 @@ import {
 	type PictureState,
 	type PictureVerdict
 } from '../../src/lib/core/protocol/pictures/picture-check.ts';
+import { roomBackgroundPath } from '../../src/lib/core/sync/room-background.ts';
 import { roomImagePath } from '../../src/lib/core/sync/room-images.ts';
 import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
 import { picturePath } from '../../src/lib/core/workshop/workshop-pictures.ts';
@@ -220,6 +221,26 @@ describe('where others would see it', () => {
 		};
 		expect((await put(png('board'))).status).toBe(204);
 		const refused = await put(held('board'));
+		expect(refused.status).toBe(422);
+		expect(await refused.json()).toEqual({ state: 'held' });
+	});
+
+	it('refuses a layered background that holds one', async () => {
+		const { code, host } = await openRoom();
+		const put = async (picture: Uint8Array) => {
+			const layers = [
+				{ kind: 'colour', params: {} },
+				{ kind: 'picture', params: {}, picture: dataUrl(picture) }
+			];
+			const text = JSON.stringify({ layers });
+			const path = roomBackgroundPath(code, await sha256Hex(new TextEncoder().encode(text)));
+			const raw = new TextEncoder().encode(`${host.key}\n${text}`);
+			return new Device().fetch(path, { method: 'PUT', raw });
+		};
+		// A PNG's own first bytes, so the background takes it: 16 pixels a side.
+		const drawn = (rest: string) => png(`\0\0\0\rIHDR\0\0\0\x10\0\0\0\x10${rest}`);
+		expect((await put(drawn('moon'))).status).toBe(204);
+		const refused = await put(drawn(HELD_MARK));
 		expect(refused.status).toBe(422);
 		expect(await refused.json()).toEqual({ state: 'held' });
 	});

@@ -1,22 +1,11 @@
-import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { PublicLook } from '#lib/core/sync/public-projection.ts';
-import { roomBackgroundPath } from '#lib/core/sync/room-background.ts';
 import { backgroundRefused } from '#lib/features/board/background-refused.ts';
 import { hostRoom } from './host-storage.ts';
-import { uploadRoomFile } from './room-file.ts';
-import { PictureRefused, uploadRoomImage } from './room-images.ts';
+import { PictureRefused, uploadRoomImage, uploadRoomLayers } from './room-images.ts';
 
 /** Backgrounds the room holds, for the look to name by their checksums. */
 const isUploaded = ({ background }: PublicLook) =>
 	background === 'image' || background === 'layers';
-
-async function uploadLayers(code: string, key: string, file: Blob): Promise<string> {
-	const bytes = new Uint8Array(await file.arrayBuffer());
-	const hash = await sha256Hex(bytes);
-	if (!(await uploadRoomFile(roomBackgroundPath(code, hash), key, bytes)))
-		throw new Error('The room did not take the background');
-	return hash;
-}
 
 /**
  * The open board's look and shape, as every grim drawn from it shares them (the players'
@@ -47,14 +36,14 @@ export class BoardLook {
 		if (this.#uploaded?.picture === picture && this.#uploaded.code === code) return;
 		const gameId = this.#look?.gameId;
 		const layered = picture.type === 'application/json';
-		(layered ? uploadLayers : uploadRoomImage)(code, stored.key, picture)
+		(layered ? uploadRoomLayers : uploadRoomImage)(code, stored.key, picture)
 			.then((hash) => {
 				if (this.#picture === picture) this.#uploaded = { picture, code, hash };
 			})
 			// Not shared until the next try (a new look, or the room again): no background.
 			.catch((error: unknown) => {
 				if (error instanceof PictureRefused && gameId)
-					return backgroundRefused(gameId, picture, error.state);
+					return backgroundRefused(gameId, error.picture ?? picture, error.state);
 			});
 	}
 
