@@ -33,7 +33,7 @@ describe('the consent wording', () => {
 		const said = WORDS[CONSENT_WORDING];
 		expect(said, `no words kept for ${CONSENT_WORDING}: add them here`).toBeDefined();
 		const now = Object.fromEntries(
-			Object.keys(said).map((key) => [key, (en as Record<string, string>)[key]])
+			Object.keys(said).map((key) => [key, (en as unknown as Record<string, string>)[key]])
 		);
 		expect(
 			now,
