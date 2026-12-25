@@ -7,6 +7,7 @@
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
+	import { shownAbout } from '#lib/features/modes/shown-about.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { designerKey, modeJson, type DesignerFile } from './mode-items.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
@@ -88,7 +89,7 @@
 		{itemKey}
 		file={modeJson(mode)}
 		name={mode.name}
-		about={mode.about}
+		about={mode.kind === 'game' ? mode.about : shownAbout(mode)}
 		game={addOn && (addOn.games[0]?.id ?? MAIN_GAME.id)}
 		tests={itemTests.of(mode.id)}
 	/>

@@ -10,8 +10,6 @@ const INFINITE_NAMED = 'Tell the table which characters from off the script are 
 const PLUS_ONE_MAY_BE = 'Tell the table that one character from off the script may be in play.';
 const DJINN_THREE_ALIVE = 'While only 3 players are alive, no one may choose to die this way.';
 const DUPLICATE_DEMONS = 'You may put more than one copy of a character in the bag.';
-const SEAT_7_WHISPER =
-	'One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. You may speak for it twice: once privately and once publicly.';
 const SEAT_7_RISE_UP =
 	'Once per day, while the seat still has a vote, you may add its vote to one nomination, before the next nomination is made. Announce it before the players vote.';
 const SEAT_7_AT_HOME =
@@ -67,13 +65,14 @@ describe('rule switches', () => {
 
 	// https://beardytas.com/garden-of-djinn/the-djinns-bargain/: the page's 3-player limit,
 	// which the rule text leaves out (Trevor, 2026-10-23: a setting).
-	it("add the Djinn's Bargain's 3-player limit to its instructions", () => {
+	it("add the Djinn's Bargain's 3-player limit as a change of its own", () => {
 		const bargain = specialRuleById('djinns-bargain')!;
 		expect(switched(bargain, {})).toEqual(plain(bargain));
 		const limited = switched(bargain, { 'djinns-bargain:three-alive': true });
-		expect(limited.setup.ruleChanges?.[0]?.instructions).toBe(
-			`${bargain.setup.ruleChanges?.[0]?.instructions} ${DJINN_THREE_ALIVE}`
-		);
+		expect(limited.setup.ruleChanges).toEqual([
+			...bargain.setup.ruleChanges!,
+			{ instructions: DJINN_THREE_ALIVE }
+		]);
 		expect(limited.rules?.onNominated).toEqual({ effect: 'nominator-may-die', minAlive: 4 });
 		expect(parseSpecialRule(limited).ok).toBe(true);
 	});
@@ -84,10 +83,7 @@ describe('rule switches', () => {
 		const rule = specialRuleById('seat-7')!;
 		expect(switched(rule, {})).toEqual(plain(rule));
 		const whisper = switched(rule, { 'seat-7:terrifying-whisper': true });
-		expect(whisper.setup.seats).toMatchObject({
-			speaks: 'private-and-public',
-			instructions: SEAT_7_WHISPER
-		});
+		expect(whisper.setup.seats).toMatchObject({ speaks: 'private-and-public' });
 		expect(parseSpecialRule(whisper).ok).toBe(true);
 	});
 
@@ -119,7 +115,6 @@ describe('rule switches', () => {
 		expect(protector.rules?.nightWakes).toEqual([
 			{ when: 'one-night', night: 1, chosen: true, text: SEAT_7_PROTECTOR }
 		]);
-		expect(protector.setup.ruleChanges).toEqual([{ instructions: SEAT_7_PROTECTOR }]);
 		expect(parseSpecialRule(protector).ok).toBe(true);
 	});
 

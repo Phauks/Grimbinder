@@ -74,6 +74,8 @@ import ph_clock_light from '~icons/ph/clock-light';
 import ph_clock_clockwise_light from '~icons/ph/clock-clockwise-light';
 import ph_clock_counter_clockwise_light from '~icons/ph/clock-counter-clockwise-light';
 import ph_closed_captioning_light from '~icons/ph/closed-captioning-light';
+import ph_cloud_light from '~icons/ph/cloud-light';
+import ph_cloud_fog_light from '~icons/ph/cloud-fog-light';
 import ph_club_light from '~icons/ph/club-light';
 import ph_coffee_light from '~icons/ph/coffee-light';
 import ph_coin_light from '~icons/ph/coin-light';
@@ -93,6 +95,7 @@ import ph_dice_five_light from '~icons/ph/dice-five-light';
 import ph_discord_logo_light from '~icons/ph/discord-logo-light';
 import ph_door_light from '~icons/ph/door-light';
 import ph_door_open_light from '~icons/ph/door-open-light';
+import ph_dots_nine_light from '~icons/ph/dots-nine-light';
 import ph_dots_three_light from '~icons/ph/dots-three-light';
 import ph_dots_three_circle_light from '~icons/ph/dots-three-circle-light';
 import ph_dots_three_vertical_light from '~icons/ph/dots-three-vertical-light';
@@ -132,6 +135,8 @@ import ph_git_diff_light from '~icons/ph/git-diff-light';
 import ph_github_logo_light from '~icons/ph/github-logo-light';
 import ph_globe_light from '~icons/ph/globe-light';
 import ph_globe_simple_light from '~icons/ph/globe-simple-light';
+import ph_gradient_light from '~icons/ph/gradient-light';
+import ph_grains_light from '~icons/ph/grains-light';
 import ph_grid_four_light from '~icons/ph/grid-four-light';
 import ph_hammer_light from '~icons/ph/hammer-light';
 import ph_hand_arrow_up_light from '~icons/ph/hand-arrow-up-light';
@@ -159,6 +164,7 @@ import ph_images_light from '~icons/ph/images-light';
 import ph_info_light from '~icons/ph/info-light';
 import ph_instagram_logo_light from '~icons/ph/instagram-logo-light';
 import ph_key_light from '~icons/ph/key-light';
+import ph_lamp_light from '~icons/ph/lamp-light';
 import ph_leaf_light from '~icons/ph/leaf-light';
 import ph_lifebuoy_light from '~icons/ph/lifebuoy-light';
 import ph_lightning_light from '~icons/ph/lightning-light';
@@ -192,6 +198,7 @@ import ph_monitor_light from '~icons/ph/monitor-light';
 import ph_monitor_arrow_up_light from '~icons/ph/monitor-arrow-up-light';
 import ph_moon_light from '~icons/ph/moon-light';
 import ph_moon_stars_light from '~icons/ph/moon-stars-light';
+import ph_mountains_light from '~icons/ph/mountains-light';
 import ph_note_pencil_light from '~icons/ph/note-pencil-light';
 import ph_notebook_light from '~icons/ph/notebook-light';
 import ph_notepad_light from '~icons/ph/notepad-light';
@@ -240,6 +247,7 @@ import ph_share_network_light from '~icons/ph/share-network-light';
 import ph_shield_light from '~icons/ph/shield-light';
 import ph_shield_check_light from '~icons/ph/shield-check-light';
 import ph_shield_star_light from '~icons/ph/shield-star-light';
+import ph_shooting_star_light from '~icons/ph/shooting-star-light';
 import ph_shuffle_light from '~icons/ph/shuffle-light';
 import ph_sidebar_simple_light from '~icons/ph/sidebar-simple-light';
 import ph_sign_in_light from '~icons/ph/sign-in-light';
@@ -268,6 +276,7 @@ import ph_stop_circle_light from '~icons/ph/stop-circle-light';
 import ph_storefront_light from '~icons/ph/storefront-light';
 import ph_subtitles_light from '~icons/ph/subtitles-light';
 import ph_sun_light from '~icons/ph/sun-light';
+import ph_sun_dim_light from '~icons/ph/sun-dim-light';
 import ph_sun_horizon_light from '~icons/ph/sun-horizon-light';
 import ph_swap_light from '~icons/ph/swap-light';
 import ph_tag_light from '~icons/ph/tag-light';
@@ -391,6 +400,8 @@ const icons: IconMap = {
 	'ph:clock-clockwise-light': ph_clock_clockwise_light,
 	'ph:clock-counter-clockwise-light': ph_clock_counter_clockwise_light,
 	'ph:closed-captioning-light': ph_closed_captioning_light,
+	'ph:cloud-light': ph_cloud_light,
+	'ph:cloud-fog-light': ph_cloud_fog_light,
 	'ph:club-light': ph_club_light,
 	'ph:coffee-light': ph_coffee_light,
 	'ph:coin-light': ph_coin_light,
@@ -410,6 +421,7 @@ const icons: IconMap = {
 	'ph:discord-logo-light': ph_discord_logo_light,
 	'ph:door-light': ph_door_light,
 	'ph:door-open-light': ph_door_open_light,
+	'ph:dots-nine-light': ph_dots_nine_light,
 	'ph:dots-three-light': ph_dots_three_light,
 	'ph:dots-three-circle-light': ph_dots_three_circle_light,
 	'ph:dots-three-vertical-light': ph_dots_three_vertical_light,
@@ -449,6 +461,8 @@ const icons: IconMap = {
 	'ph:github-logo-light': ph_github_logo_light,
 	'ph:globe-light': ph_globe_light,
 	'ph:globe-simple-light': ph_globe_simple_light,
+	'ph:gradient-light': ph_gradient_light,
+	'ph:grains-light': ph_grains_light,
 	'ph:grid-four-light': ph_grid_four_light,
 	'ph:hammer-light': ph_hammer_light,
 	'ph:hand-arrow-up-light': ph_hand_arrow_up_light,
@@ -476,6 +490,7 @@ const icons: IconMap = {
 	'ph:info-light': ph_info_light,
 	'ph:instagram-logo-light': ph_instagram_logo_light,
 	'ph:key-light': ph_key_light,
+	'ph:lamp-light': ph_lamp_light,
 	'ph:leaf-light': ph_leaf_light,
 	'ph:lifebuoy-light': ph_lifebuoy_light,
 	'ph:lightning-light': ph_lightning_light,
@@ -509,6 +524,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up-light': ph_monitor_arrow_up_light,
 	'ph:moon-light': ph_moon_light,
 	'ph:moon-stars-light': ph_moon_stars_light,
+	'ph:mountains-light': ph_mountains_light,
 	'ph:note-pencil-light': ph_note_pencil_light,
 	'ph:notebook-light': ph_notebook_light,
 	'ph:notepad-light': ph_notepad_light,
@@ -557,6 +573,7 @@ const icons: IconMap = {
 	'ph:shield-light': ph_shield_light,
 	'ph:shield-check-light': ph_shield_check_light,
 	'ph:shield-star-light': ph_shield_star_light,
+	'ph:shooting-star-light': ph_shooting_star_light,
 	'ph:shuffle-light': ph_shuffle_light,
 	'ph:sidebar-simple-light': ph_sidebar_simple_light,
 	'ph:sign-in-light': ph_sign_in_light,
@@ -585,6 +602,7 @@ const icons: IconMap = {
 	'ph:storefront-light': ph_storefront_light,
 	'ph:subtitles-light': ph_subtitles_light,
 	'ph:sun-light': ph_sun_light,
+	'ph:sun-dim-light': ph_sun_dim_light,
 	'ph:sun-horizon-light': ph_sun_horizon_light,
 	'ph:swap-light': ph_swap_light,
 	'ph:tag-light': ph_tag_light,

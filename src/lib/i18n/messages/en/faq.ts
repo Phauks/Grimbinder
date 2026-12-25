@@ -13,10 +13,10 @@ export const faq = {
 		"Usually not. Most games can be played in person with one device. Players who want to use their own can open this site and type the room code. There's nothing to install. A game that keeps its players in two rooms does need a device for each player.",
 	'faq.host': 'Does someone have to run the game?',
 	'faq.host.answer':
-		'It depends on the game. In {newGame}, the app can run the games marked “{mark}”.',
+		'It depends on the game. When you choose a game, those marked “{mark}” can be run by the app.',
 	'faq.online': 'Can we play online?',
 	'faq.online.answer':
-		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
+		"Yes. Press {createRoom} and share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
 	'faq.ownCall': 'Can I run the call from my own computer?',
 	'faq.ownCall.answer':
 		"Yes, on Windows, Mac or Linux. In your room, open {change}, choose {mine} and download the program. Everyone gets HD for free and players install nothing, but it needs a fast upload and your computer has to stay awake. You and your players can see each other's internet addresses unless they hide theirs, so it's best with people you know.",

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { goTo, menuButton, openMenu } from './shell.ts';
 
-// Trevor (2026-10-16): New game, Join game, Scripts and the other destinations in a left
+// Trevor (2026-10-16): Create room, Join game, Scripts and the other destinations in a left
 // sidebar reachable from every part of the app; a drawer on phones.
 
 test('on a phone, the header menu opens a drawer with every destination', async ({ page }) => {
@@ -31,13 +31,14 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// Home is in Play, so the menu opens there.
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
-		Play: ['Home', 'New game', 'Join game'],
+		Play: ['Home', 'Create room', 'Join game'],
 		Workshop: ['Search', 'Categories', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [
 			'Script builder',
 			'Character builder',
 			'Game designer',
+			'Backgrounds',
 			'Info tokens',
 			'Rooms',
 			'Character Analyzer'

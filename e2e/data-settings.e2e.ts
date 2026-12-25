@@ -118,6 +118,8 @@ test.describe(() => {
 	test('clearing stored icons frees their room at once, though the offline worker used them', async ({
 		page
 	}) => {
+		// Storing the whole app offline takes 13 s on a CI runner, and took 28 s on a slow one.
+		test.slow();
 		await page.goto('/');
 		await page.evaluate(() => navigator.serviceWorker.ready);
 		await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);

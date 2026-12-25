@@ -122,7 +122,7 @@ test.describe('on a laptop', () => {
 			localStorage.setItem('grim-games-room-name', JSON.stringify('Ann'))
 		);
 		await page.goto('/');
-		await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+		await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 		await page.getByTestId('room-choose-game').tap();
 		const dialog = page.getByRole('dialog', { name: 'Choose game' });
 		await expect(dialog.getByTestId('script-preview').getByRole('listitem').first()).toBeVisible();

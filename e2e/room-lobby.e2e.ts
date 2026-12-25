@@ -32,7 +32,7 @@ async function named(page: Page, name: string): Promise<Page> {
 async function openRoom(page: Page, name: string): Promise<string> {
 	await named(page, name);
 	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 	await expect(page).toHaveURL(/\/room$/);
 	const code = page.getByTestId('room-code').first();
 	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
@@ -197,6 +197,31 @@ test('the join code has its QR code, clear of the people round it, and Share has
 	await clearOf(page.getByTestId('room-code'));
 	await share.tap();
 	await expect(opened.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
+});
+
+// Trevor, 2026-12-25: "Allow creating a room with no game set".
+test('a room with no game says so on Home, where its code joins it', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await openRoom(page, 'Ann');
+	await expect(page.getByTestId('room-game')).toHaveText('None');
+	await page.goto('/');
+	const last = page.getByRole('main').getByTestId('last-game');
+	await expect(last).toContainText('No game yet');
+	// Its row goes back to the same room, still with no game.
+	await last.tap();
+	await expect(page.getByTestId('room-code').first()).toContainText(code.slice(3));
+	await expect(page.getByTestId('room-game')).toHaveText('None');
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const bob = await named(await context.newPage(), 'Bob');
+	await bob.goto('/');
+	await bob.getByLabel('Room Code').fill(code);
+	await expect(bob.getByTestId('room-preview')).toContainText('No game yet');
+	await bob.getByRole('button', { name: 'Join as player' }).tap();
+	await expect(bob).toHaveURL(new RegExp(`/room#${code}$`));
+	await expect(bob.getByTestId('room-game')).toContainText('Ann is choosing');
 });
 
 test('the Storyteller hands over to someone who says yes, and steps down', async ({

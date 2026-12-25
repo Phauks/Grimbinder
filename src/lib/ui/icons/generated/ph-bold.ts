@@ -74,6 +74,8 @@ import ph_clock_bold from '~icons/ph/clock-bold';
 import ph_clock_clockwise_bold from '~icons/ph/clock-clockwise-bold';
 import ph_clock_counter_clockwise_bold from '~icons/ph/clock-counter-clockwise-bold';
 import ph_closed_captioning_bold from '~icons/ph/closed-captioning-bold';
+import ph_cloud_bold from '~icons/ph/cloud-bold';
+import ph_cloud_fog_bold from '~icons/ph/cloud-fog-bold';
 import ph_club_bold from '~icons/ph/club-bold';
 import ph_coffee_bold from '~icons/ph/coffee-bold';
 import ph_coin_bold from '~icons/ph/coin-bold';
@@ -93,6 +95,7 @@ import ph_dice_five_bold from '~icons/ph/dice-five-bold';
 import ph_discord_logo_bold from '~icons/ph/discord-logo-bold';
 import ph_door_bold from '~icons/ph/door-bold';
 import ph_door_open_bold from '~icons/ph/door-open-bold';
+import ph_dots_nine_bold from '~icons/ph/dots-nine-bold';
 import ph_dots_three_bold from '~icons/ph/dots-three-bold';
 import ph_dots_three_circle_bold from '~icons/ph/dots-three-circle-bold';
 import ph_dots_three_vertical_bold from '~icons/ph/dots-three-vertical-bold';
@@ -132,6 +135,8 @@ import ph_git_diff_bold from '~icons/ph/git-diff-bold';
 import ph_github_logo_bold from '~icons/ph/github-logo-bold';
 import ph_globe_bold from '~icons/ph/globe-bold';
 import ph_globe_simple_bold from '~icons/ph/globe-simple-bold';
+import ph_gradient_bold from '~icons/ph/gradient-bold';
+import ph_grains_bold from '~icons/ph/grains-bold';
 import ph_grid_four_bold from '~icons/ph/grid-four-bold';
 import ph_hammer_bold from '~icons/ph/hammer-bold';
 import ph_hand_arrow_up_bold from '~icons/ph/hand-arrow-up-bold';
@@ -159,6 +164,7 @@ import ph_images_bold from '~icons/ph/images-bold';
 import ph_info_bold from '~icons/ph/info-bold';
 import ph_instagram_logo_bold from '~icons/ph/instagram-logo-bold';
 import ph_key_bold from '~icons/ph/key-bold';
+import ph_lamp_bold from '~icons/ph/lamp-bold';
 import ph_leaf_bold from '~icons/ph/leaf-bold';
 import ph_lifebuoy_bold from '~icons/ph/lifebuoy-bold';
 import ph_lightning_bold from '~icons/ph/lightning-bold';
@@ -192,6 +198,7 @@ import ph_monitor_bold from '~icons/ph/monitor-bold';
 import ph_monitor_arrow_up_bold from '~icons/ph/monitor-arrow-up-bold';
 import ph_moon_bold from '~icons/ph/moon-bold';
 import ph_moon_stars_bold from '~icons/ph/moon-stars-bold';
+import ph_mountains_bold from '~icons/ph/mountains-bold';
 import ph_note_pencil_bold from '~icons/ph/note-pencil-bold';
 import ph_notebook_bold from '~icons/ph/notebook-bold';
 import ph_notepad_bold from '~icons/ph/notepad-bold';
@@ -240,6 +247,7 @@ import ph_share_network_bold from '~icons/ph/share-network-bold';
 import ph_shield_bold from '~icons/ph/shield-bold';
 import ph_shield_check_bold from '~icons/ph/shield-check-bold';
 import ph_shield_star_bold from '~icons/ph/shield-star-bold';
+import ph_shooting_star_bold from '~icons/ph/shooting-star-bold';
 import ph_shuffle_bold from '~icons/ph/shuffle-bold';
 import ph_sidebar_simple_bold from '~icons/ph/sidebar-simple-bold';
 import ph_sign_in_bold from '~icons/ph/sign-in-bold';
@@ -268,6 +276,7 @@ import ph_stop_circle_bold from '~icons/ph/stop-circle-bold';
 import ph_storefront_bold from '~icons/ph/storefront-bold';
 import ph_subtitles_bold from '~icons/ph/subtitles-bold';
 import ph_sun_bold from '~icons/ph/sun-bold';
+import ph_sun_dim_bold from '~icons/ph/sun-dim-bold';
 import ph_sun_horizon_bold from '~icons/ph/sun-horizon-bold';
 import ph_swap_bold from '~icons/ph/swap-bold';
 import ph_tag_bold from '~icons/ph/tag-bold';
@@ -391,6 +400,8 @@ const icons: IconMap = {
 	'ph:clock-clockwise-bold': ph_clock_clockwise_bold,
 	'ph:clock-counter-clockwise-bold': ph_clock_counter_clockwise_bold,
 	'ph:closed-captioning-bold': ph_closed_captioning_bold,
+	'ph:cloud-bold': ph_cloud_bold,
+	'ph:cloud-fog-bold': ph_cloud_fog_bold,
 	'ph:club-bold': ph_club_bold,
 	'ph:coffee-bold': ph_coffee_bold,
 	'ph:coin-bold': ph_coin_bold,
@@ -410,6 +421,7 @@ const icons: IconMap = {
 	'ph:discord-logo-bold': ph_discord_logo_bold,
 	'ph:door-bold': ph_door_bold,
 	'ph:door-open-bold': ph_door_open_bold,
+	'ph:dots-nine-bold': ph_dots_nine_bold,
 	'ph:dots-three-bold': ph_dots_three_bold,
 	'ph:dots-three-circle-bold': ph_dots_three_circle_bold,
 	'ph:dots-three-vertical-bold': ph_dots_three_vertical_bold,
@@ -449,6 +461,8 @@ const icons: IconMap = {
 	'ph:github-logo-bold': ph_github_logo_bold,
 	'ph:globe-bold': ph_globe_bold,
 	'ph:globe-simple-bold': ph_globe_simple_bold,
+	'ph:gradient-bold': ph_gradient_bold,
+	'ph:grains-bold': ph_grains_bold,
 	'ph:grid-four-bold': ph_grid_four_bold,
 	'ph:hammer-bold': ph_hammer_bold,
 	'ph:hand-arrow-up-bold': ph_hand_arrow_up_bold,
@@ -476,6 +490,7 @@ const icons: IconMap = {
 	'ph:info-bold': ph_info_bold,
 	'ph:instagram-logo-bold': ph_instagram_logo_bold,
 	'ph:key-bold': ph_key_bold,
+	'ph:lamp-bold': ph_lamp_bold,
 	'ph:leaf-bold': ph_leaf_bold,
 	'ph:lifebuoy-bold': ph_lifebuoy_bold,
 	'ph:lightning-bold': ph_lightning_bold,
@@ -509,6 +524,7 @@ const icons: IconMap = {
 	'ph:monitor-arrow-up-bold': ph_monitor_arrow_up_bold,
 	'ph:moon-bold': ph_moon_bold,
 	'ph:moon-stars-bold': ph_moon_stars_bold,
+	'ph:mountains-bold': ph_mountains_bold,
 	'ph:note-pencil-bold': ph_note_pencil_bold,
 	'ph:notebook-bold': ph_notebook_bold,
 	'ph:notepad-bold': ph_notepad_bold,
@@ -557,6 +573,7 @@ const icons: IconMap = {
 	'ph:shield-bold': ph_shield_bold,
 	'ph:shield-check-bold': ph_shield_check_bold,
 	'ph:shield-star-bold': ph_shield_star_bold,
+	'ph:shooting-star-bold': ph_shooting_star_bold,
 	'ph:shuffle-bold': ph_shuffle_bold,
 	'ph:sidebar-simple-bold': ph_sidebar_simple_bold,
 	'ph:sign-in-bold': ph_sign_in_bold,
@@ -585,6 +602,7 @@ const icons: IconMap = {
 	'ph:storefront-bold': ph_storefront_bold,
 	'ph:subtitles-bold': ph_subtitles_bold,
 	'ph:sun-bold': ph_sun_bold,
+	'ph:sun-dim-bold': ph_sun_dim_bold,
 	'ph:sun-horizon-bold': ph_sun_horizon_bold,
 	'ph:swap-bold': ph_swap_bold,
 	'ph:tag-bold': ph_tag_bold,
