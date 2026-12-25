@@ -344,7 +344,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:scratch-sizes': { home: 'device', why: 'the scratch pad on this screen' },
 	'grim-games:scripts:quick-play': { home: 'device', why: 'the script last played here' },
 	'grim-games:scripts:sources': { home: 'device', why: "Search's sources on this screen" },
-	'grim-games:search:kind:v1': { home: 'device', why: "Search's kind on this screen" },
 	'grim-games:info-tokens:game:v1': { home: 'device', why: "Info tokens' game on this screen" },
 	'grim-games:settings-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:table-plays:v1': {

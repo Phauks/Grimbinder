@@ -16,8 +16,10 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
+	import ItemNote from '../ItemNote.svelte';
 	import { fetchItemFile } from '../workshop-api.ts';
 	import { libraryVersion } from '../workshop-library.svelte.ts';
 	import { kindIcon } from '../workshop-text.ts';
@@ -36,14 +38,19 @@
 
 	/** The scripts it links to, which only its file names; undefined until that is read. */
 	let scripts = $state.raw<ReturnType<typeof linkedScripts>>();
-	/** Its page says how much it lists, so what it holds waits for the scripts above it. */
-	const waits = $derived(!hidden && !scripts && (item.count ?? 0) > item.needs.length);
+	/** What its collector wrote about each item it holds (Trevor, 2026-12-25), by the item's id. */
+	let notes = $state.raw(new Map<string, string>());
+	/** What it holds waits for its file, which has the notes and the scripts above it, so no row moves. */
+	const waits = $derived(!hidden && !scripts);
 	onMount(() => {
 		if (hidden) return;
 		fetchItemFile(id).then(
 			({ file, version }) => {
 				const read = readBundleFile(file);
 				const from: LinkedFrom = { item: id, version };
+				if (read.ok) {
+					notes = new Map(read.file.items.flatMap(({ id, note }) => (note ? [[id, note]] : [])));
+				}
 				scripts = read.ok ? linkedScripts(read.file, from) : [];
 			},
 			// Offline or taken down: its page says so, and what the Workshop holds still shows.
@@ -82,6 +89,10 @@
 {#snippet library(need: WorkshopItem)}
 	<Icon name={there(need) ? 'check' : 'download'} />
 	{there(need) ? t('workshop.inLibrary') : t('workshop.notYet')}
+{/snippet}
+
+{#snippet noted(text: string | undefined)}
+	{#if text}<ItemNote note={{ text, onlyYou: false }} />{/if}
 {/snippet}
 
 {#snippet site(link: string)}
@@ -125,6 +136,7 @@
 								onclick={() => open(script)}
 							>
 								{#snippet state()}{@render site(script.link)}{/snippet}
+								{#snippet below()}{@render noted(script.note)}{/snippet}
 							</ItemRow>
 						{/each}
 						{#each group.items as need (need.id)}
@@ -138,6 +150,7 @@
 								have={there(need)}
 							>
 								{#snippet state()}{@render library(need)}{/snippet}
+								{#snippet below()}{@render noted(notes.get(need.id))}{/snippet}
 							</ItemRow>
 						{/each}
 					</ul>
@@ -149,6 +162,7 @@
 									<span class="icon"><Icon name={kindIcon('script')} /></span>
 									<span class="name">{script.name}</span>
 									<span class="muted">{linkedLine(script)}</span>
+									{@render noted(script.note)}
 									<span class="state">{@render site(script.link)}</span>
 								</button>
 							</li>
@@ -159,6 +173,7 @@
 									<span class="icon"><Icon name={kindIcon(need.kind)} /></span>
 									<span class="name">{need.name}</span>
 									<span class="muted">{need.author}</span>
+									{@render noted(notes.get(need.id))}
 									<span class="state" class:have={there(need)}>{@render library(need)}</span>
 								</a>
 							</li>
@@ -167,7 +182,11 @@
 				{/if}
 			</section>
 		{:else}
-			{#if !waits}<NoneState icon="bundle" text={t('none.items')} />{/if}
+			{#if waits}
+				<WaitingRows label={t('workshop.loading')} rows={Math.max(1, item.count ?? 0)} />
+			{:else}
+				<NoneState icon="bundle" text={t('none.items')} />
+			{/if}
 		{/each}
 	</div>
 </PageSection>
@@ -210,7 +229,8 @@
 		gap: var(--space-2);
 	}
 	.card {
-		display: grid;
+		display: flex;
+		flex-direction: column;
 		gap: var(--space-1);
 		height: 100%;
 		padding: var(--space-3);
@@ -246,7 +266,7 @@
 	.state {
 		display: inline-flex;
 		align-items: center;
-		align-self: end;
+		margin-top: auto;
 		gap: 0.3em;
 	}
 	.state.have {
