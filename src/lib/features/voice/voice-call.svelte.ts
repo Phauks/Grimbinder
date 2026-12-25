@@ -95,6 +95,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
 	names = $state<Record<string, string>>({});
+	/** The colour each speaker picked for their name, when they picked one. */
+	colours = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
 	pictures = $state<Record<string, string>>({});
 	/** Each seated speaker's seat, as the room last said. */
@@ -713,6 +715,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				this.discord = discordLink(message.discord);
 				this.view = message.view;
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
+				this.colours = message.colours ?? {};
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});

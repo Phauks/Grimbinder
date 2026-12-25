@@ -217,7 +217,8 @@
 		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
-			show. Everyone in the room can open it from their seat, and it is deleted with the room.
+			show. Everyone in the room can open it from their seat, and it is deleted with the room. A
+			colour they picked for their name goes to the room too, so others see the name in it.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to

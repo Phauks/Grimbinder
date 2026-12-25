@@ -230,6 +230,8 @@ export type VoiceServerMessage =
 			on: boolean;
 			view?: VoiceView;
 			names: Record<string, string>;
+			/** The colour each picked for their name, when they picked one. */
+			colours?: Record<string, string>;
 			/** Each speaker's own picture in the room, by its hash (room-images.ts), when they have one. */
 			pictures?: Record<string, string>;
 			/** Each seated speaker's seat id, so their face can sit on their seat. */

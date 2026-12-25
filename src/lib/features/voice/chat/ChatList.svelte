@@ -12,6 +12,7 @@
 		speakerName,
 		type Conversation
 	} from './conversations.ts';
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import ChatFace from './ChatFace.svelte';
 
 	/**
@@ -76,7 +77,7 @@
 					/>
 					<span class="main">
 						<span class="top">
-							<span class="name">{chat.title}</span>
+							<span class="name"><NameText name={chat.title} colour={chat.colour} /></span>
 							{#if last}<span class="muted">{chatTime(last.at)}</span>{/if}
 						</span>
 						<span class="bottom">

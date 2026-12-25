@@ -20,7 +20,7 @@ import type { ScriptVote } from './script-vote.ts';
 import type { ClientMessage, HostView, PlayerView, TownView, VoteTally } from './room-protocol.ts';
 import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
-import { lookOf, seatWords } from './room-look.ts';
+import { lookOf, seatWords, withStorytellerNameColour } from './room-look.ts';
 import { tableFlags, withStorytellerFlags } from './room-flags.ts';
 import { statsOfMember, withSeatStats, type SeatStats } from './room-stats.ts';
 import {
@@ -106,6 +106,8 @@ export interface RoomMember {
 	picture?: string;
 	/** The flags they show the people they play with (room-flags.ts); absent when none. */
 	flags?: ShownFlags;
+	/** The colour of their name where people talk (core/profile/name-colour.ts). */
+	nameColour?: string;
 	/** Their pronouns, as they wrote them (Trevor, 2026-12-22); absent when they wrote none. */
 	pronouns?: string;
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
@@ -130,6 +132,8 @@ export interface RoomState {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
+	/** The colour of the Storyteller's name where people talk. */
+	storytellerNameColour?: string;
 	/** Each seat's stats that only its own player is told, never part of `public` (room-stats.ts). */
 	seatStats?: SeatStats;
 	members: RoomMember[];
@@ -649,11 +653,19 @@ export function publish(
 /** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
 export function publishTable(
 	room: RoomState,
-	{ gameId, state, nominating, flags, stats }: Extract<ClientMessage, { type: 'publish' }>,
+	{
+		gameId,
+		state,
+		nominating,
+		flags,
+		nameColour,
+		stats
+	}: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
 	const table = withSeatStats(keepNightInfo(publish(room, gameId, state, present)), stats);
-	const { nominating: _was, ...next } = withStorytellerFlags(table, flags);
+	const shown = withStorytellerNameColour(withStorytellerFlags(table, flags), nameColour);
+	const { nominating: _was, ...next } = shown;
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }

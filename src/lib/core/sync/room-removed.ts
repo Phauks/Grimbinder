@@ -23,13 +23,14 @@ export function removeMember(room: RoomState, memberId: string): RoomState {
 	// Their look, not the words on their profile, which may be why they were removed, or flags.
 	const {
 		flags: _g,
+		nameColour: _c,
 		pronouns: _n,
 		tagline: _t,
 		details: _d,
 		achievements: _h,
 		...look
 	} = lookOf(member);
-	void [_g, _n, _t, _d, _h];
+	void [_g, _c, _n, _t, _d, _h];
 	const removed: RemovedMember = {
 		memberId,
 		...(member.name === undefined ? {} : { name: member.name }),
