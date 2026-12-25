@@ -13,6 +13,8 @@
 		"head_sampling_rate": 1,
 		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
 	},
+	// Emptied by name: left out, the trial's hourly run would stay on.
+	"triggers": { "crons": [] },
 	"rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
 	// TensorFlow.js takes the Workers runtime for Node and asks for its folder; it reads nothing there.
 	"define": { "__dirname": "'/'" }
