@@ -476,8 +476,8 @@
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its
-				owner and admins see that. It forgets when the license ends. Your account keeps the license
-				you hold like other Pro an admin gave you.
+				owner and our admins see that. It forgets when the license ends. Your account keeps the
+				license you hold like other Pro an admin gave you.
 			</li>
 			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers

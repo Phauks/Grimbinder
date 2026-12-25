@@ -41,10 +41,14 @@ export type NewNotice =
 			action: ToldAction;
 			rule?: ReportRule;
 			reason?: string;
-			/** With `suspend` and `give-pro`; null for no end. */
+			/** With `suspend` and `give-pro`; null for no end, absent on a gift that waits. */
 			until?: number | null;
 			/** With `give-pro` and `take-pro`: the player group whose license it is. */
 			group?: string;
+			/** With the same two: the friend who bought it, '' once their account is gone. */
+			from?: string;
+			/** With a gift: how many months of Pro it is. */
+			months?: number;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;
 	  }

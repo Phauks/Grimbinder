@@ -13,6 +13,7 @@
  *   and reads their prices from `offers`.
  */
 import type { CoveredPrice } from './covered-fees.ts';
+import type { FoundGift } from './gifts.ts';
 
 /**
  * - `waiting`: nothing paid yet, or paused; it may still start.
@@ -82,12 +83,27 @@ export interface CheckoutOrder {
 	returnTo: string;
 }
 
+/** One payment for some months of Pro for someone else (gifts.ts). */
+export interface GiftOrder {
+	giverId: string;
+	/** Our own id for it. The provider isn't told who it is for. */
+	order: string;
+	/** One of the provider's `plans`: paid once here, for one of its months or years. */
+	plan: string;
+	/** Buy it at its `covering` price. Throws when it has none. */
+	coversFees: boolean;
+	/** Where the provider sends the person once they have paid. */
+	paidTo: string;
+	/** And when they turn back instead. */
+	returnTo: string;
+}
+
 /** What a provider's message turned out to be. */
 export type Notice =
 	/** Not signed by the provider: refused. */
 	| { genuine: false }
-	/** Signed; `subscriptionId` is missing when it is about something else. */
-	| { genuine: true; subscriptionId?: string };
+	/** Signed; both are missing when it is about something else. */
+	| { genuine: true; subscriptionId?: string; giftId?: string };
 
 export interface PaymentProvider {
 	/**
@@ -118,7 +134,13 @@ export interface PaymentProvider {
 	 * Sends `amount` of a payment back to where it came from. Asked again with the same
 	 * `payment`, it gives nothing back a second time. The subscription goes on.
 	 */
-	refund(payment: LastPayment, amount: number): Promise<void>;
+	refund(payment: Pick<LastPayment, 'id' | 'refunded'>, amount: number): Promise<void>;
+	/** The plans as gifts: the same prices, paid once, and what covering that payment's fees adds. */
+	giftOffers(): Promise<PlanOffer[]>;
+	/** Starts the payment for a gift and answers with the address of the page to pay on. */
+	checkoutGift(order: GiftOrder): Promise<string>;
+	/** The gift as it is now; undefined until it is paid for, and for any other payment. */
+	findGift(paymentId: string): Promise<FoundGift | undefined>;
 	/** A page to change the card or see receipts, from a provider that has one. */
 	managePage?(customerId: string, returnTo: string): Promise<string>;
 }

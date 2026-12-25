@@ -20,11 +20,20 @@ export const CANCEL_API = `${PAYMENTS_API}/cancel`;
 export const REFUND_API = `${PAYMENTS_API}/refund`;
 /** `POST`: the provider's page for the card and receipts; answers `PaymentsPage`. */
 export const MANAGE_API = `${PAYMENTS_API}/manage`;
+/**
+ * Pro for a friend (gifts.ts). `GET`: what can be bought and what the account bought, as
+ * `GiftsStatus`. `POST` `{ to, plan, coversFees? }`: starts the payment; answers `PaymentsPage`.
+ */
+export const GIFTS_API = `${PAYMENTS_API}/gifts`;
+/** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
+export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
 /** `POST` `<this>/<provider id>`: where a provider sends its notices. */
 export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 
 /** Ends the address someone comes back to once they have paid. */
 export const PAID_HASH = '#paid';
+/** The same after paying for a gift. */
+export const GAVE_HASH = '#gave';
 
 export interface PaymentsStatus {
 	/** The account has the paid tier now. */
@@ -45,6 +54,26 @@ export interface PaymentsStatus {
 		/** Its provider has a page for the card and receipts. */
 		manageable: boolean;
 	} | null;
+}
+
+export interface GiftsStatus {
+	/** The plans as gifts, each paid once; none while new purchases are off. */
+	plans: readonly PlanOffer[];
+	/** What the account bought for friends, the newest first. */
+	given: readonly {
+		id: string;
+		/** The friend's username; '' when the account is gone or has none. */
+		to: string;
+		months: number;
+		paidAt: number;
+		/** In the currency's smallest unit (cents). */
+		paid: number;
+		currency: string;
+		/** All of it went back, so the gift ended. */
+		refunded: boolean;
+		/** What comes back if they ask now; missing once it is the friend's to keep. */
+		back?: number;
+	}[];
 }
 
 export interface PaymentsRefund {
