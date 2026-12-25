@@ -87,11 +87,14 @@ export class RoomSounds {
 		this.#stopFollowing = $effect.root(() => {
 			$effect(() => {
 				void preferences.current.soundVolume;
+				void preferences.current.deviceAmbience;
+				void preferences.current.skippedSoundTags;
 				// Music starts once its pack is here from the room.
 				void soundPacks.room;
 				void soundPacks.packs;
 				untrack(() => {
 					ambience.refresh();
+					soundboard.applySkips();
 					soundboard.applyVolume();
 				});
 			});

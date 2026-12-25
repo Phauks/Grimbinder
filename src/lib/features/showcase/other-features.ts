@@ -373,6 +373,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// Each listener's own choice, in Settings > Sound (Trevor, 2026-12-24).
+				id: 'skip-sounds',
+				icon: 'sound',
+				title: 'showcase.skipSounds',
+				line: 'showcase.skipSoundsLine',
+				target: { demo: 'day', view: 'sounds' }
+			},
+			{
 				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
 				id: 'shared-themes',
 				icon: 'appearance',
