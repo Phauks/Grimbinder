@@ -323,6 +323,7 @@ export const room = {
 	'room.tableSize': '{seats} seats, {seated} taken',
 	'room.storytellerLine': '{Host}: {name}',
 	'room.asPlayer': 'As player',
+	'room.slow': 'Slow game',
 	'room.asStoryteller': 'As {Host}',
 	'room.recentLine': '{code} · {Host}: {name}',
 	'room.settingsNamed': 'Settings: {name}',

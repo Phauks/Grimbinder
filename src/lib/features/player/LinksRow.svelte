@@ -3,6 +3,7 @@
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -51,6 +52,7 @@
 		event.preventDefault();
 		// An address still in the field counts as added; one that can't be is said, not lost.
 		if (typed.trim() && !full && !add()) return;
+		if (!stoppedWords.allow(links)) return;
 		playerSettings.update({ links: links.length ? [...links] : undefined });
 		open = false;
 		// The page is open to everyone already: links need 18 or over for that (core/ages.ts), and

@@ -13,6 +13,7 @@
  */
 import { scriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
 import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
+import { asScriptList } from './bloodstar-save.ts';
 import type { GameData } from './game-data.ts';
 import { parseImageColour } from './image-colour.ts';
 import { findJinx } from './jinxes.ts';
@@ -231,8 +232,8 @@ function unwrapObject(json: Json): { list?: unknown[]; meta?: Json } {
  * `{ id }` objects, full homebrew characters, `_meta` anywhere in the list) and repairs or
  * skips the rest, reporting each problem.
  */
-export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
-	const problems: ScriptProblem[] = [];
+export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
+	const { json, problems } = asScriptList(input);
 	let list: unknown[];
 	let metaRaw: Json | undefined;
 	if (Array.isArray(json)) list = json;
