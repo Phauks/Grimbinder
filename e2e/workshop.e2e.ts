@@ -1496,6 +1496,44 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	await expect(stranger.getByText('Sign in to follow creators.')).toBeVisible();
 });
 
+// Trevor, 2026-12-25: what someone you block made leaves your lists; a link to it still says why.
+test('items and reviews by someone you block leave your lists', async ({ browser }, testInfo) => {
+	const maker = await signedIn(browser, 'blockedmaker');
+	const { page } = await signedIn(browser, 'blocker');
+	const [theirs, mine] = ['Loud Rule', 'Calm Rule'].map((rule) => runName(rule, testInfo));
+	const loud = await post(maker.page, '/api/workshop/publish', quietRule('loud-rule', theirs, []));
+	const calm = await post(page, '/api/workshop/publish', quietRule('calm-rule', mine, []));
+	await post(maker.page, `/api/workshop/items/${calm.body.id}/review`, {
+		recommend: false,
+		text: 'Too calm for me',
+		version: 1
+	});
+	const rows = () => page.getByTestId('workshop-reviews').getByRole('listitem');
+
+	await page.goto(`/workshop/${calm.body.id}`);
+	await openTab(page, 'Reviews');
+	await expect(rows()).toHaveCount(1);
+	await page.goto(`/u/${maker.username}`);
+	await expect(page.getByText(theirs)).toBeVisible();
+
+	const blocked = await post(page, '/api/friends/block', { username: maker.username });
+	expect(blocked.status).toBe(200);
+	await page.reload();
+	await expect(page.getByRole('heading', { name: maker.username })).toBeVisible();
+	await expect(page.getByText(theirs)).toHaveCount(0);
+	await page.goto(`/workshop/${calm.body.id}`);
+	await openTab(page, 'Reviews');
+	await expect(page.getByTestId('workshop-score')).toBeVisible();
+	await expect(rows()).toHaveCount(0);
+
+	await page.goto(`/workshop/${loud.body.id}`);
+	const note = page.getByTestId('workshop-blocked');
+	await expect(note).toContainText("You blocked this item's author");
+	await expect(page.getByRole('tab', { name: 'Overview' })).toHaveCount(0);
+	await note.getByRole('button', { name: 'Show it' }).tap();
+	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
+});
+
 /** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
 const botcRuleset = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
