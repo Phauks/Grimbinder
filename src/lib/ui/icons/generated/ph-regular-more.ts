@@ -63,7 +63,6 @@ import ph_globe_simple from '~icons/ph/globe-simple';
 import ph_hand_coins from '~icons/ph/hand-coins';
 import ph_hand_fist from '~icons/ph/hand-fist';
 import ph_hand_grabbing from '~icons/ph/hand-grabbing';
-import ph_hand_heart from '~icons/ph/hand-heart';
 import ph_hard_drives from '~icons/ph/hard-drives';
 import ph_heart from '~icons/ph/heart';
 import ph_hexagon from '~icons/ph/hexagon';
@@ -196,7 +195,6 @@ const icons: IconMap = {
 	'ph:hand-coins': ph_hand_coins,
 	'ph:hand-fist': ph_hand_fist,
 	'ph:hand-grabbing': ph_hand_grabbing,
-	'ph:hand-heart': ph_hand_heart,
 	'ph:hard-drives': ph_hard_drives,
 	'ph:heart': ph_heart,
 	'ph:hexagon': ph_hexagon,
