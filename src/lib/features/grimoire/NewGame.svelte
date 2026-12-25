@@ -550,7 +550,7 @@
 	     for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
 	     Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
 	     game. The game is there too, so a game the room voted for can start from over the board. -->
-	<PageSection title={t('modes.game')} card aside={gameStar}>
+	<PageSection title={t('modes.game')} card aside={gameAside}>
 		{@render gameSelect()}
 		<!-- What the game is, as the Game mode card says what the mode is (Trevor, 2026-12-18,
 		     option A). -->
@@ -615,15 +615,28 @@
 	</span>
 {/snippet}
 
-{#snippet gameStar()}
-	<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
-	<IconButton
-		icon="favourite"
-		label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
-		aria-pressed={starred}
-		onclick={() => favouriteGames.set(game, !starred)}
-		data-testid="new-game-favourite"
-	/>
+{#snippet gameAside()}
+	<!-- The room votes on what to play before anything here is chosen, the game too, so it is at
+	     the top and there for every game (Trevor, 2026-12-24: "Room vote needs to be moved up
+	     higher, since it doesn't relate only to scripts"). It opens this device's room if it has
+	     none (2026-10-23), on a screen of its own (2026-10-26: "Not a popup"). -->
+	<span class="game-aside">
+		<Button
+			variant="quiet"
+			icon="vote"
+			href={onRoomVote ? undefined : resolve('/vote')}
+			onclick={onRoomVote}
+			data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
+		>
+		<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
+		<IconButton
+			icon="favourite"
+			label={t(starred ? 'modes.game.unfavourite' : 'modes.game.favourite', { name: gameName })}
+			aria-pressed={starred}
+			onclick={() => favouriteGames.set(game, !starred)}
+			data-testid="new-game-favourite"
+		/>
+	</span>
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
@@ -662,18 +675,6 @@
 			{#snippet standard(use)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
-					{#snippet aside()}
-						<!-- Opens this device's room if it has none, so the table can gather and vote
-					     before any script is chosen (Trevor, 2026-10-23). -->
-						<!-- The vote is its own screen (Trevor, 2026-10-26: "Not a popup"). -->
-						<Button
-							variant="quiet"
-							icon="vote"
-							href={onRoomVote ? undefined : resolve('/vote')}
-							onclick={onRoomVote}
-							data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
-						>
-					{/snippet}
 					<ScriptPicker
 						label="Script"
 						value={edition}
@@ -699,6 +700,11 @@
 </section>
 
 <style>
+	.game-aside {
+		display: flex;
+		align-items: center;
+	}
+
 	.kept {
 		display: flex;
 		align-items: center;

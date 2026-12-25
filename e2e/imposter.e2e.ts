@@ -2,7 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 import { openChat } from './storyteller-chat.ts';
-import { hostRoom, lookAtCards, phoneJoins, toCall, toTable } from './table-rooms.ts';
+import {
+	closesForEveryone,
+	hostRoom,
+	lookAtCards,
+	openTableSession,
+	phoneJoins,
+	toCall,
+	toTable
+} from './table-rooms.ts';
 
 /**
  * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
@@ -268,6 +276,12 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	for (const phone of phones)
 		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
+
+	// Session closes the room for everyone, on the device that opened it alone.
+	await openTableSession(phones[1]);
+	await expect(phones[1].getByRole('link', { name: 'New game' })).toBeVisible();
+	await expect(phones[1].getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	await closesForEveryone(page, phones.slice(1));
 });
 
 test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {
