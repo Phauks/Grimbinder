@@ -151,6 +151,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
+		// Gifts of Pro not paid for yet when their buyer's account went, by our own random id for
+		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
+		this.sql.exec(
+			'CREATE TABLE IF NOT EXISTS gift_left (id TEXT PRIMARY KEY, at INTEGER NOT NULL)'
+		);
 		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
 		// before it, and those sent signed out, have none.
 		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
@@ -509,6 +514,21 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	async dropTrialRecords(now: number): Promise<void> {
 		trials.dropTrialRecords(this.sql, now);
+	}
+
+	async leaveGifts(orders: string[], now: number): Promise<void> {
+		for (const id of orders) {
+			this.sql.exec('INSERT OR IGNORE INTO gift_left (id, at) VALUES (?, ?)', id, now);
+		}
+	}
+
+	/** Whether a gift was left behind like that, so its payment has to go back. */
+	async giftLeftOver(order: string): Promise<boolean> {
+		return this.sql.exec('SELECT 1 FROM gift_left WHERE id = ?', order).toArray().length > 0;
+	}
+
+	async dropLeftGifts(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM gift_left WHERE at < ?', before);
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {

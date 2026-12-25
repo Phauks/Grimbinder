@@ -22,6 +22,7 @@ import { followTrials } from './payments/trials.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
 
+const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 export async function endOldData(env: Env, now: number): Promise<void> {
@@ -32,6 +33,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
+		['gifts left behind', reportBox(env).dropLeftGifts(now - MONTH_MS)],
 		['accounts', endUnusedAccounts(env, now)]
 	];
 	const done = await Promise.allSettled(jobs.map(([, job]) => job));

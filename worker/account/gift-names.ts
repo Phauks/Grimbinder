@@ -1,12 +1,31 @@
 import type { AccountUser } from '../../src/lib/features/account/account-protocol.ts';
+import { friendBook, type BookEnv } from '../friends/routes.ts';
 import { userStub, type AccountEnv } from './objects.ts';
 
-type FromFriends = Pick<AccountUser, 'given' | 'gift' | 'notices'>;
+type FromFriends = Pick<AccountUser, 'id' | 'given' | 'gift' | 'notices'>;
+type Env = AccountEnv & BookEnv;
 
-/** Something kept `from` a friend's account id, with the username they have now instead. */
-export async function withGiverName<G extends object>(env: AccountEnv, it: G): Promise<G> {
-	if (!('from' in it) || typeof it.from !== 'string' || !it.from) return it;
-	return { ...it, from: (await userStub(env, it.from).profile())?.username ?? '' };
+/**
+ * The username each account has now, as `viewer` may see it: '' once that account is gone, or
+ * either of the two has blocked the other, so a gift never lets anyone follow a new name.
+ */
+async function namesFor(env: Env, viewer: string): Promise<(id: string) => Promise<string>> {
+	const apart = await friendBook(env, viewer).apart();
+	return async (id) =>
+		!id || apart.includes(id) ? '' : ((await userStub(env, id).profile())?.username ?? '');
+}
+
+/** `ids` with the username `viewer` may see for each. */
+export async function giftNames(
+	env: Env,
+	viewer: string,
+	ids: string[]
+): Promise<Map<string, string>> {
+	if (!ids.length) return new Map();
+	const nameOf = await namesFor(env, viewer);
+	return new Map(
+		await Promise.all([...new Set(ids)].map(async (id) => [id, await nameOf(id)] as const))
+	);
 }
 
 /**
@@ -14,16 +33,21 @@ export async function withGiverName<G extends object>(env: AccountEnv, it: G): P
  * storage keeps only their account id, so a name someone changed or deleted never lingers with
  * anyone else.
  */
-export async function withGiverNames<T extends FromFriends>(env: AccountEnv, user: T): Promise<T> {
+export async function withGiverNames<T extends FromFriends>(env: Env, user: T): Promise<T> {
 	const { given, gift, notices } = user;
-	const nameOf = async (id: string) => id && ((await userStub(env, id).profile())?.username ?? '');
-	const named = async <G extends object>(it: G): Promise<G> =>
-		'from' in it && typeof it.from === 'string' ? { ...it, from: await nameOf(it.from) } : it;
-	if (![given, gift, ...(notices ?? [])].some((it) => it && 'from' in it)) return user;
+	const from = (it: object | undefined) =>
+		it && 'from' in it && typeof it.from === 'string' ? it.from : undefined;
+	const ids = [given, gift, ...(notices ?? [])].map(from).filter((id) => id !== undefined);
+	if (!ids.length) return user;
+	const names = await giftNames(env, user.id, ids);
+	const named = <G extends object>(it: G): G => {
+		const id = from(it);
+		return id === undefined ? it : { ...it, from: names.get(id)! };
+	};
 	return {
 		...user,
-		...(given && { given: await named(given) }),
-		...(gift && { gift: await named(gift) }),
-		...(notices && { notices: await Promise.all(notices.map(named)) })
+		...(given && { given: named(given) }),
+		...(gift && { gift: named(gift) }),
+		...(notices && { notices: notices.map(named) })
 	};
 }

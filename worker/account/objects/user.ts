@@ -56,6 +56,7 @@ import {
 	GIFT_TABLES,
 	giftsGiven,
 	giftsReceived,
+	giftOrders,
 	giftTo,
 	type GiftChange
 } from './gifts.ts';
@@ -358,6 +359,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** The nightly job (worker/time-limits.ts): old ratings go, and it hears of the last use. */
 	async use(now: number): Promise<AccountUse> {
 		votes.dropOldVotes(this.sql, now);
+		changeGift(this.sql, { over: now }, () => {});
 		return readUse(this.sql, now);
 	}
 
@@ -686,6 +688,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
+	}
+
+	async giftOrders(): Promise<string[]> {
+		return giftOrders(this.sql);
 	}
 
 	async giftTo(id: string, order: string): Promise<string | undefined> {
