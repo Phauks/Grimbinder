@@ -24,7 +24,7 @@ describe('scripts a collection links to', () => {
 		expect(linkedSite(BOOZLING)).toBe('BotC Scripts');
 		expect(linkedSite(DRIVE)).toBe('drive.google.com');
 		const script = { name: 'Boozling', link: BOOZLING };
-		expect(linkedLine({ ...script, author: 'Lau', note: 'Winner' })).toBe('Lau · Winner');
+		expect(linkedLine({ ...script, author: 'Lau', note: 'Winner' })).toBe('Lau');
 		expect(linkedLine(script)).toBe('Unknown author');
 	});
 

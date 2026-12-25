@@ -32,8 +32,8 @@ export const GUIDE_TOP: GuideField[] = [
 	{
 		name: 'format',
 		type: 'number',
-		required: true,
-		about: `Always ${GAME_MODE_FORMAT}. It changes only when old files can no longer be read as they are.`
+		required: false,
+		about: `Leave it out: revision says how to read the file. Files that have it say ${GAME_MODE_FORMAT}.`
 	},
 	{
 		name: 'revision',
@@ -66,7 +66,7 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'text',
 		required: false,
 		about:
-			'A short description of how it plays, shown under the mode when Show our own wording is on.'
+			'A short description of how it plays. A rule with text of its own doesn’t need one: its text is shown instead.'
 	},
 	{
 		name: 'sources',
@@ -232,7 +232,6 @@ export const GUIDE_SECTIONS: GuideSection[] = MODE_SECTIONS.map(guideSection);
 
 /** A file that is a standard game with one character banned: the least a mode needs. */
 export const MINIMAL_EXAMPLE = {
-	format: GAME_MODE_FORMAT,
 	revision: GAME_MODE_REVISION,
 	id: 'no-pit-hag',
 	name: 'No Pit-Hag',
@@ -243,7 +242,6 @@ export const MINIMAL_EXAMPLE = {
 
 /** A mode of our own that uses several parts: the guide's long example. */
 export const FULL_EXAMPLE = {
-	format: GAME_MODE_FORMAT,
 	revision: GAME_MODE_REVISION,
 	id: 'pick-your-part',
 	name: 'Pick your part',

@@ -65,8 +65,7 @@ async function report(kind: string, title: string): Promise<number> {
 	return ((await answer.json()) as CreatedReport).id;
 }
 const statusOf = async (id: number) =>
-	((await (await admin.get('/api/reports')).json()) as ReportList).reports.find((r) => r.id === id)
-		?.status;
+	(await testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all')).sentWith({ id }))?.status;
 const log = async () => ((await (await admin.post('/api/admin/log')).json()) as AdminLog).lines;
 
 describe('an admin key', () => {

@@ -1,6 +1,5 @@
 {
 	"kind": "special-rule",
-	"format": 2,
 	"id": "one-day-more",
 	"name": "One Day More",
 	"games": [
@@ -9,7 +8,6 @@
 			"version": 14
 		}
 	],
-	"about": "Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.",
 	"aliases": ["Signal Failure"],
 	"sources": [
 		{

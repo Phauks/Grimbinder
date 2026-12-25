@@ -659,7 +659,7 @@ export const room = {
 	'room.inbox.picture': 'Reported picture',
 	'room.message.delivered': 'Your message reached the {Host}',
 	'room.message.notDelivered': 'Couldn’t deliver your message. Wait a moment and try again.',
-	'room.needs.title': 'Needs',
+	'room.needs.title': 'Dependencies',
 	'room.needs.ask': 'This game uses',
 	'room.needs.version': 'Version {version}',
 	'room.needs.have': 'In your Library',

@@ -8,23 +8,27 @@ import {
 	type WorkshopChart
 } from '#lib/core/workshop/workshop-charts.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { SearchKind } from './search-kind.ts';
 import { workshopList } from './workshop-list.svelte.ts';
+
+/** A to Z by the name shown, in the reader's language (Trevor, 2026-12-25). */
+const byLabel = (a: { label: string }, b: { label: string }) => intl.compare(a.label, b.label);
 
 export function kindOptions(): { value: SearchKind; label: string }[] {
 	return [
 		{ value: 'all', label: t('workshop.kinds.all') },
-		...WORKSHOP_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`) }))
+		...WORKSHOP_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`) })).sort(byLabel)
 	];
 }
 
-/** The games the app has, then the Workshop's own. */
+/** The games the app has and the Workshop's own, together. */
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		{ value: 'all', label: t('workshop.games.all') },
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
-		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
+		...[...ALL_RULESETS, ...workshopList.games]
+			.map(({ id, name }) => ({ value: id, label: name }))
+			.sort(byLabel)
 	];
 }
 

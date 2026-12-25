@@ -54,6 +54,14 @@ export const nominationVote = {
 	'nomination-vote.log.result.short': 'Not enough',
 	'nomination-vote.log.result.passed': 'Passed over',
 	'nomination-vote.log.result.executed': '{Eliminated}',
+	/** A slow game's votes, open all day (plan M198). */
+	'nomination-vote.slow.title': 'Votes',
+	'nomination-vote.slow.open': 'Open votes',
+	'nomination-vote.slow.closed': 'Votes are closed',
+	'nomination-vote.slow.close': 'Close votes',
+	'nomination-vote.slow.vote': 'Vote',
+	'nomination-vote.slow.voted': 'Voted',
+	'nomination-vote.slow.takeBack': 'Voted. Take back your vote',
 	'nomination-vote.withTown': 'Open nominations when you call the town',
 	'nomination-vote.withTownHelp':
 		'The day timer calls the town when it ends. When this is off, players can nominate once you press Open nominations.',

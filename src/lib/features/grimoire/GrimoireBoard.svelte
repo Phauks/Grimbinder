@@ -524,7 +524,7 @@
 		closeSeat: () => (sheetOpen = false),
 		notStarted: phaseNow.kind === 'setup',
 		hand,
-		openNominations: nominations.toOpen,
+		nominationStep: nominations.step,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
 	}));

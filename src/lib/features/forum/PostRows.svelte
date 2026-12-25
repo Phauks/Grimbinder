@@ -1,32 +1,45 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import type { ForumPost } from '#lib/core/forum/forum.ts';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import { agoText, boardName, gameOf, postTitle } from './forum-text.ts';
+	import { agoText, boardName, gameOf, hrefOf, postTitle, writerName } from './forum-text.ts';
+	import StatusPill from './StatusPill.svelte';
 
 	/**
 	 * The forum's posts, one row each: who started it, its title, then board, game, writer and
-	 * latest activity, with how many replies at the end. The whole row opens the post.
+	 * latest activity, with how many replies at the end. A request says what it asks for in place
+	 * of its board, and how far it is once an admin has said. The whole row opens the post.
 	 */
 	let { posts }: { posts: readonly ForumPost[] } = $props();
 
 	const line = (post: ForumPost) =>
-		[gameOf(post), post.writer?.username, agoText(post.lastAt)].filter(Boolean).join(' · ');
+		[gameOf(post), post.writer && writerName(post.writer, post.request), agoText(post.lastAt)]
+			.filter(Boolean)
+			.join(' · ');
 </script>
 
 <ul data-testid="forum-posts">
-	{#each posts as post (post.n)}
+	{#each posts as post (hrefOf(post))}
 		<li>
 			<span class="face"><PersonAvatar person={post.writer ?? null} /></span>
-			<a href={resolve('/forum/[n]', { n: String(post.n) })}>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- hrefOf resolves it -->
+			<a href={hrefOf(post)}>
 				<span class="title">{postTitle(post)}</span>
-				<span class="line"><b>{boardName(post.board)}</b>{` · ${line(post)}`}</span>
+				<span class="line"
+					><b>{post.request ? t(`forum.askTag.${post.request.ask}`) : boardName(post.board)}</b
+					>{` · ${line(post)}`}</span
+				>
 			</a>
+			{#if post.request && post.request.status !== 'new'}<span class="pill"
+					><StatusPill status={post.request.status} /></span
+				>{/if}
 			<span class="state">
 				{#if post.pinned}<Icon name="pinFace" /><span class="visually-hidden"
 						>{t('forum.pinned')}</span
+					>{/if}
+				{#if post.request?.private}<Icon name="lock" /><span class="visually-hidden"
+						>{t('forum.isKept')}</span
 					>{/if}
 				{#if post.hidden}<Icon name="hide" /><span class="visually-hidden"
 						>{t('forum.isHidden')}</span
@@ -97,6 +110,29 @@
 		color: var(--on-surface-muted);
 		font-size: 0.9rem;
 		font-variant-numeric: tabular-nums;
+	}
+	li:has(.pill) {
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+	}
+	li:has(.pill) .state {
+		min-width: 5em;
+	}
+	@media (max-width: 44rem) {
+		li:has(.pill) {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+		li:has(.pill) > * {
+			grid-row: 1;
+		}
+		.pill {
+			grid-column: 3;
+			align-self: start;
+			justify-self: end;
+		}
+		li:has(.pill) .state {
+			grid-column: 3;
+			align-self: end;
+		}
 	}
 	.settled {
 		display: inline-flex;

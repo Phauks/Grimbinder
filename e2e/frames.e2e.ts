@@ -459,7 +459,7 @@ test('Find in Workshop opens Search on the Workshop laurels', async ({ page }) =
 	await choose(page, 'Your laurel', 'Olive');
 	await tiles(page, 'Your laurel').getByRole('button', { name: 'Find in Workshop' }).tap();
 	await expect(dialog).toBeHidden();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=laurel$/);
 	await expect(page.getByTestId('search-kind')).toContainText('Laurels');
 });
 
@@ -499,6 +499,6 @@ test('only the laurel motions in the Library are offered, and Find leads to more
 	]);
 
 	await tiles(page, 'Motion').getByRole('button', { name: 'Find in Workshop' }).tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=laurel-motion$/);
 	await expect(page.getByTestId('search-kind')).toContainText('Laurel motions');
 });

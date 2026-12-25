@@ -16,6 +16,11 @@
 			Each post and reply: who wrote it, its words, its board and game, when it was written and
 			whether it was changed. We don't keep what it said before a change.
 		</li>
+		<li>
+			On the App requests board, also what kind of request it is and what we decided about it. You
+			can keep a request between you and the admins instead: then it is not in the forum at all, and
+			Reports above covers it.
+		</li>
 		<li>Which version of the forum's rules you accepted.</li>
 		<li>
 			Reports about a post or reply, with a copy of its words as they were when it was reported.

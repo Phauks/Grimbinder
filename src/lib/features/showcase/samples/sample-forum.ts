@@ -8,6 +8,7 @@ import {
 	type ForumList,
 	type ForumPost,
 	type ForumReply,
+	type ForumRequest,
 	type ForumThread,
 	type ForumWords,
 	type ForumWriter
@@ -33,7 +34,10 @@ const reply = (id: string, name: string, text: string, since: number, under?: st
 });
 
 type Kept = Pick<ForumPost, 'n' | 'board' | 'title'> &
-	Partial<Pick<ForumPost, 'pinned' | 'closed'>> & { words: ForumWords; replies: ForumReply[] };
+	Partial<Pick<ForumPost, 'pinned' | 'closed' | 'request'>> & {
+		words: ForumWords;
+		replies: ForumReply[];
+	};
 
 const posts: Kept[] = [
 	{
@@ -82,11 +86,31 @@ const posts: Kept[] = [
 		title: 'My first script, for 7 to 9 players',
 		words: words(writer('Eve'), 'I’d love to hear how it plays with a new group.', ago(4 * DAY)),
 		replies: []
+	},
+	{
+		n: 5,
+		board: 'requests',
+		title: 'The bell rings after I pause the day timer',
+		request: { ask: 'fix', status: 'in-progress' },
+		words: words(
+			YOU,
+			'I paused it at 0:40 to settle an argument, and it still rang a minute later.',
+			ago(3 * DAY)
+		),
+		replies: [reply('sample-5', 'Ana', 'I found it, and the fix is on its way.', 6 * HOUR)]
+	},
+	{
+		n: 6,
+		board: 'requests',
+		title: 'Let me copy last week’s seating',
+		request: { ask: 'feature', status: 'done' },
+		words: words(writer('Gus'), 'We’re the same eight people every Friday.', ago(9 * DAY)),
+		replies: []
 	}
 ];
 let accepted = true;
 
-function listed({ n, board, title, pinned, closed, words, replies }: Kept): ForumPost {
+function listed({ n, board, title, pinned, closed, request, words, replies }: Kept): ForumPost {
 	return {
 		n,
 		board,
@@ -97,7 +121,8 @@ function listed({ n, board, title, pinned, closed, words, replies }: Kept): Foru
 		replies: replies.length,
 		pinned: !!pinned,
 		closed: !!closed,
-		settled: replies.some((one) => one.settled)
+		settled: replies.some((one) => one.settled),
+		...(request && { request })
 	};
 }
 
@@ -109,7 +134,7 @@ const opened = (kept: Kept): ForumThread => ({
 });
 
 export function sampleForumList(body: unknown): ForumList {
-	const { board, game, search } = readListRequest(body);
+	const { board, game, search, status } = readListRequest(body);
 	const looked = search?.toLowerCase();
 	return {
 		posts: posts
@@ -117,6 +142,7 @@ export function sampleForumList(body: unknown): ForumList {
 				(one) =>
 					!game &&
 					(!board || one.board === board) &&
+					(!status || one.request?.status === status) &&
 					(!looked || `${one.title} ${one.words.text}`.toLowerCase().includes(looked))
 			)
 			.map(listed)
@@ -135,9 +161,17 @@ export function acceptSampleRules(): object {
 export function startSamplePost(body: unknown): ForumThread | undefined {
 	const asked = readPost(body);
 	if (!asked) return undefined;
-	const { board, title, text } = asked;
+	const { board, title, text, ask } = asked;
+	const request: ForumRequest | undefined = ask && { ask, status: 'new' };
 	const n = Math.max(...posts.map((one) => one.n)) + 1;
-	const kept: Kept = { n, board, title, words: words(YOU, text, Date.now()), replies: [] };
+	const kept: Kept = {
+		n,
+		board,
+		title,
+		words: words(YOU, text, Date.now()),
+		replies: [],
+		...(request && { request })
+	};
 	posts.push(kept);
 	return opened(kept);
 }

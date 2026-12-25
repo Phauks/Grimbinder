@@ -2,14 +2,15 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
 	 * The player's pane: Game holds the Script, the Night, History, the game as the town saw
-	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), and a spectator's Guesses,
+	 * it (in a room; Trevor, 2026-12-23, picked "One History tab"), a slow game's Votes and a
+	 * spectator's Guesses,
 	 * Players the player's own Notes
 	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
-		game: ['script', 'night', 'history', 'guess'],
+		game: ['script', 'night', 'votes', 'history', 'guess'],
 		players: ['notes', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
@@ -25,6 +26,7 @@
 	import { guessQuestion } from '#lib/core/rules/spectator-guesses.ts';
 	import { guessSeats } from '#lib/core/sync/room-guesses.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
+	import SlowVotes from '#lib/features/nomination-vote/SlowVotes.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -214,6 +216,7 @@
 	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
 		script: { label: t('player.tab.script'), icon: 'script' },
 		night: { label: phaseTab('night'), icon: 'night' },
+		votes: { label: t('nomination-vote.slow.title'), icon: 'vote' },
 		history: { label: t('room.pane.history'), icon: 'history' },
 		guess: { label: t('guesses.tab'), icon: 'watchers' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
@@ -238,6 +241,7 @@
 					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
 					(view !== 'history' || history) &&
+					(view !== 'votes' || room?.view?.slowVotes) &&
 					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({
@@ -358,6 +362,15 @@
 							{@render session?.()}
 						{:else if view === 'history'}
 							{@render history?.()}
+						{:else if view === 'votes'}
+							{#if room?.view?.slowVotes}
+								<SlowVotes
+									view={room.view.slowVotes}
+									seats={room.view.public?.seats ?? []}
+									mine={room.view.me.seatId}
+									onVote={(voteId, up) => room.slowVote(voteId, up)}
+								/>
+							{/if}
 						{:else if view === 'guess'}
 							{#if room}
 								{#await import('./SpectatorGuess.svelte') then { default: SpectatorGuess }}
