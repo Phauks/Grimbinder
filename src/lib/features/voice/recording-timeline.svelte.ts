@@ -1,6 +1,6 @@
 /**
- * The Storyteller's device adds the game's timeline to the call's recording (test builds
- * only), a little after each change, so a recording can be replayed beside the game. Only what
+ * The Storyteller's device adds the game's timeline to the call's recording, a
+ * little after each change, so a recording can be replayed beside the game. Only what
  * `buildTimeline` keeps leaves the device: never a note, written info or an undone step.
  */
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';

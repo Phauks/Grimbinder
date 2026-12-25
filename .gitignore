@@ -31,3 +31,6 @@ playwright-report
 /programs/call-host/app/target
 /programs/call-host/app/gen
 /programs/call-host/app/binaries
+
+# Editor swap files
+*.swp

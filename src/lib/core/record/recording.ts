@@ -1,5 +1,5 @@
 /**
- * A recording as stored (recording, hidden on test builds): one folder per recording, each
+ * A recording as stored: one folder per recording, each
  * recorded line of speech an Opus file (webm.ts) whose metadata names who said it, when, and
  * the people who heard all of it live. Only those people (and the speaker) can play it back, and the whole
  * recording is deleted `RECORDING_DAYS` after it started.
