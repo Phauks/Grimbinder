@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import CallSwitch from './CallSwitch.svelte';
+import type { NightTalk } from './night-talk.ts';
 import type { VoiceCall } from './voice-call.svelte.ts';
 
 vi.mock('#lib/ui/primitives/toaster.ts', () => ({ toast: vi.fn() }));
@@ -42,5 +43,39 @@ describe("Record, when the Pro member's recordings are full", () => {
 		seen.recording.full = Date.now();
 		await new Promise((r) => setTimeout(r, 100));
 		expect(toast).not.toHaveBeenCalled();
+	});
+});
+
+describe('Private messages', () => {
+	const night = (changePrivateWith?: (who: string) => void) =>
+		({
+			on: () => false,
+			allowed: () => true,
+			change: changePrivateWith && vi.fn(),
+			privateWith: 'neighbours',
+			changePrivateWith
+		}) as unknown as NightTalk;
+
+	it('goes to nobody, neighbours or anyone, as the Storyteller chooses', async () => {
+		const change = vi.fn();
+		const call = { ...callWith(), chatOn: true } as unknown as VoiceCall;
+		const screen = render(CallSwitch, { call, night: night(change) });
+		const choice = screen.getByTestId('private-with').getByRole('combobox');
+		await expect.element(choice).toHaveTextContent('Neighbours only');
+		await choice.click();
+		await screen.getByRole('option', { name: 'Anyone' }).click();
+		expect(change).toHaveBeenCalledWith('anyone');
+	});
+
+	it('is only seen by players, and off with Chat off', async () => {
+		const on = { ...callWith(), chatOn: true } as unknown as VoiceCall;
+		const seen = render(CallSwitch, { call: on, night: night(), readOnly: true });
+		await expect.element(seen.getByTestId('private-with').getByRole('combobox')).toBeDisabled();
+		seen.unmount();
+		const off = render(CallSwitch, {
+			call: callWith() as unknown as VoiceCall,
+			night: night(vi.fn())
+		});
+		await expect.element(off.getByTestId('private-with').getByRole('combobox')).toBeDisabled();
 	});
 });

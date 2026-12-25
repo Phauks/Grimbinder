@@ -12,6 +12,7 @@
 	import PlayerGrim from './PlayerGrim.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import PlayerHistory from './PlayerHistory.svelte';
@@ -152,7 +153,7 @@
 	>
 {/snippet}
 {#snippet notes()}<PlayerNotes {notesKey} town={notesTown} />{/snippet}
-{#snippet chatView()}<ChatHere />{/snippet}
+{#snippet chatView()}<ChatHere bind:open={playersDialog.chatWith} />{/snippet}
 {#snippet historyView()}{#if final}{#await import('#lib/features/grimoire/SharedStory.svelte') then { default: SharedStory }}<SharedStory
 				grimoire={final.grimoire}
 				ended={final.ended}

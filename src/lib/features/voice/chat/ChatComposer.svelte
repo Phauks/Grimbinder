@@ -6,7 +6,7 @@
 		withMention,
 		type Mentionable
 	} from '#lib/core/sync/chat-mentions.ts';
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { MAX_CHAT_TEXT } from '#lib/core/sync/room-chat.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -40,6 +40,8 @@
 		consult?: boolean;
 		/** This chat offers `consult`: a player's Storyteller chat. */
 		consultable?: boolean;
+		/** In place of `consult`, during a call: the button that asks for a private talk there. */
+		talk?: Snippet;
 		/** What the + before the field sends; none leaves the + out. */
 		attach?: MenuEntry[];
 		onSend: () => void;
@@ -56,11 +58,12 @@
 		editing,
 		consult = $bindable(false),
 		consultable = false,
+		talk,
 		attach,
 		onSend,
 		onCancel
 	}: Props = $props();
-	const asks = $derived(consultable && consult && !editing);
+	const asks = $derived(consultable && !talk && consult && !editing);
 
 	const placeholder = $derived(
 		canSend ? t('voice.chat.messageTo', { name: to }) : (closed ?? t('voice.chat.closed'))
@@ -150,12 +153,12 @@
 	{#if consultable}
 		<!-- Asked of every player who writes to the Storyteller (Trevor, 2026-10-27). -->
 		<div class="consult">
-			<Toggle
-				label={t('room.message.consult')}
-				checked={consult}
-				disabled={!canSend || editing}
-				onChange={(on) => (consult = on)}
-			/>
+			{#if talk}{@render talk()}{:else}<Toggle
+					label={t('room.message.consult')}
+					checked={consult}
+					disabled={!canSend || editing}
+					onChange={(on) => (consult = on)}
+				/>{/if}
 			<FairPlayNotice kind="message" info />
 		</div>
 	{/if}
