@@ -175,6 +175,8 @@ export class OpenGame {
 	 * language. The engine keeps the script's own words (`#ctx`).
 	 */
 	get characters(): CharacterLookup {
+		// Read here too: with nothing translated `#shown` is the same lookup after a change.
+		void this.#charactersVersion;
 		return this.#shown;
 	}
 
