@@ -94,7 +94,8 @@
 		clock: 'timer',
 		sound: 'sound',
 		background: 'boardSettings',
-		connector: 'connector'
+		connector: 'connector',
+		converter: 'convert'
 	};
 </script>
 
