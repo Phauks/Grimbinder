@@ -20,6 +20,10 @@ export interface ConnectorFields {
 	script?: string;
 	name?: string;
 	author?: string;
+	/** What the connector's `open` asks for, on a list that doesn't hold the scripts themselves. */
+	id?: string;
+	/** The ids of its characters, for such a list. */
+	characters?: string;
 	version?: string;
 	/** Its votes, shown as Likes. */
 	likes?: string;
@@ -64,6 +68,8 @@ const FIELD_NAMES = [
 	'script',
 	'name',
 	'author',
+	'id',
+	'characters',
 	'version',
 	'likes',
 	'number',

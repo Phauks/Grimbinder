@@ -247,6 +247,7 @@
 							storyteller: table.storyteller,
 							corner: table.corner,
 							look: table.look,
+							block: table.block,
 							roomCode: room,
 							pictures: town?.view?.pictures,
 							profiles: town?.view?.profiles,

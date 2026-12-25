@@ -53,6 +53,8 @@
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
+	import { signInCovers } from '#lib/features/account/sign-in-page.ts';
+	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
@@ -258,6 +260,14 @@
 		}
 	});
 
+	// The sign-in page takes the place of the page that asked for it, which stays loaded under it
+	// with its dialogs (sign-in-page.ts).
+	const signIn = $derived(page.state.signIn);
+	$effect.pre(() => {
+		if (signIn) signInCovers(signIn.from);
+		overlaysAside.current = !!signIn;
+	});
+
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
 	// does a locked draw while the phone is passed round.
 	const shell = $derived(
@@ -279,7 +289,14 @@
 <div class="status-edge" aria-hidden="true"></div>
 <div class="app-body" class:bare={!shell} inert={launchUpdate.showing}>
 	{#if shell}<AppNav />{/if}
-	<div class="app-main">{@render children()}</div>
+	<div class="app-main" class:covered={signIn}>
+		<div class="current" inert={!!signIn}>{@render children()}</div>
+		{#if signIn}
+			{#await import('#lib/features/account/SignInPage.svelte') then { default: SignInPage }}<SignInPage
+					ask={signIn}
+				/>{/await}
+		{/if}
+	</div>
 </div>
 
 <SettingsModal />
@@ -358,5 +375,25 @@
 	.app-main {
 		flex: 1;
 		min-width: 0;
+	}
+	.current {
+		display: contents;
+	}
+	/* Out of sight but still laid out at its width, so a board or a chat is as it was after. */
+	.covered {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+	}
+	.covered > .current {
+		display: block;
+		grid-area: 1 / 1;
+		block-size: 0;
+		overflow: clip;
+		visibility: hidden;
+	}
+	.covered > :global(:not(.current)) {
+		grid-area: 1 / 1;
+		inline-size: 100%;
 	}
 </style>

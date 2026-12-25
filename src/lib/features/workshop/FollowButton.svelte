@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -16,7 +16,6 @@
 	/** Unset until it is known. */
 	let following = $state<boolean | undefined>();
 	let busy = $state(false);
-	let signIn = $state(false);
 
 	const signedIn = $derived(account.status === 'signed-in');
 	const ready = $derived(signedIn ? following !== undefined : account.status === 'signed-out');
@@ -49,22 +48,18 @@
 			busy = false;
 		}
 	}
+
+	async function press() {
+		if (signedIn) void change(!following);
+		else if (await ensureSignedIn(t('workshop.follow.signIn'))) void change(true);
+	}
 </script>
 
 <Button
 	icon={following ? 'check' : 'follow'}
 	aria-pressed={following === true}
 	disabled={!username || own || busy || !ready}
-	onclick={() => {
-		if (signedIn) void change(!following);
-		else signIn = true;
-	}}
+	onclick={press}
 >
 	{t(following ? 'workshop.follow.on' : 'workshop.follow.start')}
 </Button>
-
-<SignInSheet
-	bind:open={signIn}
-	reason={t('workshop.follow.signIn')}
-	onSignedIn={() => void change(true)}
-/>

@@ -167,6 +167,7 @@ function readAchievement(value: unknown): Achievement | undefined {
 	const about = text(value.about, MAX_ACHIEVEMENT_ABOUT);
 	if (!name || about === false) return undefined;
 	if (value.character !== undefined && !term(value.character)) return undefined;
+	if (value.hidden !== undefined && typeof value.hidden !== 'boolean') return undefined;
 	const check = readCheck(value.check);
 	if (!check) return undefined;
 	return {
@@ -174,6 +175,7 @@ function readAchievement(value: unknown): Achievement | undefined {
 		name,
 		...(about ? { about } : {}),
 		...(value.character === undefined ? {} : { character: value.character }),
+		...(value.hidden ? { hidden: true } : {}),
 		check
 	};
 }
