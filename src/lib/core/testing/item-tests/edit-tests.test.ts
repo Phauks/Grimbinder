@@ -82,6 +82,11 @@ describe("a test's entries as forms", () => {
 		['dies', { seat: 1 }, { dies: 1 }],
 		['dies', { seat: 1, cause: 'execution' }, { dies: [1, 'execution'] }],
 		['becomes', { seat: 1, character: 'seer' }, { becomes: [1, 'seer'] }],
+		[
+			'becomes',
+			{ seat: 1, character: 'seer', alignment: 'vampires' },
+			{ becomes: [1, 'seer', 'vampires'] }
+		],
 		['alive', { seat: 2, state: 'dead' }, { probe: 'game.at', path: 'seats.@2.dead', is: true }],
 		['wins', { team: 'evil' }, { probe: 'game.ends', includes: { winner: 'evil' } }],
 		['goesOn', {}, { probe: 'game.ends', is: [] }],
