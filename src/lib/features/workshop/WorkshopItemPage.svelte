@@ -55,6 +55,8 @@
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
+	import { finishRemoval, putBack } from './library-removal.svelte.ts';
+	import LibrarySwitch from './LibrarySwitch.svelte';
 	import ReplaceDialog from './ReplaceDialog.svelte';
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -76,8 +78,7 @@
 		followsBeta,
 		libraryVersion,
 		ReplaceError,
-		setFollowsBeta,
-		unsubscribe
+		setFollowsBeta
 	} from './workshop-library.svelte.ts';
 	import { knownItem } from './known-items.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
@@ -133,6 +134,8 @@
 	let collecting = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
+	/** Takes it out of the Library again, asking first when something else there needs it. */
+	let library = $state<LibrarySwitch>();
 
 	/** The kind's own state and button, when it has one (`kinds/kind-pages.ts`). */
 	let view = $state.raw<KindView | undefined>();
@@ -257,8 +260,11 @@
 	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
 	async function download(replace = false): Promise<boolean> {
 		if (!item || busy) return false;
+		// Taken out a moment ago, with its Undo still up: this is that Undo.
+		if (putBack(item.id)) return true;
 		busy = true;
 		try {
+			await finishRemoval();
 			for (const need of missing.filter((n) => withNeeds || holds(n))) {
 				await addDownload(need.kind, await downloadItem(need.id), replace);
 			}
@@ -488,18 +494,15 @@
 		<div class="side">
 			<VersionSelect {page} {beta} onChange={follow} onEnterCode={() => (entering = true)} />
 			<div class="buttons">
-				{#if current && item && kindPage?.subscribes}
+				{#if current && item}
 					<Button
 						icon="check"
 						aria-pressed="true"
-						disabled={busy || !page}
-						onclick={() => {
-							unsubscribe(item.id);
-							toast(t('workshop.unsubscribed'));
-						}}>{t('workshop.subscribed')}</Button
+						title={t('workshop.removeItem')}
+						disabled={busy}
+						onclick={() => library?.remove(item)}
+						>{t(kindPage?.subscribes ? 'workshop.subscribed' : 'workshop.inLibrary')}</Button
 					>
-				{:else if current}
-					<Button icon="check" disabled>{t('workshop.inLibrary')}</Button>
 				{:else}
 					<Button
 						icon="download"
@@ -643,6 +646,7 @@
 	<CollectDialog bind:open={collecting} {item} />
 {/if}
 
+<LibrarySwitch bind:this={library} />
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
 
 <Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>

@@ -2926,3 +2926,75 @@ test('a link to one kind sets Search for that visit; Back keeps it and the menu 
 	await goTo(page, 'Workshop', 'Search');
 	await expect(kind).toHaveText('All kinds');
 });
+
+// Trevor, 2026-12-25: "Just a + button", "tell if item is added or not from that screen as well",
+// "remove to library, from same button that added".
+test('the + in Search adds an item with what it depends on, shows it has it, and takes it out again', async ({
+	browser
+}, testInfo) => {
+	// Two accounts sign in and three pages load twice over.
+	test.slow();
+	const author = await signedIn(browser, 'plusmaker');
+	const base = runName('Plus Base', testInfo);
+	const top = runName('Plus Top', testInfo);
+	const ids = [base, top].map((name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+	const first = await post(author.page, '/api/workshop/publish', quietRule(ids[0], base, []));
+	await post(author.page, '/api/workshop/publish', quietRule(ids[1], top, [first.body.id]));
+
+	// Adding needs no account.
+	const context = await browser.newContext(testInfo.project.use);
+	const page = await context.newPage();
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill(base.replace('Plus Base', '').trim());
+	const has = (name: string) =>
+		page.getByRole('button', { name: `${name} in your Library`, exact: true });
+	await expect(has(top)).toHaveAttribute('aria-pressed', 'false');
+	const box = (await has(top).boundingBox())!;
+	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
+
+	// What it depends on comes with it, and the row stays where it is.
+	await has(top).tap();
+	await expect(has(top)).toHaveAttribute('aria-pressed', 'true');
+	await expect(has(base)).toHaveAttribute('aria-pressed', 'true');
+	await expect(page).toHaveURL(/\/scripts$/);
+	expect((await has(top).boundingBox())!.y).toBe(box.y);
+
+	// Something else needs this one, so it asks first and names it.
+	await has(base).tap();
+	const asks = page.getByRole('alertdialog', { name: `Remove ${base} from your Library?` });
+	await expect(asks).toContainText(top);
+	await asks.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(has(base)).toHaveAttribute('aria-pressed', 'true');
+
+	// Out at once, and Undo brings it back.
+	await has(top).tap();
+	await expect(has(top)).toHaveAttribute('aria-pressed', 'false');
+	await page.getByRole('button', { name: 'Undo' }).tap();
+	await expect(has(top)).toHaveAttribute('aria-pressed', 'true');
+	await page.goto('/library');
+	const rule = (name: string) => page.locator('[data-kind="rule"]', { hasText: name });
+	await expect(rule(top)).toBeVisible();
+
+	// Left without Undo it is gone for good; what came with it stays.
+	await page.goto('/scripts');
+	await page.getByRole('searchbox').fill(top);
+	await has(top).tap();
+	await expect(page.getByText(`${top} removed from your Library`)).toBeVisible();
+	await goTo(page, 'Workshop', 'Library');
+	await expect(rule(base)).toBeVisible();
+	await expect(rule(top)).toHaveCount(0);
+
+	// The item's own page has the same switch.
+	await page.goto(`/workshop/${first.body.id}`);
+	await page.getByRole('button', { name: 'In your Library', exact: true }).tap();
+	const add = page.getByRole('button', { name: 'Add to Library', exact: true });
+	await expect(add).toBeVisible();
+	// Pressed while Undo is up, it is that Undo.
+	await add.tap();
+	await page.getByRole('button', { name: 'In your Library', exact: true }).tap();
+	await expect(add).toBeVisible();
+	await page.goto('/library');
+	await expect(rule(top)).toHaveCount(0);
+	await expect(rule(base)).toHaveCount(0);
+	await context.close();
+});
