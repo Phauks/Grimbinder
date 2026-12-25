@@ -300,7 +300,10 @@
 						>{t('account.signOut')}</Button
 					>
 				</div>
-				{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
+				<!-- Someone on a friend's plan can always leave it. -->
+				{#if PLANS_OPEN || account.admin || account.user?.onPlan}
+					<SubscriptionCard />
+				{/if}
 				<PageSection title={t('account.you.signingIn')} card>
 					<div class="rows">
 						<SettingRow

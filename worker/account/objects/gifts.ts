@@ -136,11 +136,12 @@ export function changeGift(
 		if ('forget' in change)
 			sql.exec("UPDATE gift SET giver_id = '' WHERE giver_id = ?", change.forget);
 		else sql.exec("UPDATE gift SET giver_id = '' WHERE until <= ?", change.over);
-		// Nor does a notice nobody has closed yet still say who.
+		// Nor does a notice nobody has closed yet still say who, once no plan is shared with them.
 		sql.exec(
 			`UPDATE notice SET body = json_set(body, '$.from', '')
 			 WHERE json_extract(body, '$.from') IS NOT NULL
-			   AND json_extract(body, '$.from') NOT IN (SELECT giver_id FROM gift)`
+			   AND json_extract(body, '$.from') NOT IN
+			   (SELECT giver_id FROM gift UNION SELECT payer_id FROM shared_plan)`
 		);
 	}
 }
