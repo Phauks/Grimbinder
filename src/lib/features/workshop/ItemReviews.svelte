@@ -27,13 +27,13 @@
 	interface Props {
 		item: WorkshopItem;
 		reviews: WorkshopReviews;
-		/** Its author can't review it. */
-		mine: boolean;
+		/** Why the reader can't review it, such as working on it themselves. */
+		cant: string | undefined;
 		/** Opens the review dialog, set to what was tapped. */
 		onWrite: (recommend?: boolean) => void;
 		onChanged: (reviews: WorkshopReviews) => void;
 	}
-	let { item, reviews, mine, onWrite, onChanged }: Props = $props();
+	let { item, reviews, cant, onWrite, onChanged }: Props = $props();
 
 	/** Without what the people you block wrote. */
 	const shown = $derived(reviews.list.filter((review) => !workshopBlocked.review(review.id)));
@@ -92,7 +92,9 @@
 		</PostHead>
 		{@render words(own)}
 	</article>
-{:else if !mine}
+{:else if cant}
+	<p class="muted" data-testid="workshop-cant-review">{t('workshop.review.cantTitle')}. {cant}</p>
+{:else}
 	<div class="card">
 		<h2 class="who">{t('workshop.review.ask', { name: item.name })}</h2>
 		<div class="answers">
