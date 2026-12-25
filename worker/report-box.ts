@@ -302,6 +302,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		pictures.dropUnasked(this.sql);
+		pictures.forgetTold(this.sql, userId);
 		for (const { id, about } of named) {
 			const left = withoutAccount(JSON.parse(about) as StoredAbout);
 			this.sql.exec('UPDATE reports SET about = ? WHERE id = ?', JSON.stringify(left), id);

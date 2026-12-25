@@ -247,6 +247,19 @@ describe('where others would see it', () => {
 });
 
 describe('what is kept of pictures checked', () => {
+	it('forgets what a deleted account was told, and no other', async () => {
+		const box = testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all'));
+		await box.firstTold('forgotten', 'gone', 'held', Date.now());
+		await box.firstTold('forgotten', 'stays', 'held', Date.now());
+		await box.forget('gone');
+		const accounts = await runInDurableObject(box, (_box, { storage: { sql } }) =>
+			sql
+				.exec<{ account: string }>("SELECT account FROM picture_told WHERE hash = 'forgotten'")
+				.toArray()
+		);
+		expect(accounts).toEqual([{ account: 'stays' }]);
+	});
+
 	it('goes after a while, but never what an admin decided', async () => {
 		const guest = new Device();
 		await stateOf(guest, PICTURE_ASK_API, held('kept'));

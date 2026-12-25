@@ -162,6 +162,11 @@ export function untell(sql: SqlStorage, hash: string, account: string, state: Pi
 	);
 }
 
+/** Forgets what a deleted account was told; what the law says to keep (`locked_picture`) stays. */
+export function forgetTold(sql: SqlStorage, account: string): void {
+	sql.exec('DELETE FROM picture_told WHERE account = ?', account);
+}
+
 /** Forgets what was locked before `before`, when the law no longer asks for it. */
 export function dropLocked(sql: SqlStorage, before: number): void {
 	sql.exec('DELETE FROM locked_picture WHERE at < ?', before);
