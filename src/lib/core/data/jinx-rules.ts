@@ -516,6 +516,9 @@ const JINX_END_TABLE = presetTable<JinxEndPreset, JinxEnd, JinxEnd>({
 	})
 });
 
+/** The official end kinds a `condition` may have been written as. */
+export const JINX_END_PRESETS = JINX_END_TABLE.names;
+
 /** A jinx end of an official kind as the `condition` it is a preset of; any other as it is. */
 export function presetJinxEnd(end: JinxEnd): JinxEnd {
 	return JINX_END_TABLE.has(end.kind) ? JINX_END_TABLE.expand(end.kind, end) : end;
