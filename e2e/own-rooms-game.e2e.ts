@@ -58,7 +58,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 
 	await page.goto('/new');
 	await chooseGame(page, `${FILE.name} (Custom)`);
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(new RegExp(`/two-rooms/${FILE.id}$`));
 	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
 	await join(page, 'Alex');
