@@ -174,28 +174,43 @@ test.describe('with animations on', () => {
 		await expect(page.getByTestId('shader-status')).toContainText('It works');
 		// It starts at once and then follows the shader slowly: wait for the start to pass.
 		await page.waitForTimeout(2500);
-		const box = (await page.getByTestId('background-sample').boundingBox())!;
-		const clip = { x: box.x + box.width / 2, y: box.y + box.height / 2, width: 4, height: 4 };
-		const seen: { light: number; from: number; to: number }[] = [];
-		for (let i = 0; i < 15; i++) {
-			const from = Date.now();
-			const shot = (await page.screenshot({ clip })).toString('base64');
-			const to = Date.now();
-			const light = await page.evaluate(async (png) => {
-				const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-				const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-				const canvas = new OffscreenCanvas(1, 1).getContext('2d')!;
-				canvas.drawImage(image, 0, 0);
-				return (canvas.getImageData(0, 0, 1, 1).data[0] / 255) ** 2.2;
-			}, shot);
-			seen.push({ light, from, to });
-		}
-		// Between any two pictures it went at most 0.3 of the way from black to white a second, too
-		// slow for the three flashes of a tenth a second that WCAG 2.3.1 allows. As a share of that:
-		const pace = seen.slice(1).map(({ light, to }, i) => {
-			const seconds = (to - seen[i].from) / 1000;
-			return Math.abs(light - seen[i].light) / (0.3 * seconds + 0.02);
-		});
-		expect(Math.max(...pace)).toBeLessThanOrEqual(1);
+		// Read from the canvas as each frame is drawn: a picture of the page takes a second or more on
+		// a busy machine, too slow to see a flash.
+		const { frames, pace } = await page
+			.getByTestId('background-sample')
+			.locator('canvas')
+			.evaluate(async (canvas: HTMLCanvasElement) => {
+				// What was drawn can only be read in the frame that drew it, so note which ones did.
+				const gl = canvas.getContext('webgl2')!;
+				const drawElements = gl.drawElements.bind(gl);
+				let drew = false;
+				gl.drawElements = (...args) => {
+					if (!gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)) drew = true;
+					drawElements(...args);
+				};
+				const dot = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
+				const seen: { light: number; from: number; to: number }[] = [];
+				const end = performance.now() + 4000;
+				while (performance.now() < end) {
+					const from = await new Promise<number>((done) => requestAnimationFrame(done));
+					if (!drew) continue;
+					drew = false;
+					dot.drawImage(canvas, canvas.width / 2, canvas.height / 2, 1, 1, 0, 0, 1, 1);
+					const light = (dot.getImageData(0, 0, 1, 1).data[0] / 255) ** 2.2;
+					seen.push({ light, from, to: performance.now() });
+				}
+				// Between any two frames it went at most 0.3 of the way from black to white a second, too
+				// slow for the three flashes of a tenth a second that WCAG 2.3.1 allows. As a share of that:
+				let pace = 0;
+				for (const [i, a] of seen.entries())
+					for (const b of seen.slice(i + 1))
+						pace = Math.max(
+							pace,
+							Math.abs(b.light - a.light) / ((0.3 * (b.to - a.from)) / 1000 + 0.02)
+						);
+				return { frames: seen.length, pace };
+			});
+		expect(frames).toBeGreaterThan(5);
+		expect(pace).toBeLessThanOrEqual(1);
 	});
 });
