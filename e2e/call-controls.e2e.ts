@@ -41,7 +41,7 @@ test("the Storyteller's top bar ends on the board with the call on", async ({ pa
 	await gameWithCall(page);
 	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
 	await expect(bar.getByTestId('call-mic')).toBeVisible();
-	for (const width of [820, 900, 1024, 1280]) {
+	for (const width of [800, 820, 900, 1024, 1240, 1277, 1400]) {
 		await page.setViewportSize({ width, height: 1000 });
 		await expect
 			.poll(
@@ -58,6 +58,13 @@ test("the Storyteller's top bar ends on the board with the call on", async ({ pa
 			width < 1080 ? 0 : 1
 		);
 	}
+	// On the narrowest, the timer's Start is a press on its clock away, with the rest of it.
+	await page.setViewportSize({ width: 800, height: 1000 });
+	await expect(bar.getByRole('button', { name: 'Start timer' })).toBeHidden();
+	await bar.getByRole('button', { name: /^Day timer/ }).tap();
+	await expect(
+		page.getByRole('dialog', { name: 'Day timer' }).getByRole('button', { name: 'Start timer' })
+	).toBeVisible();
 });
 
 test('your microphone and camera are on every tab, and your face on your own seat', async ({
