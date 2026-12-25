@@ -116,6 +116,7 @@
 	room={roomHost().code}
 	picked={[]}
 	without={asked.people}
+	strangersAsked={asked.strangers}
 	confirmLabel={t('rulings.askNobody')}
 	onPick={(people, strangers) => void askMore(people, strangers)}
 />

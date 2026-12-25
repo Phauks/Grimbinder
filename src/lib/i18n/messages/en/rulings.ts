@@ -27,6 +27,8 @@ export const rulings = {
 		other:
 			'Up to {count} people you don’t know, {age} or over, who said yes. They’ll see your username.'
 	},
+	'rulings.people.publicFull':
+		'This question has gone to {count} people you don’t know, which is as many as it can.',
 	'rulings.people.publicNone': 'Nobody you don’t know is taking questions right now.',
 	'rulings.people.find': 'Find a person',
 	'rulings.people.friends': 'Friends',

@@ -10,7 +10,7 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
-	import { MAX_ASKED, type RulingAudience } from './rulings-protocol.ts';
+	import { MAX_ASKED, MAX_PUBLIC, type RulingAudience } from './rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**
@@ -29,6 +29,8 @@
 		strangers?: number;
 		/** Asked already: not offered. */
 		without?: readonly ChatPerson[];
+		/** How many of the general public were asked already. */
+		strangersAsked?: number;
 		confirmLabel: string;
 		onPick: (people: ChatPerson[], strangers: number) => void;
 	}
@@ -39,6 +41,7 @@
 		picked,
 		strangers = 0,
 		without = [],
+		strangersAsked = 0,
 		confirmLabel,
 		onPick
 	}: Props = $props();
@@ -86,8 +89,10 @@
 				.map((person) => [person.id, person])
 		).values()
 	]);
-	/** How many of the general public it goes to at most, once ticked. */
-	const sent = $derived(everyone ? (audience?.public ?? 0) : 0);
+	/** How many of the general public it could go to, and does once ticked. */
+	const left = $derived(MAX_PUBLIC - strangersAsked);
+	const reach = $derived(Math.max(0, Math.min(audience?.public ?? 0, left)));
+	const sent = $derived(everyone ? reach : 0);
 	const matching = (people: ChatPerson[]) =>
 		people.filter((person) => nameOf(person).toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -133,17 +138,16 @@
 						<TickButton
 							label={t('rulings.people.public')}
 							checked={sent > 0}
-							disabled={!audience?.public}
+							disabled={!reach}
 							onChange={(on) => void tickPublic(on)}
 						/>
 					</header>
 					<p class="line about">
-						{audience?.public
-							? t('rulings.people.publicLine', {
-									count: audience.public,
-									age: AGES['public-rulings']
-								})
-							: t('rulings.people.publicNone')}
+						{reach
+							? t('rulings.people.publicLine', { count: reach, age: AGES['public-rulings'] })
+							: left > 0
+								? t('rulings.people.publicNone')
+								: t('rulings.people.publicFull', { count: strangersAsked })}
 					</p>
 				</section>
 				{#each sections as { key, name, people } (key)}

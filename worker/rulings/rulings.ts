@@ -12,7 +12,11 @@
  * - Someone asked sees the question, their own answer and how it was ruled. Only who asked sees
  *   the others' answers.
  */
-import { holdsAddress, publicBoard } from '../../src/lib/core/rulings/public-question.ts';
+import {
+	holdsAddress,
+	ownCharacterWords,
+	publicBoard
+} from '../../src/lib/core/rulings/public-question.ts';
 import { NEW_ACCOUNT_MS } from '../../src/lib/core/forum/forum.ts';
 import { AGES } from '../../src/lib/core/ages.ts';
 import { groupChatId, type ChatPerson } from '../../src/lib/features/messages/messages-protocol.ts';
@@ -87,6 +91,11 @@ const NO_LINKS: RulingsAnswer = {
 	status: 400,
 	error: 'You can’t send links to people you don’t know.'
 };
+const NOT_TAKING: RulingsAnswer = {
+	ok: false,
+	status: 403,
+	error: 'You can’t answer this question from the general public now.'
+};
 const CLOSED: RulingsAnswer = { ok: false, status: 409, error: 'This question is closed.' };
 
 const deskOf = (env: RulingsEnv, account: string) =>
@@ -129,19 +138,20 @@ function reachableFrom(
 	};
 }
 
-/** Up to `MAX_PUBLIC` people of the general public who can get `me`'s question now. */
+/** Up to `most` people of the general public who can get `me`'s question now. */
 async function choosePublic(
 	env: RulingsEnv,
 	me: string,
 	room: RulingRoom | undefined,
 	already: readonly string[],
+	most: number,
 	now: number
 ): Promise<string[]> {
 	const reachable = reachableFrom(env, me, room);
 	const ready = (await poolOf(env).ready(me, now)).filter((id) => !already.includes(id));
 	const chosen: string[] = [];
-	while (ready.length && chosen.length < MAX_PUBLIC) {
-		const next = ready.splice(0, MAX_PUBLIC - chosen.length);
+	while (ready.length && chosen.length < most) {
+		const next = ready.splice(0, most - chosen.length);
 		const fit = await Promise.all(
 			next.map(async (id) => !(await publicPlayRefusal(env, id)) && reachable(id))
 		);
@@ -219,6 +229,13 @@ async function audience(
 /** Whether `me` takes the general public's questions: they said yes, and that they are old enough. */
 const openToPublic = async (env: RulingsEnv, me: string): Promise<boolean> =>
 	(await deskOf(env, me).publicSeen()) !== undefined && isAdult(env, me);
+
+/** Whether a question from the general public may still be answered; any other may. */
+async function mayAnswer(env: RulingsEnv, me: string, kept: KeptQuestion): Promise<boolean> {
+	if (!kept.strangers.includes(me)) return true;
+	const both = await Promise.all([openToPublic(env, me), isAdult(env, kept.by)]);
+	return !both.includes(false);
+}
 
 async function openMyself(env: RulingsEnv, me: string, now: number): Promise<void> {
 	await Promise.all([deskOf(env, me).agreePublic(true, now), poolOf(env).join(me, now)]);
@@ -324,10 +341,7 @@ async function receivedOf(
 	}
 	const own = kept.answers.find(({ by }) => by === me);
 	if (blocked || (kept.state === 'closed' && !own)) return undefined;
-	if (kept.strangers.includes(me) && !own) {
-		const both = await Promise.all([openToPublic(env, me), isAdult(env, kept.by)]);
-		if (both.includes(false)) return undefined;
-	}
+	if (!own && !(await mayAnswer(env, me, kept))) return undefined;
 	const [by] = await peopleOf(env, [kept.by]);
 	return {
 		...shared(id, kept),
@@ -349,22 +363,24 @@ async function pickedIn(
 	me: string,
 	room: RulingRoom | undefined,
 	body: Record<string, unknown>,
-	already: readonly string[],
+	{ asked: already, strangers: had }: Pick<KeptQuestion, 'asked' | 'strangers'>,
 	now: number
 ): Promise<Recipients | undefined> {
 	const picked = new Set(
 		Array.isArray(body.to) ? body.to.filter((id) => typeof id === 'string') : []
 	);
 	const open = body.public === true;
-	const most = picked.size + already.length + (open ? MAX_PUBLIC : 0);
-	if ((!picked.size && !open) || most > MAX_ASKED) return undefined;
+	// The same few of the general public in all, however often they are asked.
+	const more = open ? MAX_PUBLIC - had.length : 0;
+	if ((!picked.size && !open) || picked.size + already.length + more > MAX_ASKED) return undefined;
 	let to: string[] = [];
 	if (picked.size) {
 		const { friends, groups } = await mayAsk(env, me, room);
 		const allowed = new Set([...friends, ...groups.flatMap(({ ids }) => ids)]);
 		to = [...picked].filter((id) => allowed.has(id) && !already.includes(id));
 	}
-	const strangers = open ? await choosePublic(env, me, room, [...already, ...to], now) : [];
+	const strangers =
+		more > 0 ? await choosePublic(env, me, room, [...already, ...to], more, now) : [];
 	return { to, strangers };
 }
 
@@ -446,7 +462,7 @@ async function ask(
 	}
 	if (body.public === true && !(await isAdult(env, me))) return TOO_YOUNG;
 	const now = Date.now();
-	const picked = await pickedIn(env, me, room, body, [], now);
+	const picked = await pickedIn(env, me, room, body, { asked: [], strangers: [] }, now);
 	if (!picked) return NOT_FOUND;
 	const { to, strangers } = picked;
 	if (!to.length && !strangers.length) return NOBODY;
@@ -526,13 +542,17 @@ export async function runRulings(
 			const [pick, why] = [cleanPick(body.pick), cleanRulingText(body.why, MAX_WHY)];
 			if (kept.picks.length ? !kept.picks.includes(pick) : !why) return NOT_FOUND;
 			if (kept.strangers.includes(me) && holdsAddress(why)) return NO_LINKS;
+			// Also when it changes an answer they gave while they still might.
+			if (!(await mayAnswer(env, me, kept))) return NOT_TAKING;
 			await box.answer(me, kept.picks.length ? pick : '', why, Date.now());
 			return list(tellThem(me, kept.by));
 		}
 		case 'rule': {
 			if (!mine) return NOT_FOUND;
 			if (kept.state !== 'open') return CLOSED;
-			await box.close(cleanPick(body.ruling));
+			const ruling = cleanPick(body.ruling);
+			if (kept.strangers.length && holdsAddress(ruling)) return NO_LINKS;
+			await box.close(ruling);
 			return list(tellThem(me, ...kept.asked));
 		}
 		case 'ask-more': {
@@ -541,7 +561,7 @@ export async function runRulings(
 			// The room it was first asked from stays out of it too.
 			if (body.public === true && !(await isAdult(env, me))) return TOO_YOUNG;
 			const now = Date.now();
-			const picked = await pickedIn(env, me, room, body, kept.asked, now);
+			const picked = await pickedIn(env, me, room, body, kept, now);
 			if (!picked) return NOT_FOUND;
 			const { to, strangers } = picked;
 			if (!to.length && !strangers.length) return NOBODY;
@@ -584,7 +604,7 @@ export async function forgetRulings(env: RulingsEnv, me: string): Promise<void> 
 	await Promise.all(
 		ids.map(({ id, mine }) => (mine ? boxOf(env, id).erase() : boxOf(env, id).drop(me)))
 	);
-	await Promise.all([desk.erase(), poolOf(env).forget(me)]);
+	await Promise.all([desk.erase(), poolOf(env).leave(me)]);
 }
 
 /** For "Download my data": what `me` agreed to, asked and answered. Others' answers are theirs. */
@@ -629,12 +649,16 @@ export async function exportRulings(env: RulingsEnv, me: string): Promise<object
 	};
 }
 
+/** Of what a report keeps; a big script's characters could go on for pages. */
+const MAX_REPORTED = 20_000;
+
 const answerOn = (kept: KeptQuestion, line: string) =>
 	kept.answers.find((answer) => String(answer.line) === line);
 
 /**
- * What a report of a question or an answer keeps (worker/reports.ts): its words, with the question
- * an answer is to. Undefined when `me` can't see it.
+ * What a report of a question or an answer keeps (worker/reports.ts): every word someone wrote in
+ * it, with the script's name, the ruling and the script's own characters, and the question an
+ * answer is to. Undefined when `me` can't see it.
  */
 export async function rulingSeenBy(
 	env: RulingsEnv,
@@ -642,9 +666,14 @@ export async function rulingSeenBy(
 	id: string,
 	line: string
 ): Promise<string | undefined> {
-	const kept = await boxOf(env, id).read();
+	const box = boxOf(env, id);
+	const kept = await box.read();
 	if (!kept || (kept.by !== me && !kept.asked.includes(me))) return undefined;
-	const question = [kept.text, ...kept.picks].join('\n');
+	const characters = kept.board ? ownCharacterWords((await box.board()) ?? '') : [];
+	const question = [kept.text, ...kept.picks, kept.ruling, kept.game, ...characters]
+		.filter(Boolean)
+		.join('\n')
+		.slice(0, MAX_REPORTED);
 	if (line === String(QUESTION_LINE)) return question;
 	const answer = answerOn(kept, line);
 	if (!answer || (kept.by !== me && answer.by !== me)) return undefined;

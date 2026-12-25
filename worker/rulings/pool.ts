@@ -26,22 +26,23 @@ export class RulingPool extends DurableObject {
 
 	/** `id` takes these questions, and has the app open now. */
 	async join(id: string, now: number): Promise<void> {
+		this.forgetOld(now);
 		this.sql.exec('INSERT OR REPLACE INTO member (id, seen) VALUES (?, ?)', id, now);
 	}
 
+	/** Nothing about `id` stays: not on the list, nor what it got today. */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ?', id);
+		this.sql.exec('DELETE FROM sent WHERE id = ?', id);
 	}
 
-	/** An account is being deleted. */
-	async forget(id: string): Promise<void> {
-		await this.leave(id);
-		this.sql.exec('DELETE FROM sent WHERE id = ?', id);
+	private forgetOld(now: number): void {
+		this.sql.exec('DELETE FROM sent WHERE at < ?', now - DAY_MS);
 	}
 
 	/** Those who could get a question now, in an order of chance, but for `me`. */
 	async ready(me: string, now: number): Promise<string[]> {
-		this.sql.exec('DELETE FROM sent WHERE at < ?', now - DAY_MS);
+		this.forgetOld(now);
 		return this.sql
 			.exec<{ id: string }>(
 				`SELECT id FROM member WHERE id != ? AND seen > ?

@@ -173,7 +173,8 @@ export class RulingQuestionBox extends DurableObject {
 	/** `id` is out of it: they were in the game, blocked its asker, or their account is gone. */
 	async drop(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM asked WHERE id = ?', id);
-		this.sql.exec('DELETE FROM stranger WHERE id = ?', id);
+		// Counted still, by no one's id: a question goes to only so many of the general public.
+		this.sql.exec('UPDATE stranger SET id = ? WHERE id = ?', `gone-${crypto.randomUUID()}`, id);
 		this.sql.exec('DELETE FROM answer WHERE writer = ?', id);
 	}
 

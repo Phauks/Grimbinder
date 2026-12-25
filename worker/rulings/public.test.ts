@@ -1,3 +1,4 @@
+import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import {
@@ -5,6 +6,7 @@ import {
 	PUBLIC_PER_DAY_NEW,
 	PUBLIC_QUIET_MS,
 	PUBLIC_RECEIVED_PER_DAY,
+	rulingReportId,
 	type RulingBoard
 } from '../../src/lib/features/rulings/rulings-protocol.ts';
 import { ADMIN_EMAIL, signedIn, testEnv } from '../testing/client.ts';
@@ -40,7 +42,7 @@ async function adult(open = false): Promise<Person> {
 }
 // Everyone is in one pool, so each test leaves it empty.
 afterEach(async () => {
-	for (const { id } of opened.splice(0)) await pool().forget(id);
+	for (const { id } of opened.splice(0)) await pool().leave(id);
 });
 
 const askPublic = (who: Person, more: object = {}) => ask(who, [], { public: true, ...more });
@@ -83,6 +85,21 @@ describe('taking questions from the general public', () => {
 		const ben = await adult(true);
 		await pool().sentTo(Array<string>(PUBLIC_RECEIVED_PER_DAY).fill(ben.id), Date.now());
 		expect((await audience(await adult())).public).toBe(0);
+	});
+
+	it('keeps what someone got only for a day, and nothing once they turn it off', async () => {
+		const [ben, cat] = [await adult(true), await adult(true)];
+		const kept = () =>
+			runInDurableObject(pool(), (_, { storage }) =>
+				storage.sql.exec<{ id: string }>('SELECT id FROM sent').toArray()
+			);
+		const now = Date.now();
+		await pool().sentTo([ben.id], now - 25 * 60 * 60 * 1000);
+		await pool().sentTo([cat.id], now);
+		await pool().join(ben.id, now);
+		expect(await kept()).toEqual([{ id: cat.id }]);
+		await agree(cat, 'public', false);
+		expect(await kept()).toEqual([]);
 	});
 });
 
@@ -166,6 +183,41 @@ describe('asking the general public', () => {
 		const { id } = (await askPublic(ann)).asked[0];
 		const link = { id, pick: 'No', why: 'www.example.com says so' };
 		expect((await act(ben, 'answer', link)).status).toBe(400);
+		// How it was ruled is typed too, and they all see it.
+		expect((await act(ann, 'rule', { id, ruling: 't.me/x' })).status).toBe(400);
+		await done(ann, 'rule', { id, ruling: 'No' });
+	});
+
+	it('goes to no more than its limit in all, however often it is asked', async () => {
+		const ann = await adult();
+		await Promise.all(Array.from({ length: MAX_PUBLIC }, () => adult(true)));
+		const { id } = (await askPublic(ann)).asked[0];
+		await adult(true);
+		expect((await act(ann, 'ask-more', { id, to: [], public: true })).status).toBe(409);
+	});
+
+	it('checks both people again when an answer changes', async () => {
+		const [ann, ben] = [await adult(), await adult(true)];
+		const { id } = (await askPublic(ann)).asked[0];
+		await done(ben, 'answer', { id, pick: 'No', why: '' });
+		await sayAge(ann, false);
+		expect((await act(ben, 'answer', { id, pick: 'Yes', why: '' })).status).toBe(403);
+		await sayAge(ann, true);
+		await done(ben, 'answer', { id, pick: 'Yes', why: '' });
+		await sayAge(ben, false);
+		expect((await act(ben, 'answer', { id, pick: 'No', why: '' })).status).toBe(403);
+	});
+
+	it('is reported with every word someone wrote in it', async () => {
+		const [ann, ben] = [await adult(), await adult(true)];
+		const own = { id: 'owl', name: 'Owl', ability: 'Rude words' };
+		const question = { ...QUESTION, game: 'My script' };
+		const { id } = (await askPublic(ann, { question, board: JSON.stringify({ own }) })).asked[0];
+		await done(ben, 'answer', { id, pick: 'No', why: '' });
+		await done(ann, 'rule', { id, ruling: 'Ruled so' });
+		const words = await testEnv.DATA!.messageSeenBy(ben.id, rulingReportId(id), '0');
+		for (const said of [QUESTION.text, 'My script', 'Ruled so', 'Owl: Rude words'])
+			expect(words).toContain(said);
 	});
 
 	const board = JSON.stringify({ saved: { image: 'data:image/png;base64,AA', name: 'Owl' } });
