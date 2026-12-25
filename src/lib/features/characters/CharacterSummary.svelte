@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { knownGameName } from '#lib/features/modes/game-names.ts';
 	import {
 		alignmentLabel,
 		typeLabel as gameTypeLabel
@@ -44,7 +44,7 @@
 		character.edition
 			? (EDITION_LABELS[character.edition] ?? character.edition)
 			: character.game
-				? (rulesetById(character.game)?.name ?? character.game)
+				? (knownGameName(character.game) ?? character.game)
 				: t('characters.homebrew')
 	);
 	/**

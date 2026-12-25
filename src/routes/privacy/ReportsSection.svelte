@@ -69,8 +69,8 @@
 <PageSection title="When an admin acts on an account">
 	<p>
 		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, delete a reported message, take a game off Public games or close a room. A
-		person decides each one.
+		take away a username, rename or delete a group, delete a reported message, take a game off
+		Public games or close a room. A person decides each one.
 	</p>
 	<ul>
 		<li>
@@ -80,9 +80,9 @@
 			also email you the same.
 		</li>
 		<li>
-			While an account is suspended it can't send messages to other accounts, join calls, list or
-			join public games, write in a public game's chat, or post in the Workshop. You can still
-			download your data and delete the account.
+			While an account is suspended it can't send messages to other accounts, ask for or answer
+			rulings, join calls, list or join public games, write in a public game's chat, or post in the
+			Workshop. You can still download your data and delete the account.
 		</li>
 		<li>
 			We keep a log of what admins did: the id of the account, the room's code or the report's

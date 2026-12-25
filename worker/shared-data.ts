@@ -21,6 +21,11 @@ import type {
 } from '../src/lib/features/messages/messages-protocol.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
+import type {
+	RulingAction,
+	RulingsResponse
+} from '../src/lib/features/rulings/rulings-protocol.ts';
+import type { RulingRoom, RulingsAnswer } from './rulings/rulings.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -81,6 +86,16 @@ export interface DataBinding {
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;
+	/** Questions about rulings (worker/rulings/rulings.ts), for an account signed in. */
+	listRulings(account: string): Promise<RulingsResponse>;
+	runRulings(
+		account: string,
+		action: RulingAction,
+		body: Record<string, unknown>,
+		room?: RulingRoom
+	): Promise<RulingsAnswer>;
+	forgetRulings(account: string): Promise<void>;
+	exportRulings(account: string): Promise<object>;
 }
 
 interface Waiting {

@@ -261,6 +261,8 @@ export const scripts = {
 	'scripts.error.codeHttp': 'Couldn’t read the code (HTTP {status}).',
 	'scripts.error.sharedTooLarge': 'The shared script is too large.',
 	'scripts.error.shareNewer': 'This share link is from a newer version.',
+	'scripts.error.shareMoved':
+		'This script no longer comes with the app. Look for its game in the Workshop.',
 	'scripts.error.shareDamaged': 'This share link is damaged.',
 	'scripts.error.noKnownCharacters':
 		'This app doesn’t recognise any of the characters in the shared script.'

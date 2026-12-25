@@ -11,7 +11,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import type { Designer } from './designer.svelte.ts';
 	import { modeDraft } from './draft.svelte.ts';
-	import { BUNDLED_SCRIPTS, scriptGameName } from './test-table.ts';
+	import { scriptGameName, testScripts } from './test-table.ts';
 
 	/**
 	 * A test's name and the script it plays on, whose characters its players can be (M100). A
@@ -41,15 +41,17 @@
 		...(before === LIST ? [{ value: LIST, label: t('modes.tests.scriptList') }] : []),
 		...designer.scripts.map((s) => ({ value: s.id, label: s.name, group: designer.name })),
 		// A script of the game's own is played before a bundled one of the same id.
-		...BUNDLED_SCRIPTS.filter(
-			(s) =>
-				(!game || s.game === game || s.key === before) &&
-				!designer.scripts.some((own) => own.id === s.key)
-		).map((s) => ({
-			value: s.key,
-			label: s.name,
-			group: scriptGameName(s)
-		}))
+		...testScripts()
+			.filter(
+				(s) =>
+					(!game || s.game === game || s.key === before) &&
+					!designer.scripts.some((own) => own.id === s.key)
+			)
+			.map((s) => ({
+				value: s.key,
+				label: s.name,
+				group: scriptGameName(s)
+			}))
 	]);
 
 	const next = $derived.by(() => {

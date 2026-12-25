@@ -22,10 +22,10 @@
 	import { searchSettings, type SettingEntry } from './settings-search.ts';
 	import { readSettings, revealSetting } from './settings-search-dom.ts';
 
-	const all = settingsSections();
+	const all = $derived(settingsSections());
 	// App settings first, then the games' (Trevor, 2026-12-18).
-	const groups = groupedSections(all);
-	const sections = groups.flatMap((g) => g.sections);
+	const groups = $derived(groupedSections(all));
+	const sections = $derived(groups.flatMap((g) => g.sections));
 	const buttons = settingsHeaderButtons();
 	// Wide screens always show a section (the first by default); narrow screens show the list
 	// until a section is picked, then drill in with a Back button.

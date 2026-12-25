@@ -6,7 +6,7 @@ import {
 	type Page,
 	type TestInfo
 } from '@playwright/test';
-import { joinCall, withCallService } from './call-service.ts';
+import { joinCall, toRoomCall, withCallService } from './call-service.ts';
 import { demoRoom } from './demo-room.ts';
 import { openPane, sessionSection } from './players.ts';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
@@ -62,7 +62,15 @@ async function openWaitingRoom(page: Page, inCall = false): Promise<string> {
 	const code = page.getByTestId('room-code').first();
 	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
-	if (inCall) await joinCall(page);
+	if (inCall) {
+		await toRoomCall(page);
+		await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
+		await joinCall(page);
+		await page
+			.getByRole('tab', { name: /^(Table|Room)$/ })
+			.first()
+			.tap();
+	}
 	await expect(page.getByRole('checkbox', { name: 'Waiting room' })).toBeEnabled();
 	await flip(page);
 	await expect(page.getByRole('checkbox', { name: 'Waiting room' })).toBeChecked();

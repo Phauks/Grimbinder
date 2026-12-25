@@ -244,6 +244,8 @@ export interface WorkshopPage {
 	people: WorkshopPerson[];
 	/** The reader gets its beta versions: they work on it, were added as a tester or have its code. */
 	tester: boolean;
+	/** It has a beta code, so whoever was given one can enter it here. */
+	takesCode?: true;
 	/** Its beta code, for whoever manages it. */
 	betaCode?: BetaCode;
 	reviews: WorkshopReviews;

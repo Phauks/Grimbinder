@@ -6,6 +6,8 @@
  * its own loader. They carry `schemaVersion`, and another version is not read (no
  * migrations, Trevor 2026-11-10); `scriptId` and `revision` are there for 0.99 cloud sync.
  */
+// The Library's games, which what is read here may name.
+import '#lib/features/modes/custom-games.svelte.ts';
 import { BLOODSTAR_ORIGIN } from './bloodstar-api.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
