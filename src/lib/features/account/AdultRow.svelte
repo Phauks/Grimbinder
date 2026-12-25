@@ -5,17 +5,28 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import type { AccountUser } from './account-protocol.ts';
+	import { account } from './account.svelte.ts';
 	import { saveAdult } from './adult-check.svelte.ts';
+	import { deviceAge } from './device-age.svelte.ts';
 
 	/**
-	 * The account's answer to "Are you 18 or over?", to give or take back: in Account and on the
-	 * Age requirements page (Trevor picked A, 2026-12-22).
+	 * This person's answer to "Are you 18 or over?", to give or take back before anything asks: in
+	 * Account, on the Age requirements page (Trevor picked A, 2026-12-22) and in their Profile
+	 * (Trevor, 2026-12-25: "Age should be settable under profile?"). Without an account it is
+	 * this device's.
 	 */
 	interface Props {
-		user: AccountUser;
+		/** Among what others see in the Profile, so it says that they never see this. */
+		onProfile?: boolean;
 	}
-	let { user }: Props = $props();
+	let { onProfile = false }: Props = $props();
+	const adult = $derived(account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE));
+	const at = $derived(account.user ? account.user.adultAt : deviceAge.at);
+	const date = (at: number) =>
+		new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+	const answer = $derived(
+		adult && at ? t('account.adult.said', { date: date(at) }) : t('account.adult.notSaid')
+	);
 	let busy = $state(false);
 	let asking = $state(false);
 
@@ -24,19 +35,15 @@
 		await saveAdult(adult);
 		busy = false;
 	}
-	const date = (at: number) =>
-		new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
 
 <SettingRow
 	label={t('account.adult.row', { age: ADULT_AGE })}
-	description={user.adultAt
-		? t('account.adult.said', { date: date(user.adultAt) })
-		: t('account.adult.notSaid')}
+	description={onProfile ? t('account.adult.onProfile', { answer }) : answer}
 	descriptionTestid="account-adult"
 >
 	{#snippet control()}
-		{#if user.adult}
+		{#if adult}
 			<IconButton
 				icon="edit"
 				label={t('account.adult.takeBackTitle')}
@@ -44,7 +51,7 @@
 				disabled={busy}
 			/>
 		{:else}
-			<Button onclick={() => save(true)} disabled={busy}
+			<Button onclick={() => save(true)} disabled={busy || account.status === 'checking'}
 				>{t('account.adult.confirm', { age: ADULT_AGE })}</Button
 			>
 		{/if}

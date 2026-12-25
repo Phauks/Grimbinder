@@ -25,6 +25,15 @@ describe('parseImageColour', () => {
 		// It says nothing about one colour for everyone.
 		expect(read({ colour: BLUE, noTeam: 'original' }).value).toEqual({ colour: BLUE });
 	});
+	it('reads another colour for some teams, or for no team', () => {
+		const teams = { evil: BLUE.toUpperCase(), good: 'original', lovers: 'team' };
+		expect(read({ colour: 'team', noTeam: BLUE.toUpperCase(), teams }).value).toEqual({
+			colour: 'team',
+			noTeam: BLUE,
+			teams: { ...teams, evil: BLUE }
+		});
+		expect(read({ colour: BLUE, teams: {} }).value).toEqual({ colour: BLUE });
+	});
 	it('refuses anything else', () => {
 		for (const raw of [
 			'team',
@@ -36,7 +45,10 @@ describe('parseImageColour', () => {
 			expect(read(raw)).toEqual({ value: undefined, problems: 1 });
 		for (const strength of [0, 2, '1', NaN])
 			expect(read({ colour: 'team', strength })).toEqual({ value: undefined, problems: 1 });
-		expect(read({ colour: 'team', noTeam: 'grey' })).toEqual({ value: undefined, problems: 1 });
+		for (const noTeam of ['grey', 'team', 1])
+			expect(read({ colour: 'team', noTeam })).toEqual({ value: undefined, problems: 1 });
+		for (const teams of ['evil', [BLUE], { evil: 'red' }, { evil: null }])
+			expect(read({ colour: 'team', teams })).toEqual({ value: undefined, problems: 1 });
 	});
 });
 
@@ -56,6 +68,18 @@ describe('imageColourFor', () => {
 		expect(imageColourFor(team, 'other', undefined)).toBeUndefined();
 		expect(imageColourFor(team, 'evil', 'evil')).toBe(ICON_COLOURS.red);
 	});
+	it('is a team’s own when it has one, and the others’ as before', () => {
+		const teams = { evil: ICON_COLOURS.gold, vampires: 'original', other: 'team' };
+		const each = { colour: 'team', noTeam: ICON_COLOURS.green, teams };
+		expect(imageColourFor(each, 'evil', 'evil')).toBe(ICON_COLOURS.gold);
+		expect(imageColourFor(each, 'vampires', 'team-purple')).toBeUndefined();
+		expect(imageColourFor(each, 'other', undefined)).toBe(ICON_COLOURS.grey);
+		expect(imageColourFor(each, 'good', 'good')).toBe(ICON_COLOURS.blue);
+		expect(imageColourFor(each, undefined, undefined)).toBe(ICON_COLOURS.green);
+		expect(imageColourFor({ colour: BLUE, teams }, 'evil', 'evil')).toBe(ICON_COLOURS.gold);
+		// A team named like something every object has.
+		expect(imageColourFor(each, 'constructor', 'evil')).toBe(ICON_COLOURS.red);
+	});
 });
 
 describe('a script’s own character with a coloured icon', () => {
@@ -71,13 +95,11 @@ describe('a script’s own character with a coloured icon', () => {
 		loadScript([{ id: '_meta', name: 'Lamps' }, 'imp', { ...entry, imageColour }], data);
 
 	it('keeps the colour when it is loaded, saved and loaded again', () => {
-		const loaded = script({ colour: 'team', strength: 0.4 }).script!;
+		const colour = { colour: 'team', strength: 0.4, teams: { evil: 'original' } };
+		const loaded = script(colour).script!;
 		const again = loadScript(scriptToJson(loaded), data).script!;
 		for (const { characters } of [loaded, again])
-			expect(characters.find((c) => c.id === 'lamplighter')?.imageColour).toEqual({
-				colour: 'team',
-				strength: 0.4
-			});
+			expect(characters.find((c) => c.id === 'lamplighter')?.imageColour).toEqual(colour);
 	});
 	it('still loads, in its own colours, when the colour can’t be read', () => {
 		const { script: loaded, problems } = script({ colour: 'blue-ish' });
