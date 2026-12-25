@@ -26,6 +26,9 @@ import {
 	typeIsRule,
 	typeOf
 } from './selectors.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
@@ -415,7 +418,7 @@ describe('rule types come from the game being played', () => {
 	});
 
 	it('are none in a game whose file has no rule types', () => {
-		const werewolf = { script: { entries: [], meta: { name: 'W', ruleset: 'ultimate-werewolf' } } };
+		const werewolf = { script: { entries: [], meta: { name: 'W', ruleset: BAR_THE_DOORS.id } } };
 		expect(typeIsRule(werewolf, 'fabled')).toBe(false);
 	});
 });

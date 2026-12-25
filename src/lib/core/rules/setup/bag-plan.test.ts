@@ -8,7 +8,7 @@ import {
 } from '#lib/core/model/fixtures.test-support.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
 import { loadScript } from '#lib/core/data/script.ts';
-import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import { BAR_THE_DOORS_FILE, classicScript } from '#lib/core/testing/games/index.ts';
 import type { ReminderId } from '#lib/core/model/types.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import { placeableSetupReminders, setupReminders } from './setup-reminders.ts';
@@ -378,14 +378,12 @@ describe('travellerRange', () => {
 	});
 });
 
-// The holder also has a dealt role (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
-// The Charm), so the character is on no seat and its token comes from what the bag noted.
+// The holder also has a dealt role (Bar the Doors' Lucky Horseshoe), so the character is on no seat and its token comes from what the bag noted.
 describe('a character picked and never dealt that has its own setup token', () => {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
-	const { script: werewolf } = loadScript(collectionScripts(collection)[0].json, data);
+	const { script: werewolf } = loadScript(classicScript(BAR_THE_DOORS_FILE), data);
 	const characters = new Map(werewolf!.characters.map((c) => [c.id, c]));
 	const bag = planBag({
-		selection: pick('werewolf', 'seer', 'villager', 'charm'),
+		selection: pick('werewolf', 'seer', 'settler', 'luckyhorseshoe'),
 		scriptCharacters: werewolf!.characters,
 		lookup: (id) => characters.get(id)
 	});
@@ -396,9 +394,11 @@ describe('a character picked and never dealt that has its own setup token', () =
 	};
 
 	it('is offered to any player once', () => {
-		expect(bag.unseated).toEqual([{ characterId: 'charm', label: 'Charm' }]);
-		const offered = setupReminders(game, characters).filter((r) => r.characterId === 'charm');
-		expect(offered).toMatchObject([{ label: 'Charm', candidates: seats }]);
+		expect(bag.unseated).toEqual([{ characterId: 'luckyhorseshoe', label: 'Horseshoe' }]);
+		const offered = setupReminders(game, characters).filter(
+			(r) => r.characterId === 'luckyhorseshoe'
+		);
+		expect(offered).toMatchObject([{ label: 'Horseshoe', candidates: seats }]);
 	});
 
 	it('is not offered again once a player holds it', () => {
@@ -407,7 +407,9 @@ describe('a character picked and never dealt that has its own setup token', () =
 			reminderId: 'r1' as ReminderId,
 			...bag.unseated[0]
 		});
-		expect(setupReminders(held, characters).filter((r) => r.characterId === 'charm')).toEqual([]);
+		expect(
+			setupReminders(held, characters).filter((r) => r.characterId === 'luckyhorseshoe')
+		).toEqual([]);
 	});
 });
 

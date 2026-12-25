@@ -16,6 +16,7 @@ import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
+import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
@@ -1811,11 +1812,17 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	const author = await signedIn(browser, 'sorter');
 	const rule = quietRule('sorted-rule', name, []);
 	await post(author.page, '/api/workshop/publish', rule);
+	const wolves = runName('Sorted Wolves', testInfo);
+	await post(author.page, '/api/workshop/publish', {
+		...game,
+		name: wolves,
+		file: { ...game.file, id: 'sorted-wolves', name: wolves }
+	});
 
 	await page.goto('/workshop/categories');
-	// No test publishes cards for Ultimate Werewolf, so this server has none.
-	await page.getByRole('link', { name: /^Ultimate Werewolf/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', exact: true })).toBeVisible();
+	// A game published a moment ago has no cards of its own.
+	await page.getByRole('link', { name: wolves }).tap();
+	await expect(page.getByRole('heading', { name: wolves, exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Info token sets/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
@@ -2570,6 +2577,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	browser
 }, testInfo) => {
 	const { page, username } = await signedIn(browser, 'lister');
+	await addGameFiles(page, 'werewolf');
 	const names = ['Dusk Rule', 'Village Rule', 'Village Script', 'Friday Script'].map((name) =>
 		runName(name, testInfo)
 	);
@@ -2577,10 +2585,11 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await post(page, '/api/workshop/publish', quietRule('dusk-rule', dusk, []));
 	await post(page, '/api/workshop/publish', {
 		...quietRule('village-rule', village, []),
-		game: 'ultimate-werewolf'
+		// The item `addGameFiles` puts Werewolf in the Library as.
+		game: 'werewolf00'
 	});
 	for (const [name, meta] of [
-		[villageScript, { ruleset: 'ultimate-werewolf' }],
+		[villageScript, { ruleset: 'werewolf' }],
 		[friday, {}]
 	] as const) {
 		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
@@ -2590,6 +2599,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 
 	// Anyone sees them, each under its game, with no way to publish.
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
+	await addGameFiles(stranger, 'werewolf');
 	await stranger.goto(`/u/${username}`);
 	const section = (on: Page, game: string) =>
 		on
@@ -2600,7 +2610,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await expect(clocktower).toHaveCount(2);
 	await expect(clocktower.first()).toContainText(dusk);
 	await expect(clocktower.last()).toContainText('Script, only on this profile');
-	const werewolf = section(stranger, 'Ultimate Werewolf').getByRole('listitem');
+	const werewolf = section(stranger, 'Werewolf').getByRole('listitem');
 	await expect(werewolf).toHaveCount(2);
 	await expect(werewolf.first()).toContainText(village);
 	await expect(werewolf.last()).toContainText(villageScript);
@@ -2620,7 +2630,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
 	await expect(mine).toHaveCount(2);
 	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
-	await expect(section(page, 'Ultimate Werewolf').getByRole('listitem')).toHaveCount(2);
+	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
 });
 
 // Trevor (2026-12-22): "Allow users to set if AI was used in the creation of a workshop item, or

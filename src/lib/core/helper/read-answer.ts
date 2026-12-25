@@ -18,7 +18,7 @@ import {
 } from '#lib/core/rules/character-builder.ts';
 import { builderRule } from '#lib/core/rules/character-builder-rules.ts';
 import type { HelperAnswer, HelperKind } from './helper.ts';
-import { helperRules, NEW_GAME_FILE } from './instructions.ts';
+import { helperRules, NEW_GAME_FILE } from './draft-rules.ts';
 
 const LONGEST_REPLY = 1000;
 const LONGEST_LINE = 200;

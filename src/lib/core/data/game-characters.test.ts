@@ -8,6 +8,9 @@ import {
 	gameCharacters,
 	knownGame
 } from './game-characters.ts';
+import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+
+addTestGames();
 
 // Trevor, 2026-12-18: the builders "choose the game it is built for".
 describe('the characters a game offers the builders', () => {
@@ -18,14 +21,10 @@ describe('the characters a game offers the builders', () => {
 	});
 
 	it("are another game's own, read as that game's, never custom", () => {
-		const werewolf = gameCharacters('ultimate-werewolf', committedGameData());
+		const werewolf = gameCharacters(BAR_THE_DOORS.id, committedGameData());
 		expect(werewolf.length).toBeGreaterThan(2);
-		expect(werewolf.filter((c) => c.game !== 'ultimate-werewolf' || isCustomCharacter(c))).toEqual(
-			[]
-		);
-		expect([...gameCharacterEntries('ultimate-werewolf').keys()]).toEqual(
-			werewolf.map((c) => c.id)
-		);
+		expect(werewolf.filter((c) => c.game !== BAR_THE_DOORS.id || isCustomCharacter(c))).toEqual([]);
+		expect([...gameCharacterEntries(BAR_THE_DOORS.id).keys()]).toEqual(werewolf.map((c) => c.id));
 	});
 
 	it('are none for a game the app does not play', () => {
@@ -33,10 +32,10 @@ describe('the characters a game offers the builders', () => {
 	});
 
 	it('come from a known game, else Blood on the Clocktower', () => {
-		expect(knownGame('ultimate-werewolf')).toBe('ultimate-werewolf');
+		expect(knownGame(BAR_THE_DOORS.id)).toBe(BAR_THE_DOORS.id);
 		expect(knownGame('chess')).toBeUndefined();
 		expect(knownGame(3)).toBeUndefined();
-		expect(builderRuleset('ultimate-werewolf').id).toBe('ultimate-werewolf');
+		expect(builderRuleset(BAR_THE_DOORS.id).id).toBe(BAR_THE_DOORS.id);
 		expect(builderRuleset('chess').id).toBe('botc');
 		expect(builderRuleset(undefined).id).toBe('botc');
 	});

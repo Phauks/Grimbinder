@@ -1,12 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import {
-		collectionGame,
-		collectionScripts,
-		loadScript,
-		OFFICIAL_EDITIONS,
-		SCRIPT_COLLECTIONS
-	} from '#lib/core/data/index.ts';
+	import { loadScript, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
@@ -29,8 +23,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
-		collectionChoices,
-		collectionChoiceValue,
 		ownGameFile,
 		ownGameScripts,
 		searchableScripts,
@@ -49,7 +41,6 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
 	import { ScriptFetchError } from '#lib/features/scripts/script-fetch-error.ts';
-	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 
 	/**
@@ -89,32 +80,23 @@
 	 * Find more scripts, which opens the Choose a script sheet. In a list, Saved is the Custom
 	 * side instead.
 	 */
+	const STARTER = 'starter';
 	const SAVED = 'saved';
 	const OWN_SCRIPTS = 'own';
 	const ownGame = $derived(ownGameFile(game ?? ''));
 	const ownScripts = $derived(ownGame ? ownGameScripts(ownGame) : []);
 	const others = $derived(searchableScripts());
-	const bundled = collectionChoices();
-	/** The collections whose scripts play the game; every one for a game with none. */
-	const collections = $derived.by(() => {
-		const played = SCRIPT_COLLECTIONS.filter((c) => collectionGame(c) === game);
-		return played.length > 0 ? played : SCRIPT_COLLECTIONS;
-	});
 	/**
 	 * Collections from the Workshop that link to scripts, which people make for the main game's
-	 * script sites; like its own collections, a game without any lists them too.
+	 * script sites; like Starter, a game that comes with no scripts lists them too.
 	 */
-	const linked = $derived(
-		collections.some((c) => collectionGame(c) === MAIN_GAME.id) ? linkedCollections() : []
-	);
+	const linked = $derived(ownScripts.length ? [] : linkedCollections());
 	const collectionOptions = $derived([
 		// A game of one's own that comes with scripts lists those, under its name.
 		...(ownScripts.length
 			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? '' }]
-			: collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) }))),
-		...(ownScripts.length
-			? []
-			: linked.map((bundle) => ({ value: linkedCollectionValue(bundle), label: bundle.name }))),
+			: [{ value: STARTER, label: t('modes.collection.starter') }]),
+		...linked.map((bundle) => ({ value: linkedCollectionValue(bundle), label: bundle.name })),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
 	/** Each collection's scripts, as choices. */
@@ -123,26 +105,15 @@
 		if (collection === OWN_SCRIPTS) return ownScripts;
 		const linkedOne = linkedCollection(collection);
 		if (linkedOne) return linkedOptions(linkedOne);
-		const found = SCRIPT_COLLECTIONS.find((c) => c.id === collection);
-		if (!found) return [];
-		if (!('scripts' in found)) return editions;
-		return collectionScripts(found).flatMap((s) => {
-			const option = bundled.find((o) => o.value === collectionChoiceValue(s));
-			return option ? [option] : [];
-		});
+		return collection === STARTER ? editions : [];
 	}
 	/** The collection last chosen, kept while it holds the chosen script (one can be in two). */
 	let pickedCollection = $state<string>();
 	/** The script chosen when Saved was opened with none in it: it stays open until that changes. */
 	let emptySavedOver = $state<ScriptChoice>();
 	function collectionOf(choice: ScriptChoice): string {
-		if (isEdition(choice)) return 'starter';
+		if (isEdition(choice)) return STARTER;
 		if (ownScripts.some((o) => o.value === choice)) return OWN_SCRIPTS;
-		if (choice.startsWith('collection:')) {
-			return (
-				SCRIPT_COLLECTIONS.find((c) => optionsOf(c.id).some((o) => o.value === choice))?.id ?? SAVED
-			);
-		}
 		if (choice === OFFERED) {
 			const from = linked.find((b) => linkedOptions(b).some((o) => o.value === choice));
 			if (from) return linkedCollectionValue(from);
@@ -242,7 +213,7 @@
 		if (saved) picked(`recent:${saved.scriptId}`);
 	}
 	const custom = $derived(!isEdition(value));
-	const known = $derived([...bundled, ...ownScripts, ...others]);
+	const known = $derived([...ownScripts, ...others]);
 	const chosen = $derived(known.find((o) => o.value === value));
 	const versioned = $derived(scriptVersions(known, chosen));
 	// Every version its site publishes for a script saved from there, not only the saved

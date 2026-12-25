@@ -28,6 +28,7 @@ import { GAME_MODE_FORMAT } from './types.ts';
 
 export const KEPT_DIR = new URL('./kept-files/', import.meta.url);
 const RULESETS = new URL('../data/ruleset/', import.meta.url);
+const GAME_FILES = new URL('../testing/games/', import.meta.url);
 
 /** A file as it was written, and what it reads as, left out when that is the file itself. */
 export interface FrozenFile {
@@ -81,39 +82,45 @@ const TABLE_PARTS = {
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */
 const shortened = (part: unknown): unknown => (Array.isArray(part) ? part.slice(0, 2) : part);
 
-/** Every bundled game as a file of someone's own, its parts as the game's own file writes them. */
+/** The JSON files in a folder whose names match, in order. */
+const jsonIn = (folder: URL, name: RegExp): Record<string, unknown>[] =>
+	readdirSync(folder)
+		.filter((file) => name.test(file))
+		.sort()
+		.map(
+			(file) => JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as Record<string, unknown>
+		);
+
+/** Every game, the app's and our Workshop's, as a file of someone's own, its parts as written. */
 function games(): Record<string, unknown>[] {
-	return (
-		readdirSync(RULESETS)
-			// Its tests file has a second dot in its name.
-			.filter((name) => /^[a-z-]+\.json$/.test(name))
-			.sort()
-			.map(
-				(name) =>
-					JSON.parse(readFileSync(new URL(name, RULESETS), 'utf8')) as Record<string, unknown>
+	return [
+		...jsonIn(RULESETS, /^[a-z-]+\.json$/),
+		...jsonIn(GAME_FILES, /\.game\.json$/).map(({ id, name, game }) => ({
+			id: String(id).replace('wildheart-', ''),
+			name,
+			...(game as object)
+		}))
+	].map((raw: Record<string, unknown>) => {
+		// Only a game on the board has setup sections of its own.
+		const kind = tableKindOf(raw);
+		const board = kind === undefined;
+		const parts = kind ? TABLE_PARTS[kind] : GAME_PARTS;
+		return {
+			kind: 'game',
+			format: GAME_MODE_FORMAT,
+			id: `my-${String(raw.id)}`,
+			name: `My ${String(raw.name)}`,
+			version: 1,
+			categories: ['Our games'],
+			sources: [],
+			...(board ? { setup: {} } : {}),
+			game: Object.fromEntries(
+				Object.entries(raw).flatMap(([key, part]) =>
+					key in parts ? [[key, key === 'rulebook' ? shortened(part) : part]] : []
+				)
 			)
-			.map((raw) => {
-				// Only a game on the board has setup sections of its own.
-				const kind = tableKindOf(raw);
-				const board = kind === undefined;
-				const parts = kind ? TABLE_PARTS[kind] : GAME_PARTS;
-				return {
-					kind: 'game',
-					format: GAME_MODE_FORMAT,
-					id: `my-${String(raw.id)}`,
-					name: `My ${String(raw.name)}`,
-					version: 1,
-					categories: ['Our games'],
-					sources: [],
-					...(board ? { setup: {} } : {}),
-					game: Object.fromEntries(
-						Object.entries(raw).flatMap(([key, part]) =>
-							key in parts ? [[key, key === 'rulebook' ? shortened(part) : part]] : []
-						)
-					)
-				};
-			})
-	);
+		};
+	});
 }
 
 const requiredParts = (game: unknown): Record<string, unknown> =>
@@ -126,7 +133,7 @@ const requiredParts = (game: unknown): Record<string, unknown> =>
 /** One file of every kind and shape the format has, stamped with this revision. */
 export function sampleFiles(): Record<string, unknown>[] {
 	const own = games();
-	const wolves = own.find((game) => game.id === 'my-ultimate-werewolf')!;
+	const wolves = own.find((game) => game.id === 'my-bar-the-doors')!;
 	const samples = [
 		...GAME_MODES,
 		...SPECIAL_RULES,

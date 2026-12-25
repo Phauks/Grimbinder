@@ -29,8 +29,6 @@ export const MAX_SAVED_SCRIPTS = 20;
 /** Where a script came from, shown in Recent and used to load it again. */
 export type ScriptSource =
 	| { kind: 'edition' }
-	/** One of the app's own scripts for another game (`script-collections.ts`). */
-	| { kind: 'bundled' }
 	| { kind: 'paste' }
 	/** Read from a photo of its printed sheet (plan M54). */
 	| { kind: 'photo' }
@@ -93,7 +91,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 const SOURCE_KINDS: readonly unknown[] = [
 	'edition',
-	'bundled',
 	'paste',
 	'photo',
 	'built',
@@ -154,8 +151,6 @@ export function describeSource(source: ScriptSource): string {
 	switch (source.kind) {
 		case 'edition':
 			return t('scripts.from.official');
-		case 'bundled':
-			return t('scripts.from.bundled');
 		case 'paste':
 			return t('scripts.from.paste');
 		case 'photo':
