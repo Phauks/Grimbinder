@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { GuessResult } from '#lib/core/sync/room-guesses.ts';
+import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { guessCounts, guessQuestion, scoreGuesses } from './spectator-guesses.ts';
 
-const game = (id: string) => ALL_RULESETS.find((r) => r.id === id)!;
 const [A, B, C, D] = ['a', 'b', 'c', 'd'] as SeatId[];
 
 describe('what spectators guess', () => {
@@ -15,11 +14,11 @@ describe('what spectators guess', () => {
 	});
 
 	it('names no leader where the whole team is alike', () => {
-		for (const id of ['werewolf', 'mafia']) {
-			const question = guessQuestion(game(id), 9);
-			expect(question?.team, id).toBe('evil');
-			expect(question?.most, id).toBeGreaterThan(0);
-			expect(question?.lead, id).toBeUndefined();
+		for (const game of [WEREWOLF, MAFIA]) {
+			const question = guessQuestion(game, 9);
+			expect(question?.team, game.id).toBe('evil');
+			expect(question?.most, game.id).toBeGreaterThan(0);
+			expect(question?.lead, game.id).toBeUndefined();
 		}
 	});
 
