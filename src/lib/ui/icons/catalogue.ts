@@ -203,6 +203,16 @@ export const ICON_SLOTS = {
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	/** The Background builder, and each kind of layer in it (M201). */
+	background: { label: 'Background', choices: ['ph:mountains', 'ph:image-square'] },
+	layerColour: { label: 'Colour layer', choices: ['ph:gradient', 'ph:palette'] },
+	layerClouds: { label: 'Clouds layer', choices: ['ph:cloud', 'ph:cloud-fog'] },
+	layerGlow: { label: 'Glow layer', choices: ['ph:sun-dim', 'ph:lamp'] },
+	layerGrain: { label: 'Grain layer', choices: ['ph:dots-nine', 'ph:grains'] },
+	layerParticles: { label: 'Particles layer', choices: ['ph:sparkle', 'ph:snowflake'] },
+	layerLightning: { label: 'Lightning layer', choices: ['ph:lightning'] },
+	layerMeteors: { label: 'Shooting stars layer', choices: ['ph:shooting-star'] },
+	layerPicture: { label: 'Picture layer', choices: ['ph:image', 'ph:image-square'] },
 	/** How a laurel moves, and the Workshop's and Library's laurel motions (2026-12-24). */
 	motion: { label: 'Laurel motion', choices: ['ph:wind', 'ph:waves'] },
 	/** A collection of Workshop items, and adding one to it (Trevor, 2026-12-18). */
