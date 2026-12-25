@@ -113,11 +113,15 @@ export interface GroupDiscord {
 	/** Whether open games, and scheduled ones, are posted. */
 	open: boolean;
 	scheduled: boolean;
+	/** Whether scheduled ones are also in the server's Events. */
+	events: boolean;
 	/** For the owner, who changes it. */
 	settings?: {
 		channelId: string | null;
 		/** Discord refused the last post. */
 		problem?: true;
+		/** Discord said the bot may not add events. */
+		eventsRefused?: true;
 		/** This owner added the bot, so may choose among the server's channels; another adds it again. */
 		mayChoose: boolean;
 	};
@@ -214,6 +218,8 @@ export const GROUP_DISCORD_CONNECT_API = `${GROUPS_API}/discord/connect`;
 /** Where Discord sends them back to; `DISCORD_FAILED` is the hash of a try that failed. */
 export const DISCORD_RETURN_PATH = '/api/discord/added';
 export const DISCORD_FAILED = '#discord-failed';
+/** Where Discord sends the bot's commands, signed (worker/discord/commands.ts). */
+export const DISCORD_COMMANDS_PATH = '/api/discord/commands';
 /** `{ code }`: the channels its owner may choose. */
 export const GROUP_DISCORD_CHANNELS_API = `${GROUPS_API}/discord/channels`;
 /** `{ code, channel?, open?, scheduled? }`: the owner's choices, answered with their groups. */
