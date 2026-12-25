@@ -303,7 +303,8 @@ export const showcase = {
 	'showcase.rulingsLine':
 		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
-	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
+	'showcase.answerRulingsLine':
+		'Say which games you know, then answer questions from people running them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',

@@ -16,6 +16,8 @@ export interface MovedGame {
 	id: string;
 	/** Its Workshop item, where it is downloaded. */
 	item: string;
+	/** The app runs it, so nobody rules on it; its item may be older than `WorkshopItem.byApp`. */
+	byApp?: true;
 }
 
 const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
@@ -29,24 +31,56 @@ const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
 	'crooked-council': {
 		name: 'Crooked Council',
 		id: 'wildheart-crooked-council',
-		item: 'tbrf4zjv98'
+		item: 'tbrf4zjv98',
+		byApp: true
 	},
-	'dry-county': { name: 'Dry County', id: 'wildheart-dry-county', item: 'c625zuzzgf' },
-	imposter: { name: 'Imposter', id: 'wildheart-imposter', item: '8de87v88hc' },
-	'crossed-wires': { name: 'Crossed Wires', id: 'wildheart-crossed-wires', item: 'h9ye85zd6s' },
-	'fools-gold': { name: 'Fool’s Gold', id: 'wildheart-fools-gold', item: 'htd6frrpdx' },
-	'one-night': { name: 'Before Sunup', id: 'wildheart-before-sunup', item: 'q44s7z5hwf' },
-	'cheese-thief': { name: 'The Pie Thief', id: 'wildheart-pie-thief', item: 'jvhuftjwj4' },
-	insider: { name: 'Leading Question', id: 'wildheart-leading-question', item: '4cu2idegih' },
-	werewords: { name: 'Moonword', id: 'wildheart-moonword', item: 'rdi6ir2ikk' },
-	spyfall: { name: 'Out of Place', id: 'wildheart-out-of-place', item: 'iy4d2imahj' },
-	'heads-up': { name: 'Under Your Hat', id: 'wildheart-under-your-hat', item: 'ajgrt2qaew' },
+	'dry-county': { name: 'Dry County', id: 'wildheart-dry-county', item: 'c625zuzzgf', byApp: true },
+	imposter: { name: 'Imposter', id: 'wildheart-imposter', item: '8de87v88hc', byApp: true },
+	'crossed-wires': {
+		name: 'Crossed Wires',
+		id: 'wildheart-crossed-wires',
+		item: 'h9ye85zd6s',
+		byApp: true
+	},
+	'fools-gold': {
+		name: 'Fool’s Gold',
+		id: 'wildheart-fools-gold',
+		item: 'htd6frrpdx',
+		byApp: true
+	},
+	'one-night': {
+		name: 'Before Sunup',
+		id: 'wildheart-before-sunup',
+		item: 'q44s7z5hwf',
+		byApp: true
+	},
+	'cheese-thief': {
+		name: 'The Pie Thief',
+		id: 'wildheart-pie-thief',
+		item: 'jvhuftjwj4',
+		byApp: true
+	},
+	insider: {
+		name: 'Leading Question',
+		id: 'wildheart-leading-question',
+		item: '4cu2idegih',
+		byApp: true
+	},
+	werewords: { name: 'Moonword', id: 'wildheart-moonword', item: 'rdi6ir2ikk', byApp: true },
+	spyfall: { name: 'Out of Place', id: 'wildheart-out-of-place', item: 'iy4d2imahj', byApp: true },
+	'heads-up': {
+		name: 'Under Your Hat',
+		id: 'wildheart-under-your-hat',
+		item: 'ajgrt2qaew',
+		byApp: true
+	},
 	'fake-artist': {
 		name: 'Sketchy Character',
 		id: 'wildheart-sketchy-character',
-		item: 'g3fhwp7gf7'
+		item: 'g3fhwp7gf7',
+		byApp: true
 	},
-	'two-rooms': { name: 'Two Cabins', id: 'wildheart-two-cabins', item: 'sm8a6t6kvz' }
+	'two-rooms': { name: 'Two Cabins', id: 'wildheart-two-cabins', item: 'sm8a6t6kvz', byApp: true }
 };
 
 /** The Workshop's game that took this id's place, for an id the app once played. */
