@@ -37,19 +37,14 @@ import {
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
-import {
-	followedBy,
-	forgetFollows,
-	isFollowing,
-	newFromFollowed,
-	setFollow
-} from './workshop-follows.ts';
+import { madeBy, writtenBy } from './workshop-written.ts';
+import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
+import { forgetFollows, isFollowing, newFromFollowed, setFollow } from './workshop-follows.ts';
 import {
 	deleteFromIssue,
 	dropIssues,
 	forgetIssues,
 	issueOpener,
-	issuesBy,
 	issuesOf,
 	issueThread,
 	openIssue,
@@ -111,7 +106,6 @@ import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room
 import { count, forgetFavourites, withLately } from './workshop-lately.ts';
 import {
 	changeCount,
-	countedOf,
 	dropCounts,
 	dropPrivateCounts,
 	statsOf,
@@ -617,12 +611,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {
-		return {
-			reviews: reviewsBy(this.sql, account),
-			issues: issuesBy(this.sql, account),
-			following: followedBy(this.sql, account),
-			countedAchievements: countedOf(this.sql, account)
-		};
+		return writtenBy(this.sql, account);
+	}
+
+	async madeBy(accounts: string[]): Promise<BlockedWork> {
+		return madeBy(this.sql, accounts);
 	}
 
 	async follows(account: string, creator: string): Promise<boolean> {

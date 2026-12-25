@@ -150,6 +150,8 @@ export const FRIEND_SETTINGS_API = `${FRIENDS_API}/settings`;
 export const friendActionApi = (action: FriendAction) => `${FRIENDS_API}/${action}`;
 /** A player in a live room, by seat (plan F2): `POST` with `SeatFriendRequest`. */
 export const FRIEND_SEAT_API = `${FRIENDS_API}/seat`;
+/** Who in a live room this account blocks, and blocking one of them: `POST` with `RoomBlocksRequest`. */
+export const FRIEND_ROOM_BLOCKS_API = `${FRIENDS_API}/room-blocks`;
 /**
  * Inviting friends to the room this account runs (plan F4): `POST` with `InviteRequest`.
  * The room code goes in the body, never the URL.
@@ -242,6 +244,21 @@ export type SeatFriendRequest = SeatFriendTarget & {
 export type RecentFriendTarget = { recent: string };
 export type RecentFriendRequest = RecentFriendTarget & { send?: boolean };
 /** Whoever an Add friend button asks: a seat, the Storyteller, or a recent player. */
+/** With `speaker` (a speaker id in the room's call), blocks or unblocks them first. */
+export interface RoomBlocksRequest {
+	code: string;
+	speaker?: string;
+	block?: boolean;
+}
+
+/**
+ * The speakers this account blocks. Someone it couldn't block (a guest, or someone who can't be
+ * found by username) isn't among them, and nothing says which it was.
+ */
+export interface RoomBlocksResponse {
+	blocked: string[];
+}
+
 export type FriendTarget = SeatFriendTarget | RecentFriendTarget;
 
 /**

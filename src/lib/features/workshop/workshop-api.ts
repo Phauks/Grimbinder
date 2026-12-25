@@ -13,6 +13,7 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import { type BlockedWork, WORKSHOP_BLOCKED_API } from '#lib/core/workshop/workshop-blocked.ts';
 import type { AiPart } from '#lib/core/workshop/workshop-ai.ts';
 import {
 	issuePath,
@@ -110,6 +111,11 @@ export function setFavourite(
 /** New items by the creators the account follows, newest first. */
 export async function fetchFollowed(): Promise<WorkshopItem[]> {
 	return (await call<FollowedItems>(WORKSHOP_FOLLOWS_API)).items;
+}
+
+/** What the people the account blocks published and reviewed. */
+export function fetchBlocked(): Promise<BlockedWork> {
+	return call<BlockedWork>(WORKSHOP_BLOCKED_API);
 }
 
 /** Whether the account follows this creator. */

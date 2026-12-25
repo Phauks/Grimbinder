@@ -244,3 +244,66 @@ test(
 		await phone.context().close();
 	}
 );
+
+test('someone you block in a game is covered, and pressing Show message reads it', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const code = await hostRoom(page);
+	const ann = await joinSeated(browser, testInfo, code, 'Ann', 1);
+	const ben = await joinSeated(browser, testInfo, code, 'Ben', 2);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Chat', exact: true })).toBeChecked();
+	for (const phone of [ann, ben]) {
+		await openTab(phone, 'Chat');
+		await expect(phone.getByTestId('chat-panel')).toBeVisible();
+		await openChat(phone, { id: 'room' });
+	}
+	const wide = (await ann.getByTestId('chat-panel').getAttribute('class'))!.includes('wide');
+	const says = async (text: string) => {
+		await ben.getByTestId('chat-thread').getByRole('textbox').fill(text);
+		await ben.getByTestId('chat-thread').getByRole('button', { name: 'Send', exact: true }).tap();
+	};
+	/** Chooses `name` among the first line's actions. */
+	const choose = async (name: string) => {
+		const first = ann.getByTestId('chat-line').first();
+		await first.getByRole('button', { name: /^Message from Ben/ }).tap();
+		if (wide) {
+			await first.getByRole('button', { name: 'More' }).tap();
+			await ann.getByRole('menuitem', { name, exact: true }).tap();
+		} else await ann.getByRole('button', { name, exact: true }).tap();
+	};
+	await says('I am the Chef');
+	await expect(lineOf(ann, 'I am the Chef')).toBeVisible();
+	await choose('Block');
+	const asked = ann.getByRole('alertdialog', { name: 'Block Ben?' });
+	await asked.getByRole('button', { name: 'Confirm' }).tap();
+	const covered = ann.getByTestId('chat-covered');
+	await expect(covered).toHaveText('You blocked this person');
+	await says('Trust me');
+	await expect(covered).toHaveCount(2);
+	await expect(ann.getByText('Trust me')).toHaveCount(0);
+
+	// One message at a time, and covered again.
+	const last = ann.getByTestId('chat-line').last();
+	await last.getByRole('button', { name: 'Show message' }).tap();
+	await expect(lineOf(ann, 'Trust me')).toBeVisible();
+	await expect(covered).toHaveCount(1);
+	await last.getByRole('button', { name: 'Hide message' }).tap();
+	await expect(covered).toHaveCount(2);
+
+	// It lasts on this device, and unblocking brings the words back.
+	await ann.reload();
+	await openTab(ann, 'Chat');
+	await openChat(ann, { id: 'room' });
+	await says('Still here');
+	await expect(covered.first()).toBeVisible();
+	await choose('Unblock');
+	await expect(lineOf(ann, 'Still here')).toBeVisible();
+	await expect(covered).toHaveCount(0);
+
+	await ann.context().close();
+	await ben.context().close();
+});
