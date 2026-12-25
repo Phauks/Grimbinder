@@ -180,7 +180,7 @@ export const wordGames = {
 	'word-games.category': 'Category',
 	'word-games.secretWord': 'Secret word',
 	'word-games.written': 'Done, pass it on',
-	'word-games.seenDraw': 'Seen, start drawing',
+	'word-games.seenDraw': 'I’ve seen it, start drawing',
 	'word-games.oneLine': 'One line, without lifting your finger',
 	'word-games.redraw': 'Redraw',
 	'word-games.lineDone': 'Done',

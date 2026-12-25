@@ -27,7 +27,7 @@ export const player = {
 	'player.history.died': 'died',
 	'player.history.revived': 'came back to life',
 	'player.history.nobodyDied': 'Nobody died',
-	'player.history.gone': 'A seat no longer at the table',
+	'player.history.gone': 'A seat that’s no longer in the game',
 	'player.leaveTitle': 'Leave the script?',
 	'player.leaveBody': 'Your notes, scratch pads and guesses will stay on this device.',
 	'player.grim.you': 'you',

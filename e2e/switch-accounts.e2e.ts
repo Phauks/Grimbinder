@@ -31,7 +31,7 @@ async function addAccount(page: Page, inUse: string, address: string, username: 
 		.getByRole('button', { name: 'Add another account' })
 		.tap();
 	const form = page.getByTestId('sign-in');
-	await expect(form).toContainText(`You stay signed in to ${inUse} too.`);
+	await expect(form).toContainText(`You'll stay signed in to ${inUse} too.`);
 	await form.getByLabel('Email address').fill(address);
 	await form.getByRole('button', { name: 'Next' }).tap();
 	await form.getByLabel('Username', { exact: true }).fill(username);
@@ -102,7 +102,7 @@ test('signing out of one moves to the other, and of all signs the device out', a
 	const moved = page.waitForEvent('load');
 	await accounts.getByRole('button', { name: `Sign out of ${bob}` }).tap();
 	const asks = page.getByRole('alertdialog', { name: `Sign out of ${bob}?` });
-	await expect(asks).toContainText(`You then use ${ann}`);
+	await expect(asks).toContainText(`You'll switch to ${ann}`);
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
 	await moved;
 
@@ -180,7 +180,7 @@ test('switching from a game asks first, then leaves it', async ({ page }) => {
 	let accounts = await openAccounts(page, bob);
 	await accounts.getByRole('button', { name: ann }).first().tap();
 	const asks = page.getByRole('alertdialog', { name: `Switch to ${ann}?` });
-	await expect(asks).toContainText(`${bob} leaves this game and its call first.`);
+	await expect(asks).toContainText(`${bob} will leave this game and its call first.`);
 	await asks.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 
