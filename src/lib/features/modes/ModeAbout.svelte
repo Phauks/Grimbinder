@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import type { AnyGameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
+	import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { knownGameName } from './game-names.ts';
+	import { gameLine } from './game-fit.ts';
 	import { shownAbout } from './shown-about.ts';
 	import AboutRows from './AboutRows.svelte';
 
@@ -19,19 +18,6 @@
 	}
 
 	let { mode, compact = false }: Props = $props();
-
-	/** "Werewolf, version 1", and the app's own version when the file was written for another. */
-	function gameLine(game: GameVersion): string {
-		const ruleset = rulesetById(game.id);
-		if (!ruleset) return knownGameName(game.id) ?? game.id;
-		return game.version === ruleset.version
-			? t('modes.gameVersion', { game: ruleset.name, version: game.version })
-			: t('modes.gameVersionNow', {
-					game: ruleset.name,
-					version: game.version,
-					current: ruleset.version
-				});
-	}
 </script>
 
 <AboutRows
@@ -42,7 +28,7 @@
 	testid="mode-about"
 >
 	{#if !compact && mode.kind !== 'game'}
-		<!-- The games it is written for, each at the version of its rules (Trevor, 2026-12-17). -->
+		<!-- The games it is written for (Trevor, 2026-12-17). -->
 		<div class="row">
 			<dt>{t('modes.games')}</dt>
 			<dd data-testid="inspect-games">
