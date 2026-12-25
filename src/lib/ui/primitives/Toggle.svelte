@@ -1,11 +1,18 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Switch } from '@ark-ui/svelte/switch';
+	import { afterAnswer } from './after-answer.ts';
 
 	interface Props {
 		label: string;
 		checked: boolean;
-		onChange: (checked: boolean) => void;
+		/** A handler that saves or asks first returns that promise, which the switch waits for. */
+		onChange: (checked: boolean) => unknown;
+		/**
+		 * `checked` is the room's, so it follows a moment after a press with nothing to wait for:
+		 * the switch keeps what was pressed until it does.
+		 */
+		fromRoom?: boolean;
 		disabled?: boolean;
 		/** The label stays its accessible name but isn't shown (a row's title already says it). */
 		hideLabel?: boolean;
@@ -26,16 +33,40 @@
 		label,
 		checked,
 		onChange,
+		fromRoom = false,
 		disabled,
 		hideLabel = false,
 		description,
 		note
 	}: Props = $props();
 	const noteId = $props.id();
+
+	/**
+	 * What the switch shows: always `checked`. Ark's switch keeps its own copy and turns it on
+	 * after `onChange` runs, so a change the page refused (sign-in or the age question backed out
+	 * of) left it showing on while the page had it off (Trevor, 2026-12-25). It is put back to
+	 * `checked` once the handler has answered (after-answer.ts).
+	 */
+	let shown = $derived(checked);
+
+	/** The hidden checkbox screen readers read: the browser ticks it itself, so it follows too. */
+	let input = $state<HTMLInputElement | null>(null);
+	$effect(() => {
+		if (input) input.checked = shown;
+	});
+
+	function change(value: boolean) {
+		const answer = onChange(value);
+		if (fromRoom) return;
+		afterAnswer(answer, () => {
+			shown = checked;
+			if (input) input.checked = checked;
+		});
+	}
 </script>
 
 <!-- An on/off switch; the whole row is the tap target. -->
-<Switch.Root {checked} {disabled} onCheckedChange={(details) => onChange(details.checked)}>
+<Switch.Root bind:checked={shown} {disabled} onCheckedChange={(details) => change(details.checked)}>
 	{#if description}
 		<span class="toggle-text">
 			<Switch.Label>{label}</Switch.Label>
@@ -48,7 +79,7 @@
 			>{#if typeof note === 'string'}{note}{:else}{@render note()}{/if}</span
 		>{/if}
 	<Switch.Control><Switch.Thumb /></Switch.Control>
-	<Switch.HiddenInput aria-describedby={note ? noteId : undefined} />
+	<Switch.HiddenInput bind:ref={input} aria-describedby={note ? noteId : undefined} />
 </Switch.Root>
 
 <style>
