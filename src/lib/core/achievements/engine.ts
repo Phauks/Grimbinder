@@ -13,10 +13,13 @@ export function charactersOf(game: TakenPart): CharacterId[] {
 
 /**
  * Whether the player's seat had the character a set names. A game played without a board records
- * its roles as `<game>/<role>` (`stats/table-record.ts`); a set names the role alone.
+ * its roles as `<game>/<role>` (`stats/table-record.ts`), by the id the game had then; a set
+ * names the role alone.
  */
 const played = (game: TakenPart, character: CharacterId) =>
-	charactersOf(game).some((id) => id === character || id === `${game.game}/${character}`);
+	charactersOf(game).some(
+		(id) => id === character || id.slice(id.lastIndexOf('/') + 1) === character
+	);
 
 /** Whether the player's team at the end was the team that won. */
 const wonGame = ({ seat, winner }: TakenPart): boolean =>
