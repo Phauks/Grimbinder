@@ -123,7 +123,7 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 	await expect(page.getByTestId('game-designer')).toBeVisible();
 	await edgeToEdge('game-designer');
 	await page.goto('/room-map');
-	await page.getByRole('button', { name: 'New room' }).first().tap();
+	await page.getByRole('button', { name: 'Empty room' }).tap();
 	await expect(page.getByTestId('room-map-editor')).toBeVisible();
 	await edgeToEdge('room-map-editor');
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { resolve } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -90,8 +91,8 @@
 							<span class="name">{row.name}</span>
 							<span class="muted">
 								{t(`workshop.kind.${row.kind}`)} · {t('workshop.updates.line', {
-									have: row.have,
-									newest: row.newest
+									have: versionLabel(row.have),
+									newest: versionLabel(row.newest)
 								})}{row.notes ? ` · ${row.notes}` : ''}
 							</span>
 						</a>
@@ -102,7 +103,10 @@
 								value={kept ? 'kept' : 'latest'}
 								options={[
 									{ value: 'latest', label: t('workshop.updates.latest') },
-									{ value: 'kept', label: t('workshop.updates.keep', { version: row.have }) }
+									{
+										value: 'kept',
+										label: t('workshop.updates.keep', { version: versionLabel(row.have) })
+									}
 								]}
 								onChange={(value) => setKept(row.id, value === 'kept')}
 							/>

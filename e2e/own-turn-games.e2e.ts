@@ -51,7 +51,7 @@ async function create(page: Page, file: typeof QUICK_QUICK, route: string): Prom
 	await addToLibrary(page, file);
 	await page.goto('/new');
 	await chooseGame(page, `${file.name} (Custom)`);
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(new RegExp(`/${route}/${file.id}$`));
 }
 

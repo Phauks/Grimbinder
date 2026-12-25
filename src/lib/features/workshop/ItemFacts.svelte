@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopPage } from '#lib/core/workshop/workshop.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { languageName } from '#lib/i18n/language-name.ts';
@@ -76,7 +77,7 @@
 		{/if}
 	</dd>
 	<dt>{t('workshop.fact.version')}</dt>
-	<dd class="num" data-testid="workshop-version">{intl.number(wanted)}</dd>
+	<dd class="num" data-testid="workshop-version">{versionLabel(wanted)}</dd>
 	<dt>{t('workshop.fact.updated')}</dt>
 	<dd>{date(i.updated)}</dd>
 	<dt>{t('workshop.fact.published')}</dt>

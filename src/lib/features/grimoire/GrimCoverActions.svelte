@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import BoardScriptDialog from '#lib/features/grimoire/BoardScriptDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import { forgetTableNotebook, tableNotebook } from '#lib/features/player/table-notebook.ts';
 	import InboxNotice from '#lib/features/grimoire/hosting/InboxNotice.svelte';
@@ -45,7 +45,9 @@
 	<!-- The players' screen as it is on /play, its title-line buttons and notes too (Trevor,
 	     2026-10-27: "same setting, share, and other buttons ... As if they were within the
 	     app. We shouldn't even block notes"); the notes are the table's, blank each time. -->
-	<BoardScriptDialog
+	<LazyDialog
+		load={() => import('#lib/features/grimoire/BoardScriptDialog.svelte')}
+		soon
 		bind:open={viewOpen}
 		{...view}
 		notebook={tableNotebook(game.gameId)}
