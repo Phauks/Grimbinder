@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
-import type { NominationVote } from '#lib/core/sync/room-nomination-vote.ts';
+import type { NominationVoteHostView } from '#lib/core/sync/room-nomination-vote.ts';
 import { votesHeard } from './vote-sounds.ts';
 
 const seats = (...ids: string[]) => ids as SeatId[];
 const [a, b, c] = seats('a', 'b', 'c');
-const vote: NominationVote = {
+const vote: NominationVoteHostView = {
 	voteId: 'v1',
 	gameId: 'g1',
 	nominator: a,
@@ -33,7 +33,7 @@ describe('votes heard', () => {
 	});
 
 	it('hands counted together are heard once counted, and none before', () => {
-		const together: NominationVote = { ...vote, counting: 'together' };
+		const together: NominationVoteHostView = { ...vote, counting: 'together' };
 		const up = { ...together, hands: [a, b] };
 		expect(votesHeard(together, up)).toEqual(quiet);
 		expect(votesHeard(up, { ...up, counted: 3 })).toEqual({
@@ -59,7 +59,7 @@ describe('votes heard', () => {
 	});
 
 	it('a secret vote is silent', () => {
-		const secret: NominationVote = { ...vote, secret: true };
+		const secret: NominationVoteHostView = { ...vote, secret: true };
 		expect(votesHeard(secret, { ...secret, hands: [a] })).toEqual(quiet);
 		expect(votesHeard({ ...secret, hands: [a] }, { ...secret, hands: [a], counted: 3 })).toEqual(
 			quiet

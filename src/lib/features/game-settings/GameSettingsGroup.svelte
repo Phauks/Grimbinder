@@ -8,6 +8,7 @@
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
+	import OpenWithTown from '#lib/features/nomination-vote/OpenWithTown.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BagDrawRows from './BagDrawRows.svelte';
 	import { gameSettings } from './game-settings.svelte.ts';
@@ -55,6 +56,7 @@
 			disabled={!host.code}
 			onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
 		/>
+		<OpenWithTown game />
 		<SettingSelect
 			label={t('day.setupForPlayers')}
 			value={values.setupForPlayers}
