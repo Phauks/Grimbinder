@@ -124,8 +124,8 @@
 			<li>Anything else: a person reads each report and decides.</li>
 		</ul>
 		<p>
-			If someone is in danger, contact the emergency services first. Room chat and calls are not
-			stored, so a report about them needs to say what happened.
+			If someone is in danger, contact the emergency services first. Calls are not stored, and room
+			chat only until the game ends, so a report about them needs to say what happened.
 		</p>
 	</PageSection>
 	<PageSection title="What we may do">

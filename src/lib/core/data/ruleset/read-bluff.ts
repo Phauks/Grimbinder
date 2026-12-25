@@ -47,13 +47,6 @@ export function readBluffParts(raw: unknown, path: string, issues: Issues): Bluf
 	return issues.list.length > before ? undefined : parts;
 }
 
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledBluff(raw: unknown): BluffRules {
-	const read = readBluff(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}
-
 /** One player with the true answer at every table, and the rest, told apart by their ids. */
 function checkRoles({ types, setup }: BluffParts, add: Add): void {
 	if (types.length !== 2 || types.filter((type) => type.rest).length !== 1)

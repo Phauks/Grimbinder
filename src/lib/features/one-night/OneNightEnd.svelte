@@ -10,7 +10,7 @@
 	import { roleCharacter, roleName } from './roles.ts';
 
 	/**
-	 * The end of a One Night game, for everyone: every card at the end of the night, a moved
+	 * The end of a one night game, for everyone: every card at the end of the night, a moved
 	 * one with what it was dealt as (who died and who wins: OneNightResult). On each player's own
 	 * device, whom each player voted for too.
 	 */

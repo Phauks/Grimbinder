@@ -21,6 +21,7 @@ import { handleWorkshop } from './workshop-routes.ts';
 import { handleDiscord } from './discord/routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
+import { handleCallProgram } from './call-host.ts';
 import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
@@ -40,6 +41,7 @@ import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { ScriptMirror } from './script-mirror.ts';
+import { handleSpeed, type SpeedEnv } from './speed.ts';
 import { endOldData } from './time-limits.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { handleRulings } from './rulings/routes.ts';
@@ -77,7 +79,8 @@ export interface Env
 		HelperEnv,
 		RecordEnv,
 		MessagesRoutesEnv,
-		VoiceRoutesEnv {
+		VoiceRoutesEnv,
+		SpeedEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -104,6 +107,10 @@ async function route(
 	if (url.pathname === '/api/health') {
 		return Response.json({ ok: true }, { headers: noStore });
 	}
+	const speed = await handleSpeed(request, env, url);
+	if (speed) return speed;
+	const program = await handleCallProgram(request, env, url);
+	if (program) return program;
 	const room = await handleRoom(request, env, url);
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);

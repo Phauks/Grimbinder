@@ -20,11 +20,11 @@
 	let asking = $state(false);
 	let changing = $state(false);
 	let viewer = $state.raw<{ memberId: string; name: PlayerName }>();
-	let choices = $state.raw<ShareChoices>(host.grimChoices);
+	let choices = $state.raw<ShareChoices>(host.grimoire.choices);
 
 	/** Their ⋯ entries: Grim view, or what is shared and the way to stop it. */
 	export function entries(memberId: string, name: PlayerName): MenuEntry[] {
-		if (!host.grimViewers.includes(memberId))
+		if (!host.grimoire.viewers.includes(memberId))
 			return [
 				{
 					value: 'grim-view',
@@ -32,7 +32,7 @@
 					label: t('room.watch.title'),
 					onSelect: () => {
 						viewer = { memberId, name };
-						choices = host.grimChoices;
+						choices = host.grimoire.choices;
 						asking = true;
 					}
 				}
@@ -48,7 +48,7 @@
 				value: 'stop-grim-view',
 				icon: 'hide',
 				label: t('room.watch.stop'),
-				onSelect: () => host.setGrimView(memberId, false)
+				onSelect: () => host.grimoire.setViewer(memberId, false)
 			}
 		];
 	}
@@ -56,15 +56,17 @@
 
 <Dialog bind:open={changing} title={t('room.watch.liveTitle')}>
 	<p class="dialog-text">
-		{host.grimoireTooLarge ? t('room.watch.tooLarge') : t('room.watch.liveBody')}
+		{host.grimoire.tooLarge ? t('room.watch.tooLarge') : t('room.watch.liveBody')}
 	</p>
-	<ShareChoicesFields bind:choices={() => host.grimChoices, (next) => host.setGrimChoices(next)} />
+	<ShareChoicesFields
+		bind:choices={() => host.grimoire.choices, (next) => host.grimoire.setChoices(next)}
+	/>
 </Dialog>
 
 <ConfirmDialog
 	bind:open={asking}
 	title={t('room.watch.askTitle')}
-	onConfirm={() => viewer && host.setGrimView(viewer.memberId, true, choices)}
+	onConfirm={() => viewer && host.grimoire.setViewer(viewer.memberId, true, choices)}
 >
 	{#if viewer}<PlayerBadge name={viewer.name} />{/if}
 	<p class="dialog-text">{t('room.watch.askBody')}</p>

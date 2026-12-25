@@ -63,7 +63,6 @@ import ph_globe_simple from '~icons/ph/globe-simple';
 import ph_hand_coins from '~icons/ph/hand-coins';
 import ph_hand_fist from '~icons/ph/hand-fist';
 import ph_hand_grabbing from '~icons/ph/hand-grabbing';
-import ph_hand_heart from '~icons/ph/hand-heart';
 import ph_hard_drives from '~icons/ph/hard-drives';
 import ph_heart from '~icons/ph/heart';
 import ph_hexagon from '~icons/ph/hexagon';
@@ -126,6 +125,7 @@ import ph_user_focus from '~icons/ph/user-focus';
 import ph_user_switch from '~icons/ph/user-switch';
 import ph_users from '~icons/ph/users';
 import ph_warning_circle from '~icons/ph/warning-circle';
+import ph_waves from '~icons/ph/waves';
 import ph_wine from '~icons/ph/wine';
 import ph_wrench from '~icons/ph/wrench';
 import ph_x_circle from '~icons/ph/x-circle';
@@ -196,7 +196,6 @@ const icons: IconMap = {
 	'ph:hand-coins': ph_hand_coins,
 	'ph:hand-fist': ph_hand_fist,
 	'ph:hand-grabbing': ph_hand_grabbing,
-	'ph:hand-heart': ph_hand_heart,
 	'ph:hard-drives': ph_hard_drives,
 	'ph:heart': ph_heart,
 	'ph:hexagon': ph_hexagon,
@@ -259,6 +258,7 @@ const icons: IconMap = {
 	'ph:user-switch': ph_user_switch,
 	'ph:users': ph_users,
 	'ph:warning-circle': ph_warning_circle,
+	'ph:waves': ph_waves,
 	'ph:wine': ph_wine,
 	'ph:wrench': ph_wrench,
 	'ph:x-circle': ph_x_circle,

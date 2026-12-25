@@ -20,7 +20,28 @@ export interface MovedGame {
 
 const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
 	werewolf: { name: 'Werewolf', id: 'wildheart-werewolf', item: '8jp6ct4jc3' },
-	mafia: { name: 'Mafia', id: 'wildheart-mafia', item: 'vxv9ft6j8d' }
+	mafia: { name: 'Mafia', id: 'wildheart-mafia', item: 'vxv9ft6j8d' },
+	'crooked-council': {
+		name: 'Crooked Council',
+		id: 'wildheart-crooked-council',
+		item: 'tbrf4zjv98'
+	},
+	'dry-county': { name: 'Dry County', id: 'wildheart-dry-county', item: 'c625zuzzgf' },
+	imposter: { name: 'Imposter', id: 'wildheart-imposter', item: '8de87v88hc' },
+	'crossed-wires': { name: 'Crossed Wires', id: 'wildheart-crossed-wires', item: 'h9ye85zd6s' },
+	'fools-gold': { name: 'Fool’s Gold', id: 'wildheart-fools-gold', item: 'htd6frrpdx' },
+	'one-night': { name: 'Before Sunup', id: 'wildheart-before-sunup', item: 'q44s7z5hwf' },
+	'cheese-thief': { name: 'The Pie Thief', id: 'wildheart-pie-thief', item: 'jvhuftjwj4' },
+	insider: { name: 'Leading Question', id: 'wildheart-leading-question', item: '4cu2idegih' },
+	werewords: { name: 'Moonword', id: 'wildheart-moonword', item: 'rdi6ir2ikk' },
+	spyfall: { name: 'Out of Place', id: 'wildheart-out-of-place', item: 'iy4d2imahj' },
+	'heads-up': { name: 'Under Your Hat', id: 'wildheart-under-your-hat', item: 'ajgrt2qaew' },
+	'fake-artist': {
+		name: 'Sketchy Character',
+		id: 'wildheart-sketchy-character',
+		item: 'g3fhwp7gf7'
+	},
+	'two-rooms': { name: 'Two Cabins', id: 'wildheart-two-cabins', item: 'sm8a6t6kvz' }
 };
 
 /** The Workshop's game that took this id's place, for an id the app once played. */
@@ -31,6 +52,10 @@ export function movedGame(id: string): MovedGame | undefined {
 /** A game that moved, by the id its Workshop file has. */
 export const movedTo = (id: string): MovedGame | undefined =>
 	Object.values(MOVED_GAMES).find((game) => game.id === id);
+
+/** A game that moved, by its Workshop item. */
+export const movedItem = (item: string): MovedGame | undefined =>
+	Object.values(MOVED_GAMES).find((game) => game.item === item);
 
 /** A game's id today: its Workshop file's for one that moved, else the id itself. */
 export const currentGameId = (id: string): string => movedGame(id)?.id ?? id;

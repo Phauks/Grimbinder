@@ -9,6 +9,7 @@ import {
 import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';
 import { logSecurity } from '../security-log.ts';
+import { withGiverNames } from './gift-names.ts';
 import { codeRefused } from './confirm-routes.ts';
 import { changeEmailCode, emailChangedNotice, emailSender } from './email.ts';
 import { emailStub, userStub, type Authenticated, type ChangeResult } from './objects.ts';
@@ -86,5 +87,5 @@ export async function verifyEmailChange(
 		}
 	}
 	logSecurity('email-changed', { account: auth.userId });
-	return json({ user: changed.user! } satisfies UserResponse);
+	return json({ user: await withGiverNames(env, changed.user!) } satisfies UserResponse);
 }

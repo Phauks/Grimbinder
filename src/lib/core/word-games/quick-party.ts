@@ -26,7 +26,7 @@ import {
 } from './quick.ts';
 import { isOut } from './party-clock.ts';
 import { anyPlayers, isSeconds, readSource } from './party-setup.ts';
-import type { QuickRules } from './quick-rules.ts';
+import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import type { Random } from './table.ts';
 
 export type QuickTableSetup = Omit<QuickSetup, 'players'>;

@@ -1,9 +1,10 @@
 /**
- * A quick guessing game by the bundled Heads Up! file, as its App Store page
+ * A quick guessing game by the bundled Under Your Hat file, as its App Store page
  * (https://apps.apple.com/us/app/id623592465) tells it: guess the word from the others' clues
  * before the clock runs out, each word got or passed. The points, the rounds and going over the
  * words are our own.
  */
+import { quickRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	category,
@@ -21,10 +22,9 @@ import {
 	type QuickGame,
 	type QuickSetup
 } from './quick.ts';
-import { quickRules } from './quick-rules.ts';
 import { OWN_WORDS } from './table.ts';
 
-const HEADS_UP = quickRules('heads-up');
+const QUICK = quickRules();
 
 const setup: QuickSetup = { players: ['Alex', 'Bea'], seconds: 60, list: 'movies' };
 const own = (...ownWords: string[]) => ({ ...setup, list: OWN_WORDS, ownWords });
@@ -35,19 +35,19 @@ const played = (game: QuickGame, ...marks: boolean[]) =>
 
 describe('a quick guessing game', () => {
 	it('starts with two players or more, a clock and words', () => {
-		expect(quickProblem(HEADS_UP, setup)).toBeUndefined();
-		expect(quickProblem(HEADS_UP, { ...setup, players: ['Alex'] })).toBe('players');
-		expect(quickProblem(HEADS_UP, { ...setup, players: ['Alex', 'alex'] })).toBe('names');
-		expect(quickProblem(HEADS_UP, { ...setup, seconds: 0 })).toBe('clock');
-		expect(quickProblem(HEADS_UP, { ...setup, list: 'nope' })).toBe('list');
-		expect(quickProblem(HEADS_UP, own(' '))).toBe('words');
-		expect(() => startQuick(HEADS_UP, { ...setup, seconds: 0 })).toThrow('clock');
-		expect(category(startQuick(HEADS_UP, setup))).toBe('Movies');
-		expect(category(startQuick(HEADS_UP, own('Moon')))).toBeUndefined();
+		expect(quickProblem(QUICK, setup)).toBeUndefined();
+		expect(quickProblem(QUICK, { ...setup, players: ['Alex'] })).toBe('players');
+		expect(quickProblem(QUICK, { ...setup, players: ['Alex', 'alex'] })).toBe('names');
+		expect(quickProblem(QUICK, { ...setup, seconds: 0 })).toBe('clock');
+		expect(quickProblem(QUICK, { ...setup, list: 'nope' })).toBe('list');
+		expect(quickProblem(QUICK, own(' '))).toBe('words');
+		expect(() => startQuick(QUICK, { ...setup, seconds: 0 })).toThrow('clock');
+		expect(category(startQuick(QUICK, setup))).toBe('Movies');
+		expect(category(startQuick(QUICK, own('Moon')))).toBeUndefined();
 	});
 
 	it('shows no word until the guesser is ready, then a new one after each', () => {
-		const ready = startQuick(HEADS_UP, own('Moon', 'Sun', 'Star'));
+		const ready = startQuick(QUICK, own('Moon', 'Sun', 'Star'));
 		expect(ready.turn).toMatchObject({ seat: 0, phase: 'ready', clock: { left: 60_000 } });
 		expect(ready.turn.word).toBeUndefined();
 		const one = startTurn(ready, 500, first);
@@ -59,7 +59,7 @@ describe('a quick guessing game', () => {
 	});
 
 	it('counts the word on the buzzer as passed, until someone says it was got', () => {
-		const over = played(startQuick(HEADS_UP, own('Moon', 'Sun', 'Star')), true, false);
+		const over = played(startQuick(QUICK, own('Moon', 'Sun', 'Star')), true, false);
 		expect(over.turn.phase).toBe('review');
 		expect(over.turn.words.map((w) => w.got)).toEqual([true, false, false]);
 		const marked = remarkWord(over, 2);
@@ -69,14 +69,14 @@ describe('a quick guessing game', () => {
 	});
 
 	it('takes no mark once time has run out', () => {
-		const game = startTurn(startQuick(HEADS_UP, setup), 0, first);
+		const game = startTurn(startQuick(QUICK, setup), 0, first);
 		const late = markWord(game, true, 60_000, first);
 		expect(late.turn.phase).toBe('review');
 		expect(countOf(late.turn.words, true)).toBe(0);
 	});
 
 	it('ends a turn when its words run out, and brings them back for the next', () => {
-		const game = startTurn(startQuick(HEADS_UP, own('Moon', 'Sun')), 0, first);
+		const game = startTurn(startQuick(QUICK, own('Moon', 'Sun')), 0, first);
 		const over = markWord(markWord(game, true, 1, first), true, 2, first);
 		expect(over.turn).toMatchObject({ phase: 'review' });
 		expect(over.turn.words).toHaveLength(2);
@@ -85,7 +85,7 @@ describe('a quick guessing game', () => {
 
 	it('goes once round the table, then says who leads, and keeps the points for another round', () => {
 		const words = own('Moon', 'Sun', 'Star', 'Comet', 'Cloud');
-		const bea = nextTurn(played(startQuick(HEADS_UP, words), true));
+		const bea = nextTurn(played(startQuick(QUICK, words), true));
 		expect(bea.turn).toMatchObject({ seat: 1, phase: 'ready', words: [] });
 		const done = nextTurn(played(bea, true));
 		expect(done.turn.phase).toBe('done');
@@ -95,20 +95,20 @@ describe('a quick guessing game', () => {
 		const again = nextRound(done);
 		expect(again).toMatchObject({ points: [1, 1], added: [0, 0] });
 		expect(again.turn).toMatchObject({ seat: 0, phase: 'ready' });
-		expect(leaders(startQuick(HEADS_UP, words))).toEqual([]);
+		expect(leaders(startQuick(QUICK, words))).toEqual([]);
 	});
 
 	it('reads back only a game of its own format and id', () => {
-		const game = startQuick(HEADS_UP, setup);
+		const game = startQuick(QUICK, setup);
 		const saved = JSON.parse(JSON.stringify(game));
-		expect(readQuickGame(saved, 'heads-up')).toEqual(game);
+		expect(readQuickGame(saved, 'under-your-hat')).toEqual(game);
 		expect(readQuickGame(saved, 'other')).toBeUndefined();
-		expect(readQuickGame({ ...game, format: 1 }, 'heads-up')).toBeUndefined();
-		expect(readQuickGame(null, 'heads-up')).toBeUndefined();
+		expect(readQuickGame({ ...game, format: 1 }, 'under-your-hat')).toBeUndefined();
+		expect(readQuickGame(null, 'under-your-hat')).toBeUndefined();
 	});
 
 	it('keeps the file with a game the app doesn’t bring, and plays by its size', () => {
-		const rules = { ...HEADS_UP, id: 'mine', setup: { ...HEADS_UP.setup, min: 3 } };
+		const rules = { ...QUICK, id: 'mine', setup: { ...QUICK.setup, min: 3 } };
 		expect(quickProblem(rules, setup)).toBe('players');
 		const game = startQuick(rules, { ...setup, players: ['Alex', 'Bea', 'Cal'] });
 		expect(game).toMatchObject({ game: 'mine', rules: { id: 'mine' } });

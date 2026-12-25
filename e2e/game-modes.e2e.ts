@@ -1,10 +1,10 @@
 import { TABLE_READERS } from '../src/lib/core/data/ruleset/table-kinds.ts';
+import { addGameFiles } from './game-files.ts';
 import { openTab } from './tabs.ts';
 import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { addGameFiles } from './game-files.ts';
 import {
 	addPlayers,
 	chooseGame,
@@ -1928,7 +1928,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 }) => {
 	// Trevor, 2026-12-19: "these items on the new game screen should not disappear for each game.
 	// they should appear for all games".
-	await addGameFiles(page, 'werewolf');
+	await addGameFiles(page, 'werewolf', 'imposter', 'dry-county');
 	await page.goto('/new');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
@@ -1936,12 +1936,12 @@ test('every game gets the same New game cards, off where the game cannot use the
 	const isPublic = page.getByRole('checkbox', { name: 'Public', exact: true });
 	for (const [game, how, unlisted] of [
 		[
-			'Imposter (Beta)',
+			'Imposter',
 			'The app runs Imposter. Players can join on their own devices.',
 			'Not in this game yet'
 		],
 		[
-			'Dry County (Beta)',
+			'Dry County',
 			'The app runs Dry County. Players can join on their own devices.',
 			'Not in this game yet'
 		]
@@ -1974,13 +1974,14 @@ test('every game gets the same New game cards, off where the game cannot use the
 });
 
 test('Keep seats offers a word game its last players, or none when it is off', async ({ page }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Ann', 'Ben', 'Cat', 'Dan']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	await expect(page.getByTestId('word-game-card')).toBeVisible();
 
 	await page.goto('/new');
-	await chooseGame(page, 'Imposter (Beta)');
+	await chooseGame(page, 'Imposter');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keepSeats).toBeChecked();
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -1988,7 +1989,7 @@ test('Keep seats offers a word game its last players, or none when it is off', a
 	await expect(players).toHaveText([/Ann/, /Ben/, /Cat/, /Dan/]);
 
 	await page.goto('/new');
-	await chooseGame(page, 'Imposter (Beta)');
+	await chooseGame(page, 'Imposter');
 	await page.getByText('Keep seats', { exact: true }).tap();
 	await expect(keepSeats).not.toBeChecked();
 	await page.getByRole('button', { name: 'Create game' }).tap();

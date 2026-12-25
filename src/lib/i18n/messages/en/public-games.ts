@@ -52,6 +52,7 @@ export const publicGames = {
 	'public-games.tag.casual': 'Casual',
 	'public-games.tag.recorded': 'Recorded or streamed',
 	'public-games.tag.new-storyteller': 'New Storyteller',
+	'public-games.tag.lgbtq-friendly': 'LGBTQ+ friendly',
 	'public-games.tag.homebrew': 'Homebrew characters',
 	'public-games.players': 'Players',
 	'public-games.playersEveryone': 'Everyone',

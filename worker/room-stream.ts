@@ -25,6 +25,7 @@ import {
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import { callHostId } from './call-host.ts';
 import type { Sfu } from './realtime-sfu.ts';
 import { accountOn, changedSeats, NO_ACCOUNT } from './record/seat-accounts.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
@@ -260,15 +261,17 @@ export async function tellPages(
 	room: RoomState,
 	voice: VoiceState | undefined
 ): Promise<void> {
-	// Its phones have left a call that is off, and a new one sends everything afresh.
-	if (!hasMedia(voice)) await ctx.storage.delete(PAGES_KEY);
+	// Its phones have left a call that is off, and a new one sends everything afresh. A call that
+	// the Storyteller's program carries is none to the pages: it goes no further than the game.
+	const call = hasMedia(voice) && !callHostId(ctx);
+	if (!call) await ctx.storage.delete(PAGES_KEY);
 	const pages = pageSockets(ctx);
 	const state = pages.length ? await loadStream(ctx.storage, room) : undefined;
 	if (!state) return;
 	const script = (await ctx.storage.get<ScriptView>('script'))?.script.meta?.name;
 	const view = streamView(state, room, voice, Date.now(), script);
 	if (!view) return;
-	const text = JSON.stringify(view);
+	const text = JSON.stringify({ ...view, call });
 	for (const { ws } of pages) {
 		if (told.get(ws) === text) continue;
 		told.set(ws, text);

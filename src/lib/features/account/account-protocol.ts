@@ -6,7 +6,7 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
-import type { GivenPlan } from '../../core/payments/given-plan.ts';
+import type { GivenPlan, WaitingGift } from '../../core/payments/given-plan.ts';
 import type { ProfileLook } from '../../core/profile/look.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
@@ -44,7 +44,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * asks every account to accept again at its next sign-in, and no page shows it. The day a page
  * shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
-export const PRIVACY_VERSION = '2027-01-17';
+export const PRIVACY_VERSION = '2027-01-18';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
@@ -131,8 +131,10 @@ export interface AccountUser {
 	createdAt: number;
 	/** An admin suspended it, and it isn't over (notices.ts). */
 	suspended?: Suspension;
-	/** The Pro an admin gave it free, while it lasts. */
+	/** The Pro an admin, a group or a friend gave it, while it lasts. */
 	given?: GivenPlan;
+	/** A friend's gift of Pro that starts when its other Pro ends. */
+	gift?: WaitingGift;
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 }

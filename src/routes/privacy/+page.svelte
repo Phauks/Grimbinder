@@ -32,13 +32,14 @@
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
 			in, with the messages you write to friends and groups, the questions you ask them about rulings
-			and what you write in the forum. Voice, video and room chat in online play are passed on, never
-			recorded or stored. Your voice or camera goes on a live stream of a game only if you turn that on
-			yourself (below). If you turn on Caption my voice, the devices of people who hear you can write
-			what you say as text, and neither the sound nor the text goes to our server for it (below). On test
-			copies of the app, if you agree to be recorded, what you say is kept for 30 days for the people
-			who heard you (below). The app also counts games and errors without saying who or which device they
-			came from (below).
+			and what you write in the forum. Voice and video in online play are passed on, never recorded or
+			stored. Room chat is passed on too, and only what is written to everyone in Town is kept, until
+			the game ends, for people who lost their connection (below). Your voice or camera goes on a live
+			stream of a game only if you turn that on yourself (below). If you turn on Caption my voice, the
+			devices of people who hear you can write what you say as text, and neither the sound nor the text
+			goes to our server for it (below). On test copies of the app, if you agree to be recorded, what
+			you say is kept for 30 days for the people who heard you (below). The app also counts games and
+			errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -89,10 +90,12 @@
 				For each script you shared with a code, a random key kept for deleting it (localStorage).
 			</li>
 			<li>
-				Up to 200 finished games you joined as a player: who won and your character, which also go
-				to your account if you sign in (localStorage), and the game's history with the players'
-				names, and its grimoire if the Storyteller shared it, which stay on this device (IndexedDB).
-				You can delete each one in <a href={resolve('/history')}>History</a>.
+				Up to 200 finished games you joined as a player: who won, your character and team, and what
+				achievements ask about, which also go to your account if you sign in (localStorage), and the
+				game's history with the players' names, and its grimoire if the Storyteller shared it, which
+				stay on this device (IndexedDB). You can delete each one in <a href={resolve('/history')}
+					>History</a
+				>.
 			</li>
 			<li>
 				For a live room, its code, your device's key for it and the name you joined with
@@ -226,6 +229,12 @@
 			deletes the copy at once.
 		</p>
 		<p>
+			A spectator can guess who is evil. The room keeps their guesses with their name, and shows
+			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
+			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
+			deletes them when the next game starts, or with the room.
+		</p>
+		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,
 			and where the Storyteller's device draws the seats and reminders. While it is on, the room
 			holds a copy of all of it. Turning the link off deletes that copy and stops the link, and so
@@ -294,11 +303,16 @@
 		</p>
 		<p>
 			Room chat goes through the room to the same people who would hear you speak at that moment.
-			Our server passes each message on and keeps none of them. Your device keeps the messages only
-			while you stay where they were said, and forgets them when you move to another room, join or
-			leave the Storyteller's call, or close the app. While you write, the people who would get your
-			message see that you are typing, not what. We don't keep that. The same goes for a quick emoji
-			you send in a call: it shows for a few seconds and we don't keep it.
+			Our server passes each message on. Of these it keeps only the last 200 written to everyone in
+			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
+			connection or close the app get the ones they missed. They are deleted when the game ends or a
+			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
+			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Our server
+			keeps no other room chat. Your device keeps the messages only while you stay where they were
+			said, and forgets them when you move to another room, join or leave the Storyteller's call, or
+			close the app. While you write, the people who would get your message see that you are typing,
+			not what. We don't keep that. The same goes for a quick emoji you send in a call: it shows for
+			a few seconds and we don't keep it.
 		</p>
 		<ul>
 			<li>
@@ -487,8 +501,8 @@
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its
-				owner and admins see that. It forgets when the license ends. Your account keeps the license
-				you hold like other Pro an admin gave you.
+				owner and our admins see that. It forgets when the license ends. Your account keeps the
+				license you hold like other Pro an admin gave you.
 			</li>
 			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
@@ -531,7 +545,7 @@
 	<PageSection title="Messages">
 		<p>
 			With an account you can write to a friend, to several friends together, and in the chat of a
-			group you are in. This is apart from room chat, which we don't keep. Our server keeps:
+			group you are in. This is apart from room chat. Our server keeps:
 		</p>
 		<ul>
 			<li>

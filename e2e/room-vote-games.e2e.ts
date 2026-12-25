@@ -16,7 +16,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	page,
 	browser
 }, testInfo) => {
-	await addGameFiles(page, 'werewolf', 'mafia');
+	await addGameFiles(page, 'werewolf', 'mafia', 'imposter');
 	// One vote, ended with its 15-second final call (Trevor, 2026-10-26).
 	test.setTimeout(90_000);
 	await page.goto('/new');
@@ -59,7 +59,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	// Imposter has no script, game mode or special rules: they stay in place, off.
 	await sheet.getByTestId('vote-new-choice').tap();
 	const imposter = page.getByRole('dialog', { name: 'Choice 5' });
-	await setChoice(page, imposter, { game: 'Imposter (Beta)' });
+	await setChoice(page, imposter, { game: 'Imposter' });
 	await expect(
 		imposter.getByRole('checkbox', { name: 'Script', includeHidden: true })
 	).toBeDisabled();
@@ -93,7 +93,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	// New game opens on Imposter, with only Create in place of the script: Imposter's own screen
 	// sets it up (Trevor, 2026-12-18).
 	await expect(page).toHaveURL(/\/new$/);
-	await expect(page.getByTestId('new-game-game')).toHaveText('Imposter (Beta)');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Imposter');
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();
 	await phoneContext.close();

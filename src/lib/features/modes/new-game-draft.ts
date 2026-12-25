@@ -13,7 +13,7 @@ import { findMode } from './custom-modes.svelte.ts';
 import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 import { keepChoices } from './kept-choices.ts';
 import type { RulesOff } from './script-rules.ts';
-import { TABLE_GAMES, tableGame } from './table-games.ts';
+import { tableGame } from './table-games.ts';
 import { forgetTownGroup, townGroupOf } from './town-groups.ts';
 
 /**
@@ -153,8 +153,7 @@ export function tableStart(opened: string): { inRoom: boolean; open: () => void 
 		open: () => {
 			// Set up again after a game, or opened from a link: New game shows this game all the same.
 			if (!table || !here(table)) {
-				const own = customGames.tables.map((game) => `${OWN_GAME}${game.id}`);
-				const value = [...TABLE_GAMES.map((game) => game.id), ...own].find(here);
+				const value = customGames.tables.map((game) => `${OWN_GAME}${game.id}`).find(here);
 				saveDraft({ table: value }, true);
 			}
 			void reopenNewGame(inRoom);

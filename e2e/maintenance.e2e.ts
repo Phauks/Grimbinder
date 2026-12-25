@@ -10,6 +10,7 @@ import {
 } from '../src/lib/core/maintenance/maintenance.ts';
 import { ADMIN_ACT_API, type SiteActRequest } from '../src/lib/features/admin/act-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
+import { addGameFiles } from './game-files.ts';
 import { createGame, pickOption } from './new-game.ts';
 import { expectWayBack, goTo } from './shell.ts';
 import { hostRoom } from './table-rooms.ts';
@@ -86,7 +87,8 @@ test('an admin can sign in while the site is closed', async ({ page }) => {
 });
 
 test('a game on this device is never covered', async ({ page }) => {
-	await createGame(page, 'Spyfall (Beta)', /\/spyfall$/);
+	await addGameFiles(page, 'out-of-place');
+	await createGame(page, 'Out of Place', /\/place-games\/wildheart-out-of-place$/);
 	await closeSite(page, planned());
 	const told = page.waitForResponse('**/api/auth/session');
 	await page.reload();
@@ -97,6 +99,7 @@ test('a game on this device is never covered', async ({ page }) => {
 });
 
 test('people hear of it before it starts, and in an online game too', async ({ page }) => {
+	await addGameFiles(page, 'out-of-place');
 	const site = await closeSite(page, planned({ startsIn: 15 }));
 	await page.goto('/');
 	await expect(card(page)).toContainText(/Maintenance starts at \d+:\d\d/);
@@ -106,7 +109,7 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 	await expect(card(page)).toBeHidden();
 
-	await hostRoom(page, 'Spyfall (Beta)', 'spyfall');
+	await hostRoom(page, 'Out of Place', 'place-games/wildheart-out-of-place');
 	await expect(card(page)).toContainText('This game can finish.');
 	await card(page).getByRole('button', { name: 'OK' }).tap();
 	// It has begun: the game goes on.

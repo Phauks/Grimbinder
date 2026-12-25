@@ -1,0 +1,251 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-before-sunup",
+	"name": "Before Sunup",
+	"sources": [],
+	"about": "Everyone gets a secret role for one night, and some of the cards change hands in the dark. At sunup the table talks, then votes once. The Town wants an Outlaw voted out, and you play for whichever card you hold at the end.",
+	"version": 1,
+	"categories": ["One-night games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "town",
+				"name": "Town",
+				"colour": "blue",
+				"winLine": "The town wins.",
+				"wins": [
+					[
+						{
+							"dies": "outlaw"
+						}
+					],
+					[
+						{
+							"notInPlay": "outlaw"
+						},
+						{
+							"deaths": "none"
+						}
+					]
+				]
+			},
+			{
+				"id": "outlaw",
+				"name": "Outlaws",
+				"colour": "red",
+				"winLine": "The Outlaws win.",
+				"wins": [
+					[
+						{
+							"inPlay": "outlaw"
+						},
+						{
+							"noneDie": "outlaw"
+						},
+						{
+							"noneDie": "glory-hound"
+						}
+					]
+				]
+			},
+			{
+				"id": "glory-hound",
+				"name": "Glory Hound"
+			}
+		],
+		"types": [
+			{
+				"id": "outlaw",
+				"one": "Outlaw",
+				"many": "Outlaws",
+				"alignment": "outlaw",
+				"ability": "Wake with the other Outlaws. If you are the only one, look at a centre card.",
+				"most": 2,
+				"image": "/data/icons/before-sunup/outlaw.svg"
+			},
+			{
+				"id": "accomplice",
+				"one": "Accomplice",
+				"many": "Accomplices",
+				"alignment": "outlaw",
+				"ability": "Learn who the Outlaws are. You win with them.",
+				"alsoWins": [
+					[
+						{
+							"notInPlay": "outlaw"
+						},
+						{
+							"own": "lives"
+						},
+						{
+							"deaths": "some"
+						}
+					]
+				],
+				"image": "/data/icons/before-sunup/accomplice.svg"
+			},
+			{
+				"id": "tracker",
+				"one": "Tracker",
+				"many": "Trackers",
+				"alignment": "town",
+				"ability": "Look at another player’s card, or at two centre cards.",
+				"image": "/data/icons/before-sunup/tracker.svg"
+			},
+			{
+				"id": "pickpocket",
+				"one": "Pickpocket",
+				"many": "Pickpockets",
+				"alignment": "town",
+				"ability": "You may swap your card with another player’s, then see your new card.",
+				"image": "/data/icons/before-sunup/pickpocket.svg"
+			},
+			{
+				"id": "card-sharp",
+				"one": "Card Sharp",
+				"many": "Card Sharps",
+				"alignment": "town",
+				"ability": "You may swap two other players’ cards without looking.",
+				"image": "/data/icons/before-sunup/card-sharp.svg"
+			},
+			{
+				"id": "barfly",
+				"one": "Barfly",
+				"many": "Barflies",
+				"alignment": "town",
+				"ability": "Swap your card with a centre card without looking.",
+				"image": "/data/icons/before-sunup/barfly.svg"
+			},
+			{
+				"id": "night-owl",
+				"one": "Night Owl",
+				"many": "Night Owls",
+				"alignment": "town",
+				"ability": "At the end of the night, see your own card.",
+				"image": "/data/icons/before-sunup/night-owl.svg"
+			},
+			{
+				"id": "copycat",
+				"one": "Copycat",
+				"many": "Copycats",
+				"alignment": "town",
+				"ability": "Look at another player’s card and become a copy of it, first of anyone.",
+				"image": "/data/icons/before-sunup/copycat.svg"
+			},
+			{
+				"id": "old-partner",
+				"one": "Old Partner",
+				"many": "Old Partners",
+				"alignment": "town",
+				"ability": "Wake with the other Old Partner.",
+				"most": 2,
+				"image": "/data/icons/before-sunup/old-partner.svg"
+			},
+			{
+				"id": "quick-draw",
+				"one": "Quick Draw",
+				"many": "Quick Draws",
+				"alignment": "town",
+				"ability": "If you die, the player you voted for dies too.",
+				"takesOne": true,
+				"image": "/data/icons/before-sunup/quick-draw.svg"
+			},
+			{
+				"id": "glory-hound",
+				"one": "Glory Hound",
+				"many": "Glory Hounds",
+				"alignment": "glory-hound",
+				"ability": "You win only if you die.",
+				"alsoWins": [
+					[
+						{
+							"own": "dies"
+						}
+					]
+				],
+				"image": "/data/icons/before-sunup/glory-hound.svg"
+			},
+			{
+				"id": "settler",
+				"one": "Settler",
+				"many": "Settlers",
+				"alignment": "town",
+				"ability": "No night action. Find an Outlaw.",
+				"most": 3,
+				"image": "/data/icons/before-sunup/settler.svg"
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 10
+		},
+		"night": {
+			"cards": {
+				"centre": 3,
+				"first": {
+					"outlaw": 2,
+					"tracker": 1,
+					"pickpocket": 1,
+					"card-sharp": 1,
+					"settler": 1
+				},
+				"wakes": [
+					{
+						"role": "copycat",
+						"copies": true
+					},
+					{
+						"role": "outlaw",
+						"sees": ["outlaw"],
+						"alone": 1
+					},
+					{
+						"role": "accomplice",
+						"sees": ["outlaw"]
+					},
+					{
+						"role": "old-partner",
+						"sees": ["old-partner"]
+					},
+					{
+						"role": "tracker",
+						"look": {
+							"player": true,
+							"centre": 2
+						}
+					},
+					{
+						"role": "pickpocket",
+						"swap": {
+							"with": "player",
+							"optional": true,
+							"sees": true
+						}
+					},
+					{
+						"role": "card-sharp",
+						"swap": {
+							"with": "two-others",
+							"optional": true
+						}
+					},
+					{
+						"role": "barfly",
+						"swap": {
+							"with": "centre"
+						}
+					},
+					{
+						"role": "night-owl",
+						"ownCard": true
+					}
+				]
+			}
+		},
+		"vote": {
+			"least": 2
+		}
+	}
+}

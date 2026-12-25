@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules, wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { startClues, voted } from '#lib/core/word-games/clues.ts';
-import { wordRules } from '#lib/core/word-games/rules.ts';
 import { electionResult, clueResult } from '#lib/core/stats/table-results.ts';
 import { stampTablePlay, tablePlays } from './table-plays.ts';
 
@@ -27,21 +26,26 @@ describe('games played without a board, still going on this device', () => {
 			{ players, rounds: 1, counts: {}, list: 'places' },
 			first
 		);
-		stampTablePlay('imposter', game, clueResult, 100);
+		stampTablePlay('wildheart-imposter', game, clueResult, 100);
 		const rules = electionRules('dry-county');
-		if (!rules) throw new Error('no Dry County');
 		const dryCounty = startGame(rules, players, first);
-		stampTablePlay('dry-county', dryCounty, electionResult, 200);
+		stampTablePlay('wildheart-dry-county', dryCounty, electionResult, 200);
 		expect(tablePlays()).toEqual([
-			{ game: 'dry-county', at: 200, players: 5 },
-			{ game: 'imposter', at: 100, players: 5 }
+			{ game: 'wildheart-dry-county', at: 200, players: 5 },
+			{ game: 'wildheart-imposter', at: 100, players: 5 }
 		]);
 
 		// The round ends: it is History's now, not a game to go back to.
-		stampTablePlay('imposter', voted(game, null), clueResult, 300);
-		expect(tablePlays().map((p) => p.game)).toEqual(['dry-county']);
+		stampTablePlay('wildheart-imposter', voted(game, null), clueResult, 300);
+		expect(tablePlays().map((p) => p.game)).toEqual(['wildheart-dry-county']);
 		// Cleared from its screen.
-		stampTablePlay('dry-county', undefined, electionResult, 400);
+		stampTablePlay('wildheart-dry-county', undefined, electionResult, 400);
+		expect(tablePlays()).toEqual([]);
+	});
+
+	it('leaves out one begun while the app still brought its game', () => {
+		const old = { at: 100, players: 5 };
+		localStorage.setItem('grim-games:table-plays:v1', JSON.stringify({ imposter: old }));
 		expect(tablePlays()).toEqual([]);
 	});
 

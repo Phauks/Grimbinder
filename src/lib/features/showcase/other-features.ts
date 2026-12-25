@@ -22,97 +22,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.howToWinLine',
 				target: { page: '/new' },
 				spot: '[data-testid="how-to-win"]'
-			},
-			{
-				id: 'crooked-council',
-				icon: 'players',
-				title: 'showcase.crookedCouncil',
-				line: 'showcase.crookedCouncilLine',
-				target: { page: '/crooked-council' }
-			},
-			{
-				id: 'dry-county',
-				icon: 'players',
-				title: 'showcase.dryCounty',
-				line: 'showcase.dryCountyLine',
-				target: { page: '/dry-county' }
-			},
-			{
-				id: 'one-night',
-				icon: 'players',
-				title: 'showcase.oneNight',
-				line: 'showcase.oneNightLine',
-				target: { page: '/one-night' }
-			},
-			{
-				id: 'cheese-thief',
-				icon: 'players',
-				title: 'showcase.cheeseThief',
-				line: 'showcase.cheeseThiefLine',
-				target: { page: '/cheese-thief' }
-			},
-			{
-				id: 'imposter',
-				icon: 'players',
-				title: 'showcase.imposter',
-				line: 'showcase.imposterLine',
-				target: { page: '/imposter' }
-			},
-			{
-				id: 'crossed-wires',
-				icon: 'players',
-				title: 'showcase.crossedWires',
-				line: 'showcase.crossedWiresLine',
-				target: { page: '/crossed-wires' }
-			},
-			{
-				id: 'spyfall',
-				icon: 'players',
-				title: 'showcase.spyfall',
-				line: 'showcase.spyfallLine',
-				target: { page: '/spyfall' }
-			},
-			{
-				id: 'insider',
-				icon: 'players',
-				title: 'showcase.insider',
-				line: 'showcase.insiderLine',
-				target: { page: '/insider' }
-			},
-			{
-				id: 'werewords',
-				icon: 'players',
-				title: 'showcase.werewords',
-				line: 'showcase.werewordsLine',
-				target: { page: '/werewords' }
-			},
-			{
-				id: 'fake-artist',
-				icon: 'players',
-				title: 'showcase.fakeArtist',
-				line: 'showcase.fakeArtistLine',
-				target: { page: '/fake-artist' }
-			},
-			{
-				id: 'heads-up',
-				icon: 'players',
-				title: 'showcase.headsUp',
-				line: 'showcase.headsUpLine',
-				target: { page: '/heads-up' }
-			},
-			{
-				id: 'fools-gold',
-				icon: 'players',
-				title: 'showcase.foolsGold',
-				line: 'showcase.foolsGoldLine',
-				target: { page: '/fools-gold' }
-			},
-			{
-				id: 'two-rooms',
-				icon: 'players',
-				title: 'showcase.twoRooms',
-				line: 'showcase.twoRoomsLine',
-				target: { page: '/two-rooms' }
 			}
 		]
 	},
@@ -511,6 +420,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'laurel',
 				title: 'showcase.laurels',
 				line: 'showcase.laurelsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
+				// How that laurel moves: the app's own motions and Workshop ones (Trevor, 2026-12-24).
+				id: 'laurel-motions',
+				icon: 'motion',
+				title: 'showcase.motions',
+				line: 'showcase.motionsLine',
 				target: { page: '/scripts' },
 				spot: '[data-testid="search-kind"]'
 			},

@@ -148,6 +148,23 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="game-over"]'
 			},
 			{
+				id: 'replay',
+				icon: 'stageBack',
+				title: 'showcase.replay',
+				line: 'showcase.replayLine',
+				target: { demo: 'over', view: 'board' },
+				spot: '[data-testid="history-strip"]'
+			},
+			{
+				// A spectator's own pane has it while the game runs (plan M174).
+				id: 'spectator-guesses',
+				icon: 'watchers',
+				title: 'showcase.spectatorGuesses',
+				line: 'showcase.spectatorGuessesLine',
+				target: { demo: 'over', view: 'session' },
+				spot: '[data-testid="spectator-guesses"]'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
@@ -371,6 +388,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.slowConnectionLine',
 				target: { demo: 'day', view: 'call' },
 				spot: '[data-testid="seat"]:has([data-testid="signal-bars"])'
+			},
+			{
+				id: 'connection',
+				icon: 'info',
+				title: 'showcase.connection',
+				line: 'showcase.connectionLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-testid="mode-menu"]'
 			},
 			{
 				id: 'discord-call',

@@ -6,7 +6,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 
 	/**
-	 * Someone voted out says whom they take with them (One Night's Hunter), tapped round the table
+	 * Someone voted out says whom they take with them (Before Sunup's Quick Draw), tapped round the table
 	 * with `picks`. On each player's own device only the taker's phone asks; the others read who is
 	 * choosing.
 	 */

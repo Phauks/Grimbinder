@@ -6,7 +6,6 @@
  */
 import type { BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import {
-	bluffRulesOf,
 	readBluffGame,
 	startBluff,
 	type BluffGame,
@@ -22,7 +21,7 @@ export type BluffStore = TableStore<BluffGame, BluffSetup>;
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: BluffGame | undefined): BluffRules {
-	const rules = bluffGame(id) ?? (inPlay && bluffRulesOf(inPlay));
+	const rules = bluffGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no game of made-up answers ${id}`);
 	return rules;
 }

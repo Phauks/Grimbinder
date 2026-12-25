@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { overlaps } from './boxes.ts';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame, toBoard } from './new-game.ts';
 import { openTab } from './tabs.ts';
 
@@ -61,7 +62,8 @@ test('the logo fills what room the top bar has, for the Storyteller and a player
 test("a game round the table has the logo beside its name, which isn't cut for it", async ({
 	page
 }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Ana', 'Ben', 'Cat', 'Dev']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const name = page.getByRole('heading', { level: 1, name: 'Imposter' });
@@ -74,6 +76,7 @@ test("a game round the table has the logo beside its name, which isn't cut for i
 test('the logo is the same size and in the same place in a game as in the sidebar', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter');
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/library');
 	const sidebar = page.locator('.app-nav .logo svg');
@@ -90,7 +93,7 @@ test('the logo is the same size and in the same place in a game as in the sideba
 	// Laptops and tablets"), clear of the title; a phone's titles keep the room.
 	const own = page.getByTestId('page-logo').locator('svg');
 	for (const [path, width] of [
-		['/fake-artist', 1440],
+		['/word-games/wildheart-imposter', 1440],
 		['/library', 820]
 	] as const) {
 		await page.setViewportSize({ width, height: 900 });

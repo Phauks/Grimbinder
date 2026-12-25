@@ -4,9 +4,8 @@
  * what it says into what the Join game page shows.
  */
 import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
-import type { RoomPreview } from '#lib/core/sync/room.ts';
+import type { JoinTerms, RoomPreview } from '#lib/core/sync/room.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
-import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -21,8 +20,8 @@ export interface GamePreview {
 	streamedBy?: string;
 	/** The Storyteller removed this phone from the game (plan J37): joining is turned away. */
 	removed?: boolean;
-	/** A game in Public games with rules to accept before joining (core/join-rules). */
-	joinRules?: { name: string; rules: JoinRules };
+	/** A game in Public games with rules to accept, or recorded, before joining. */
+	joinRules?: JoinTerms;
 }
 
 /** `undefined` when no open room has the code. Throws when the Worker can't be reached. */

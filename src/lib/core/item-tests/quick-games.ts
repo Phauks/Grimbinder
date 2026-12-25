@@ -9,7 +9,7 @@
  */
 import type { Actor } from '#lib/core/party/types.ts';
 import { quickParty, type QuickAction } from '#lib/core/word-games/quick-party.ts';
-import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import { quickProblem, type QuickGame } from '#lib/core/word-games/quick.ts';
 import { OWN_WORDS } from '#lib/core/word-games/table.ts';
 import type { ArgSpec, ItemTestsFile, TestKit } from './format.ts';

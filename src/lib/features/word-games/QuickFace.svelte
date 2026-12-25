@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { countOf, type QuickTurn } from '#lib/core/word-games/quick.ts';
-	import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import { clockLeft } from '#lib/core/word-games/table.ts';
 	import { tiltReader } from '#lib/core/word-games/tilt.ts';
 	import { keepScreenAwake } from '#lib/features/day/timer-wake-lock.ts';

@@ -334,7 +334,7 @@
 		'player',
 		() => {
 			const kept = callRoom && acceptedRoomRules(callRoom.code);
-			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+			return kept?.rules && { rules: kept.rules, acceptedAt: kept.acceptedAt };
 		}
 	);
 	// Captions here spell the script's characters right.

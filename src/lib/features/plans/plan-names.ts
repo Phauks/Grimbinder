@@ -14,3 +14,13 @@ export const planName = (every: PlanOffer['every']): string =>
 /** What its price is for: "Each month, before tax". */
 export const everyPlan = (every: PlanOffer['every']): string =>
 	every === 'year' ? t('plans.eachYear') : t('plans.eachMonth');
+
+/** What a gift is, on its receipt: "Pro for 1 month". */
+export const giftName = (every: PlanOffer['every']): string =>
+	t('plans.gift.what', { length: giftLength(every === 'year' ? 12 : 1) });
+
+/** How long a gift is: "1 year". */
+export const giftLength = (months: number): string =>
+	months % 12 === 0
+		? t('plans.gift.years', { count: months / 12 })
+		: t('plans.gift.months', { count: months });
