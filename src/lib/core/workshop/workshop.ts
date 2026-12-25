@@ -20,6 +20,7 @@ import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { readConverterFile } from '#lib/core/converters/converter-file.ts';
 import { readUpdate, type VersionUpdate } from './workshop-version.ts';
 import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
+import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
@@ -227,10 +228,12 @@ export interface WorkshopItem {
 	 * a sound pack sounds.
 	 */
 	count?: number;
+	/** A game the app always runs, so it has no Storyteller. */
+	byApp?: true;
 }
 
 /** What Search filters a kind by beyond its game and tags, read from the newest file. */
-export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count'>;
+export type WorkshopFacets = Pick<WorkshopItem, 'type' | 'count' | 'byApp'>;
 
 /** One version's number, date and notes. */
 export interface WorkshopVersion {
@@ -428,6 +431,11 @@ const hasId = (file: unknown): file is Record<string, unknown> =>
 const listed = (list: unknown): WorkshopFacets =>
 	Array.isArray(list) ? { count: list.length } : {};
 
+/** Whether the app always runs a game with these parts: it says so, or has a screen of its own. */
+const runByApp = (parts: unknown): boolean =>
+	tableKindOf(parts) !== undefined ||
+	(isObject(parts) && isObject(parts.host) && parts.host.by === 'app');
+
 /** A character type id as files write it. */
 const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
 
@@ -437,7 +445,10 @@ const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
  */
 const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 	// A game file sets the game's parts.
-	game: { fits: (file) => hasId(file) && isObject(file.game) },
+	game: {
+		fits: (file) => hasId(file) && isObject(file.game),
+		facets: ({ game }) => (runByApp(game) ? { byApp: true } : {})
+	},
 	// A game mode or special rule names the games it fits; a mode may also set parts of its game.
 	'game-mode': {
 		fits: (file) => hasId(file) && (file.game === undefined || Array.isArray(file.games))

@@ -11,9 +11,10 @@
 	<p>
 		Someone running a game can ask other people how they would rule. You get no questions until you
 		turn them on, for your friends, for each group on its own and for the general public, and you
-		can turn them off at any time. While they are on, your friends or that group's members who run a
-		game see your name in the list of people they can ask. The Storyteller picks who gets each
-		question, and nobody in the game's room gets it.
+		can turn them off at any time. You also say which games you know, and get questions only about
+		those. While they are on, your friends or that group's members who run a game see your name in
+		the list of people they can ask. The Storyteller picks who gets each question, and nobody in the
+		game's room gets it.
 	</p>
 	<p>
 		The general public is anyone here you may not know. Asking them, and taking their questions, is
@@ -26,6 +27,10 @@
 	<ul>
 		<li>Whether you take questions from your friends, and from which groups.</li>
 		<li>
+			Which games you said you know. Only you see it, and we use it only to pick which questions
+			reach you.
+		</li>
+		<li>
 			Whether you take questions from the general public. While you do, your account is on the list
 			we pick from, with the last day you opened the app and how many of these questions you got in
 			the last day. We don't pick anyone who hasn't opened the app for {QUIET_DAYS} days. You leave the
@@ -33,9 +38,9 @@
 			your account.
 		</li>
 		<li>
-			Each question: who asked it, its words, the script's name, how many players there are, the
-			night or day, who it went to, how the Storyteller ruled, and which live room it was asked
-			from, which nobody is shown.
+			Each question: who asked it, its words, which game it is, the script's name, how many players
+			there are, the night or day, who it went to, how the Storyteller ruled, and which live room it
+			was asked from, which nobody is shown.
 		</li>
 		<li>
 			The board, only if the Storyteller turns on Show the grim: the script, the characters and the

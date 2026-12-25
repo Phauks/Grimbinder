@@ -8,6 +8,8 @@
  * - The Storyteller picks each person by name, only from those, and neither may block the other.
  * - The general public (Trevor, 2026-12-25) is the server's to choose, by chance, from everyone 18
  *   or over who said yes (pool.ts). The Storyteller hears how many, and who only once they answer.
+ * - Each person says which games they know (Trevor, 2026-12-25), and is asked about no other. Only
+ *   they see that list: a Storyteller isn't told who was left out for it.
  * - Nobody in the game's room is asked, and a person who joins the room later loses the question.
  * - Someone asked sees the question, their own answer and how it was ruled. Only who asked sees
  *   the others' answers.
@@ -23,10 +25,12 @@ import { groupChatId, type ChatPerson } from '../../src/lib/features/messages/me
 import {
 	cleanPick,
 	cleanRulingText,
+	isGameId,
 	MAX_ASKED,
 	MAX_BOARD,
 	MAX_PUBLIC,
 	MAX_WHY,
+	parseKnownGames,
 	parseQuestion,
 	PUBLIC_PER_DAY,
 	PUBLIC_PER_DAY_NEW,
@@ -138,17 +142,26 @@ function reachableFrom(
 	};
 }
 
-/** Up to `most` people of the general public who can get `me`'s question now. */
+/** Those of the general public ready for a question about `game`; nobody for one of no list. */
+const readyFor = async (
+	env: RulingsEnv,
+	me: string,
+	game: string | undefined,
+	now: number
+): Promise<string[]> => (game === undefined ? [] : poolOf(env).ready(me, game, now));
+
+/** Up to `most` people of the general public who can get `me`'s question about `game` now. */
 async function choosePublic(
 	env: RulingsEnv,
 	me: string,
 	room: RulingRoom | undefined,
+	game: string | undefined,
 	already: readonly string[],
 	most: number,
 	now: number
 ): Promise<string[]> {
 	const reachable = reachableFrom(env, me, room);
-	const ready = (await poolOf(env).ready(me, now)).filter((id) => !already.includes(id));
+	const ready = (await readyFor(env, me, game, now)).filter((id) => !already.includes(id));
 	const chosen: string[] = [];
 	while (ready.length && chosen.length < most) {
 		const next = ready.splice(0, most - chosen.length);
@@ -160,11 +173,12 @@ async function choosePublic(
 	return chosen;
 }
 
-/** Who `me` may ask, by id: friends who agreed, and each group's members who did. */
+/** Who `me` may ask about `game`, by id: friends who agreed, and each group's members who did. */
 async function mayAsk(
 	env: RulingsEnv,
 	me: string,
-	room: RulingRoom | undefined
+	room: RulingRoom | undefined,
+	game: string | undefined
 ): Promise<{ friends: string[]; groups: { chat: string; name: string; ids: string[] }[] }> {
 	const reachable = reachableFrom(env, me, room);
 	const only = async (ids: string[], agreed: (id: string) => Promise<boolean> | boolean) => {
@@ -178,7 +192,7 @@ async function mayAsk(
 	const [friends, groups] = await Promise.all([
 		only(
 			links.friends.map(({ id }) => id),
-			(id) => deskOf(env, id).agrees()
+			(id) => deskOf(env, id).agreesTo(game)
 		),
 		Promise.all(
 			places.map(async ({ id: chat, name, members, chat: room }) => {
@@ -188,7 +202,7 @@ async function mayAsk(
 					name,
 					ids: await only(
 						members.map(({ id }) => id),
-						(id) => rulers.has(id)
+						(id) => rulers.has(id) && deskOf(env, id).knows(game)
 					)
 				};
 			})
@@ -202,11 +216,12 @@ const byName = (a: ChatPerson, b: ChatPerson) => (a.username ?? '').localeCompar
 async function audience(
 	env: RulingsEnv,
 	me: string,
-	room: RulingRoom | undefined
+	room: RulingRoom | undefined,
+	game: string | undefined
 ): Promise<RulingAudience> {
 	const [{ friends, groups }, ready] = await Promise.all([
-		mayAsk(env, me, room),
-		poolOf(env).ready(me, Date.now())
+		mayAsk(env, me, room, game),
+		readyFor(env, me, game, Date.now())
 	]);
 	const people = new Map(
 		(await peopleOf(env, [...friends, ...groups.flatMap(({ ids }) => ids)])).map((person) => [
@@ -239,7 +254,12 @@ async function mayAnswer(env: RulingsEnv, me: string, kept: KeptQuestion): Promi
 
 async function openMyself(env: RulingsEnv, me: string, now: number): Promise<void> {
 	await Promise.all([deskOf(env, me).agreePublic(true, now), poolOf(env).join(me, now)]);
+	await tellPool(env, me);
 }
+
+/** The pool hears which games `me` knows, which it keeps only for someone on its list. */
+const tellPool = async (env: RulingsEnv, me: string): Promise<void> =>
+	poolOf(env).knows(me, await deskOf(env, me).games());
 
 /** `me` takes no more questions from the general public, and leaves the list they are chosen from. */
 export async function closeToPublic(env: RulingsEnv, me: string): Promise<void> {
@@ -251,7 +271,8 @@ export async function listRulings(env: RulingsEnv, me: string): Promise<RulingsR
 	const desk = deskOf(env, me);
 	const now = Date.now();
 	if (await desk.seenDue(now)) await poolOf(env).join(me, now);
-	const [friends, open, places, ids] = await Promise.all([
+	const [games, friends, open, places, ids] = await Promise.all([
+		desk.games(),
 		desk.agrees(),
 		openToPublic(env, me),
 		chatGroups(env, me),
@@ -275,6 +296,7 @@ export async function listRulings(env: RulingsEnv, me: string): Promise<RulingsR
 	]);
 	const all = found.filter((ruling) => ruling !== undefined);
 	return {
+		games,
 		friends,
 		public: open,
 		groups,
@@ -284,12 +306,13 @@ export async function listRulings(env: RulingsEnv, me: string): Promise<RulingsR
 }
 
 function shared(id: string, kept: KeptQuestion) {
-	const { text, picks, game, players, phase, at, state, ruling, board } = kept;
+	const { text, picks, game, gameId, players, phase, at, state, ruling, board } = kept;
 	return {
 		id,
 		text,
 		picks,
 		game,
+		...(gameId && { gameId }),
 		players,
 		...(phase && { phase }),
 		at,
@@ -363,7 +386,7 @@ async function pickedIn(
 	me: string,
 	room: RulingRoom | undefined,
 	body: Record<string, unknown>,
-	{ asked: already, strangers: had }: Pick<KeptQuestion, 'asked' | 'strangers'>,
+	{ asked: already, strangers: had, gameId }: Pick<KeptQuestion, 'asked' | 'strangers' | 'gameId'>,
 	now: number
 ): Promise<Recipients | undefined> {
 	const picked = new Set(
@@ -375,12 +398,12 @@ async function pickedIn(
 	if ((!picked.size && !open) || picked.size + already.length + more > MAX_ASKED) return undefined;
 	let to: string[] = [];
 	if (picked.size) {
-		const { friends, groups } = await mayAsk(env, me, room);
+		const { friends, groups } = await mayAsk(env, me, room, gameId);
 		const allowed = new Set([...friends, ...groups.flatMap(({ ids }) => ids)]);
 		to = [...picked].filter((id) => allowed.has(id) && !already.includes(id));
 	}
 	const strangers =
-		more > 0 ? await choosePublic(env, me, room, [...already, ...to], more, now) : [];
+		more > 0 ? await choosePublic(env, me, room, gameId, [...already, ...to], more, now) : [];
 	return { to, strangers };
 }
 
@@ -462,7 +485,8 @@ async function ask(
 	}
 	if (body.public === true && !(await isAdult(env, me))) return TOO_YOUNG;
 	const now = Date.now();
-	const picked = await pickedIn(env, me, room, body, { asked: [], strangers: [] }, now);
+	const { gameId } = words;
+	const picked = await pickedIn(env, me, room, body, { asked: [], strangers: [], gameId }, now);
 	if (!picked) return NOT_FOUND;
 	const { to, strangers } = picked;
 	if (!to.length && !strangers.length) return NOBODY;
@@ -521,7 +545,17 @@ export async function runRulings(
 		}
 		return list();
 	}
-	if (action === 'people') return { ok: true, body: await audience(env, me, room) };
+	if (action === 'games') {
+		const games = parseKnownGames(body.games);
+		if (!games) return NOT_FOUND;
+		await deskOf(env, me).setGames(games);
+		await tellPool(env, me);
+		return list();
+	}
+	if (action === 'people') {
+		const game = isGameId(body.gameId) ? body.gameId : undefined;
+		return { ok: true, body: await audience(env, me, room, game) };
+	}
 	if (action === 'ask') return ask(env, me, room, body);
 
 	const id = body.id;
@@ -609,11 +643,12 @@ export async function forgetRulings(env: RulingsEnv, me: string): Promise<void> 
 
 /** For "Download my data": what `me` agreed to, asked and answered. Others' answers are theirs. */
 export async function exportRulings(env: RulingsEnv, me: string): Promise<object> {
-	const { friends, public: open, groups, received, asked } = await listRulings(env, me);
+	const { games, friends, public: open, groups, received, asked } = await listRulings(env, me);
 	const words = ({
 		text,
 		picks,
 		game,
+		gameId,
 		players,
 		phase,
 		at,
@@ -623,6 +658,7 @@ export async function exportRulings(env: RulingsEnv, me: string): Promise<object
 		text,
 		picks,
 		game,
+		gameId,
 		players,
 		phase,
 		at,
@@ -630,6 +666,8 @@ export async function exportRulings(env: RulingsEnv, me: string): Promise<object
 		ruling
 	});
 	return {
+		/** The games they said they know, each by its id or its Workshop item's. */
+		games,
 		friends,
 		generalPublic: open,
 		/** The day the app was last open, kept only while the general public may ask. */

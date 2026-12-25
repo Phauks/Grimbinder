@@ -235,6 +235,9 @@ describe('itemFacets', () => {
 			count: 2
 		});
 		expect(itemFacets('game-mode', { id: 'm', team: 'outsider' })).toEqual({});
+		expect(itemFacets('game', { id: 'g', game: { host: { by: 'either' } } })).toEqual({});
+		expect(itemFacets('game', { id: 'g', game: { host: { by: 'app' } } })).toEqual({ byApp: true });
+		expect(itemFacets('game', { id: 'g', game: { election: {} } })).toEqual({ byApp: true });
 		expect(itemFacets('art-pack', art)).toEqual({ count: 2 });
 		expect(itemFacets('achievements', achievements)).toEqual({ count: 1 });
 		const cards = [{ id: 'a', text: 'A', group: 'info' }];
