@@ -39,6 +39,14 @@ export const payments = {
 	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };
 
+/** The same, with no cents on a whole amount, such as "$25". */
+export const wholeMoney = (cents: number, currency: string): string =>
+	intl.number(cents / 100, {
+		style: 'currency',
+		currency,
+		minimumFractionDigits: cents % 100 ? 2 : 0
+	});
+
 /** What `offer` costs each time, before any tax. */
 export const priceOf = ({ amount, covering }: PlanOffer, coversFees: boolean): number =>
 	coversFees && covering ? covering.total : amount;
