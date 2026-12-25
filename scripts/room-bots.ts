@@ -20,10 +20,10 @@ import { parseArgs } from 'node:util';
 import { SITE_URL } from '#lib/core/brand.ts';
 import { MAX_MEMBERS } from '#lib/core/sync/room-presence.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-import { botProblems, playGame } from '#lib/features/test-room/game.ts';
-import { PhoneBot } from '#lib/features/test-room/phone-bot.ts';
-import { FakeStoryteller } from '#lib/features/test-room/storyteller.ts';
-import { JoinQueue } from '#lib/features/test-room/socket.ts';
+import { botProblems, playGame } from './lib/room-bots/game.ts';
+import { PhoneBot } from './lib/room-bots/phone-bot.ts';
+import { FakeStoryteller } from './lib/room-bots/storyteller.ts';
+import { JoinQueue } from './lib/room-bots/socket.ts';
 
 const DEFAULT_SITE = SITE_URL;
 

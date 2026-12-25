@@ -38,13 +38,11 @@
 	interface Props {
 		/** A message from outside the form, such as a sign-in link that didn't work. */
 		notice?: string;
-		/** Inside a sheet or a card that has its own frame and title: no wordmark or card. */
-		bare?: boolean;
 		/** What the screen that asks needs an account for. */
 		reason?: string;
 	}
 
-	let { notice = '', bare = false, reason }: Props = $props();
+	let { notice = '', reason }: Props = $props();
 
 	type Step = 'email' | 'options' | 'new' | 'code' | 'password';
 	let step = $state<Step>('email');
@@ -228,14 +226,12 @@
 	/>
 {/snippet}
 
-<div class="auth" class:bare data-testid="sign-in">
-	{#if !bare}
-		<div class="brand">
-			<img src={BRAND.icons.small} alt="" />
-			<AppName />
-		</div>
-	{/if}
-	<h2 class:hidden={bare && step === 'email'}>{titles[step]}</h2>
+<div class="auth" data-testid="sign-in">
+	<div class="brand">
+		<img src={BRAND.icons.small} alt="" />
+		<AppName />
+	</div>
+	<h2>{titles[step]}</h2>
 
 	{#if step === 'email'}
 		{#if reason}<p class="lead">{reason}</p>{/if}
@@ -416,21 +412,11 @@
 		inline-size: 100%;
 		max-inline-size: 26rem;
 		justify-self: center;
-		margin-block-start: clamp(var(--space-2), 6vh, calc(8 * var(--u)));
 		padding: var(--space-4);
 		border: var(--card-border);
 		border-radius: calc(var(--card-radius) * 1.6);
 		background: var(--card-background);
 		box-sizing: border-box;
-	}
-	.auth.bare {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		justify-self: stretch;
-		/* A sheet's whole width; in a page's card on a laptop, no wider than a form reads. */
-		max-inline-size: 36rem;
 	}
 	form {
 		display: grid;
@@ -454,9 +440,6 @@
 		text-align: center;
 		font-size: 1.5rem;
 		line-height: calc(1.2 * var(--line-spacing));
-	}
-	h2.hidden {
-		display: none;
 	}
 	p {
 		margin: 0;

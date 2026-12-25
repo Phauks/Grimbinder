@@ -12,7 +12,7 @@
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import type { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
@@ -160,9 +160,13 @@
 	});
 
 	const view = $derived(player?.view);
-	// A party game (core/party), and the Room before a game, have screens of their own.
+	const status = $derived(player?.status);
+	/** In a room (not the code form): the script, your seat and the table show. */
+	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
+	// A party game (core/party), and the Room before a game, have screens of their own. A
+	// room this device is out of keeps its last view, which would send it back there for ever.
 	$effect(() => {
-		if (!view || !valid) return;
+		if (!view || !valid || !inRoom) return;
 		const here = resolve('/join/[code]', { code: valid });
 		let moved = false;
 		void roomPlace(view, valid).then((to) => {
@@ -174,15 +178,12 @@
 	// Waiting to be let in, on a screen of its own too (features/waiting-room).
 	const waits = $derived(!!player?.waiting);
 	$effect(() => {
-		if (!waits || !valid) return;
+		if (!waits || !valid || !inRoom) return;
 		const to = `${resolve('/room')}#${valid}`;
 		// The code rides in the hash, which never reaches the server; the path is resolved.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		leaveWithoutAsking(() => void goto(to, { replaceState: true }));
 	});
-	const status = $derived(player?.status);
-	/** In a room (not the code form): the script, your seat and the table show. */
-	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
 	$effect(() => onJoined?.(inRoom));
 	/** A room vote is open: its ballot is the screen, under the room row (Trevor, 2026-10-26). */
 	const balloting = $derived(inRoom && !!view?.scriptVote);
@@ -354,10 +355,10 @@
 
 	// A listed game takes newcomers who are signed in: the room is asked again once they are.
 	const turnedForAccount = $derived(status === 'refused' && player?.refusedReason === 'sign-in');
-	let signIn = $state(false);
 	$effect(() => {
 		// Turned away while signed in (a sign-in that has ended): asking would join again without end.
-		if (turnedForAccount && untrack(() => account.status) !== 'signed-in') signIn = true;
+		if (turnedForAccount && untrack(() => account.status) !== 'signed-in')
+			void ensureSignedIn(t('room.signInPublic')).then((ok) => ok && joinSignedIn());
 	});
 	function joinSignedIn() {
 		if (player) dropRoom(player);
@@ -646,7 +647,6 @@
 		offered
 	/>{/if}
 
-<SignInSheet bind:open={signIn} reason={t('room.signInPublic')} onSignedIn={joinSignedIn} />
 <LazyDialog
 	load={() => import('#lib/features/join-rules/AcceptRulesSheet.svelte')}
 	bind:open={acceptingRules}

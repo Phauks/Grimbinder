@@ -5,7 +5,8 @@
 	 * goes to the grimoire to tap where that player sits, and the modal opens again there
 	 * (LateSeatOnBoard).
 	 */
-	import { fromScript, type Character, type CharacterId } from '#lib/core/data/index.ts';
+	import { type Character, type CharacterId } from '#lib/core/data/index.ts';
+	import { shownGameScript } from '#lib/features/scripts/shown-script.ts';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -27,7 +28,7 @@
 	let open = $state(false);
 	onMount(() => void loadOfficialData());
 	const script = $derived(
-		officialData.current ? fromScript(game.script, officialData.current).script : undefined
+		officialData.current ? shownGameScript(game.script, officialData.current) : undefined
 	);
 	const find = (id: CharacterId) => lookup?.get(id) ?? officialData.current?.byId.get(id);
 

@@ -124,6 +124,16 @@ export const quickGame = (id: string): QuickRules | undefined =>
 export const roomsGame = (id: string): RoomsRules | undefined =>
 	ROOMS_GAMES.find((game) => game.id === id) ?? ownRules(id, isRoomsFile);
 
+/** A role's name in a game played without a board ("Kingpin"); none for a role it doesn't have. */
+export const tableRoleName = (game: string, role: string): string | undefined =>
+	(
+		electionGame(game) ??
+		nightGame(game) ??
+		wordGame(game) ??
+		askGame(game) ??
+		placeGame(game)
+	)?.types.find((type) => type.id === role)?.one;
+
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
 
 /** The rules of a game in the Library, when it is of this kind. */

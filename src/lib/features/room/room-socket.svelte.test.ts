@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PING_EVERY_MS, PONG_WITHIN_MS, ROOM_PING, ROOM_PONG } from '#lib/core/sync/room-ping.ts';
+import type { SessionInfo } from '#lib/features/account/account-protocol.ts';
+import { account } from '#lib/features/account/account.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
+
+const session = (id: string | undefined) =>
+	({ user: id ? { id } : null, delivery: 'email' }) as unknown as SessionInfo;
 
 /** A connection that says nothing by itself, even that it closed. */
 class QuietSocket {
@@ -83,6 +88,23 @@ it('keeps a connection that answers, and one to a server that never does', () =>
 	last().open();
 	vi.advanceTimersByTime(PING_EVERY_MS * 5);
 	expect(last().pings).toBeGreaterThan(0);
+	expect(QuietSocket.all).toHaveLength(2);
+});
+
+it('connects again once someone signs in, so the room knows whose device it is', async () => {
+	await account.checked();
+	account.signedIn(session('ada'));
+	expect(QuietSocket.all).toHaveLength(2);
+	expect(first().readyState).toBe(2);
+	// The old connection closing changes nothing.
+	first().onclose?.();
+	last().open();
+	expect(last().sent[0]).toContain('hello');
+	expect(opened).toBe(2);
+	// The same account again, or signing out, leaves it.
+	await account.checked();
+	account.signedIn(session('ada'));
+	account.changed(session(undefined));
 	expect(QuietSocket.all).toHaveLength(2);
 });
 

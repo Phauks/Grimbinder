@@ -57,6 +57,6 @@
 	{people}
 	me={call?.you}
 	{hosting}
-	blockText={t('room.players.removeSeated')}
+	putOutNote={t('room.players.removeSeated')}
 	testid="table"
 />

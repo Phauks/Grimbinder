@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import GroupFormDialog from '#lib/features/groups/GroupFormDialog.svelte';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -28,9 +28,6 @@
 
 	let busy = $state(false);
 	let naming = $state(false);
-	let signingIn = $state(false);
-	/** What they were about to do when asked to sign in. */
-	let next = $state<'add' | 'new'>('add');
 
 	onMount(() => void groups.load());
 
@@ -48,13 +45,9 @@
 	]);
 	const signedIn = $derived(account.status === 'signed-in');
 
-	function askToSignIn(what: typeof next): void {
-		next = what;
-		signingIn = true;
-	}
-
 	async function add(): Promise<void> {
-		if (!signedIn) return askToSignIn('add');
+		// Just signed in, they choose which of their groups first.
+		if (!signedIn) return void (await ensureSignedIn(t('discord.signIn')));
 		if (!group) return;
 		if (group.discord) return goto(resolve('/groups/[code]', { code: group.code }));
 		busy = true;
@@ -67,9 +60,8 @@
 		}
 	}
 
-	function newGroup(): void {
-		if (signedIn) naming = true;
-		else askToSignIn('new');
+	async function newGroup(): Promise<void> {
+		if (await ensureSignedIn(t('discord.signIn'))) naming = true;
 	}
 </script>
 
@@ -94,7 +86,7 @@
 						onclick={() => void add()}
 						>{group?.discord ? t('discord.openGroup') : t('discord.add')}</Button
 					>
-					<Button icon="groups" onclick={newGroup}>{t('groups.new')}</Button>
+					<Button icon="groups" onclick={() => void newGroup()}>{t('groups.new')}</Button>
 				</div>
 			</div>
 			<SamplePosts />
@@ -118,13 +110,6 @@
 </Page>
 
 <GroupFormDialog bind:open={naming} mode="new" ondone={(code) => (chosen = code)} />
-<SignInSheet
-	bind:open={signingIn}
-	reason={t('discord.signIn')}
-	onSignedIn={() => {
-		if (next === 'new') naming = true;
-	}}
-/>
 
 <style>
 	.front {
