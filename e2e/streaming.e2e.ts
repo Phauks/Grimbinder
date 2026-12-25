@@ -41,7 +41,7 @@ async function startStream(phone: Page) {
 	await expect(agree).toContainText('Stream that page only');
 	await agree.getByRole('button', { name: 'I agree, make the link' }).tap();
 	const adult = phone.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-	await adult.getByText('I am 18 or over').tap();
+	await adult.getByText('I’m 18 or over').tap();
 	await adult.getByRole('button', { name: 'Confirm' }).tap();
 }
 
