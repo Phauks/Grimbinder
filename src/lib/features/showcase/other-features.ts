@@ -191,6 +191,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// On the Publish dialog and an item's page (Trevor, 2026-12-24, mockups-15 B).
+				id: 'item-pictures',
+				icon: 'scanPictures',
+				title: 'showcase.itemPictures',
+				line: 'showcase.itemPicturesLine',
+				target: { page: '/scripts' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',
@@ -536,6 +544,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.friends',
 				line: 'showcase.friendsLine',
 				target: { page: '/friends' }
+			},
+			{
+				// One list for everyone (Trevor, 2026-12-23).
+				id: 'forum',
+				icon: 'forum',
+				title: 'showcase.forum',
+				line: 'showcase.forumLine',
+				target: { page: '/forum' }
 			},
 			{
 				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).

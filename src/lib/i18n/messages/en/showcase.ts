@@ -224,6 +224,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What’s trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.itemPictures': 'Logos and pictures on items',
+	'showcase.itemPicturesLine':
+		'Publish a Workshop item with a logo beside its name and up to eight pictures on its page.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
@@ -322,6 +325,8 @@ export const showcase = {
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
+	'showcase.forum': 'Forum',
+	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.profileLine':
