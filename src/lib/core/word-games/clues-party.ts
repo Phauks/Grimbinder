@@ -22,7 +22,6 @@ import {
 	nextClues,
 	nextRound,
 	roundPoints,
-	rulesOf,
 	setupProblem,
 	startClues,
 	stillIn,
@@ -114,13 +113,13 @@ function skipped(table: ClueTable, random: Random): ClueTable | string {
 	}
 }
 
-const draws = (game: ClueGame): boolean => rulesOf(game).clues.by === 'draw';
+const draws = (game: ClueGame): boolean => game.rules.clues.by === 'draw';
 
 /**
  * Whether others say if a guess that isn't the word letter for letter was right: only once the
  * round is over either way, since they read the word to do it.
  */
-const isMarked = (game: ClueGame): boolean => rulesOf(game).vote.until === 'once';
+const isMarked = (game: ClueGame): boolean => game.rules.vote.until === 'once';
 
 /** Who may mark a guess: the player who wrote the word, or anyone but the one who guessed. */
 const mayMark = ({ round }: ClueGame, seat: number): boolean =>

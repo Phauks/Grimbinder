@@ -3,7 +3,7 @@ import type { AskTableView } from '#lib/core/word-games/ask-party.ts';
 import { askRole, type AskRules } from '#lib/core/word-games/ask-rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-/** A role in a sentence: “the Insider”, “a Werewolf”. */
+/** A role in a sentence: “the Tipster”, “a Werewolf”. */
 export function calledRole(rules: AskRules, id: string): string {
 	const role = askRole(rules, id);
 	return role.called ?? role.one;

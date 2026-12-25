@@ -7,7 +7,7 @@
 		type CardAction
 	} from '#lib/core/one-night/cards-party.ts';
 	import type { CardGame } from '#lib/core/one-night/cards.ts';
-	import { nextTurn, rulesOf } from '#lib/core/one-night/night.ts';
+	import { nextTurn } from '#lib/core/one-night/night.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -23,7 +23,7 @@
 	import TurnGate from './TurnGate.svelte';
 
 	/**
-	 * One Night on one phone passed round (Trevor, 2026-12-18: "Both, one phone first"). The
+	 * Before Sunup on one phone passed round (Trevor, 2026-12-18: "Both, one phone first"). The
 	 * night is two rounds: in the first each player sees their card and makes their swap; the
 	 * app makes every swap in wake order, and in the second round each sees what they learned and
 	 * makes their look. Then the day: talk, everyone points at once, the phone records who got
@@ -34,7 +34,7 @@
 	}
 
 	let { game }: Props = $props();
-	const rules = $derived(rulesOf(game));
+	const rules = $derived(game.rules);
 	const store = $derived(cardNight(game.game));
 	const name = (seat: number) => game.players[seat] ?? '';
 	/** Whose turn it is in the night. */
@@ -65,7 +65,7 @@
 </script>
 
 <NightTable
-	testid="one-night"
+	testid={rules.id}
 	name={rules.name}
 	status={phaseLine(game.phase, { seat, count: game.players.length })}
 	phase={game.phase}

@@ -106,7 +106,7 @@ export interface VoiceMember {
 	seatId?: string;
 	/** The seat shows as dead to the town. */
 	dead?: true;
-	/** Where the game itself has them (Two Rooms): they reach only people in the same place. */
+	/** Where the game itself has them (Two Cabins): they reach only people in the same place. */
 	place?: number;
 }
 

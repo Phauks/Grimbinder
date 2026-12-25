@@ -27,16 +27,6 @@ import {
 } from '../src/lib/core/data/index.ts';
 import ICON_EMOJI from '../src/lib/core/data/icon-emoji.json' with { type: 'json' };
 import { loadGameData } from '../src/lib/core/data/game-data.ts';
-import { NIGHT_GAMES } from '../src/lib/core/one-night/rules.ts';
-
-/**
- * Roles of games played without a script (One Night and Cheese Thief, Trevor 2026-12-18), which
- * get an emoji each as a game's own characters do: `character-emoji.json` names them
- * `<game>/<role>`, as `characterIcon` names a game's own character's icon.
- */
-const TABLE_GAME_ROLES: readonly string[] = NIGHT_GAMES.flatMap((game) =>
-	game.types.map((role) => `${game.id}/${role.id}`)
-);
 
 /**
  * Games of ours that are Workshop files, not in the app (Trevor, 2026-12-23: "All games are
@@ -103,13 +93,10 @@ export function generatedIcons(): Map<string, string> {
 		if (!name) throw new Error(`No emoji for ${key(character)} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
 	}
-	// Roles of games played without a script (One Night, Cheese Thief), keyed `game/role` too.
-	const workshopRoles = Object.keys(emoji).filter((id) =>
-		WORKSHOP_GAMES.includes(id.split('/')[0])
-	);
-	for (const role of [...TABLE_GAME_ROLES, ...workshopRoles]) {
+	// The roles of our Workshop's table games, keyed `game/role` too.
+	for (const role of Object.keys(emoji)) {
+		if (!WORKSHOP_GAMES.includes(role.split('/')[0])) continue;
 		const name = emoji[role];
-		if (!name) throw new Error(`No emoji for ${role} in character-emoji.json`);
 		files.set(`${role}.svg`, emojiSvg(set, name));
 	}
 	// Those of the games on the Workshop, whose files name the app's own pictures.

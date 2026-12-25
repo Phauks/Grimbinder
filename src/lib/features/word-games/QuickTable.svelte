@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { QuickTableView } from '#lib/core/word-games/quick-party.ts';
-	import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import type { RoundClock } from '#lib/core/word-games/table.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';

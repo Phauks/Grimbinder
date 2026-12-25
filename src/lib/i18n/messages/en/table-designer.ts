@@ -11,25 +11,25 @@ export const tableDesigner = {
 		'The app runs it: nominate, vote and play cards, like Crooked Council and Dry County',
 	'table-designer.played.oneNight': 'One night',
 	'table-designer.played.oneNightAbout':
-		'The app runs it: one night, then one vote, like One Night and Cheese Thief',
+		'The app runs it: one night, then one vote, like Before Sunup and The Pie Thief',
 	'table-designer.played.word': 'Secret word',
 	'table-designer.played.wordAbout':
 		'The app runs it: someone doesn’t know the word, like Imposter and Crossed Wires',
 	'table-designer.played.ask': 'Questions',
 	'table-designer.played.askAbout':
-		'The app runs it: ask about a word, then find who knew it, like Insider and Werewords',
+		'The app runs it: ask about a word, then find who knew it, like Leading Question and Moonword',
 	'table-designer.played.place': 'Places',
 	'table-designer.played.placeAbout':
-		'The app runs it: one player doesn’t know where everyone is, like Spyfall',
+		'The app runs it: one player doesn’t know where everyone is, like Out of Place',
 	'table-designer.played.quick': 'Quick guesses',
 	'table-designer.played.quickAbout':
-		'The app runs it: guess words against the clock, like Heads Up!',
+		'The app runs it: guess words against the clock, like Under Your Hat',
 	'table-designer.played.bluff': 'Made-up answers',
 	'table-designer.played.bluffAbout':
 		'The app runs it: pick out the fake answers, like Fool’s Gold',
 	'table-designer.played.rooms': 'Two rooms',
 	'table-designer.played.roomsAbout':
-		'The app runs it: two rooms trade players each round, like Two Rooms and a Boom',
+		'The app runs it: two rooms trade players each round, like Two Cabins',
 	'table-designer.startFrom': 'Start from',
 	'table-designer.start.tracks': 'Cards on tracks',
 	'table-designer.start.quests': 'Quests',

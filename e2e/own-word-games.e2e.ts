@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import imposter from '../src/lib/core/data/ruleset/imposter.json' with { type: 'json' };
-import crossedWires from '../src/lib/core/data/ruleset/crossed-wires.json' with { type: 'json' };
+import imposterFile from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import crossedWiresFile from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
@@ -10,6 +10,9 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
  * phone or on phones that have no copy of the file.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
+
+const imposter = imposterFile.game;
+const crossedWires = crossedWiresFile.game;
 
 /** `game` as a file of someone's own, its roles under names of their own. */
 function fileOf(game: typeof imposter | typeof crossedWires, id: string, name: string) {

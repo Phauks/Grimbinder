@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { buildBag, openStep } from './bag-steps.ts';
 import { chooseGame, pickModes, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -156,10 +157,11 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 });
 
 for (const { game, path } of [
-	{ game: 'Imposter (Beta)', path: '/imposter' },
-	{ game: 'One Night (Beta)', path: '/one-night' }
+	{ game: 'Imposter', path: '/word-games/wildheart-imposter' },
+	{ game: 'Before Sunup', path: '/one-night/wildheart-before-sunup' }
 ]) {
 	test(`${game}'s setup goes back to New game, with the game still picked`, async ({ page }) => {
+		await addGameFiles(page, 'imposter', 'before-sunup');
 		await page.goto('/new');
 		await chooseGame(page, game);
 		await page.getByTestId('table-game-create').tap();

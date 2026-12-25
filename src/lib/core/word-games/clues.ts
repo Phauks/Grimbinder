@@ -1,7 +1,7 @@
 /**
  * The rounds of a secret word game, played by its file (`rules.ts`): cards are dealt, everyone
  * gives clues in turn (a word aloud, or a line on a shared drawing), then the table votes. One
- * vote ends the round (Imposter, A Fake Artist Goes to New York), or each puts a player out and
+ * vote ends the round (Imposter, Sketchy Character), or each puts a player out and
  * play goes on until a side has won (Crossed Wires). Whoever is voted for may have one guess at the
  * word, if their role has it.
  *
@@ -11,15 +11,7 @@
  * writes each round's (`word.master`).
  */
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
-import {
-	countChoices,
-	isWordGame,
-	oddRoles,
-	restOf,
-	roleOf,
-	WORD_GAMES,
-	wordRules
-} from './rules.ts';
+import { countChoices, oddRoles, restOf, roleOf } from './rules.ts';
 import type { WordRole, WordRules } from './rules.ts';
 import { tidyLine, type Stroke } from './strokes.ts';
 import {
@@ -78,11 +70,8 @@ export interface ClueGame {
 	format: typeof CLUE_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
-	/**
-	 * The file it is played from, when the app doesn't bring the game: a game in play keeps the
-	 * file it started with, so an edit or a download never changes it.
-	 */
-	rules?: WordRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: WordRules;
 	players: string[];
 	/** Times round the table before a vote. */
 	rounds: number;
@@ -113,9 +102,6 @@ export interface ClueSetup {
 export const CLUE_FORMAT = 2;
 /** The word source where a player writes each round's word. */
 export const MASTER = 'master';
-
-export const rulesOf = (game: Pick<ClueGame, 'game' | 'rules'>): WordRules =>
-	game.rules ?? wordRules(game.game);
 
 /** How many of a role are dealt: as the host chose, or one. */
 const countOf = (role: WordRole, counts: ClueSetup['counts']): number =>
@@ -171,7 +157,7 @@ type Table = Omit<ClueGame, 'round'>;
 function wordsOf(table: Table, master: number | undefined, random: Random) {
 	if (master !== undefined)
 		return { used: table.used, round: { word: '', phase: 'word' as const } };
-	const rules = rulesOf(table);
+	const rules = table.rules;
 	const words = sourceWords(table.list, table.ownWords) ?? [];
 	const count = needsNear(rules, table.counts) ? 2 : 1;
 	const drawn = drawWords(words, table.used, count, random);
@@ -191,7 +177,7 @@ function wordsOf(table: Table, master: number | undefined, random: Random) {
 }
 
 function newRound(table: Table, master: number | undefined, random: Random): ClueGame {
-	const rules = rulesOf(table);
+	const rules = table.rules;
 	const { used, round } = wordsOf(table, master, random);
 	const seats = table.players.map((_, seat) => seat).filter((seat) => seat !== master);
 	const rest = restOf(rules).id;
@@ -233,8 +219,7 @@ export function startClues(
 		{
 			format: CLUE_FORMAT,
 			game: rules.id,
-			// Its file is kept with it only when the app doesn't bring the game.
-			...(WORD_GAMES.includes(rules) ? {} : { rules }),
+			rules,
 			players,
 			rounds: setup.rounds,
 			counts: Object.fromEntries(counted.map((role) => [role.id, countOf(role, setup.counts)])),
@@ -264,7 +249,7 @@ export function wordWritten(game: ClueGame, category: string, word: string): Clu
 /** The role a seat was dealt; none for the player who writes the word. */
 export function roleAt(game: ClueGame, seat: number): WordRole | undefined {
 	const id = game.round.roles[seat];
-	return id ? roleOf(rulesOf(game), id) : undefined;
+	return id ? roleOf(game.rules, id) : undefined;
 }
 
 /**
@@ -347,7 +332,7 @@ export function lineDrawn(game: ClueGame, points: readonly number[]): ClueGame {
 /** How the round has ended once these seats are out, when votes go on until a side has won. */
 function outcomeOf(game: ClueGame, out: readonly number[]): ClueOutcome | undefined {
 	const left = game.round.roles.filter((_, seat) => !out.includes(seat));
-	const rest = restOf(rulesOf(game)).id;
+	const rest = restOf(game.rules).id;
 	const holders = left.filter((role) => role === rest).length;
 	if (holders === left.length) return 'caught';
 	return holders <= 1 ? 'escaped' : undefined;
@@ -366,7 +351,7 @@ function settled(game: ClueGame, outcome: ClueOutcome | undefined): ClueGame {
  * otherwise the seat is out, and the round ends if a side has won.
  */
 export function voted(game: ClueGame, seat: number | null): ClueGame {
-	const once = rulesOf(game).vote.until === 'once';
+	const once = game.rules.vote.until === 'once';
 	const role = seat === null ? undefined : roleAt(game, seat);
 	const out = seat === null || once ? game.round.out : [...game.round.out, seat];
 	const next = withRound(game, { voted: seat, out });
@@ -378,7 +363,7 @@ export function voted(game: ClueGame, seat: number | null): ClueGame {
 /** The guess of the player voted for: right wins it for them. */
 export function guessed(game: ClueGame, right: boolean): ClueGame {
 	if (right) return settled(game, 'guessed');
-	if (rulesOf(game).vote.until === 'once') return settled(game, 'caught');
+	if (game.rules.vote.until === 'once') return settled(game, 'caught');
 	return settled(game, outcomeOf(game, game.round.out));
 }
 
@@ -405,14 +390,14 @@ export function nextClues(game: ClueGame): ClueGame {
 export function roundWinners(game: ClueGame): number[] {
 	const { outcome, roles, voted: seat } = game.round;
 	if (!outcome) return [];
-	if (outcome === 'guessed' && rulesOf(game).vote.until === 'won') return [seat!];
-	const rest = restOf(rulesOf(game)).id;
+	if (outcome === 'guessed' && game.rules.vote.until === 'won') return [seat!];
+	const rest = restOf(game.rules).id;
 	return roles.flatMap((role, i) => ((role === rest) === (outcome === 'caught') ? [i] : []));
 }
 
 /** What this round added to each seat, by the game's points (`vote.points`). */
 export function roundPoints(game: ClueGame): number[] {
-	const { points } = rulesOf(game).vote;
+	const { points } = game.rules.vote;
 	const { outcome } = game.round;
 	const won = roundWinners(game);
 	return game.players.map((_, seat) =>
@@ -422,7 +407,7 @@ export function roundPoints(game: ClueGame): number[] {
 
 /** Whoever has reached the points that win the game: its winners, all on the most points. */
 export function gameWinners(game: ClueGame): number[] {
-	const { goal } = rulesOf(game).vote.points ?? {};
+	const { goal } = game.rules.vote.points ?? {};
 	const top = Math.max(...game.points);
 	if (goal === undefined || top < goal) return [];
 	return game.points.flatMap((p, seat) => (p === top ? [seat] : []));
@@ -442,7 +427,7 @@ export function readClues(raw: unknown, id: string): ClueGame | undefined {
 	const reads =
 		game.format === CLUE_FORMAT &&
 		game.game === id &&
-		(isWordGame(id) || !!game.rules) &&
+		!!game.rules &&
 		Array.isArray(game.players) &&
 		!!game.round;
 	return reads ? (game as ClueGame) : undefined;

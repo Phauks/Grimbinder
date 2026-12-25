@@ -17,15 +17,7 @@
  */
 import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import { readElection } from '#lib/core/data/ruleset/read-election.ts';
-import {
-	cardsOf,
-	electionRules,
-	powerAt,
-	questsAt,
-	roleOf,
-	type ElectionRules,
-	type Power
-} from './rules.ts';
+import { cardsOf, powerAt, questsAt, roleOf, type ElectionRules, type Power } from './rules.ts';
 
 export type Random = () => number;
 
@@ -76,10 +68,10 @@ export interface ElectionGame {
 	game: string;
 	version: number;
 	/**
-	 * The file it is played from, when the app doesn't bring the game: a game in play keeps the
-	 * file it started with, so an edit or a download never changes it.
+	 * The file it is played from: a game in play keeps the one it started with, so an edit or a
+	 * download never changes it.
 	 */
-	rules?: ElectionRules;
+	rules: ElectionRules;
 	names: string[];
 	roles: string[];
 	dead: boolean[];
@@ -136,11 +128,7 @@ function shuffled<T>(items: readonly T[], random: Random): T[] {
 	return out;
 }
 
-export function rulesOf(game: ElectionGame): ElectionRules {
-	const rules = game.rules ?? electionRules(game.game);
-	if (!rules) throw new Error(`unknown election game ${game.game}`);
-	return rules;
-}
+export const rulesOf = (game: ElectionGame): ElectionRules => game.rules;
 
 /** What keeps a table from starting: its size for this game, or a blank or repeated name. */
 export function startProblem(
@@ -178,7 +166,7 @@ export function startGame(
 	return {
 		game: rules.id,
 		version: rules.version,
-		...(electionRules(rules.id) ? {} : { rules }),
+		rules,
 		names: names.map((n) => n.trim()),
 		roles,
 		dead: names.map(() => false),
@@ -752,14 +740,10 @@ export function tableView(game: ElectionGame): TableView {
 export function readElectionGame(raw: unknown): ElectionGame | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const game = raw as Partial<ElectionGame>;
-	const own = game.rules === undefined ? undefined : readElection(game.rules);
-	if (own && !(own.ok && own.rules.id === game.game)) return undefined;
-	const rules = own?.ok
-		? own.rules
-		: typeof game.game === 'string'
-			? electionRules(game.game)
-			: undefined;
-	if (!rules || game.version !== rules.version) return undefined;
+	const own = readElection(game.rules);
+	if (!own.ok || own.rules.id !== game.game) return undefined;
+	const { rules } = own;
+	if (game.version !== rules.version) return undefined;
 	const seats = game.names?.length ?? 0;
 	const arrays = [game.roles, game.dead, game.votes, game.played, game.learned];
 	if (!Array.isArray(game.names) || seats < rules.setup.min || seats > rules.setup.max)

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { overlaps } from './boxes.ts';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame, toBoard } from './new-game.ts';
 import { openTab } from './tabs.ts';
 
@@ -7,7 +8,7 @@ import { openTab } from './tabs.ts';
 // "Top left". It takes only the room a game's top bar has left: whole, or its two moons, or none.
 
 /** What the bar shows of the logo, checked against every button and word beside it. */
-async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
+async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none' | 'overlapping'> {
 	const bar = page.locator('.game-toolbar').filter({ visible: true }).first();
 	const art = bar.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	const controls = bar.locator('button, a, h1').filter({ visible: true });
@@ -20,7 +21,9 @@ async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
 	const room = (await bar.boundingBox())!;
 	expect(logo.y).toBeGreaterThanOrEqual(room.y);
 	expect(logo.y + logo.height).toBeLessThanOrEqual(room.y + room.height);
-	for (const box of beside) expect(overlaps(logo, box!)).toBe(false);
+	// Not a check of its own: the bar settles a moment after the window's size changes, and a check
+	// here would end logoAt's wait.
+	if (beside.some((box) => box && overlaps(logo, box))) return 'overlapping';
 	return logo.width / logo.height > 2.5 ? 'whole' : 'moons';
 }
 
@@ -60,7 +63,8 @@ test('the logo fills what room the top bar has, for the Storyteller and a player
 test("a game round the table has the logo beside its name, which isn't cut for it", async ({
 	page
 }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Ana', 'Ben', 'Cat', 'Dev']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const name = page.getByRole('heading', { level: 1, name: 'Imposter' });

@@ -1,0 +1,170 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-two-cabins",
+	"name": "Two Cabins",
+	"sources": [],
+	"about": "The players split between two rooms, each with a leader. When a round’s time is up, the leaders send hostages across. Red wins if the Dynamiter ends in the Mayor’s room, and Blue wins if they end apart.",
+	"version": 1,
+	"categories": ["Party games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue",
+				"winLine": "Blue team wins"
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red",
+				"winLine": "Red team wins"
+			},
+			{
+				"id": "grey",
+				"name": "Grey"
+			}
+		],
+		"types": [
+			{
+				"id": "mayor",
+				"one": "Mayor",
+				"many": "Mayors",
+				"alignment": "blue",
+				"ability": "Stay away from the Dynamiter"
+			},
+			{
+				"id": "dynamiter",
+				"one": "Dynamiter",
+				"many": "Dynamiters",
+				"alignment": "red",
+				"ability": "End in the Mayor’s room"
+			},
+			{
+				"id": "blue",
+				"one": "Blue team",
+				"many": "Blue team",
+				"alignment": "blue",
+				"ability": "Keep the Mayor away from the Dynamiter",
+				"dealt": "rest"
+			},
+			{
+				"id": "red",
+				"one": "Red team",
+				"many": "Red team",
+				"alignment": "red",
+				"ability": "Get the Dynamiter into the Mayor’s room",
+				"dealt": "rest"
+			},
+			{
+				"id": "bookmaker",
+				"one": "Bookmaker",
+				"many": "Bookmakers",
+				"alignment": "grey",
+				"ability": "Say which team wins before the cards are shown",
+				"dealt": "odd",
+				"wins": {
+					"predicts": true
+				}
+			},
+			{
+				"id": "deputy",
+				"one": "Deputy",
+				"many": "Deputies",
+				"alignment": "grey",
+				"ability": "End in the Mayor’s room",
+				"wins": {
+					"with": "mayor"
+				}
+			},
+			{
+				"id": "challenger",
+				"one": "Challenger",
+				"many": "Challengers",
+				"alignment": "grey",
+				"ability": "End away from the Mayor",
+				"wins": {
+					"away": "mayor"
+				}
+			},
+			{
+				"id": "drifter",
+				"one": "Drifter",
+				"many": "Drifters",
+				"alignment": "grey",
+				"ability": "End away from the Dynamiter",
+				"wins": {
+					"away": "dynamiter"
+				}
+			},
+			{
+				"id": "daredevil",
+				"one": "Daredevil",
+				"many": "Daredevils",
+				"alignment": "grey",
+				"ability": "End in the Dynamiter’s room",
+				"wins": {
+					"with": "dynamiter"
+				}
+			}
+		],
+		"setup": {
+			"min": 6,
+			"max": 30
+		},
+		"rooms": {
+			"meet": {
+				"seek": "dynamiter",
+				"hide": "mayor"
+			},
+			"plans": [
+				{
+					"seconds": [180, 120, 60],
+					"hostages": [
+						{
+							"from": 6,
+							"each": [1, 1, 1]
+						},
+						{
+							"from": 11,
+							"each": [2, 1, 1]
+						},
+						{
+							"from": 22,
+							"each": [3, 2, 1]
+						}
+					]
+				},
+				{
+					"from": 11,
+					"seconds": [300, 240, 180, 120, 60],
+					"hostages": [
+						{
+							"from": 11,
+							"each": [2, 2, 1, 1, 1]
+						},
+						{
+							"from": 14,
+							"each": [3, 2, 2, 1, 1]
+						},
+						{
+							"from": 18,
+							"each": [4, 3, 2, 1, 1]
+						},
+						{
+							"from": 22,
+							"each": [5, 4, 3, 2, 1]
+						},
+						{
+							"from": 30,
+							"each": [6, 4, 3, 2, 1]
+						}
+					]
+				}
+			],
+			"colourFrom": 11
+		}
+	}
+}

@@ -56,7 +56,7 @@ const clockOf = (seconds: number) => formatClock(seconds * 1000);
 /** The word list setup starts with, or the first. */
 export const listOf = (id: string | undefined): WordList =>
 	WORD_LISTS.find((list) => list.id === id) ?? WORD_LISTS[0]!;
-/** A role in a sentence: "the Insider", "a Werewolf". */
+/** A role in a sentence: "the Tipster", "a Werewolf". */
 const called = (role: { called?: string; one: string } | undefined) =>
 	role?.called || role?.one || '';
 /** How a side wins, in a line; nothing for a side that can't. */

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseGame } from './new-game.ts';
 import { playElectionShared, toCall, toTable } from './table-rooms.ts';
 import { expectSeatsApart } from './seats-apart.ts';
@@ -15,7 +16,9 @@ interface Saved {
 	game: { roles: string[]; leader: number; phase: string; enacted: Record<string, number> };
 }
 const saved = (page: Page): Promise<Saved> =>
-	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:crooked-council-shared:v1')!));
+	page.evaluate(() =>
+		JSON.parse(localStorage.getItem('grim-games:wildheart-crooked-council-shared:v1')!)
+	);
 
 /**
  * The device goes to whoever must act, who says it is them; a player who acts again straight
@@ -27,16 +30,18 @@ async function takeTurn(page: Page, then: string): Promise<void> {
 	if (await ready.isVisible()) await ready.tap();
 }
 
+test.beforeEach(({ page }) => addGameFiles(page, 'crooked-council'));
+
 test('New game picks Crooked Council, then a council is elected and enacts a card', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await chooseGame(page, 'Crooked Council (Beta)');
+	await chooseGame(page, 'Crooked Council');
 	// Nothing but the game on New game (Trevor, 2026-12-18).
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
 	await page.getByTestId('table-game-create').tap();
-	await expect(page).toHaveURL(/\/crooked-council$/);
+	await expect(page).toHaveURL(/\/elections\/wildheart-crooked-council$/);
 	// Each player's own device is the first choice; this table passes one round.
 	await playElectionShared(page);
 
@@ -104,7 +109,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, name: string) {
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone).toHaveURL(new RegExp(`/crooked-council#${code}$`));
+	await expect(phone).toHaveURL(new RegExp(`/elections/wildheart-crooked-council#${code}$`));
 	await joinAs(phone, name);
 	return phone;
 }
@@ -120,7 +125,7 @@ test('each player plays on their own phone: the room deals and runs a council', 
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/crooked-council');
+	await page.goto('/elections/wildheart-crooked-council');
 	await expect(page.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('room-code').textContent())!.replace(/\s/g, '');
 	await joinAs(page, 'Ana');
@@ -218,7 +223,7 @@ test('the room is open with one player in it, and only Start waits for more', as
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/crooked-council');
+	await page.goto('/elections/wildheart-crooked-council');
 	const table = page.getByTestId('election-lobby');
 	await expect(table.getByTestId('room-code')).toHaveText(/^\d{3} \d{3}$/);
 	// Your name is clear of the foot that holds Start, on a phone too.

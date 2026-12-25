@@ -17,7 +17,7 @@
 	export interface TableSeat extends RingSeat {
 		/**
 		 * Whose face goes on it in a call (SeatCamera's seat), where that isn't its place in the
-		 * ring: their seat's number in Two Rooms, whose ring shows one room's players.
+		 * ring: their seat's number in Two Cabins, whose ring shows one room's players.
 		 */
 		seat?: number | string;
 	}

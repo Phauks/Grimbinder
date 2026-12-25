@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import headsUp from '../src/lib/core/data/ruleset/heads-up.json' with { type: 'json' };
-import foolsGold from '../src/lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
+import underYourHat from '../src/lib/core/testing/games/under-your-hat.game.json' with { type: 'json' };
+import foolsGoldFile from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, phoneJoins } from './table-rooms.ts';
 
@@ -19,8 +19,8 @@ const whole = (id: string, name: string, game: object) => ({
 	game
 });
 const QUICK_QUICK = whole('quick-quick', 'Quick Quick', {
-	setup: headsUp.setup,
-	words: headsUp.words,
+	setup: underYourHat.game.setup,
+	words: underYourHat.game.words,
 	turns: { seconds: 30 }
 });
 /** One turn each and roles under names of its own. */
@@ -29,10 +29,10 @@ const TALL_TALES = whole('tall-tales', 'Tall Tales', {
 		{ id: 'witness', one: 'Witness', many: 'Witnesses', called: 'the Witness' },
 		{ id: 'liar', one: 'Liar', many: 'Liars', called: 'a Liar', rest: true }
 	],
-	setup: { ...foolsGold.setup, min: 3 },
+	setup: { ...foolsGoldFile.game.setup, min: 3 },
 	answers: { guesser: { one: 'Judge' } },
 	turns: { most: 2, first: 1 },
-	points: foolsGold.points
+	points: foolsGoldFile.game.points
 });
 
 async function addToLibrary(page: Page, file: typeof QUICK_QUICK): Promise<void> {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 import { hostRoom, phoneJoins } from './table-rooms.ts';
@@ -8,7 +9,7 @@ import { hostRoom, phoneJoins } from './table-rooms.ts';
  * strange question, one of them with the truth, on one phone passed round or on each player's own
  * device, where the Prospector is never shown the real answer.
  */
-const field = (page: Page) => page.getByTestId('fools-gold-answer');
+const field = (page: Page) => page.getByTestId('wildheart-fools-gold-answer');
 
 /** Holds the card and reads it: the Real Gold, or Fool's Gold, and the real answer on both. */
 async function look(page: Page): Promise<{ realGold: boolean; real: string }> {
@@ -30,22 +31,24 @@ async function answer(page: Page, fake: string, button: string): Promise<boolean
 	return realGold;
 }
 
+test.beforeEach(({ page }) => addGameFiles(page, 'fools-gold'));
+
 test('one phone passed round: a fake from each but one, then the Prospector picks them out', async ({
 	page
 }) => {
-	await createGame(page, 'Fool’s Gold (Beta)', /\/fools-gold$/);
+	await createGame(page, 'Fool’s Gold', /\/bluff-games\/wildheart-fools-gold$/);
 	await expect(page.getByText('Fool’s Gold needs 4 to 10 players.')).toBeVisible();
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	const game = page.getByTestId('fools-gold');
+	const game = page.getByTestId('wildheart-fools-gold');
 	await expect(game).toHaveAttribute('data-phase', 'answer');
-	await expect(page.getByTestId('fools-gold-status')).toHaveText(
+	await expect(page.getByTestId('wildheart-fools-gold-status')).toHaveText(
 		'Alex is the Prospector · Turn 1 of 8'
 	);
 	await expectSeatsApart(page, 'table-seat', 4);
 
 	// A question that won't do is changed for another.
-	const question = page.getByTestId('fools-gold-question');
+	const question = page.getByTestId('wildheart-fools-gold-question');
 	const first = (await question.textContent())!;
 	await page.getByRole('button', { name: 'Another question' }).tap();
 	await expect(question).not.toHaveText(first);
@@ -53,14 +56,18 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	const names = ['Bea', 'Cal', 'Dee'];
 	let realGold = '';
 	for (const [at, name] of names.entries()) {
-		await expect(page.getByTestId('fools-gold-pass')).toHaveText(`Pass the device to ${name}`);
-		await expect(page.getByTestId('fools-gold-progress')).toHaveText(`${at} of 3 have answered.`);
+		await expect(page.getByTestId('wildheart-fools-gold-pass')).toHaveText(
+			`Pass the device to ${name}`
+		);
+		await expect(page.getByTestId('wildheart-fools-gold-progress')).toHaveText(
+			`${at} of 3 have answered.`
+		);
 		if (await answer(page, `Fake from ${name}`, 'Done, pass it on')) realGold = name;
 	}
 	expect(realGold).not.toBe('');
 
 	await expect(game).toHaveAttribute('data-phase', 'guess');
-	const list = page.getByTestId('fools-gold-answers');
+	const list = page.getByTestId('wildheart-fools-gold-answers');
 	await expect(list.getByRole('button')).toHaveCount(3);
 	const fake = page.getByRole('button', { name: 'It’s a fake' });
 	await expect(fake).toBeDisabled();
@@ -74,9 +81,11 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	await list.getByRole('button', { name: two }).tap();
 	await fake.tap();
 
-	await expect(page.getByTestId('fools-gold-outcome')).toHaveText('Alex found every fake.');
+	await expect(page.getByTestId('wildheart-fools-gold-outcome')).toHaveText(
+		'Alex found every fake.'
+	);
 	await expect(list.getByRole('button', { name: realGold })).toContainText('Real');
-	const sources = page.getByTestId('fools-gold-sources').getByRole('link');
+	const sources = page.getByTestId('wildheart-fools-gold-sources').getByRole('link');
 	await expect(sources.first()).toHaveAttribute('href', /^https:\/\/en\.wikipedia\.org\/wiki\/./);
 	await expect(sources.last()).toHaveAttribute(
 		'href',
@@ -84,9 +93,9 @@ test('one phone passed round: a fake from each but one, then the Prospector pick
 	);
 
 	await page.getByRole('button', { name: 'Next, Bea' }).tap();
-	await expect(page.getByTestId('fools-gold-pass')).toHaveText('Pass the device to Alex');
+	await expect(page.getByTestId('wildheart-fools-gold-pass')).toHaveText('Pass the device to Alex');
 	await page.reload();
-	await expect(page.getByTestId('fools-gold-status')).toHaveText(
+	await expect(page.getByTestId('wildheart-fools-gold-status')).toHaveText(
 		'Bea is the Prospector · Turn 2 of 8'
 	);
 });
@@ -96,10 +105,12 @@ test('each player on their own device: the Prospector never sees the real answer
 	browser
 }, testInfo) => {
 	test.setTimeout(150_000);
-	const code = await hostRoom(page, 'Fool’s Gold (Beta)', 'fools-gold');
+	const code = await hostRoom(page, 'Fool’s Gold', 'bluff-games/wildheart-fools-gold');
 	const phones: Page[] = [];
 	for (const name of ['Bea', 'Cal', 'Dee'])
-		phones.push(await phoneJoins(browser, testInfo, 'fools-gold', code, name));
+		phones.push(
+			await phoneJoins(browser, testInfo, 'bluff-games/wildheart-fools-gold', code, name)
+		);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	const cards = await Promise.all(phones.map(look));
@@ -113,31 +124,37 @@ test('each player on their own device: the Prospector never sees the real answer
 	const [first, second] = phones.filter((_, seat) => seat !== at);
 	// Fool's Gold can't send the truth.
 	await field(first).fill(real);
-	await expect(first.getByTestId('fools-gold-progress')).toHaveText(
+	await expect(first.getByTestId('wildheart-fools-gold-progress')).toHaveText(
 		'That is the real answer. Make one up.'
 	);
 	await expect(first.getByRole('button', { name: 'Send' })).toBeDisabled();
 	await field(first).fill('a plausible fib');
 	await first.getByRole('button', { name: 'Send' }).tap();
-	await expect(page.getByTestId('fools-gold-progress')).toHaveText('1 of 3 have answered.');
+	await expect(page.getByTestId('wildheart-fools-gold-progress')).toHaveText(
+		'1 of 3 have answered.'
+	);
 	await expect(page.locator('body')).not.toContainText('plausible');
 	await phones[at].getByRole('button', { name: 'Send' }).tap();
-	await expect(page.getByTestId('fools-gold-progress')).toHaveText('2 of 3 have answered.');
+	await expect(page.getByTestId('wildheart-fools-gold-progress')).toHaveText(
+		'2 of 3 have answered.'
+	);
 
 	// The last one has left: the host goes on without them.
 	await second.close();
 	await page.getByRole('button', { name: 'Go on without them' }).tap();
-	const list = page.getByTestId('fools-gold-answers');
+	const list = page.getByTestId('wildheart-fools-gold-answers');
 	await expect(list.getByRole('button')).toHaveCount(2);
-	await expect(first.getByTestId('fools-gold-answers').getByRole('button').first()).toBeDisabled();
+	await expect(
+		first.getByTestId('wildheart-fools-gold-answers').getByRole('button').first()
+	).toBeDisabled();
 	await list.getByRole('button', { name: ['Bea', 'Cal', 'Dee'][at] }).tap();
 	await page.getByRole('button', { name: 'It’s a fake' }).tap();
 	for (const phone of [page, first])
-		await expect(phone.getByTestId('fools-gold-outcome')).toHaveText(
+		await expect(phone.getByTestId('wildheart-fools-gold-outcome')).toHaveText(
 			'Alex called the real answer a fake.'
 		);
 	await first.getByRole('button', { name: 'Next, Bea' }).tap();
-	await expect(page.getByTestId('fools-gold-status')).toHaveText(
+	await expect(page.getByTestId('wildheart-fools-gold-status')).toHaveText(
 		'Bea is the Prospector · Turn 2 of 8'
 	);
 });
