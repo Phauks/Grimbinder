@@ -16,6 +16,8 @@
 		line: string;
 		href?: string;
 		onclick?: () => void;
+		/** The muted line takes the lines it needs, where it is what the list is for. */
+		wrap?: boolean;
 		/** A dashed line under the row, for an item that is only offered here. */
 		dashed?: boolean;
 		/** The state at the end, muted unless `have`. */
@@ -31,6 +33,7 @@
 		line,
 		href,
 		onclick,
+		wrap = false,
 		dashed = false,
 		state,
 		have = false,
@@ -40,7 +43,7 @@
 
 {#snippet what()}
 	<span class="name">{name}</span>
-	<span class="muted">{line}</span>
+	<span class="muted" class:wrap>{line}</span>
 {/snippet}
 
 <li class="row" class:dashed class:ended={!!end}>
@@ -109,6 +112,9 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.muted.wrap {
+		white-space: normal;
 	}
 	.state {
 		display: inline-flex;

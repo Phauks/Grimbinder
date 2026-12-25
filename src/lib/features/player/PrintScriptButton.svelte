@@ -1,11 +1,3 @@
-<script lang="ts" module>
-	/** A printable file the script's source publishes (a Carousel "Script PDF", a BotC Scripts upload). */
-	export interface SourcePrint {
-		label: string;
-		url: string;
-	}
-</script>
-
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
@@ -17,7 +9,7 @@
 
 	/**
 	 * Print opens the ways to print a script (Trevor, 2026-10-19: routes 1, 3 and 4 of
-	 * print-routes.md): the source's own files, linked and never copied, and our own sheet, which works offline (front: characters; back: night order
+	 * print-routes.md): our own sheet, which works offline (front: characters; back: night order
 	 * and player counts, or what the reader picks). How many to print is the print dialog's
 	 * choice (Trevor, 2026-10-29). Used by /play, the board's Script and the Scripts page.
 	 */
@@ -25,8 +17,6 @@
 		script: LoadedScript | undefined;
 		/** The script's version, when its source has one; printed beside the author. */
 		version?: string;
-		/** Files the script's source publishes for printing; each is listed. */
-		sourcePrints?: readonly SourcePrint[];
 		/** A labelled button rather than an icon. */
 		labelled?: boolean;
 		/** The game mode and special rules, when printing from a game. */
@@ -37,15 +27,7 @@
 		button?: boolean;
 	}
 
-	let {
-		script,
-		version,
-		sourcePrints = [],
-		labelled = false,
-		rules = [],
-		share,
-		button = true
-	}: Props = $props();
+	let { script, version, labelled = false, rules = [], share, button = true }: Props = $props();
 	let choosing = $state(false);
 
 	export function open() {
@@ -64,7 +46,6 @@
 	bind:open={choosing}
 	{script}
 	{version}
-	{sourcePrints}
 	{rules}
 	{share}
 />

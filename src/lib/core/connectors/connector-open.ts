@@ -86,21 +86,27 @@ export function pageOfId(fields: ConnectorFields, id: string): string | undefine
 
 /** The script a pasted link names on a connector's site: its page there, or its own address. */
 export function linkedScript(
-	file: Pick<ConnectorFile, 'fields' | 'versions' | 'open'>,
+	file: Pick<ConnectorFile, 'fields' | 'open'> & { versions?: unknown },
 	link: string
 ): SiteScriptRef | undefined {
 	const { fields, versions, open } = file;
-	const numbered = versions && scriptOfPage(fields, link);
+	const numbered = versions !== undefined && scriptOfPage(fields, link);
 	if (numbered) return numbered;
 	const text = link.trim();
 	if (!open || !text) return undefined;
 	const address = (/^https?:\/\//i.test(text) ? text : `https://${text}`)
 		.replace(/^http:/i, 'https:')
 		.replace(/#.*$/, '');
-	const id =
-		(fields?.id && fields.page?.startsWith('https://')
+	// One of the two addresses may hold the other (`/s/{id}` and `/s/{id}/script.json`), so the
+	// shorter id is the script's.
+	const [id] = [
+		fields?.id && fields.page?.startsWith('https://')
 			? idInAddress(fields.page, fields.id, address)
-			: undefined) ?? idInAddress(open, 'id', address);
+			: undefined,
+		idInAddress(open, 'id', address)
+	]
+		.filter((found) => found !== undefined)
+		.sort((a, b) => a.length - b.length);
 	return id ? { id } : undefined;
 }
 
