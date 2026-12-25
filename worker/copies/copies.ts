@@ -18,11 +18,8 @@ import {
 	type RestoreRequest,
 	type RestoreResult,
 	type ServerCopy
-} from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
-import {
-	normaliseEmail,
-	usernameKey
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/admin-copies-protocol.ts';
+import { normaliseEmail, usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { localAccounts, type AccountEnv } from '../account/objects.ts';
 import type { GameLedger } from '../game-ledger.ts';
 import { localReports, type ReportBoxEnv } from '../report-box.ts';

@@ -11,7 +11,7 @@ import {
 	parseDevicePicturePath,
 	type DeviceAccount,
 	type DeviceAccounts
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { lookOf, sendPicture } from '../friends/looks.ts';
 import { logSecurity } from '../security-log.ts';
 import {

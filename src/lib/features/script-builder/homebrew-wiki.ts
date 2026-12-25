@@ -10,7 +10,7 @@ import {
 	creditKey,
 	type HomebrewCollection,
 	type HomebrewCollectionAnswer
-} from '#lib/core/protocol/script-builder/homebrew-wiki-api.ts';
+} from './homebrew-wiki-api.ts';
 
 /** One collection's homebrew characters, ready for the picker and the draft. */
 export interface HomebrewSet {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ServerCopy } from '#lib/core/protocol/account/admin-copies-protocol.ts';
+import type { ServerCopy } from '#lib/features/account/admin-copies-protocol.ts';
 import { COPY_LATE_MS, copyStatus, serverProblems } from './admin-status-protocol.ts';
 
 const HOUR = 60 * 60 * 1000;

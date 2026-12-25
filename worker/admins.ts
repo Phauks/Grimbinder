@@ -7,7 +7,7 @@
  */
 import { emailSender, type EmailEnv } from './account/email.ts';
 import type { Authenticated } from './account/objects/user.ts';
-import type { SecondStep } from '../src/lib/core/protocol/account/account-protocol.ts';
+import type { SecondStep } from '../src/lib/features/account/account-protocol.ts';
 import { listedAdmin, reportBox, type ReportBoxEnv } from './report-box.ts';
 
 export interface AdminsEnv extends EmailEnv, ReportBoxEnv {

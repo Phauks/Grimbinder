@@ -6,11 +6,7 @@
 import { untrack } from 'svelte';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import {
-	ADMIN_STATUS_API,
-	serverProblems,
-	type AdminStatus
-} from '#lib/core/protocol/admin/admin-status-protocol.ts';
+import { ADMIN_STATUS_API, serverProblems, type AdminStatus } from './admin-status-protocol.ts';
 
 /** How old an answer may be before coming back to the app asks again. */
 const FRESH_MS = 5 * 60 * 1000;

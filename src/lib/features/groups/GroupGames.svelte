@@ -5,7 +5,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import type { GroupGame } from '#lib/core/protocol/groups/groups-protocol.ts';
+	import type { GroupGame } from './groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**

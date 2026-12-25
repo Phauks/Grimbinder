@@ -18,6 +18,7 @@ import {
 	type WorkshopList,
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
@@ -32,10 +33,7 @@ import {
 	WORKSHOP_ANSWER_API,
 	WORKSHOP_TEAM_API
 } from '../src/lib/core/workshop/workshop-people.ts';
-import {
-	normaliseUsername,
-	usernameKey
-} from '../src/lib/core/protocol/account/account-protocol.ts';
+import { normaliseUsername, usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { readReview } from '../src/lib/core/workshop/workshop-reviews.ts';
 import {
 	getRequester,
@@ -46,7 +44,7 @@ import {
 	requesterMayItem,
 	sameOriginJson
 } from './account/routes.ts';
-import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
+import type { KeyScope } from '../src/lib/features/account/account-keys.ts';
 import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
@@ -287,6 +285,11 @@ export async function handleWorkshop(
 
 	const follows = await handleFollows(request, env, path, store, accountId);
 	if (follows) return follows;
+
+	if (path === WORKSHOP_BLOCKED_API && method === 'GET') {
+		const { blocked } = await friendBook(env, accountId).contents(Date.now());
+		return json(await store.madeBy(blocked.map(({ id }) => id)));
+	}
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 

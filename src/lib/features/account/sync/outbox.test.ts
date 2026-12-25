@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SYNC_CHANGES, type ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
+import { MAX_SYNC_CHANGES, type ProfileDoc } from '../account-protocol.ts';
 import {
 	asSent,
 	collapse,

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
+import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
 import {
 	CANCEL_API,
 	CHECKOUT_API,

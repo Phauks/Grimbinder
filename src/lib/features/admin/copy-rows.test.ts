@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { CopyContents } from '#lib/core/protocol/account/admin-copies-protocol.ts';
+import type { CopyContents } from '#lib/features/account/admin-copies-protocol.ts';
 import { canPutBack, copyRows, restoreRequest } from './copy-rows.ts';
 
 const contents: CopyContents = {

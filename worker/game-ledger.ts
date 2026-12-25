@@ -23,8 +23,8 @@ import type {
 	AppCount,
 	AppCounts,
 	CountPeriod
-} from '../src/lib/core/protocol/errors/counts-protocol.ts';
-import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
+} from '../src/lib/features/errors/counts-protocol.ts';
+import type { CallDay } from '../src/lib/features/admin/call-days-protocol.ts';
 import { addCount, createCounts, dropOldCounts, readCounts } from './app-counts.ts';
 import { createDayTotals, readCallDays, saveCallDays } from './day-totals.ts';
 import { readFile, writeFile } from './copies/files.ts';

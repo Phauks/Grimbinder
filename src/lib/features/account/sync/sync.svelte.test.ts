@@ -5,11 +5,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AccountApiError, accountApi } from '../account-api.ts';
-import type {
-	ProfileDoc,
-	SyncRequest,
-	SyncResponse
-} from '#lib/core/protocol/account/account-protocol.ts';
+import type { ProfileDoc, SyncRequest, SyncResponse } from '../account-protocol.ts';
 import { account } from '../account.svelte.ts';
 import { accountSync } from './sync.svelte.ts';
 

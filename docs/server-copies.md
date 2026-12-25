@@ -1,6 +1,6 @@
 # Copies of the server's data
 
-The shared data Worker (`grim-games-data`) copies its data to the R2 bucket `grim-games-copies` every night at 09:00 UTC and keeps each copy 30 days. An admin can take one at any time, and one is taken before every restore. The Server page says above the copies whether the last one worked, and its menu row shows a count when a night went by without one or some accounts could not be read. The code is in `worker/copies/`; the routes are in `src/lib/core/protocol/account/admin-copies-protocol.ts` and answer admins only.
+The shared data Worker (`grim-games-data`) copies its data to the R2 bucket `grim-games-copies` every night at 09:00 UTC and keeps each copy 30 days. An admin can take one at any time, and one is taken before every restore. The Server page says above the copies whether the last one worked, and its menu row shows a count when a night went by without one or some accounts could not be read. The code is in `worker/copies/`; the routes are in `src/lib/features/account/admin-copies-protocol.ts` and answer admins only.
 
 ## What a copy holds
 

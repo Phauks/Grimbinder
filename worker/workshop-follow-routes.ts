@@ -5,10 +5,7 @@ import {
 	parseFollowPath,
 	WORKSHOP_FOLLOWS_API
 } from '../src/lib/core/workshop/workshop-follows.ts';
-import {
-	normaliseUsername,
-	usernameKey
-} from '../src/lib/core/protocol/account/account-protocol.ts';
+import { normaliseUsername, usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { nameStub, userStub } from './account/objects.ts';
 import { readBody } from './account/routes.ts';
 import { fail, json } from './friends/routes.ts';

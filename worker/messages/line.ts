@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { LiveEvent } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import type { LiveEvent } from '../../src/lib/features/messages/messages-protocol.ts';
 import { closeSocket, sendText } from '../room-sockets.ts';
 
 /** Devices one account keeps open at once; the oldest makes room. */

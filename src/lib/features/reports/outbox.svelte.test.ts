@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReportOutbox } from './outbox.svelte.ts';
-import type { ReportDraft } from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { ReportDraft } from './reports-protocol.ts';
 
 const KEY = 'grim-games:report-outbox';
 const draft: ReportDraft = { kind: 'bug', title: 'Bag forgets the Drunk', body: 'Twice.' };

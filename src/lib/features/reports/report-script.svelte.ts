@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import { scriptToJson, type LoadedScript } from '#lib/core/data/index.ts';
-import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
+import { REPORT_LIMITS } from './reports-protocol.ts';
 
 /**
  * The script a report is sent from (Trevor, 2026-10-22: "if submitting report from a script, we

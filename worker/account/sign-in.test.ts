@@ -12,7 +12,7 @@ import {
 	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { CANCEL_API, MANAGE_API } from '../../src/lib/core/payments/payments-api.ts';
 import { Device, FIRST_PASSWORD, signedIn, testEnv } from '../testing/client.ts';
 import { localAccounts } from './objects.ts';

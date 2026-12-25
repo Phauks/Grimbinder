@@ -3,12 +3,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import {
-		isAdminKey,
-		type AccountKey,
-		type KeyArea,
-		type KeyPart
-	} from '#lib/core/protocol/account/account-keys.ts';
+	import { isAdminKey, type AccountKey, type KeyArea, type KeyPart } from './account-keys.ts';
 	import { summarise } from './key-grants.ts';
 	import { areaName, partName } from './key-words.ts';
 

@@ -11,8 +11,8 @@ import {
 	isLastingHash,
 	MAX_SCRIPT_HASH,
 	MAX_SCRIPT_NAME
-} from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
-import { INVITE_TTL_MS } from '#lib/core/protocol/friends/friends-protocol.ts';
+} from '#lib/features/friends/friend-scripts-protocol.ts';
+import { INVITE_TTL_MS } from '#lib/features/friends/friends-protocol.ts';
 
 /** What a card leads to: a script's lasting share hash, a room's code, or a Workshop item's id. */
 export interface CardTarget {

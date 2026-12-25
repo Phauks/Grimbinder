@@ -11,7 +11,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
 	import { chatTime, lineWords } from './conversations.ts';
 
@@ -48,7 +48,11 @@
 		onEdit: (line: ChatLine) => void;
 		onHistory: (line: ChatLine) => void;
 		onReport: (line: ChatLine) => void;
-		/** Blocks who wrote it, in an account's chat. */
+		/** Whoever wrote it is blocked, in a game's chat: `line.covered` until its words are asked for. */
+		blocked?: boolean;
+		/** Shows a covered line's words, or covers them again. */
+		onCover?: (line: ChatLine) => void;
+		/** Blocks who wrote it, or unblocks them. */
 		onBlock?: (line: ChatLine) => void;
 		/** Deletes the line for everyone, where this device may. */
 		onDelete?: (line: ChatLine) => void;
@@ -78,6 +82,8 @@
 		onEdit,
 		onHistory,
 		onReport,
+		blocked = false,
+		onCover,
 		onBlock,
 		onDelete,
 		onQuote,
@@ -94,9 +100,9 @@
 	const own = $derived(line.from === you);
 	const storyteller = $derived(line.from === STORYTELLER);
 	const runs = $derived(textRuns(line.text, people));
-	const mentionsYou = $derived(!own && !!you && mentions(line.text, people, you));
+	const mentionsYou = $derived(!line.covered && !own && !!you && mentions(line.text, people, you));
 	const time = $derived(chatTime(line.at));
-	const edited = $derived((line.history?.length ?? 0) > 0);
+	const edited = $derived(!line.covered && (line.history?.length ?? 0) > 0);
 	const reactions = $derived(
 		REACTIONS.flatMap((emoji) => {
 			const who = line.reactions?.[emoji] ?? [];
@@ -146,7 +152,7 @@
 						? [
 								{
 									value: 'block',
-									label: t('friends.block'),
+									label: t(blocked ? 'friends.unblock' : 'friends.block'),
 									icon: 'block' as const,
 									onSelect: () => onBlock(line)
 								}
@@ -205,13 +211,25 @@
 				}
 			}}
 		>
-			{@render words()}
+			{#if line.covered}<span class="covered" data-testid="chat-covered"
+					>{t('voice.chat.covered')}</span
+				>{:else}{@render words()}{/if}
 		</div>
 		<span class="foot">
 			<span class="muted">{time}</span>
 			{#if line.pinned}<span class="pinned" data-testid="chat-pinned"
 					><Icon name="pinFace" label={t('voice.chat.pinned')} /></span
 				>{/if}
+			{#if blocked}
+				<button
+					class="edited"
+					type="button"
+					aria-pressed={!line.covered}
+					data-testid="chat-uncover"
+					onclick={() => onCover?.(line)}
+					>{t(line.covered ? 'voice.chat.uncover' : 'voice.chat.cover')}</button
+				>
+			{/if}
 			{#if edited}
 				<button
 					class="edited"
@@ -318,6 +336,9 @@
 	}
 	.line.mentions-you .bubble {
 		box-shadow: inset 0.2rem 0 0 var(--accent);
+	}
+	.covered {
+		color: var(--on-surface-muted);
 	}
 	.gutter {
 		inline-size: 2rem;

@@ -2,7 +2,7 @@ import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { markSent, parseOutbox, sendLater, type StoredOutbox } from './outbox.ts';
 import { sendReport } from './reports-api.ts';
-import type { ReportDraft } from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { ReportDraft } from './reports-protocol.ts';
 
 const STORAGE_KEY = 'grim-games:report-outbox';
 /** One tab sends at a time, so two open tabs don't race on the same saved report. */

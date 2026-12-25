@@ -1,6 +1,6 @@
 /** What a report asks of a chat: a line's words, who wrote it, and taking it down (worker/reports.ts). */
-import { chatAndChannel } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { CHANNEL_NAME_LINE } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
+import { chatAndChannel } from '../../src/lib/features/messages/messages-protocol.ts';
+import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import { chatRoom, lineIn, placeOf, readersOf, type MessagesEnv, type Tell } from './messages.ts';
 
 /** The words of a line `me` can read, or a channel's name, for a report of it. */

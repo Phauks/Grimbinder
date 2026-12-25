@@ -15,8 +15,8 @@
  *
  * Each object's class is in `objects/`; this file finds them and re-exports them.
  */
-import { normaliseEmail } from '../../src/lib/core/protocol/account/account-protocol.ts';
-import { isLegacyAccountId } from '../../src/lib/core/protocol/account/account-id.ts';
+import { normaliseEmail } from '../../src/lib/features/account/account-protocol.ts';
+import { isLegacyAccountId } from '../../src/lib/features/account/account-id.ts';
 import { remote, type DataBinding } from '../shared-data.ts';
 import type { AccountDirectory } from './objects/directory.ts';
 import type { AccountEmail } from './objects/email.ts';
@@ -89,7 +89,7 @@ export async function isAdult(env: AccountEnv, userId: string): Promise<boolean>
 	return (await userStub(env, userId).profile())?.adult === true;
 }
 
-/** Whether an admin's suspension of the account still holds (core/protocol/account/notices.ts). */
+/** Whether an admin's suspension of the account still holds (features/account/notices.ts). */
 export async function isSuspended(env: AccountEnv, userId: string): Promise<boolean> {
 	return (await userStub(env, userId).profile())?.suspended !== undefined;
 }

@@ -4,7 +4,7 @@
  * (Worker logs keep query strings). A name left waiting for a day is dropped.
  */
 import { readStored, writeStored } from '#lib/ui/stored.ts';
-import { normaliseUsername } from '#lib/core/protocol/account/account-protocol.ts';
+import { normaliseUsername } from '#lib/features/account/account-protocol.ts';
 
 const KEY = 'grim-games:pending-friend';
 export const PENDING_FRIEND_TTL_MS = 24 * 60 * 60 * 1000;

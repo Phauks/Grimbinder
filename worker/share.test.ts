@@ -1,10 +1,7 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import {
-	sharedRecap,
-	type CreatedRecap
-} from '../src/lib/core/protocol/history/recap-share-api.ts';
-import type { CreatedShare } from '../src/lib/core/protocol/scripts/share-codes-api.ts';
+import { sharedRecap, type CreatedRecap } from '../src/lib/features/history/recap-share-api.ts';
+import type { CreatedShare } from '../src/lib/features/scripts/share-codes-api.ts';
 import { localShare } from './share.ts';
 import { Device, testEnv } from './testing/client.ts';
 

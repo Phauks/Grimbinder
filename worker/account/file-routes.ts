@@ -5,11 +5,8 @@
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { base64 } from '../../src/lib/core/codes/base64.ts';
 import { readCappedBytes } from '../../src/lib/core/sync/request-body.ts';
-import {
-	MAX_FILE_BYTES,
-	type FileRefusal
-} from '../../src/lib/core/protocol/account/account-files.ts';
-import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/core/protocol/account/import-file.ts';
+import { MAX_FILE_BYTES, type FileRefusal } from '../../src/lib/features/account/account-files.ts';
+import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import { fail, json } from '../friends/routes.ts';
 import type { AccountUser } from './objects.ts';
 

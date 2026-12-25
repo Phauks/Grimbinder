@@ -1,6 +1,6 @@
 /** Random tokens, codes and hashes for sign-in, from Web Crypto. */
 import { sha256Hex, toHex } from '../../src/lib/core/codes/hash.ts';
-import { CODE_LENGTH } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { CODE_LENGTH } from '../../src/lib/features/account/account-protocol.ts';
 
 function base64Url(bytes: Uint8Array): string {
 	let binary = '';

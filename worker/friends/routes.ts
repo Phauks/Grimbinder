@@ -13,6 +13,7 @@ import {
 	FRIENDS_API,
 	FRIEND_PRESENCE_API,
 	FRIEND_RECENT_API,
+	FRIEND_ROOM_BLOCKS_API,
 	FRIEND_SEAT_API,
 	isFriendAction,
 	type RecentPlayer,
@@ -22,12 +23,12 @@ import {
 	type FriendsResponse,
 	type RequestResponse,
 	type WaitingCounts
-} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/friends/friends-protocol.ts';
 import {
 	normaliseUsername,
 	usernameKey,
 	type ApiError
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
 import type { DiscordEnv } from '../discord/group-posts.ts';
@@ -36,7 +37,7 @@ import { remote, type DataBinding } from '../shared-data.ts';
 import type { PushEnv } from '../push.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import type { Room } from '../room.ts';
-import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
+import type { GamePlayer } from '../../src/lib/features/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
@@ -44,6 +45,7 @@ import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
+import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 
 export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
@@ -310,7 +312,7 @@ export async function blockAccount(env: BookEnv, me: string, other: string): Pro
 }
 
 /** Runs one action on another account already on this account's book. */
-async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
+export async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
 	const mine = friendBook(env, accountId);
 	const theirs = () => friendBook(env, other);
 	const now = Date.now();
@@ -397,6 +399,18 @@ export async function handleFriends(
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
 		return json(await answer(env, accountId, auth.user.username !== null, body));
+	}
+
+	if (path === FRIEND_ROOM_BLOCKS_API && method === 'POST') {
+		const body = await readBody(request);
+		if (
+			body?.speaker !== undefined &&
+			env.FRIEND_LOOKUPS &&
+			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
+		) {
+			return fail(429, 'Too many attempts. Wait a minute, then try again.');
+		}
+		return json(await roomBlocks(env, accountId, body));
 	}
 
 	if (path === FRIEND_SETTINGS_API && method === 'PUT') {

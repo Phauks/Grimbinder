@@ -11,10 +11,7 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { createQuestion, type Question } from '#lib/ui/question.svelte.ts';
 import { AccountApiError } from './account-api.ts';
-import {
-	isConfirmRequired,
-	isSecondStepRequired
-} from '#lib/core/protocol/account/account-protocol.ts';
+import { isConfirmRequired, isSecondStepRequired } from './account-protocol.ts';
 
 /** "Confirm it's you" (IdentityDialog.svelte). */
 export const identity = createQuestion();

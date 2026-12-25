@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { givenGroups } from '#lib/core/payments/given-plan.ts';
 	import { act, loadGroups } from '#lib/features/admin/act-api.ts';
-	import type { AdminGroup } from '#lib/core/protocol/admin/admin-groups-protocol.ts';
+	import type { AdminGroup } from '#lib/features/admin/admin-groups-protocol.ts';
 	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -12,7 +12,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import type { AdminAccount } from '#lib/core/protocol/account/admin-accounts-protocol.ts';
+	import type { AdminAccount } from './admin-accounts-protocol.ts';
 	import GiveProSheet from './GiveProSheet.svelte';
 
 	/**

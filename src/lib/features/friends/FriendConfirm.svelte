@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import type { SeatFriendTarget } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { SeatFriendTarget } from './friends-protocol.ts';
 	import { friends } from './friends.svelte.ts';
 
 	/**

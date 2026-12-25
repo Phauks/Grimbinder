@@ -19,10 +19,7 @@ import {
 } from '../../src/lib/core/rulings/public-question.ts';
 import { NEW_ACCOUNT_MS } from '../../src/lib/core/forum/forum.ts';
 import { AGES } from '../../src/lib/core/ages.ts';
-import {
-	groupChatId,
-	type ChatPerson
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import { groupChatId, type ChatPerson } from '../../src/lib/features/messages/messages-protocol.ts';
 import {
 	cleanPick,
 	cleanRulingText,
@@ -41,7 +38,7 @@ import {
 	type RulingBoard,
 	type RulingQuestion,
 	type RulingsResponse
-} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../../src/lib/features/rulings/rulings-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { isAdult, publicPlayRefusal, userStub } from '../account/objects.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';

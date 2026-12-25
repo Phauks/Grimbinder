@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
-	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 

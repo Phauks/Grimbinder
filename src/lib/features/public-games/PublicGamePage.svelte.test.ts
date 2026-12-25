@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { accountApi } from '#lib/features/account/account-api.ts';
-import type { SessionInfo } from '#lib/core/protocol/account/account-protocol.ts';
+import type { SessionInfo } from '#lib/features/account/account-protocol.ts';
 import { adultCheck } from '#lib/features/account/adult-check.svelte.ts';
 import PublicGamePage from './PublicGamePage.svelte';
 

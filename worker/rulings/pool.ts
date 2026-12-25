@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	PUBLIC_QUIET_MS,
 	PUBLIC_RECEIVED_PER_DAY
-} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../../src/lib/features/rulings/rulings-protocol.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

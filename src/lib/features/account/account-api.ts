@@ -2,15 +2,15 @@
  * Calls to the accounts API (`worker/account/routes.ts`). Every change is a JSON request,
  * which the Worker requires together with our own `Origin`.
  */
-import { NOTICE_SEEN_API } from '#lib/core/protocol/account/notices.ts';
+import { NOTICE_SEEN_API } from './notices.ts';
 import type { RatingProgress } from '#lib/core/feedback/index.ts';
 import { HELPER_API } from '#lib/core/helper/helper.ts';
 import { HELPER_TRANSLATE_API } from '#lib/core/helper/translate.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
-import { FILES_PATH } from '#lib/core/protocol/account/account-files.ts';
-import { ACCOUNT_HEADER } from '#lib/core/protocol/account/account-protocol.ts';
+import { FILES_PATH } from './account-files.ts';
+import { ACCOUNT_HEADER } from './account-protocol.ts';
 import type {
 	ApiError,
 	DeviceSession,
@@ -27,14 +27,9 @@ import type {
 	SyncRequest,
 	SyncResponse,
 	UserResponse
-} from '#lib/core/protocol/account/account-protocol.ts';
-import { STORYTELLER_RATING_API } from '#lib/core/protocol/account/account-protocol.ts';
-import type {
-	AccountKey,
-	KeyRequest,
-	CreateKeyResponse,
-	KeysResponse
-} from '#lib/core/protocol/account/account-keys.ts';
+} from './account-protocol.ts';
+import { STORYTELLER_RATING_API } from './account-protocol.ts';
+import type { AccountKey, KeyRequest, CreateKeyResponse, KeysResponse } from './account-keys.ts';
 
 const KEYS_PATH = '/api/account/keys';
 

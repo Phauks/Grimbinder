@@ -1,9 +1,5 @@
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import {
-	ADMIN_COUNTS_API,
-	type AppCounts,
-	type CountPeriod
-} from '#lib/core/protocol/errors/counts-protocol.ts';
+import { ADMIN_COUNTS_API, type AppCounts, type CountPeriod } from './counts-protocol.ts';
 
 /** The counts of the last `days` days, for an admin account. */
 export async function loadCounts(days: CountPeriod): Promise<AppCounts> {

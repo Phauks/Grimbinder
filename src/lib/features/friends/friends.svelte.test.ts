@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as api from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
-import type { FriendsResponse } from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { FriendsResponse } from './friends-protocol.ts';
 import { friends } from './friends.svelte.ts';
 
 vi.mock('#lib/features/account/signed-in.ts', () => ({}));

@@ -12,7 +12,13 @@
 		"isolatedModules": true,
 		"allowImportingTsExtensions": true
 	},
-	"include": ["./**/*.ts", "../src/lib/core/**/*.ts"],
+	"include": [
+		"./**/*.ts",
+		"../src/lib/core/**/*.ts",
+		"../src/lib/features/scripts/share-codes-api.ts",
+		"../src/lib/features/account/account-protocol.ts",
+		"../src/lib/features/reports/reports-protocol.ts"
+	],
 	"exclude": [
 		// Runs in Node, as part of vite.config.ts, and is checked with it.
 		"./testing/vitest-project.ts",

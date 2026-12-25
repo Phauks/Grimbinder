@@ -39,7 +39,7 @@ import {
 	type GroupRoomResponse,
 	type GroupsResponse,
 	type GroupSummary
-} from '#lib/core/protocol/groups/groups-protocol.ts';
+} from './groups-protocol.ts';
 
 let data = $state.raw<GroupSummary[] | undefined>(undefined);
 /** Bumped when the account changes, so an answer for the previous one is dropped. */

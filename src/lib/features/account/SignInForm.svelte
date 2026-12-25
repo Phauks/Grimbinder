@@ -26,7 +26,7 @@
 		PRIVACY_VERSION,
 		USERNAME_MAX,
 		USERNAME_MIN
-	} from '#lib/core/protocol/account/account-protocol.ts';
+	} from './account-protocol.ts';
 
 	/**
 	 * Signing in, one question at a time (Trevor, 2026-12-18: "a single button for an email, you

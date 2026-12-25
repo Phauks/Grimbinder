@@ -8,16 +8,16 @@ import {
 	PRESENCE_TTL_MS,
 	REQUEST_TTL_MS,
 	type RequestRefusal
-} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/friends/friends-protocol.ts';
 import {
 	MAX_INBOX,
 	MAX_PUBLISHED,
 	type FriendScript,
 	type PublishedScript
-} from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
-import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
+} from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/features/groups/groups-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
-import type { PushKind } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
 import { BookPush, type PushTarget } from './book-push.ts';
 import {
 	planReceive,
@@ -25,7 +25,7 @@ import {
 	type BookCounts,
 	type GamePlayer,
 	type Relation
-} from '../../src/lib/core/protocol/friends/friend-rules.ts';
+} from '../../src/lib/features/friends/friend-rules.ts';
 
 /** One other account in a list, by id, with when that link began. */
 export interface BookEntry {

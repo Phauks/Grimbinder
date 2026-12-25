@@ -17,7 +17,7 @@
 		scopesAllow,
 		type AccountKey,
 		type CreateKeyResponse
-	} from '#lib/core/protocol/account/account-keys.ts';
+	} from './account-keys.ts';
 	import KeyDialog from './KeyDialog.svelte';
 	import KeyCard from './KeyCard.svelte';
 	import SignInNeeded from './SignInNeeded.svelte';

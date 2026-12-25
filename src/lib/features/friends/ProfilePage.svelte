@@ -21,10 +21,7 @@
 	import { fetchJson } from '#lib/ui/fetch.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
 	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
-	import {
-		profileApi,
-		type ProfileResponse
-	} from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
+	import { profileApi, type ProfileResponse } from './friend-scripts-protocol.ts';
 	import ProfileItems from './ProfileItems.svelte';
 	import ProfileRating from './ProfileRating.svelte';
 	import { friends } from './friends.svelte.ts';

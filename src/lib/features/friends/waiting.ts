@@ -1,10 +1,6 @@
 /** What the Friends page's "Waiting for you" card lists (Trevor, 2026-12-22: layout A). */
-import type { InboxScript } from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
-import type {
-	FriendAccount,
-	FriendInvite,
-	FriendsResponse
-} from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { InboxScript } from './friend-scripts-protocol.ts';
+import type { FriendAccount, FriendInvite, FriendsResponse } from './friends-protocol.ts';
 
 /** One thing waiting for an answer, from the friend (or asker) it came from. */
 export type WaitingItem = { key: string; from: FriendAccount } & (

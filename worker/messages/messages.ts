@@ -21,7 +21,7 @@ import {
 	inviteOver,
 	readCard,
 	type OpenedCard
-} from '../../src/lib/core/protocol/messages/cards-protocol.ts';
+} from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	channelId,
 	chatAndChannel,
@@ -43,8 +43,8 @@ import {
 	type OpenedChat,
 	type SentLine,
 	type StartedChat
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { withoutBlocked } from '../../src/lib/core/protocol/messages/blocked.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
+import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
 import { isSuspended, userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';

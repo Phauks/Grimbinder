@@ -3,7 +3,7 @@ import type {
 	GroupMembersResponse,
 	GroupPollsResponse,
 	GroupsResponse
-} from '#lib/core/protocol/groups/groups-protocol.ts';
+} from '#lib/features/groups/groups-protocol.ts';
 import { ago, DAY, friend, HOUR, SAMPLE_USER } from './sample-people.ts';
 
 export const SAMPLE_GROUP = 'HARBR234';

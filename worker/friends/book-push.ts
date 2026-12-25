@@ -4,7 +4,7 @@ import {
 	type PushDevice
 } from '../../src/lib/core/sync/invite-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
-import type { PushKind } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
 
 /** Each kind of notification's own devices: turning one on never turns the other on. */
 const PUSH_TABLES: Record<PushKind, string> = {

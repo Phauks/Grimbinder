@@ -5,7 +5,7 @@
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import ReceivedQuestion from './ReceivedQuestion.svelte';
-	import type { ReceivedRuling } from '#lib/core/protocol/rulings/rulings-protocol.ts';
+	import type { ReceivedRuling } from './rulings-protocol.ts';
 	import { agoText } from './rulings-text.ts';
 	import { rulings } from './rulings.svelte.ts';
 

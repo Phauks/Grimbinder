@@ -19,11 +19,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import {
-		pollChat,
-		type GroupPoll,
-		type GroupSummary
-	} from '#lib/core/protocol/groups/groups-protocol.ts';
+	import { pollChat, type GroupPoll, type GroupSummary } from './groups-protocol.ts';
 	import { pollsApi } from './polls-api.ts';
 
 	/**

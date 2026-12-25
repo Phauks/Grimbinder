@@ -13,7 +13,7 @@
  * yes, and names nobody until they answer. Ids, words and the room's code travel in bodies, never in an address.
  */
 import { cleanChatText } from '#lib/core/sync/room-chat.ts';
-import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
+import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 
 export const RULINGS_API = '/api/rulings';

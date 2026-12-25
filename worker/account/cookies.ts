@@ -4,14 +4,11 @@
  * only to `/api/auth`, so nothing else on the server ever sees it. All are HttpOnly: page scripts
  * read none of them.
  */
-import {
-	isLegacyAccountId,
-	isWordAccountId
-} from '../../src/lib/core/protocol/account/account-id.ts';
+import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
 import {
 	SESSION_COOKIE,
 	SESSION_IDLE_MS
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 
 const WAITING_PREFIX = `${SESSION_COOKIE}-`;
 

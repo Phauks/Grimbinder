@@ -8,7 +8,7 @@ import {
 	type AdminAccount,
 	type AdminAccountList,
 	type AdminAccountResponse
-} from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+} from '../src/lib/features/account/admin-accounts-protocol.ts';
 import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';

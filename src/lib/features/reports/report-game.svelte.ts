@@ -3,7 +3,7 @@ import { toSavedGame } from '#lib/core/engine/index.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { storedNotes, type BoardNotes } from '#lib/features/room/board-notes.ts';
-import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
+import { REPORT_LIMITS } from './reports-protocol.ts';
 
 /**
  * The game a report is sent from (Trevor, 2026-10-30: "we should allow sending the file, even

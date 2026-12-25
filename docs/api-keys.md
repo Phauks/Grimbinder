@@ -2,7 +2,7 @@
 
 Apps, scripts and AI agents use an account through an API key, made on Account › API keys
 (`src/lib/features/account/ApiKeysPage.svelte`). This page lists what a key can call. What each
-permission covers is `KeyScope` in `src/lib/core/protocol/account/account-keys.ts`.
+permission covers is `KeyScope` in `src/lib/features/account/account-keys.ts`.
 
 ## Sending a key
 

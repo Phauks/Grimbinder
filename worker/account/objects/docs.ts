@@ -10,7 +10,7 @@ import {
 	type ProfileDoc,
 	type SyncRequest,
 	type SyncResponse
-} from '../../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../../src/lib/features/account/account-protocol.ts';
 
 /** Names one document. */
 export type DocKey = { kind: string; id: string };

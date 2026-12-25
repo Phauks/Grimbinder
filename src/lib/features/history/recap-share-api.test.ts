@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameRecap } from './recap-share-api.ts';
+import type { GameRecap } from './recap-html.ts';
 import {
 	parseRecapApiPath,
 	readCreatedRecap,

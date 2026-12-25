@@ -18,7 +18,7 @@ import { untrack } from 'svelte';
 import { linkedTo, markLinked } from '#lib/features/library/library-sync.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { account } from '../account.svelte.ts';
-import type { DocKind, ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
+import type { DocKind, ProfileDoc } from '../account-protocol.ts';
 import { firstSignIn } from '../first-sign-in.svelte.ts';
 import { bookOf, changesSince, parseBook, signature, type ListBook } from './list-book.ts';
 import type { ConflictRules } from './outbox.ts';

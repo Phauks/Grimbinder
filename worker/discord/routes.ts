@@ -23,7 +23,7 @@ import {
 	type GroupDiscord,
 	type GroupDiscordChannels,
 	type GroupDiscordPage
-} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
+} from '../../src/lib/features/groups/groups-protocol.ts';
 import { accountGroups, friendGroup } from '../friends/groups.ts';
 import { fail, json, type FriendsEnv } from '../friends/routes.ts';
 import { addBotPage, discordBot, serverAddedTo, serverChannels } from './api.ts';

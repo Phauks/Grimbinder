@@ -1,10 +1,10 @@
 /** The sample account's friends: who they are, and what each tap does to the lists. */
-import type { FriendScriptsResponse } from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
+import type { FriendScriptsResponse } from '#lib/features/friends/friend-scripts-protocol.ts';
 import type {
 	FriendAccount,
 	FriendAction,
 	FriendsResponse
-} from '#lib/core/protocol/friends/friends-protocol.ts';
+} from '#lib/features/friends/friends-protocol.ts';
 import { ago, DAY, friend, HOUR, idOf } from './sample-people.ts';
 
 let data: FriendsResponse = {

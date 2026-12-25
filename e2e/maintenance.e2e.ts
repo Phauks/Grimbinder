@@ -8,7 +8,7 @@ import {
 	type MaintenancePlan,
 	type MaintenanceRequest
 } from '../src/lib/core/maintenance/maintenance.ts';
-import { ADMIN_ACT_API, type SiteActRequest } from '../src/lib/core/protocol/admin/act-protocol.ts';
+import { ADMIN_ACT_API, type SiteActRequest } from '../src/lib/features/admin/act-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { addGameFiles } from './game-files.ts';
 import { createGame, pickOption } from './new-game.ts';

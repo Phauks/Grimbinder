@@ -5,7 +5,7 @@
  * to by emailed code. The account's own object writes and reads its files, a few documents at a
  * time, because thousands of saved games would not fit in its memory at once.
  */
-import type { AccountUser } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { AccountUser } from '../../src/lib/features/account/account-protocol.ts';
 import { moderate } from '../account/objects/moderation.ts';
 import { readFile, writeFile } from './files.ts';
 

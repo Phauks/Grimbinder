@@ -1,12 +1,12 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
-import type { Report } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+import type { Report } from '../../src/lib/features/reports/reports-protocol.ts';
 import {
 	MESSAGES_LIVE_API,
 	messageActionApi,
 	type LiveEvent
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
 import {
 	MAX_BOARD,
 	QUESTIONS_PER_DAY,
@@ -14,7 +14,7 @@ import {
 	rulingReportId,
 	RULINGS_API,
 	type RulingBoard
-} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../../src/lib/features/rulings/rulings-protocol.ts';
 import {
 	ADMIN_EMAIL,
 	Device,

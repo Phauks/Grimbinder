@@ -1,5 +1,5 @@
 /**
- * The anonymous counts (src/lib/core/protocol/errors/counts-protocol.ts), a table in the one
+ * The anonymous counts (src/lib/features/errors/counts-protocol.ts), a table in the one
  * GameLedger: a number for each day, version and kind, so nothing in it is about one person or
  * one moment. Days older than COUNT_DAYS are deleted as new ones come; each day's totals stay
  * (day-totals.ts).
@@ -9,7 +9,7 @@ import {
 	type AppCount,
 	type AppCounts,
 	type CountPeriod
-} from '../src/lib/core/protocol/errors/counts-protocol.ts';
+} from '../src/lib/features/errors/counts-protocol.ts';
 import { addToDay, dayOf, readDayCounts } from './day-totals.ts';
 
 /**

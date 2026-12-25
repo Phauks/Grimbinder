@@ -1,6 +1,6 @@
 import { BRAND } from '#lib/core/brand.ts';
 import { fileNameFor } from '#lib/ui/download.ts';
-import type { AccountUser } from '#lib/core/protocol/account/account-protocol.ts';
+import type { AccountUser } from './account-protocol.ts';
 
 /**
  * "Download my data" file name (Trevor, 2026-10-18): the app, the account's username (its id

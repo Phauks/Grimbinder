@@ -2,7 +2,7 @@
 import type {
 	DevicePlace,
 	DeviceSession
-} from '../../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../../src/lib/features/account/account-protocol.ts';
 
 /** Where a session was last used from. */
 export function setPlace(sql: SqlStorage, id: string, { city, country }: DevicePlace): void {

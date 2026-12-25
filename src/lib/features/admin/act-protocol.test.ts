@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { randomAccountId } from '#lib/core/protocol/account/account-id.ts';
+import { randomAccountId } from '#lib/features/account/account-id.ts';
 import { MAX_REASON, parseAct } from './act-protocol.ts';
 
 const account = randomAccountId();

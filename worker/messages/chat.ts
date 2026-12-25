@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ChatCard, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
 import { TypingPace } from '../../src/lib/core/sync/chat-typing.ts';
-import type { CardTarget } from '../../src/lib/core/protocol/messages/cards-protocol.ts';
+import type { CardTarget } from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	CHAT_BURST,
 	CHAT_WINDOW_MS,
@@ -14,7 +14,7 @@ import {
 	LINES_PER_PAGE,
 	MESSAGE_TTL_MS,
 	type ChatKind
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

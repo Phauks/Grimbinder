@@ -8,12 +8,12 @@ import {
 	MAX_CARD_REQUEST,
 	readCard,
 	type OpenedCard
-} from '../../src/lib/core/protocol/messages/cards-protocol.ts';
+} from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	isMessageAction,
 	MESSAGES_API,
 	MESSAGES_LIVE_API
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import type { AccountEnv } from '../account/objects.ts';
 import { fail, json, type FriendsEnv } from '../friends/routes.ts';

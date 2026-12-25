@@ -8,7 +8,7 @@
  * whose free trial is about to be paid for (payments/trials.ts).
  */
 import { SITE_URL } from '../src/lib/core/brand.ts';
-import { sweptTonight, unusedStep } from '../src/lib/core/protocol/account/unused-accounts.ts';
+import { sweptTonight, unusedStep } from '../src/lib/features/account/unused-accounts.ts';
 import { unusedAccountEmail, emailSender } from './account/email.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { deleteAccount } from './account/delete.ts';

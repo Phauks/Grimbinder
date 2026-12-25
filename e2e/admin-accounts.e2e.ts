@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
+import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';

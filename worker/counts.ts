@@ -6,7 +6,7 @@ import {
 	parseAppCount,
 	type AppCounts,
 	type CountPeriod
-} from '../src/lib/core/protocol/errors/counts-protocol.ts';
+} from '../src/lib/features/errors/counts-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';

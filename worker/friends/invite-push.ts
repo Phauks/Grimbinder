@@ -10,7 +10,7 @@ import {
 	PUSH_KINDS,
 	type InvitePushState,
 	type PushKind
-} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/friends/friends-protocol.ts';
 import {
 	groupGamePushMessage,
 	INVITE_PUSH_TTL_SECONDS,

@@ -1,4 +1,4 @@
-import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { forgetFriends } from '../friends/routes.ts';
 import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';

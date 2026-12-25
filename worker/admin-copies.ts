@@ -5,7 +5,7 @@ import {
 	ADMIN_COPIES_TAKE,
 	parseAdminCopyPath,
 	parseRestoreRequest
-} from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+} from '../src/lib/features/account/admin-copies-protocol.ts';
 import { getUser, readBody, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 

@@ -27,7 +27,7 @@ import {
 } from '../src/lib/core/schedule/schedule.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { knownTags } from '../src/lib/core/sync/public-games.ts';
-import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
+import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { publicPlayRefusal, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';

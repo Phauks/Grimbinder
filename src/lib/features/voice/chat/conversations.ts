@@ -5,11 +5,11 @@
  * message or has messages with. Built from what the call holds; nothing is stored.
  */
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
-import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { coverBlocked, type ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 import { watchedTalk } from '../talks/talk-now.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 
@@ -91,15 +91,17 @@ export type ChatHost = Pick<
 	| 'pinLine'
 	| 'sayToSpectators'
 	| 'typists'
-> & {
-	say(text: string, replyTo?: string): boolean | Promise<boolean>;
-	message(
-		to: string,
-		text: string,
-		replyTo?: string,
-		consult?: boolean
-	): boolean | Promise<boolean>;
-};
+> &
+	/** Blocking someone in a game's chat (room-blocks.svelte.ts); an account's has its own. */
+	Partial<Pick<VoiceCall, 'blocks'>> & {
+		say(text: string, replyTo?: string): boolean | Promise<boolean>;
+		message(
+			to: string,
+			text: string,
+			replyTo?: string,
+			consult?: boolean
+		): boolean | Promise<boolean>;
+	};
 
 /** When a line was sent: its time today, and the day too for one from before (account chats). */
 export function chatTime(at: number, now = Date.now()): string {
@@ -128,6 +130,8 @@ export interface ChatSource {
 	canSpectatorChat: boolean;
 	privateChats: Readonly<Record<string, readonly ChatLine[]>>;
 	privateTo: readonly string[];
+	/** The people this device's person blocked, by speaker id: what they wrote is covered. */
+	blocked?: ReadonlySet<string>;
 }
 
 /** When this device last read each chat, by chat id, in ms since the epoch. */
@@ -141,7 +145,9 @@ export function speakerName(source: Pick<ChatSource, 'names'>, id: string): stri
 
 function unreadIn(lines: readonly ChatLine[], you: string | undefined, since = 0): number {
 	// A reported picture counts until it is judged, with the room's reports, not here.
-	return lines.filter((line) => line.from !== you && line.at > since && !line.report).length;
+	return lines.filter(
+		(line) => line.from !== you && line.at > since && !line.report && !line.covered
+	).length;
 }
 
 /** Whether this device's room chat is the Storyteller's call, not a place. */
@@ -217,26 +223,28 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 	const list: Conversation[] = [];
 	const { you } = source;
+	const roomLines = coverBlocked(source.chat, source.blocked);
 	if (hasRoomChat(source.view) || source.chat.length) {
 		list.push({
 			id: roomChatId(source),
 			kind: 'room',
 			...roomTitle(source),
-			lines: source.chat,
+			lines: roomLines,
 			canSend: source.canChat,
-			unread: unreadIn(source.chat, you, read[roomChatId(source)]),
+			unread: unreadIn(roomLines, you, read[roomChatId(source)]),
 			people: peopleOf(roomPeople(source), source.chat, you)
 		});
 	}
 	if (source.canSpectatorChat) {
+		const lines = coverBlocked(source.spectatorChat, source.blocked);
 		list.push({
 			id: SPECTATOR_CHAT,
 			kind: 'spectators',
 			title: t('voice.chat.spectators'),
 			subtitle: t(source.noStoryteller ? 'voice.chat.spectatorsOnly' : 'voice.chat.spectatorsWho'),
-			lines: source.spectatorChat,
+			lines,
 			canSend: true,
-			unread: unreadIn(source.spectatorChat, you, read[SPECTATOR_CHAT]),
+			unread: unreadIn(lines, you, read[SPECTATOR_CHAT]),
 			people: peopleOf(source.noStoryteller ? [] : [STORYTELLER], source.spectatorChat, you)
 		});
 	}
@@ -247,7 +255,7 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 			a === STORYTELLER ? -1 : b === STORYTELLER ? 1 : nameOf(a).localeCompare(nameOf(b))
 		);
 	for (const id of people) {
-		const lines = source.privateChats[id] ?? [];
+		const lines = coverBlocked(source.privateChats[id] ?? [], source.blocked);
 		list.push({
 			id,
 			kind: 'private',
@@ -285,6 +293,7 @@ export function unreadCount(source: ChatSource, read: ReadMarks = {}): number {
 
 /** A line in a few words, for the list, a quote or a report: a card says what it is. */
 export function lineWords(line: ChatLine): string {
+	if (line.covered) return t('voice.chat.covered');
 	return line.card
 		? t('voice.chat.card.words', { kind: t(`voice.chat.card.${line.card}`), name: line.text })
 		: line.text;

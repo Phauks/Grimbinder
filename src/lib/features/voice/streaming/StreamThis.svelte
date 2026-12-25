@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { STREAM_LAYOUTS, type StreamLayout } from '#lib/core/stream/stream-rules.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { STREAM_CHAT } from '#lib/core/protocol/reports/reports-protocol.ts';
+	import { STREAM_CHAT } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';

@@ -5,7 +5,7 @@ import {
 	normaliseEmail,
 	type StartResponse,
 	type UserResponse
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';
 import { logSecurity } from '../security-log.ts';

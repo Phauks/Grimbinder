@@ -10,7 +10,7 @@ import {
 	MAX_INVITE_TITLE,
 	type FriendInvite,
 	type InviteResponse
-} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { readBody } from '../account/routes.ts';
 import { invitePushTargets, pushInvite } from './invite-push.ts';

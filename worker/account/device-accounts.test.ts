@@ -10,7 +10,7 @@ import {
 	type DeviceAccounts,
 	type SessionInfo,
 	type SignOutRequest
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { ADMIN_EMAIL, Device, FIRST_PASSWORD, goPro, signedIn } from '../testing/client.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 

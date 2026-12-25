@@ -9,11 +9,7 @@
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withIdentity } from './identity.svelte.ts';
-	import {
-		cleanEmail,
-		CODE_LENGTH,
-		normaliseCode
-	} from '#lib/core/protocol/account/account-protocol.ts';
+	import { cleanEmail, CODE_LENGTH, normaliseCode } from './account-protocol.ts';
 
 	/**
 	 * Moves the account to a new email address: a code goes to the new address, and the

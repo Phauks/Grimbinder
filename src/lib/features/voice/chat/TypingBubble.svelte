@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import ChatFace from './ChatFace.svelte';
 

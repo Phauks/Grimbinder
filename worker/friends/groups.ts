@@ -34,8 +34,8 @@ import {
 	type GroupPreviewResponse,
 	type GroupRoomResponse,
 	type GroupSummary
-} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
-import { MAX_INVITE_TITLE } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/groups/groups-protocol.ts';
+import { MAX_INVITE_TITLE } from '../../src/lib/features/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended } from '../account/objects.ts';

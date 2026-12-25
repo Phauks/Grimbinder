@@ -8,7 +8,7 @@ import {
 	type ReportDraft,
 	type ReportList,
 	type ReportStatus
-} from '#lib/core/protocol/reports/reports-protocol.ts';
+} from './reports-protocol.ts';
 
 /** The Worker answered a report with an error status (no connection throws a TypeError). */
 export class ReportRefused extends Error {

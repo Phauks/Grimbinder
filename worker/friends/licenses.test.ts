@@ -3,16 +3,16 @@ import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	type AdminLog
-} from '../../src/lib/core/protocol/admin/act-protocol.ts';
+} from '../../src/lib/features/admin/act-protocol.ts';
 import {
 	ADMIN_GROUPS_API,
 	type AdminGroups
-} from '../../src/lib/core/protocol/admin/admin-groups-protocol.ts';
+} from '../../src/lib/features/admin/admin-groups-protocol.ts';
 import type {
 	GroupChangeResponse,
 	GroupMembersResponse,
 	GroupsResponse
-} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
+} from '../../src/lib/features/groups/groups-protocol.ts';
 import { friendGroup } from './groups.ts';
 import { reportBox } from '../report-box.ts';
 import { ADMIN_EMAIL, signedIn, testEnv, type Device } from '../testing/client.ts';

@@ -13,18 +13,18 @@ import type {
 	RestoreRequest,
 	RestoreResult,
 	ServerCopy
-} from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
-import type { CopyStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
+} from '../src/lib/features/account/admin-copies-protocol.ts';
+import type { CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import type {
 	MessageAction,
 	MessagesResponse
-} from '../src/lib/core/protocol/messages/messages-protocol.ts';
+} from '../src/lib/features/messages/messages-protocol.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
 	RulingsResponse
-} from '../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../src/lib/features/rulings/rulings-protocol.ts';
 import type { RulingRoom, RulingsAnswer } from './rulings/rulings.ts';
 
 /** The kinds of shared object, by what each is found by. */

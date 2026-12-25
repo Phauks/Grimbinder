@@ -13,7 +13,7 @@
 	import { giftLength } from '#lib/features/plans/plan-names.ts';
 	import { account } from './account.svelte.ts';
 	import { accountApi } from './account-api.ts';
-	import type { AccountNotice } from '#lib/core/protocol/account/notices.ts';
+	import type { AccountNotice } from './notices.ts';
 
 	/**
 	 * What an admin decided about this account, or about a report it sent, until the person reads

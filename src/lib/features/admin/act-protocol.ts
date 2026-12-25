@@ -6,22 +6,19 @@
  *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
  *   POST /api/admin/log  {}         -> AdminLog
  */
-import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '#lib/core/payments/given-plan.ts';
-import { isLegacyAccountId, isWordAccountId } from '#lib/core/protocol/account/account-id.ts';
-import { TOLD_ACTIONS } from '#lib/core/protocol/account/notices.ts';
-import type { KeyScope } from '#lib/core/protocol/account/account-keys.ts';
-import {
-	normaliseGroupCode,
-	normaliseGroupName
-} from '#lib/core/protocol/groups/groups-protocol.ts';
-import { isReportRule, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
-import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
-import { FORUM_CHAT, reportedPost } from '#lib/core/forum/forum.ts';
+import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payments/given-plan.ts';
+import { isLegacyAccountId, isWordAccountId } from '../account/account-id.ts';
+import { TOLD_ACTIONS } from '../account/notices.ts';
+import type { KeyScope } from '../account/account-keys.ts';
+import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protocol.ts';
+import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
+import type { ReportStatus } from '../reports/reports-protocol.ts';
+import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
 import {
 	parseMaintenanceRequest,
 	type MaintenanceRequest
-} from '#lib/core/maintenance/maintenance.ts';
-import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
+} from '../../core/maintenance/maintenance.ts';
+import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
 export const ADMIN_LOG_API = '/api/admin/log';

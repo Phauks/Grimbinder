@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type {
 	FriendsResponse,
 	RequestResponse
-} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+} from '../../src/lib/features/friends/friends-protocol.ts';
 import { signedIn, testEnv, type Device } from '../testing/client.ts';
 import { recordGame } from './routes.ts';
 

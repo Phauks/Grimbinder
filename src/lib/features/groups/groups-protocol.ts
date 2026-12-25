@@ -15,8 +15,8 @@
 import type { JoinRules, JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 import type { HeldLicenses } from '#lib/core/payments/given-plan.ts';
 import type { Poll } from '#lib/core/polls/polls.ts';
-import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
-import { POLL_CHAT } from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
+import { POLL_CHAT } from '../reports/reports-protocol.ts';
 
 /** Groups one account can be in, its own and those it asked to join included. */
 export const MAX_GROUPS = 20;

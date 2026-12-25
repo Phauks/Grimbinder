@@ -17,7 +17,7 @@
  * (Trevor, 2026-10-19 and 2026-10-22); what a report was sent with stays with its sender and the
  * admins.
  */
-import { FORUM_CHAT } from '#lib/core/forum/forum.ts';
+import { FORUM_CHAT } from '../../core/forum/forum.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';

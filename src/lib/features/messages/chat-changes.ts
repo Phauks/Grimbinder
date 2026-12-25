@@ -9,7 +9,7 @@ import {
 	type AccountChat,
 	type ChatPerson,
 	type OpenedChat
-} from '#lib/core/protocol/messages/messages-protocol.ts';
+} from './messages-protocol.ts';
 
 const order = (line: ChatLine) => Number(line.id);
 

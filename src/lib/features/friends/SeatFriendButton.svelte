@@ -6,10 +6,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { friends } from './friends.svelte.ts';
-	import type {
-		FriendTarget,
-		SeatFriendState
-	} from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { FriendTarget, SeatFriendState } from './friends-protocol.ts';
 
 	/**
 	 * Add friend for the player in a live room's seat, or its Storyteller (plan F2), in their

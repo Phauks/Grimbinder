@@ -5,7 +5,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { DocKind } from '#lib/core/protocol/account/account-protocol.ts';
+	import type { DocKind } from './account-protocol.ts';
 	import { firstSignIn } from './first-sign-in.svelte.ts';
 
 	/** `t` for the per-kind count keys, which all take `count`. */

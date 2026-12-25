@@ -12,7 +12,7 @@
  * - a game deleted in the account is deleted here, unless it changed here since.
  */
 import type { GameId } from '#lib/core/model/types.ts';
-import { isDocId, type ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
+import { isDocId, type ProfileDoc } from '#lib/features/account/account-protocol.ts';
 import { bodySignature, fromBody, signature, toBody, type DeviceGame } from './game-docs.ts';
 
 /** The saved games on one device. */

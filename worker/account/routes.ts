@@ -38,8 +38,8 @@ import {
 	usernameKey,
 	USERNAME_MAX,
 	USERNAME_MIN
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
-import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
+import { NOTICE_SEEN_API } from '../../src/lib/features/account/notices.ts';
 import {
 	bearerKey,
 	KEY_SELF_API,
@@ -49,7 +49,7 @@ import {
 	scopesAllow,
 	type KeyScope,
 	type KeySelfResponse
-} from '../../src/lib/core/protocol/account/account-keys.ts';
+} from '../../src/lib/features/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
@@ -65,7 +65,7 @@ import type { PaymentEnv } from '../payments/providers.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
-import { FILES_PATH, fileOfPath } from '../../src/lib/core/protocol/account/account-files.ts';
+import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
 import { setAdult } from './adult.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';

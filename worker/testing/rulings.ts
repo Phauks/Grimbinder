@@ -4,14 +4,14 @@ import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	groupChatId,
 	messageActionApi
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
 import {
 	rulingActionApi,
 	RULINGS_API,
 	type RulingAction,
 	type RulingAudience,
 	type RulingsResponse
-} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../../src/lib/features/rulings/rulings-protocol.ts';
 import { Device, memberId, newKey, RoomPhone, signedIn } from './client.ts';
 
 /** Someone signed in, with a username. */

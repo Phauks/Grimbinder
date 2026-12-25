@@ -8,7 +8,7 @@
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
-	import { CODE_LENGTH, normaliseCode } from '#lib/core/protocol/account/account-protocol.ts';
+	import { CODE_LENGTH, normaliseCode } from './account-protocol.ts';
 	import { identity } from './identity.svelte.ts';
 
 	/**

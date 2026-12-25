@@ -5,7 +5,7 @@
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import SeatFriendActions from '#lib/features/friends/SeatFriendActions.svelte';
-	import type { SeatFriendTarget } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { SeatFriendTarget } from '#lib/features/friends/friends-protocol.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import ProfileCard from './ProfileCard.svelte';

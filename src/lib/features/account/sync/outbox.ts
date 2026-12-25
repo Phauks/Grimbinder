@@ -9,7 +9,7 @@ import {
 	type DocKind,
 	type ProfileDoc,
 	type SyncChange
-} from '#lib/core/protocol/account/account-protocol.ts';
+} from '../account-protocol.ts';
 import { signature } from './list-book.ts';
 
 /**

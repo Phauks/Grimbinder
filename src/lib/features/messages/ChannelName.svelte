@@ -3,11 +3,7 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { channelName } from './chat-view.ts';
-	import {
-		MAX_CHANNEL_NAME,
-		type AccountChat,
-		type ChatChannel
-	} from '#lib/core/protocol/messages/messages-protocol.ts';
+	import { MAX_CHANNEL_NAME, type AccountChat, type ChatChannel } from './messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 

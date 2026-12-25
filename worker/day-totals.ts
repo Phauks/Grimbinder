@@ -4,8 +4,8 @@
  * and errors met (app-counts.ts), and the call data sent (call-days.ts). A table in the one
  * GameLedger. One number for everybody each day, so nothing in it is about anyone.
  */
-import type { CountKind, DayCounts } from '../src/lib/core/protocol/errors/counts-protocol.ts';
-import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
+import type { CountKind, DayCounts } from '../src/lib/features/errors/counts-protocol.ts';
+import type { CallDay } from '../src/lib/features/admin/call-days-protocol.ts';
 
 const CALL_GB = 'call-gb';
 

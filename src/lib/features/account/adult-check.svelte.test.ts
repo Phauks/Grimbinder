@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountApi } from './account-api.ts';
 import { account } from './account.svelte.ts';
 import { adultCheck, ensureAdult } from './adult-check.svelte.ts';
-import type { AccountUser } from '#lib/core/protocol/account/account-protocol.ts';
+import type { AccountUser } from './account-protocol.ts';
 
 // Signed in, so the answer is the account's: one kept on the device would reach other test files.
 const reader: AccountUser = {

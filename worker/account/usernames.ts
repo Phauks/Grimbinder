@@ -2,7 +2,7 @@
 import {
 	usernameKey,
 	type AccountUser as AccountUserProfile
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { nameStub, userStub, type AccountEnv } from './objects.ts';
 import { NAME_HELD_MS } from './objects/old-names.ts';
 

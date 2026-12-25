@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { CHANNEL_NAME_LINE } from '#lib/core/protocol/reports/reports-protocol.ts';
+	import { CHANNEL_NAME_LINE } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -8,11 +8,7 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { channelName } from './chat-view.ts';
-	import {
-		MAX_CHANNELS,
-		type AccountChat,
-		type ChatChannel
-	} from '#lib/core/protocol/messages/messages-protocol.ts';
+	import { MAX_CHANNELS, type AccountChat, type ChatChannel } from './messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 
 	/**

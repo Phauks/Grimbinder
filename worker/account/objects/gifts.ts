@@ -6,7 +6,7 @@
 import type { GivenPlan, WaitingGift } from '../../../src/lib/core/payments/given-plan.ts';
 import type { KeptGift, NewGift } from '../../../src/lib/core/payments/gifts.ts';
 import { monthsAfter } from '../../../src/lib/core/payments/refunds.ts';
-import type { NewNotice } from '../../../src/lib/core/protocol/account/notices.ts';
+import type { NewNotice } from '../../../src/lib/features/account/notices.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

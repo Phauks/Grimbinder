@@ -1,6 +1,6 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
-import { DISCORD_FAILED } from '#lib/core/protocol/groups/groups-protocol.ts';
+import { DISCORD_FAILED } from './groups-protocol.ts';
 
 /** Someone sent back from Discord without the bot added is told so, once. */
 export function sayIfDiscordFailed(): void {

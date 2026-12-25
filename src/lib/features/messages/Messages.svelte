@@ -25,7 +25,7 @@
 		waitingBeside
 	} from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
-	import type { ChatChannel, ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import type { ChatChannel, ChatPerson } from './messages-protocol.ts';
 	import NewChat from './NewChat.svelte';
 
 	/**

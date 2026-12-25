@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
+import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
 
 /** The code a preview build shows on screen in place of emailing it. */
 export async function previewCode(page: Page): Promise<string> {

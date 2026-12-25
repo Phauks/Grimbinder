@@ -6,8 +6,8 @@ import {
 	MAX_WRONG_CODES_PER_DAY,
 	MAX_PASSWORD_FAILURES,
 	PRIVACY_VERSION
-} from '../../../src/lib/core/protocol/account/account-protocol.ts';
-import { randomAccountId } from '../../../src/lib/core/protocol/account/account-id.ts';
+} from '../../../src/lib/features/account/account-protocol.ts';
+import { randomAccountId } from '../../../src/lib/features/account/account-id.ts';
 import { randomCode, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { userStub, type AccountEnv } from '../objects.ts';
 import { HOUR_MS } from './shared.ts';

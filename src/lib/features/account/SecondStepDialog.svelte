@@ -10,11 +10,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
-	import {
-		CODE_LENGTH,
-		normaliseCode,
-		type SecondStepKey
-	} from '#lib/core/protocol/account/account-protocol.ts';
+	import { CODE_LENGTH, normaliseCode, type SecondStepKey } from './account-protocol.ts';
 	import { secondStep, withIdentity } from './identity.svelte.ts';
 
 	/**

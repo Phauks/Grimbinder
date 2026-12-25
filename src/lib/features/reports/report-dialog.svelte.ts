@@ -1,8 +1,4 @@
-import type {
-	MessageRef,
-	ReportKind,
-	ReportTarget
-} from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { MessageRef, ReportKind, ReportTarget } from './reports-protocol.ts';
 
 export interface ReportStart {
 	kind?: ReportKind;

@@ -6,11 +6,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
-	import {
-		normaliseUsername,
-		USERNAME_MAX,
-		USERNAME_MIN
-	} from '#lib/core/protocol/account/account-protocol.ts';
+	import { normaliseUsername, USERNAME_MAX, USERNAME_MIN } from './account-protocol.ts';
 
 	/** Picks or changes the username; Enter saves. The account's id never changes. */
 	let { open = $bindable(false) }: { open?: boolean } = $props();

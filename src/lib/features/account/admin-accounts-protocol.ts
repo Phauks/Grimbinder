@@ -2,7 +2,7 @@
  * Accounts for admins (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts
  * as a base, and clicking into an account opens a modal for the details"): every account, what
  * one was reported for and what admins did about it, and signing it out everywhere. What an admin
- * does about its person goes with a reason (core/protocol/admin/act-protocol.ts). Every route answers
+ * does about its person goes with a reason (features/admin/act-protocol.ts). Every route answers
  * 404 unless an admin account asks.
  *
  *   POST /api/admin/accounts/list          -> { accounts: AdminAccount[] }
@@ -11,9 +11,9 @@
  *
  * No email ever travels in the URL, since Worker logs keep query strings.
  */
-import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
-import type { StoredLogLine } from '#lib/core/protocol/admin/act-protocol.ts';
-import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { GivenPlan } from '../../core/payments/given-plan.ts';
+import type { StoredLogLine } from '../admin/act-protocol.ts';
+import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from './account-id.ts';
 import type { Suspension } from './notices.ts';
 

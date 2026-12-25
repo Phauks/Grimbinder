@@ -15,11 +15,11 @@ import {
 	type ReportDraft,
 	type ReportStatus,
 	type ReportSubject
-} from '../src/lib/core/protocol/reports/reports-protocol.ts';
-import type { StoredLogLine } from '../src/lib/core/protocol/admin/act-protocol.ts';
-import type { AccountReport } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
-import type { ReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
-import { normaliseEmail } from '../src/lib/core/protocol/account/account-protocol.ts';
+} from '../src/lib/features/reports/reports-protocol.ts';
+import type { StoredLogLine } from '../src/lib/features/admin/act-protocol.ts';
+import type { AccountReport } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import type { ReportRule } from '../src/lib/features/reports/report-rules.ts';
+import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as trials from './payments/trial-records.ts';

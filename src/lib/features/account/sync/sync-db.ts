@@ -4,7 +4,7 @@
  * it has pulled. Everything is kept per account, so two people on one device stay apart.
  */
 import { inPlace } from '#lib/ui/storage-slot.ts';
-import type { DocKind, ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
+import type { DocKind, ProfileDoc } from '../account-protocol.ts';
 import type { OutboxEntry, OwnSaves } from './outbox.ts';
 
 /** Settings > Data clears it by this name. */

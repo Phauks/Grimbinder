@@ -27,14 +27,10 @@
 	import WaitingForYou from './WaitingForYou.svelte';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
 	import { friendScripts } from './friend-scripts.svelte.ts';
-	import { byGamesTogether, sinceUnit } from '#lib/core/protocol/friends/friend-rules.ts';
+	import { byGamesTogether, sinceUnit } from './friend-rules.ts';
 	import { friends } from './friends.svelte.ts';
 	import { clearPendingFriend, keepPendingFriend, pendingFriend } from './pending-friend.ts';
-	import {
-		readFriendLink,
-		type FriendAccount,
-		type RecentPlayer
-	} from '#lib/core/protocol/friends/friends-protocol.ts';
+	import { readFriendLink, type FriendAccount, type RecentPlayer } from './friends-protocol.ts';
 
 	/**
 	 * Friends (plan F1; Trevor, 2026-12-22: layout A, everything on one page): what waits for an

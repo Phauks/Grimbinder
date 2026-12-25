@@ -5,7 +5,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { friends } from './friends.svelte.ts';
-	import { friendLink } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import { friendLink } from './friends-protocol.ts';
 
 	/**
 	 * This account's own friend code (Trevor, 2026-10-29): a link others scan to add it, with

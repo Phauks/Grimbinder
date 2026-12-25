@@ -6,7 +6,7 @@ import {
 	reportsFileName,
 	reportsMarkdown
 } from './report-export.ts';
-import type { Report } from '#lib/core/protocol/reports/reports-protocol.ts';
+import type { Report } from './reports-protocol.ts';
 
 const label = (key: MessageKey) => key;
 const report: Report = {

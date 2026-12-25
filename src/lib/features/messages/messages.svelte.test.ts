@@ -5,8 +5,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as api from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
-import { FRIENDS_API } from '#lib/core/protocol/friends/friends-protocol.ts';
-import { MESSAGES_API } from '#lib/core/protocol/messages/messages-protocol.ts';
+import { FRIENDS_API } from '#lib/features/friends/friends-protocol.ts';
+import { MESSAGES_API } from './messages-protocol.ts';
 import { LiveMessages } from './live.ts';
 import { messages } from './messages.svelte.ts';
 

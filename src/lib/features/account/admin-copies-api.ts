@@ -7,7 +7,7 @@ import {
 	type RestoreRequest,
 	type RestoreResult,
 	type ServerCopy
-} from '#lib/core/protocol/account/admin-copies-protocol.ts';
+} from './admin-copies-protocol.ts';
 
 /** A copy or a restore goes through every account, so it may take minutes. */
 const LONG = 5 * 60 * 1000;

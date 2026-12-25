@@ -3,7 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import type { SecondStep } from '#lib/core/protocol/account/account-protocol.ts';
+	import type { SecondStep } from './account-protocol.ts';
 	import { secondStep } from './identity.svelte.ts';
 
 	/** An admin's second step in Account: to set up, to enter on this device, or to replace. */

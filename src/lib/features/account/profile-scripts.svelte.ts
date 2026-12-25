@@ -11,7 +11,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import type { FetchedScript } from '#lib/features/scripts/fetch-script.ts';
 import type { SavedScript, ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { account } from './account.svelte.ts';
-import type { ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
+import type { ProfileDoc } from './account-protocol.ts';
 import { firstSignIn } from './first-sign-in.svelte.ts';
 import { accountSync } from './sync/sync.svelte.ts';
 import { libraryKey } from '#lib/features/library/library-labels.ts';

@@ -6,10 +6,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import FriendConfirm from './FriendConfirm.svelte';
-	import type {
-		SeatFriendState,
-		SeatFriendTarget
-	} from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { SeatFriendState, SeatFriendTarget } from './friends-protocol.ts';
 	import SeatFriendButton from './SeatFriendButton.svelte';
 
 	/**

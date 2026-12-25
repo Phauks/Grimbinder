@@ -4,12 +4,7 @@ import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 import { summarise } from '#lib/features/account/key-grants.ts';
 import { partName } from '#lib/features/account/key-words.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
-import type {
-	ActReason,
-	ActRequest,
-	LogLine,
-	StoredLogLine
-} from '#lib/core/protocol/admin/act-protocol.ts';
+import type { ActReason, ActRequest, LogLine, StoredLogLine } from './act-protocol.ts';
 
 export const daysWords = (days: NonNullable<ActRequest['days']> | null): string =>
 	days === null ? t('act.noEnd') : t('act.days', { count: days });

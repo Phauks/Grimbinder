@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Command } from '#lib/core/engine/index.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -13,11 +13,7 @@
 	import { askedFrom } from './ask-draft.svelte.ts';
 	import RulingAnswer from './RulingAnswer.svelte';
 	import RulingPeople from './RulingPeople.svelte';
-	import {
-		cleanPick,
-		MAX_PICK,
-		type AskedRuling
-	} from '#lib/core/protocol/rulings/rulings-protocol.ts';
+	import { cleanPick, MAX_PICK, type AskedRuling } from './rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**

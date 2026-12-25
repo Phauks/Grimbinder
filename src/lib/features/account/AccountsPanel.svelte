@@ -23,10 +23,7 @@
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import AccountPill from './AccountPill.svelte';
-	import {
-		MAX_DEVICE_ACCOUNTS,
-		type DeviceAccount
-	} from '#lib/core/protocol/account/account-protocol.ts';
+	import { MAX_DEVICE_ACCOUNTS, type DeviceAccount } from './account-protocol.ts';
 	import { account } from './account.svelte.ts';
 	import { deviceAccounts } from './device-accounts.ts';
 	import { addAccount } from './sign-in-page.ts';

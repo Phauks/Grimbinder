@@ -13,9 +13,9 @@ import {
 	type OpenedChat,
 	type SentLine,
 	type StartedChat
-} from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { REPORT_RULES } from '../../src/lib/core/protocol/reports/report-rules.ts';
-import { CHANNEL_NAME_LINE } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
+} from '../../src/lib/features/messages/messages-protocol.ts';
+import { REPORT_RULES } from '../../src/lib/features/reports/report-rules.ts';
+import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
 import type { MessagesEnv } from './messages.ts';
 import { pushDevices, type NewLine } from './push.ts';

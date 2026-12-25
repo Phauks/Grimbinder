@@ -4,7 +4,7 @@
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
 	import { ownLook } from '#lib/features/player/own-look.svelte.ts';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
-	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+	import type { RowPerson } from './friends-protocol.ts';
 	import { friends } from './friends.svelte.ts';
 
 	/**

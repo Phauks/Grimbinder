@@ -25,8 +25,8 @@
 		reportedThing,
 		RULE_REPORT_KINDS,
 		type ReportKind
-	} from '#lib/core/protocol/reports/reports-protocol.ts';
-	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
+	} from './reports-protocol.ts';
+	import { REPORT_RULES, type ReportRule } from './report-rules.ts';
 
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
 	// leaves the device until Send, and "Metadata" shows everything sent besides the text.

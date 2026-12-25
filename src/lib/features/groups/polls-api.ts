@@ -9,7 +9,7 @@ import {
 	GROUP_POLLS_API,
 	type GroupPoll,
 	type GroupPollsResponse
-} from '#lib/core/protocol/groups/groups-protocol.ts';
+} from './groups-protocol.ts';
 
 /** Every call answers with the group's polls as they are after it. */
 async function polls(path: string, body: object): Promise<GroupPoll[]> {

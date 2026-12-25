@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './admin.ts';
 import { openFeedback } from './shell.ts';
-import type { ReportList } from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import type { ReportList } from '../src/lib/features/reports/reports-protocol.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });

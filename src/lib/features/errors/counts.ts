@@ -2,12 +2,7 @@ import { buildInfo } from '#lib/build-info.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import type { AppError } from './app-error.ts';
 import { countsSwitch } from './counts-switch.svelte.ts';
-import {
-	COUNTS_API,
-	placeOf,
-	type AppCount,
-	type CountKind
-} from '#lib/core/protocol/errors/counts-protocol.ts';
+import { COUNTS_API, placeOf, type AppCount, type CountKind } from './counts-protocol.ts';
 import { resolveBuiltStack } from './source-stack.ts';
 
 /**

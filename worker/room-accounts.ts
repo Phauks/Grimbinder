@@ -12,7 +12,7 @@ import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { rateStorytellers } from './storyteller-ratings.ts';
-import { gamePlayers, type GamePlayer } from '../src/lib/core/protocol/friends/friend-rules.ts';
+import { gamePlayers, type GamePlayer } from '../src/lib/features/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
@@ -187,6 +187,22 @@ export async function accountsAtTable(
 	if (accounts[HOST] !== requester && !storytellers.includes(requester)) return undefined;
 	const open = ctx.getWebSockets().flatMap((socket) => socketAccount(ctx, socket) ?? []);
 	return [...new Set([...Object.values(accounts), ...storytellers, ...open])];
+}
+
+/**
+ * Each speaker's account, by the id they talk and write under in the room's call, for `requester`
+ * to block them (friends/room-blocks.ts). Only for an account in the room, and never sent on.
+ */
+export async function speakerAccounts(
+	ctx: DurableObjectState,
+	requester: string
+): Promise<Accounts | undefined> {
+	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	const storytellers = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	if (!Object.values(accounts).includes(requester) && !storytellers.includes(requester))
+		return undefined;
+	const { [HOST]: storyteller, ...members } = accounts;
+	return storyteller ? { ...members, [STORYTELLER]: storyteller } : members;
 }
 
 /** Who in a room is asked: the player in a seat, or the Storyteller. */

@@ -30,7 +30,7 @@
 		type AccountRecord,
 		type AdminAccount,
 		type AdminAccountColumn as Column
-	} from '#lib/core/protocol/account/admin-accounts-protocol.ts';
+	} from './admin-accounts-protocol.ts';
 
 	// Accounts, at /accounts (plan S27, Trevor 2026-10-30): every account; tapping one opens its
 	// details, where an admin acts on it. The Worker decides who may. A table like Live games

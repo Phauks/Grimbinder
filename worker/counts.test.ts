@@ -4,7 +4,7 @@ import {
 	type AppCount,
 	type AppCounts,
 	type CountPeriod
-} from '../src/lib/core/protocol/errors/counts-protocol.ts';
+} from '../src/lib/features/errors/counts-protocol.ts';
 import { ADMIN_EMAIL, Device } from './testing/client.ts';
 
 const OLD = 'aaaaaaa';

@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminAccountList } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
-import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
+import type { AdminAccountList } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import type {
 	CreatedReport,
 	ReportKind,
 	ReportList
-} from '../src/lib/core/protocol/reports/reports-protocol.ts';
+} from '../src/lib/features/reports/reports-protocol.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	type ActRequest,
 	type AdminLog
-} from '../src/lib/core/protocol/admin/act-protocol.ts';
-import { NOTICE_SEEN_API } from '../src/lib/core/protocol/account/notices.ts';
-import type { AccountRecord } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+} from '../src/lib/features/admin/act-protocol.ts';
+import { NOTICE_SEEN_API } from '../src/lib/features/account/notices.ts';
+import type { AccountRecord } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { publish, published } from './testing/publish.ts';
 import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
 import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
-import { RECORDING_CHAT } from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import { fileRoom, hasPlan, type PaymentEnv } from './payments/providers.ts';
 import { handleAdminAct } from './admin-act.ts';

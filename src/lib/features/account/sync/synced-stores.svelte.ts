@@ -5,7 +5,7 @@
  * to the key is compared with what the store last held, and what changed is sent.
  */
 import { onStored } from '#lib/ui/stored.ts';
-import type { DocKind } from '#lib/core/protocol/account/account-protocol.ts';
+import type { DocKind } from '../account-protocol.ts';
 import { docIdFor } from './doc-id.ts';
 import { followList, type SyncedList } from './synced-list.svelte.ts';
 

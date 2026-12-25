@@ -1,5 +1,5 @@
 /** `PUT /api/account/adult`: an account's answer to "Are you 18 or over?", given or taken back. */
-import type { UserResponse } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { UserResponse } from '../../src/lib/features/account/account-protocol.ts';
 import type { BookEnv } from '../friends/routes.ts';
 import { withGiverNames } from './gift-names.ts';
 import { userStub, type AccountEnv } from './objects.ts';

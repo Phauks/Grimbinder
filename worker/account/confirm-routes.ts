@@ -9,7 +9,7 @@ import {
 	type SecondStepRequired,
 	type SecondStepSetUp,
 	type StartResponse
-} from '../../src/lib/core/protocol/account/account-protocol.ts';
+} from '../../src/lib/features/account/account-protocol.ts';
 import { APP_NAME } from '../../src/lib/core/brand.ts';
 import { isAdminAccount } from '../admins.ts';
 import { fail, json } from '../friends/routes.ts';

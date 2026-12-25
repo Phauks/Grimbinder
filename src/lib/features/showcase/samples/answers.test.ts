@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { AccountApiError } from '#lib/features/account/account-api.ts';
-import type { DeviceAccounts, SessionInfo } from '#lib/core/protocol/account/account-protocol.ts';
+import type { DeviceAccounts, SessionInfo } from '#lib/features/account/account-protocol.ts';
 import type { ForumList, ForumThread } from '#lib/core/forum/forum.ts';
-import type { FriendsResponse } from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { FriendsResponse } from '#lib/features/friends/friends-protocol.ts';
 import type {
 	MessagesResponse,
 	OpenedChat,
 	SentLine,
 	StartedChat
-} from '#lib/core/protocol/messages/messages-protocol.ts';
+} from '#lib/features/messages/messages-protocol.ts';
 import { answerSample, PASS } from './answers.ts';
 
 const get = <T>(path: string) => answerSample(path) as T;

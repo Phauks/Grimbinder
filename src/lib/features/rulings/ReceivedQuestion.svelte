@@ -14,7 +14,7 @@
 		MAX_WHY,
 		QUESTION_LINE,
 		type ReceivedRuling
-	} from '#lib/core/protocol/rulings/rulings-protocol.ts';
+	} from './rulings-protocol.ts';
 	import { aboutGame } from './rulings-text.ts';
 	import { rulings } from './rulings.svelte.ts';
 

@@ -3,12 +3,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
-	import {
-		KEY_AREAS,
-		type KeyAccess,
-		type KeyArea,
-		type KeyPart
-	} from '#lib/core/protocol/account/account-keys.ts';
+	import { KEY_AREAS, type KeyAccess, type KeyArea, type KeyPart } from './account-keys.ts';
 	import { grantable, switchHeld, switchOn, type Grants } from './key-grants.ts';
 	import { areaName, partName } from './key-words.ts';
 

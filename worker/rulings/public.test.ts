@@ -1,6 +1,6 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import {
 	MAX_PUBLIC,
 	PUBLIC_PER_DAY_NEW,
@@ -8,7 +8,7 @@ import {
 	PUBLIC_RECEIVED_PER_DAY,
 	rulingReportId,
 	type RulingBoard
-} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
+} from '../../src/lib/features/rulings/rulings-protocol.ts';
 import { ADMIN_EMAIL, signedIn, testEnv } from '../testing/client.ts';
 import {
 	act,

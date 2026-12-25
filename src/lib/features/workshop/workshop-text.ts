@@ -4,7 +4,7 @@
 import { aiUse, type AiStatement } from '#lib/core/workshop/workshop-ai.ts';
 import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
 import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
-import { sinceUnit } from '#lib/core/protocol/friends/friend-rules.ts';
+import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 

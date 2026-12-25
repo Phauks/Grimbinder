@@ -17,7 +17,7 @@
 		MAX_PICK,
 		MAX_PICKS,
 		MAX_QUESTION
-	} from '#lib/core/protocol/rulings/rulings-protocol.ts';
+	} from './rulings-protocol.ts';
 	import { boardToSend, gameFacts } from './rulings-text.ts';
 	import { rulings } from './rulings.svelte.ts';
 

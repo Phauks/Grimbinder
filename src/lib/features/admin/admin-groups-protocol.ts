@@ -5,7 +5,7 @@
  *   POST /api/admin/groups {}       -> { groups }, every group that has licenses, by name
  *   POST /api/admin/groups { code } -> { groups }, the one with that join code, or none
  */
-import type { GroupLicenses } from '#lib/core/payments/given-plan.ts';
+import type { GroupLicenses } from '../../core/payments/given-plan.ts';
 
 export const ADMIN_GROUPS_API = '/api/admin/groups';
 

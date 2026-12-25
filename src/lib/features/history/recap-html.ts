@@ -12,14 +12,75 @@
  * a player may later add a shared recap to their profile and claim their seat if nobody
  * linked it yet). Nothing fills those fields until profiles exist.
  */
+import type { Alignment } from '#lib/core/data/types.ts';
+import type { SeatId } from '#lib/core/model/types.ts';
 import { PRINT_PALETTE } from '#lib/ui/themes/print.ts';
-import {
-	IMAGE_DATA,
-	type RecapCharacter,
-	type RecapSeat,
-	type GameRecap,
-	type RecapParts
-} from '#lib/core/protocol/history/recap-share-api.ts';
+import { IMAGE_DATA } from './recap-share-api.ts';
+
+export interface RecapCharacter {
+	name: string;
+	/** The character's id, so a phone can draw its token (the game result, plan R4). */
+	id?: string;
+	alignment?: Alignment;
+}
+
+export interface RecapSeat {
+	/** The game's seat id: stable, so a profile can point at this seat later. */
+	seatId: SeatId;
+	/** 1-based, in seating order. */
+	number: number;
+	name: string;
+	/** At the first Dawn, if different from the end. */
+	start?: RecapCharacter;
+	end?: RecapCharacter;
+	dead: boolean;
+	/** Whether this player won, when the winner was recorded (`playerWon`). */
+	won?: boolean;
+	/** How they died, worded ("Executed"). */
+	death?: string;
+	/** The account the Storyteller linked to this seat (not set yet). */
+	accountId?: string;
+	/** The account that claimed this seat from a shared recap (not set yet). */
+	claimedBy?: string;
+}
+
+export interface RecapLine {
+	/** When, worded ("8:42 PM"). */
+	time: string;
+	text: string;
+}
+
+export interface RecapNote {
+	/** Who or what it is about ("Ana (Gossip)", "Day 2"). */
+	about: string;
+	text: string;
+}
+
+export interface GameRecap {
+	title: string;
+	author?: string;
+	/** Who ran the game (`Game.storytellerName`), when named. */
+	storyteller?: string;
+	/** When it was played, worded. */
+	played: string;
+	/** "Good won", "Evil won" or "Winner not recorded". */
+	result: string;
+	/** How it ended, worded ("Saint"), when recorded. */
+	howEnded?: string;
+	days: number;
+	seats: RecapSeat[];
+	/** The history log, oldest first. */
+	log: RecapLine[];
+	/** The Storyteller's notes: seat notes, then day log notes, in order. */
+	notes: RecapNote[];
+}
+
+/** Which parts go in. Notes are the Storyteller's private ones. */
+export interface RecapParts {
+	log: boolean;
+	image: boolean;
+	notes: boolean;
+}
 
 const ESCAPES: Record<string, string> = {
 	'&': '&amp;',

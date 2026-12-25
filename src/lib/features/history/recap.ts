@@ -18,7 +18,7 @@ import {
 	type SeatId
 } from '#lib/core/model/index.ts';
 import { playerWon, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
-import type { GameRecap, RecapCharacter } from '#lib/core/protocol/history/recap-share-api.ts';
+import type { GameRecap, RecapCharacter } from './recap-html.ts';
 import { causeLabel } from '#lib/features/grimoire/board.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
 import { historyItems, type HistoryPart } from '#lib/features/grimoire/history.ts';

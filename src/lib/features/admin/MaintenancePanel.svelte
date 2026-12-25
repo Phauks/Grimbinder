@@ -18,7 +18,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { actOnSite } from './act-api.ts';
-	import type { SiteAction } from '#lib/core/protocol/admin/act-protocol.ts';
+	import type { SiteAction } from './act-protocol.ts';
 
 	/** Closes the site for a while, says when it should be back, and opens it again (M190). */
 

@@ -8,7 +8,7 @@
 		normaliseGroupName,
 		readGroupLink,
 		type GroupPreview
-	} from '#lib/core/protocol/groups/groups-protocol.ts';
+	} from './groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';

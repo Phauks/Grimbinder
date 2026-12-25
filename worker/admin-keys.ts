@@ -13,10 +13,10 @@ import {
 	isAdminKey,
 	scopesAllow,
 	type KeyScope
-} from '../src/lib/core/protocol/account/account-keys.ts';
-import { ADMIN_CALL_DAYS_API } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
-import { ADMIN_STATUS_API } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
-import { ADMIN_COUNTS_API, countPeriod } from '../src/lib/core/protocol/errors/counts-protocol.ts';
+} from '../src/lib/features/account/account-keys.ts';
+import { ADMIN_CALL_DAYS_API } from '../src/lib/features/admin/call-days-protocol.ts';
+import { ADMIN_STATUS_API } from '../src/lib/features/admin/admin-status-protocol.ts';
+import { ADMIN_COUNTS_API, countPeriod } from '../src/lib/features/errors/counts-protocol.ts';
 import { GAME_HISTORY_API, type LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { LIVE_GAMES_API, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import {
@@ -24,7 +24,7 @@ import {
 	parseReportIdPath,
 	PRIVATE_REPORT_KINDS,
 	REPORTS_API
-} from '../src/lib/core/protocol/reports/reports-protocol.ts';
+} from '../src/lib/features/reports/reports-protocol.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { isKeyRequest, keyRequester, type Env } from './account/routes.ts';
 import { serverStatus } from './admin-status.ts';

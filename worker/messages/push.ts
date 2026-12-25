@@ -1,7 +1,7 @@
 /** Notifications of new messages with the app closed: whose devices get one, and which are gone. */
 import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
-import { chatAndChannel } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import { chatAndChannel } from '../../src/lib/features/messages/messages-protocol.ts';
 import { devicesToPush } from '../friends/push-devices.ts';
 import { friendBook } from '../friends/routes.ts';
 import { chatRoom, type MessagesEnv } from './messages.ts';

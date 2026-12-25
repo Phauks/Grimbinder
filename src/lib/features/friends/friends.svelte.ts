@@ -26,7 +26,7 @@ import {
 	type RequestResponse,
 	type SeatFriendResponse,
 	type WaitingCounts
-} from '#lib/core/protocol/friends/friends-protocol.ts';
+} from './friends-protocol.ts';
 
 let data = $state.raw<FriendsResponse | undefined>(undefined);
 let error = $state('');

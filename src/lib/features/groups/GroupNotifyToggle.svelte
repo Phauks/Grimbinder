@@ -2,7 +2,7 @@
 	import { groupPush } from '#lib/features/friends/invite-push.svelte.ts';
 	import PushToggle from '#lib/features/friends/PushToggle.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { GroupSummary } from '#lib/core/protocol/groups/groups-protocol.ts';
+	import type { GroupSummary } from './groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**
