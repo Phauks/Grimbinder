@@ -4,7 +4,7 @@
  * World Cup 2025 pages they cite (https://beardytas.com/garden-of-djinn/).
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { canDuplicate, type AnyDuplicates } from '#lib/core/rules/setup/bag-characters.ts';
 import { combineRules } from './combine.ts';
@@ -16,10 +16,10 @@ import { SPECIAL_RULE_FORMAT, type SpecialRule } from './types.ts';
 import { parseGameMode, parseModeOrRule, parseSpecialRule } from './validate.ts';
 import { fileKind, wholeGamePartsOf } from './file-kind.ts';
 
-const known = new Set(committedGameData().characters.map((c) => c.id));
+const known = new Set(testGameData().characters.map((c) => c.id));
 
-/** The count changes a script's Bootlegger lines make, as setup reads them. */
-const bootlegger = committedGameData().characters.find((c) => c.id === 'bootlegger')!;
+/** The count changes a script's House Brew lines make, as setup reads them. */
+const bootlegger = testGameData().characters.find((c) => c.id === 'housebrew')!;
 const linesChange = (lines: readonly string[]) =>
 	setupModifierFor(bootleggerWithRules(bootlegger, { name: 'Any', bootlegger: [...lines] }))?.ops;
 
@@ -230,28 +230,28 @@ describe('combining a mode with special rules', () => {
 	it('joins lists in order', () => {
 		const a = rule('a', {
 			text: ['A.'],
-			restricted: { banned: ['pithag'] },
-			forced: { inPlay: [], ruleCharacters: ['ferryman'] }
+			restricted: { banned: ['taxidermist'] },
+			forced: { inPlay: [], ruleCharacters: ['secondballot'] }
 		});
 		const b = rule('b', {
 			text: ['B.'],
-			restricted: { banned: ['pithag', 'engineer'] },
-			forced: { inPlay: ['witch'] }
+			restricted: { banned: ['taxidermist', 'traindispatcher'] },
+			forced: { inPlay: ['hexer'] }
 		});
 		const { setup, conflicts } = combineRules(STANDARD, [a, b]);
 		expect(conflicts).toEqual([]);
 		expect(setup.text).toEqual(['A.', 'B.']);
-		expect(setup.restricted?.banned).toEqual(['pithag', 'engineer']);
-		expect(setup.forced).toEqual({ inPlay: ['witch'], ruleCharacters: ['ferryman'] });
+		expect(setup.restricted?.banned).toEqual(['taxidermist', 'traindispatcher']);
+		expect(setup.forced).toEqual({ inPlay: ['hexer'], ruleCharacters: ['secondballot'] });
 	});
 
 	it("keeps the mode's own bans, and runs its day steps before a rule's", () => {
 		const whale = gameModeById('whale-buffet')!;
 		const step = { kind: 'spectator-vote' } as const;
 		const { setup } = combineRules(whale, [
-			rule('a', { restricted: { banned: ['chef'] }, daySteps: [step] })
+			rule('a', { restricted: { banned: ['cardcounter'] }, daySteps: [step] })
 		]);
-		expect(setup.restricted?.banned).toEqual([...whale.setup.restricted!.banned, 'chef']);
+		expect(setup.restricted?.banned).toEqual([...whale.setup.restricted!.banned, 'cardcounter']);
 		expect(setup.restricted?.notChoosable).toEqual(whale.setup.restricted!.notChoosable);
 		expect(setup.daySteps).toEqual([step]);
 	});
@@ -333,22 +333,22 @@ describe('+1', () => {
 // of characters in the bag."
 describe('Duplicate Characters', () => {
 	const rule = SPECIAL_RULES.find((r) => r.id === 'duplicate-characters')!;
-	const data = committedGameData();
+	const data = testGameData();
 	const byId = (id: string) => data.characters.find((c) => c.id === id)!;
 
 	it('lets any character but a Demon have more than one copy on a standard game', () => {
 		const duplicates = combineRules(STANDARD, [rule]).setup.duplicates;
 		expect(duplicates).toMatchObject({ kind: 'allowed', notTypes: ['demon'] });
 		const allowed = duplicates?.kind === 'allowed' ? duplicates : undefined;
-		for (const id of ['chef', 'saint', 'poisoner']) {
+		for (const id of ['cardcounter', 'folkhero', 'apothecary']) {
 			const character = byId(id);
 			expect(canDuplicate(character, [character]), id).toBe(false);
 			expect(canDuplicate(character, [character], allowed), id).toBe(true);
 		}
 		// Trevor (2026-10-24): not Demons, "since that could make a game too unwinnable".
-		const imp = byId('imp');
-		expect(canDuplicate(imp, [imp], allowed)).toBe(false);
-		expect(canDuplicate(imp, [imp], {})).toBe(true);
+		const outlaw = byId('outlaw');
+		expect(canDuplicate(outlaw, [outlaw], allowed)).toBe(false);
+		expect(canDuplicate(outlaw, [outlaw], {})).toBe(true);
 	});
 
 	it('takes the duplicate warning out of the setup check, except for a Demon', () => {
@@ -357,10 +357,12 @@ describe('Duplicate Characters', () => {
 			analyseSetup({ players: 5, inPlay: ids.map(byId), duplicatesAllowed }).warnings.map(
 				(w) => w.code
 			);
-		const chefs = ['chef', 'chef', 'empath', 'poisoner', 'imp'];
+		const chefs = ['cardcounter', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'];
 		expect(codes(chefs)).toContain('duplicate');
 		expect(codes(chefs, allowed)).not.toContain('duplicate');
-		expect(codes(['chef', 'empath', 'saint', 'imp', 'imp'], allowed)).toContain('duplicate');
+		expect(
+			codes(['cardcounter', 'pianoplayer', 'folkhero', 'outlaw', 'outlaw'], allowed)
+		).toContain('duplicate');
 	});
 });
 
@@ -369,7 +371,7 @@ describe('Duplicate Characters', () => {
 describe('Binary Supernovae', () => {
 	const supernovae = SPECIAL_RULES.find((r) => r.id === 'binary-supernovae')!;
 
-	it("adds a Demon through its line's bracket, as the game's Bootlegger reads it", () => {
+	it("adds a Demon through its line's bracket, as the game's House Brew reads it", () => {
 		expect(linesChange(supernovae.setup.text ?? [])).toEqual([
 			{ kind: 'delta', type: 'demon', values: [1] }
 		]);

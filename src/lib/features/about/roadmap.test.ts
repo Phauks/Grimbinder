@@ -12,7 +12,7 @@ const change = (sha: string, subject: string, pr?: number): Change => ({
 
 describe('roadmap', () => {
 	it('reads the IDs a title names in brackets', () => {
-		expect(idsIn('Savant info generator (L2)')).toEqual(['L2']);
+		expect(idsIn('Snake Oil Seller info generator (L2)')).toEqual(['L2']);
 		expect(idsIn('Night step header (L8, L18a)')).toEqual(['L8', 'L18a']);
 		expect(idsIn('Share sheet (L20 + L7 + L19)')).toEqual(['L20', 'L7', 'L19']);
 		expect(idsIn('Print on A4 or Letter (Carousel)')).toEqual([]);
@@ -28,10 +28,10 @@ describe('roadmap', () => {
 		const { done, next, later } = roadmapStatus(
 			items,
 			[
-				change('d', 'Savant follow-up (L2)', 340),
+				change('d', 'Snake Oil Seller follow-up (L2)', 340),
 				change('c', 'Ratings', 330),
 				change('b', 'Install app', 320),
-				change('a', 'Savant info generator (L2)', 319)
+				change('a', 'Snake Oil Seller info generator (L2)', 319)
 			],
 			{ S1: 320 }
 		);
@@ -47,7 +47,9 @@ describe('roadmap', () => {
 			{ title: 'Soon', area: 'player', parts: ['B1'] },
 			{ title: 'Board', area: 'storyteller', parts: ['B2'] }
 		];
-		const areas = roadmapByArea(roadmapStatus(items, [change('a', 'Savant (L2)', 1)], {}));
+		const areas = roadmapByArea(
+			roadmapStatus(items, [change('a', 'Snake Oil Seller (L2)', 1)], {})
+		);
 		expect(areas.map(({ area, items, done }) => [area, items.map((i) => i.title), done])).toEqual([
 			['storyteller', ['Board'], 0],
 			['player', ['Soon', 'Someday', 'Shipped'], 1]
@@ -62,6 +64,8 @@ describe('roadmap', () => {
 	});
 
 	it('has no areas to show while the roadmap is empty', () => {
-		expect(roadmapByArea(roadmapStatus([], [change('a', 'Savant (L2)', 1)], {}))).toEqual([]);
+		expect(roadmapByArea(roadmapStatus([], [change('a', 'Snake Oil Seller (L2)', 1)], {}))).toEqual(
+			[]
+		);
 	});
 });

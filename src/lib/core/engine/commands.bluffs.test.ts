@@ -20,16 +20,16 @@ describe('bluffs', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'SetBluffs', set: 0, characterIds: ['chef', 'empath', 'monk'] },
-			{ type: 'SetBluffs', set: 1, characterIds: ['mayor'] },
-			{ type: 'SetBluffs', set: 0, characterIds: ['saint', 'empath', 'monk'] }
+			{ type: 'SetBluffs', set: 0, characterIds: ['cardcounter', 'pianoplayer', 'deputy'] },
+			{ type: 'SetBluffs', set: 1, characterIds: ['saloonowner'] },
+			{ type: 'SetBluffs', set: 0, characterIds: ['folkhero', 'pianoplayer', 'deputy'] }
 		);
-		expect(s.game.bluffs).toEqual([['saint', 'empath', 'monk'], ['mayor']]);
+		expect(s.game.bluffs).toEqual([['folkhero', 'pianoplayer', 'deputy'], ['saloonowner']]);
 		expect(refused(s, ctx, { type: 'SetBluffs', set: 3, characterIds: [] })).toBe(
 			'invalid-bluff-set'
 		);
 		const removed = run(s, ctx, { type: 'RemoveBluffSet', set: 0 });
-		expect(removed.game.bluffs).toEqual([['mayor']]);
+		expect(removed.game.bluffs).toEqual([['saloonowner']]);
 		expect(refused(removed, ctx, { type: 'RemoveBluffSet', set: 1 })).toBe('invalid-bluff-set');
 	});
 
@@ -38,12 +38,12 @@ describe('bluffs', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'SetBluffs', set: 0, characterIds: ['chef'] },
-			{ type: 'SetBluffs', set: 1, characterIds: ['mayor'] },
-			{ type: 'SetBluffs', set: 2, characterIds: ['monk'] },
-			{ type: 'RenameBluffSet', set: 2, name: '  Legion  ' }
+			{ type: 'SetBluffs', set: 0, characterIds: ['cardcounter'] },
+			{ type: 'SetBluffs', set: 1, characterIds: ['saloonowner'] },
+			{ type: 'SetBluffs', set: 2, characterIds: ['deputy'] },
+			{ type: 'RenameBluffSet', set: 2, name: '  The Posse  ' }
 		);
-		expect(s.game.bluffNames).toEqual(['', '', 'Legion']);
+		expect(s.game.bluffNames).toEqual(['', '', 'The Posse']);
 		// The Demon's set keeps its name; a set that doesn't exist can't be named.
 		expect(refused(s, ctx, { type: 'RenameBluffSet', set: 0, name: 'x' })).toBe(
 			'invalid-bluff-set'
@@ -51,23 +51,27 @@ describe('bluffs', () => {
 		expect(refused(s, ctx, { type: 'RenameBluffSet', set: 3, name: 'x' })).toBe(
 			'invalid-bluff-set'
 		);
-		expect(warned(s, ctx, { type: 'RenameBluffSet', set: 2, name: 'Legion' })).toEqual([
+		expect(warned(s, ctx, { type: 'RenameBluffSet', set: 2, name: 'The Posse' })).toEqual([
 			'no-change'
 		]);
 		const moved = run(s, ctx, { type: 'RemoveBluffSet', set: 1 });
-		expect(moved.game.bluffNames).toEqual(['', 'Legion']);
+		expect(moved.game.bluffNames).toEqual(['', 'The Posse']);
 		const cleared = run(moved, ctx, { type: 'RenameBluffSet', set: 1, name: '' });
 		expect(cleared.game.bluffNames).toEqual(['', '']);
 	});
 
 	it('warns about bluffs in play, evil, repeated, off the script or too many', () => {
 		const { session, ctx, seats } = newGame(names);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'cardcounter'
+		});
 		expect(
 			warned(s, ctx, {
 				type: 'SetBluffs',
 				set: 0,
-				characterIds: ['chef', 'baron', 'monk', 'monk', 'clockmaker']
+				characterIds: ['cardcounter', 'railroadtycoon', 'deputy', 'deputy', 'surveyor']
 			})
 		).toEqual([
 			'too-many-bluffs',
@@ -81,34 +85,38 @@ describe('bluffs', () => {
 		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk's Townsfolk is not in play.
+	// Drunk: the Drunk's Townsfolk is not in play.
 	it('counts true characters as in play, not a Drunk’s token', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		);
-		expect(warned(s, ctx, { type: 'SetBluffs', set: 0, characterIds: ['chef'] })).toEqual([]);
+		expect(warned(s, ctx, { type: 'SetBluffs', set: 0, characterIds: ['cardcounter'] })).toEqual(
+			[]
+		);
 	});
 
-	// Trevor, 2026-10-16: set 1 is the Lunatic's bluffs and may hold characters in play.
-	it('lets the Lunatic’s bluffs hold characters in play', () => {
+	// Trevor, 2026-10-16: set 1 is the Pretender's bluffs and may hold characters in play.
+	it('lets the Pretender’s bluffs hold characters in play', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'lunatic' },
-			{ type: 'SetBluffs', set: 0, characterIds: ['empath'] }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'pretender' },
+			{ type: 'SetBluffs', set: 0, characterIds: ['pianoplayer'] }
 		);
-		expect(warned(s, ctx, { type: 'SetBluffs', set: 1, characterIds: ['chef'] })).toEqual([]);
-		expect(warned(s, ctx, { type: 'SetBluffs', set: 0, characterIds: ['chef'] })).toEqual([
+		expect(warned(s, ctx, { type: 'SetBluffs', set: 1, characterIds: ['cardcounter'] })).toEqual(
+			[]
+		);
+		expect(warned(s, ctx, { type: 'SetBluffs', set: 0, characterIds: ['cardcounter'] })).toEqual([
 			'bluff-in-play'
 		]);
 	});

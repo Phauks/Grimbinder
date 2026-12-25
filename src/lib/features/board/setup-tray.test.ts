@@ -3,10 +3,10 @@ import { editionScript, toScript } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import { setupReminders, type SetupReminder } from '#lib/core/rules/setup/setup-reminders.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { trayItems, traySeats, withoutOffSeat } from './setup-tray.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = toScript(editionScript('tb', data)!);
 const characters = characterLookup(data, script);
 let n = 0;
@@ -25,7 +25,7 @@ function suggestion(characterId: string, label: string, extra: Partial<SetupRemi
 	} as SetupReminder;
 }
 
-// The Washerwoman's setup tokens (https://wiki.bloodontheclocktower.com/Washerwoman):
+// The Barkeep's setup tokens:
 // one Townsfolk and one Wrong on two players.
 
 describe('setup tray', () => {
@@ -34,8 +34,8 @@ describe('setup tray', () => {
 		expect(items.map((i) => i.key)).toEqual(['x:A:0', 'x:A:1']);
 	});
 	it('keeps the second copy of a token once the first is placed', () => {
-		// The No Dashii poisons both Townsfolk neighbours, so it has two Poisoned tokens
-		// (https://wiki.bloodontheclocktower.com/No_Dashii).
+		// The Plague Rider poisons both Townsfolk neighbours, so it has two Poisoned tokens
+		// (Plague Rider).
 		const snv = toScript(editionScript('snv', data)!);
 		const lookup = characterLookup(data, snv);
 		const local: EngineContext = { ...ctx, characters: lookup };
@@ -43,18 +43,20 @@ describe('setup tray', () => {
 		if (!created.ok) throw new Error();
 		let session = created.session;
 		const seats = session.game.seating;
-		['nodashii', 'clockmaker', 'mutant', 'dreamer', 'savant'].forEach((characterId, i) => {
-			const result = dispatch(
-				session,
-				{ type: 'AssignCharacter', seatId: seats[i], characterId },
-				local
-			);
-			if (!result.ok) throw new Error();
-			session = result.session;
-		});
+		['plaguerider', 'surveyor', 'oddity', 'hypnotist', 'snakeoilseller'].forEach(
+			(characterId, i) => {
+				const result = dispatch(
+					session,
+					{ type: 'AssignCharacter', seatId: seats[i], characterId },
+					local
+				);
+				if (!result.ok) throw new Error();
+				session = result.session;
+			}
+		);
 		const pending = () =>
 			trayItems(setupReminders(session.game, lookup)).filter(
-				(i) => i.suggestion.characterId === 'nodashii'
+				(i) => i.suggestion.characterId === 'plaguerider'
 			);
 		expect(pending()).toHaveLength(2);
 		const placed = dispatch(
@@ -62,7 +64,7 @@ describe('setup tray', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'nodashii', label: 'Poisoned' }
+				reminder: { characterId: 'plaguerider', label: 'Poisoned' }
 			},
 			local
 		);
@@ -80,16 +82,16 @@ describe('setup tray', () => {
 });
 
 describe('withoutOffSeat', () => {
-	// Trevor (2026-10-18): a Noble's Know put down loose leaves the bank like one on a seat.
+	// Trevor (2026-10-18): a Hotelier's Know put down loose leaves the bank like one on a seat.
 	it('leaves out one suggestion per matching reminder off the seats', () => {
 		const items = trayItems([
-			suggestion('noble', 'Know'),
-			suggestion('noble', 'Know'),
-			suggestion('noble', 'Know'),
-			suggestion('chef', 'Chef')
+			suggestion('hotelier', 'Know'),
+			suggestion('hotelier', 'Know'),
+			suggestion('hotelier', 'Know'),
+			suggestion('cardcounter', 'Card Counter')
 		]);
-		const left = withoutOffSeat(items, [{ characterId: 'noble', label: 'Know' }]);
-		expect(left.map((i) => i.suggestion.label)).toEqual(['Know', 'Know', 'Chef']);
-		expect(withoutOffSeat(items, [{ characterId: 'imp', label: 'Dead' }])).toHaveLength(4);
+		const left = withoutOffSeat(items, [{ characterId: 'hotelier', label: 'Know' }]);
+		expect(left.map((i) => i.suggestion.label)).toEqual(['Know', 'Know', 'Card Counter']);
+		expect(withoutOffSeat(items, [{ characterId: 'outlaw', label: 'Dead' }])).toHaveLength(4);
 	});
 });

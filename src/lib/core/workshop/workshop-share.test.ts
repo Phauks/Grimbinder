@@ -49,7 +49,7 @@ describe('publishing a beta', () => {
 		notes: '',
 		access: 'people',
 		needs: [],
-		file: ['imp'],
+		file: ['outlaw'],
 		checksum: `sha256-${'0'.repeat(64)}`
 	};
 

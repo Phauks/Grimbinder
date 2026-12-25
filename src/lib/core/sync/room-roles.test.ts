@@ -34,13 +34,13 @@ function room(): RoomState {
 	return r;
 }
 
-const roles = { a: { characterId: 'chef' }, b: { characterId: 'imp' } };
+const roles = { a: { characterId: 'cardcounter' }, b: { characterId: 'outlaw' } };
 
 describe('players’ own characters in the room', () => {
 	it('gives each phone its own seat’s character only, while players may see them', () => {
 		const shown = setRoles(room(), { gameId: 'g1', show: true, roles });
-		expect(playerView(shown, 'alex').role).toEqual({ characterId: 'chef' });
-		expect(playerView(shown, 'sam').role).toEqual({ characterId: 'imp' });
+		expect(playerView(shown, 'alex').role).toEqual({ characterId: 'cardcounter' });
+		expect(playerView(shown, 'sam').role).toEqual({ characterId: 'outlaw' });
 		const hidden = setRoles(shown, { gameId: 'g1', show: false, roles });
 		expect(playerView(hidden, 'alex').role).toBeUndefined();
 		// Hidden, the room keeps none of them.
@@ -54,7 +54,7 @@ describe('players’ own characters in the room', () => {
 		expect(playerView(join(shown, 'kim')!, 'kim').roleUntil).toBeUndefined();
 		// A seat opened on its own has no end, and a malformed time is dropped.
 		const open = setRoles(room(), { gameId: 'g1', show: false, roles, open: ['a'], until: 60_000 });
-		expect(playerView(open, 'alex').role).toEqual({ characterId: 'chef' });
+		expect(playerView(open, 'alex').role).toEqual({ characterId: 'cardcounter' });
 		expect(playerView(open, 'alex').roleUntil).toBeUndefined();
 		const odd = setRoles(room(), { gameId: 'g1', show: true, roles, until: 'soon' });
 		expect(playerView(odd, 'alex').roleUntil).toBeUndefined();
@@ -78,7 +78,7 @@ describe('players’ own characters in the room', () => {
 		r = setRoles(r, {
 			gameId: 'g1',
 			show: true,
-			roles: { ...roles, a: { characterId: 'chef', alignment: 'evil' } }
+			roles: { ...roles, a: { characterId: 'cardcounter', alignment: 'evil' } }
 		});
 		expect(hostView(r).rolesSeen).toEqual([]);
 	});
@@ -91,9 +91,9 @@ describe('players’ own characters in the room', () => {
 		const odd = setRoles(r, {
 			gameId: 'g1',
 			show: true,
-			roles: { a: { characterId: 'chef' }, z: { characterId: 'imp' } }
+			roles: { a: { characterId: 'cardcounter' }, z: { characterId: 'outlaw' } }
 		});
-		expect(odd.roles?.seats).toEqual({ a: { characterId: 'chef' } });
+		expect(odd.roles?.seats).toEqual({ a: { characterId: 'cardcounter' } });
 	});
 
 	it('forgets every character when a new game starts', () => {
@@ -111,9 +111,9 @@ describe('players’ own characters in the room', () => {
 	// Give a seat (Trevor, 2026-11-06): the new player sees theirs, and nobody else's opens.
 	it('lets only the open seats see theirs while the rest are hidden', () => {
 		const r = setRoles(room(), { gameId: 'g1', show: false, roles, open: ['a', 'nowhere'] });
-		expect(playerView(r, 'alex').role).toEqual({ characterId: 'chef' });
+		expect(playerView(r, 'alex').role).toEqual({ characterId: 'cardcounter' });
 		expect(playerView(r, 'sam').role).toBeUndefined();
-		expect(r.roles?.seats).toEqual({ a: { characterId: 'chef' } });
+		expect(r.roles?.seats).toEqual({ a: { characterId: 'cardcounter' } });
 		expect(r.roles?.open).toEqual(['a']);
 	});
 
@@ -125,6 +125,6 @@ describe('players’ own characters in the room', () => {
 		expect(hostView(r).rolesSeen).toEqual(['a']);
 		r = seat(setName(join(r, 'kim')!, 'kim', { name: 'Kim' }), 'kim', 'a');
 		expect(hostView(r).rolesSeen).toEqual([]);
-		expect(playerView(r, 'kim').role).toEqual({ characterId: 'chef' });
+		expect(playerView(r, 'kim').role).toEqual({ characterId: 'cardcounter' });
 	});
 });

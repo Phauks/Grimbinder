@@ -17,16 +17,16 @@ describe('Game info’s players', () => {
 	});
 
 	it('counts the characters in play once assigned, so setup changes show', () => {
-		// The Baron adds two Outsiders (https://wiki.bloodontheclocktower.com/Baron).
+		// The Railroad Tycoon adds two Outsiders.
 		const { session } = castGame([
-			'washerwoman',
-			'chef',
-			'empath',
-			'butler',
-			'drunk',
-			'saint',
-			'baron',
-			'imp'
+			'barkeep',
+			'cardcounter',
+			'pianoplayer',
+			'hiredhand',
+			'impostor',
+			'folkhero',
+			'railroadtycoon',
+			'outlaw'
 		]);
 		expect(playersLine(playerCounts(session.game, testCharacters))).toBe(
 			'8 (3 Townsfolk, 3 Outsiders, 1 Minion, 1 Demon)'
@@ -34,12 +34,15 @@ describe('Game info’s players', () => {
 	});
 
 	it('counts a Drunk as the Outsider they are, whatever their token shows', () => {
-		// https://wiki.bloodontheclocktower.com/Drunk
-		const { session } = castGame(['washerwoman', 'chef', 'empath', 'poisoner', 'imp'], (seats) => ({
-			type: 'AddReminder',
-			seatId: seats[0],
-			reminder: { characterId: 'drunk', label: 'Is The Drunk' }
-		}));
+		// Drunk
+		const { session } = castGame(
+			['barkeep', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw'],
+			(seats) => ({
+				type: 'AddReminder',
+				seatId: seats[0],
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
+			})
+		);
 		expect(playersLine(playerCounts(session.game, testCharacters))).toBe(
 			'5 (2 Townsfolk, 1 Outsider, 1 Minion, 1 Demon)'
 		);
@@ -47,8 +50,8 @@ describe('Game info’s players', () => {
 
 	it('adds Travellers only when there are any; Fabled get a line of their own', () => {
 		const { session } = castGame(
-			['washerwoman', 'chef', 'empath', 'monk', 'poisoner', 'imp', 'gunslinger'],
-			{ type: 'AddRuleCharacter', characterId: 'djinn' }
+			['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw', 'quickdraw'],
+			{ type: 'AddRuleCharacter', characterId: 'houseexceptions' }
 		);
 		expect(playersLine(playerCounts(session.game, testCharacters))).toBe(
 			'7 (4 Townsfolk, 0 Outsiders, 1 Minion, 1 Demon, 1 Traveller)'

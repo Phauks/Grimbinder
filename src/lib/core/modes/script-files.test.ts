@@ -1,12 +1,12 @@
 /** Special rules inside a script (Trevor, 2026-12-22): read, kept whole and written back out. */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, scriptToJson, toScript } from '#lib/core/data/script.ts';
 import { ownScriptText, setScriptText } from '#lib/core/data/script-rules.ts';
 import { readScriptRules, scriptRuleFiles } from './script-files.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from './types.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 const quiet: SpecialRule = {
 	kind: 'special-rule',
@@ -17,7 +17,11 @@ const quiet: SpecialRule = {
 	sources: [],
 	setup: { text: ['Nobody whispers.'] }
 };
-const json = (meta: object) => [{ id: '_meta', name: 'Dry Gulch', ...meta }, 'chef', 'imp'];
+const json = (meta: object) => [
+	{ id: '_meta', name: 'Dry Gulch', ...meta },
+	'cardcounter',
+	'outlaw'
+];
 
 describe('special rules inside a script', () => {
 	it('reads each rule file, and writes them back out with the script', () => {
