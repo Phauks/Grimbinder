@@ -23,6 +23,12 @@ export function categoryName(game: string, games: readonly WorkshopItem[]): stri
 	return game === ANY_GAME ? t('workshop.categories.anyGame') : gameName(game, games);
 }
 
+/** The same as a page's title: "Game" until the Workshop game's name is here, never its id. */
+export function categoryTitle(game: string, games: readonly WorkshopItem[]): string {
+	const name = categoryName(game, games);
+	return name === game ? t('workshop.fact.game') : name;
+}
+
 /** A character type in its game's own words ("Villager"); the engine's id when unknown. */
 export function typeName(game: string | undefined, type: string): string {
 	const rule = game ? rulesetById(gameOfItem(game))?.types.find((t) => t.id === type) : undefined;

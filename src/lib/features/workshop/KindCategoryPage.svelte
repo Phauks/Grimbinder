@@ -8,7 +8,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { ageOptions, chartOptions } from './workshop-options.ts';
-	import { categoryName } from './workshop-names.ts';
+	import { categoryTitle } from './workshop-names.ts';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
@@ -34,7 +34,7 @@
 			crumbs={[
 				{ label: t('workshop.categories.title'), href: resolve('/workshop/categories') },
 				{
-					label: categoryName(game, workshopList.games),
+					label: categoryTitle(game, workshopList.games),
 					href: resolve('/workshop/categories/[game]', { game })
 				}
 			]}
