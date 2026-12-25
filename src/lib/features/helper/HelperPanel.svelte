@@ -1,16 +1,18 @@
 <script lang="ts" generics="Form">
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
-	import { HELPER_LIMITS, type HelperAsk } from '#lib/core/helper/helper.ts';
+	import { HELPER_CHOICES, HELPER_LIMITS, type HelperAsk } from '#lib/core/helper/helper.ts';
 	import { HELPER_ASKS } from '#lib/core/payments/plans.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { chosenModel } from './helper-choice.svelte.ts';
 	import type { HelperTalk } from './helper-talk.svelte.ts';
 	import type { HelperLine } from './helper-line.ts';
 
@@ -44,6 +46,15 @@
 	});
 
 	const canAsk = $derived(!!talk.status?.allowed && talk.status.left > 0 && !talk.asking);
+	const writers = $derived(
+		HELPER_CHOICES.map((value) => ({
+			value,
+			label: t(`helper.model.${value}`),
+			description: t(`helper.model.${value}.maker`)
+		}))
+	);
+	/** The control is as wide for either, so choosing never moves what is beside it. */
+	const longestName = $derived(Math.max(...writers.map(({ label }) => label.length)));
 	const placeholder = $derived(t(talk.said.length ? 'helper.ask.next' : 'helper.ask.first'));
 
 	/**
@@ -102,7 +113,12 @@
 				{#if said.by === 'person'}
 					<p class="mine" data-newest={at === newest || undefined}>{said.text}</p>
 				{:else}
-					<p data-newest={at === newest || undefined}>{said.text}</p>
+					<div data-newest={at === newest || undefined}>
+						<p>{said.text}</p>
+						{#if said.insteadOf}<p class="muted note">
+								{t('helper.insteadOf', { model: t(`helper.model.${said.insteadOf}`) })}
+							</p>{/if}
+					</div>
 					{#if said.draft}
 						{@const it = said.draft}
 						{@const list_ = lines(it)}
@@ -155,14 +171,23 @@
 					onclick={send}
 				/>
 			</div>
-			<p class="foot">
-				<span>{t('helper.check')}</span>
+			<div class="foot">
+				<Select
+					label={t('helper.model')}
+					hideLabel
+					value={chosenModel.current}
+					options={writers}
+					onChange={(choice) => (chosenModel.current = choice)}
+					chars={longestName}
+					testid="helper-model"
+				/>
 				<span
 					>{talk.status
 						? t('helper.left', { left: talk.status.left, most: HELPER_ASKS })
 						: t('helper.most', { most: HELPER_ASKS })}</span
 				>
-			</p>
+			</div>
+			<p class="note muted">{t('helper.check')}</p>
 		</div>
 	{/if}
 </section>
@@ -258,9 +283,16 @@
 	}
 	.foot {
 		display: flex;
-		flex-wrap: wrap;
+		align-items: center;
 		justify-content: space-between;
-		gap: 0 var(--space-3);
+		gap: var(--space-3);
+	}
+	.foot > span {
+		text-align: end;
+		text-wrap: balance;
+	}
+	.foot > span,
+	.note {
 		font-size: 0.8rem;
 	}
 	.foot,

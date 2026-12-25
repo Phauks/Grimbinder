@@ -8,9 +8,9 @@
 import {
 	HELPER_API,
 	helperMonth,
-	type HelperModel,
 	type HelperResponse,
-	type HelperStatus
+	type HelperStatus,
+	ModelDeclined
 } from '../../src/lib/core/helper/helper.ts';
 import { askHelper, gameOfAsk, readAsk } from '../../src/lib/core/helper/ask-helper.ts';
 import {
@@ -26,7 +26,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
 import { planOf, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
-import { helperModel, type HelperModelEnv } from './adapters/index.ts';
+import { draftModel, translationModel, type HelperModelEnv } from './adapters/index.ts';
 
 export type HelperEnv = AccountEnv &
 	AdminsEnv &
@@ -37,20 +37,20 @@ export type HelperEnv = AccountEnv &
 /** A whole talk and the draft it changes. */
 const MAX_ASK = 60_000;
 
-type Answers = Pick<HelperResponse, 'answer'> & Pick<TranslateResponse, 'words'>;
+type Answers = Pick<HelperResponse, 'answer' | 'backup'> & Pick<TranslateResponse, 'words'>;
 
 const refuse = (error: string, status: number) =>
 	Response.json({ error }, { status, headers: noStore });
 const answer = (body: HelperStatus & Partial<Answers>) => Response.json(body, { headers: noStore });
 
 const NOT_ANSWERING = "The Helper isn't answering. Try again in a minute.";
-/** The most text a translation asks for (`TRANSLATE_LIMITS`) came back in about 7,000. */
-const TRANSLATION_TOKENS = 14_000;
 
 interface Job {
-	model: HelperModel | undefined;
-	/** What the answer adds to the account's status; undefined when the model gave nothing usable. */
-	run: (model: HelperModel) => Promise<Partial<Answers> | undefined>;
+	/**
+	 * What the answer adds to the account's status; undefined when the model gave nothing usable.
+	 * No `run` where there is no model.
+	 */
+	run?: () => Promise<Partial<Answers> | undefined>;
 	/** What to say then. */
 	failed: string;
 }
@@ -59,13 +59,15 @@ interface Job {
 function jobOf(env: HelperEnv, path: string, body: unknown): Job | undefined {
 	if (path === HELPER_TRANSLATE_API) {
 		const ask = readTranslateAsk(body);
+		const model = translationModel(env);
 		return (
 			ask && {
-				model: helperModel(env, 'translate', TRANSLATION_TOKENS),
-				run: async (model) => {
-					const words = await translateTexts(model, ask);
-					return words && { words };
-				},
+				run:
+					model &&
+					(async () => {
+						const words = await translateTexts(model, ask);
+						return words && { words };
+					}),
 				failed: "The Helper couldn't translate that. Try again in a minute."
 			}
 		);
@@ -73,15 +75,15 @@ function jobOf(env: HelperEnv, path: string, body: unknown): Job | undefined {
 	const ask = readAsk(body);
 	const game = ask && gameOfAsk(ask);
 	if (!ask || !game) return undefined;
+	const about = ask.kind === 'game' ? 'game' : typeof ask.game === 'object' ? 'own-game' : game.id;
+	const model = draftModel(env, ask.model, about);
 	return {
-		model: helperModel(
-			env,
-			ask.kind === 'game' ? 'game' : typeof ask.game === 'object' ? 'own-game' : game.id
-		),
-		run: async (model) => {
-			const said = await askHelper(model, ask, game);
-			return said && { answer: said };
-		},
+		run:
+			model &&
+			(async () => {
+				const said = await askHelper(model, ask, game);
+				return said && { answer: said, ...(model.usedBackup ? { backup: true } : {}) };
+			}),
 		failed: "The Helper couldn't make a draft of that. Try saying it another way."
 	};
 }
@@ -115,8 +117,7 @@ export async function handleHelper(
 	if (env.HELPER_STARTS && !(await allowed(env, env.HELPER_STARTS, auth.userId)))
 		return refuse('Too many requests at once. Wait a minute, then try again.', 429);
 
-	const { model } = job;
-	if (!model) return refuse(NOT_ANSWERING, 503);
+	if (!job.run) return refuse(NOT_ANSWERING, 503);
 	if (!(await account.takeHelperAsk(month, most)))
 		return refuse(
 			plan === 'trial'
@@ -125,12 +126,13 @@ export async function handleHelper(
 			429
 		);
 	try {
-		const said = await job.run(model);
+		const said = await job.run();
 		if (said) return answer({ allowed: true, left: await left(), ...said });
 	} catch (error) {
+		await account.returnHelperAsk(month);
+		if (error instanceof ModelDeclined) return refuse(job.failed, 422);
 		// Never what was asked: only what the model's host says went wrong.
 		console.error('helper:', error instanceof Error ? error.message : 'failed');
-		await account.returnHelperAsk(month);
 		return refuse(NOT_ANSWERING, 502);
 	}
 	await account.returnHelperAsk(month);
