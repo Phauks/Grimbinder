@@ -10,6 +10,7 @@
  */
 import { channelsToPostIn } from '../../src/lib/core/discord/permissions.ts';
 import {
+	DISCORD_COMMANDS_PATH,
 	DISCORD_FAILED,
 	DISCORD_RETURN_PATH,
 	GROUP_DISCORD_CHANNELS_API,
@@ -26,6 +27,7 @@ import {
 import { accountGroups, friendGroup } from '../friends/groups.ts';
 import { fail, json, type FriendsEnv } from '../friends/routes.ts';
 import { addBotPage, discordBot, serverAddedTo, serverChannels } from './api.ts';
+import { handleCommand, listCommands } from './commands.ts';
 import { CONNECT_MS, type DiscordEnv, type DiscordGroup } from './group-posts.ts';
 
 const COOKIE = 'discord-group';
@@ -46,17 +48,19 @@ export async function groupDiscord(
 	if (!discordBot(env)) return undefined;
 	const link = await postsOf(env, code).link();
 	if (!link) return null;
-	const { server, channel, open, scheduled, problem, by } = link;
+	const { server, channel, open, scheduled, events, problem, eventsRefused, by } = link;
 	return {
 		server: server.name,
 		channel: channel?.name ?? null,
 		open,
 		scheduled,
+		events,
 		...(owner
 			? {
 					settings: {
 						channelId: channel?.id ?? null,
 						...(problem ? { problem } : {}),
+						...(eventsRefused ? { eventsRefused } : {}),
 						mayChoose: by === accountId
 					}
 				}
@@ -136,18 +140,24 @@ export async function handleGroupDiscord(
 	if (path !== GROUP_DISCORD_SET_API) return fail(404, 'Not found');
 	const choice = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
 	await posts.choose(
-		{ channel, open: choice(body?.open), scheduled: choice(body?.scheduled) },
+		{
+			channel,
+			open: choice(body?.open),
+			scheduled: choice(body?.scheduled),
+			events: choice(body?.events)
+		},
 		Date.now()
 	);
 	return groups();
 }
 
-/** Someone back from Discord's page; undefined for any other path. */
+/** Someone back from Discord's page, or a command typed there; undefined for any other path. */
 export async function handleDiscord(
 	request: Request,
 	env: FriendsEnv,
 	url: URL
 ): Promise<Response | undefined> {
+	if (url.pathname === DISCORD_COMMANDS_PATH) return handleCommand(request, env);
 	if (url.pathname !== DISCORD_RETURN_PATH) return undefined;
 	const bot = discordBot(env);
 	if (!bot || request.method !== 'GET') return fail(404, 'Not found');
@@ -179,5 +189,6 @@ export async function handleDiscord(
 	const server = await serverAddedTo(bot, code, new URL(DISCORD_RETURN_PATH, url).href);
 	if (!server) return back(DISCORD_FAILED);
 	await posts.addedTo(group, by, server);
+	await listCommands(env);
 	return back();
 }

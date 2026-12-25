@@ -1075,7 +1075,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	const { page } = await signedIn(browser, 'finder');
 	const asked: string[] = [];
 	await page.route(
-		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1/connector`,
+		(url) => url.pathname === `/api/workshop/items/${published.body.id}/versions/1000000/connector`,
 		(route) => {
 			const params = new URL(route.request().url()).searchParams;
 			asked.push(params.toString());
@@ -1102,7 +1102,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {
