@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import {
 		withIssue,
@@ -36,7 +37,7 @@
 			n: issue.n,
 			author: issue.author,
 			when: sinceText(issue.at),
-			version: issue.version,
+			version: versionLabel(issue.version),
 			replies: t('workshop.issue.replies', { count: issue.replies })
 		});
 </script>
@@ -66,7 +67,7 @@
 					{issue.open
 						? t('workshop.issue.isOpen')
 						: issue.fixedIn
-							? t('workshop.issue.fixedIn', { version: issue.fixedIn })
+							? t('workshop.issue.fixedIn', { version: versionLabel(issue.fixedIn) })
 							: t('workshop.issue.isClosed')}
 				{/snippet}
 			</ItemRow>

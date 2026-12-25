@@ -361,8 +361,8 @@
 			Accounts and calls are for people {AGES.account} or over. Public games, live or scheduled, are played
 			with people you may not know, so listing or joining one is for people {AGES['public-games']} or
 			over. So are reading and writing in the forum, and showing your Storyteller rating. We take your
-			word for it and ask for no proof. Without an account, what you say before a call stays on your device.
-			If we learn that a child under {AGES.account}
+			word for it and ask for no proof. Without an account, what you say about your age stays on your
+			device. If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
 			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
 		</p>

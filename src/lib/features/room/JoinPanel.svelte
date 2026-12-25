@@ -31,7 +31,7 @@
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
-	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
+	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { rememberRoom } from './recent-rooms.ts';
 	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
@@ -540,6 +540,9 @@
 											>{t('room.storytellerLine', { name: found.storyteller })}</span
 										>
 									{/if}
+									{#if found.streamedBy !== undefined}<span data-testid="game-streamed"
+											>{streamedText(found.streamedBy)}</span
+										>{/if}
 									{#if found.seats !== undefined}
 										<span
 											>{t('room.tableSize', {

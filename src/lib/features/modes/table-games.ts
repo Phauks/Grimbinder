@@ -47,6 +47,12 @@ export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
 	party: 'modes.game.partyGames'
 };
 
+/** How many people a game can start with. */
+export interface PlayerRange {
+	readonly min: number;
+	readonly max: number;
+}
+
 /** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
@@ -59,8 +65,8 @@ export interface TableGame {
 	family: TableFamily;
 	/** Its name, in the app's language. */
 	readonly name: string;
-	/** The fewest and most players it takes, from its file. */
-	readonly players: { min: number; max: number };
+	/** How many can play it. */
+	readonly players: PlayerRange;
 	/** Its teams as History counts them; none for a game History doesn't keep. */
 	readonly teams: readonly TableTeam[];
 	/** It counts rounds (clue rounds, elections), so History gives their average. */
@@ -158,7 +164,7 @@ function election(id: string, screen: () => string): TableGame {
 			return rules()?.name ?? id;
 		},
 		get players() {
-			return rules()?.setup ?? { min: 1, max: 1 };
+			return rules()?.setup ?? { min: 0, max: 0 };
 		},
 		get teams() {
 			const game = rules();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { randomAccountId } from './account-id.ts';
 import {
+	adminKeyAllowed,
 	bearerKey,
 	GRANTABLE_SCOPES,
 	keyText,
@@ -84,6 +85,34 @@ describe('account keys', () => {
 		expect(GRANTABLE_SCOPES).toContain('workshop.favourites:read');
 		expect(GRANTABLE_SCOPES).not.toContain('workshop.favourites:write');
 		expect(readScopes(['workshop.favourites:write'])).toBeUndefined();
+	});
+
+	it('makes an admin key of admin permissions alone, for 90 days at most', () => {
+		const DAY = 24 * 60 * 60 * 1000;
+		const allowed = (change: object) =>
+			adminKeyAllowed(
+				{
+					name: 'Agent',
+					scopes: ['admin.feedback:write'],
+					items: null,
+					addresses: null,
+					startsAt: null,
+					expiresAt: 90 * DAY,
+					...change
+				},
+				0
+			);
+		expect(allowed({})).toBe(true);
+		expect(allowed({ expiresAt: null })).toBe(false);
+		expect(allowed({ expiresAt: 92 * DAY })).toBe(false);
+		expect(allowed({ scopes: ['library:read', 'admin.server:read'] })).toBe(false);
+		// Only feedback can be written, and each part is named: no scope covers them all.
+		expect(GRANTABLE_SCOPES.filter((scope) => scope.startsWith('admin'))).toEqual([
+			'admin.server:read',
+			'admin.games:read',
+			'admin.feedback:read',
+			'admin.feedback:write'
+		]);
 	});
 
 	it('takes all Workshop items, or a list of item ids', () => {

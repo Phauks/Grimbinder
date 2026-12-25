@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import { untrack } from 'svelte';
 	import {
 		MAX_REVIEW,
@@ -83,7 +84,7 @@
 			rows={5}
 			maxlength={MAX_REVIEW}
 		/>
-		<p class="note">{t('workshop.review.note', { version })}</p>
+		<p class="note">{t('workshop.review.note', { version: versionLabel(version) })}</p>
 	</div>
 	{#snippet actions()}
 		<ModalActions

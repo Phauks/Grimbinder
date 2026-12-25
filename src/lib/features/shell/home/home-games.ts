@@ -8,15 +8,20 @@ import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
-import { gameOptions, ownGameIdOf, ownGameOf } from '#lib/features/modes/game-choice.ts';
-import { tableGame, type TableFamily } from '#lib/features/modes/table-games.ts';
+import {
+	gameOptions,
+	ownGameIdOf,
+	ownGameOf,
+	playersOfGame
+} from '#lib/features/modes/game-choice.ts';
+import { tableGame, type PlayerRange, type TableFamily } from '#lib/features/modes/table-games.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 export interface HomeGame {
 	/** Its value in New game's list, which `playGame` opens. */
 	value: string;
 	name: string;
-	players: { min: number; max: number };
+	players: PlayerRange;
 	/** Up to three of its characters' pictures, the middle one largest; none shows `icon`. */
 	pictures: readonly string[];
 	icon: IconSlot;
@@ -52,7 +57,7 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** How many play each game that left the app, as its Workshop file says. */
-const MOVED_PLAYERS: Readonly<Record<string, HomeGame['players']>> = {
+const MOVED_PLAYERS: Readonly<Record<string, PlayerRange>> = {
 	werewolf: { min: 6, max: 15 },
 	mafia: { min: 6, max: 15 }
 };
@@ -93,11 +98,12 @@ function homeGame(value: string): HomeGame | undefined {
 	const table = tableGame(value);
 	const board = table ? undefined : own === undefined ? rulesetById(value) : ownGameOf(value);
 	const game = table ?? board;
-	if (!game) return undefined;
+	const players = playersOfGame(value);
+	if (!game || !players) return undefined;
 	return {
 		value,
 		name: game.name,
-		players: table ? table.players : board!.setup,
+		players,
 		pictures: own === undefined ? appPictures(value) : ownPictures(own),
 		icon: ICONS[value] ?? (table ? FAMILY_ICONS[table.family] : 'grimoire')
 	};

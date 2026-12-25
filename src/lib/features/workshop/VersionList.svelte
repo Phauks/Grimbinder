@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { updateOf, versionLabel } from '#lib/core/workshop/workshop-version.ts';
 	import type { WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -23,10 +24,10 @@
 </script>
 
 <ol class="rows" data-testid={testid}>
-	{#each versions as version (version.version)}
+	{#each versions as version, i (version.version)}
 		<li class="version">
 			<span class="vname">
-				{t('workshop.versionName', { version: version.version })}
+				{t('workshop.versionName', { version: versionLabel(version.version) })}
 				{#if version.beta}<span class="mark">{t('workshop.beta')}</span
 					>{:else if version.version === latest}<span class="mark">{t('workshop.latest')}</span
 					>{/if}
@@ -36,6 +37,9 @@
 					? ` · ${version.by}`
 					: ''}</span
 			>
+			{#if full && i < versions.length - 1}<span class="notes muted"
+					>{t(`workshop.update.${updateOf(version.version)}`)}</span
+				>{/if}
 			<span class="notes">{version.notes}</span>
 			{#if onRelease && version.beta && version.kept && version.version > (latest ?? 0)}
 				<span class="release">
