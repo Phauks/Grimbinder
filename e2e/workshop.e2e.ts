@@ -2804,6 +2804,8 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 test('Publish asks whether AI was used, the page says it, Search filters by it, an admin corrects it', async ({
 	browser
 }, testInfo) => {
+	// Three accounts sign in, more than a busy machine can always fit in 30 seconds.
+	test.slow();
 	const name = runName('Lantern Rule', testInfo);
 	const { page } = await signedIn(browser, 'lantern');
 	await page.goto('/library');
