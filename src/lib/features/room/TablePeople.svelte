@@ -27,7 +27,7 @@
 		/** Their place round the table; none for whoever only watches. */
 		const placeOf = (id: string): number | undefined => {
 			const seat = seats[id];
-			if (seat === undefined) return undefined;
+			if (seat === undefined || seat === id) return undefined;
 			const place = seating ? seating.indexOf(seat as SeatId) : Number(seat);
 			return place < 0 ? undefined : place;
 		};
@@ -41,7 +41,12 @@
 				id,
 				name,
 				picture: pictures[id],
-				...(place === undefined ? { role: t('room.players.spectator') } : { seat: place + 1 }),
+				// Before the game starts nobody has a seat's number yet, nor only watches.
+				...(place !== undefined
+					? { seat: place + 1 }
+					: seats[id] === id
+						? {}
+						: { role: t('room.players.spectator') }),
 				...(hosting ? { phone: roomHost().isHere(id) ? 'here' : 'away' } : {})
 			}));
 	});

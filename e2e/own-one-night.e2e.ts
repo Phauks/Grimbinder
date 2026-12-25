@@ -88,7 +88,7 @@ test('phones with no copy of a game of dice play it in a room', async ({
 	await pickInNewGame(page, 'crumbs', 'Crumbs');
 	await page.getByTestId('played-on').tap();
 	await page.getByRole('option', { name: /own device/ }).tap();
-	const shown = page.getByTestId('cheese-thief-code');
+	const shown = page.getByTestId('room-code');
 	await expect(shown).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await shown.textContent())!.replace(/\s/g, '');
 	const players = [...PLAYERS, 'Dev'];
@@ -97,7 +97,7 @@ test('phones with no copy of a game of dice play it in a room', async ({
 	for (const name of players.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
 	for (const name of players)
 		await expect(page.getByTestId('cheese-thief-lobby')).toContainText(name);
-	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	for (const phone of phones) {
 		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
 		await expect(phone.getByTestId('role-card')).toContainText('Harbour ');
