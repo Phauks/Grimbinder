@@ -28,23 +28,13 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 		'quiet-nights'
 	);
 
-	// A rule's own part, from the guide: its lines, added one at a time.
-	const text = builder.locator('[data-part="text"]');
-	await expect(text).toHaveCount(0);
-	await addRule(page, 'Whole game', 'Extra rules');
-	await expect(text).toBeInViewport();
-	await text.getByRole('textbox', { name: 'Line 1' }).fill('Nobody talks at night.');
-
 	// A part with kinds and fields: a card of its own once added.
 	const deaths = builder.locator('[data-part="deaths"]');
 	await addRule(page, 'Deaths', 'Announcing deaths');
 	await expect(deaths).toBeInViewport();
-	await expect(page.getByTestId('designer-changes').getByRole('button')).toHaveText([
-		'Deaths',
-		'Whole game'
-	]);
 
-	// The checker Import uses lists what is missing, always in view, with where it is.
+	// The checker Import uses lists what is missing, always in view, with where it is: a rule with
+	// no text of its own says what the Storyteller does.
 	const problems = page.getByTestId('game-designer-problems');
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
@@ -57,6 +47,18 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	const instructions = deaths.getByRole('textbox', { name: /^What the Storyteller does/ });
 	await expect(instructions).toBeFocused();
 	await instructions.fill('Announce no deaths at dawn.');
+
+	// A rule's own part, from the guide: its lines, added one at a time.
+	const text = builder.locator('[data-part="text"]');
+	await expect(text).toHaveCount(0);
+	await addRule(page, 'Whole game', 'Extra rules');
+	await expect(text).toBeInViewport();
+	await text.getByRole('textbox', { name: 'Line 1' }).fill('Nobody talks at night.');
+	await expect(page.getByTestId('designer-changes').getByRole('button')).toHaveText([
+		'Deaths',
+		'Whole game'
+	]);
+
 	if (await output.isVisible()) await output.tap();
 	await expect(problems).toHaveText('No problems');
 	// The output's JSON holds the part, and its lines go to its settings.
