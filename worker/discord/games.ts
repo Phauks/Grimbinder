@@ -85,7 +85,9 @@ export async function openGameFate(
 	// A Storyteller who left the group took the room with them; one only shown long ago is still on.
 	const shown = (await friendGroup(env, group).rooms(now)).find((entry) => entry.room === room);
 	if (!shown && now - last.at < GROUP_GAME_TTL_MS) return 'delete';
-	return { post: shown ? { ...last, title: shown.title } : last, done: false };
+	// The group's owner can rename it.
+	const post = { ...last, group: await groupName(env, group) };
+	return { post: shown ? { ...post, title: shown.title } : post, done: false };
 }
 
 async function describeScheduled(

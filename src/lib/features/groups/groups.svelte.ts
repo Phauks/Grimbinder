@@ -21,6 +21,8 @@ import {
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
 	GROUP_NOTIFY_API,
+	GROUP_PREVIEW_API,
+	GROUP_RENAME_API,
 	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
@@ -30,6 +32,7 @@ import {
 	type GroupDiscordChannels,
 	type GroupDiscordPage,
 	type GroupMembersResponse,
+	type GroupPreviewResponse,
 	type GroupRoomRequest,
 	type GroupRoomResponse,
 	type GroupsResponse,
@@ -74,6 +77,14 @@ export const groups = {
 	},
 	create(name: string): Promise<GroupChangeResponse> {
 		return update(() => call<GroupChangeResponse>(GROUP_CREATE_API, 'POST', { name }));
+	},
+	/** Who is behind a code, to look at before asking to join. */
+	preview(code: string): Promise<GroupPreviewResponse> {
+		return call<GroupPreviewResponse>(GROUP_PREVIEW_API, 'POST', { code });
+	},
+	/** Its owner gives the group another name. */
+	async rename(code: string, name: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_RENAME_API, 'POST', { code, name }));
 	},
 	/**
 	 * Asks to join by code (plan M119): the group waits for its owner. `rules` is the time of

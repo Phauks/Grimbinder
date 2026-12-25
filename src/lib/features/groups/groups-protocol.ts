@@ -143,6 +143,20 @@ export interface GroupSetRulesRequest {
 	rules: JoinRulesText | null;
 }
 
+/** What anyone holding a group's code sees before asking to join it. */
+export interface GroupPreview {
+	name: string;
+	/** The owner's username; left out when they have none. */
+	owner?: string;
+	members: number;
+	/** The rules to accept to join; none if unset. */
+	rules?: JoinRules;
+}
+
+/** `POST /api/friends/groups/preview`. */
+export type GroupPreviewResponse =
+	{ ok: true; group: GroupPreview } | { ok: false; reason: 'not-found' };
+
 /** `GET /api/friends/groups`. */
 export interface GroupsResponse {
 	groups: GroupSummary[];
@@ -199,6 +213,10 @@ export interface GroupPollsResponse {
 export const GROUPS_API = '/api/friends/groups';
 export const GROUP_CREATE_API = `${GROUPS_API}/create`;
 export const GROUP_JOIN_API = `${GROUPS_API}/join`;
+/** `{ code }`: who is behind a code, shown before asking to join. */
+export const GROUP_PREVIEW_API = `${GROUPS_API}/preview`;
+/** `{ code, name }`: its owner gives it another name. */
+export const GROUP_RENAME_API = `${GROUPS_API}/rename`;
 /** `{ code }`: leaves it; an owner's group goes to the member in it longest. */
 export const GROUP_LEAVE_API = `${GROUPS_API}/leave`;
 /** `{ code }`: its owner deletes it for everyone. */
