@@ -1,6 +1,5 @@
 import {
 	collectionGame,
-	collectionScriptKey,
 	collectionScripts,
 	SCRIPT_COLLECTIONS
 } from '#lib/core/data/script-collections.ts';
@@ -88,13 +87,10 @@ function testable(key: string, game: string, json: readonly unknown[]): Testable
 	};
 }
 
-/**
- * The bundled scripts a test can play on, by the key a tests file names them with. A script in
- * two collections is listed once, as the first, which is the one a test plays.
- */
+/** The bundled scripts a test can play on, by the key a tests file names them with. */
 const BUNDLED_SCRIPTS: readonly TestableScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
 	collectionScripts(collection).map((script) =>
-		testable(collectionScriptKey(script), collectionGame(collection), script.json)
+		testable(script.id, collectionGame(collection), script.json)
 	)
 );
 

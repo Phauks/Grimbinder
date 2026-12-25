@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import type { SavedScript } from '#lib/features/scripts/saved-scripts.ts';
 import {
 	canBeOnline,
@@ -33,7 +34,7 @@ function entry(id: string, script: ProfileScript): ProfileScriptEntry {
 
 describe('profile scripts', () => {
 	it('only BotC Scripts and links can follow an online version', () => {
-		expect(canBeOnline({ kind: 'botcscripts', scriptId: 1, version: '1.0.0' })).toBe(true);
+		expect(canBeOnline(botcScriptSource(1, '1.0.0'))).toBe(true);
 		expect(canBeOnline({ kind: 'link', url: 'https://example.com/a.json' })).toBe(true);
 		expect(canBeOnline({ kind: 'paste' })).toBe(false);
 		expect(canBeOnline({ kind: 'file', fileName: 'a.json' })).toBe(false);
@@ -42,10 +43,7 @@ describe('profile scripts', () => {
 
 	it('saves added scripts as online when they have an online source, else as local copies', () => {
 		expect(fromSavedScript(saved(), 5)).toMatchObject({ online: false, addedAt: 5, json });
-		const botc = fromSavedScript(
-			saved({ source: { kind: 'botcscripts', scriptId: 7, version: '2.0' } }),
-			5
-		);
+		const botc = fromSavedScript(saved({ source: botcScriptSource(7, '2.0') }), 5);
 		expect(botc?.online).toBe(true);
 	});
 
@@ -65,14 +63,11 @@ describe('profile scripts', () => {
 	});
 
 	it('matches a newer version of the same BotC Scripts entry or link', () => {
-		const old = fromSavedScript(
-			saved({ source: { kind: 'botcscripts', scriptId: 7, version: '1.0' } }),
-			1
-		)!;
+		const old = fromSavedScript(saved({ source: botcScriptSource(7, '1.0') }), 1)!;
 		const newer = fromSavedScript(
 			saved({
 				json: [...json, 'chef'],
-				source: { kind: 'botcscripts', scriptId: 7, version: '2.0' }
+				source: botcScriptSource(7, '2.0')
 			}),
 			2
 		)!;
@@ -82,16 +77,13 @@ describe('profile scripts', () => {
 
 	it('does not update an unlinked local copy from its old source', () => {
 		const old = {
-			...fromSavedScript(
-				saved({ source: { kind: 'botcscripts', scriptId: 7, version: '1.0' } }),
-				1
-			)!,
+			...fromSavedScript(saved({ source: botcScriptSource(7, '1.0') }), 1)!,
 			online: false
 		};
 		const newer = fromSavedScript(
 			saved({
 				json: [...json, 'chef'],
-				source: { kind: 'botcscripts', scriptId: 7, version: '2.0' }
+				source: botcScriptSource(7, '2.0')
 			}),
 			2
 		)!;

@@ -137,6 +137,16 @@ describe('linkedScript', () => {
 	);
 });
 
+it('reads the script, not its file, when its page’s address holds both', () => {
+	const nested = file({
+		url: 'https://names.example/list.json',
+		open: 'https://names.example/s/{id}/script.json',
+		fields: { id: 'id', page: 'https://names.example/s/{id}' }
+	});
+	expect(linkedScript(nested, 'https://names.example/s/rain/script.json')).toEqual({ id: 'rain' });
+	expect(linkedScript(nested, 'https://names.example/s/rain')).toEqual({ id: 'rain' });
+});
+
 describe('connector files', () => {
 	const url = 'https://files.example/';
 	it('say what is missing', () => {

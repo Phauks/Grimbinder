@@ -36,9 +36,9 @@ const GONE = 'This is no longer in the forum.';
 const REFUSALS: Record<ForumRefusal, [status: number, error: string]> = {
 	gone: [404, GONE],
 	hidden: [409, 'This post is hidden until an admin has looked at it.'],
-	closed: [409, 'This post takes no more replies.'],
-	full: [409, 'This post has as many replies as it can take.'],
-	limit: [429, 'That is all you can write in the forum today. Try again tomorrow.'],
+	closed: [409, 'This post is closed to new replies.'],
+	full: [409, 'This post can’t have any more replies.'],
+	limit: [429, 'You’ve reached today’s limit for writing in the forum. Try again tomorrow.'],
 	rules: [409, 'Read and accept the forum’s rules first.']
 };
 const refuse = (why: ForumRefusal) => fail(...REFUSALS[why]);
@@ -61,7 +61,7 @@ async function writing(env: ForumRoutesEnv, auth: SignedIn): Promise<Writing | R
 		return fail(403, 'Your account is suspended, so you can’t post in the forum.');
 	}
 	if (!(await allowed(env, env.SHARE_CREATES, userId))) {
-		return fail(429, 'Too many tries. Wait a minute and try again.');
+		return fail(429, 'Too many attempts. Wait a minute, then try again.');
 	}
 	return {
 		account: userId,
@@ -87,10 +87,10 @@ export async function handleForum(
 	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const admin = await isAdmin(env, url, auth);
-	if (!FORUM_OPEN && !admin) return fail(404, 'The forum is not open yet.');
+	if (!FORUM_OPEN && !admin) return fail(404, 'The forum isn’t open yet.');
 	if (!auth.user.adult) return fail(403, `The forum is for people ${AGES.forum} or over.`);
 	const store = forum(env);
-	if (!store) return fail(503, 'The forum is not available on this site.');
+	if (!store) return fail(503, 'The forum isn’t available on this site.');
 
 	const reader: ForumReader = {
 		account: auth.userId,
@@ -111,11 +111,11 @@ export async function handleForum(
 		const taken = typeof body.at === 'number' && (await store.accept(auth.userId, body.at));
 		return taken
 			? json({ accepted: true })
-			: fail(409, 'The rules changed. Read them again first.');
+			: fail(409, 'The rules have changed. Read them again first.');
 	}
 	if (path === FORUM_POSTS_API) {
 		const asked = readPost(body);
-		if (!asked) return fail(400, 'This post cannot be posted.');
+		if (!asked) return fail(400, 'This post can’t be posted.');
 		if (asked.board === 'news' && !admin) return fail(403, NEWS);
 		const by = await writing(env, auth);
 		if (by instanceof Response) return by;
@@ -150,7 +150,7 @@ async function act(
 		case 'reply': {
 			const text = readPostText(body);
 			const under = readReplyId(body.under);
-			if (!text || (body.under != null && !under)) return fail(400, 'This reply cannot be posted.');
+			if (!text || (body.under != null && !under)) return fail(400, 'This reply can’t be posted.');
 			const by = await writing(env, auth);
 			if (by instanceof Response) return by;
 			const refused = await store.reply(by, n, text, under, reader.blocked, Date.now());
@@ -159,7 +159,7 @@ async function act(
 		case 'edit': {
 			const text = readPostText(body);
 			const post = reply ? undefined : readPost(body);
-			if (!text || (!reply && !post)) return fail(400, 'This cannot be posted.');
+			if (!text || (!reply && !post)) return fail(400, 'This can’t be posted.');
 			if (post?.board === 'news' && !reader.admin) return fail(403, NEWS);
 			const by = await writing(env, auth);
 			if (by instanceof Response) return by;

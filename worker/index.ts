@@ -9,12 +9,8 @@ import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
-import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
 import { foreignSocket, withAnswerHeaders } from './answer-headers.ts';
 import { appPage } from './app-page.ts';
-import { handleBotcScripts } from './botcscripts.ts';
-import { collectionSource } from './collections.ts';
-import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import type { RoomEnv } from './room-env.ts';
 import { Room } from './room.ts';
@@ -40,19 +36,10 @@ import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
 import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
-import {
-	mirrorStatus,
-	refreshAll,
-	ScriptMirror,
-	serveMirrored,
-	type MirrorEnv,
-	type MirroredSource
-} from './mirror.ts';
+import { ScriptMirror } from './script-mirror.ts';
 import { endOldData } from './time-limits.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { handleRulings } from './rulings/routes.ts';
-import { isWorldCupYear, worldCupSource } from './world-cups.ts';
-import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
 export {
 	LiveGameIndex,
@@ -83,7 +70,6 @@ export interface Env
 		ReportsEnv,
 		CountsEnv,
 		AdminKeysEnv,
-		MirrorEnv,
 		PaymentRoutesEnv,
 		HelperEnv,
 		RecordEnv,
@@ -98,17 +84,8 @@ export interface Env
 	OTHER_SITES?: string;
 }
 
-/** The routes that answer from another site (or our copy of one), for OTHER_SITES. */
-const OTHER_SITE_ROUTES =
-	/^\/api\/(botcscripts|homebrew-wiki|homebrew-scripts|bloodstar|collections|world-cups)(\/|$)/;
-
-/** The sources we keep our own copy of (`mirror.ts`), refreshed nightly. */
-const MIRRORED_SOURCES: readonly MirroredSource[] = [
-	...COLLECTIONS.map(collectionSource),
-	worldCupSource('2023'),
-	worldCupSource('2025'),
-	bloodstarSource
-];
+/** The route that answers from another site, for OTHER_SITES. */
+const OTHER_SITE_ROUTES = /^\/api\/homebrew-wiki(\/|$)/;
 
 /** The answer to a request, whichever part of the app it is for. */
 async function route(
@@ -161,44 +138,9 @@ async function route(
 	if (env.OTHER_SITES === 'off' && OTHER_SITE_ROUTES.test(url.pathname)) {
 		return new Response('Other sites are off', { status: 503 });
 	}
-	if (url.pathname.startsWith('/api/botcscripts/')) {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return handleBotcScripts(url);
-	}
 	if (url.pathname.startsWith('/api/homebrew-wiki/')) {
 		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 		return handleHomebrewWiki(url);
-	}
-	if (
-		url.pathname === '/api/homebrew-scripts' ||
-		url.pathname.startsWith('/api/homebrew-scripts/')
-	) {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return handleHomebrewScripts(url);
-	}
-	if (url.pathname === '/api/bloodstar') {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return serveMirrored(env, ctx, bloodstarSource);
-	}
-	if (url.pathname.startsWith('/api/bloodstar/')) {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return handleBloodstarScript(url);
-	}
-	const collectionId = url.pathname.match(/^\/api\/collections\/([a-z0-9-]+)$/)?.[1];
-	if (collectionId) {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		const collection = COLLECTIONS.find((c) => c.id === collectionId);
-		if (!collection) return new Response('Not found', { status: 404 });
-		return serveMirrored(env, ctx, collectionSource(collection));
-	}
-	const year = url.pathname.match(/^\/api\/world-cups\/(\d{4})$/)?.[1];
-	if (year && isWorldCupYear(year)) {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return serveMirrored(env, ctx, worldCupSource(year));
-	}
-	if (url.pathname === '/api/mirror') {
-		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-		return mirrorStatus(env);
 	}
 	if (url.pathname === '/api/share' || url.pathname.startsWith('/api/share/')) {
 		return handleShare(request, env);
@@ -250,7 +192,6 @@ export default {
 
 	/** Each night (`triggers` in wrangler.jsonc). */
 	async scheduled(controller, env, ctx): Promise<void> {
-		ctx.waitUntil(refreshAll(env, MIRRORED_SOURCES));
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 		// Cloudflare drops its own figures after 32 days.
 		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));

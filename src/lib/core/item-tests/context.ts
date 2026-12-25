@@ -5,7 +5,6 @@
  * data), so a test gives the same answer in both.
  */
 import {
-	collectionScriptKey,
 	collectionScripts,
 	loadScript,
 	SCRIPT_COLLECTIONS,
@@ -43,7 +42,7 @@ export function testsContext(
 		return scriptContext([{ id: '_meta', name: 'Test script' }, ...script], data);
 	}
 	const found =
-		SCRIPT_COLLECTIONS.flatMap(collectionScripts).find((s) => collectionScriptKey(s) === script) ??
+		SCRIPT_COLLECTIONS.flatMap(collectionScripts).find((s) => s.id === script) ??
 		// The scripts of a game that moved to the Workshop kept their ids.
 		libraryGames()
 			.flatMap((game) => game.scripts)
