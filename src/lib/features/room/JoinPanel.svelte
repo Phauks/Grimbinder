@@ -161,9 +161,13 @@
 	});
 
 	const view = $derived(player?.view);
-	// A party game (core/party), and the Room before a game, have screens of their own.
+	const status = $derived(player?.status);
+	/** In a room (not the code form): the script, your seat and the table show. */
+	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
+	// A party game (core/party), and the Room before a game, have screens of their own. A
+	// room this device is out of keeps its last view, which would send it back there for ever.
 	$effect(() => {
-		if (!view || !valid) return;
+		if (!view || !valid || !inRoom) return;
 		const here = resolve('/join/[code]', { code: valid });
 		let moved = false;
 		void roomPlace(view, valid).then((to) => {
@@ -175,15 +179,12 @@
 	// Waiting to be let in, on a screen of its own too (features/waiting-room).
 	const waits = $derived(!!player?.waiting);
 	$effect(() => {
-		if (!waits || !valid) return;
+		if (!waits || !valid || !inRoom) return;
 		const to = `${resolve('/room')}#${valid}`;
 		// The code rides in the hash, which never reaches the server; the path is resolved.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		leaveWithoutAsking(() => void goto(to, { replaceState: true }));
 	});
-	const status = $derived(player?.status);
-	/** In a room (not the code form): the script, your seat and the table show. */
-	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
 	$effect(() => onJoined?.(inRoom));
 	/** A room vote is open: its ballot is the screen, under the room row (Trevor, 2026-10-26). */
 	const balloting = $derived(inRoom && !!view?.scriptVote);

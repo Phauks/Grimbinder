@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { pickScript } from './new-game.ts';
-import { closePane, openPlayerSheet, openPlayers, storytellerPane } from './players.ts';
+import { closePane, playerAction, openPlayers, storytellerPane } from './players.ts';
 import { dealToEveryone } from './deal.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
@@ -31,10 +31,9 @@ async function joinAs(browser: Browser, use: object, code: string, name: string)
 	return phone;
 }
 
-/** Opens Give a seat on the spectator `name`'s sheet in Players. */
+/** Opens Give a seat from the spectator `name`'s ⋯ in Players. */
 async function giveSeat(page: Page, name: string) {
-	const sheet = await openPlayerSheet(page, name);
-	await sheet.getByTestId('give-seat').tap();
+	await playerAction(page, name, 'Give a seat');
 	const list = page.getByTestId('give-seat-list');
 	await expect(list).toBeVisible();
 	return list;

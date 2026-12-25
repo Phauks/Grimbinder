@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { madeFontsOf, rulesetOf } from '#lib/core/data/ruleset/index.ts';
@@ -58,7 +59,7 @@
 	}
 
 	let {
-		script,
+		script: written,
 		players,
 		inPlay,
 		travellers,
@@ -76,6 +77,9 @@
 		history
 	}: Props = $props();
 
+	/** In this reader's language. */
+	const script = $derived(shownScript(written));
+
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
 	// foundational), on a phone and in the Storyteller's player view alike.
 	const gameCall = gameCallOf();
@@ -92,7 +96,10 @@
 		return sent && !sent.live ? sent : undefined;
 	});
 	// Players' phones say the game's own words too.
-	useGameWords(() => rulesetOf(script));
+	useGameWords(
+		() => rulesetOf(written),
+		() => written.languages
+	);
 	useMadeFonts(() => madeFontsOf(script));
 </script>
 

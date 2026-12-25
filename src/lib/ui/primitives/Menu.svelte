@@ -10,6 +10,8 @@
 		disabled?: boolean;
 		/** How many it holds, in a badge after its label; none for 0. */
 		count?: number;
+		/** Starts a new group, with a line over it. */
+		divider?: boolean;
 		onSelect: () => void;
 	}
 </script>
@@ -87,7 +89,8 @@
 	<Portal container={portalTarget()}
 		><Menu.Positioner>
 			<Menu.Content {@attach moreGlow}>
-				{#each items as item (item.value)}
+				{#each items as item, at (item.value)}
+					{#if item.divider && at}<Menu.Separator />{/if}
 					<Menu.Item value={item.value} disabled={item.disabled}
 						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
 								count={item.count}
@@ -143,6 +146,11 @@
 		color: var(--dialog-color);
 		box-shadow: var(--shadow);
 		outline: none;
+	}
+	:global([data-scope='menu'][data-part='separator']) {
+		margin: var(--space-1) 0;
+		border: 0;
+		border-top: 1px solid var(--border);
 	}
 	:global([data-scope='menu'][data-part='item']) {
 		display: flex;

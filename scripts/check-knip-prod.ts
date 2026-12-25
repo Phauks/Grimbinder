@@ -28,7 +28,6 @@ export const TESTS_ONLY_TODO: readonly string[] = [
 	'src/lib/core/rules/setup/setup-reminders.ts: placeableSetupReminders',
 	'src/lib/features/board/reminders.ts: canAddCopy',
 	'src/lib/features/offline/chunk-renames.ts: describeChunks',
-	'src/lib/features/test-room/game.ts: playGame',
 	'src/lib/ui/icons/catalogue.ts: catalogueIconIds',
 	'src/lib/ui/icons/catalogue.ts: defaultIconIds',
 	'src/lib/ui/nested-flush/FlushingChild.svelte',

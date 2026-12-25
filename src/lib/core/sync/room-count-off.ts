@@ -76,15 +76,6 @@ const valid = (room: RoomState, number: unknown): number is number =>
 	number <= countOffSize(room);
 
 /**
- * Whether phones may tap numbers yet: once the Storyteller has locked who is 1, the top of the
- * clock (Trevor, 2026-11-16: "lock 1, only allow selecting once a 1 is locked"; then "they can
- * go in any order").
- */
-export function countOffLocked(view: Pick<CountOffView, 'tokens'>): boolean {
-	return view.tokens.some((token) => token.number === 1);
-}
-
-/**
  * A phone taps its number: it holds that one only. Number 1 is the Storyteller's to set, and
  * nothing can be tapped before it is. `free` is a tap on a number this phone saw free: if
  * another phone took it first, the tap is refused rather than taking it from them (several
