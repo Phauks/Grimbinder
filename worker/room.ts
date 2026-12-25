@@ -1,4 +1,3 @@
-import { isProgram, programConnects, programGone, programMessage } from './call-host.ts';
 import { DurableObject } from 'cloudflare:workers';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
@@ -41,7 +40,6 @@ import {
 	partyAct,
 	partyHostMessage,
 	setLook,
-	playerView,
 	publishTable,
 	receiveFeedback,
 	reopenGame,
@@ -130,6 +128,7 @@ import {
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import { dropNightGrimoires, giveNightInfo } from './room-night-grimoire.ts';
+import { callHostConnects, callHostGone, callHostSays, newCallHostKey } from './call-host.ts';
 import * as voice from './room-voice.ts';
 import type { TakenDown } from './room-record.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
@@ -148,6 +147,7 @@ import {
 } from './room-waiting.ts';
 import { welcomePlayers } from './room-welcome.ts';
 import { actOnRoom, reportedRoom, roomLiveGame, type RoomAct } from './room-admin.ts';
+import { tellPlayers, tellViewsOf } from './room-views.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import { MessageLimit } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
@@ -295,12 +295,20 @@ export class Room extends DurableObject<RoomEnv> {
 		return (await this.load()) ? roomFriendsView(this.ctx) : undefined;
 	}
 
+	/** The call moved to the Storyteller's program, or back to our servers. */
 	private callMoved = () =>
 		this.ctx.waitUntil(this.load().then((room) => room && voice.callMoved(this.parts, room)));
 
+	/** A key for the program that carries the call, or none (`on`), for who holds the room's key. */
+	async callHostKey(hostKeyHash: string, on: boolean): Promise<{ key?: string } | undefined> {
+		const room = await this.load();
+		if (room?.hostKeyHash !== hostKeyHash) return undefined;
+		return newCallHostKey(this.ctx, on, this.callMoved);
+	}
+
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
-		const program = room && (await programConnects(this.ctx, request, this.callMoved));
+		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
 		if (program) return program;
 		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
 		if (file) return file;
@@ -322,7 +330,7 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
-		if (isProgram(ws)) return programMessage(this.ctx, String(raw), this.callMoved);
+		if (callHostSays(this.ctx, ws, raw, this.callMoved)) return;
 		if (!this.messageLimit.allows(ws, Date.now()))
 			return closeSocket(ws, 4429, 'Too many messages');
 		return this.sockets.take(ws, () => this.receive(ws, raw));
@@ -404,7 +412,7 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
-		if (!who) return;
+		if (!who || who.role === 'call-host') return;
 		if (who.role === 'waiting')
 			return waitingMessage(this.transferRoom(), ws, who, message, raw, room);
 		if (who.role === 'host' && isWaitingHostMessage(message))
@@ -707,8 +715,8 @@ export class Room extends DurableObject<RoomEnv> {
 	 * candles, and the Storyteller's count of who is watching on Grim view.
 	 */
 	async webSocketClose(ws: WebSocket): Promise<void> {
+		if (callHostGone(this.ctx, ws, this.callMoved)) return;
 		const who = ws.deserializeAttachment() as Attachment | null;
-		if (isProgram(ws)) return programGone(this.ctx, ws, this.callMoved);
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.followPro(ws);
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
@@ -726,7 +734,7 @@ export class Room extends DurableObject<RoomEnv> {
 			if (room && who.role === 'claim') await claimGone(this.transferRoom(), room, who.keyHash);
 			else if (room) {
 				this.tellHost(room, ws);
-				this.tellPlayers(room, ws);
+				tellPlayers(this.ctx, room, ws);
 				this.tellWatchers(room, ws);
 				this.ctx.waitUntil(tellWaiting(this.parts, room, ws));
 			}
@@ -736,16 +744,6 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Sends the Storyteller's device its view, without storing anything. */
 	private tellHost(room: RoomState, going?: WebSocket): void {
 		sendToRoles(this.ctx, ['host'], hostView(room, presentMembers(this.ctx, going)));
-	}
-
-	/** Sends each phone its view again, without storing anything: who is here has changed. */
-	private tellPlayers(room: RoomState, going: WebSocket): void {
-		const present = presentMembers(this.ctx, going);
-		for (const socket of this.ctx.getWebSockets()) {
-			const who = socket.deserializeAttachment() as Attachment | null;
-			if (who?.role === 'player' && socket !== going)
-				sendText(socket, JSON.stringify(playerView(room, who.memberId, present)));
-		}
 	}
 
 	/** Phones with Grim view connected now, leaving out one that is going. */
@@ -782,21 +780,7 @@ export class Room extends DurableObject<RoomEnv> {
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
 		this.followPro();
-		const present = presentMembers(this.ctx);
-		const host = JSON.stringify(hostView(room, present));
-		const town = JSON.stringify(townView(room));
-		for (const socket of this.ctx.getWebSockets()) {
-			const who = socket.deserializeAttachment() as Attachment | null;
-			if (!who || who.role === 'claim' || who.role === 'waiting') continue;
-			sendText(
-				socket,
-				who.role === 'host'
-					? host
-					: who.role === 'town' || who.role === 'admin'
-						? town
-						: JSON.stringify(playerView(room, who.memberId, present))
-			);
-		}
+		tellViewsOf(this.ctx, room);
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
 	}

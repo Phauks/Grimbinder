@@ -201,6 +201,8 @@ export type VoiceServerMessage =
 			cantSend?: MediaKind[];
 			/** The game has Pro (room-pro.ts), so cameras are opened large enough for an HD face. */
 			pro?: true;
+			/** The Storyteller's own computer carries the call, not our servers (call-host.ts). */
+			onHost?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */

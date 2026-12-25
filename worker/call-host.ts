@@ -1,126 +1,225 @@
 /**
- * SPIKE, not for main: a program on the Storyteller's own computer (spikes/call-host) that carries
- * the room's voices and pictures in place of Cloudflare's Realtime SFU. It dials out to the room
- * with a key the room made, and answers the same requests over that socket, so the room asks it
- * through the same class and people's devices need no change. The room still decides who gets whose
- * tracks. When the program goes, the call moves to Cloudflare and everyone joins again by itself.
+ * The program on the Storyteller's own computer that carries the call (plan M197,
+ * core/sync/call-host.ts), as the room sees it. It answers the same requests as Cloudflare's
+ * Realtime SFU, over its own socket, so the room asks it through the same class and still decides
+ * who gets whose tracks. When it goes, the call moves to Cloudflare and every device joins again
+ * by itself (`callMoved` in room-voice.ts).
+ *
+ * Only admins can have a key until voices are locked to the people who may hear them: the program
+ * passes on every voice in the call, private talks too (`handleCallHost`).
  */
+import {
+	ANSWER_MS,
+	CALL_HOST_FORMAT,
+	CALL_HOST_FORMAT_HEADER,
+	parseCallHostSays,
+	SILENT_MS,
+	STEADY_MS,
+	type CallHostAsk
+} from '../src/lib/core/sync/call-host.ts';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import type { AccountEnv } from './account/objects.ts';
+import { getUser } from './account/routes.ts';
+import { isAdmin, type AdminsEnv } from './admins.ts';
+import { clientAddress, noStore, text } from './http.ts';
+import { allowed, type LimitsEnv } from './rate-limits.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
-import { sendText } from './room-sockets.ts';
+import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
+import type { RoomEnv } from './room.ts';
 
-const KEY = 'call-host-key';
-/** The program says it is there every 2 s; this long without a word and it is gone. */
-const SILENT_MS = 6000;
-/** A request the program doesn't answer in this long fails, as one to Cloudflare would. */
-const ANSWER_MS = 8000;
+const ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
+const TAG = 'call-host';
+/** Where a room keeps the hash of its program's key, and whether a program has used it yet. */
+const KEY = 'call-host';
 
-interface Host {
+interface StoredKey {
+	hash: string;
+	used?: true;
+}
+
+type Program = Extract<Attachment, { role: 'call-host' }>;
+
+const bearer = (request: Request) =>
+	request.headers.get('Authorization')?.match(/^Bearer (\S{16,200})$/)?.[1];
+
+/**
+ * `/api/room/<code>/call-host`. With the room's host key: POST makes the key the Storyteller's
+ * program connects with (an older one stops working), DELETE moves the call back to our servers.
+ * With the program's key: the program's own socket. Undefined for other paths.
+ */
+export async function handleCallHost(
+	request: Request,
+	env: RoomEnv & AccountEnv & AdminsEnv & LimitsEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const match = url.pathname.match(ROUTE);
+	if (!match) return undefined;
+	const code = normaliseRoomCode(match[1]);
+	const key = bearer(request);
+	if (!code || !key) return text('Bad request', 400);
+	if (!(await allowed(env, env.ROOM_JOINS, clientAddress(request))))
+		return text('Too many tries', 429);
+	const room = env.ROOMS.get(env.ROOMS.idFromName(code));
+	if (request.method === 'GET') return room.fetch(request);
+	if (request.method !== 'POST' && request.method !== 'DELETE')
+		return text('Method not allowed', 405);
+	const auth = await getUser(request, env);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
+	const made = await room.callHostKey(await sha256Hex(key), request.method === 'POST');
+	return made === undefined ? text('Not found', 404) : Response.json(made, { headers: noStore });
+}
+
+/** The program connected to a room now, and what the room still waits to hear from it. */
+interface Connected {
 	ws: WebSocket;
+	sfu: Sfu;
 	next: number;
 	waiting: Map<number, (answer: { status: number; body: unknown }) => void>;
-	timer?: ReturnType<typeof setTimeout>;
-	sfu: Sfu;
+	/** The room was told that the call moved to it. */
+	told?: true;
+	silent?: ReturnType<typeof setTimeout>;
 }
 
-const hosts = new WeakMap<DurableObjectState, Host>();
+const programs = new WeakMap<DurableObjectState, Connected>();
 
-function programSocket(ctx: DurableObjectState): WebSocket | undefined {
-	return ctx.getWebSockets('call-host').find((ws) => ws.readyState === WebSocket.OPEN);
-}
+const programOn = (ws: WebSocket): Program | undefined => {
+	const who = ws.deserializeAttachment() as Attachment | null;
+	return who?.role === 'call-host' ? who : undefined;
+};
 
-function hostOf(ctx: DurableObjectState): Host | undefined {
-	const ws = programSocket(ctx);
+function connected(ctx: DurableObjectState): Connected | undefined {
+	const ws = ctx.getWebSockets(TAG).find((socket) => socket.readyState === WebSocket.OPEN);
 	if (!ws) return undefined;
-	const known = hosts.get(ctx);
+	const known = programs.get(ctx);
 	if (known?.ws === ws) return known;
-	const host: Host = {
-		ws,
-		next: 1,
-		waiting: new Map(),
-		sfu: new Sfu('host', '', (input, init) => {
-			const path = String(input).split('/apps/host')[1];
-			const id = host.next++;
-			return new Promise<Response>((resolve, reject) => {
-				const late = setTimeout(() => {
-					host.waiting.delete(id);
-					reject(new Error('the host program did not answer'));
-				}, ANSWER_MS);
-				host.waiting.set(id, ({ status, body }) => {
-					clearTimeout(late);
-					resolve(Response.json(body, { status }));
-				});
-				const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : {};
-				sendText(ws, JSON.stringify({ id, method: init?.method, path, body }));
+	const waiting: Connected['waiting'] = new Map();
+	const program: Connected = { ws, next: 1, waiting, sfu: new Sfu(TAG, '', ask) };
+	programs.set(ctx, program);
+	return program;
+
+	function ask(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+		const id = program.next++;
+		return new Promise((resolve, reject) => {
+			const late = setTimeout(() => {
+				waiting.delete(id);
+				reject(new Error('The program did not answer'));
+			}, ANSWER_MS);
+			waiting.set(id, ({ status, body }) => {
+				clearTimeout(late);
+				waiting.delete(id);
+				resolve(Response.json(body, { status }));
 			});
-		})
-	};
-	hosts.set(ctx, host);
-	return host;
+			const message: CallHostAsk = {
+				type: 'ask',
+				id,
+				method: init?.method ?? 'GET',
+				path: String(input).split(`/apps/${TAG}`)[1],
+				body: typeof init?.body === 'string' ? JSON.parse(init.body) : {}
+			};
+			sendText(program.ws, JSON.stringify(message));
+		});
+	}
 }
 
-/** The host's program while it is there, or Cloudflare. */
-export function callSfu(host: { ctx: DurableObjectState; env: RealtimeEnv }): Sfu | undefined {
-	return hostOf(host.ctx)?.sfu ?? sfuOf(host.env);
+/** The id of the program that carries the call now; undefined while our servers do. */
+export function callHostId(ctx: DurableObjectState): string | undefined {
+	const program = connected(ctx);
+	const who = program && programOn(program.ws);
+	return who && Date.now() >= who.from ? who.id : undefined;
 }
 
-export const hosted = (ctx: DurableObjectState): boolean => programSocket(ctx) !== undefined;
+/** What carries the call now: the Storyteller's program, or our call service where there is one. */
+export function callSfu({ ctx, env }: { ctx: DurableObjectState; env: RealtimeEnv }) {
+	return callHostId(ctx) ? connected(ctx)?.sfu : sfuOf(env);
+}
 
-/** A new key for the Storyteller to start the program with; an older one stops working. */
-export async function newHostKey(ctx: DurableObjectState): Promise<string> {
+/** A new key for the program, or with `on` off, none: a program here is let go either way. */
+export async function newCallHostKey(
+	ctx: DurableObjectState,
+	on: boolean,
+	moved: () => void
+): Promise<{ key?: string }> {
 	const key = crypto.randomUUID() + crypto.randomUUID();
-	await ctx.storage.put(KEY, key);
-	return key;
+	if (on) await ctx.storage.put<StoredKey>(KEY, { hash: await sha256Hex(key) });
+	else await ctx.storage.delete(KEY);
+	letGo(ctx, 'Another key was made', moved);
+	return on ? { key } : {};
 }
 
-/** The program connecting, on `/api/room/<code>/call-host`; undefined for any other request. */
-export async function programConnects(
+/** Closes the program's socket for good: 4403 tells it not to come back. */
+function letGo(ctx: DurableObjectState, reason: string, moved: () => void): void {
+	for (const ws of ctx.getWebSockets(TAG)) {
+		closeSocket(ws, 4403, reason);
+		callHostGone(ctx, ws, moved);
+	}
+}
+
+/** The program connecting with its key; undefined for a request that isn't its. */
+export async function callHostConnects(
 	ctx: DurableObjectState,
 	request: Request,
-	changed: () => void
+	moved: () => void
 ): Promise<Response | undefined> {
-	if (!new URL(request.url).pathname.endsWith('/call-host')) return undefined;
-	const key = await ctx.storage.get<string>(KEY);
-	if (!key || request.headers.get('Authorization') !== `Bearer ${key}`)
-		return new Response('Wrong key', { status: 403 });
-	for (const old of ctx.getWebSockets('call-host')) old.close(4403, 'Another one took over');
+	if (!ROUTE.test(new URL(request.url).pathname)) return undefined;
+	if (request.headers.get('Upgrade') !== 'websocket') return text('Not found', 404);
+	const key = bearer(request);
+	const kept = await ctx.storage.get<StoredKey>(KEY);
+	if (!key || !kept || kept.hash !== (await sha256Hex(key))) return text('Wrong key', 403);
+	if (request.headers.get(CALL_HOST_FORMAT_HEADER) !== String(CALL_HOST_FORMAT))
+		return text('Update the program', 426);
+	letGo(ctx, 'Connected again', moved);
 	const [client, server] = Object.values(new WebSocketPair());
-	ctx.acceptWebSocket(server, ['call-host']);
-	server.serializeAttachment({ role: 'call-host' });
-	heard(ctx, changed);
-	changed();
+	ctx.acceptWebSocket(server, [TAG]);
+	// Back after a drop, it waits: a connection that comes and goes would move everyone each time.
+	const from = Date.now() + (kept.used ? STEADY_MS : 0);
+	const who: Program = { role: 'call-host', id: crypto.randomUUID(), from };
+	server.serializeAttachment(who satisfies Attachment);
+	if (!kept.used) await ctx.storage.put<StoredKey>(KEY, { ...kept, used: true });
+	heard(ctx, moved);
 	return new Response(null, { status: 101, webSocket: client });
 }
 
-function heard(ctx: DurableObjectState, changed: () => void): void {
-	const host = hostOf(ctx);
-	if (!host) return;
-	clearTimeout(host.timer ?? null);
-	host.timer = setTimeout(() => {
-		console.log('call host silent');
-		// Closed at our end now: a computer asleep never says so.
-		host.ws.close(4408, 'Silent');
-		programGone(ctx, host.ws, changed);
+/** The program is there: it may carry the call from now on, and is gone once it falls silent. */
+function heard(ctx: DurableObjectState, moved: () => void): void {
+	const program = connected(ctx);
+	if (!program) return;
+	clearTimeout(program.silent ?? null);
+	program.silent = setTimeout(() => {
+		// Closed at our end now: a computer that fell asleep never says so.
+		closeSocket(program.ws, 4408, 'Silent');
+		callHostGone(ctx, program.ws, moved);
 	}, SILENT_MS);
+	if (program.told || !callHostId(ctx)) return;
+	program.told = true;
+	moved();
 }
 
-export function programMessage(ctx: DurableObjectState, raw: string, changed: () => void): void {
-	heard(ctx, changed);
-	const message = JSON.parse(raw) as { id?: number; status: number; body: unknown };
-	if (!message.id) return;
-	const host = hostOf(ctx);
-	host?.waiting.get(message.id)?.(message);
-	host?.waiting.delete(message.id);
+/** A message on the program's socket; false when `ws` is another kind of device's. */
+export function callHostSays(
+	ctx: DurableObjectState,
+	ws: WebSocket,
+	raw: string | ArrayBuffer,
+	moved: () => void
+): boolean {
+	if (!programOn(ws)) return false;
+	const said = typeof raw === 'string' ? parseCallHostSays(raw) : null;
+	if (!said || connected(ctx)?.ws !== ws) return true;
+	heard(ctx, moved);
+	if (said.type === 'answer') programs.get(ctx)?.waiting.get(said.id)?.(said);
+	return true;
 }
 
-export function programGone(ctx: DurableObjectState, ws: WebSocket, changed: () => void): void {
-	const host = hosts.get(ctx);
-	if (host?.ws !== ws) return;
-	clearTimeout(host.timer ?? null);
-	hosts.delete(ctx);
-	for (const answer of host.waiting.values()) answer({ status: 410, body: {} });
-	changed();
+/** The program's socket closed; false when `ws` is another kind of device's. */
+export function callHostGone(ctx: DurableObjectState, ws: WebSocket, moved: () => void): boolean {
+	if (!programOn(ws)) return false;
+	const program = programs.get(ctx);
+	if (program?.ws !== ws) return true;
+	closeSocket(ws, 1000, 'Gone');
+	clearTimeout(program.silent ?? null);
+	programs.delete(ctx);
+	// 410, as our call service answers for a session that has ended.
+	for (const answer of [...program.waiting.values()]) answer({ status: 410, body: {} });
+	if (program.told) moved();
+	return true;
 }
-
-/** Whether `ws` is the program's: its attachment is none of the room's own kinds of device. */
-export const isProgram = (ws: WebSocket): boolean =>
-	(ws.deserializeAttachment() as { role?: string } | null)?.role === 'call-host';

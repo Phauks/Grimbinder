@@ -46,6 +46,8 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** The Storyteller's program that holds these sessions (call-host.ts); none on our servers. */
+	onHost?: string;
 }
 
 /** Who is synced, and what decides what they may receive. */

@@ -48,9 +48,9 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { callSfu, hosted, newHostKey } from './call-host.ts';
 import { chatMessage, isChatMessage } from './room-voice-chat.ts';
-import { iceServers, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { callHostId, callSfu } from './call-host.ts';
+import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
 	largeStarted,
@@ -143,10 +143,22 @@ function tellMirrors(ctx: DurableObjectState, state: SfuState, ws?: WebSocket): 
 	for (const socket of voiceSockets(ctx)) send(socket.ws, message);
 }
 
+/** The connections on what carries the call now: those on what carried it before are over. */
 async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
-	return (
-		(await ctx.storage.get<SfuState>(SFU_KEY)) ?? { pubs: {}, pulls: {}, pending: {}, dirty: {} }
-	);
+	const onHost = callHostId(ctx);
+	const kept = await ctx.storage.get<SfuState>(SFU_KEY);
+	if (kept && kept.onHost === onHost) return kept;
+	return { pubs: {}, pulls: {}, pending: {}, dirty: {}, ...(onHost && { onHost }) };
+}
+
+/** HD faces: with Pro, or on the Storyteller's own computer, where they cost us nothing. */
+const sendsHd = async (ctx: DurableObjectState) =>
+	callHostId(ctx) !== undefined || (await proPayer(ctx)) !== undefined;
+
+/** This month's data limit, which a call on the Storyteller's own computer doesn't use up. */
+async function budgetOf({ ctx, env }: VoiceHost): ReturnType<typeof voiceBudget> {
+	const budget = await voiceBudget(env);
+	return callHostId(ctx) ? { ...budget, level: 'ok' } : budget;
 }
 
 /** Tells every voice socket what it may know of the voice room. */
@@ -155,7 +167,8 @@ async function tellViews(
 	voice: VoiceState | undefined,
 	room: RoomState
 ): Promise<void> {
-	const pro = hosted(ctx) || (await proPayer(ctx)) !== undefined;
+	const onHost = callHostId(ctx) !== undefined;
+	const pro = await sendsHd(ctx);
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	const pictures = picturesOf(room);
@@ -184,6 +197,7 @@ async function tellViews(
 			...(voice.discord && { discord: voice.discord }),
 			...(unsent.length > 0 && { cantSend: unsent }),
 			...(pro && { pro: true as const }),
+			...(onHost && { onHost: true as const }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo })
 		});
@@ -220,7 +234,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	const mod = await moderationIn(host.ctx, room);
 	if (voice) {
 		const roster = rosterOf(room);
-		const level = hosted(host.ctx) ? 'ok' : (await voiceBudget(host.env)).level;
+		const { level } = await budgetOf(host);
 		// Said once per change, not on every sync.
 		if (((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) ?? 'ok') !== level) {
 			await host.ctx.storage.put(LEVEL_KEY, level);
@@ -251,7 +265,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			})
 		);
 		const big = facesShownBig(state, { voice, roster, mod, level });
-		const pro = hosted(host.ctx) || (await proPayer(host.ctx)) !== undefined;
+		const pro = await sendsHd(host.ctx);
 		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -276,9 +290,9 @@ function retryLater(host: VoiceHost, room: RoomState, at: number | undefined): v
 			void serial(host.ctx, async () => {
 				const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const latest = lastRoom.get(host.ctx);
-				// Asked again now: the call may have moved to another call service since this was planned.
-				const now = callSfu(host);
-				if (now && voice && hasMedia(voice) && latest) await syncAll(host, now, latest);
+				// Asked again now: the call may have moved since this was planned.
+				const sfu = callSfu(host);
+				if (sfu && voice && hasMedia(voice) && latest) await syncAll(host, sfu, latest);
 			}).catch((error: unknown) => console.error('voice retry', String(error)));
 		},
 		Math.max(0, at - Date.now()) + 100
@@ -289,11 +303,13 @@ function retryLater(host: VoiceHost, room: RoomState, at: number | undefined): v
 /**
  * Starts and stops recording's streams to match the call as it is when the step runs
  * (room-transcribe.ts), on the streams' own queue. `off`: the call is ending, stop them all.
+ * A call on the Storyteller's own computer has none: they come from our call service.
  */
 function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Promise<void> {
 	return serial(
 		host.ctx,
 		async () => {
+			if (!off && callHostId(host.ctx)) return;
 			try {
 				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const { pubs } = await loadSfu(host.ctx);
@@ -398,10 +414,6 @@ export function voiceMessage(
 	room: RoomState
 ): Promise<void> {
 	const speaker = speakerOf(who);
-	if ((raw as { type?: string }).type === 'voice-call-host' && who.role === 'host')
-		return newHostKey(host.ctx).then((key) =>
-			sendText(ws, JSON.stringify({ type: 'voice-call-host', key }))
-		);
 	// The Storyteller's moderation and camera reports: room-voice-moderation.ts.
 	const moderation = parseModerationMessage(raw);
 	if (moderation) {
@@ -511,10 +523,7 @@ async function voiceStep(
 		const voice = await ctx.storage.get<VoiceState>(VOICE_KEY);
 		try {
 			if (message.type === 'voice-ready') {
-				if (!sfu) {
-					// No call here, but room chat still works, and so does what the Storyteller held.
-					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
-				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
+				send(ws, await readyMessage(host));
 				await tellViews(ctx, voice, room);
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
@@ -559,7 +568,7 @@ async function voiceStep(
 				// A game with no voice or cameras at any time has no call (its chat still works).
 				if (!hasCall(communicationOf(voice)))
 					return send(ws, { type: 'voice-unavailable', reason: 'off' });
-				const budget = await voiceBudget(host.env);
+				const budget = await budgetOf(host);
 				if (budget.level === 'stop')
 					return send(ws, { type: 'voice-unavailable', reason: 'budget' });
 				// Seats and the Storyteller always get in; spectators have a limit of their own.
@@ -765,14 +774,25 @@ export function voiceSocketGone(
 	});
 }
 
-/** SPIKE: the call moved to the host's program, or back: every device joins again, on the new one. */
+/**
+ * The call moved to the Storyteller's program (call-host.ts), or back to our servers: every
+ * device joins again, as it does when its room socket comes back.
+ */
 export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
-		console.log('call moved', hosted(host.ctx) ? 'to the program' : 'to Cloudflare');
+		const ours = sfuOf(host.env);
+		// Recording listens on our call service, so its streams there stop with the call.
+		if (ours && callHostId(host.ctx)) await streamsFor(host, ours, room, true);
 		await host.ctx.storage.delete(SFU_KEY);
 		await tellViews(host.ctx, await host.ctx.storage.get<VoiceState>(VOICE_KEY), room);
-		const ice = await iceServers(host.env);
-		// What a device hears after its room socket came back: it joins again with a new session.
-		for (const { ws } of voiceSockets(host.ctx)) send(ws, { type: 'voice-ice', iceServers: ice });
+		const ready = await readyMessage(host);
+		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
 	});
+}
+
+/** What a device that wants the call hears first: where to connect, or that there is no call here. */
+async function readyMessage(host: VoiceHost): Promise<VoiceServerMessage> {
+	// With no call service, room chat still works, and so does what the Storyteller held.
+	if (!callSfu(host)) return { type: 'voice-unavailable', reason: 'not-set-up' };
+	return { type: 'voice-ice', iceServers: await iceServers(host.env) };
 }

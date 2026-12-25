@@ -46,12 +46,14 @@ func (c *counted) WriteTo(b []byte, a net.Addr) (int, error) {
 }
 
 type ask struct {
+	Type   string          `json:"type"`
 	ID     int             `json:"id"`
 	Method string          `json:"method"`
 	Path   string          `json:"path"`
 	Body   json.RawMessage `json:"body,omitempty"`
 }
 type reply struct {
+	Type   string `json:"type"`
 	ID     int    `json:"id"`
 	Status int    `json:"status"`
 	Body   answer `json:"body"`
@@ -206,7 +208,7 @@ func main() {
 }
 
 func (s *sfu) serve(ctx context.Context, link, key string) error {
-	c, _, err := websocket.Dial(ctx, link, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + key}}})
+	c, _, err := websocket.Dial(ctx, link, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + key}, "Call-Host-Format": {"1"}}})
 	if err != nil {
 		return err
 	}
@@ -219,7 +221,7 @@ func (s *sfu) serve(ctx context.Context, link, key string) error {
 	}()
 	go func() {
 		for range time.Tick(2 * time.Second) {
-			if c.Write(ctx, websocket.MessageText, []byte(`{"beat":1}`)) != nil {
+			if c.Write(ctx, websocket.MessageText, []byte(`{"type":"beat"}`)) != nil {
 				return
 			}
 		}
@@ -230,12 +232,12 @@ func (s *sfu) serve(ctx context.Context, link, key string) error {
 			return err
 		}
 		var q ask
-		if json.Unmarshal(raw, &q) != nil || q.ID == 0 {
+		if json.Unmarshal(raw, &q) != nil || q.Type != "ask" {
 			continue
 		}
 		go func() {
 			status, a := s.handle(q.Path, q.Body)
-			out, _ := json.Marshal(reply{q.ID, status, a})
+			out, _ := json.Marshal(reply{"answer", q.ID, status, a})
 			_ = c.Write(ctx, websocket.MessageText, out)
 		}()
 	}

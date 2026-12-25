@@ -3,9 +3,10 @@ import { openSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from '../../e2e/new-game.ts';
 import { closePane, openPane } from '../../e2e/players.ts';
-import { openProfile, setPlayerName, sitInSeat } from '../../e2e/player-name.ts';
+import { openProfile, setPlayerName } from '../../e2e/player-name.ts';
 import { openTab, playerFrame } from '../../e2e/tabs.ts';
 import { joinCall } from '../../e2e/call-service.ts';
+import { signIn } from '../../e2e/admin.ts';
 
 const PLAYERS = Number(process.env.PLAYERS) || 3;
 const PORT = 9900;
@@ -28,10 +29,13 @@ async function watched(page: Page): Promise<void> {
 			constructor(u: string | URL, p?: string | string[]) {
 				super(u, p);
 				w.socks.push(this);
-				this.addEventListener('message', (e: MessageEvent<string>) => {
-					if (typeof e.data !== 'string' || !e.data.includes('"voice-call-host"')) return;
-					w.key = (JSON.parse(e.data) as { key: string }).key;
-				});
+			}
+			override send(d: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+				if (typeof d === 'string' && d.includes('"hello"')) {
+					const said = JSON.parse(d) as { role?: string; key: string };
+					if (said.role === 'host') w.key = said.key;
+				}
+				super.send(d);
 			}
 		};
 	});
@@ -111,6 +115,7 @@ test.afterAll(() => program?.kill('SIGKILL'));
 test('the app’s call moves to the program and back', async ({ page, browser }, info) => {
 	const log = (s: string) => console.log(s);
 	await watched(page);
+	await signIn(page, 'phone-admin-1@example.com');
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -132,13 +137,13 @@ test('the app’s call moves to the program and back', async ({ page, browser },
 			await setPlayerName(phone, `Player ${i + 1}`);
 			await phone.keyboard.press('Escape');
 			await openTab(phone, 'Grim');
-			await sitInSeat(phone, i + 1);
 			return phone;
 		})
 	);
 	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
-	await joinCall(page);
+	// Signed in, so the account has said its age already.
+	await page.getByRole('button', { name: 'Join the call' }).tap();
 	await session.getByText('Video', { exact: true }).tap();
 	await closePane(page);
 	const everyone = [page, ...phones];
@@ -150,15 +155,15 @@ test('the app’s call moves to the program and back', async ({ page, browser },
 	log(`on Cloudflare's stand-in after ${(await allHear(everyone, false, t)).toFixed(1)} s`);
 
 	const start = async () => {
-		const key = await page.evaluate(async () => {
-			const w = window as unknown as { socks: WebSocket[]; key?: string };
-			w.key = undefined;
-			for (const s of w.socks)
-				if (s.readyState === 1 && s.url.includes('/api/room/'))
-					s.send(JSON.stringify({ type: 'voice-call-host' }));
-			while (!w.key) await new Promise((r) => setTimeout(r, 20));
-			return w.key;
-		});
+		const key = await page.evaluate(async (path) => {
+			const w = window as unknown as { key: string };
+			const made = await fetch(path, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${w.key}` }
+			});
+			if (!made.ok) throw new Error(`no key: ${made.status}`);
+			return ((await made.json()) as { key: string }).key;
+		}, `/api/room/${code}/call-host`);
 		const out = openSync('/tmp/ch/program.log', 'a');
 		const ws = info.project.use.baseURL!.replace('http', 'ws').replace('localhost', '127.0.0.1');
 		program = spawn(

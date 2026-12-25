@@ -22,6 +22,8 @@ export type Attachment =
 	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
 	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
+	/** The Storyteller's program that carries the call (call-host.ts), from the time `from` on. */
+	| { role: 'call-host'; id: string; from: number }
 	/** A device taking the room over (room-transfer.ts), by its new host key's hash; `memberId`: its place in the room, when it showed it. */
 	| { role: 'claim'; keyHash: string; memberId?: string };
 
@@ -115,7 +117,7 @@ export function tellAdminWatching(
 	if (to && !on) return;
 	for (const socket of to ? [to] : ctx.getWebSockets()) {
 		const who = socket.deserializeAttachment() as Attachment | null;
-		if (!who || who.role === 'admin' || who.role === 'claim' || who.role === 'waiting') continue;
+		if (!who || ['admin', 'claim', 'waiting', 'call-host'].includes(who.role)) continue;
 		send(socket, { type: 'admin-watching', on });
 		if (who.role === 'host') send(socket, { type: 'grimoire-wanted', on });
 	}

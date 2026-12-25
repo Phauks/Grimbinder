@@ -9,8 +9,6 @@ export interface RealtimeEnv extends VoiceBudgetEnv {
 	/** The Realtime SFU app's id; voice is off when it or the secret is missing. */
 	REALTIME_APP_ID?: string;
 	REALTIME_APP_SECRET?: string;
-	/** SPIKE: another address for the SFU, for tests with no Cloudflare account. */
-	REALTIME_BASE?: string;
 	/** A TURN key, for phones whose networks block direct connections; STUN only without it. */
 	TURN_KEY_ID?: string;
 	TURN_KEY_SECRET?: string;
@@ -66,17 +64,15 @@ export class Sfu {
 	readonly #app: string;
 	readonly #secret: string;
 	readonly #fetch: typeof fetch;
-	readonly #base: string;
 
-	constructor(appId: string, secret: string, fetcher: typeof fetch = globalFetch, base = BASE) {
-		this.#base = base;
+	constructor(appId: string, secret: string, fetcher: typeof fetch = globalFetch) {
 		this.#app = appId;
 		this.#secret = secret;
 		this.#fetch = fetcher;
 	}
 
 	async #call<T>(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
-		const response = await this.#fetch(`${this.#base}/apps/${this.#app}${path}`, {
+		const response = await this.#fetch(`${BASE}/apps/${this.#app}${path}`, {
 			method,
 			headers: { Authorization: `Bearer ${this.#secret}`, 'Content-Type': 'application/json' },
 			body: body === undefined ? undefined : JSON.stringify(body)
@@ -224,7 +220,7 @@ function closeResult(
 /** The SFU, when this Worker has a Realtime app. */
 export function sfuOf(env: RealtimeEnv): Sfu | undefined {
 	if (!env.REALTIME_APP_ID || !env.REALTIME_APP_SECRET) return undefined;
-	return new Sfu(env.REALTIME_APP_ID, env.REALTIME_APP_SECRET, undefined, env.REALTIME_BASE);
+	return new Sfu(env.REALTIME_APP_ID, env.REALTIME_APP_SECRET);
 }
 
 type IceServer = { urls: string[]; username?: string; credential?: string };
