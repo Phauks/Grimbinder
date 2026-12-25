@@ -88,6 +88,16 @@ export const bluffGame = (id: string): BluffRules | undefined => ownRules(id, is
 export const quickGame = (id: string): QuickRules | undefined => ownRules(id, isQuickFile);
 export const roomsGame = (id: string): RoomsRules | undefined => ownRules(id, isRoomsFile);
 
+/** A role's name in a game played without a board ("Kingpin"); none for a role it doesn't have. */
+export const tableRoleName = (game: string, role: string): string | undefined =>
+	(
+		electionGame(game) ??
+		nightGame(game) ??
+		wordGame(game) ??
+		askGame(game) ??
+		placeGame(game)
+	)?.types.find((type) => type.id === role)?.one;
+
 /** By its file's id, or the one it had while the app still brought it. */
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === currentGameId(id));
 

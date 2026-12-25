@@ -3,12 +3,8 @@
  * source, and kept on the device (cached-list.svelte.ts).
  */
 import { CachedList } from './cached-list.svelte.ts';
-import {
-	CAROUSEL_COLLECTION,
-	COLLECTIONS_API,
-	readCollectionList,
-	type CollectionScript
-} from './collection-api.ts';
+import { COLLECTIONS_API, readCollectionList, type CollectionScript } from './collection-api.ts';
+import { CAROUSEL_COLLECTION } from './site-addresses.ts';
 
 /**
  * The Worker's first copy fetches every script file from Google Drive before answering;

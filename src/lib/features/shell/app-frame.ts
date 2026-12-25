@@ -40,15 +40,17 @@ export type FrameTarget = { gameId: string; view?: PaneView | 'board' } | { page
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. */
-export type SubPage = '/account' | '/account/api-keys' | '/new';
-const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new'];
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. Achievements is in the menu, but past what NavItem's paths hold. */
+export type SubPage = '/account' | '/account/api-keys' | '/new' | '/achievements';
+const SUB_PAGES: readonly SubPage[] = ['/account', '/account/api-keys', '/new', '/achievements'];
 
 /** A frame page's address. */
 export function pagePath(to: FramePage): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
+		case '/achievements':
+			return resolve('/achievements');
 		case '/new':
 			return resolve('/new');
 		default:

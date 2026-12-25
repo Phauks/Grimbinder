@@ -5,11 +5,14 @@
  */
 import type { Check, GameFacts } from '#lib/core/achievements/index.ts';
 import type { Character } from '#lib/core/data/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { dayName } from '#lib/core/data/ruleset/round-names.ts';
+import { withArticle } from '#lib/core/data/ruleset/type-text.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { endReasonCharacter, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { teamName as gameTeamName } from '#lib/features/history/history-games.ts';
+import { tableRoleName } from '#lib/features/modes/table-games.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** What the words need: the set's game, and its characters by id when they are loaded. */
@@ -18,18 +21,26 @@ export interface CheckWords {
 	characters: ReadonlyMap<string, Pick<Character, 'name'>>;
 }
 
-const characterName = (words: CheckWords, id: string) => words.characters.get(id)?.name ?? id;
+/**
+ * A character's name, or a role's in a game played without a board, without the "The" some have
+ * ("The Kingpin"): every sentence here says "the" itself.
+ */
+const characterName = (words: CheckWords, id: string) =>
+	words.characters.get(id)?.name ?? tableRoleName(words.game, id)?.replace(/^The /, '') ?? id;
 
 function ruleset(words: CheckWords): Ruleset | undefined {
 	return rulesetById(words.game);
 }
 
-function typeName(words: CheckWords, id: string): string {
-	return ruleset(words)?.types.find((type) => type.id === id)?.one ?? id;
+/** One of a character type with its article: "a Demon", "an Outsider"; or a role, "the Kingpin". */
+function oneOfType(words: CheckWords, id: string): string {
+	const type = ruleset(words)?.types.find((type) => type.id === id);
+	const one = type?.one ?? tableRoleName(words.game, id) ?? id;
+	return one.startsWith('The ') ? `the ${one.slice(4)}` : withArticle(one);
 }
 
 function teamName(words: CheckWords, id: string): string {
-	return ruleset(words)?.alignments.find((team) => team.id === id)?.name ?? id;
+	return gameTeamName(words.game, id);
 }
 
 /** Each fact as a phrase, in the order a reader would say them. */
@@ -79,7 +90,7 @@ export function howEarned(check: Check, words: CheckWords): string {
 		case 'playedAs':
 			return t('achievements.how.playedAs', { character: characterName(words, check.character) });
 		case 'playedType': {
-			const type = typeName(words, check.type);
+			const type = oneOfType(words, check.type);
 			return check.won
 				? t('achievements.how.playedTypeWon', { type })
 				: t('achievements.how.playedType', { type });

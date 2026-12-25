@@ -29,6 +29,8 @@
 		 * loading information"): joining the call, or joining again after it dropped.
 		 */
 		waiting?: string;
+		/** The picture and a quick emoji alone in a circle, for a place that names it (a vote's clock). */
+		bare?: boolean;
 		/** It fills the box it is in, whatever frame this device picked (the small call window). */
 		fill?: boolean;
 	}
@@ -39,6 +41,7 @@
 		cameraOff = false,
 		onRename,
 		waiting,
+		bare = false,
 		fill = false
 	}: Props = $props();
 
@@ -52,7 +55,7 @@
 
 	// The frame this device picked (CallView): a circle or square, or the camera's own
 	// rectangle, as its picture arrives (4:3, as cameras are asked for, until it does).
-	const shape = $derived(fill ? 'fill' : callSettings.current.shape);
+	const shape = $derived(bare ? 'circle' : fill ? 'fill' : callSettings.current.shape);
 	let ratio = $state(4 / 3);
 	function measure(event: Event) {
 		const video = event.currentTarget as HTMLVideoElement;
@@ -85,7 +88,8 @@
 	{:else}
 		<span class="initial" aria-hidden="true">{name.slice(0, 1)}</span>
 	{/if}
-	{#if onRename}
+	{#if bare}<span class="visually-hidden">{name}</span>
+	{:else if onRename}
 		<button
 			type="button"
 			class="rename"
@@ -95,10 +99,9 @@
 		>
 	{:else}<span class="name">{name}</span>{/if}
 	<span class="marks"
-		><RecordMark who={face.id} /><ReactionMark who={face.id} />{#if muted || cameraOff}<CallMarks
-				{muted}
-				{cameraOff}
-			/>{/if}</span
+		>{#if !bare}<RecordMark who={face.id} />{/if}<ReactionMark
+			who={face.id}
+		/>{#if !bare && (muted || cameraOff)}<CallMarks {muted} {cameraOff} />{/if}</span
 	>
 	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>

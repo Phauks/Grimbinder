@@ -408,14 +408,12 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
-				// Sets from the Workshop, kept in the Library; earned ones show in the Profile
-				// (Trevor, 2026-12-18).
+				// Their own page (Trevor, 2026-12-24); sets come from the Workshop (2026-12-18).
 				id: 'achievements',
 				icon: 'achievement',
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
-				target: { page: '/scripts' },
-				spot: '[data-testid="search-kind"]'
+				target: { page: '/achievements' }
 			}
 		]
 	},

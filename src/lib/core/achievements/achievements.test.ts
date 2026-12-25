@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/index.ts';
+import { tableRecord } from '#lib/core/stats/table-record.ts';
 import { earned, progress } from './engine.ts';
 import type { Achievement, AchievementSet, Check, TakenPart } from './types.ts';
 
@@ -142,5 +143,50 @@ describe('earned', () => {
 		const evilWon = set(one('evil-won', { kind: 'playedTeam', team: 'evil', won: true }));
 		expect(earned(evilWon, [{ record: seats('evil'), seatId: 's0' }])).toHaveLength(1);
 		expect(earned(evilWon, [{ record: seats('good'), seatId: 's0' }])).toEqual([]);
+	});
+});
+
+describe('a game played without a board', () => {
+	// Its roles are kept as `<game>/<role>`, typed by their team (`stats/table-record.ts`).
+	const record = tableRecord(
+		{
+			game: 'crooked-council',
+			winner: 'outlaw',
+			seats: [
+				{ name: 'Ana', role: 'kingpin', roleName: 'The Kingpin', team: 'outlaw', won: true },
+				{ name: 'Ben', role: 'settler', roleName: 'Settler', team: 'settler', won: false }
+			],
+			rounds: 5
+		},
+		{ gameId: 'c1', createdAt: 1, endedAt: 2 }
+	);
+	const got = (check: Check, seatId: string) =>
+		earned(
+			{
+				id: 'council',
+				name: 'Council',
+				game: 'crooked-council',
+				achievements: [{ id: 'a', name: 'A', check }]
+			},
+			[{ record, seatId }]
+		).length;
+
+	it('counts the role a set names by its own id', () => {
+		expect(got({ kind: 'playedAs', character: 'kingpin' }, '0')).toBe(1);
+		expect(got({ kind: 'playedAs', character: 'kingpin' }, '1')).toBe(0);
+		expect(got({ kind: 'playedType', type: 'kingpin', won: true }, '0')).toBe(1);
+		expect(got({ kind: 'playedType', type: 'settler', won: true }, '1')).toBe(0);
+	});
+
+	it('counts a game that moved to the Workshop, for a set that names it by its old id', () => {
+		const moved = { ...record, game: 'wildheart-crooked-council' };
+		const set = {
+			id: 'council',
+			name: 'Council',
+			game: 'crooked-council',
+			achievements: [{ id: 'a', name: 'A', check: { kind: 'gamesPlayed' as const, count: 2 } }]
+		};
+		const games = [record, moved].map((played) => ({ record: played, seatId: '0' }));
+		expect(earned(set, games)).toHaveLength(1);
 	});
 });

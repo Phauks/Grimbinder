@@ -3,6 +3,7 @@
  * like History's stats, it is worked out again from the records each time, so a changed or
  * new achievement also counts games played before it existed.
  */
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 import { playerCount, type RecordCharacter } from '#lib/core/stats/index.ts';
 import type { Achievement, AchievementSet, Check, Earned, GameFacts, TakenPart } from './types.ts';
@@ -22,6 +23,13 @@ function heldBy(game: TakenPart): RecordCharacter[] {
 export function charactersOf(game: TakenPart): CharacterId[] {
 	return [...new Set(heldBy(game).map((c) => c.characterId))];
 }
+
+/**
+ * Whether the player's seat had the character a set names. A game played without a board records
+ * its roles as `<game>/<role>` (`stats/table-record.ts`); a set names the role alone.
+ */
+const played = (game: TakenPart, character: CharacterId) =>
+	charactersOf(game).some((id) => id === character || id === `${game.record.game}/${character}`);
 
 /** The character types the player's seat had during the game. */
 export function typesOf(game: TakenPart): string[] {
@@ -73,9 +81,13 @@ const asPlayer = (game: TakenPart) => game.seatId !== undefined;
 function counts(check: Check, game: TakenPart): boolean {
 	switch (check.kind) {
 		case 'playedAs':
-			return charactersOf(game).includes(check.character);
+			return played(game, check.character);
 		case 'playedType':
-			return typesOf(game).includes(check.type) && (!check.won || wonGame(game));
+			// A game without a board has no types past its roles: a set may name one here too.
+			return (
+				(typesOf(game).includes(check.type) || played(game, check.type)) &&
+				(!check.won || wonGame(game))
+			);
 		case 'playedTeam':
 			return teamsOf(game).includes(check.team) && (!check.won || wonGame(game));
 		case 'changed':
@@ -97,9 +109,9 @@ const needed = (check: Check) => (check.kind === 'gamesPlayed' ? check.count : 1
 const byEnd = (games: readonly TakenPart[]) =>
 	[...games].sort((a, b) => a.record.endedAt - b.record.endedAt);
 
-/** Only the games of the set's own game count towards it. */
+/** Only the games of the set's own game count towards it, by the id it has now or had before. */
 const ofGame = (set: AchievementSet, games: readonly TakenPart[]) =>
-	games.filter((game) => game.record.game === set.game);
+	games.filter((game) => currentGameId(game.record.game) === currentGameId(set.game));
 
 /** Progress towards one of the set's achievements: matching games so far, out of those it needs. */
 export function progress(

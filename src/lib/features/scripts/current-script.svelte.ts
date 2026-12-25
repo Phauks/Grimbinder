@@ -182,11 +182,13 @@ export const quickPlayScript = {
 	}
 };
 
-/** Keeps `script` as the one to play next, without saving it to the Library. */
-export function playScript(chosen: LoadedScript, source: ScriptSource): void {
+/**
+ * Keeps `script` as the one New game offers without saving it to the Library; its choice there is
+ * `recent:` and `QUICK_PLAY_ID`.
+ */
+export function offerScript(chosen: LoadedScript, source: ScriptSource): void {
 	const script = $state.snapshot(chosen) as LoadedScript;
 	quick = { ...unsaved(recordFor(script, source)), scriptId: QUICK_PLAY_ID };
-	quickRequested = true;
 	try {
 		localStorage.setItem(inPlace(QUICK_PLAY_KEY), JSON.stringify(quick));
 	} catch {
@@ -195,6 +197,12 @@ export function playScript(chosen: LoadedScript, source: ScriptSource): void {
 	void loadOfficialData()
 		.then((data) => keepScriptOffline(script, data))
 		.catch(() => {});
+}
+
+/** Offers `script` and has New game open with it chosen (Play). */
+export function playScript(chosen: LoadedScript, source: ScriptSource): void {
+	offerScript(chosen, source);
+	quickRequested = true;
 }
 
 /** Removes a script from Recent. Removing the current one makes the next one current. */
