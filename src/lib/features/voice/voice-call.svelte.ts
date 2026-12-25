@@ -94,13 +94,6 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	pro = $state(false);
 	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
-	names = $state<Record<string, string>>({});
-	/** The colour each speaker picked for their name, when they picked one. */
-	colours = $state<Record<string, string>>({});
-	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
-	pictures = $state<Record<string, string>>({});
-	/** Each seated speaker's seat, as the room last said. */
-	seats = $state<Record<string, string>>({});
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */

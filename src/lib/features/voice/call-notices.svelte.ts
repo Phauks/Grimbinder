@@ -7,6 +7,14 @@ import { CallChat } from './chat/call-chat.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 
 export abstract class CallNotices extends CallChat {
+	/** Everyone's name, by speaker id. */
+	names = $state<Record<string, string>>({});
+	/** The colour each speaker picked for their name, when they picked one. */
+	colours = $state<Record<string, string>>({});
+	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
+	pictures = $state<Record<string, string>>({});
+	/** Each seated speaker's seat, as the room last said. */
+	seats = $state<Record<string, string>>({});
 	/** Who went where by day (the Storyteller's only), oldest first. */
 	moves = $state<VoiceMove[]>([]);
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
