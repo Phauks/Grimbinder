@@ -5,12 +5,14 @@ import {
 } from '../../src/lib/features/rulings/rulings-protocol.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How often the pool hears that someone still opens the app (pool.ts). */
+const SEEN_EVERY_MS = DAY_MS;
 /** Questions from others kept on one list; the oldest makes room. */
 const MAX_RECEIVED = 50;
 
 /**
  * One account's side of rulings (rulings-protocol.ts), by its id: whether its friends may ask it,
- * and which questions it asked or was asked. A yes to a group's questions is kept with the group's
+ * and the general public, and which questions it asked or was asked. A yes to a group's questions is kept with the group's
  * chat (worker/messages/chat.ts), where leaving the chat ends it.
  */
 export class RulingDesk extends DurableObject {
@@ -26,6 +28,11 @@ export class RulingDesk extends DurableObject {
 		this.sql.exec(`
 			-- A row while friends may ask: nobody is asked until they say so.
 			CREATE TABLE IF NOT EXISTS agreed (id INTEGER PRIMARY KEY CHECK (id = 1));
+			-- A row while the general public may ask, and when the pool last heard of this account.
+			CREATE TABLE IF NOT EXISTS open_to_public (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				seen INTEGER NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS question (
 				id TEXT PRIMARY KEY,
 				mine INTEGER NOT NULL,
@@ -33,6 +40,7 @@ export class RulingDesk extends DurableObject {
 			);
 			-- When this account asked each question, for the day's limit.
 			CREATE TABLE IF NOT EXISTS spent (at INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS spent_public (at INTEGER NOT NULL);
 		`);
 	}
 
@@ -44,12 +52,45 @@ export class RulingDesk extends DurableObject {
 		this.sql.exec(on ? 'INSERT OR IGNORE INTO agreed (id) VALUES (1)' : 'DELETE FROM agreed');
 	}
 
-	/** Counts a question against the day's limit; false when it is used up. */
+	/** When it last opened the app, to the day, while the general public may ask it; undefined if not. */
+	async publicSeen(): Promise<number | undefined> {
+		return this.sql.exec<{ seen: number }>('SELECT seen FROM open_to_public').toArray()[0]?.seen;
+	}
+
+	async agreePublic(on: boolean, now: number): Promise<void> {
+		if (on) this.sql.exec('INSERT OR REPLACE INTO open_to_public (id, seen) VALUES (1, ?)', now);
+		else this.sql.exec('DELETE FROM open_to_public');
+	}
+
+	/** Whether the pool is due to hear that this account is still about; counts as told. */
+	async seenDue(now: number): Promise<boolean> {
+		return (
+			this.sql
+				.exec(
+					'UPDATE open_to_public SET seen = ? WHERE seen < ? RETURNING 1',
+					now,
+					now - SEEN_EVERY_MS
+				)
+				.toArray().length > 0
+		);
+	}
+
+	private spentToday(table: 'spent' | 'spent_public', now: number): number {
+		this.sql.exec(`DELETE FROM ${table} WHERE at < ?`, now - DAY_MS);
+		return this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).one().n;
+	}
+
+	/** Counts a new question against the day's limit; false when it is used up. */
 	async spend(now: number): Promise<boolean> {
-		this.sql.exec('DELETE FROM spent WHERE at < ?', now - DAY_MS);
-		const { n } = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM spent').one();
-		if (n >= QUESTIONS_PER_DAY) return false;
+		if (this.spentToday('spent', now) >= QUESTIONS_PER_DAY) return false;
 		this.sql.exec('INSERT INTO spent (at) VALUES (?)', now);
+		return true;
+	}
+
+	/** Counts asking the general public against its own limit, `most` a day. */
+	async spendPublic(now: number, most: number): Promise<boolean> {
+		if (this.spentToday('spent_public', now) >= most) return false;
+		this.sql.exec('INSERT INTO spent_public (at) VALUES (?)', now);
 		return true;
 	}
 
