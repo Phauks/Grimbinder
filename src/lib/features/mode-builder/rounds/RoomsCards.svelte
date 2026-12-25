@@ -71,13 +71,7 @@
 	}
 </script>
 
-<BuilderRow
-	label={t('rooms-designer.held')}
-	name="types"
-	path={PATH}
-	wide
-	onGuide={() => designer.guideTo(PATH)}
->
+<BuilderRow label={t('rooms-designer.held')} path={PATH} wide>
 	<div class="cards">
 		<SlotTrack
 			title={t('rooms-designer.cardCount', { count: game.types.length })}
