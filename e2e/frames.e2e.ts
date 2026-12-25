@@ -1,13 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
 import { openTheme } from './theme.ts';
-import { oliveFrame, withOlive } from './laurels.ts';
+import { motionOf, oliveFrame, withMotions, withOlive } from './laurels.ts';
 
 // Laurels round seat tokens (L4, A1): each player's own pick in their Profile. The fixed
 // frames are laurel forms, and the Storyteller's Board default is gone (Trevor, 2026-10-27).
-// Laurels themselves come from the Library (Trevor, 2026-12-18): Olive is put there first.
+// Laurels and their motions come from the Library (Trevor, 2026-12-18 and 2026-12-25): Olive and
+// the ten motions are put there first.
 
-test.beforeEach(async ({ page }) => withOlive(page));
+test.beforeEach(async ({ page }) => {
+	await withOlive(page);
+	await withMotions(page);
+});
 
 /**
  * Opens the Profile from the button beside Settings' X (Trevor, 2026-10-27): its own dialog,
@@ -150,7 +154,7 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 	await expect(tiles(page, 'Color').locator('svg[data-frame]')).toHaveCount(0);
 	await choose(page, 'Motion', 'Clockwise shimmer');
 	await expect(
-		preview.locator(`svg[data-frame="${oliveFrame('demon', 'shimmer-cw')}"]`)
+		preview.locator(`svg[data-frame="${oliveFrame('demon', motionOf('Clockwise shimmer'))}"]`)
 	).toBeAttached();
 	await expect(preview.locator('[data-shimmer]')).toBeAttached();
 
@@ -162,7 +166,7 @@ test('a player picks a laurel form, its colour and its motion, and keeps them', 
 	await expect(
 		again
 			.getByTestId('profile-preview')
-			.locator(`svg[data-frame="${oliveFrame('demon', 'shimmer-cw')}"]`)
+			.locator(`svg[data-frame="${oliveFrame('demon', motionOf('Clockwise shimmer'))}"]`)
 	).toBeAttached();
 });
 
@@ -171,15 +175,10 @@ test('every motion can be picked and keeps the laurel (Trevor, 2026-10-28)', asy
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	const preview = dialog.getByTestId('profile-preview');
-	for (const [name, id] of [
-		['Pulse', 'pulse'],
-		['Breathe', 'breathe'],
-		['Twinkle', 'twinkle'],
-		['Regrow', 'regrow'],
-		['Flicker', 'flicker']
-	]) {
+	for (const name of ['Pulse', 'Breathe', 'Twinkle', 'Regrow', 'Flicker']) {
 		await choose(page, 'Motion', name);
-		await expect(preview.locator(`svg[data-frame="${oliveFrame('gold', id)}"]`)).toBeAttached();
+		const frame = oliveFrame('gold', motionOf(name));
+		await expect(preview.locator(`svg[data-frame="${frame}"]`)).toBeAttached();
 	}
 	await choose(page, 'Motion', 'Twinkle');
 	await expect(preview.locator('.sparkle')).toHaveCount(6);
@@ -438,7 +437,7 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 	const repeats = (within: string) =>
 		page.evaluate(
 			(selector) =>
-				[...document.querySelectorAll(`${selector} .frame-drawing[data-motion='regrow']`)].map(
+				[...document.querySelectorAll(`${selector} .frame-drawing[data-move='regrow']`)].map(
 					(drawing) => getComputedStyle(drawing).animationIterationCount
 				),
 			within
@@ -449,7 +448,7 @@ test('in a profile, a Regrow laurel draws in once rather than again every few se
 	expect(new Set(own)).toEqual(new Set(['1']));
 	// The profile as others see it.
 	await dialog.getByRole('button', { name: 'See your profile the way others do' }).tap();
-	await expect(page.getByTestId('player-profile').locator('[data-motion="regrow"]')).toBeAttached();
+	await expect(page.getByTestId('player-profile').locator('[data-move="regrow"]')).toBeAttached();
 	expect(await repeats('[data-testid="player-profile"]')).toEqual(['1']);
 });
 
@@ -464,9 +463,9 @@ test('Find in Workshop opens Search on the Workshop laurels', async ({ page }) =
 	await expect(page.getByTestId('search-kind')).toContainText('Laurels');
 });
 
-// Motions are Workshop items too (Trevor, 2026-12-24): one in the Library joins the app's own,
-// works with any laurel, and its settings travel in the frame.
-test('a laurel motion from the Library is offered with the others, and Find leads to more', async ({
+// Motions are Workshop items too (Trevor, 2026-12-24), and the app comes with none (2026-12-25):
+// one in the Library works with any laurel, and its settings travel in the frame.
+test('only the laurel motions in the Library are offered, and Find leads to more', async ({
 	page
 }) => {
 	await page.addInitScript(() => {
@@ -476,13 +475,8 @@ test('a laurel motion from the Library is offered with the others, and Find lead
 			'grim-games:laurel-motions:v1',
 			JSON.stringify([
 				{ ...head, id: 'fireflies', name: 'Fireflies', motion },
-				// The same settings as the app's Pulse, which stays one tile.
-				{
-					...head,
-					id: 'heartbeat',
-					name: 'Heartbeat',
-					motion: { move: 'pulse', seconds: 1.8, strength: 0.05 }
-				}
+				// The same settings again, which stay one tile.
+				{ ...head, id: 'sparks', name: 'Sparks', motion }
 			])
 		);
 	});
@@ -498,7 +492,11 @@ test('a laurel motion from the Library is offered with the others, and Find lead
 	await expect(drawing.locator('.sparkle')).toHaveCount(10);
 	await expect(drawing.locator('.glow')).toBeAttached();
 	await expect(dialog.getByTestId('player-frame-setting')).toContainText('Fireflies');
-	await expect(tiles(page, 'Motion').getByRole('button', { name: 'Heartbeat' })).toHaveCount(0);
+	await expect(tiles(page, 'Motion').getByRole('button')).toHaveText([
+		'None',
+		'Fireflies',
+		'Find in Workshop'
+	]);
 
 	await tiles(page, 'Motion').getByRole('button', { name: 'Find in Workshop' }).tap();
 	await expect(page).toHaveURL(/\/scripts$/);

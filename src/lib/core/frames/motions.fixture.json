@@ -1,0 +1,108 @@
+[
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "shimmer",
+		"name": "Shimmer",
+		"motion": {
+			"move": "sweep",
+			"seconds": 2.8
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "shimmer-cw",
+		"name": "Clockwise shimmer",
+		"motion": {
+			"move": "orbit",
+			"seconds": 3.2
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "shimmer-ccw",
+		"name": "Counter-clockwise shimmer",
+		"motion": {
+			"move": "orbit",
+			"seconds": 3.2,
+			"reverse": true
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "rotate-cw",
+		"name": "Rotate clockwise",
+		"motion": {
+			"move": "turn",
+			"seconds": 24
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "rotate-ccw",
+		"name": "Rotate counter-clockwise",
+		"motion": {
+			"move": "turn",
+			"seconds": 24,
+			"reverse": true
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "pulse",
+		"name": "Pulse",
+		"motion": {
+			"move": "pulse",
+			"seconds": 1.8,
+			"strength": 0.05
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "breathe",
+		"name": "Breathe",
+		"motion": {
+			"move": "breathe",
+			"seconds": 4,
+			"strength": 0.45
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "twinkle",
+		"name": "Twinkle",
+		"motion": {
+			"move": "twinkle",
+			"seconds": 1.8,
+			"count": 6
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "regrow",
+		"name": "Regrow",
+		"motion": {
+			"move": "regrow",
+			"seconds": 7
+		}
+	},
+	{
+		"kind": "laurel-motion",
+		"format": 1,
+		"id": "flicker",
+		"name": "Flicker",
+		"motion": {
+			"move": "flicker",
+			"seconds": 2.6,
+			"strength": 0.34
+		}
+	}
+]

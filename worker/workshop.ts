@@ -31,7 +31,6 @@ import {
 	type PeopleChange,
 	type PeopleRefusal,
 	type PeopleResult,
-	type WorkshopInvitation,
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
@@ -67,7 +66,6 @@ import {
 } from './workshop-files.ts';
 import {
 	betaCodeOf,
-	betasOf,
 	detailsOf,
 	needsPrivate,
 	opened,
@@ -103,7 +101,15 @@ import {
 	worksAt
 } from './workshop-people.ts';
 import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
-import { count, forgetFavourites, withLately } from './workshop-lately.ts';
+import {
+	countDownload,
+	countFavourite,
+	forgetFavourites,
+	numbersOf,
+	withLately
+} from './workshop-daily.ts';
+import { mineOf, worksOn } from './workshop-mine.ts';
+import type { WorkshopNumbers } from '../src/lib/core/workshop/workshop-numbers.ts';
 import {
 	changeCount,
 	dropCounts,
@@ -215,15 +221,37 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		};
 	}
 
-	/** The newest version's file, or a kept older one's, counted as a download. */
+	/**
+	 * The newest version's file, or a kept older one's, counted as a download; `held` when the
+	 * device already had the item.
+	 */
 	async download(
 		id: string,
 		version?: number,
-		reader: Reader = {}
+		reader: Reader = {},
+		held = false
 	): Promise<WorkshopDownload | undefined> {
 		const found = await this.file(id, version, reader);
-		if (found) count(this.sql, 'downloads', id);
+		if (found) countDownload(this.sql, id, found.version, held);
 		return found;
+	}
+
+	/** One item's numbers, for who works on it and admins; undefined for anyone else. */
+	async itemNumbers(
+		id: string,
+		account: string,
+		admin: boolean
+	): Promise<WorkshopNumbers | undefined> {
+		const row = this.row(id);
+		if (!row || (!admin && !this.role(row, account))) return undefined;
+		return numbersOf(this.sql, [toItem(row)]);
+	}
+
+	/** The numbers of every item the account published or works on, newest change first. */
+	async numbers(account: string): Promise<WorkshopNumbers> {
+		const { published, shared } = worksOn(this.sql, account);
+		const works = [...published, ...shared].sort((a, b) => b.updated - a.updated);
+		return numbersOf(this.sql, works);
 	}
 
 	/**
@@ -440,10 +468,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				.length > 0;
 		if (on && !had) {
 			this.sql.exec('INSERT INTO favourite (account, item) VALUES (?, ?)', account, id);
-			count(this.sql, 'favourites', id);
+			countFavourite(this.sql, id);
 		} else if (!on && had) {
 			this.sql.exec('DELETE FROM favourite WHERE account = ? AND item = ?', account, id);
-			count(this.sql, 'favourites', id, -1);
+			countFavourite(this.sql, id, -1);
 		}
 		return this.row(id)?.favourites;
 	}
@@ -569,45 +597,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** `name` is the account's username now, which its places take on. */
 	async mine(account: string, name: string | null): Promise<WorkshopMine> {
 		if (name !== null) renamePerson(this.sql, { account, name });
-		const published = this.sql
-			.exec<ItemRow>('SELECT * FROM item WHERE author = ? ORDER BY updated DESC', account)
-			.toArray()
-			.map(toItem);
-		return {
-			published,
-			shared: this.sql
-				.exec<ItemRow>(
-					`SELECT item.* FROM item WHERE author <> ?1 AND EXISTS (SELECT 1 FROM person
-						WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
-							AND person.place IN ('item:' || item.id, 'team:' || item.author))
-						ORDER BY updated DESC`,
-					account
-				)
-				.toArray()
-				.map(toItem),
-			given: this.sql
-				.exec<ItemRow>(
-					`SELECT item.* FROM item JOIN person ON person.place = 'item:' || item.id
-						WHERE person.account = ? AND person.role <> 'collaborator' AND item.hidden = 0
-						ORDER BY item.updated DESC`,
-					account
-				)
-				.toArray()
-				.map(toItem),
-			favourites: this.sql
-				.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
-				.toArray()
-				.map((row) => row.item),
-			teams: teamsOf(this.sql, account).map((team) => team.name),
-			invitations: this.invitations(account),
-			betas: betasOf(this.sql, account),
-			collaborators: Object.fromEntries(
-				published.flatMap(({ id }) => {
-					const people = peopleAt(this.sql, itemPlace(id), false);
-					return people.length ? [[id, people.map((person) => person.name)]] : [];
-				})
-			)
-		};
+		return mineOf(this.sql, account);
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {
@@ -628,26 +618,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	async newFromFollowed(account: string, now: number): Promise<WorkshopItem[]> {
 		return newFromFollowed(this.sql, account, now);
-	}
-
-	/** What an account is asked to join and hasn't answered: teams, then items not hidden. */
-	private invitations(account: string): WorkshopInvitation[] {
-		const items = this.sql
-			.exec<{ id: string; name: string; kind: string; from_name: string }>(
-				`SELECT item.id, item.name, item.kind, person.from_name FROM person
-					JOIN item ON person.place = 'item:' || item.id
-					WHERE person.account = ? AND person.accepted = 0 AND item.hidden = 0
-					ORDER BY person.at DESC`,
-				account
-			)
-			.toArray();
-		return [
-			...teamsOf(this.sql, account, false).map(({ name }) => ({ from: name, team: name })),
-			...items.map(({ id, name, kind, from_name }) => ({
-				from: from_name,
-				item: { id, name, kind: kind as WorkshopItem['kind'] }
-			}))
-		];
 	}
 
 	/** Invites, removes or hands over: the owner and their team, and handing over the owner alone. */

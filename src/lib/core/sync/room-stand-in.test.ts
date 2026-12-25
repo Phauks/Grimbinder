@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import type { SeatId } from '#lib/core/model/index.ts';
+import {
+	agreeStandIn,
+	mayStandIn,
+	offerStandIn,
+	standInView,
+	storytellerBack,
+	storytellerLeft,
+	STORYTELLER_AWAY_MS
+} from './room-stand-in.ts';
+import {
+	gameOver,
+	join,
+	newRoom,
+	publish,
+	seat,
+	setName,
+	townView,
+	type RoomState
+} from './room.ts';
+import type { SlowGame } from './slow-game.ts';
+
+const SEATS = ['s1', 's2', 's3'] as SeatId[];
+const LEFT = 1000;
+const LATER = LEFT + STORYTELLER_AWAY_MS;
+
+/** Ana, Ben and Cat play; Dan and Eve watch. The Storyteller left at `LEFT`. */
+function room(slow: SlowGame | null = { days: 2, standIn: true }): RoomState {
+	const seats = SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }));
+	let r = publish(newRoom('hash'), 'g1', { seats, ...(slow ? { slow } : {}) });
+	for (const name of ['ana', 'ben', 'cat', 'dan', 'eve'])
+		r = setName(join(r, name)!, name, { name });
+	['ana', 'ben', 'cat'].forEach((id, i) => (r = seat(r, id, SEATS[i])));
+	return storytellerLeft(r, LEFT);
+}
+
+describe('someone running a slow game while its Storyteller is away', () => {
+	it('is offered only after days away, in a game whose Storyteller allowed it', () => {
+		expect(standInView(room(), 'dan', LATER - 1)).toBeUndefined();
+		expect(standInView(room(), 'dan', LATER)).toEqual({ since: LEFT, mayOffer: true });
+		expect(standInView(room(), 'ana', LATER)).toEqual({ since: LEFT });
+		expect(standInView(room({ days: 2 }), 'dan', LATER)).toBeUndefined();
+		expect(room(null).storytellerLeftAt).toBeUndefined();
+	});
+
+	it('hands the room over once more than half of the seated players agree', () => {
+		let r = offerStandIn(room(), 'dan', true, LATER);
+		expect(mayStandIn(r, 'dan', LATER)).toBe(false);
+		r = agreeStandIn(r, 'ana', 'dan', true, LATER);
+		expect(standInView(r, 'ana', LATER)).toMatchObject({
+			offer: { name: 'dan', agreed: 1, needed: 2 },
+			asked: { agreed: true }
+		});
+		expect(mayStandIn(r, 'dan', LATER)).toBe(false);
+		// Agreeing twice counts once, and someone watching has no say.
+		expect(agreeStandIn(r, 'ana', 'dan', true, LATER)).toBe(r);
+		expect(agreeStandIn(r, 'eve', 'dan', true, LATER)).toBe(r);
+		r = agreeStandIn(r, 'ben', 'dan', true, LATER);
+		expect(mayStandIn(r, 'dan', LATER)).toBe(true);
+		expect(mayStandIn(r, 'eve', LATER)).toBe(false);
+		expect(standInView(r, 'dan', LATER)).toMatchObject({ take: true });
+		// A yes can be taken back.
+		expect(mayStandIn(agreeStandIn(r, 'ben', 'dan', false, LATER), 'dan', LATER)).toBe(false);
+	});
+
+	it('never takes a seated player, a second offer, or a yes meant for someone else', () => {
+		expect(offerStandIn(room(), 'ana', true, LATER).standIn).toBeUndefined();
+		const r = offerStandIn(room(), 'dan', true, LATER);
+		expect(offerStandIn(r, 'eve', true, LATER)).toBe(r);
+		expect(agreeStandIn(r, 'ana', 'eve', true, LATER)).toBe(r);
+		expect(offerStandIn(r, 'dan', false, LATER).standIn).toBeUndefined();
+		// Given a seat since, they would know too much.
+		expect(standInView(seat(r, 'dan', SEATS[0]!), 'eve', LATER)?.offer).toBeUndefined();
+	});
+
+	it('ends when the Storyteller is back, or the game is over', () => {
+		let r = offerStandIn(room(), 'dan', true, LATER);
+		for (const id of ['ana', 'ben', 'cat']) r = agreeStandIn(r, id, 'dan', true, LATER);
+		expect(mayStandIn(storytellerBack(r), 'dan', LATER)).toBe(false);
+		expect(standInView(storytellerBack(r), 'dan', LATER)).toBeUndefined();
+		expect(mayStandIn(gameOver(r, 'g1'), 'dan', LATER)).toBe(false);
+		// The town's display hears nothing of it.
+		expect(JSON.stringify(townView(r))).not.toContain('dan');
+	});
+});

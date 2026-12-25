@@ -1,7 +1,7 @@
 /**
  * The laurel motions in the Library (Trevor, 2026-12-24: "Laurel and wreath animations should be
- * workshop items as well"), beside the app's own under Motion in the Profile. A player's frame
- * carries its motion's settings, so others see it move without having added it.
+ * workshop items as well"), offered under Motion in the Profile; the app comes with none. A
+ * player's frame carries its motion's settings, so others see it move without having added it.
  */
 import { motionFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { LibraryFiles } from './library-files.svelte.ts';

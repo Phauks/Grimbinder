@@ -23,12 +23,15 @@ import {
 	type GrimoireView,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import { allowsStandIn, mayStandIn, storytellerBack } from '../src/lib/core/sync/room-stand-in.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { accountPhones, socketAccount } from './room-accounts.ts';
 import { closeSocket, send, type Attachment } from './room-sockets.ts';
 
 /** The game on the table, sent while a transfer brings it (kept apart from Grim view's copy). */
 const TRANSFER_GAME = 'transfer-grimoire';
+/** A slow game's, kept for whoever the players choose to run it (core/sync/room-stand-in.ts). */
+const STAND_IN_GAME = 'stand-in-grimoire';
 
 const CODE = new RegExp(`^[0-9]{${TRANSFER_CODE_LENGTH}}$`);
 
@@ -141,14 +144,17 @@ async function offeredClaim(
 	room: RoomState
 ): Promise<void> {
 	const accountId = socketAccount(host.ctx, ws);
-	if (!offeredTransfer(room, { accountId, memberId }, Date.now())) {
+	const now = Date.now();
+	const standsIn = mayStandIn(room, memberId, now);
+	if (!standsIn && !offeredTransfer(room, { accountId, memberId }, now)) {
 		send(ws, { type: 'transfer-refused', triesLeft: 0 });
 		return;
 	}
 	if (message.type === 'check-transfer') {
-		send(ws, { type: 'transfer', details: transferDetails(room) });
+		send(ws, { type: 'transfer', details: transferDetails(room, standsIn) });
 		return;
 	}
+	if (standsIn) return handOver(host, room, ws, keyHash, STAND_IN_GAME);
 	const name = 'name' in message ? message.name : undefined;
 	await answerTransfer(host, askTransfer(room, keyHash, name), true);
 }
@@ -162,6 +168,7 @@ export async function keepsTransferGame(
 	room: RoomState,
 	view: GrimoireView
 ): Promise<void> {
+	if (allowsStandIn(room)) await ctx.storage.put(STAND_IN_GAME, view);
 	if (!room.transfer?.bringGame) return;
 	const to = room.transfer.offeredMember;
 	const first = !!to && !(await ctx.storage.get(TRANSFER_GAME));
@@ -245,9 +252,19 @@ export async function answerTransfer(
 		await host.save(dropAsk(room));
 		return;
 	}
-	const game = room.transfer?.bringGame
-		? await host.ctx.storage.get<GrimoireView>(TRANSFER_GAME)
-		: undefined;
+	await handOver(host, room, ws, asking.keyHash, room.transfer?.bringGame && TRANSFER_GAME);
+}
+
+/** The room is the device's at `ws` now, with the game kept under `kept` when one comes along. */
+async function handOver(
+	host: TransferRoom,
+	room: RoomState,
+	ws: WebSocket,
+	keyHash: string,
+	kept: string | false | undefined
+): Promise<void> {
+	const game = kept ? await host.ctx.storage.get<GrimoireView>(kept) : undefined;
+	const slow = room.public?.slow;
 	for (const socket of host.ctx.getWebSockets()) {
 		const who = socket.deserializeAttachment() as Attachment | null;
 		if (who?.role === 'host') {
@@ -256,8 +273,11 @@ export async function answerTransfer(
 		}
 	}
 	await host.ctx.storage.delete([TRANSFER_GAME, 'grimoire']);
-	await host.save(completeTransfer(room, asking.keyHash));
-	send(ws, { type: 'transferred', ...(game ? { grimoire: game.grimoire } : {}) });
+	await host.save(storytellerBack(completeTransfer(room, keyHash)));
+	send(ws, {
+		type: 'transferred',
+		...(game ? { grimoire: game.grimoire, ...(slow ? { slow } : {}) } : {})
+	});
 	closeSocket(ws, 1000, 'Room transferred');
 }
 
