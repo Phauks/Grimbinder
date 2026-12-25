@@ -29,7 +29,7 @@ import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
 

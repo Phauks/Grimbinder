@@ -2,7 +2,7 @@
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { formatRoomCode, normaliseRoomCode } from '#lib/core/sync/room-code.ts';
+	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { skipDropped } from '#lib/features/modes/new-game-draft.ts';
 	import { tableGame } from '#lib/features/modes/table-games.ts';
@@ -10,9 +10,6 @@
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
 	import { playerName } from '#lib/features/room/room-memory.svelte.ts';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
@@ -41,7 +38,6 @@
 	let choosing = $state(!!page.state.back);
 	let voting = $state(false);
 	let becoming = $state(false);
-	let sharing = $state(false);
 	let naming = $state(false);
 
 	// Someone else took over this device's room: it stays in it as one of the people there.
@@ -137,7 +133,7 @@
 	{#if room.place !== 'person'}<RoomJoinCode
 			code={room.code}
 			{wide}
-			onShare={() => (sharing = true)}
+			title={t('room.lobby.title')}
 		/>{/if}
 {/snippet}
 {#snippet turn()}
@@ -190,13 +186,3 @@
 	onConfirm={() => room.become()}
 	onCancel={() => room.decline()}
 />
-<Dialog bind:open={sharing} title={t('room.share')} shownToPlayers>
-	<SharePanel
-		url={room.code && roomJoinLink(room.code)}
-		title={t('room.lobby.title')}
-		qrLabel={t('room.qrLabel')}
-		pending={t('room.openingRoom')}
-		code={{ label: t('room.joinCode'), value: room.code && formatRoomCode(room.code) }}
-		text={room.code && t('room.shareText', { code: formatRoomCode(room.code) })}
-	/>
-</Dialog>
