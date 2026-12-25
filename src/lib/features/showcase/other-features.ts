@@ -617,6 +617,16 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="schedule-game"]'
 			},
 			{
+				// The open games feed other sites read: the games on Join game's Public tab; the FAQ
+				// gives its address (plan M198).
+				id: 'open-games-feed',
+				icon: 'share',
+				title: 'showcase.openGamesFeed',
+				line: 'showcase.openGamesFeedLine',
+				target: { page: '/join' },
+				spot: '[role="tab"][data-value="public"]'
+			},
+			{
 				// On Join game's Public tab (plan M173).
 				id: 'game-alerts',
 				icon: 'alerts',

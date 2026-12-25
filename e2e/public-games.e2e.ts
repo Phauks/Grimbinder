@@ -155,6 +155,59 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 });
 
+// Other sites and apps read the public games as schema.org Events (plan M198; Trevor, 2026-12-23).
+test(
+	"another site can read the public games, without players' names",
+	{ tag: '@data-check' },
+	async ({ browser, page }) => {
+		test.slow();
+		const host = await signedIn(browser, 'feedlister');
+		const { board, code } = await liveRoom(host.page);
+		await host.page.goto(board);
+		const session = await sessionSection(host.page, 'Online room');
+		await session.getByRole('button', { name: 'Public listing' }).tap();
+		const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+		await dialog.getByText('Listed in Public games', { exact: true }).tap();
+		const name = `Feed ${code}`;
+		await dialog.getByLabel('Name').fill(name);
+		await dialog.getByRole('button', { name: 'LGBTQ+ friendly' }).tap();
+		await dialog.getByRole('button', { name: 'Save' }).tap();
+		await sayAdult(host.page);
+		await expect(dialog).toBeHidden();
+
+		// A page on another site (127.0.0.1 is another origin than localhost) reads the feed.
+		const app = new URL(test.info().project.use.baseURL!);
+		await page.goto(`http://127.0.0.1:${app.port}/api/health`);
+		const read = () =>
+			page.evaluate(async (address) => {
+				const response = await fetch(address);
+				return (await response.json()) as {
+					'@type': string;
+					itemListElement: {
+						name: string;
+						url: string;
+						keywords: string[];
+						maximumAttendeeCapacity: number;
+						remainingAttendeeCapacity: number;
+					}[];
+				};
+			}, `${app.origin}/api/open-games`);
+		// Each copy of the server keeps the feed a minute, so a new game can take that long.
+		await expect
+			.poll(async () => (await read()).itemListElement.some((e) => e.name === name), {
+				timeout: 75_000,
+				intervals: [5_000]
+			})
+			.toBe(true);
+		const feed = await read();
+		expect(feed['@type']).toBe('ItemList');
+		const event = feed.itemListElement.find((e) => e.name === name)!;
+		expect(event.url).toBe(`${app.origin}/public-games/${code}`);
+		expect(event.keywords).toContain('LGBTQ+ friendly');
+		expect(event.remainingAttendeeCapacity).toBe(event.maximumAttendeeCapacity);
+	}
+);
+
 // Trevor (2026-12-18): show "what dependencies and items are necessary to join a room, so users
 // can know if they may be asked to install or add more to their account during the game", then
 // "Just give two options, 'Add to Library', 'Add for this Session'".

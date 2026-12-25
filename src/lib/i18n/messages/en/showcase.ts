@@ -209,6 +209,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',
+	'showcase.openGamesFeed': 'Public games on other sites',
+	'showcase.openGamesFeedLine':
+		"Other sites and apps can show the public games, without players' names. The FAQ gives the address.",
 	'showcase.gameAlerts': 'Game alerts',
 	'showcase.gameAlertsLine':
 		'Pick games, languages, days and times, and hear when a public game that suits you opens.',

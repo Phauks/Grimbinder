@@ -17,6 +17,9 @@ export const faq = {
 	'faq.online': 'Can we play online?',
 	'faq.online.answer':
 		"Yes. {newGame} opens a room. Share its code, and everyone can talk by voice, video and chat in the app, so you don't need another call app. If your group already talks on Discord, the room can open that call instead. It stays on Discord and doesn't come into the app.",
+	'faq.otherSites': 'Can another site or app show your public games?',
+	'faq.otherSites.answer':
+		"Yes. {address} lists every public game with what anyone can see on {join}'s {public} tab, but not players' names. It's a list of schema.org Events, so calendars, bots and other apps can read it, and it updates once a minute.",
 	'faq.during': 'During a game',
 	'faq.closed': 'I closed the app or lost connection. Is my game gone?',
 	'faq.closed.answer':

@@ -13,6 +13,13 @@ import {
 	type PublicGame,
 	type PublicGameList
 } from '../src/lib/core/sync/public-games.ts';
+import {
+	OPEN_GAMES_API,
+	OPEN_GAMES_KEPT_S,
+	openGamesFeed,
+	type OpenGamesFeed
+} from '../src/lib/core/sync/open-games-feed.ts';
+import { publicGames as words } from '../src/lib/i18n/messages/en/public-games.ts';
 import { publicLinks } from './friends/looks.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 import { liveGameIndex } from './live-games.ts';
@@ -38,12 +45,46 @@ const NOW_KEPT_MS = 60_000;
 /** What this copy of the Worker last answered Home, so a visit there rarely wakes a room. */
 let kept: { games: PublicGame[]; until: number } | undefined;
 
+/** The feed this copy of the Worker last built, so other sites reading it rarely wake a room. */
+let feedKept: { feed: OpenGamesFeed; until: number } | undefined;
+
+/**
+ * Every listed game for other sites and apps (open-games-feed.ts): readable from any site, and
+ * kept a minute here and in the browser's and Cloudflare's caches, so a site that reads it on
+ * every visit costs one ask of each room a minute.
+ */
+async function openGames(
+	request: Request,
+	env: LiveGamesEnv & LimitsEnv,
+	url: URL
+): Promise<Response> {
+	const headers = {
+		'Content-Type': 'application/ld+json',
+		'Access-Control-Allow-Origin': '*',
+		'Cache-Control': `public, max-age=${OPEN_GAMES_KEPT_S}`
+	};
+	const now = Date.now();
+	if (feedKept && feedKept.until > now) return Response.json(feedKept.feed, { headers });
+	if (!(await allowed(env, env.ROOM_JOINS, clientAddress(request))))
+		return new Response('Too many tries', { status: 429, headers: { ...headers, ...noStore } });
+	const feed = openGamesFeed(sortPublicGames(await listedGames(env), now), url.origin, now, {
+		title: words['public-games.feedTitle'],
+		tag: (tag) => words[`public-games.tag.${tag}`]
+	});
+	feedKept = { feed, until: now + OPEN_GAMES_KEPT_S * 1000 };
+	return Response.json(feed, { headers });
+}
+
 /** Undefined for any other path. */
 export async function handlePublicGames(
 	request: Request,
 	env: LiveGamesEnv & LimitsEnv & FriendsEnv,
 	url: URL
 ): Promise<Response | undefined> {
+	if (url.pathname === OPEN_GAMES_API) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return openGames(request, env, url);
+	}
 	const one = parsePublicGamePath(url.pathname);
 	const forHome = url.pathname === PUBLIC_GAMES_NOW_API;
 	if (url.pathname !== PUBLIC_GAMES_API && !forHome && !one) return undefined;
