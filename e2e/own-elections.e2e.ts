@@ -45,7 +45,7 @@ async function addToLibrary(page: Page): Promise<void> {
 async function pickInNewGame(page: Page): Promise<void> {
 	await page.goto('/new');
 	await chooseGame(page, 'My Quests (Custom)');
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/elections\/my-quests$/);
 }
 
