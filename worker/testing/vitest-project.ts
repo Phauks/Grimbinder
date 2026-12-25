@@ -61,7 +61,7 @@ export const workerTests: TestProjectConfiguration = {
 				bindings: {
 					ENVIRONMENT: 'test',
 					// One for most tests, and more for those that sign in often (5 codes an hour each).
-					ADMIN_EMAILS: ['admin', ...Array.from({ length: 9 }, (_, n) => `admin-${n + 1}`)]
+					ADMIN_EMAILS: ['admin', ...Array.from({ length: 10 }, (_, n) => `admin-${n + 1}`)]
 						.map((name) => `${name}@example.com`)
 						.join(','),
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
