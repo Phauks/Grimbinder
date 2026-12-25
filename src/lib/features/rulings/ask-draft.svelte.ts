@@ -15,14 +15,18 @@ export class AskDraft {
 	/** Nobody until the Storyteller picks them (Trevor, 2026-12-23). */
 	to = $state.raw<ChatPerson[]>([]);
 
+	/** How many people of the general public it goes to at most; 0 while they aren't picked. */
+	strangers = $state(0);
+
 	constructor() {
 		this.clear();
 	}
-	/** Once it is asked: the next question starts empty, to the same people. */
+	/** Once it is asked: the next question starts empty, to the same people. The general public is picked each time. */
 	clear(): void {
 		this.text = '';
 		this.picks = [t('rulings.pick.yes'), t('rulings.pick.no')];
 		this.grim = false;
+		this.strangers = 0;
 	}
 }
 

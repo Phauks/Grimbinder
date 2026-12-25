@@ -30,6 +30,7 @@ export {
 	GameLedger,
 	ReportBox,
 	RulingDesk,
+	RulingPool,
 	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,

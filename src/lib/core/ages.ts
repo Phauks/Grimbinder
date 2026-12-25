@@ -23,6 +23,8 @@ export const AGES = {
 	recording: 18,
 	/** Reading and writing in it: whoever is there may be a stranger. */
 	forum: 18,
+	/** Asking the general public how to rule, and answering them: both are strangers. */
+	'public-rulings': 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18
 } as const;
@@ -36,6 +38,7 @@ export type AdultFeature =
 	| 'recording'
 	| 'streaming'
 	| 'forum'
+	| 'public-rulings'
 	| 'pro';
 
 /** The age that yes is about. */

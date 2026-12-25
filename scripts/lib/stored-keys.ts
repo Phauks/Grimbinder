@@ -318,6 +318,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:push-uses': { home: 'device', why: "this device's push subscription" },
 	'grim-games:report-outbox': { home: 'device', why: 'reports waiting to be sent' },
 	'grim-games:room-recent': { home: 'device', why: 'rooms this device joined' },
+	'grim-games:room-blocks:v1': {
+		home: 'device',
+		why: 'people blocked in rooms this device joined, who have no account to block'
+	},
 	'grim-games:room-rules:v1': {
 		home: 'device',
 		why: 'rules accepted for rooms this device joined'

@@ -8,7 +8,9 @@
  *
  * Nobody gets a question until they say yes to it, from their friends and from each group on its
  * own; the Storyteller picks who each question goes to, by name; and the accounts in the game's
- * room never get it. Ids, words and the room's code travel in bodies, never in an address.
+ * room never get it. The general public (Trevor, 2026-12-25: "should allow for general public as
+ * well") is one pick for the Storyteller: the server chooses who, from people 18 or over who said
+ * yes, and names nobody until they answer. Ids, words and the room's code travel in bodies, never in an address.
  */
 import { cleanChatText } from '#lib/core/sync/room-chat.ts';
 import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
@@ -18,13 +20,13 @@ export const RULINGS_API = '/api/rulings';
 
 /** What an account may do, as `POST /api/rulings/<action>`. */
 export const RULING_ACTIONS = [
-	/** `{ from, on }`: whether you get questions `from` 'friends' or a group's chat. -> RulingsResponse */
+	/** `{ from, on }`: whether you get questions `from` 'friends', 'public' or a group's chat. -> RulingsResponse */
 	'agree',
 	/** `{ room? }`: who the Storyteller of a game may ask. -> RulingAudience */
 	'people',
-	/** `{ room?, question, board?, to }`: asks. An earlier question of yours still open closes. */
+	/** `{ room?, question, board?, to, public? }`: asks. An earlier question of yours still open closes. */
 	'ask',
-	/** `{ room?, id, to }`: asks more people your open question. */
+	/** `{ room?, id, to, public? }`: asks more people your open question. */
 	'ask-more',
 	/** `{ id }`: the board sent with a question. -> RulingBoard */
 	'board',
@@ -55,6 +57,15 @@ export const MAX_GAME_NAME = 100;
 export const MAX_ASKED = 100;
 /** Questions one account may ask in a day. */
 export const QUESTIONS_PER_DAY = 20;
+/** People you don't know that one question goes to, chosen for you. */
+export const MAX_PUBLIC = 20;
+/** Times one account may ask the general public in a day, and in its first week. */
+export const PUBLIC_PER_DAY = 5;
+export const PUBLIC_PER_DAY_NEW = 2;
+/** Questions from the general public one person gets in a day. */
+export const PUBLIC_RECEIVED_PER_DAY = 5;
+/** Nobody who hasn't opened the app for this long is asked: the game would wait for nothing. */
+export const PUBLIC_QUIET_MS = 14 * 24 * 60 * 60 * 1000;
 /** The board's JSON; a script with big pictures in it goes without its board. */
 export const MAX_BOARD = 256 * 1024;
 /** A question is deleted this long after it was asked, with its answers and board. */
@@ -102,13 +113,18 @@ interface Ruling extends RulingQuestion {
 
 /** A question of yours: who it went to, and every answer so far. */
 export interface AskedRuling extends Ruling {
+	/** Those picked by name. */
 	people: ChatPerson[];
+	/** How many people from the general public it went to. */
+	strangers: number;
 	answers: RulingAnswer[];
 }
 
 /** A question someone asked you: only your own answer, so nobody follows the others. */
 export interface ReceivedRuling extends Ruling {
 	by: ChatPerson;
+	/** It came to you as one of the general public, from someone you may not know. */
+	stranger?: true;
 	mine?: Omit<RulingAnswer, 'by'>;
 }
 
@@ -123,6 +139,8 @@ export interface RulingGroup {
 export interface RulingsResponse {
 	/** You get your friends' questions. */
 	friends: boolean;
+	/** You get questions from the general public. */
+	public: boolean;
 	groups: RulingGroup[];
 	/** Asked of you, the newest first. */
 	received: ReceivedRuling[];
@@ -134,6 +152,8 @@ export interface RulingsResponse {
 export interface RulingAudience {
 	friends: ChatPerson[];
 	groups: { chat: string; name: string; people: ChatPerson[] }[];
+	/** How many people of the general public a question would go to, at most. */
+	public: number;
 }
 
 export interface RulingBoard {
