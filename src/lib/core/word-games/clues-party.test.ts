@@ -1,13 +1,13 @@
 /**
- * Imposter, Crossed Wires and A Fake Artist Goes to New York on each player's own device: every
+ * Imposter, Crossed Wires and Sketchy Character on each player's own device: every
  * move checked, and each device sent only its own card. The rules are each game's own
  * (`source` in its file), tested in clues.test.ts.
  */
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import { clueParty, type ClueAction, type ClueTable } from './clues-party.ts';
 import { MASTER } from './clues.ts';
-import { wordRules } from './rules.ts';
 import { tidyLine } from './strokes.ts';
 import { OWN_WORDS } from './table.ts';
 
@@ -23,7 +23,7 @@ const next: [Actor, ClueAction] = ['host', { type: 'next' }];
 
 const imposter = clueParty(wordRules('imposter'));
 const crossed = clueParty(wordRules('crossed-wires'));
-const fakeArtist = clueParty(wordRules('fake-artist'));
+const fakeArtist = clueParty(wordRules('sketchy-character'));
 
 const { act, seatView, tableView, waitingOn, parseAction } = imposter;
 const tryAct = (t: ClueTable, by: Actor, action: ClueAction) => act(t, by, action, none, 0);
@@ -54,7 +54,7 @@ const crossedTable = () =>
 		sequence(0, 0, 0.4, 0.99, 0),
 		0
 	);
-/** A Fake Artist, on animals: Cal (seat 2) is the Fake Artist, Bea (seat 1) draws first. */
+/** A Phony, on animals: Cal (seat 2) is the Phony, Bea (seat 1) draws first. */
 const artistTable = () =>
 	fakeArtist.start(
 		{ ...plain, rounds: 1, list: 'animals' },
@@ -62,7 +62,7 @@ const artistTable = () =>
 		sequence(0, 0.5, 0.25),
 		0
 	);
-/** Question Master Alex (seat 0), Fake Artist Dee (seat 3), Bea (seat 1) draws first. */
+/** Patron Alex (seat 0), Phony Dee (seat 3), Bea (seat 1) draws first. */
 const masterTable = () =>
 	fakeArtist.start(
 		{ ...plain, rounds: 1, list: MASTER },
@@ -87,7 +87,7 @@ const looked = (t: ClueTable) =>
 function clued(t: ClueTable): ClueTable {
 	let out = t.game.round.phase === 'deal' ? looked(t) : t;
 	const clue: ClueAction =
-		t.game.game === 'fake-artist' ? { type: 'line', points: LINE } : { type: 'said' };
+		t.game.game === 'sketchy-character' ? { type: 'line', points: LINE } : { type: 'said' };
 	for (let { now } = tableView(out, 0); now; now = tableView(out, 0).now)
 		out = play(out, [[now.seat, clue]]);
 	return out;
@@ -107,7 +107,7 @@ const caughtArtist = () => putOut(clued(artistTable()), 2, 0);
 describe('what each device is sent', () => {
 	it.each([
 		{ game: 'Imposter', start: imposterTable, role: 'imposter' },
-		{ game: 'A Fake Artist', start: artistTable, role: 'fake' }
+		{ game: 'A Phony', start: artistTable, role: 'phony' }
 	])('$game: a card is its own seat’s, and the table never says who or what', ({ start, role }) => {
 		const t = start();
 		const { word } = t.game.round;
@@ -158,7 +158,7 @@ describe('what each device is sent', () => {
 
 	it.each([
 		{ game: 'Imposter', caught: caughtImposter, role: 'imposter' },
-		{ game: 'A Fake Artist', caught: caughtArtist, role: 'fake' }
+		{ game: 'A Phony', caught: caughtArtist, role: 'phony' }
 	])('$game: whoever is caught is named, the word only once they have guessed', (row) => {
 		const t = row.caught();
 		expect(tableView(t, 0).out).toEqual({ seat: 2, role: row.role });
@@ -186,7 +186,7 @@ describe('the clues', () => {
 		expect(waitingOn(after, 0)).toEqual([3]);
 	});
 
-	it('are lines on one drawing in A Fake Artist', () => {
+	it('are lines on one drawing in A Phony', () => {
 		const t = looked(artistTable());
 		expect(tableView(t, 0)).toMatchObject({ now: { seat: 1 }, left: [1, 2, 3, 4, 0] });
 		expect(tryAct(t, 0, { type: 'line', points: LINE })).toBe('turn');
@@ -230,7 +230,7 @@ describe('the vote', () => {
 
 	it.each([
 		{ game: 'Imposter', start: imposterTable, last: [], added: [0, 0, 2, 0] },
-		{ game: 'A Fake Artist', start: artistTable, last: [skip], added: [0, 0, 2, 0, 0] }
+		{ game: 'A Phony', start: artistTable, last: [skip], added: [0, 0, 2, 0, 0] }
 	])('$game: a tie, or someone else, lets them get away', ({ start, last, added }) => {
 		const tied = play(votes(clued(start()), [0, 2], [1, 2], [2, 0], [3, 0]), last);
 		expect(tied.game.round).toMatchObject({ voted: null, outcome: 'escaped' });
@@ -272,7 +272,7 @@ describe('the vote', () => {
 describe('the guess of the player voted for', () => {
 	it.each([
 		{ game: 'Imposter', caught: caughtImposter, seat: 2 },
-		{ game: 'A Fake Artist', caught: caughtArtist, seat: 2 },
+		{ game: 'A Phony', caught: caughtArtist, seat: 2 },
 		{ game: 'Crossed Wires', caught: () => putOut(clued(crossedTable()), 5, 0), seat: 5 }
 	])('$game: the word itself wins at once, whatever its capitals', ({ caught, seat }) => {
 		const t = caught();
@@ -406,7 +406,7 @@ describe('what a device sends', () => {
 		expect(
 			imposter.parseSetup({ rounds: 2, list: 'own', ownWords: ['Tea'], grid: true }, 4)
 		).toBeNull();
-		// Only A Fake Artist has a player write the word.
+		// Only A Phony has a player write the word.
 		expect(imposter.parseSetup({ ...setup, list: MASTER }, 6)).toBeNull();
 	});
 
@@ -423,7 +423,7 @@ describe('what a device sends', () => {
 		expect(crossed.parseSetup({ ...setup, list: 4 }, 4)).toBeNull();
 	});
 
-	it('A Fake Artist needs a list, and one player more for a Question Master', () => {
+	it('Sketchy Character needs a list, and one player more for a Patron', () => {
 		const setup = { rounds: 2, list: 'animals' };
 		expect(fakeArtist.parseSetup(setup, 3)).toEqual({ ...setup, counts: {}, grid: false });
 		expect(fakeArtist.parseSetup({ ...setup, rounds: 9 }, 3)).toBeNull();

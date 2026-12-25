@@ -1,14 +1,20 @@
+import {
+	BEFORE_SUNUP,
+	CROOKED_COUNCIL,
+	CROSSED_WIRES,
+	DRY_COUNTY,
+	FOOLS_GOLD,
+	MOONWORD,
+	OUT_OF_PLACE,
+	PIE_THIEF,
+	TWO_CABINS,
+	UNDER_YOUR_HAT,
+	nightRules,
+	roomsRules
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { rosterOf, seatsOf } from '../../../../worker/room-voice-roster.ts';
 import { newVoiceState, receives } from './room-voice.ts';
 import { describe, expect, it } from 'vitest';
-import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
-import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
-import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
-import crossedWires from '#lib/core/data/ruleset/crossed-wires.json' with { type: 'json' };
-import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
-import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
-import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
-import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
 import type { AskTable } from '#lib/core/word-games/ask-party.ts';
 import type { BluffGame } from '#lib/core/word-games/bluff.ts';
 import type { PlaceTable } from '#lib/core/word-games/place-party.ts';
@@ -31,7 +37,7 @@ const IDS = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'];
 const random = () => 0.5;
 
 function lobby(): RoomState {
-	let r = openParty(newRoom('hash'), 'two-rooms');
+	let r = openParty(newRoom('hash'), TWO_CABINS);
 	IDS.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
 	return r;
 }
@@ -49,11 +55,12 @@ describe('party games in the room', () => {
 	it('opens a lobby that lists the named phones', () => {
 		const r = lobby();
 		expect(playerView(r, 'm0').party).toMatchObject({
-			kind: 'two-rooms',
+			kind: 'two-cabins',
+			file: roomsRules(),
 			lobby: ['P0', 'P1', 'P2', 'P3', 'P4', 'P5']
 		});
 		expect(hostView(r).party?.lobby?.[0]).toEqual({ memberId: 'm0', name: 'P0' });
-		expect(openParty(r, 'no-such-game')).toBe(r);
+		expect(openParty(r, undefined)).toBe(r);
 	});
 
 	it('starts only with named phones, in the game’s player range', () => {
@@ -76,12 +83,12 @@ describe('party games in the room', () => {
 		expect(view?.mine).toMatchObject({ card: state.cards[2] });
 		// The table names no card until the game is done.
 		const table = JSON.stringify(view?.table);
-		for (const card of ['president', 'bomber', 'gambler']) expect(table).not.toContain(card);
-		expect(JSON.stringify(hostView(r).party)).not.toContain('"president"');
+		for (const card of ['mayor', 'dynamiter', 'bookmaker']) expect(table).not.toContain(card);
+		expect(JSON.stringify({ ...hostView(r).party, file: undefined })).not.toContain('"mayor"');
 	});
 
 	it('has its table from the first person in it, before anyone else joins', () => {
-		let r = openParty(newRoom('hash'), 'crooked-council');
+		let r = openParty(newRoom('hash'), CROOKED_COUNCIL);
 		expect(playerView(join(r, 'm0')!, 'm0').party).toMatchObject({ lobby: [], people: [] });
 		r = setName(join(r, 'm0')!, 'm0', { name: 'P0' });
 		expect(playerView(r, 'm0').party?.people).toEqual([
@@ -91,8 +98,8 @@ describe('party games in the room', () => {
 
 	it('goes back to its lobby when the game it holds is in another format', () => {
 		const three = IDS.slice(0, 3);
-		const cards = { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 };
-		let r = openParty(newRoom('hash'), 'one-night');
+		const cards = { outlaw: 2, tracker: 1, pickpocket: 1, 'card-sharp': 1, settler: 1 };
+		let r = openParty(newRoom('hash'), BEFORE_SUNUP);
 		three.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
 		r = startParty(r, { setup: { cards }, members: three }, 'g1', random, 0);
 		expect(playerView(r, 'm0').party?.seat).toBe(0);
@@ -102,7 +109,8 @@ describe('party games in the room', () => {
 			party: { ...party!, game: { ...party!.game!, state: { format: 1, players: ['P0'] } } }
 		};
 		expect(playerView(old, 'm0').party).toMatchObject({
-			kind: 'one-night',
+			kind: 'before-sunup',
+			file: nightRules('before-sunup'),
 			lobby: ['P0', 'P1', 'P2']
 		});
 		expect(partyAct(old, { memberId: 'm0' }, { type: 'done' }, random, 1)).toBe(old);
@@ -127,10 +135,9 @@ describe('party games in the room', () => {
 });
 
 describe('a game played from its own file', () => {
-	// Another game of Dry County's shape: the app brings no game with this id.
-	const file = { ...structuredClone(dryCounty), id: 'my-quests', name: 'My quests' };
+	const file = { ...structuredClone(DRY_COUNTY), id: 'my-quests', name: 'My quests' };
 	const open = (sent: unknown) => {
-		let r = openParty(newRoom('hash'), undefined, sent);
+		let r = openParty(newRoom('hash'), sent);
 		IDS.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
 		return r;
 	};
@@ -156,8 +163,8 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a one night game of cards, each phone told its own card and the file', () => {
-		const r = open({ ...oneNight, id: 'long-night', name: 'Long Night' });
-		const setup = { cards: { ...oneNight.night.cards.first, villager: 3, drunk: 1 } };
+		const r = open({ ...BEFORE_SUNUP, id: 'long-night', name: 'Long Night' });
+		const setup = { cards: { ...BEFORE_SUNUP.night.cards.first, settler: 3, barfly: 1 } };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const view = playerView(started, 'm0').party;
 		expect(view).toMatchObject({ kind: 'long-night', file: { name: 'Long Night' }, seat: 0 });
@@ -168,7 +175,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a one night game of dice', () => {
-		const r = open({ ...cheeseThief, id: 'crumbs', name: 'Crumbs' });
+		const r = open({ ...PIE_THIEF, id: 'crumbs', name: 'Crumbs' });
 		const setup = { optional: [], clockSeconds: 60 };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		expect(playerView(started, 'm0').party).toMatchObject({ kind: 'crumbs', seat: 0 });
@@ -176,7 +183,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a secret word game, each phone told its own word and never which word it is', () => {
-		const r = open({ ...crossedWires, id: 'odd-one', name: 'Odd One' });
+		const r = open({ ...CROSSED_WIRES, id: 'odd-one', name: 'Odd One' });
 		const counts = { 'crossed-wire': 1, 'dead-line': 0 };
 		const setup = { rounds: 1, counts, list: 'animals', grid: false };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
@@ -197,7 +204,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a game of questions, the word only on the phones that have it', () => {
-		const r = open({ ...werewords, id: 'who-knew', name: 'Who Knew' });
+		const r = open({ ...MOONWORD, id: 'who-knew', name: 'Who Knew' });
 		const setup = { list: 'animals', seconds: 240 };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { word, roles, answerer } = (started.party?.game?.state as AskTable).game.round;
@@ -213,7 +220,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a game of places, the place on every phone but one', () => {
-		const r = open({ ...spyfall, id: 'where-are-we', name: 'Where Are We' });
+		const r = open({ ...OUT_OF_PLACE, id: 'where-are-we', name: 'Where Are We' });
 		const started = startParty(r, { setup: { seconds: 480 }, members: IDS }, 'g1', random, 0);
 		const { place, odd } = (started.party?.game?.state as PlaceTable).game.round;
 		IDS.forEach((id, seat) => {
@@ -227,7 +234,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a game of made-up answers, the true one on every phone but the guesser’s', () => {
-		const r = open({ ...foolsGold, id: 'tall-tales', name: 'Tall Tales' });
+		const r = open({ ...FOOLS_GOLD, id: 'tall-tales', name: 'Tall Tales' });
 		const setup = { turns: 1, kind: 'all' };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { question, guesser } = (started.party?.game?.state as BluffGame).turn;
@@ -240,7 +247,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a quick guessing game, its words from the host', () => {
-		const r = open({ ...headsUp, id: 'quick-quick', name: 'Quick Quick' });
+		const r = open({ ...UNDER_YOUR_HAT, id: 'quick-quick', name: 'Quick Quick' });
 		const setup = { list: 'own', ownWords: ['Moon'], seconds: 60 };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const view = playerView(started, IDS[1]).party;
@@ -249,29 +256,24 @@ describe('a game played from its own file', () => {
 		expect(JSON.stringify(view)).not.toContain('Moon');
 	});
 
-	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {
+	it('refuses a file that doesn’t read or is too long', () => {
 		const empty = newRoom('hash');
 		const refused = [
 			{ ...file, election: undefined },
 			{ ...file, setup: { ...file.setup, max: 1e9 } },
 			{ ...file, about: 'x'.repeat(40_000) },
-			dryCounty,
-			oneNight,
-			{ ...oneNight, id: 'long-night', night: {} },
-			crossedWires,
-			{ ...crossedWires, id: 'odd-one', clues: undefined },
-			'dry-county',
+			{ ...BEFORE_SUNUP, id: 'long-night', night: {} },
+			{ ...CROSSED_WIRES, id: 'odd-one', clues: undefined },
+			'before-sunup',
 			null
 		];
-		for (const sent of refused) expect(openParty(empty, 'dry-county', sent)).toBe(empty);
+		for (const sent of refused) expect(openParty(empty, sent)).toBe(empty);
 	});
 
 	it('keeps its game when the same file is opened again, and ends it for a changed one', () => {
 		const r = startParty(open(file), { setup: undefined, members: IDS }, 'g1', random, 0);
-		expect(openParty(r, undefined, structuredClone(file))).toBe(r);
-		expect(
-			openParty(r, undefined, { ...file, version: file.version + 1 }).party?.game
-		).toBeUndefined();
+		expect(openParty(r, structuredClone(file))).toBe(r);
+		expect(openParty(r, { ...file, version: file.version + 1 }).party?.game).toBeUndefined();
 	});
 });
 
@@ -294,7 +296,7 @@ describe('the room’s call in a party game', () => {
 		expect(seatsOf(started())).toEqual({ m0: '0', m1: '1', m2: '2', m3: '3', m4: '4', m5: '5' });
 	});
 
-	it('keeps the two rooms of Two Rooms out of each other’s hearing until the end', () => {
+	it('keeps the two rooms of Two Cabins out of each other’s hearing until the end', () => {
 		const r = started();
 		const rooms = (r.party!.game!.state as { rooms: number[] }).rooms;
 		const other = rooms.findIndex((room) => room !== rooms[0]);

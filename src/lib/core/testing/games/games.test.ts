@@ -9,14 +9,16 @@ import { characterIcon, homebrewImage } from '#lib/core/data/icons.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
-import { gameScriptJson, gameScripts, type GameFile } from '#lib/core/modes/index.ts';
+import { gameScriptJson, gameScripts, isTableFile, type GameFile } from '#lib/core/modes/index.ts';
 import { readGameFile } from '#lib/core/modes/kept-files.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { ownScriptFacts } from '#lib/core/sync/own-files.ts';
 import { committedGameData } from '../committed-data.ts';
 
 const data = committedGameData();
-const files = import.meta.glob('./*.game.json', { eager: true, import: 'default' });
+const all = import.meta.glob<object>('./*.game.json', { eager: true, import: 'default' });
+/** Games on a board; the ones the app runs itself are checked in `workshop/published-games.test.ts`. */
+const files = Object.fromEntries(Object.entries(all).filter(([, file]) => !isTableFile(file)));
 const tests = import.meta.glob('./*.tests.json', { eager: true, import: 'default' });
 /** A game may carry well over a thousand tests of its own, which run as one here. */
 const OWN_TESTS_MS = 60_000;

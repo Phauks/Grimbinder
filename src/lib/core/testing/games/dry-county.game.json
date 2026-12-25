@@ -1,0 +1,129 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-dry-county",
+	"name": "Dry County",
+	"sources": [],
+	"about": "Bootleggers send a truck out five times, and Informants on the truck can bust the delivery. Only the Lookout knows who the Informants are, and the Marshal gets one chance to name the Lookout at the end.",
+	"version": 2,
+	"categories": ["Election games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "bootlegger",
+				"name": "Bootleggers",
+				"colour": "blue"
+			},
+			{
+				"id": "informant",
+				"name": "Informants",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "lookout",
+				"one": "The Lookout",
+				"many": "Lookouts",
+				"alignment": "bootlegger",
+				"sees": ["marshal", "informant"],
+				"seesAs": "team"
+			},
+			{
+				"id": "bootlegger",
+				"one": "Bootlegger",
+				"many": "Bootleggers",
+				"alignment": "bootlegger"
+			},
+			{
+				"id": "marshal",
+				"one": "The Marshal",
+				"many": "Marshals",
+				"alignment": "informant",
+				"sees": ["marshal", "informant"],
+				"seesAs": "team"
+			},
+			{
+				"id": "informant",
+				"one": "Informant",
+				"many": "Informants",
+				"alignment": "informant",
+				"sees": ["marshal", "informant"],
+				"seesAs": "team"
+			}
+		],
+		"setup": {
+			"min": 5,
+			"max": 10,
+			"counts": {
+				"lookout": {
+					"kind": "same",
+					"count": 1
+				},
+				"bootlegger": {
+					"kind": "rest"
+				},
+				"marshal": {
+					"kind": "same",
+					"count": 1
+				},
+				"informant": {
+					"kind": "steps",
+					"start": 1,
+					"from": 7,
+					"every": 3
+				}
+			}
+		},
+		"election": {
+			"words": {
+				"leader": "Boss",
+				"partner": "On the truck",
+				"partnerShort": "Truck",
+				"yes": "Go",
+				"no": "Wait",
+				"round": "Delivery {number}",
+				"quests": "Deliveries",
+				"failTrack": "Called off",
+				"failShort": "Called off"
+			},
+			"failLimit": 5,
+			"failLimitWins": "informant",
+			"quests": {
+				"cards": [
+					{
+						"id": "delivered",
+						"name": "Delivered",
+						"alignment": "bootlegger"
+					},
+					{
+						"id": "busted",
+						"name": "Busted",
+						"playedBy": ["informant"],
+						"fails": true,
+						"alignment": "informant"
+					}
+				],
+				"sizes": {
+					"5": [2, 3, 2, 3, 3],
+					"6": [2, 3, 4, 3, 4],
+					"7": [2, 3, 3, 4, 4],
+					"8": [3, 4, 4, 5, 5],
+					"9": [3, 4, 4, 5, 5],
+					"10": [3, 4, 4, 5, 5]
+				},
+				"moreFails": {
+					"quest": 4,
+					"from": 7,
+					"fails": 2
+				},
+				"wins": 3,
+				"lastChance": {
+					"role": "marshal",
+					"target": "lookout"
+				}
+			}
+		}
+	}
+}

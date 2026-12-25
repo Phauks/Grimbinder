@@ -4,7 +4,7 @@
 		QuickSeatView,
 		QuickTableView
 	} from '#lib/core/word-games/quick-party.ts';
-	import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import { roomClock } from '#lib/features/room/room-clock.ts';
 	import QuickTable from './QuickTable.svelte';

@@ -7,6 +7,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
+import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
@@ -54,6 +55,8 @@ async function joins(
 
 const dialog = (page: Page, name: string | RegExp) =>
 	page.getByRole('alertdialog', { name }).or(page.getByRole('dialog', { name }));
+
+test.beforeEach(({ page }) => addGameFiles(page, 'two-cabins', 'imposter', 'leading-question'));
 
 test('people gather in the Room, and one of them becomes the Storyteller and starts the game', async ({
 	page,
@@ -277,7 +280,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
 	await choose.getByTestId('create-game').tap();
-	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const device of [page, bob])
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
 
@@ -349,8 +352,8 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
 	await choose.getByTestId('create-game').tap();
-	await expect(page).toHaveURL(/\/two-rooms$/);
-	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
+	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
+	await expect(bob).toHaveURL(new RegExp(`/two-rooms/wildheart-two-cabins#${code}$`));
 	for (const name of ['Ann', 'Bob'])
 		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
 });
@@ -362,7 +365,7 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	await choose.getByTestId('new-game-category').tap();
 	await page.getByRole('option', { name: 'Party games' }).tap();
 	await choose.getByTestId('create-game').tap();
-	await expect(page).toHaveURL(/\/two-rooms$/);
+	await expect(page).toHaveURL(/\/two-rooms\/wildheart-two-cabins$/);
 	await page
 		.getByRole('navigation', { name: 'Setup', exact: true })
 		.getByRole('button', { name: 'Room' })
@@ -403,7 +406,7 @@ test('Create game stays in reach in Choose game, which says how many play each g
 	await expect(line('Imposter')).toContainText('3 to 20');
 	// Three people are enough for one and too few for the other.
 	await expect(line('Imposter')).not.toHaveClass(/too-few/);
-	await expect(line('Insider')).toHaveClass(/too-few/);
+	await expect(line('Leading Question')).toHaveClass(/too-few/);
 	await choose.getByRole('heading', { name: 'Script' }).first().scrollIntoViewIfNeeded();
 	await expect(choose.getByTestId('create-game')).toBeInViewport({ ratio: 1 });
 });

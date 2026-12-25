@@ -1,7 +1,8 @@
 /**
  * A night of dice: the setup, the two rounds and saved games. What each player sees, and who
- * wins, is checked by the game's own tests (data/ruleset/cheese-thief.tests.json).
+ * wins, is checked by the game's own tests (testing/games/pie-thief.tests.json).
  */
+import { nightRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	chooseHour,
@@ -13,9 +14,8 @@ import {
 	type DiceGame
 } from './dice.ts';
 import { nextTurn } from './night.ts';
-import { nightRules } from './rules.ts';
 
-const RULES = nightRules('cheese-thief');
+const RULES = nightRules('pie-thief');
 
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
 
@@ -23,7 +23,8 @@ const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
 function table(roles: string[], dice: (number | number[])[]): DiceGame {
 	return {
 		format: DICE_FORMAT,
-		game: 'cheese-thief',
+		game: 'pie-thief',
+		rules: RULES,
 		players: NAMES.slice(0, roles.length),
 		roles,
 		dice: dice.map((d) => (Array.isArray(d) ? d : [d])),
@@ -32,15 +33,15 @@ function table(roles: string[], dice: (number | number[])[]): DiceGame {
 		done: roles.map(() => false)
 	};
 }
-const sleepy = (n: number): string[] => Array.from({ length: n }, () => 'sleepyhead');
+const sleepy = (n: number): string[] => Array.from({ length: n }, () => 'farmhand');
 
 describe('setup', () => {
-	it('plays with 4 to 8 players, the Fall Mouse from 6', () => {
+	it('plays with 4 to 8 players, the Patsy from 6', () => {
 		expect(setupProblem(RULES, { players: NAMES.slice(0, 3), optional: [] })).toBe('players');
-		expect(setupProblem(RULES, { players: NAMES.slice(0, 5), optional: ['fallmouse'] })).toBe(
+		expect(setupProblem(RULES, { players: NAMES.slice(0, 5), optional: ['patsy'] })).toBe(
 			'optional'
 		);
-		expect(setupProblem(RULES, { players: NAMES.slice(0, 6), optional: ['fallmouse'] })).toBe(
+		expect(setupProblem(RULES, { players: NAMES.slice(0, 6), optional: ['patsy'] })).toBe(
 			undefined
 		);
 	});
@@ -50,8 +51,8 @@ describe('setup', () => {
 		expect(five.dice.every((d) => d.length === 1 && d[0] >= 1 && d[0] <= 6)).toBe(true);
 		const four = startDice(RULES, { players: NAMES.slice(0, 4), optional: [] });
 		expect(four.dice.every((d) => d.length === 2)).toBe(true);
-		const mouse = startDice(RULES, { players: NAMES.slice(0, 6), optional: ['fallmouse'] });
-		expect(mouse.roles.filter((r) => r === 'fallmouse')).toHaveLength(1);
+		const mouse = startDice(RULES, { players: NAMES.slice(0, 6), optional: ['patsy'] });
+		expect(mouse.roles.filter((r) => r === 'patsy')).toHaveLength(1);
 	});
 });
 

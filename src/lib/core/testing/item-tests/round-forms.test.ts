@@ -20,20 +20,27 @@ import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
 import { ROOMS_FORMS, roomsPartOf, type RoomsFormId } from '#lib/core/item-tests/rooms-forms.ts';
 import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
+import leadingTests from '../games/leading-question.tests.json' with { type: 'json' };
+import moonwordTests from '../games/moonword.tests.json' with { type: 'json' };
+import placeTests from '../games/out-of-place.tests.json' with { type: 'json' };
+import cabinsTests from '../games/two-cabins.tests.json' with { type: 'json' };
+import hatTests from '../games/under-your-hat.tests.json' with { type: 'json' };
+import foolsGoldTests from '../games/fools-gold.tests.json' with { type: 'json' };
 import {
-	ASK_TESTS,
-	askOf,
-	BLUFF_TESTS,
-	bluffOf,
-	PLACE_TESTS,
-	placeOf,
-	QUICK_TESTS,
-	quickOf,
-	ROOMS_TESTS,
-	roomsOf
-} from './bundled.ts';
+	askRules,
+	goldRules,
+	placeRules,
+	quickRules,
+	roomsRules
+} from '../games/game-files.test-support.ts';
 
-/** Every bundled tests file of the five kinds, with its forms and what runs it. */
+const ASK_TESTS = { 'leading-question': leadingTests, moonword: moonwordTests };
+const PLACE_TESTS = { 'out-of-place': placeTests };
+const QUICK_TESTS = { 'under-your-hat': hatTests };
+const BLUFF_TESTS = { 'fools-gold': foolsGoldTests };
+const ROOMS_TESTS = { 'two-cabins': cabinsTests };
+
+/** Every tests file of the five kinds, with its forms and what runs it. */
 type Run = (json: unknown) => { problems: readonly string[]; results?: TestResult[] };
 const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 	...Object.entries(ASK_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -42,7 +49,10 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		ASK_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, ASK_KIT);
-			return { problems, results: read && runAskTests(askOf(path)!, read) };
+			return {
+				problems,
+				results: read && runAskTests(askRules(path as keyof typeof ASK_TESTS), read)
+			};
 		}
 	]),
 	...Object.entries(PLACE_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -51,7 +61,7 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		PLACE_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, PLACE_KIT);
-			return { problems, results: read && runPlaceTests(placeOf(path)!, read) };
+			return { problems, results: read && runPlaceTests(placeRules(), read) };
 		}
 	]),
 	...Object.entries(QUICK_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -60,7 +70,7 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		QUICK_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, QUICK_KIT);
-			return { problems, results: read && runQuickTests(quickOf(path)!, read) };
+			return { problems, results: read && runQuickTests(quickRules(), read) };
 		}
 	]),
 	...Object.entries(BLUFF_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -69,7 +79,7 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		BLUFF_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, BLUFF_KIT);
-			return { problems, results: read && runBluffTests(bluffOf(path)!, read) };
+			return { problems, results: read && runBluffTests(goldRules(), read) };
 		}
 	]),
 	...Object.entries(ROOMS_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -78,7 +88,7 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		ROOMS_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, ROOMS_KIT);
-			return { problems, results: read && runRoomsTests(roomsOf(path)!, read) };
+			return { problems, results: read && runRoomsTests(roomsRules(), read) };
 		}
 	])
 ];

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { addPlayers, chooseScript, createGame, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 
@@ -28,10 +29,11 @@ async function expectNothingShowsThrough(page: Page): Promise<void> {
 }
 
 test('a word game’s seats and words never show through its top bar', async ({ page }) => {
-	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addGameFiles(page, 'imposter');
+	await createGame(page, 'Imposter', /\/word-games\/wildheart-imposter$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByTestId('imposter')).toBeVisible();
+	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 480 });
 	await expectNothingShowsThrough(page);
 });

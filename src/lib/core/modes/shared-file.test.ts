@@ -81,7 +81,7 @@ describe('checking a shared file', () => {
 		expect(issues({ ...game, game: { ...game.game, day: {} } })).toContain('Refresh the app');
 	});
 
-	it.each(['imposter', 'crossed-wires', 'fake-artist'] as const)(
+	it.each(['imposter', 'crossed-wires', 'sketchy-character'] as const)(
 		'reads a secret word game like %s by its own parts',
 		(like) => {
 			const game = wordFileValue(like);
@@ -157,7 +157,7 @@ describe('checking a shared file', () => {
 		expect(issues({ day: {} })).toContain('Refresh the app');
 	});
 
-	it.each(['insider', 'werewords'] as const)(
+	it.each(['leading-question', 'moonword'] as const)(
 		'reads a secret word game of questions like %s by its own parts',
 		(like) => {
 			const game = askFileValue(like);

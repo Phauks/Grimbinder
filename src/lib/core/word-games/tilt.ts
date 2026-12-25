@@ -1,5 +1,5 @@
 /**
- * Reading a phone held on a forehead (Heads Up!): whether the player tilts its screen down to
+ * Reading a phone held on a forehead (Under Your Hat): whether the player tilts its screen down to
  * the floor, up to the ceiling, or holds it upright, however the phone is turned.
  *
  * A browser gives the phone's turn as beta (about its x axis) and gamma (about its y axis). With

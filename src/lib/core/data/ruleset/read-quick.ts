@@ -49,10 +49,3 @@ export function readQuickParts(raw: unknown, path: string, issues: Issues): Quic
 	if (turns.seconds > MOST.seconds) add('turns.seconds', `no more than ${MOST.seconds}`);
 	return issues.list.length > before ? undefined : parts;
 }
-
-/** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */
-export function bundledQuick(raw: unknown): QuickRules {
-	const read = readQuick(raw);
-	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
-	return read.rules;
-}

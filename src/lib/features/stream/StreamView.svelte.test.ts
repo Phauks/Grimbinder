@@ -1,3 +1,4 @@
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -98,12 +99,13 @@ describe('what viewers of a stream see', () => {
 	});
 
 	it('shows an election game’s tracks', async () => {
+		const council = electionRules('crooked-council');
 		await page.viewport(1280, 720);
 		const view = game({
 			storyteller: undefined,
 			script: undefined,
 			board: undefined,
-			party: { kind: 'crooked-council' },
+			party: { kind: council.id, file: council },
 			election: {
 				round: 4,
 				phase: 'vote',
