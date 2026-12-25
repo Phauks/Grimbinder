@@ -438,6 +438,18 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.map(({ id }) => id);
 	}
 
+	/** The open reports about the group itself, for when an admin deletes it. */
+	async openAboutGroup(code: string): Promise<number[]> {
+		return this.sql
+			.exec<{ id: number }>(
+				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
+				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
+				code
+			)
+			.toArray()
+			.map(({ id }) => id);
+	}
+
 	/** Every report about the account, newest first, for its page. */
 	async aboutAccount(account: string): Promise<AccountReport[]> {
 		return this.#rows("WHERE json_extract(about, '$.account') = ?", [account], false, false).map(
