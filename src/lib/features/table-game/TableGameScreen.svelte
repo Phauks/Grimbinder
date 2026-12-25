@@ -28,6 +28,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
@@ -91,7 +92,7 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** More's Session, in place of New game. */
+		/** More's Session, in place of New game and Close room. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
 		turnView?: { label: string; icon: IconSlot };
@@ -266,7 +267,9 @@
 						<div class="actions">
 							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
 									>{t('word-games.newGame')}</Button
-								>{/if}
+								>{#if gameCall?.holdsSwitches}<CloseRoom
+										text={t('room.lobby.closeGame')}
+									/>{/if}{/if}
 						</div>
 					{:else if view === 'people'}
 						{#if people}{@render people()}{:else}<TablePeople />{/if}

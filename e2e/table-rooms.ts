@@ -63,6 +63,39 @@ export async function vote(phone: Page, route: string, name: string): Promise<vo
 	await phone.getByTestId('vote').tap();
 }
 
+/** Opens Session beside a table, or under a phone's More. */
+export async function openTableSession(page: Page): Promise<void> {
+	const session = page.getByRole('tab', { name: 'Session', exact: true });
+	if (!(await session.count())) await page.getByRole('tab', { name: 'More', exact: true }).tap();
+	await session.tap();
+}
+
+/**
+ * Closes the room from Session on the device that runs it (Trevor, 2026-12-24: "Needs to be a way
+ * to close a room from session"). Everyone else moves to Join game once and stays there, told
+ * why: Join game sent them back to the room they were out of, for ever, until their page froze.
+ */
+export async function closesForEveryone(host: Page, others: readonly Page[]): Promise<void> {
+	const moves = others.map((phone) => {
+		const paths: string[] = [];
+		phone.on('framenavigated', (frame) => paths.push(new URL(frame.url()).pathname));
+		return paths;
+	});
+	await openTableSession(host);
+	await host.getByRole('button', { name: 'Close room' }).tap();
+	await host
+		.getByRole('alertdialog', { name: 'Close the room for everyone?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(host).toHaveURL(/\/$/);
+	for (const [i, phone] of others.entries()) {
+		await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+		await phone.getByRole('button', { name: 'Menu' }).tap();
+		await expect(phone.getByRole('link', { name: 'Join game' }).first()).toBeVisible();
+		expect(moves[i]).toEqual([expect.stringMatching(/^\/join\/\d{6}$/)]);
+	}
+}
+
 /** An election game on this device passed round, chosen at its room's table, where it opens. */
 export async function playElectionShared(page: Page): Promise<void> {
 	const on = page.getByTestId('election-play-on');

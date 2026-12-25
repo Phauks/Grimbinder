@@ -8,7 +8,7 @@ import {
 } from '@playwright/test';
 import jsQR from 'jsqr';
 import { addGameFiles } from './game-files.ts';
-import { toCall } from './table-rooms.ts';
+import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
 import { startRoomCall, toRoomCall } from './call-service.ts';
 
@@ -374,4 +374,14 @@ test('a game on its own screen goes back to the Room, with it still picked', asy
 	await expect(choose.getByTestId('new-game-category')).toContainText('Party games');
 	await choose.getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
+});
+
+test('closing the Room moves everyone to Join game, which says why and stays', async ({
+	page,
+	browser
+}, testInfo) => {
+	const code = await openRoom(page, 'Ann');
+	const bob = await joins(browser, testInfo, code, 'Bob');
+	await expect(page.getByTestId('room-status')).toHaveText('2 people');
+	await closesForEveryone(page, [bob]);
 });
