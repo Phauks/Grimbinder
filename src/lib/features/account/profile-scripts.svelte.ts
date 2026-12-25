@@ -172,12 +172,7 @@ export const profileScripts = {
 			import('#lib/features/scripts/script-links.ts')
 		]);
 		let fetched: FetchedScript;
-		if (source.kind === 'botcscripts') {
-			fetched = await fetchLinkTarget(
-				{ kind: 'botcscripts', ref: { kind: 'script', scriptId: source.scriptId } },
-				''
-			);
-		} else if (source.kind === 'connector') {
+		if (source.kind === 'connector') {
 			const { item, number, id } = source;
 			const ref = id !== undefined ? { id } : number !== undefined ? { number } : undefined;
 			if (!ref) return undefined;

@@ -25,6 +25,7 @@ import { favouriteGames } from './favourite-games.svelte.ts';
 import { gameHostBy } from './game-host.ts';
 import {
 	collectionChoices,
+	collectionChoiceValue,
 	ownGameFile,
 	ownGameScripts,
 	type ScriptChoice
@@ -183,9 +184,7 @@ export function gameOfChoice(choice: ScriptChoice): string {
 	const own = ownGameFile(choice);
 	if (own) return ownGameValue(own.id);
 	const found = SCRIPT_COLLECTIONS.find(
-		(c) =>
-			'scripts' in c &&
-			c.scripts.some((s) => choice === `collection:${'scriptId' in s ? s.scriptId : s.id}`)
+		(c) => 'scripts' in c && c.scripts.some((s) => choice === collectionChoiceValue(s))
 	);
 	return found ? collectionGame(found) : MAIN_GAME.id;
 }
@@ -198,9 +197,7 @@ export function firstChoiceOf(game: string): ScriptChoice | undefined {
 	const collection = SCRIPT_COLLECTIONS.find((c) => collectionGame(c) === game);
 	if (!collection || !('scripts' in collection)) return undefined;
 	const values = new Set(collectionChoices().map((o) => o.value));
-	return collection.scripts
-		.map((s) => `collection:${'scriptId' in s ? s.scriptId : s.id}`)
-		.find((v) => values.has(v));
+	return collection.scripts.map(collectionChoiceValue).find((v) => values.has(v));
 }
 
 /** The script a new choice starts on: the main game's first. */

@@ -13,7 +13,6 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type ScriptPrintSheetType from './ScriptPrintSheet.svelte';
 	import PrintSettingsFields from './PrintSettingsFields.svelte';
-	import type { SourcePrint } from './PrintScriptButton.svelte';
 	import { PAPER_MM, playerSettings } from './player-settings.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
@@ -31,19 +30,11 @@
 		open?: boolean;
 		script: LoadedScript | undefined;
 		version?: string;
-		sourcePrints?: readonly SourcePrint[];
 		rules?: readonly PublicRule[];
 		share?: Shareable;
 	}
 
-	let {
-		open = $bindable(false),
-		script,
-		version,
-		sourcePrints = [],
-		rules = [],
-		share
-	}: Props = $props();
+	let { open = $bindable(false), script, version, rules = [], share }: Props = $props();
 	let printing = $state(false);
 	/** The off-screen sheet is being pictured for a PDF, so it must be visible to the copy. */
 	let capturing = $state(false);
@@ -231,16 +222,6 @@
 
 <Dialog bind:open title={t('player.print')}>
 	<ul class="routes" data-testid="print-routes">
-		<!-- External pages: the source's own files, never app routes. -->
-		<!-- eslint-disable svelte/no-navigation-without-resolve -->
-		{#each sourcePrints as file (file.url)}
-			<li>
-				<a class="route" href={file.url} target="_blank" rel="noopener noreferrer">
-					<Icon name="download" /><span>{file.label}</span>
-				</a>
-			</li>
-		{/each}
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		<li>
 			<button type="button" class="route" onclick={openSettings} data-testid="print-here">
 				<Icon name="print" /><span>{t('player.printHere')}</span>

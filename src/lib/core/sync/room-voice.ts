@@ -74,6 +74,12 @@ export interface VoiceState {
 	 * video are off here while it is. Chat stays the Storyteller's choice.
 	 */
 	discord?: string;
+	/** People may share a screen in the call (room-screens.ts); whoever runs the room says so. */
+	screens?: true;
+	/** Whose screen is shared now, one at a time. */
+	screen?: string;
+	/** Where they were when they began: it stops once they are anywhere else. Never sent to devices. */
+	screenAt?: string;
 	/** Private talks among players, by invitation (room-voice-talks.ts). */
 	talks?: VoiceTalk[];
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */

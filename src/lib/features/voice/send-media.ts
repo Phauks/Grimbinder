@@ -2,8 +2,9 @@
 import { cameraCodecs } from '#lib/core/sync/camera-codec.ts';
 import type { LocalTrack } from '#lib/core/sync/room-voice-protocol.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
-import { CAMERA, SPARE } from '#lib/core/sync/room-voice-pulls.ts';
+import { CAMERA, SCREEN, SPARE } from '#lib/core/sync/room-voice-pulls.ts';
 import { PICTURES, scaleTo } from './call-pictures.ts';
+import { SCREEN_PICTURE, screensHere } from './call-screen.svelte.ts';
 
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
 const VOICE_BITRATE = 24_000;
@@ -52,6 +53,8 @@ export type Senders = Record<MediaKind, RTCRtpSender[]>;
 
 export interface Sending {
 	senders: Senders;
+	/** The place for a shared screen, where this browser can share one. */
+	screen?: RTCRtpSender;
 	/** What the room is told of each stream, once the offer is made. */
 	tracks(): LocalTrack[];
 }
@@ -59,7 +62,8 @@ export interface Sending {
 /**
  * Adds this device's streams to `pc`, before its offer. A place for each picture of the camera is
  * always made, so it can be turned on later without a new offer; the large picture's never sends
- * from the start (sent-camera.ts), and neither does the spare one.
+ * from the start (sent-camera.ts), and neither do the screen's (call-screen.svelte.ts) and the
+ * spare one.
  */
 export function sendMedia(
 	pc: RTCPeerConnection,
@@ -89,7 +93,13 @@ export function sendMedia(
 		t.setCodecPreferences(codecs);
 		return { name: picture.name, t };
 	});
+	const screen =
+		codecs.length && screensHere()
+			? pc.addTransceiver('video', { direction: 'sendonly', sendEncodings: [SCREEN_PICTURE] })
+			: undefined;
+	screen?.setCodecPreferences(codecs);
 	return {
+		...(screen && { screen: screen.sender }),
 		senders: {
 			audio: [voice.sender],
 			video: pictures.map(({ t }) => t.sender)
@@ -97,6 +107,7 @@ export function sendMedia(
 		tracks: () => [
 			placeOf(voice, 'mic', 'audio'),
 			...pictures.map(({ name, t }) => placeOf(t, name, 'video')),
+			...(screen ? [placeOf(screen, SCREEN, 'video')] : []),
 			placeOf(spare, SPARE, 'audio')
 		]
 	};

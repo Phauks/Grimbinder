@@ -32,7 +32,12 @@ import { loadGameData } from '../src/lib/core/data/game-data.ts';
  * Games of ours that are Workshop files, not in the app (Trevor, 2026-12-23: "All games are
  * workshop items"): their files name these pictures, so the app keeps them.
  */
-const WORKSHOP_GAMES: readonly string[] = ['before-sunup', 'pie-thief', 'bar-the-doors'];
+const WORKSHOP_GAMES: readonly string[] = [
+	'before-sunup',
+	'pie-thief',
+	'bar-the-doors',
+	'last-orders'
+];
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');

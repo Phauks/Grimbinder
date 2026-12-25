@@ -101,7 +101,7 @@ describe('captions, each person for themselves', () => {
 		say('bob', 'Not for you.');
 		say('ann');
 		const strip = screen.getByTestId('call-captions');
-		await expect.element(strip).toHaveTextContent('Ann (missed, this device is too slow)');
+		await expect.element(strip).toHaveTextContent('Ann (missed, because this device is too slow)');
 		await expect.element(strip).not.toHaveTextContent('Not for you.');
 	});
 
@@ -143,7 +143,7 @@ describe('captions, each person for themselves', () => {
 		start(['me']);
 		await expect
 			.element(screen.getByTestId('call-captions'))
-			.toHaveTextContent('Nobody else captions their voice yet');
+			.toHaveTextContent('Nobody else has turned on captions for their voice yet');
 	});
 
 	it('keeps to the newest line, unless scrolled back to read', async () => {

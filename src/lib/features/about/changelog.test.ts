@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { changeHistory, changelogReleases, type Change } from './changelog.ts';
+import { changeHistory, changelogReleases, changesAfter, type Change } from './changelog.ts';
+import { shownSubject } from './update-notes.ts';
 
 const change = (sha: string, date: string, release?: string, pr?: number): Change => ({
 	sha,
@@ -47,5 +48,24 @@ describe('changelog', () => {
 	it('is filled from the repository at build time', () => {
 		expect(changeHistory.changes.length).toBeGreaterThan(0);
 		for (const c of changeHistory.changes) expect(c.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+	});
+
+	it('marks what came after the build the last update replaced', () => {
+		const changes = [
+			change('c', '2026-11-02'),
+			change('b', '2026-11-01'),
+			change('a', '2026-10-30')
+		];
+		expect(changesAfter(changes, 'a').map((c) => c.sha)).toEqual(['c', 'b']);
+		expect(changesAfter(changes, 'c')).toEqual([]);
+		expect(changesAfter(changes, 'elsewhere')).toEqual([]);
+		expect(changesAfter(changes, undefined)).toEqual([]);
+	});
+
+	it('leaves plan IDs out of the titles people read', () => {
+		expect(shownSubject('Flags on profiles (M170) and links (M148, M149)')).toBe(
+			'Flags on profiles and links'
+		);
+		expect(shownSubject('Seat 7 (optional) rules')).toBe('Seat 7 (optional) rules');
 	});
 });

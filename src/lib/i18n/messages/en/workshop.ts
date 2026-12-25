@@ -119,6 +119,13 @@ export const workshop = {
 	'workshop.takeDownFailed': 'Something went wrong',
 	'workshop.hide': 'Hide',
 	'workshop.unhide': 'Show again',
+	'workshop.admin': 'Admin',
+	'workshop.admin.people': 'See who works on it, or stop working on it yourself.',
+	'workshop.admin.hide': 'Hide from the Workshop',
+	'workshop.admin.hideNote':
+		'Only its author and admins can see it, and nobody can download it, until you show it again.',
+	'workshop.admin.takeDown': 'Take it down',
+	'workshop.admin.takeDownNote': 'It leaves the Workshop for good, with everything on this page.',
 	'workshop.hiddenNote':
 		'This is hidden after a report. Only its author and admins can see this page, and nobody can download it.',
 	'workshop.shareTitle': 'Share {name}',
@@ -418,6 +425,8 @@ export const workshop = {
 	'workshop.ai.rules': 'Rules',
 	'workshop.ai.note':
 		'Choose “AI helped create it” if an AI tool wrote, drew or voiced any of it, even if you edited it afterwards. Choose “AI only added it to the app” if people made it, and AI turned it into the app’s file, settings and instructions. Spelling and grammar checks don’t count.',
+	'workshop.ai.helper':
+		'The Helper translated some of its words, so this says that AI helped with the words.',
 	'workshop.ai.byAuthor': 'Stated by the author',
 	'workshop.ai.byAdmin': 'Corrected by an admin',
 	'workshop.ai.change': 'Change AI use',

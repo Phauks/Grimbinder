@@ -1,10 +1,17 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
+	import {
+		motionFor,
+		UNLOCK_MOTIONS,
+		type UnlockChoice,
+		type UnlockMotion
+	} from '#lib/core/achievements/unlock-motions.ts';
 	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { arrivedGames } from '#lib/features/game/sync/arrived-games.svelte.ts';
 	import { gameName } from '#lib/features/history/history-games.ts';
+	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -29,6 +36,7 @@
 	} from './my-set.ts';
 	import { setCharacters } from './set-characters.ts';
 	import { itemOfSet, ShareCounts } from './share-counts.svelte.ts';
+	import { unlocks } from './unlocks.svelte.ts';
 
 	/**
 	 * Every achievement in the sets this person has (Trevor, 2026-12-24: "Create separate
@@ -61,6 +69,21 @@
 	$effect(() => {
 		if (mine.loaded && counts.on) void counts.update(mine.sets);
 	});
+
+	const motions = $derived<{ value: UnlockChoice; label: string }[]>([
+		{ value: 'random', label: t('achievements.motion.random') },
+		...UNLOCK_MOTIONS.map((value) => ({ value, label: t(`achievements.motion.${value}`) }))
+	]);
+	let played: UnlockMotion | undefined;
+	function playMotion() {
+		played = motionFor(playerSettings.current.unlockMotion, played);
+		unlocks.tryOut(played);
+	}
+	/** Choosing one plays it, so nobody chooses by its name alone. */
+	function chooseMotion(choice: UnlockChoice) {
+		playerSettings.update({ unlockMotion: choice });
+		playMotion();
+	}
 
 	let turning = $state(false);
 	async function count(on: boolean) {
@@ -145,7 +168,20 @@
 			{/each}
 		</ul>
 	</nav>
+	{@render unlocking()}
 	{@render counting()}
+{/snippet}
+
+{#snippet unlocking()}
+	<div class="unlocking" class:beside={wide.current}>
+		<Select
+			label={t('achievements.motion')}
+			value={playerSettings.current.unlockMotion ?? 'random'}
+			options={motions}
+			onChange={chooseMotion}
+		/>
+		<IconButton icon="recordingPlay" label={t('achievements.motion.play')} onclick={playMotion} />
+	</div>
 {/snippet}
 
 {#snippet counting()}
@@ -208,7 +244,7 @@
 		{:else}
 			<NoneState icon="achievement" text={t('none.achievements')} />
 		{/if}
-		{#if !wide.current}{@render counting()}{/if}
+		{#if !wide.current}{@render unlocking()}{@render counting()}{/if}
 	</div>
 {/snippet}
 
@@ -274,6 +310,16 @@
 	}
 	.counting.beside {
 		padding: var(--space-3) var(--space-5);
+		border-top: var(--control-border);
+	}
+	.unlocking {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: var(--space-2);
+	}
+	.unlocking.beside {
+		padding: var(--space-4) var(--space-5);
 		border-top: var(--control-border);
 	}
 	.counting p {

@@ -14,6 +14,7 @@ export class UnseenFaces {
 	/** That window opens by itself once this tab is left. */
 	#opening = false;
 	#offScreen: string[] = [];
+	#noScreen = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#said = '';
 	/** Tells the room, when this device is in the call. */
@@ -56,6 +57,13 @@ export class UnseenFaces {
 		this.#update(UNSEEN_MS);
 	}
 
+	/** The shared screen is put away here for the board, or shown again. */
+	screenAway(away: boolean): void {
+		if (this.#noScreen === away) return;
+		this.#noScreen = away;
+		this.#update(0);
+	}
+
 	/** The room knows nothing of this device's new session: told again. */
 	joined(): void {
 		this.#said = '';
@@ -78,6 +86,10 @@ export class UnseenFaces {
 		const but = this.#floating;
 		if (!this.#cameras) return { type: 'voice-unseen', all: true };
 		if (this.#away) return { type: 'voice-unseen', all: true, ...(but && { but }) };
-		return { type: 'voice-unseen', speakers: this.#offScreen.filter((id) => id !== but).sort() };
+		return {
+			type: 'voice-unseen',
+			speakers: this.#offScreen.filter((id) => id !== but).sort(),
+			...(this.#noScreen && { screen: true })
+		};
 	}
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	currentLanguages,
 	fingerprint,
+	helperTranslated,
 	itemIn,
 	LANGUAGES,
 	isLanguage,
@@ -256,4 +257,17 @@ describe('readersLanguage', () => {
 	])('%j gets %s', (preferred, expected) => {
 		expect(readersLanguage(offered, preferred)).toBe(expected);
 	});
+});
+
+it('remembers which words the Helper wrote, checked or not', () => {
+	const words = (more: object) => ({
+		original: 'en',
+		words: { es: { name: { text: 'Vidente', of: fingerprint('Seer'), ...more } } }
+	});
+	for (const more of [{ helper: true }, { checked: true, helper: true }]) {
+		expect(readItemLanguages(words(more))).toEqual(words(more));
+		expect(helperTranslated(readItemLanguages(words(more))!)).toBe(true);
+	}
+	expect(helperTranslated(readItemLanguages(words({ checked: true }))!)).toBe(false);
+	expect(readItemLanguages(words({ helper: 'yes' }))).toBeUndefined();
 });

@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openCustomSheet, toBoard } from './new-game.ts';
+import { listsHave } from './script-sites.ts';
 
 /**
  * The Choose a script sheet (Trevor, 2026-11-06, option B of "Custom script picker"): one
- * sheet for every custom script, with this device's scripts, Search's online sources and
- * Import, used by New game's Custom and /play's Custom alike.
+ * sheet for every custom script, with this device's scripts, the Workshop's, the Library's script
+ * sites and Import, used by New game's Custom and /play's Custom alike.
  */
 
 const bigTown = [
@@ -15,19 +16,7 @@ const bigTown = [
 ];
 
 test.beforeEach(async ({ page }) => {
-	await page.route('**/api/collections/*', (route) =>
-		route.fulfill({
-			json: {
-				scripts: [
-					{
-						link: 'https://drive.google.com/file/d/big/view',
-						page: 'https://docs.google.com/document/d/x/edit#heading=h.big',
-						json: bigTown
-					}
-				]
-			}
-		})
-	);
+	await listsHave(page, bigTown);
 });
 
 const sheet = (page: Page) => page.getByTestId('script-sheet');
@@ -46,7 +35,7 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	// This device's scripts first: none saved yet.
 	await expect(sheet(page).getByRole('combobox', { name: 'Where' })).toHaveText(/On this device/);
 	await expect(sheet(page)).toContainText('No scripts');
-	await lookIn(page, 'Carousel Script Collection');
+	await lookIn(page, 'Village Lists');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();
 	await expect(page).toHaveURL(/\/new$/);
@@ -69,6 +58,15 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	await toBoard(page);
 });
 
+// Trevor, 2026-12-24: no script site is built in, so the sheet offers the Workshop's.
+test('a script site can be added from the sheet', async ({ page }) => {
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
+	await page.goto('/new');
+	await openCustomSheet(page);
+	await lookIn(page, 'Add a script site');
+	await expect(sheet(page).getByTestId('script-sites')).toContainText('No connectors');
+});
+
 test('Import opens from the sheet', async ({ page }) => {
 	await page.goto('/new');
 	await openCustomSheet(page);
@@ -85,7 +83,7 @@ test('Import opens from the sheet', async ({ page }) => {
 test("/play's Custom opens the same sheet, and a pick plays at once", async ({ page }) => {
 	await page.goto('/play');
 	await page.getByRole('button', { name: 'Custom' }).tap({ timeout: 15_000 });
-	await lookIn(page, 'Carousel Script Collection');
+	await lookIn(page, 'Village Lists');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();
 	await expect(page.getByRole('heading', { name: 'Big Town', level: 1 })).toBeVisible();

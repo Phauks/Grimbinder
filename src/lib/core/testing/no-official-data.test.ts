@@ -5,12 +5,7 @@
  * checked the same way in e2e/no-official-data.e2e.ts.
  */
 import { describe, expect, it } from 'vitest';
-import {
-	collectionScriptKey,
-	collectionScripts,
-	loadScript,
-	SCRIPT_COLLECTIONS
-} from '#lib/core/data/index.ts';
+import { collectionScripts, loadScript, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
 import { loadGameData } from '#lib/core/data/game-data.ts';
 import { NIGHT_MARKERS } from '#lib/core/data/types.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
@@ -40,19 +35,14 @@ describe('with no official characters', () => {
 		expect(ownCharacters.length).toBeGreaterThan(0);
 	});
 
-	it.each(ownCharacters.map((s) => [collectionScriptKey(s), s] as const))(
-		'%s loads whole',
-		(_, script) => {
-			const { script: loaded, problems } = loadScript(script.json, nothing);
-			expect(problems).toEqual([]);
-			expect(loaded?.characters).toHaveLength(
-				script.json.filter((e) => !isMeta(e as object)).length
-			);
-		}
-	);
+	it.each(ownCharacters.map((s) => [s.id, s] as const))('%s loads whole', (_, script) => {
+		const { script: loaded, problems } = loadScript(script.json, nothing);
+		expect(problems).toEqual([]);
+		expect(loaded?.characters).toHaveLength(script.json.filter((e) => !isMeta(e as object)).length);
+	});
 
 	// Without one, a step's place is guessed from the official characters most like it.
-	it.each(ownCharacters.map((s) => [collectionScriptKey(s), s] as const))(
+	it.each(ownCharacters.map((s) => [s.id, s] as const))(
 		'%s says where each night step goes',
 		(_, script) => {
 			const guessed = (loadScript(script.json, nothing).script?.characters ?? []).flatMap((c) => [
