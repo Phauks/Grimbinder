@@ -17,6 +17,7 @@
 		type WorkshopSort,
 		type WorkshopSortColumn
 	} from '#lib/core/workshop/workshop-search.ts';
+	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -177,7 +178,16 @@
 			>
 				{#if column.id === 'name'}
 					<span class="lead">
-						<span class="icon"><Icon name={kindIcon(item.kind)} /></span>
+						<!-- One box for every row, so names line up with or without a logo. -->
+						<span class="icon" class:logo={item.logo}
+							>{#if item.logo}<img
+									src={picturePath(item.id, item.logo)}
+									alt=""
+									loading="lazy"
+									decoding="async"
+									draggable="false"
+								/>{:else}<Icon name={kindIcon(item.kind)} />{/if}</span
+						>
 						<span class="name">{item.name}</span>
 						<span class="line">{line(item)}</span>
 					</span>
@@ -227,8 +237,24 @@
 	}
 	.icon {
 		grid-row: span 2;
-		font-size: 1.3em;
+		display: grid;
+		place-items: center;
+		width: 4.6rem;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius-sm);
+		background: var(--setting-card-background);
+		overflow: hidden;
+		font-size: 1.3rem;
 		color: var(--on-surface-muted);
+	}
+	.icon.logo {
+		background: var(--artwork-ground);
+	}
+	.icon img {
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+		object-fit: contain;
 	}
 	.name {
 		font-weight: 600;
