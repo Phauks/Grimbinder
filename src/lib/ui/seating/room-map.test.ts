@@ -8,6 +8,7 @@ import {
 	EMPTY_ROOM_MAP,
 	freeSeat,
 	moveCorner,
+	moveGroup,
 	nameSpot,
 	parseRoomMap,
 	removeFromMap,
@@ -273,5 +274,32 @@ describe('a saved room map', () => {
 		]);
 		// A map saved by an earlier build reads as none.
 		expect(parseRoomMap({ pieces: [{ id: 'p1', kind: 'couch' }] })).toEqual(EMPTY_ROOM_MAP);
+	});
+});
+
+// Trevor, 2026-12-25: a couch is moved mid-game, with everyone on it.
+describe('moving a couch', () => {
+	const two = [
+		{ id: 'a', seat: 1, at: { x: 20, y: 20 }, name: 'Couch' },
+		{ id: 'b', seat: 2, at: { x: 40, y: 30 }, name: 'Couch' },
+		{ id: 'c', seat: 3, at: { x: 80, y: 80 } }
+	];
+	const at = (by: { x: number; y: number }) =>
+		moveGroup({ spots: two, blockers: [] }, 'Couch', by).spots.map((s) => [s.at.x, s.at.y]);
+
+	it('moves its seats together, and no others', () => {
+		expect(at({ x: 10, y: 5 })).toEqual([
+			[30, 25],
+			[50, 35],
+			[80, 80]
+		]);
+	});
+
+	it('stops as one at the edge of the board', () => {
+		expect(at({ x: 90, y: -90 })).toEqual([
+			[74, 6],
+			[94, 16],
+			[80, 80]
+		]);
 	});
 });

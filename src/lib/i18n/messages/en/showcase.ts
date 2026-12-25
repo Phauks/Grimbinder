@@ -126,7 +126,7 @@ export const showcase = {
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Start from a common layout, or map your own room with tables of any shape and a place for every seat.',
+		'Start from a common layout, or map your own room with tables of any shape and a place for every seat. In a game, hold a couch or table to move it.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
