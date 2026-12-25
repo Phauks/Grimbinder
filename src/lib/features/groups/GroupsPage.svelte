@@ -14,7 +14,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import GroupFormDialog from './GroupFormDialog.svelte';
 	import { sayIfDiscordFailed } from './discord-failed.ts';
-	import { readGroupLink, type GroupSummary } from './groups-protocol.ts';
+	import { readGroupLink, type GroupSummary } from '#lib/core/protocol/groups/groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**

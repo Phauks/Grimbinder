@@ -1,6 +1,6 @@
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { Report } from './reports-protocol.ts';
+import type { Report } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 /** What a report is about, by its own name: a username, a listing, a group or a Workshop item. */
 export function subjectName({ about }: Pick<Report, 'about'>): string {

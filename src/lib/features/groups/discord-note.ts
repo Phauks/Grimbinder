@@ -1,5 +1,5 @@
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { GroupSummary } from './groups-protocol.ts';
+import type { GroupSummary } from '#lib/core/protocol/groups/groups-protocol.ts';
 
 /**
  * Beside "Show in {group}": a game shown there is posted on Discord too, where people who aren't

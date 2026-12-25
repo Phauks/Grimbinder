@@ -10,8 +10,8 @@ import type { ProfileLook } from '../../src/lib/core/profile/look.ts';
 import {
 	friendPictureApi,
 	parseFriendPicturePath
-} from '../../src/lib/features/friends/friends-protocol.ts';
-import { profilePictureApi } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import { profilePictureApi } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { nameStub, userStub } from '../account/objects.ts';
 import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';

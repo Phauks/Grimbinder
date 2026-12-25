@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FriendsResponse } from '../src/lib/features/friends/friends-protocol.ts';
+import type { FriendsResponse } from '../src/lib/core/protocol/friends/friends-protocol.ts';
 import { contents, friendBook } from './friends/routes.ts';
 import { remote, type DataAnswer, type DataBinding, type DataCall } from './shared-data.ts';
 import { signedIn, testEnv } from './testing/client.ts';

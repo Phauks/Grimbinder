@@ -10,7 +10,7 @@ import type {
 } from '../../src/lib/core/discord/posts.ts';
 import { SITE_URL } from '../../src/lib/core/brand.ts';
 import { SCHEDULE_OVER_AFTER_MS } from '../../src/lib/core/schedule/schedule.ts';
-import { GROUP_GAME_TTL_MS } from '../../src/lib/features/groups/groups-protocol.ts';
+import { GROUP_GAME_TTL_MS } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { userStub } from '../account/objects.ts';
 import { friendGroup } from '../friends/groups.ts';
 import type { FriendsEnv } from '../friends/routes.ts';

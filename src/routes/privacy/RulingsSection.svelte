@@ -1,7 +1,7 @@
 <!-- The Privacy policy's part on asking friends, groups and the general public for a ruling (plan M159). -->
 <script lang="ts">
 	import { AGES } from '#lib/core/ages.ts';
-	import { MAX_PUBLIC, PUBLIC_QUIET_MS } from '#lib/features/rulings/rulings-protocol.ts';
+	import { MAX_PUBLIC, PUBLIC_QUIET_MS } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 
 	const QUIET_DAYS = PUBLIC_QUIET_MS / (24 * 60 * 60 * 1000);

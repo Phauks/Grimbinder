@@ -8,7 +8,7 @@ import {
 	PUBLIC_RECEIVED_PER_DAY,
 	rulingReportId,
 	type RulingBoard
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { ADMIN_EMAIL, signedIn, testEnv } from '../testing/client.ts';
 import {
 	act,

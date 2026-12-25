@@ -18,8 +18,8 @@
 
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { MAX_GROUP_NAME } from '#lib/features/groups/groups-protocol.ts';
-	import { REPORT_RULES, type ReportRule } from '#lib/features/reports/report-rules.ts';
+	import { MAX_GROUP_NAME } from '#lib/core/protocol/groups/groups-protocol.ts';
+	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';

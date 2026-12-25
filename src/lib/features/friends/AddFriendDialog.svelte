@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ScanFieldDialog from './ScanFieldDialog.svelte';
 	import { friends } from './friends.svelte.ts';
-	import { readFriendLink } from './friends-protocol.ts';
+	import { readFriendLink } from '#lib/core/protocol/friends/friends-protocol.ts';
 
 	/**
 	 * Asks someone by their exact username (plan F1); Enter sends. A refusal stays in the

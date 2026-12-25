@@ -24,7 +24,7 @@ import {
 	parseReportIdPath,
 	PRIVATE_REPORT_KINDS,
 	REPORTS_API
-} from '../src/lib/features/reports/reports-protocol.ts';
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { isKeyRequest, keyRequester, type Env } from './account/routes.ts';
 import { serverStatus } from './admin-status.ts';

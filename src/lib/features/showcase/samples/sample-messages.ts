@@ -15,7 +15,7 @@ import {
 	type OpenedChat,
 	type SentLine,
 	type StartedChat
-} from '#lib/features/messages/messages-protocol.ts';
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 import { ago, DAY, HOUR, idOf, MINUTE, nameOf, person, you } from './sample-people.ts';
 
 type Extra = Pick<ChatLine, 'reactions' | 'pinned' | 'card' | 'replyTo'>;

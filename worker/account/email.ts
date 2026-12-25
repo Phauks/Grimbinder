@@ -28,7 +28,7 @@ import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
 import type { ActReason } from '../../src/lib/features/admin/act-protocol.ts';
 import type { Suspension } from '../../src/lib/features/account/notices.ts';
-import type { ReportRule } from '../../src/lib/features/reports/report-rules.ts';
+import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import {
 	EMAIL_PICTURE,
 	emailHtml,

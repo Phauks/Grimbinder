@@ -10,7 +10,7 @@ import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
 import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
 import { knownGameId } from './known-games.ts';
-import type { RulingQuestion } from './rulings-protocol.ts';
+import type { RulingQuestion } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 
 /** "3 minutes ago". */
 export function agoText(at: number, now = Date.now()): string {
