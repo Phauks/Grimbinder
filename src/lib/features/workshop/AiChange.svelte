@@ -9,19 +9,18 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import AiUseField from './AiUseField.svelte';
 	import { stateAi } from './workshop-api.ts';
-	import { aiText } from './workshop-text.ts';
 
 	/**
-	 * What an item says about AI, and who said so, on its page. Whoever works on it changes it
+	 * Changing what an item says about AI, on its page's Admin tab. Whoever works on it changes it
 	 * without a new version (one from before Publish asked says nothing), and an admin corrects a
 	 * false one after a report.
 	 */
 	interface Props {
 		item: WorkshopItem;
-		mayChange: boolean;
+		disabled: boolean;
 		onChanged: () => Promise<void>;
 	}
-	let { item, mayChange, onChanged }: Props = $props();
+	let { item, disabled, onChanged }: Props = $props();
 
 	let open = $state(false);
 	let busy = $state(false);
@@ -50,17 +49,7 @@
 	}
 </script>
 
-<div class="fact" data-testid="workshop-ai">
-	<span>
-		{aiText(item.ai)}
-		{#if item.ai}
-			<span class="by">{t(item.ai.admin ? 'workshop.ai.byAdmin' : 'workshop.ai.byAuthor')}</span>
-		{/if}
-	</span>
-	{#if mayChange}
-		<IconButton icon="edit" label={t('workshop.ai.change')} onclick={change} />
-	{/if}
-</div>
+<IconButton icon="edit" label={t('workshop.ai.change')} {disabled} onclick={change} />
 
 <Dialog bind:open title={t('workshop.ai')}>
 	<AiUseField bind:use bind:made />
@@ -72,17 +61,3 @@
 		/>
 	{/snippet}
 </Dialog>
-
-<style>
-	.fact {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
-	.by {
-		display: block;
-		color: var(--on-surface-muted);
-		font-size: 0.85em;
-	}
-</style>
