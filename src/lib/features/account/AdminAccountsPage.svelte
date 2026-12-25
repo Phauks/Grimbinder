@@ -192,7 +192,9 @@
 	}
 
 	/** A player group's license is taken back from the group, in Given Pro. */
-	const ownGiven = $derived(shown?.given?.group ? undefined : shown?.given);
+	const ownGiven = $derived(
+		shown?.given?.group || shown?.given?.from !== undefined ? undefined : shown?.given
+	);
 	const givenAct = () =>
 		ownGiven ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
 

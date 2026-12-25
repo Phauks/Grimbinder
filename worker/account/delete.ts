@@ -24,6 +24,13 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
 	// The reports it sent.
 	await reportBox(env).forget(userId);
+	// Its name on the Pro it bought for friends, who keep that.
+	const given = await userStub(env, userId).giftsGiven();
+	await Promise.all(
+		[...new Set(given.map(({ toId }) => toId))].map((toId) =>
+			userStub(env, toId).gift({ forget: userId })
+		)
+	);
 	// What it wrote to others, before its friend book, which knows where, is gone.
 	await env.DATA?.forgetMessages(userId);
 	// The rulings it asked about, and its answers.
