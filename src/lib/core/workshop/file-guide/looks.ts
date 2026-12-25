@@ -16,8 +16,19 @@ import {
 	type BackgroundFile,
 	type BackgroundScene
 } from '#lib/core/backgrounds/background-file.ts';
+import { EXAMPLE_BACKGROUND } from '#lib/core/backgrounds/example.ts';
+import {
+	LAYER_KINDS,
+	LAYERS,
+	MAX_LAYER_NAME,
+	MAX_LAYERS,
+	MAX_PARTICLES,
+	MOST_OF,
+	type Layer
+} from '#lib/core/backgrounds/layers.ts';
 import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
-import { paramPreset, type BackgroundParam, type ParamSet } from '#lib/core/backgrounds/params.ts';
+import { LEAST_BETWEEN_STRIKES } from '#lib/core/backgrounds/sky.ts';
+import type { BackgroundParam, ParamSet } from '#lib/core/backgrounds/params.ts';
 import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 import {
 	LAUREL_FORMAT,
@@ -55,6 +66,7 @@ import {
 	formatRow,
 	ID_ROW,
 	kindRow,
+	many,
 	nameRow,
 	one,
 	PICTURE_LIMIT,
@@ -115,8 +127,15 @@ const paramRow = (p: BackgroundParam): GuideField => ({
 	name: p.id,
 	required: false,
 	type:
-		p.type === 'colour' ? 'colour' : p.type === 'toggle' ? 'true or false' : `${p.min} to ${p.max}`,
-	about: `${p.label}. Left out, ${String(p.value)}.`
+		p.type === 'colour'
+			? 'colour'
+			: p.type === 'toggle'
+				? 'true or false'
+				: p.type === 'choice'
+					? 'text'
+					: `${p.min} to ${p.max}`,
+	about: `${p.label}. Left out, ${String(p.value)}.`,
+	...(p.type === 'choice' ? { values: Object.keys(p.options) } : {})
 });
 const scene = (kind: BackgroundScene['kind'], [id, set]: [string, ParamSet]) =>
 	one(
@@ -126,17 +145,25 @@ const scene = (kind: BackgroundScene['kind'], [id, set]: [string, ParamSet]) =>
 	);
 
 export const BACKGROUND_GUIDE: FileGuide = {
-	about: 'One of the app’s own scenes behind the board, still or moving, with its settings.',
+	about:
+		'What shows behind the board: layers of your own, or one of the app’s own scenes with its settings.',
 	notes: [
-		'A background sets up a scene the app already draws. It can’t hold a picture, a video or a drawing of its own.',
-		'A setting outside its limits is moved to the nearest one it allows, and one the scene doesn’t have is left out.',
+		'The app draws every layer from its settings, so a background holds no code. A picture layer holds its picture in the file.',
+		'A setting outside its limits is moved to the nearest one it allows, and one the scene or layer doesn’t have is left out.',
+		`Lightning strikes at least ${LEAST_BETWEEN_STRIKES} seconds apart, whatever the file asks for.`,
 		'Colours are written as #rrggbb.'
 	],
 	limits: [
 		{
 			name: 'Scenes',
 			value: String(Object.keys({ ...STILL_BACKGROUNDS, ...MOVING_BACKGROUNDS }).length)
-		}
+		},
+		{ name: 'Layers', value: String(MAX_LAYERS) },
+		...LAYER_KINDS.map((kind) => ({
+			name: `Layers of ${LAYERS[kind].label.toLowerCase()}`,
+			value: String(MOST_OF[kind] ?? MAX_LAYERS)
+		})),
+		{ name: 'Particles in all', value: String(MAX_PARTICLES) }
 	],
 	objects: [
 		one(
@@ -145,34 +172,65 @@ export const BACKGROUND_GUIDE: FileGuide = {
 			rows<BackgroundFile>({
 				id: { type: 'text', about: 'Its own among your backgrounds.' },
 				name: nameRow(MAX_BACKGROUND_NAME),
-				scene: { type: 'object', about: 'The scene and its settings.' }
+				scene: { type: 'object', about: 'The scene and its settings, or the layers.' }
 			})
 		),
 		one(
 			'scene',
 			'Which scene, and how it is set.',
-			rows<BackgroundScene>({
+			rows<
+				{ kind: BackgroundScene['kind']; layers?: Layer[] } & Partial<
+					Pick<Exclude<BackgroundScene, { kind: 'layers' }>, 'id' | 'params'>
+				>
+			>({
 				kind: {
 					type: 'text',
-					about: 'preset for a still scene, moving for a moving one.',
-					values: ['preset', 'moving']
+					about: 'layers for your own, preset for a still scene, moving for a moving one.',
+					values: ['layers', 'preset', 'moving']
+				},
+				layers: {
+					type: 'list',
+					optional: true,
+					about: 'With layers: each layer, from the bottom up.'
 				},
 				id: {
 					type: 'text',
-					about: 'The scene.',
+					optional: true,
+					about: 'With preset or moving: the scene.',
 					values: [...Object.keys(STILL_BACKGROUNDS), ...Object.keys(MOVING_BACKGROUNDS)]
 				},
-				params: { type: 'object', about: 'The scene’s own settings, below. Each may be left out.' }
+				params: {
+					type: 'object',
+					optional: true,
+					about: 'The scene’s own settings, below. Each may be left out.'
+				}
 			})
+		),
+		many(
+			'scene.layers',
+			'One layer, drawn over the ones before it.',
+			rows<Pick<Layer, 'kind'> & Partial<Layer>>({
+				kind: { type: 'text', about: 'What it draws.', values: [...LAYER_KINDS] },
+				name: {
+					type: 'text',
+					optional: true,
+					about: `What you call it, ${MAX_LAYER_NAME} characters at most.`
+				},
+				params: { type: 'object', optional: true, about: 'Its settings, below.' },
+				picture: { type: 'picture', optional: true, about: 'A picture layer’s picture.' }
+			})
+		),
+		...LAYER_KINDS.map((kind) =>
+			one(
+				`scene.layers.params (${kind})`,
+				`The settings of a ${LAYERS[kind].label.toLowerCase()} layer.`,
+				LAYERS[kind].params.map(paramRow)
+			)
 		),
 		...Object.entries(STILL_BACKGROUNDS).map((s) => scene('preset', s)),
 		...Object.entries(MOVING_BACKGROUNDS).map((s) => scene('moving', s))
 	],
-	example: {
-		id: 'slate',
-		name: 'Slate',
-		scene: { kind: 'preset', id: 'stone', params: paramPreset(STILL_BACKGROUNDS.stone, 'Slate') }
-	}
+	example: EXAMPLE_BACKGROUND
 };
 
 const span = (key: keyof typeof WREATH_LIMITS) =>

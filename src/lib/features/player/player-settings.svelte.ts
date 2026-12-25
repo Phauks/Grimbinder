@@ -8,6 +8,7 @@ import {
 	type ProfileDetail
 } from '#lib/core/profile/index.ts';
 import { parseFlagChoice, type FlagChoice } from '#lib/core/profile/flags.ts';
+import { parseNameColour } from '#lib/core/profile/name-colour.ts';
 import { parseLinks, type ProfileLink } from '#lib/core/profile/links.ts';
 import { SHEET_BACKGROUNDS, type SheetBackground } from '#lib/ui/themes/sheet-backgrounds.ts';
 import {
@@ -74,6 +75,11 @@ export interface PlayerSettings {
 	 * with who sees them past their games and the day they agreed to it. Absent until they choose.
 	 */
 	flags?: FlagChoice;
+	/**
+	 * The colour of their name where people talk (Trevor, 2026-12-25), `#rrggbb`. Absent is the
+	 * same as everyone else's.
+	 */
+	nameColour?: string;
 	/**
 	 * What this player puts on their seat token (plan R6), sent with their frame: always their
 	 * initials (Trevor, 2026-10-25: "always on", no setting).
@@ -312,6 +318,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		details: parseDetails(raw.details),
 		links: parseLinks(raw.links),
 		flags: parseFlagChoice(raw.flags),
+		nameColour: parseNameColour(raw.nameColour),
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
 		hideGuesses: raw.hideGuesses === true,
 		matchShape: raw.matchShape === true,

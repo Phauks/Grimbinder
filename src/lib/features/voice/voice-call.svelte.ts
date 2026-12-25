@@ -94,11 +94,6 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	pro = $state(false);
 	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
-	names = $state<Record<string, string>>({});
-	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
-	pictures = $state<Record<string, string>>({});
-	/** Each seated speaker's seat, as the room last said. */
-	seats = $state<Record<string, string>>({});
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
@@ -213,11 +208,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.keeper = new CallKeeper(this);
 		this.code = code;
 		this.route = new CallRoute(code, () => role === 'host' || this.#switches !== socket);
-		this.captions = new CallCaptions(
-			(message) => this.#send(message),
-			code,
-			() => this.names
-		);
+		this.captions = new CallCaptions((message) => this.#send(message), code, this);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
@@ -727,6 +718,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				this.discord = discordLink(message.discord);
 				this.view = message.view;
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
+				this.colours = message.colours ?? {};
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});

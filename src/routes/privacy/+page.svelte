@@ -222,7 +222,8 @@
 		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
-			show. Everyone in the room can open it from their seat, and it is deleted with the room.
+			show. Everyone in the room can open it from their seat, and it is deleted with the room. A
+			colour they picked for their name goes to the room too, so others see the name in it.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
@@ -344,15 +345,16 @@
 			</li>
 		</ul>
 		<p>
-			Captions turn what people say in a call into text. Your voice is captioned only if you turn on
-			Caption my voice yourself, and you can turn it off at any time. The text is made on the device
-			of each person who hears you and has Show captions or Transcript on, from the sound of the
-			call that already reaches them. They download the software for it once, from our site. So
-			captions send your voice nowhere else: no company or AI service gets it, and the text never
-			leaves the device that made it. The game's room is told who turned on Caption my voice, but
-			not who reads captions. That device keeps the lines, in the captions or the Transcript tab,
-			until its owner leaves the game, a new game starts or the app closes. Anyone using it can read
-			them there.
+			Captions turn what people say in a call into text. Other people can read what you say only if
+			you turn on Caption my voice yourself, and you can turn it off at any time. The text is made
+			on the device of each person who hears you and has Show captions or Transcript on, from the
+			sound of the call that already reaches them. They download the software for it once, from our
+			site. So captions send your voice nowhere else: no company or AI service gets it, and the text
+			never leaves the device that made it. While you read captions, your device also writes your
+			own words, for you alone, whether or not Caption my voice is on. The game's room is told who
+			turned on Caption my voice, but not who reads captions. That device keeps the lines, in the
+			captions or the Transcript tab, until its owner leaves the game, a new game starts or the app
+			closes. Anyone using it can read them there.
 		</p>
 		<p>
 			Recording. A Storyteller can turn on recording when someone at the table has Pro. Everyone in

@@ -17,6 +17,7 @@ export const none = {
 	'none.changes': 'No changes',
 	'none.characters': 'No characters',
 	'none.chats': 'No chats',
+	'none.choices': 'No choices',
 	'none.conflicts': 'No conflicts',
 	'none.connectors': 'No connectors',
 	'none.copies': 'No records',

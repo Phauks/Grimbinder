@@ -8,6 +8,8 @@
  * A script may name a background image (`_meta.background`, a link). It is only offered, and
  * only fetched once the Storyteller chooses it.
  */
+import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import { readLayers, type Layer } from '#lib/core/backgrounds/layers.ts';
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
@@ -21,7 +23,22 @@ export type BackgroundChoice =
 	/** A still background and its settings (M72, core/backgrounds/still.ts). */
 	| ({ kind: 'preset' } & StillChoice)
 	/** An animated background and its settings (M43, core/backgrounds/moving.ts). */
-	| ({ kind: 'moving' } & MovingChoice);
+	| ({ kind: 'moving' } & MovingChoice)
+	/** Someone's own layers and what they are called (M201, core/backgrounds/layers.ts). */
+	| { kind: 'layers'; name: string; layers: Layer[] };
+
+/** The choice that puts a Library or Workshop background on a board: its own copy of it. */
+export const choiceOf = ({ name, scene }: Pick<BackgroundFile, 'name' | 'scene'>) =>
+	(scene.kind === 'layers'
+		? { ...scene, name }
+		: { ...scene, params: { ...scene.params } }) as BackgroundChoice;
+
+/** What `BoardBackdrop` draws for a choice or a shared scene; nothing for a picture or none. */
+export const drawnScene = (shown: BackgroundChoice | BackgroundFile['scene'] | undefined) => ({
+	preset: shown?.kind === 'preset' ? shown : undefined,
+	moving: shown?.kind === 'moving' ? shown : undefined,
+	layers: shown?.kind === 'layers' ? shown.layers : undefined
+});
 
 /** Where a choice applies: one game, or every game without its own. */
 export type BackgroundScope = { gameId: string } | 'default';
@@ -39,7 +56,7 @@ const choices = idbStore(DB_NAME, STORE);
 /** A stored choice, or undefined when this build doesn't read it. */
 export function parseBackground(raw: unknown): BackgroundChoice | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
-	const value = raw as { kind?: unknown; image?: unknown; id?: unknown };
+	const value = raw as { kind?: unknown; image?: unknown; name?: unknown; layers?: unknown };
 	if (value.kind === 'none' || value.kind === 'script') return { kind: value.kind };
 	if (value.kind === 'preset') {
 		const still = parseStill(value);
@@ -48,6 +65,12 @@ export function parseBackground(raw: unknown): BackgroundChoice | undefined {
 	if (value.kind === 'moving') {
 		const moving = parseMoving(value);
 		return moving && { kind: 'moving', ...moving };
+	}
+	if (value.kind === 'layers') {
+		const read = readLayers(value.layers);
+		return read.ok && typeof value.name === 'string'
+			? { kind: 'layers', name: value.name, layers: read.layers }
+			: undefined;
 	}
 	if (value.kind === 'image' && value.image instanceof Blob)
 		return { kind: 'image', image: value.image };

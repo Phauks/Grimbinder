@@ -25,6 +25,7 @@
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import BoardCorner from '#lib/features/grimoire/BoardCorner.svelte';
+	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { screenTheme, themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
@@ -464,6 +465,7 @@
 							: undefined)}
 				preset={look.preset}
 				moving={look.moving}
+				layers={roomBackground.of(pictureRoom, look.layers)}
 				vignette={look.vignette}
 			/>
 			{#if look.logo !== undefined}

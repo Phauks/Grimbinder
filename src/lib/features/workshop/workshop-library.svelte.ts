@@ -280,11 +280,11 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		has: (ref) => libraryBackgrounds.get(ref) !== undefined,
 		key: backgroundKey,
 		// An update keeps the place of the one it replaces.
-		save: (file, { download, previous }) =>
-			libraryBackgrounds.save({
-				...(file as BackgroundFile),
-				id: previous ?? `workshop-${download.id}`
-			})
+		async save(file, { download, previous }) {
+			const id = previous ?? `workshop-${download.id}`;
+			await libraryBackgrounds.add({ ...(file as BackgroundFile), id });
+			return id;
+		}
 	},
 	'sound-pack': {
 		has: (ref) => soundPacks.pack(ref) !== undefined,

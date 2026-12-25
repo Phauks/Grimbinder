@@ -137,6 +137,16 @@ export const player = {
 	'player.pronouns.who':
 		'People in your games can see this, including in public games. You can clear it any time.',
 	'player.pronouns.share': 'Also show to friends and on my profile page',
+	'player.nameColour': 'Name colour',
+	'player.nameColour.custom': 'Any other colour',
+	'player.nameColour.rose': 'Rose',
+	'player.nameColour.orange': 'Orange',
+	'player.nameColour.yellow': 'Yellow',
+	'player.nameColour.green': 'Green',
+	'player.nameColour.teal': 'Teal',
+	'player.nameColour.sky': 'Sky blue',
+	'player.nameColour.violet': 'Violet',
+	'player.nameColour.pink': 'Pink',
 	'player.flags': 'Flags',
 	'player.flags.edit': 'Edit flags',
 	'player.flags.who':

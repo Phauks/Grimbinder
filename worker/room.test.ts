@@ -2,6 +2,7 @@ import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'c
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
+import { roomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
 import { roomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
 import type { SeatId } from '../src/lib/core/model/index.ts';
@@ -227,6 +228,33 @@ describe("the board's nomination clock", () => {
 		const other = JSON.stringify({ ...moon, id: 'other' });
 		expect(await put(host.key, other)).toBe(204);
 		expect((await roomObject(code).fetch(await path(code, text))).status).toBe(404);
+	});
+});
+
+// A background made of layers may hold pictures, so the look names it and each device loads it (M201).
+describe("the board's layered background", () => {
+	const path = async (code: string, text: string) =>
+		`http://localhost${roomBackgroundPath(code, await sha256Hex(new TextEncoder().encode(text)))}`;
+
+	it('goes up with the Storyteller key alone, and only when it is one the app draws', async () => {
+		const { code, host } = await openRoom();
+		const file = (layers: unknown) => JSON.stringify({ layers });
+		const text = file([{ kind: 'colour', name: 'Dusk', params: { top: '#402040' } }]);
+		const put = async (key: string, body: string) =>
+			(
+				await roomObject(code).fetch(await path(code, body), {
+					method: 'PUT',
+					body: `${key}\n${body}`
+				})
+			).status;
+		expect(await put(newKey(), text)).toBe(403);
+		expect(await put(host.key, file([]))).toBe(422);
+		expect(await put(host.key, file([{ kind: 'picture', picture: 'https://x.test/a.png' }]))).toBe(
+			422
+		);
+		expect(await put(host.key, text)).toBe(204);
+		const loaded = await roomObject(code).fetch(await path(code, text));
+		expect(await loaded.text()).toBe(text);
 	});
 });
 
