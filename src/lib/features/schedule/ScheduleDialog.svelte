@@ -142,7 +142,9 @@
 		...member.map((g) => ({
 			value: g.code,
 			label: g.name,
-			...(g.discord?.channel && g.discord.scheduled ? { description: t('discord.alsoPosted') } : {})
+			...(g.discord?.channel && (g.discord.scheduled || g.discord.events)
+				? { description: t('discord.alsoPosted') }
+				: {})
 		})),
 		// A group the game shows in that this account isn't in now.
 		...draft.visibility

@@ -41,7 +41,8 @@ async function pretendGroup(page: Page) {
 					channel: channel.name,
 					settings: { channelId: channel.id, mayChoose: true }
 				}),
-				...(typeof body.scheduled === 'boolean' && { scheduled: body.scheduled })
+				...(typeof body.scheduled === 'boolean' && { scheduled: body.scheduled }),
+				...(typeof body.events === 'boolean' && { events: body.events })
 			};
 		}
 		return route.fulfill({ json: { groups: [group] } });
@@ -55,6 +56,7 @@ async function pretendGroup(page: Page) {
 				channel: null,
 				open: true,
 				scheduled: true,
+				events: false,
 				settings: { channelId: null, mayChoose: true }
 			};
 		}
@@ -88,6 +90,14 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	await expect(section.getByRole('combobox', { name: 'Channel' })).toContainText('#game-night');
 	await section.getByText('Post scheduled games', { exact: true }).tap();
 	await expect(section.getByRole('checkbox', { name: 'Post scheduled games' })).not.toBeChecked();
+
+	// The server's Events are the owner's to turn on, since everyone there can see them.
+	const events = section.getByRole('checkbox', {
+		name: 'Add to the server’s Events'
+	});
+	await expect(events).not.toBeChecked();
+	await section.getByText('Add to the server’s Events', { exact: true }).tap();
+	await expect(events).toBeChecked();
 
 	// New game says where showing it in the group also puts it.
 	await page.goto('/new');

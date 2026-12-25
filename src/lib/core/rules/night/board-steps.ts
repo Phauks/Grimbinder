@@ -106,7 +106,9 @@ export function boardNightSteps(
 	// A step its whole type shares is there though nobody holds its character (a lone Wolf Cub
 	// still wakes as the Werewolves). Its players are already counted by their own characters.
 	const shared = typeStepsInPlay(game, characters).flatMap((id) => characters.get(id) ?? []);
-	const own = ownCharacters(ruleset.id, data);
+	// The script's own characters too, for a game that isn't bundled (a Workshop game's file).
+	const own =
+		ruleset.id === DEFAULT_GAME ? [] : [...characters.values(), ...ownCharacters(ruleset.id, data)];
 	const order = (pretending: readonly Character[]) =>
 		nightOrder({
 			night,

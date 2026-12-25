@@ -1,3 +1,4 @@
+import { parseSoundTags, type SoundTag } from '#lib/core/sound/sound-tags.ts';
 import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
 import { FONT_ROLES, isFontFor, type FontRole } from '#lib/ui/fonts/catalogue.ts';
 import {
@@ -172,6 +173,10 @@ export interface Preferences {
 	soundOutput: SoundOutput;
 	/** The speaker every sound plays on, by device id; empty for the device's default (U11). */
 	speaker: string;
+	/** This device plays the day and night sound when the Storyteller has it on. */
+	deviceAmbience: boolean;
+	/** Tags of recordings this device doesn't play (Trevor, 2026-12-24). */
+	skippedSoundTags: SoundTag[];
 	/** The screen stays on while the day timer runs (Trevor, 2026-10-19). */
 	timerKeepAwake: boolean;
 	/** The day timer's starting seconds per living player (Trevor, 2026-10-19). */
@@ -436,6 +441,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	momentSounds: { ...DEFAULT_MOMENT_SOUNDS },
 	soundOutput: 'all',
 	speaker: '',
+	deviceAmbience: true,
+	skippedSoundTags: [],
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
 	timerMinutes: 0,
@@ -547,6 +554,8 @@ export function parsePreferences(raw: unknown): Preferences {
 		momentSounds: parseMomentSounds(input.momentSounds),
 		soundOutput: parseSoundOutput(input.soundOutput) ?? DEFAULT_PREFERENCES.soundOutput,
 		speaker: typeof input.speaker === 'string' && input.speaker.length <= 256 ? input.speaker : '',
+		deviceAmbience: input.deviceAmbience !== false,
+		skippedSoundTags: parseSoundTags(input.skippedSoundTags),
 		timerMode: (TIMER_MODES as readonly unknown[]).includes(input.timerMode)
 			? (input.timerMode as TimerMode)
 			: DEFAULT_PREFERENCES.timerMode,
