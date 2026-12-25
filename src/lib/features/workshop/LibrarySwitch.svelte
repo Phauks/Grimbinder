@@ -37,8 +37,8 @@
 		adding.add(item.id);
 		try {
 			await finishRemoval();
+			// No message: the check says it, and several in a row would cover the list.
 			await addWithNeeds(item, undefined, replace);
-			toast(t(item.kind === 'bundle' ? 'workshop.subscribed' : 'workshop.downloaded'));
 		} catch (e) {
 			if (e instanceof ReplaceError) {
 				waiting = item;
