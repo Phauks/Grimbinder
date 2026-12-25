@@ -17,6 +17,7 @@ import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
+import { roomBlocks, type RoomBlocks } from './room-blocks.svelte.ts';
 import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
@@ -39,6 +40,16 @@ interface ChatAllowed {
 export abstract class CallChat {
 	/** This device's own speaker id, from the room. */
 	abstract you: string | undefined;
+	/** The room's code. */
+	abstract readonly code: string | undefined;
+	/** Who this device's person blocked in the room, and blocking them. */
+	get blocks(): RoomBlocks | undefined {
+		return this.code ? roomBlocks(this.code) : undefined;
+	}
+	/** The people blocked, by speaker id. */
+	get blocked(): ReadonlySet<string> | undefined {
+		return this.blocks?.people;
+	}
 	/**
 	 * Room chat said where this device is now, oldest first. It
 	 * empties when this device moves to another room, the call or Town.

@@ -18,6 +18,7 @@ import {
 	type WorkshopList,
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
@@ -284,6 +285,11 @@ export async function handleWorkshop(
 
 	const follows = await handleFollows(request, env, path, store, accountId);
 	if (follows) return follows;
+
+	if (path === WORKSHOP_BLOCKED_API && method === 'GET') {
+		const { blocked } = await friendBook(env, accountId).contents(Date.now());
+		return json(await store.madeBy(blocked.map(({ id }) => id)));
+	}
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 

@@ -68,6 +68,7 @@
 		releaseVersion,
 		setFavourite
 	} from './workshop-api.ts';
+	import { workshopBlocked } from './workshop-blocked.svelte.ts';
 	import { downloads } from './workshop-downloads.svelte.ts';
 	import {
 		addDownload,
@@ -80,7 +81,7 @@
 	import { knownItem } from './known-items.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
-	import { kindIcon } from './workshop-text.ts';
+	import { cantReview, kindIcon } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -92,6 +93,8 @@
 	let { id }: { id: string } = $props();
 
 	let page = $state.raw<WorkshopPage | undefined>();
+	/** Its author is someone you block, and you asked to see it anyway. */
+	let showBlocked = $state(false);
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	/**
@@ -129,7 +132,7 @@
 
 	async function load() {
 		try {
-			const found = await fetchItemPage(id);
+			const [found] = await Promise.all([fetchItemPage(id), workshopBlocked.load()]);
 			page = found;
 			problem = found ? '' : t('workshop.notHere');
 			if (found && !view) {
@@ -306,7 +309,19 @@
 		}
 	}
 
-	function writeReview(answer?: boolean) {
+	/** Signs the person in first, then opens the review or says why they can't write one. */
+	async function writeReview(answer?: boolean) {
+		if (account.status !== 'signed-in') {
+			if (!(await ensureSignedIn(t('workshop.review.needsAccount')))) return;
+			// Who they are says whether they work on it, and which review is theirs.
+			await load();
+		}
+		if (!page) return;
+		const cant = cantReview(page);
+		if (cant) {
+			toast(t('workshop.review.cantTitle'), cant);
+			return;
+		}
 		recommend = answer;
 		reviewing = true;
 	}
@@ -323,7 +338,7 @@
 			<ItemReviews
 				item={shown.item}
 				reviews={shown.reviews}
-				mine={shown.role !== undefined}
+				cant={cantReview(shown)}
 				onWrite={writeReview}
 				onChanged={(reviews) => (page = page && { ...page, reviews })}
 			/>
@@ -534,7 +549,14 @@
 				{t('workshop.hiddenNote')}
 			</p>
 		{/if}
-		<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
+		{#if workshopBlocked.item(id) && !showBlocked}
+			<div class="blocked" data-testid="workshop-blocked">
+				<p>{t('workshop.blocked')}</p>
+				<Button onclick={() => (showBlocked = true)}>{t('workshop.blocked.show')}</Button>
+			</div>
+		{:else}
+			<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
+		{/if}
 	{/if}
 </Page>
 
@@ -625,6 +647,11 @@
 		max-width: 6rem;
 		margin-inline-end: var(--space-3);
 		object-fit: contain;
+	}
+	.blocked {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
 	}
 	.hidden-note {
 		display: flex;
