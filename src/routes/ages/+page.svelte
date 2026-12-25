@@ -38,7 +38,7 @@
 		{
 			age: AGES.forum,
 			name: 'The forum',
-			text: 'Reading and writing in it, because you may not know the others.'
+			text: 'Reading and writing in it, because you may not know the others. That includes the App requests board. Feedback that only the admins read has no age.'
 		},
 		{
 			age: AGES['public-rulings'],

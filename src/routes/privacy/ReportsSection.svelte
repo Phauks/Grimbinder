@@ -6,17 +6,21 @@
 
 <PageSection title="Reports">
 	<p>
-		"Submit feedback", "Report a problem" and the problem log open a report form in the app. Nothing
-		is sent until you press Send. A report holds:
+		"Submit feedback", "Report a problem" and the problem log open a form in the app. Nothing is
+		sent until you press Send or Post. What you send holds:
 	</p>
 	<ul>
 		<li>
-			What you write: the kind of report, a title, a description and, if you add one, a way to
-			contact you.
+			What you write: what you ask for or the kind of report, a title, a description and, if you add
+			one, a way to contact you.
 		</li>
 		<li>
-			The page you were on, the app version and your browser's description, listed under "Sent with
-			it" before you send.
+			If you keep a request between you and the admins, the replies you and they write under it.
+			They go when the request does.
+		</li>
+		<li>
+			The page you were on, the app version and your browser's description, listed under "See what's
+			sent" before you send.
 		</li>
 		<li>
 			A problem's details, or from the Diagnostics page its summary of this device and the app, only
@@ -60,13 +64,16 @@
 	</ul>
 	<p>
 		Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer to
-		read. If you send one while signed in, other signed-in people can see its title and description
-		with your username on the Reports page, so leave out anything private. Reports of harmful or
-		private content, of security problems, of words stopped by mistake, of Workshop items and of
-		pictures to check are the exception: only the admins and you can read them. When one of those
-		arrives, the admins get an email with its number and nothing it says. Your IP address is used to
-		limit how many reports can be sent each minute and is not stored with the report. A report is
-		deleted a year after we close it, or sooner when storage fills.
+		read. Only the admins can read them, and you too if you sent it signed in. The one exception is
+		a request you post on the forum's App requests board: everyone in the forum can read its title
+		and words under your username. Your contact, the page, the app version, your device, problem
+		details and any script or game you send with it stay with the admins. When a report of harmful
+		or private content, of a security problem, of a word stopped by mistake, of a Workshop item or
+		of a picture to check arrives, the admins get an email with its number and nothing it says. Your
+		IP address is used to limit how many reports can be sent each minute and is not stored with the
+		report. A report is deleted a year after we close it, or sooner when storage fills. What only
+		admins see of a request goes at the same time, when you delete the request, or two years after
+		you sent it if we never closed it.
 	</p>
 </PageSection>
 

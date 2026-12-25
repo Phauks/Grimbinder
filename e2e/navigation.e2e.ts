@@ -154,7 +154,7 @@ test.describe('on a computer', () => {
 		await nav.getByRole('tab', { name: 'App' }).click();
 		await expect(nav.getByTestId('nav-action-install')).toHaveText('Install app');
 		await nav.getByRole('button', { name: 'Submit feedback' }).click();
-		await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 	});
 });
 
