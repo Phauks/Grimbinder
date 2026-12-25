@@ -90,7 +90,7 @@ export const room = {
 	'room.waiting.turnedAway': 'The {Host} didn’t let you in this time.',
 	'room.waiting.askAgain': 'Ask again',
 	'room.waiting.noTown':
-		'This room has its waiting room on, so no new display can join. Turn it off to add this one.',
+		'The waiting room is on, so new displays can’t join. Turn it off to add this one.',
 	// A party game's table while its room gathers players (features/table-game/PartyTable.svelte)
 	'room.party.yourName': 'Your name',
 	'room.party.join': 'Join',
@@ -159,13 +159,13 @@ export const room = {
 	'room.players.phone': 'Device: {state}',
 	'room.players.putOut': 'Remove from room',
 	'room.players.putOutConfirm': 'Remove this player from the room?',
-	'room.players.putOutBody':
-		'Their device leaves the room. They can come back with the room’s code.',
+	'room.players.putOutBody': 'They’ll leave the room, but they can come back with its code.',
 	'room.players.remove': 'Block',
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
-		'Their device leaves the room and can’t join again this game unless you let them back in.',
-	'room.players.removeSeated': 'The game may wait for their seat: a new game goes on without them.',
+		'They’ll leave the room and can’t join this game again unless you let them back in.',
+	'room.players.removeSeated':
+		'This game may wait for their seat. A new game will go on without them.',
 	'room.players.spectator': 'Spectator',
 	'room.players.removed': 'Blocked',
 	'room.players.unblock': 'Unblock',

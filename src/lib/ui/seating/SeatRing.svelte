@@ -23,6 +23,8 @@
 		/** The player's avatar in place of the seat's number, and their own picture (a link). */
 		avatar?: AvatarId;
 		picture?: string;
+		/** Their connection is slow in the call: signal bars before their name. */
+		slow?: boolean;
 	}
 </script>
 
@@ -84,7 +86,7 @@
 		camera={face ? seatFace : undefined}
 	/>
 	{#snippet seatFace(covers: boolean)}{@render face?.(index, covers)}{/snippet}
-	<span class="name"><PlayerBadge name={seat.name} /></span>
+	<span class="name"><PlayerBadge name={seat.name} slow={seat.slow} /></span>
 	<span class="marks" class:corner={room.crowded} class:right={(points[index]?.x ?? 0) > 50}>
 		{#each seat.marks ?? [] as mark (mark.text)}
 			<span class="mark" data-kind={mark.kind}

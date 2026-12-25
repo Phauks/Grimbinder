@@ -310,6 +310,19 @@ describe('the large picture', () => {
 		expect(largeStarted(bob)).toBe(false);
 	});
 
+	it('stops when its connection is slow, once the small one is there, and comes back after', () => {
+		const { state, bob, sync } = shown();
+		sync();
+		largeStarted(bob);
+		state.pulls.ann = [{ speaker: 'bob', track: LARGE, mid: '4' }];
+		bob.slow = true;
+		expect(sync()).toEqual([]);
+		state.pulls.ann = [{ speaker: 'bob', track: 'cam', mid: '5' }];
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
+		delete bob.slow;
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
+	});
+
 	it('is asked of nobody whose face is only shown small, or whose camera is off', () => {
 		const { state, bob, sync } = shown();
 		bob.cameraOff = true;
