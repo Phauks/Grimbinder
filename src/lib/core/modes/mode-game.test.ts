@@ -5,20 +5,27 @@
  * a room plays the same game.
  */
 import { describe, expect, it } from 'vitest';
-import { loadScript, SCRIPT_COLLECTIONS, scriptToJson, toScript } from '#lib/core/data/index.ts';
+import { loadScript, scriptToJson, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { blockThreshold } from '#lib/core/rules/day/voting.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { GAME_MODE_FORMAT, modeGame, modeScript, parseGameMode, type GameMode } from './index.ts';
+import {
+	addTestGames,
+	classicScript,
+	WEREWOLF,
+	WEREWOLF_FILE
+} from '#lib/core/testing/games/index.ts';
+
+// So a mode that names Werewolf is checked against it.
+addTestGames();
 
 const data = committedGameData();
-/** Classic Werewolf, the Werewolf collection's script, with its own characters. */
+/** Classic Werewolf, the Werewolf file's own script, with its own characters. */
 function classicWerewolf() {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'werewolf');
-	const json = collection && 'scripts' in collection ? collection.scripts[0].json : [];
+	const json = classicScript(WEREWOLF_FILE);
 	const loaded = loadScript(json, data);
 	if (!loaded.script) throw new Error('Classic Werewolf did not load');
 	return { json, loaded: loaded.script, script: toScript(loaded.script) };
@@ -49,7 +56,7 @@ function parsed(file: unknown): GameMode {
 describe('a mode that changes parts of its game', () => {
 	it('lays its parts over the game, each part whole, and keeps the rest', () => {
 		const game = modeGame(parsed(onTheBlock), werewolf);
-		expect(game?.id).toBe('werewolf');
+		expect(game?.id).toBe(WEREWOLF.id);
 		expect(game?.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(game?.death).toEqual(WEREWOLF.death);
 		expect(game?.alignments).toEqual(WEREWOLF.alignments);
@@ -63,7 +70,7 @@ describe('a mode that changes parts of its game', () => {
 
 	it('writes the changed game into the script, so play reads the changed parts', () => {
 		const script = inMode(parsed(onTheBlock));
-		expect(script.meta?.ruleset).toBe('werewolf');
+		expect(script.meta?.ruleset).toBe(WEREWOLF.id);
 		expect(rulesetOf(script).day.kind).toBe('block');
 		// Seven alive: Werewolf's majority needs 4, the block needs half rounded up, also 4; with
 		// eight alive the majority needs 5 and the block 4.
@@ -102,22 +109,22 @@ describe('a script that carries its game', () => {
 		const script = inMode(parsed(onTheBlock));
 		const loaded = loadScript(withMeta(script.meta ?? {}), data);
 		expect(loaded.problems.map((p) => p.message)).toEqual([]);
-		expect(loaded.script?.meta.ruleset).toBe('werewolf');
+		expect(loaded.script?.meta.ruleset).toBe(WEREWOLF.id);
 		expect(loaded.script && rulesetOf(toScript(loaded.script)).day.kind).toBe('block');
 		expect(loaded.script && scriptToJson(loaded.script)[0]).toMatchObject({
-			game: { id: 'werewolf', day: { kind: 'block' } }
+			game: { id: WEREWOLF.id, day: { kind: 'block' } }
 		});
 	});
 
 	it('ignores a game that doesn’t read, with a warning, and plays the game it names', () => {
 		const loaded = loadScript(
-			withMeta({ name: 'W', ruleset: 'werewolf', game: { id: 'werewolf' } }),
+			withMeta({ name: 'W', ruleset: 'ultimate-werewolf', game: { id: 'werewolf' } }),
 			data
 		);
 		expect(loaded.problems.map((p) => p.message).join(' ')).toContain(
 			'Ignored the game it carries'
 		);
 		expect(loaded.script?.meta.game).toBeUndefined();
-		expect(loaded.script?.meta.ruleset).toBe('werewolf');
+		expect(loaded.script?.meta.ruleset).toBe('ultimate-werewolf');
 	});
 });

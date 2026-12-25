@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
 import { parsePublicLook, publicProjection } from './public-projection.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { publicHistory } from './public-history.ts';
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
@@ -363,7 +364,7 @@ describe('publicProjection', () => {
 	it("shows a dead player's character only when the game reveals it", () => {
 		const s = busyGame();
 		expect(publicProjection(s.game).seats.some((seat) => 'revealed' in seat)).toBe(false);
-		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', ruleset: 'werewolf' };
+		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', game: WEREWOLF };
 		const shown = publicProjection({ ...s.game, script: { ...s.game.script, meta } });
 		expect(shown.seats.map((seat) => [seat.dead, seat.revealed])).toEqual(
 			s.game.seating.map((id, i) => {
@@ -377,7 +378,7 @@ describe('publicProjection', () => {
 	// Trevor, 2026-12-17: ghost votes are specific to Clocktower; Werewolf's dead don't vote.
 	it('shows no ghost vote, nor votes, when the game says the dead do not vote', () => {
 		const s = busyGame();
-		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', ruleset: 'werewolf' };
+		const meta = { ...s.game.script.meta, name: 'Classic Werewolf', game: WEREWOLF };
 		const shown = publicProjection({ ...s.game, script: { ...s.game.script, meta } });
 		expect(shown.seats.some((seat) => seat.dead)).toBe(true);
 		expect(shown.seats.some((seat) => 'ghostVote' in seat || 'votes' in seat)).toBe(false);

@@ -53,7 +53,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'games',
 		type: 'list of games',
 		required: true,
-		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
+		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}, or the id in a Workshop game’s file) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
 	},
 	{
 		name: 'aliases',

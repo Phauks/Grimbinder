@@ -50,6 +50,13 @@ export function registerSettingsSection(section: SettingsSection): void {
 	);
 }
 
+let lists: (() => SettingsSection[])[] = [];
+
+/** Sections that come and go, such as a tab for each game in the Library, read when shown. */
+export function registerSettingsSections(list: () => SettingsSection[]): void {
+	lists = [...lists, list];
+}
+
 /** A section label as text, using `say` (from locale.svelte.ts) for catalog messages. */
 export function sectionLabel(
 	label: SettingsSection['label'],
@@ -59,7 +66,7 @@ export function sectionLabel(
 }
 
 export function settingsSections(): readonly SettingsSection[] {
-	return sections;
+	return [...sections, ...lists.flatMap((list) => list())].sort((a, b) => a.order - b.order);
 }
 
 /** The sections in the list's order: each group's in turn, each in its own order. */
