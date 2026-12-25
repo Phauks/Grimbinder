@@ -27,7 +27,8 @@ export const REPORTS_API = '/api/reports';
  * "allow reporting on each workshop item"), which is for the admins, not GitHub. `removal` is
  * harmful or private content someone wants taken down (Trevor, 2026-12-22; the Terms page).
  * `security` is a hole someone found, told to us before anyone else (the Security page). `word`
- * is a word the app stopped by mistake (core/words).
+ * is a word the app stopped by mistake (core/words), and `picture` one the picture check held,
+ * for an admin to look at (core/protocol/pictures/picture-check.ts).
  */
 export const REPORT_KINDS = [
 	'bug',
@@ -38,7 +39,8 @@ export const REPORT_KINDS = [
 	'workshop',
 	'removal',
 	'security',
-	'word'
+	'word',
+	'picture'
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
@@ -51,7 +53,8 @@ export const PRIVATE_REPORT_KINDS: readonly ReportKind[] = [
 	'removal',
 	'security',
 	'workshop',
-	'word'
+	'word',
+	'picture'
 ];
 
 /** Kinds that say which of the Terms' rules was broken (`ReportDraft.rule`). */

@@ -114,6 +114,15 @@
 			</p>
 		</PageSection>
 	</div>
+	<PageSection title="Pictures we check">
+		<p>
+			A program looks at the pictures you choose for your profile, publish to the Workshop or show
+			as a background in a room, normally before other people can see them. It holds back ones that
+			look sexual. It doesn't look inside other files people publish, such as icon packs, so report
+			a picture there that breaks these rules. The program can be wrong, so you can take the picture
+			out or ask an admin, and only you see it until they decide.
+		</p>
+	</PageSection>
 	<PageSection title="Young people">
 		<p>
 			Children can come across other people here, so what is not allowed applies to everyone,

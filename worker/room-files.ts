@@ -13,6 +13,7 @@ import {
 	type RoomScriptFile
 } from '../src/lib/core/sync/own-files.ts';
 import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
+import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
@@ -27,11 +28,13 @@ export function roomFile(
 	storage: DurableObjectStorage,
 	request: Request,
 	room: RoomState | undefined,
-	touch: () => Promise<void>
+	touch: () => Promise<void>,
+	/** Whether others may see a picture (worker/pictures/). */
+	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
 ): Promise<Response> | undefined {
 	const { pathname } = new URL(request.url);
 	const image = parseRoomImagePath(pathname);
-	if (image) return roomImage(storage, request, room, image.hash, touch);
+	if (image) return roomImage(storage, request, room, image.hash, touch, checked);
 	const art = parseRoomArtPath(pathname);
 	if (art) return roomArt(storage, request, room, art.hash, touch);
 	const sounds = parseRoomSoundPackPath(pathname);
@@ -39,7 +42,7 @@ export function roomFile(
 	const clock = parseRoomClockPath(pathname);
 	if (clock) return roomClock(storage, request, room, clock.hash, touch);
 	const background = parseRoomBackgroundPath(pathname);
-	if (background) return roomBackground(storage, request, room, background.hash, touch);
+	if (background) return roomBackground(storage, request, room, background.hash, touch, checked);
 	const script = parseRoomScriptPath(pathname);
 	if (script) return roomScript(storage, request, room, script.hash);
 	return undefined;

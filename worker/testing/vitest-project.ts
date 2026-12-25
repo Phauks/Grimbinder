@@ -54,6 +54,7 @@ export const workerTests: TestProjectConfiguration = {
 				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
 				serviceBindings: {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
+					PICTURES: { name: SAME_WORKER, entrypoint: 'PictureChecker' },
 					VOICE: { name: SAME_WORKER, entrypoint: 'VoiceService' },
 					// The app's own data files, which a published file is checked against.
 					ASSETS: (request) => {

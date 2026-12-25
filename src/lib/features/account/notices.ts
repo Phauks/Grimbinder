@@ -67,6 +67,11 @@ export type NewNotice =
 	| { at: number; trial: 'used' }
 	/** Reports hid a post or reply of theirs in the forum (`REPORTS_TO_HIDE`): its post's number. */
 	| { at: number; hidden: number }
+	/**
+	 * A picture of theirs others can no longer see: the automatic check held it, or an admin
+	 * removed it. `item` names the Workshop item it is on, when it is on one.
+	 */
+	| { at: number; picture: 'held' | 'removed'; item?: string }
 	/** A group they were in that an admin deleted, never why or whose fault. */
 	| { at: number; closedGroup: string };
 export type AccountNotice = NewNotice & { id: number };

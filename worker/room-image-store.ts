@@ -1,5 +1,10 @@
 /** The room's pictures: backgrounds from the Storyteller's device and players' own avatars. */
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
+import {
+	PICTURE_HELD_STATUS,
+	type PictureAnswer,
+	type PictureState
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
 import { isWaiting, type RoomState } from '../src/lib/core/sync/room.ts';
 import {
@@ -26,7 +31,8 @@ export async function roomImage(
 	request: Request,
 	room: RoomState | undefined,
 	hash: string,
-	touch: () => Promise<void>
+	touch: () => Promise<void>,
+	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
 ): Promise<Response> {
 	if (!room) return new Response('No such room', { status: 404 });
 	const key = `image:${hash}`;
@@ -54,6 +60,11 @@ export async function roomImage(
 	if (memberId && !room.members.some((m) => m.memberId === memberId) && !isWaiting(room, memberId))
 		return new Response('Not the Storyteller', { status: 403 });
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });
+	// Refused rather than kept: nobody else in the room may see it, and its own device knows why.
+	const state = await checked(upload.image.slice().buffer, hash);
+	if (state !== 'fine') {
+		return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
+	}
 	if (memberId) {
 		// A player's own avatar picture (room-pictures.ts): one per phone in the room.
 		if (upload.image.length > MAX_AVATAR_PICTURE_BYTES)

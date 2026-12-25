@@ -36,6 +36,7 @@ import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.
 import { handleGameAlerts } from './game-alerts.ts';
 import { handlePublicGames } from './public-games.ts';
 import { logRefusal } from './security-log.ts';
+import { handlePictures, type PictureRoutesEnv } from './pictures/routes.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
 import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
@@ -63,6 +64,7 @@ export interface Env
 		RoomEnv,
 		LiveGamesEnv,
 		ReportsEnv,
+		PictureRoutesEnv,
 		CountsEnv,
 		AdminKeysEnv,
 		PaymentRoutesEnv,
@@ -150,6 +152,8 @@ async function route(
 	}
 	const rating = await handleScriptRating(request, env, url);
 	if (rating) return rating;
+	const pictures = await handlePictures(request, env, url, (p) => ctx.waitUntil(p));
+	if (pictures) return pictures;
 	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);

@@ -45,6 +45,11 @@
 		if ('trial' in notice) {
 			return t(notice.trial === 'ends' ? 'account.notice.trialEnds' : 'account.notice.trialUsed');
 		}
+		if ('picture' in notice) {
+			return t(
+				notice.picture === 'held' ? 'account.notice.pictureHeld' : 'account.notice.pictureRemoved'
+			);
+		}
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
 		const { action, group, from, shared } = notice;
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
@@ -90,6 +95,16 @@
 								price: money(notice.amount, notice.currency)
 							})
 						: t('account.notice.trialUsedText')}
+				</p>
+			{:else if 'picture' in notice}
+				<p>
+					{#if notice.picture === 'removed'}
+						{t('account.notice.pictureRemovedText')}
+					{:else if notice.item}
+						{t('account.notice.pictureHeldItemText', { item: notice.item })}
+					{:else}
+						{t('account.notice.pictureHeldText')}
+					{/if}
 				</p>
 			{:else if 'closedGroup' in notice}
 				<p>{t('account.notice.groupClosedText', { name: notice.closedGroup })}</p>

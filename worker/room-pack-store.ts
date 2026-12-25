@@ -8,6 +8,12 @@ import { readArtPack } from '../src/lib/core/art/art-pack.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import { readClockFile } from '../src/lib/core/nomination-clock/clock-file.ts';
 import { readSoundPack } from '../src/lib/core/sound/sound-pack.ts';
+import { pictureBytes } from '../src/lib/core/workshop/workshop-pictures.ts';
+import {
+	PICTURE_HELD_STATUS,
+	type PictureAnswer,
+	type PictureState
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
 import { MAX_ROOM_ART_BYTES, setRoomArt } from '../src/lib/core/sync/room-art.ts';
 import {
@@ -74,6 +80,8 @@ interface PackKind {
 	key: string;
 	max: number;
 	reads: (json: unknown, size: number) => boolean;
+	/** Refuses a pack whose pictures others may not see. */
+	refuse?: (json: unknown) => Promise<Response | undefined>;
 	/** Makes room for a new pack, before it is stored. */
 	tidy?: () => Promise<void>;
 }
@@ -89,7 +97,7 @@ async function roomPack(
 	room: RoomState | undefined,
 	hash: string,
 	touch: () => Promise<void>,
-	{ key, max, reads, tidy }: PackKind
+	{ key, max, reads, refuse, tidy }: PackKind
 ): Promise<Response> {
 	if (!room) return new Response('No such room', { status: 404 });
 	if (request.method === 'GET') {
@@ -114,6 +122,8 @@ async function roomPack(
 	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });
 	// Only a pack the app's own reader takes is kept: phones are offered nothing else.
 	if (!isPack(upload.image, reads)) return new Response('Not a pack', { status: 422 });
+	const refused = await refuse?.(JSON.parse(new TextDecoder().decode(upload.image)));
+	if (refused) return refused;
 	await tidy?.();
 	await writePack(storage, key, hash, upload.image);
 	await touch();
@@ -165,12 +175,25 @@ export function roomBackground(
 	request: Request,
 	room: RoomState | undefined,
 	hash: string,
-	touch: () => Promise<void>
+	touch: () => Promise<void>,
+	/** Whether others may see a picture (worker/pictures/). */
+	checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
 ): Promise<Response> {
 	return roomPack(storage, request, room, hash, touch, {
 		key: 'background',
 		max: MAX_ROOM_BACKGROUND_BYTES,
-		reads: (json) => readRoomBackground(json) !== undefined
+		reads: (json) => readRoomBackground(json) !== undefined,
+		refuse: async (json) => {
+			for (const { picture } of readRoomBackground(json) ?? []) {
+				if (!picture) continue;
+				const read = pictureBytes(picture);
+				// One that can't be read is held, as it could be anything.
+				const state = read ? await checked(read.bytes.buffer, await sha256(read.bytes)) : 'held';
+				if (state !== 'fine')
+					return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
+			}
+			return undefined;
+		}
 	});
 }
 

@@ -8,6 +8,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
+	import PicturesSection from './PicturesSection.svelte';
 	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
@@ -650,6 +651,7 @@
 	</PageSection>
 	<RulingsSection />
 	<ForumSection />
+	<PicturesSection />
 	<ReportsSection />
 	<PageSection title="Counts of games and errors">
 		<p>
