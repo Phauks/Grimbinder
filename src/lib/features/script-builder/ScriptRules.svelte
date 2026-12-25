@@ -10,6 +10,7 @@
 	} from '#lib/core/modes/index.ts';
 	import { scriptRuleFiles, scriptSpecialRules } from '#lib/core/modes/script-files.ts';
 	import { scriptModes } from '#lib/core/modes/registry.ts';
+	import { allModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
 	import SpecialRulesDialog from '#lib/features/modes/SpecialRulesDialog.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
@@ -27,7 +28,7 @@
 	 */
 	const d = $derived(draft.current);
 	const ruleset = $derived(builderRuleset(d.game));
-	const mode = $derived(scriptModes(ruleset).find((m) => m.id === d.mode) ?? STANDARD);
+	const mode = $derived(scriptModes(ruleset, allModes()).find((m) => m.id === d.mode) ?? STANDARD);
 	const rules = $derived(scriptSpecialRules(d));
 	const lines = $derived(scriptRules(metaRules(d)));
 

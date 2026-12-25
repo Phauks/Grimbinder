@@ -62,7 +62,9 @@
 	// The page re-reads the campaign after starting the next game.
 	let saved = $state<Campaign | undefined>();
 	const record = $derived(saved ?? readCampaign(campaignId));
-	const mode = $derived(findMode(record?.modeId ?? '') ?? STANDARD);
+	/** The campaign's mode; none until this device has added it from the Workshop. */
+	const found = $derived(findMode(record?.modeId ?? ''));
+	const mode = $derived(found ?? STANDARD);
 	const rule = $derived(campaignRule(mode));
 
 	let data = $state.raw<GameData | undefined>();
@@ -283,12 +285,13 @@
 	}
 </script>
 
-<Page title={mode.name}>
+<Page title={found?.name ?? t('modes.campaign.choose')}>
 	{#snippet actions()}
 		<!-- An icon, so a long mode name keeps the title row (Trevor, 2026-10-18). -->
 		<IconButton
 			icon="info"
 			label={t('modes.inspect', { name: mode.name })}
+			disabled={!found}
 			onclick={() => (inspecting = true)}
 		/>
 	{/snippet}
@@ -324,16 +327,18 @@
 			<!-- Always shown, disabled until the current game has ended, so nothing moves. -->
 			<div class="next">
 				<p class="muted" data-testid="campaign-next-hint">
-					{over
-						? t('modes.campaign.over')
-						: ended
-							? t('modes.campaign.ready')
-							: t('modes.campaign.notEnded')}
+					{!found
+						? t('modes.campaign.modeMissing')
+						: over
+							? t('modes.campaign.over')
+							: ended
+								? t('modes.campaign.ready')
+								: t('modes.campaign.notEnded')}
 				</p>
 				<Button
 					variant="accent"
 					icon="forward"
-					disabled={!ended || over || !data}
+					disabled={!found || !ended || over || !data}
 					onclick={openPlan}
 				>
 					{t('modes.campaign.next')}

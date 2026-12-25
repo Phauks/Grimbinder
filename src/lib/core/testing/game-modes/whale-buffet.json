@@ -1,0 +1,60 @@
+{
+	"format": 2,
+	"id": "whale-buffet",
+	"name": "Whale Buffet",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.",
+	"aliases": ["Whalebuffet", "Whale Bucket", "Whalebucket"],
+	"sources": [
+		{
+			"title": "Whalebuffet",
+			"url": "https://whalebuffet.com/"
+		},
+		{
+			"title": "Whalebuffet script",
+			"url": "https://whalebuffet.com/script"
+		}
+	],
+	"setup": {
+		"pool": {
+			"kind": "all-characters",
+			"types": ["townsfolk", "outsider", "minion", "demon", "traveller"]
+		},
+		"restricted": {
+			"banned": ["atheist", "engineer", "pithag"],
+			"notChoosable": ["drunk", "lunatic", "marionette"],
+			"onlyFor": [
+				{
+					"characterId": "summoner",
+					"type": "demon"
+				}
+			]
+		},
+		"setupModifiers": {
+			"kind": "only",
+			"characters": ["bountyhunter"],
+			"instructions": "Only the Bounty Hunter’s setup effect applies; for example, a Baron adds no Outsiders."
+		},
+		"assignment": {
+			"kind": "choose-own",
+			"when": "first-night",
+			"reconsider": true,
+			"instructions": "The bag deals each player only a character type. On the first night each player chooses a character of that type. You may ask a player to reconsider their choice."
+		},
+		"duplicates": {
+			"kind": "allowed",
+			"extrasMayBeDrunk": true,
+			"instructions": "Players may choose the same character. You may make the extra copies drunk."
+		},
+		"bluffs": {
+			"count": 0,
+			"instructions": "The Demon receives no bluffs."
+		}
+	},
+	"revision": 50
+}

@@ -359,6 +359,7 @@ export class RoomHost {
 			this.travellerPick = message.travellerPick;
 			this.vote = message.vote;
 			this.scriptVote = message.scriptVote;
+			this.phase.stage = message.stage;
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
 			this.spectators.receive(message);
@@ -421,6 +422,7 @@ export class RoomHost {
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
 		this.vote = this.scriptVote = this.nominationVote = this.transfer = undefined;
+		this.phase.stage = undefined;
 		this.rolesShown.stop();
 		this.rolesSeen = [];
 		this.inbox.clear();

@@ -1,0 +1,43 @@
+{
+	"format": 2,
+	"id": "sushi-buffet",
+	"name": "Sushi Buffet",
+	"games": [
+		{
+			"id": "botc",
+			"version": 15
+		}
+	],
+	"about": "Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.",
+	"aliases": ["Draft Buffet"],
+	"sources": [
+		{
+			"title": "Sushi Buffet Draft (Grimbits)",
+			"url": "https://grimbits.com/draft-buffet/"
+		},
+		{
+			"title": "Final 3 Con 2026, Part 1 (Ekin)",
+			"url": "https://ekins.blog/2026/05/02/final-3-con-2026-part-1/"
+		}
+	],
+	"setup": {
+		"bluffs": {
+			"count": 0,
+			"instructions": "The Demon receives no bluffs."
+		},
+		"pool": {
+			"kind": "all-characters"
+		},
+		"setupModifiers": {
+			"kind": "as-chosen"
+		},
+		"assignment": {
+			"kind": "draft",
+			"offers": [3, 2, 1],
+			"recycleUnchosen": false,
+			"oneTypePerOffer": false,
+			"instructions": "Each player is offered 3 characters, of any types, and keeps one, or refuses them for 2 new ones, then for a last one. Characters not selected may be recycled; that is the Storyteller’s choice."
+		}
+	},
+	"revision": 50
+}

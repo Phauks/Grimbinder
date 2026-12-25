@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
+import { closePane } from './players.ts';
+import { tapStartGame } from './start-game.ts';
 
 // A slow game (plan M198; Trevor, 2026-12-25: "Slow games sound interesting") goes on for weeks,
 // so its room is its own: the Storyteller can run other games meanwhile, and nobody in the slow
 // one is moved. New game doesn't offer it yet, so the test marks the game slow in storage.
 
-const SLOW = { slow: { days: 2 }, requireName: false };
+const SLOW = { slow: { days: 2, nights: 1 }, requireName: false };
 
 async function newGame(page: Page): Promise<string> {
 	await page.goto('/new');
@@ -22,6 +24,19 @@ async function roomCode(page: Page, board: string): Promise<string> {
 	const code = page.getByTestId('share-code');
 	await expect(code).toHaveText(/^\d{3} \d{3}$/);
 	return (await code.textContent())!.replace(/\s/g, '');
+}
+
+/** Marks the game at `board` slow, its room now its own, as New game will. */
+async function makeSlow(page: Page, board: string): Promise<void> {
+	await page.evaluate(
+		([id, settings]) => {
+			localStorage.setItem(`grim-games:game-settings:v1:${id}`, settings!);
+			const room = localStorage.getItem('grim-games-room-host')!;
+			localStorage.setItem(`grim-games:slow-room:v1:${id}`, room);
+			localStorage.removeItem('grim-games-room-host');
+		},
+		[board.split('/').pop()!, JSON.stringify(SLOW)]
+	);
 }
 
 /** Deletes the game at the top of Home, once it is the one at `board`. */
@@ -42,15 +57,7 @@ test(
 		test.slow();
 		const slow = await newGame(page);
 		const code = await roomCode(page, slow);
-		await page.evaluate(
-			([id, settings]) => {
-				localStorage.setItem(`grim-games:game-settings:v1:${id}`, settings!);
-				const room = localStorage.getItem('grim-games-room-host')!;
-				localStorage.setItem(`grim-games:slow-room:v1:${id}`, room);
-				localStorage.removeItem('grim-games-room-host');
-			},
-			[slow.split('/').pop()!, JSON.stringify(SLOW)]
-		);
+		await makeSlow(page, slow);
 		await page.goto('/');
 		expect(await roomCode(page, slow)).toBe(code);
 
@@ -143,5 +150,68 @@ test('someone watching offers to run a slow game whose Storyteller is away, and 
 	await expect(phone.getByRole('dialog', { name: 'Room transfer' })).toContainText(
 		'Most players agreed.'
 	);
+	await context.close();
+});
+
+test('a slow game’s night and day each say how long is left, and the Storyteller moves the end', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const board = await newGame(page);
+	const code = await roomCode(page, board);
+	await makeSlow(page, board);
+	await page.goto(board);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	await phone.goto(`/join/${code}`);
+	const status = phone.getByTestId('players-status');
+	await expect(status).toContainText('Setup');
+
+	// One character, so the bank offers Start game.
+	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const seat = page.locator('[data-scope="drawer"][data-part="content"]');
+	await seat.getByRole('button', { name: 'Choose' }).first().tap();
+	await page
+		.getByRole('dialog', { name: 'Character for Seat 1' })
+		.getByRole('button', { name: 'Imp', exact: true })
+		.tap();
+	await page.keyboard.press('Escape');
+	await expect(seat).toBeHidden();
+	const bank = page.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
+	await expect(status).toHaveText('Night 1 24 h');
+	// The waiting page says it too, taller, until the player's board opens.
+	await expect(phone.locator('.player-pane').getByTestId('players-status')).toBeVisible();
+	const night = (await status.boundingBox())!;
+
+	await bank.getByRole('button', { name: 'End night', exact: true }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the night?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(status).toHaveText('Day 1 48 h');
+	await expect(phone.getByTestId('players-timer').getByRole('img')).toBeVisible();
+	expect((await status.boundingBox())!.height).toBeCloseTo(night.height, 0);
+
+	// The clock has nothing to start; its controls move the end, here and for the players.
+	await closePane(page);
+	const timer = page.locator('.toolbar-timer').getByTestId('day-timer');
+	await expect(timer.getByRole('button', { name: 'Start timer' })).toHaveCount(0);
+	await timer.getByRole('button', { name: 'Time left, 48 h. Change it' }).tap();
+	const controls = page.getByTestId('slow-timer-controls');
+	await expect(controls).toContainText(/Ends \w{3}, /);
+	const box = (await controls.boundingBox())!;
+	await controls.getByRole('button', { name: '1 day more' }).tap();
+	await expect(status).toHaveText('Day 1 72 h');
+	await controls.getByRole('button', { name: '1 hour less' }).tap();
+	await expect(status).toHaveText('Day 1 71 h');
+	await controls.getByRole('button', { name: 'End it now' }).tap();
+	await expect(status).toHaveText('Day 1 0 min');
+	await expect(controls).toContainText('Time’s up. Go on when you’re ready.');
+	expect((await controls.boundingBox())!.height).toBeCloseTo(box.height, 0);
+	// Given more time, the day goes on.
+	await controls.getByRole('button', { name: '1 hour more' }).tap();
+	await expect(status).toHaveText('Day 1 60 min');
 	await context.close();
 });
