@@ -1,6 +1,6 @@
 /**
  * How many of each character type a game deals, on the Game designer
- * (src/lib/features/mode-builder/dealing): each type's rule, the table they work out to, and the
+ * (src/lib/features/game-designer/dealing): each type's rule, the table they work out to, and the
  * teams on How it plays.
  */
 export const dealDesigner = {

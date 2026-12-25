@@ -100,7 +100,7 @@
 			display: inline;
 		}
 	}
-	@container beside (min-width: 720px) and (max-width: 799.98px) {
+	@container beside (min-width: 720px) and (max-width: 843.98px) {
 		.toolbar:has(> :global([data-in-toolbar])) :global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
 			padding: 0;
@@ -122,7 +122,7 @@
 			display: none;
 		}
 	}
-	@container beside (max-width: 899.98px) {
+	@container beside (max-width: 951.98px) {
 		.toolbar:not(.seating):is(
 				:has(> :global([data-pane-window='out'])),
 				:has(> :global([data-pane-window])):has(> :global([data-in-toolbar]))
@@ -140,7 +140,7 @@
 			display: none;
 		}
 	}
-	@container beside (max-width: 1019.98px) {
+	@container beside (max-width: 1071.98px) {
 		.toolbar:has(> :global([data-pane-window='out'])):has(> :global([data-in-toolbar]))
 			:global(.button:has(.tool-label)) {
 			min-width: var(--tap-target);
@@ -155,6 +155,42 @@
 	/* No room for it at all beside the pane, in a browser window made very narrow. */
 	@container beside (max-width: 499.98px) {
 		.toolbar > :global([data-pane-window='beside']) {
+			display: none;
+		}
+	}
+	/* A tablet held upright: where the row would run past its end, what the pane beside it also
+	   opens gives way, Script (its own view) and then Share (Session's Room). */
+	@container beside (max-width: 479.98px) {
+		.toolbar > :global([data-in-pane='script']) {
+			display: none;
+		}
+		/* In a call, the timer's Start too: a press on its clock opens it with the rest. */
+		.toolbar:has(> :global([data-in-toolbar])) :global([data-timer-run]) {
+			display: none;
+		}
+		.toolbar:has(> :global([data-in-toolbar])) :global([data-timer-open] > .clock) {
+			padding-inline: var(--space-1) var(--space-2);
+		}
+	}
+	@container beside (max-width: 535.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) {
+			gap: calc(0.25 * var(--menu-gap));
+		}
+	}
+	/* The narrowest, a tablet 800 to 820 wide: the buttons touch, each still its full size. */
+	@container beside (max-width: 439.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) {
+			gap: 0;
+		}
+	}
+	@container beside (max-width: 691.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='script']) {
+			display: none;
+		}
+	}
+	@container beside (max-width: 631.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-in-pane='share']),
+		.toolbar:has(> :global([data-in-toolbar])) > :global([data-pane-window='beside']) {
 			display: none;
 		}
 	}

@@ -24,11 +24,20 @@ export const deviceAge = {
 	atLeast(age: number): boolean {
 		return said !== undefined && said.atLeast >= age;
 	},
+	/** When they said it; undefined while they haven't. */
+	get at(): number | undefined {
+		return said?.at;
+	},
 	/** They say so now. */
 	say(age: number): void {
 		if (deviceAge.atLeast(age)) return;
 		said = { atLeast: age, at: Date.now() };
 		// Private browsing or full storage: it lasts until the page closes.
 		writeStored(KEY, said);
+	},
+	/** Their answer taken back: whatever needs an age asks again. */
+	forget(): void {
+		said = undefined;
+		writeStored(KEY, undefined);
 	}
 };

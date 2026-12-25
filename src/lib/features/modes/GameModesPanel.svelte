@@ -115,7 +115,7 @@
 		 * screen"); a mode with no single script to open keeps Create game in place, but off.
 		 */
 		local?: (script: ScriptChoice) => void;
-		/** A game made in the Mode builder, picked in New game's Game drop-down: what is played. */
+		/** A game made in the Game designer, picked in New game's Game drop-down: what is played. */
 		ownGame?: Ruleset;
 		/**
 		 * Just before any game starts, given its player count: false holds the start (New game's

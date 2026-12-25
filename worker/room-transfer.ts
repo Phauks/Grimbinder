@@ -177,6 +177,16 @@ export async function closeTransferGame(
 	if (!room.transfer?.bringGame) await storage.delete(TRANSFER_GAME);
 }
 
+/** A device taking the room over says hello: it is told nothing until its code is right. */
+export async function claimHello(ws: WebSocket, keyHash: string, member: unknown): Promise<void> {
+	const own = typeof member === 'string' && (await sha256(member));
+	ws.serializeAttachment({
+		role: 'claim',
+		keyHash,
+		...(own ? { memberId: own.slice(0, 24) } : {})
+	} satisfies Attachment);
+}
+
 /**
  * A message from a device taking over. `check-transfer` says whether the code is right (and
  * what comes with the room); `take-room` checks it again and asks the Storyteller's device,
