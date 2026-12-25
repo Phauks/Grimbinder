@@ -102,6 +102,21 @@ export function isBenignBrowserError(message: string | undefined): boolean {
 	);
 }
 
+/**
+ * A request that never got an answer, in each browser's words. One the page left behind fails
+ * the same way as one with no connection, so whoever asks also has to know the page is leaving.
+ */
+const NO_ANSWER = [
+	/Failed to fetch/, // Chrome, Edge
+	/NetworkError when attempting to fetch/, // Firefox
+	/Load failed/ // Safari
+];
+
+export function isUnansweredRequest(error: unknown): boolean {
+	const { name, message } = describeThrown(error);
+	return name === 'AbortError' || NO_ANSWER.some((pattern) => pattern.test(message));
+}
+
 /** The message to show a person for anything thrown (replaces `e instanceof Error ? ...`). */
 export function errorMessage(error: unknown): string {
 	return describeThrown(error).message;

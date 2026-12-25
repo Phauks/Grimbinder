@@ -36,7 +36,8 @@
 		{ icon: 'timer', name: t('discord.does.scheduled'), text: t('discord.does.scheduled.text') },
 		{ icon: 'calendarAdd', name: t('discord.does.events'), text: t('discord.does.events.text') },
 		{ icon: 'search', name: t('discord.does.command'), text: t('discord.does.command.text') },
-		{ icon: 'settings', name: t('discord.does.choose'), text: t('discord.does.choose.text') }
+		{ icon: 'settings', name: t('discord.does.choose'), text: t('discord.does.choose.text') },
+		{ icon: 'callRemove', name: t('discord.does.calls'), text: t('discord.does.calls.text') }
 	]);
 	const sees = $derived<Fact[]>([
 		{ icon: 'messages', name: t('discord.sees.messages'), text: t('discord.sees.messages.text') },

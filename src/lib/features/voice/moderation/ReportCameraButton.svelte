@@ -12,37 +12,54 @@
 	 * asks first, then tells the Storyteller only, never the app's Reports page ("Storyteller
 	 * only"). The Storyteller sees a count, never who. Once per phone: the flag stays pressed.
 	 * Not offered for the Storyteller's own camera, nor on the Storyteller's phone, nor once this
-	 * phone is out of the call.
+	 * phone is out of the call. A screen someone shares is reported the same way.
 	 */
 	interface Props {
 		call: VoiceCall;
 		member: string;
 		name: string;
+		/** The screen they share, rather than their camera. */
+		screen?: true;
 	}
-	let { call, member, name }: Props = $props();
+	let { call, member, name, screen }: Props = $props();
 	let asking = $state(false);
 	const shown = $derived(
 		member !== STORYTELLER && !call.moderation.all && !call.moderation.removed
 	);
-	const done = $derived(call.reported.includes(member));
+	const done = $derived(screen ? call.screen.reported : call.reported.includes(member));
+	const text = $derived(
+		screen
+			? ({
+					button: 'voice.screen.report',
+					done: 'voice.screen.reported',
+					ask: 'voice.screen.ask',
+					explain: 'voice.screen.explain'
+				} as const)
+			: ({
+					button: 'voice.report.button',
+					done: 'voice.report.done',
+					ask: 'voice.report.ask',
+					explain: 'voice.report.explain'
+				} as const)
+	);
 </script>
 
 {#if shown}
 	<IconButton
 		outlined
 		icon="reportCamera"
-		label={done ? t('voice.report.done', { name }) : t('voice.report.button', { name })}
+		label={t(done ? text.done : text.button, { name })}
 		disabled={done}
-		data-testid="report-camera"
+		data-testid={screen ? 'report-screen' : 'report-camera'}
 		onclick={() => (asking = true)}
 	/>
 	<ConfirmDialog
 		bind:open={asking}
-		title={t('voice.report.ask')}
-		onConfirm={() => call.reportCamera(member)}
+		title={t(text.ask)}
+		onConfirm={() => (screen ? call.screen.report() : call.reportCamera(member))}
 	>
 		<p class="who"><PlayerBadge name={name as PlayerName} /></p>
-		<p>{t('voice.report.explain')}</p>
+		<p>{t(text.explain)}</p>
 	</ConfirmDialog>
 {/if}
 

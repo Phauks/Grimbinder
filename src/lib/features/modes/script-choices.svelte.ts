@@ -7,7 +7,6 @@ import { gameScriptLanguages } from '#lib/core/workshop/languages/shown-words.ts
 import { gameKey } from '#lib/features/library/library-items.ts';
 import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import {
-	collectionScriptKey,
 	collectionScripts,
 	editionScript,
 	loadScript,
@@ -132,29 +131,20 @@ export function searchableScripts(): ScriptChoiceOption[] {
 
 /** A bundled collection script's choice value (`script-collections.ts`). */
 export const collectionChoiceValue = (script: CollectionScript): ScriptChoice =>
-	`collection:${collectionScriptKey(script)}`;
+	`collection:${script.id}`;
 
-/** Every collection script, once each (a script can sit in two collections). */
+/** Every collection script. */
 export function collectionChoices(): ScriptChoiceOption[] {
-	const all = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
-	const keys = all.map(collectionScriptKey);
-	return all
-		.filter((s, i) => keys.indexOf(keys[i]) === i)
-		.map((s) => {
-			const author = savedAuthor({ json: s.json });
-			return {
-				value: collectionChoiceValue(s),
-				label: scriptJsonName(s.json) || collectionScriptKey(s),
-				...(author ? { author } : {}),
-				...('scriptId' in s
-					? {
-							version: s.version,
-							source: { kind: 'botcscripts', scriptId: s.scriptId, version: s.version } as const
-						}
-					: { source: { kind: 'bundled' } as const }),
-				json: s.json
-			};
-		});
+	return SCRIPT_COLLECTIONS.flatMap(collectionScripts).map((s) => {
+		const author = savedAuthor({ json: s.json });
+		return {
+			value: collectionChoiceValue(s),
+			label: scriptJsonName(s.json) || s.id,
+			...(author ? { author } : {}),
+			source: { kind: 'bundled' },
+			json: s.json
+		};
+	});
 }
 
 /** The game of one's own a choice names, or one of its scripts does. */

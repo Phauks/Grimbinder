@@ -191,6 +191,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-call.e2e.ts',
 			'recordings-page.e2e.ts',
 			'push-to-talk.e2e.ts',
+			'screen-share.e2e.ts',
 			'groups.e2e.ts',
 			'gift-pro.e2e.ts',
 			'invite-push.e2e.ts',

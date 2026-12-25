@@ -13,6 +13,7 @@ import {
 	moderationNow,
 	moderationView,
 	newModeration,
+	newScreenOf,
 	parseModerationMessage,
 	reportCamera,
 	type VoiceModeration
@@ -242,6 +243,25 @@ describe('call moderation: reporting a camera', () => {
 		expect(mod.allowed).toEqual(['ann']);
 		expect(reportCamera(mod, members, 'cat', 'ann', 2)).toBe(mod);
 		expect(allowCamera(mod, 'bob')).toBe(mod);
+	});
+
+	it('takes a report of a shared screen apart from the camera, until its owner shares again', () => {
+		let mod = reportCamera(newModeration(), members, 'bob', 'ann', 1);
+		mod = reportCamera(mod, members, 'bob', 'ann', 2, true);
+		expect(moderationView(mod, members, STORYTELLER).reports).toEqual([
+			{ memberId: 'ann', count: 1, at: 1 },
+			{ memberId: 'ann', screen: true, count: 1, at: 2 }
+		]);
+		const stands = allowCamera(mod, 'ann', true);
+		expect(stands.reports).toHaveLength(1);
+		expect(reportCamera(stands, members, 'cat', 'ann', 3, true)).toBe(stands);
+		const again = reportCamera(newScreenOf(stands, 'ann'), members, 'cat', 'ann', 3, true);
+		expect(again.reports).toHaveLength(2);
+		// Turning the camera off stops the screen too.
+		expect(moderate(mod, members, 'ann', 'camera', true).reports).toEqual([]);
+		expect(
+			parseModerationMessage({ type: 'voice-camera-report', member: 'ann', screen: true })
+		).toEqual({ type: 'voice-camera-report', member: 'ann', screen: true });
 	});
 
 	it('keeps at most MAX_CAMERA_REPORTS cameras waiting', () => {

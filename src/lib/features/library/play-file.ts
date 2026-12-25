@@ -6,6 +6,7 @@ import { isTableFile } from '#lib/core/modes/index.ts';
 import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 import { firstChoiceOf } from '#lib/features/modes/game-choice.ts';
 import { saveDraft, type NewGameDraft } from '#lib/features/modes/new-game-draft.ts';
+import { tableGame } from '#lib/features/modes/table-games.ts';
 import type { DesignerFile } from './mode-items.ts';
 
 /** New game's choices with only this game, game mode or special rule chosen. */
@@ -21,11 +22,21 @@ export function draftOf(file: DesignerFile): NewGameDraft {
 	return isTableFile(file) ? { table: own } : { edition: own };
 }
 
+async function openNewGame(draft: NewGameDraft): Promise<void> {
+	saveDraft(draft, true);
+	await goto(`${resolve('/new')}#back` as ResolvedPathname);
+}
+
 /**
  * Play on a game, game mode or special rule (Trevor, 2026-12-23): New game opens with it chosen,
  * the way it puts its choices back after Back.
  */
-export async function playFile(file: DesignerFile): Promise<void> {
-	saveDraft(draftOf(file), true);
-	await goto(`${resolve('/new')}#back` as ResolvedPathname);
-}
+export const playFile = (file: DesignerFile): Promise<void> => openNewGame(draftOf(file));
+
+/** The same for a game by its value in New game's list (`gameOptions`), as Home's tiles do. */
+export const playGame = (game: string): Promise<void> =>
+	openNewGame(
+		tableGame(game)
+			? { table: game }
+			: { edition: game.startsWith(OWN_GAME) ? game : firstChoiceOf(game) }
+	);
