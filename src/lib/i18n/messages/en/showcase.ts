@@ -145,6 +145,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong removes typing, fans and eating sounds. It runs on your own device.',
+	'showcase.slowConnection': 'Slow connections',
+	'showcase.slowConnectionLine':
+		'Signal bars by a name say whose connection is slow. Their camera goes off for a while, so their voice keeps up.',
 	'showcase.sensitivity': 'Microphone sensitivity',
 	'showcase.sensitivityLine':
 		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',

@@ -28,8 +28,9 @@ function show(message: Parameters<typeof toaster.create>[0] & { duration: number
 	return id;
 }
 
-export function toast(title: string, description?: string): void {
-	show({ title, description, type: 'info', duration: 3000 });
+/** Says something for a moment: `duration` ms, longer for more than a few words. */
+export function toast(title: string, description?: string, duration = 3000): void {
+	show({ title, description, type: 'info', duration });
 }
 
 let lastUndo: string | undefined;

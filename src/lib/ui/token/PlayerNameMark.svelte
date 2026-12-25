@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { countryFlagPath, isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
+	import SignalBars from '#lib/ui/icons/SignalBars.svelte';
 
 	/**
 	 * A seat's player name in a pill straddling the bottom of its token's rim (Trevor,
@@ -12,16 +13,21 @@
 		name: string;
 		/** The player's flags: the ones beside their name go in the pill, after it. */
 		flags?: ShownFlags;
+		/** Their connection is slow in the call: signal bars before their name. */
+		slow?: boolean;
 	}
 
-	let { name, flags }: Props = $props();
+	let { name, flags, slow = false }: Props = $props();
 
 	const SIZE = 10;
 	/** One flag's width in the pill, and the room it takes with the gap before it. */
 	const FLAG = 11.4;
 	const FLAG_ROOM = 13;
 	const shown = $derived(nameFlags(flags));
-	const extra = $derived(shown.length * FLAG_ROOM);
+	/** The slow connection's bars, and the room they take with the gap after them. */
+	const BARS = 8;
+	const lead = $derived(slow ? 11 : 0);
+	const extra = $derived(shown.length * FLAG_ROOM + lead);
 	/** The name's own part of the pill; the flags' part follows it. */
 	const width = $derived(Math.min(96 - extra, name.length * SIZE * 0.55 + 10));
 	const left = $derived(50 - (width + extra) / 2);
@@ -31,8 +37,9 @@
 
 <svg class="player-name" viewBox="0 0 100 100" aria-hidden="true" data-testid="token-player-name">
 	<rect x={left} y="90" width={width + extra} height="14" rx="7" />
+	{#if slow}<SignalBars slow x={left + 5} y={92.8} width={BARS} height={BARS} />{/if}
 	<text
-		x={left + width / 2}
+		x={left + lead + width / 2}
 		y="100.5"
 		font-size={SIZE}
 		text-anchor="middle"
@@ -41,7 +48,7 @@
 	>
 	{#each shown as id, i (id)}
 		{@const box = {
-			x: left + width - 3 + i * FLAG_ROOM,
+			x: left + lead + width - 3 + i * FLAG_ROOM,
 			y: 93.2,
 			width: FLAG,
 			height: (FLAG * 2) / 3

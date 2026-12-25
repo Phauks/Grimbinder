@@ -63,6 +63,13 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 		expect(away.map((t) => `${t.speaker}/${t.track}`)).toEqual(['ann/mic', 'bob/mic']);
 	});
 
+	it('shows a face big from its small picture while its connection is slow', () => {
+		const slow = { ...publications, bob: { ...camera('s-bob'), slow: true as const } };
+		const want = wantedTracks(newVoiceState(), members, slow, 'ann', 'bob');
+		expect(want.map((t) => `${t.speaker}/${t.track}`)).toContain('bob/cam');
+		expect(want.map((t) => t.track)).not.toContain(CAMERA.large);
+	});
+
 	it('sends the one camera a small call window shows while the app is away, always small', () => {
 		const want = wantedTracks(newVoiceState(), members, publications, STORYTELLER, 'bob', {
 			all: true,

@@ -258,6 +258,12 @@ export const voice = {
 	'voice.noise.offHint': 'For music',
 	'voice.health.reconnecting': 'Reconnecting to the call.',
 	'voice.health.hear': 'Hear the others',
+	'voice.slow.title': 'Your connection is slow',
+	'voice.slow.camera':
+		'Your camera is off for now, so your voice keeps up. It comes back when your connection does.',
+	'voice.slow.others':
+		'You see no cameras for now, so you hear everyone on time. They come back when your connection does.',
+	'voice.moderation.menu': '{name} in the call',
 	'voice.moderation.mute': 'Mute',
 	'voice.moderation.unmute': 'Unmute',
 	'voice.moderation.cameraOff': 'Turn off camera',
