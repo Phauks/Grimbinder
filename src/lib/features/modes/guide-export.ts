@@ -2,9 +2,10 @@ import {
 	GUIDE_INTRO,
 	FILE_GUIDE_SECTIONS,
 	GUIDE_TOP,
-	MINIMAL_EXAMPLE
+	MINIMAL_EXAMPLE,
+	FULL_EXAMPLE
 } from '#lib/core/modes/format-guide.ts';
-import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
+import { GAME_MODE_FORMAT, GAME_MODE_REVISION } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { guideWriter, type GuideFormat } from './guide-writer.ts';
 import { modeLabel } from './labels.ts';
@@ -34,7 +35,7 @@ export function guideText(format: GuideFormat): string {
 		kinds(p.kinds);
 	}
 	heading(2, t('modes.guide.full'));
-	block(gameModeById('whale-buffet'));
+	block(FULL_EXAMPLE);
 	for (const guide of TABLE_GUIDES) {
 		heading(2, t(guide.title));
 		for (const words of guide.intro) line(words);

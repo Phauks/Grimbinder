@@ -25,7 +25,7 @@ export interface CharacterCard {
 		'info-tokens.card.secretWord' | 'info-tokens.card.secretPhrase' | 'info-tokens.card.goal';
 	/** What the Storyteller fills in before showing it: the label of the field it is typed in. */
 	fillKey: 'info-tokens.fill.word' | 'info-tokens.fill.phrase' | 'info-tokens.fill.goal';
-	/** Whose wording the card uses; `own` cards stay behind the own-wording setting. */
+	/** Whose wording the card uses. */
 	source: 'own' | 'own';
 }
 

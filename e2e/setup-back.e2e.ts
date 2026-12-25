@@ -3,6 +3,7 @@ import { addGameFiles } from './game-files.ts';
 import { buildBag, openStep } from './bag-steps.ts';
 import { chooseGame, pickModes, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 // Trevor (2026-12-23): "The right arrow when making a new game goes right, but left always goes to
 // new game. Should it do that, or back a level", then "One step back, everywhere": the bar's left
@@ -109,6 +110,7 @@ test('the browser’s Back from New game skips the setup of the game that was dr
 test('two games at once: town 2 goes back to town 1, and the review to town 2', async ({
 	page
 }) => {
+	await addGameModes(page);
 	await page.goto('/new');
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
@@ -180,6 +182,7 @@ test(
 	'going back to New game keeps the Game settings, the bluffs and the characters of a mode’s game',
 	{ tag: '@data-check' },
 	async ({ page }) => {
+		await addGameModes(page);
 		await page.goto('/new');
 		await pickModes(page, 'Flesh and Bone (Beta)');
 		await create(page);

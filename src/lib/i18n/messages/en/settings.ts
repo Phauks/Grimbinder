@@ -14,7 +14,6 @@ export const settings = {
 	'settings.groupSetup': 'Bag draw',
 	'settings.groupDay': 'Day',
 	'settings.groupPhones': 'Players’ devices',
-	'settings.groupSetupPhase': 'Setup',
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',
 	'settings.hosting': 'Hosting',
@@ -311,9 +310,6 @@ export const settings = {
 	'settings.requireName': 'Require a name before drawing',
 	'settings.holdToReveal': 'Hold to see character',
 	'settings.slotMachine': 'Slot machine reveal',
-	'settings.ownWording': 'Show our own wording',
-	'settings.ownWordingHelp':
-		'Shows descriptions of game modes written for this app. If it’s off, you’ll see a link to each mode’s source instead.',
 	'settings.requireNameHelp':
 		'Players have to choose or type their name before they can see the token they drew.',
 	'settings.holdToRevealHelp': 'Players only see their character while they hold it down.',

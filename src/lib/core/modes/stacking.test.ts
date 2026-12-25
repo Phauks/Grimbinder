@@ -5,12 +5,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import { clashes, combineRules, withRules } from './combine.ts';
-import { gameModeById, STANDARD } from './registry.ts';
+import { STANDARD } from './registry.ts';
+import { modeById } from '#lib/core/testing/game-modes/index.ts';
 import { GAME_MODE_FORMAT, SPECIAL_RULE_FORMAT, type GameMode, type SpecialRule } from './types.ts';
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
-const sushi = gameModeById('sushi-buffet')!;
-const whale = gameModeById('whale-buffet')!;
+const sushi = modeById('sushi-buffet')!;
+const whale = modeById('whale-buffet')!;
 
 const werewolfMode = (id: string, game: GameMode['game']): GameMode => ({
 	format: GAME_MODE_FORMAT,

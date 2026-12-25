@@ -12,7 +12,13 @@ import {
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import { readMadeFonts, type MadeFonts } from '#lib/core/data/fonts.ts';
 import { loadBootlegger, loadSpecialRules } from '#lib/core/data/script-bootlegger.ts';
-import type { CharacterId, ScriptMeta } from '#lib/core/data/types.ts';
+import {
+	SEATED_TYPES,
+	type CharacterId,
+	type CharacterType,
+	type ScriptMeta
+} from '#lib/core/data/types.ts';
+import type { GameMode } from '#lib/core/modes/types.ts';
 import { readSource, type VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
 import { knownGame } from '#lib/core/data/game-characters.ts';
@@ -203,6 +209,21 @@ export function parseDraft(raw: unknown): ScriptDraft {
  */
 export function isTeensyville(seated: number): boolean {
 	return seated > 0 && seated <= TEENSYVILLE_MAX_CHARACTERS;
+}
+
+/**
+ * The mode a script opened on the builder starts in: the one for scripts as small as it
+ * (Teensyville), when this device has one among the game's `modes`.
+ */
+export function smallScriptMode(
+	characters: readonly { type: CharacterType }[],
+	modes: readonly GameMode[]
+): GameMode | undefined {
+	const seated = characters.filter((c) => SEATED_TYPES.some((type) => type === c.type));
+	if (!isTeensyville(seated.length)) return undefined;
+	return modes.find((m) =>
+		isTeensyville(Object.values(m.game?.scripts?.counts ?? {}).reduce((sum, n) => sum + n, 0))
+	);
 }
 
 export function isEmptyDraft(draft: ScriptDraft): boolean {

@@ -3,7 +3,6 @@
 	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
 		gamePartsOf,
-		GAME_MODES,
 		clashes,
 		STANDARD,
 		wholeGamePartsOf,
@@ -223,8 +222,11 @@
 				pick,
 				designer.held.flatMap((h) => h.pick ?? [])
 			);
-		const others = GAME_MODES.filter(
-			(o) => o.id !== STANDARD.id && o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		const others = customModes.list.filter(
+			(o) =>
+				o.id !== pick.id &&
+				o.id !== draft.editing &&
+				o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
 		return clashes(STANDARD, pick, others);
 	});

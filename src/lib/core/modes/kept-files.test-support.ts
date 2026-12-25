@@ -22,7 +22,7 @@ import {
 	stampRevision
 } from './kept-files.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
-import { GAME_MODES } from './registry.ts';
+import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 
@@ -135,7 +135,7 @@ export function sampleFiles(): Record<string, unknown>[] {
 	const own = games();
 	const wolves = own.find((game) => game.id === 'my-bar-the-doors')!;
 	const samples = [
-		...GAME_MODES,
+		...ALL_MODES,
 		...SPECIAL_RULES,
 		MINIMAL_EXAMPLE,
 		// A mode that changes parts of its game.
