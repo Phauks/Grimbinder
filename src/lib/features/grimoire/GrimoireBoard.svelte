@@ -79,7 +79,6 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { endGameRequest } from './end-game-request.svelte.ts';
-	import BoardScriptDialog from './BoardScriptDialog.svelte';
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
@@ -1068,7 +1067,13 @@
 	<GameFeedbackSheet bind:open={feedbackOpen} {game} />
 {/if}
 
-<BoardScriptDialog bind:open={scriptOpen} {...playerView} testid="script-scroll" />
+<LazyDialog
+	load={() => import('./BoardScriptDialog.svelte')}
+	soon
+	bind:open={scriptOpen}
+	{...playerView}
+	testid="script-scroll"
+/>
 
 <!-- Over the board, so the Storyteller never leaves the game (Trevor, 2026-10-17). -->
 <Dialog bind:open={phonesOpen} title={t('room.title')} size="full" shownToPlayers>
