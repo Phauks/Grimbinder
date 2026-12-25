@@ -3,7 +3,8 @@
  * page and download it; publishing, favourites, reviews, issues and taking an item down
  * need an account, and publishing, reviews and issues a username, since the app names who wrote them. Admins hide an item after a report, or
  * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
- * is read from its site here (`workshop-connector.ts`).
+ * is read from its site here (`workshop-connector.ts`), as is a script a collection links to in
+ * Google Drive (`workshop-linked.ts`).
  */
 import {
 	maxPublish,
@@ -59,6 +60,7 @@ import {
 } from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
+import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
@@ -145,12 +147,13 @@ export async function handleWorkshop(
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
-	if (target?.action === 'connector') {
+	if (target?.action === 'connector' || target?.action === 'linked') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		// Tests fake this answer, as they do the other sites'.
 		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
 		const account = (await getUser(request, env))?.userId;
-		return connectorScripts(store, target, { account, code }, url.searchParams, () =>
+		const ask = target.action === 'connector' ? connectorScripts : linkedScript;
+		return ask(store, target, { account, code }, url.searchParams, () =>
 			allowed(env, env.CONNECTOR_ASKS, caller)
 		);
 	}
