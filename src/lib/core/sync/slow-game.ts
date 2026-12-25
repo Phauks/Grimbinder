@@ -6,11 +6,13 @@
  */
 import type { RoomState } from './room.ts';
 
-/** How many days one day of the game may last. */
+/** How many days one day or night of the game may last. */
 export const SLOW_DAYS = [1, 2, 3] as const;
 
 export interface SlowGame {
 	days: (typeof SLOW_DAYS)[number];
+	/** A night, at most: the Storyteller goes on once every answer is in (slow-stage.ts). */
+	nights: (typeof SLOW_DAYS)[number];
 	/**
 	 * The Storyteller lets the players choose someone watching to run the game once they have been
 	 * away for days (room-stand-in.ts); the room keeps the grimoire for that.
@@ -20,9 +22,10 @@ export interface SlowGame {
 
 /** A stored or sent slow game, or undefined for one played at the usual pace. */
 export function parseSlowGame(raw: unknown): SlowGame | undefined {
-	const { days, standIn } = (raw ?? {}) as { days?: unknown; standIn?: unknown };
-	const known = SLOW_DAYS.find((d) => d === days);
-	return known && { days: known, ...(standIn === true ? { standIn } : {}) };
+	const { days, nights, standIn } = (raw ?? {}) as Partial<Record<keyof SlowGame, unknown>>;
+	const day = SLOW_DAYS.find((d) => d === days);
+	const night = SLOW_DAYS.find((d) => d === nights);
+	return day && night && { days: day, nights: night, ...(standIn === true ? { standIn } : {}) };
 }
 
 const HOUR_MS = 60 * 60 * 1000;

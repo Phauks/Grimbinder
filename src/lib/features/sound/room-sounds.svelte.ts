@@ -180,10 +180,13 @@ export class RoomSounds {
 		this.#setBell(undefined, undefined);
 	}
 
-	/** Rings when a running countdown reaches 0:00, once; a stopwatch has no sound. */
+	/**
+	 * Rings when a running countdown reaches 0:00, once; a stopwatch has no sound, and a slow
+	 * game's day ends at any hour, in silence.
+	 */
 	#setBell(timer: dayTimers.PublicDayTimer | undefined, sound: string | undefined): void {
 		const known = isGameSound(sound) ? sound : undefined;
-		const running = timer && timer.mode === 'down' && dayTimers.isRunning(timer);
+		const running = timer && !timer.slow && timer.mode === 'down' && dayTimers.isRunning(timer);
 		const key = running && known ? JSON.stringify([timer, known]) : undefined;
 		if (key === this.#bellFor) return;
 		clearTimeout(this.#bell);
