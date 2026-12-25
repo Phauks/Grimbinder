@@ -6,8 +6,11 @@
 const bit = (n: number) => 1n << BigInt(n);
 const ADMINISTRATOR = bit(3);
 
-/** View Channel, Send Messages and Embed Links: all the bot asks for. */
-export const BOT_PERMISSIONS = bit(10) | bit(11) | bit(14);
+/** What a post takes: View Channel, Send Messages and Embed Links. */
+export const POST_PERMISSIONS = bit(10) | bit(11) | bit(14);
+
+/** All the bot asks for: those, and Create Events for the server's Events list. */
+export const BOT_PERMISSIONS = POST_PERMISSIONS | bit(44);
 
 /** Ordinary text channels, and announcement ones. */
 const TEXT_KINDS = [0, 5];
@@ -42,7 +45,7 @@ function mayPost(channel: ServerChannel, bot: BotMember): boolean {
 	apply([bot.server]);
 	apply(bot.roles);
 	apply([bot.id]);
-	return (may & BOT_PERMISSIONS) === BOT_PERMISSIONS;
+	return (may & POST_PERMISSIONS) === POST_PERMISSIONS;
 }
 
 /** The channels the bot can post in, in the server's own order. */

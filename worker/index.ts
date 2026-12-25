@@ -65,6 +65,7 @@ export {
 };
 export { AccountLine } from './messages/line.ts';
 export { DiscordGroup } from './discord/group-posts.ts';
+export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
