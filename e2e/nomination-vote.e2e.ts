@@ -322,7 +322,7 @@ test('players nominate once the Storyteller opens nominations, and a ghost vote 
 	const nominate = cat.getByTestId('nominate');
 	await cat.getByTestId('grim-seat').nth(6).tap();
 	await expect(nominate).toBeDisabled();
-	await expect(nominate).toHaveText('Nominations are not open yet');
+	await expect(nominate).toHaveText('Nominations aren’t open yet');
 	const before = await nominate.boundingBox();
 	await page.screenshot({ path: `test-results/open-nominations-${info.project.name}.png` });
 	await step('Open nominations').tap();

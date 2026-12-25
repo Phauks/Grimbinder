@@ -48,7 +48,7 @@ export const achievements = {
 	'achievements.motion.sparks': 'Fireworks',
 	'achievements.count.on': 'Count my achievements',
 	'achievements.count.about':
-		'Adds which ones you have to the percentages everyone sees. Nobody sees they are yours.',
+		'Counts your achievements in the percentages everyone sees. Nobody can tell which ones are yours.',
 	'achievements.count.signIn': 'Sign in to have your achievements counted.',
 	'achievements.count.failed': "Couldn't change whether you're counted",
 	'achievements.find': 'Find sets in the Workshop',
