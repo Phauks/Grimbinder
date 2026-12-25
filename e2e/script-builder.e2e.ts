@@ -1,5 +1,6 @@
 import { newFolder } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { expectPageAction, pageAction } from './page-actions.ts';
@@ -621,6 +622,7 @@ test("a character's token opens its page, and the row still chooses it", async (
 // Trevor, 2026-12-18: the Script builder "choose[s] the game it is built for" (he picked a
 // Game drop-down first in the details, as in the Mode builder).
 test("builds a script for another game, from that game's own characters", async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/build-script');
 	await character(page, 'Chef').tap();
 	await page.getByTestId('builder-game').tap();
@@ -646,9 +648,9 @@ test("builds a script for another game, from that game's own characters", async 
 	await expect(page.getByTestId('count-werewolf')).toHaveText('1');
 	await expect(character(page, 'Chef')).toHaveCount(0);
 
-	// The script names its game, so it plays Werewolf.
+	// The script carries its game, so it plays Werewolf where that game isn't.
 	await (await pageAction(page, 'Download script JSON')).tap();
 	await expect(page.getByRole('dialog').getByTestId('builder-json')).toContainText(
-		'"ruleset": "werewolf"'
+		'"id": "wildheart-werewolf"'
 	);
 });

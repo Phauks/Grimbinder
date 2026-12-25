@@ -59,6 +59,7 @@ import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
+import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
@@ -113,6 +114,7 @@ export const en = {
 	...groups,
 	...guesses,
 	...messages,
+	...rulings,
 	...discord,
 	...forum,
 	...joinRules,
