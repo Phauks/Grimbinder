@@ -7,7 +7,10 @@ import type {
 	KeysResponse
 } from '../src/lib/features/account/account-keys.ts';
 import type { AdminLog } from '../src/lib/features/admin/act-protocol.ts';
-import type { CreatedReport, ReportList } from '../src/lib/features/reports/reports-protocol.ts';
+import type {
+	CreatedReport,
+	ReportList
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { adminKeyEmail } from './account/email.ts';
 import { userStub } from './account/objects.ts';
 import { handleAdminKey } from './admin-keys.ts';

@@ -9,6 +9,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { MAX_GRIMOIRE_BYTES, type SharedGrimoire } from '#lib/core/sync/room.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
+import { stageTimer } from '#lib/core/sync/slow-stage.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -130,7 +131,8 @@ export class HostGrimoire {
 		if (!this.viewers.length && !this.#wanted && !this.toTransfer && !this.#forStandIn) return;
 		const saved = toSavedGame(game.session, Date.now());
 		const board = notes?.() ?? storedNotes(gameId);
-		const timer = liveDayTimer.shared;
+		const { stage } = this.#host.phase;
+		const timer = stage ? stageTimer(stage) : liveDayTimer.shared;
 		this.#queue({
 			whole: { ...this.drawn(gameId, saved, board), timer },
 			shared: { ...this.drawn(gameId, sharedSave(saved, this.choices), board), timer }

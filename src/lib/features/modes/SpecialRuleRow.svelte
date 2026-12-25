@@ -6,7 +6,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { fitName } from './game-fit.ts';
-	import { shownAbout } from './own-wording.svelte.ts';
+	import { shownAbout } from './shown-about.ts';
 
 	/**
 	 * One special rule as a switch, its description under it, Inspect beside it (and Share and

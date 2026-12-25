@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { friends } from './friends.svelte.ts';
-	import type { FriendTarget, SeatFriendState } from './friends-protocol.ts';
+	import type {
+		FriendTarget,
+		SeatFriendState
+	} from '#lib/core/protocol/friends/friends-protocol.ts';
 
 	/**
 	 * Add friend for the player in a live room's seat, or its Storyteller (plan F2), in their
@@ -71,6 +75,8 @@
 	});
 
 	async function add(): Promise<void> {
+		// Signed out, it asks to sign in; what they are to you shows once back.
+		if (!signedIn) return void (await ensureSignedIn(t('friends.signedOut')));
 		if (busy) return;
 		if (!account.user?.username) {
 			naming = true;
@@ -105,7 +111,7 @@
 		{label}
 		data-testid="seat-friend"
 		data-state={signedIn ? (seat ?? 'loading') : 'signed-out'}
-		disabled={!signedIn || seat !== 'add' || busy}
+		disabled={signedIn && (seat !== 'add' || busy)}
 		onclick={() => void add()}
 	/>
 {:else}
@@ -114,7 +120,7 @@
 		icon="add"
 		data-testid="seat-friend"
 		data-state={signedIn ? (seat ?? 'loading') : 'signed-out'}
-		disabled={!signedIn || seat !== 'add' || busy}
+		disabled={signedIn && (seat !== 'add' || busy)}
 		onclick={() => void add()}>{label}</Button
 	>
 {/if}

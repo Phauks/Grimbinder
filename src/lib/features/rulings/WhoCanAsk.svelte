@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { AGES } from '#lib/core/ages.ts';
 	import { rulingPush } from '#lib/features/friends/invite-push.svelte.ts';
+	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
@@ -9,7 +10,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { knownGameOptions } from './known-games.ts';
-	import { MAX_KNOWN_GAMES } from './rulings-protocol.ts';
+	import { MAX_KNOWN_GAMES } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**
@@ -108,6 +109,7 @@
 			label={t('rulings.who.notify')}
 			checked={moved.notify ?? rulingPush.on}
 			disabled={!!rulingPush.blocked || (!agreed && !rulingPush.on)}
+			note={pushBlockedNote(rulingPush.blocked)}
 			onChange={(on) => void notify(on)}
 		/>
 	</div>

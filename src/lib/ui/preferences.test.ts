@@ -88,7 +88,6 @@ describe('parsePreferences', () => {
 			holdToReveal: true,
 			slotMachine: true,
 			tileOrderRandom: true,
-			ownWording: true,
 			soundVolume: 0.35,
 			timerMode: 'up',
 			reminderRemoval: 'auto',
@@ -151,7 +150,6 @@ describe('parsePreferences', () => {
 		expect(parsePreferences({ tileFace: 'random' }).tileFace).toBe('random');
 		expect(parsePreferences({ tileFace: 'shapes' }).tileFace).toBe('numbers');
 		expect(parsePreferences({}).timerVibrate).toBe(true);
-		expect(parsePreferences({}).ownWording).toBe(false);
 		expect(parsePreferences({ timerVibrate: false }).timerVibrate).toBe(false);
 		expect(parsePreferences({}).timerKeepAwake).toBe(true);
 		expect(parsePreferences({ timerKeepAwake: 'yes' }).timerKeepAwake).toBe(true);
@@ -323,9 +321,9 @@ describe("each game's own settings", () => {
 	});
 
 	it('reads back what was saved, and puts one game back to the defaults', () => {
-		const saved = withChange(parsePreferences({}), 'mafia', { ownWording: true });
+		const saved = withChange(parsePreferences({}), 'mafia', { requireName: true });
 		const read = parsePreferences(JSON.parse(JSON.stringify(saved)));
-		expect(preferencesFor(read, 'mafia').ownWording).toBe(true);
-		expect(preferencesFor(withGameReset(read, 'mafia'), 'mafia').ownWording).toBe(false);
+		expect(preferencesFor(read, 'mafia').requireName).toBe(true);
+		expect(preferencesFor(withGameReset(read, 'mafia'), 'mafia').requireName).toBe(false);
 	});
 });

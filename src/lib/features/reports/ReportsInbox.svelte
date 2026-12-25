@@ -41,7 +41,7 @@
 		listReports,
 		setReportStatus
 	} from './reports-api.ts';
-	import { byDue, reportDue } from './report-rules.ts';
+	import { byDue, reportDue } from '#lib/core/protocol/reports/report-rules.ts';
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
 	import ReportActions from './ReportActions.svelte';
@@ -55,7 +55,7 @@
 		RULE_REPORT_KINDS,
 		type Report,
 		type ReportStatus
-	} from './reports-protocol.ts';
+	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	// In-app reports, at /reports. Admin accounts triage them (Trevor, 2026-10-18; no admin key
 	// since 2026-10-22). Any other signed-in account reads the reports sent from an account and

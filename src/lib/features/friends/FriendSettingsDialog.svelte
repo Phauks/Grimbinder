@@ -13,9 +13,9 @@
 	import InvitePushToggle from './InvitePushToggle.svelte';
 	import { profileHref, scriptOpenHref } from './friend-links.ts';
 	import { friendScripts } from './friend-scripts.svelte.ts';
-	import type { PublishedScript } from './friend-scripts-protocol.ts';
+	import type { PublishedScript } from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
 	import { friends } from './friends.svelte.ts';
-	import type { FriendAccount } from './friends-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 
 	/**
 	 * What the Friends page keeps behind its gear (Trevor, 2026-12-22: layout A, everything on
@@ -77,13 +77,13 @@
 		label={t('friends.findable')}
 		checked={data?.findable ?? true}
 		disabled={!data || busy}
-		onChange={(findable) => void change(() => friends.setFindable(findable))}
+		onChange={(findable) => change(() => friends.setFindable(findable))}
 	/>
 	<SettingToggle
 		label={t('friends.presence.show')}
 		checked={data?.showPresence ?? true}
 		disabled={!data || busy}
-		onChange={(show) => void change(() => friends.setShowPresence(show))}
+		onChange={(show) => change(() => friends.setShowPresence(show))}
 	/>
 	<InvitePushToggle />
 

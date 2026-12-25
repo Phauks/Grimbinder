@@ -17,7 +17,8 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
 import { feedbackView, type MemberFeedback } from './room-feedback.ts';
 import type { ScriptVote } from './script-vote.ts';
-import type { ClientMessage, HostView, PlayerView, TownView, VoteTally } from './room-protocol.ts';
+import { closeVote, isSpectator, tally, type SpectatorVote } from './room-spectator-vote.ts';
+import type { ClientMessage, HostView, PlayerView, TownView } from './room-protocol.ts';
 import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
 import { lookOf, seatWords, withStorytellerNameColour } from './room-look.ts';
@@ -32,9 +33,9 @@ import {
 import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages.ts';
 import { ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
-import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import type { SlowStage } from './slow-stage.ts';
 import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
@@ -205,6 +206,8 @@ export interface RoomState {
 	lobby?: RoomLobby;
 	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
 	storytellerLeftAt?: number;
+	/** How long a slow game's day or night goes on (slow-stage.ts). */
+	stage?: SlowStage;
 	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
@@ -232,25 +235,7 @@ const RESULT_ID = /^[A-Za-z0-9_-]{22}$/;
 /** The longest end reason a game-over message carries: `character:` and an id. */
 const MAX_END_REASON = 80;
 
-/**
- * Specters (https://www.youtube.com/watch?v=-R34QbIgDh8): spectators share one ability and
- * vote on how it is used. A spectator is a member without a seat. The Storyteller opens a
- * vote with the seats it can pick, reads the tally, and decides; the room only counts.
- */
-export interface SpectatorVote {
-	voteId: string;
-	options: SeatId[];
-	/** What the vote is for, as the Storyteller set it: the shared ability. */
-	ability?: string;
-	/** One choice per spectator, by member id. */
-	votes: Record<string, SeatId>;
-}
-
-/** At most this many options in a vote: one per seat. */
-const MAX_VOTE_OPTIONS = MAX_MEMBERS;
-/** The longest ability text a vote carries. */
-const MAX_VOTE_ABILITY = 500;
-
+export { castVote, closeVote, openVote, type SpectatorVote } from './room-spectator-vote.ts';
 export { receiveFeedback, type FeedbackView, type MemberFeedback } from './room-feedback.ts';
 export * from './room-preview.ts';
 export { roleSeen, setRoles, type RoomRoles } from './room-roles.ts';
@@ -342,6 +327,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
 	const view: HostView = { ...guessView(room), type: 'host-view', members };
+	if (room.stage) view.stage = room.stage;
 	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {
@@ -398,31 +384,6 @@ function awayInGame(room: RoomState, present: ReadonlySet<string>): string[] {
 	return room.members.flatMap((m) =>
 		!present.has(m.memberId) && m.game === room.gameId ? [m.memberId] : []
 	);
-}
-
-const isSpectator = (m: RoomMember) => m.seatId === undefined;
-
-function tally(
-	room: RoomState,
-	vote: SpectatorVote,
-	counted: (m: RoomMember) => boolean
-): VoteTally {
-	const spectators = room.members.filter((m) => isSpectator(m) && counted(m));
-	const counts = Object.fromEntries(vote.options.map((o) => [o, 0])) as Record<SeatId, number>;
-	let voted = 0;
-	for (const m of spectators) {
-		const choice = vote.votes[m.memberId];
-		if (choice === undefined || !(choice in counts)) continue;
-		counts[choice]++;
-		voted++;
-	}
-	return {
-		voteId: vote.voteId,
-		options: vote.options,
-		counts,
-		voted,
-		spectators: spectators.length
-	};
 }
 
 /**
@@ -555,7 +516,7 @@ function cleanName(raw: unknown): string | null {
 	return name || null;
 }
 
-function seatExists(room: RoomState, seatId: SeatId): boolean {
+export function seatExists(room: RoomState, seatId: SeatId): boolean {
 	return room.public?.seats.some((s) => s.seatId === seatId) ?? false;
 }
 
@@ -676,51 +637,6 @@ export function publishTable(
 	const { nominating: _was, ...next } = shown;
 	void _was;
 	return nominating ? { ...next, nominating } : next;
-}
-
-/**
- * Opens a spectators' vote, replacing any open one. Options must be seats at the table, each
- * once; a vote with none is not opened. `ability` (optional, added later) says what it is for.
- */
-export function openVote(
-	room: RoomState,
-	voteId: unknown,
-	options: unknown,
-	ability?: unknown
-): RoomState {
-	if (typeof voteId !== 'string' || !voteId || !Array.isArray(options)) return room;
-	const seats = [
-		...new Set(
-			options.filter((o): o is SeatId => typeof o === 'string' && seatExists(room, o as SeatId))
-		)
-	].slice(0, MAX_VOTE_OPTIONS);
-	if (seats.length === 0) return room;
-	const text = typeof ability === 'string' ? ability.trim().slice(0, MAX_VOTE_ABILITY) : '';
-	return {
-		...room,
-		vote: { voteId, options: seats, votes: {}, ...(text ? { ability: text } : {}) }
-	};
-}
-
-export function closeVote(room: RoomState): RoomState {
-	if (!room.vote) return room;
-	const { vote: _closed, ...rest } = room;
-	void _closed;
-	return rest;
-}
-
-/** A spectator's vote in the open vote; anything else (a seated player, a stale vote) is ignored. */
-export function castVote(
-	room: RoomState,
-	memberId: string,
-	voteId: unknown,
-	choice: unknown
-): RoomState {
-	const vote = room.vote;
-	const member = room.members.find((m) => m.memberId === memberId);
-	if (!vote || !member || !isSpectator(member) || voteId !== vote.voteId) return room;
-	if (typeof choice !== 'string' || !vote.options.includes(choice as SeatId)) return room;
-	return { ...room, vote: { ...vote, votes: { ...vote.votes, [memberId]: choice as SeatId } } };
 }
 
 /**

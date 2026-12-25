@@ -3,7 +3,7 @@ import {
 	RULING_TTL_MS,
 	type RulingQuestion,
 	type RulingState
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 
 /** An answer as kept, by its writer's account id. */
 export interface KeptAnswer {

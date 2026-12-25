@@ -6,7 +6,7 @@
 	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
 	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -36,7 +36,7 @@
 		normaliseGroupCode,
 		type GroupGame,
 		type GroupMembersResponse
-	} from './groups-protocol.ts';
+	} from '#lib/core/protocol/groups/groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**
@@ -98,8 +98,8 @@
 	}
 
 	/** An owner's change to the members or requests: the counts on Groups follow. */
-	function answer(task: () => Promise<GroupMembersResponse>): void {
-		void change(async () => {
+	function answer(task: () => Promise<GroupMembersResponse>): Promise<void> {
+		return change(async () => {
 			people = await task();
 			await groups.load();
 		});

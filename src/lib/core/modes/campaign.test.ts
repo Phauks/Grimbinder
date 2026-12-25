@@ -18,12 +18,12 @@ import {
 	nextCampaignScript
 } from './campaign.ts';
 import { NO_RESTRICTIONS, runsSection } from './pool.ts';
-import { gameModeById } from './registry.ts';
+import { modeById } from '#lib/core/testing/game-modes/index.ts';
 
 const data = testGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');
 const byId = (id: string) => data.characters.find((c) => c.id === id)!;
-const fleshAndBone = gameModeById('flesh-and-bone')!;
+const fleshAndBone = modeById('flesh-and-bone')!;
 const rule = campaignRule(fleshAndBone)!;
 
 function record(

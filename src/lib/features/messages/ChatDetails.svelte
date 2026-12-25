@@ -16,7 +16,7 @@
 		type AccountChat,
 		type ChatChannel,
 		type ChatPerson
-	} from './messages-protocol.ts';
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 
@@ -31,7 +31,7 @@
 		busy: boolean;
 		onAdd: () => void;
 		onLeave: () => void;
-		onSwitch: (off: boolean) => void;
+		onSwitch: (off: boolean) => Promise<void>;
 		run: (task: () => Promise<void>) => Promise<void>;
 		/** Asks for a channel's new name, or a new channel's. */
 		onName: (channel?: ChatChannel) => void;

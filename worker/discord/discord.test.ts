@@ -10,7 +10,7 @@ import {
 	type GroupDiscordChannels,
 	type GroupDiscordPage,
 	type GroupsResponse
-} from '../../src/lib/features/groups/groups-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { ScheduleChange } from '../../src/lib/core/schedule/schedule.ts';
 import { openRoom, signedIn, testEnv, type Device } from '../testing/client.ts';
 import { listCommands } from './commands.ts';

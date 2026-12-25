@@ -3,10 +3,15 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import FriendConfirm from './FriendConfirm.svelte';
-	import type { SeatFriendState, SeatFriendTarget } from './friends-protocol.ts';
+	import type {
+		SeatFriendState,
+		SeatFriendTarget
+	} from '#lib/core/protocol/friends/friends-protocol.ts';
 	import SeatFriendButton from './SeatFriendButton.svelte';
 
 	/**
@@ -35,8 +40,13 @@
 		{
 			value: 'block',
 			label: t('friends.block'),
-			disabled: !seat || seat === 'self' || seat === 'unavailable',
-			onSelect: () => (asking = true)
+			disabled:
+				account.status === 'signed-in' && (!seat || seat === 'self' || seat === 'unavailable'),
+			// Signed out, it asks to sign in first: a block is kept on the account.
+			onSelect: () =>
+				account.status === 'signed-in'
+					? (asking = true)
+					: void ensureSignedIn(t('friends.signedOut'))
 		},
 		{
 			value: 'report',

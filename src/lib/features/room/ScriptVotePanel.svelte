@@ -365,6 +365,7 @@
 				<Toggle
 					label={t('room.scriptVote.showTally')}
 					checked={tally ? !!tally.showTally : showTally}
+					fromRoom
 					onChange={setShowTally}
 				/>
 			</div>

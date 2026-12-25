@@ -8,7 +8,8 @@ import { testGameData } from '#lib/core/testing/game-data.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { canDuplicate, type AnyDuplicates } from '#lib/core/rules/setup/bag-characters.ts';
 import { combineRules } from './combine.ts';
-import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
+import { STANDARD } from './registry.ts';
+import { ALL_MODES, modeById } from '#lib/core/testing/game-modes/index.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { bootleggerWithRules } from '#lib/core/data/script-rules.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
@@ -56,7 +57,7 @@ describe('reading a special rule file', () => {
 					value !== null &&
 					Object.values(value).length > 0 &&
 					Object.values(value).every((v) => Array.isArray(v) && v.length === 0);
-		const found = [...SPECIAL_RULES, ...GAME_MODES].flatMap((m) =>
+		const found = [...SPECIAL_RULES, ...ALL_MODES].flatMap((m) =>
 			Object.entries(m.setup)
 				.filter(([, value]) => empty(value))
 				.map(([part]) => `${m.id}.${part}`)
@@ -82,7 +83,7 @@ describe('reading a special rule file', () => {
 				: typeof value === 'object' && value !== null
 					? Object.entries(value).flatMap(([k, v]) => emptyLists(v, `${path}.${k}`))
 					: [];
-		const found = [...SPECIAL_RULES, ...GAME_MODES]
+		const found = [...SPECIAL_RULES, ...ALL_MODES]
 			.flatMap((m) => emptyLists(m.setup, m.id))
 			.filter((path) => !meant.includes(path));
 		expect(found).toEqual([]);
@@ -182,10 +183,10 @@ describe('reading a special rule file', () => {
 
 	// Trevor, 2026-11-01: one format, labelled by the app from the parts a file sets.
 	it('labels a file by its parts, never by the kind written in it', () => {
-		for (const m of GAME_MODES.filter((m) => m.id !== STANDARD.id))
+		for (const m of ALL_MODES.filter((m) => m.id !== STANDARD.id))
 			expect(fileKind(m), m.id).toBe('game-mode');
 		for (const r of SPECIAL_RULES) expect(fileKind(r), r.id).toBe('special-rule');
-		const sushi = gameModeById('sushi-buffet')!;
+		const sushi = modeById('sushi-buffet')!;
 		expect(parseModeOrRule(sushi)).toEqual({ ok: true, mode: sushi });
 		expect(parseModeOrRule(SPECIAL_RULES[0])).toEqual({ ok: true, rule: SPECIAL_RULES[0] });
 		// A rule file with no kind is still a rule, and gets the label.
@@ -221,7 +222,7 @@ describe('reading a special rule file', () => {
 	});
 
 	it('keeps rule ids apart from mode ids', () => {
-		const ids = [...GAME_MODES.map((m) => m.id), ...SPECIAL_RULES.map((r) => r.id)];
+		const ids = [...ALL_MODES.map((m) => m.id), ...SPECIAL_RULES.map((r) => r.id)];
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 });
@@ -246,7 +247,7 @@ describe('combining a mode with special rules', () => {
 	});
 
 	it("keeps the mode's own bans, and runs its day steps before a rule's", () => {
-		const whale = gameModeById('whale-buffet')!;
+		const whale = modeById('whale-buffet')!;
 		const step = { kind: 'spectator-vote' } as const;
 		const { setup } = combineRules(whale, [
 			rule('a', { restricted: { banned: ['cardcounter'] }, daySteps: [step] })
@@ -257,7 +258,7 @@ describe('combining a mode with special rules', () => {
 	});
 
 	it('warns when two set a single-answer part differently, and keeps the first', () => {
-		const whale = gameModeById('whale-buffet')!;
+		const whale = modeById('whale-buffet')!;
 		const { setup, conflicts } = combineRules(whale, [
 			rule('a', { bluffs: { count: 3 } }),
 			rule('b', { deaths: { kind: 'private' } }),
@@ -290,7 +291,7 @@ describe('combining a mode with special rules', () => {
 			announceRange: false
 		} as const;
 		expect(combineRules(STANDARD, [rule('a', { pool: extras })]).setup.pool).toEqual(extras);
-		const whale = gameModeById('whale-buffet')!;
+		const whale = modeById('whale-buffet')!;
 		expect(combineRules(whale, [rule('a', { pool: extras })]).conflicts).toEqual([
 			{ ids: ['whale-buffet', 'a'], part: 'pool' }
 		]);

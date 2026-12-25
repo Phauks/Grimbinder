@@ -13,7 +13,10 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { sayIfDiscordFailed } from './discord-failed.ts';
-	import type { GroupDiscordChannels, GroupSummary } from './groups-protocol.ts';
+	import type {
+		GroupDiscordChannels,
+		GroupSummary
+	} from '#lib/core/protocol/groups/groups-protocol.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**
@@ -82,7 +85,7 @@
 	}
 	const connect = () => void change(() => groups.connectDiscord(group.code));
 	const set = (choice: Parameters<typeof groups.setDiscord>[1]) =>
-		void change(() => groups.setDiscord(group.code, choice));
+		change(() => groups.setDiscord(group.code, choice));
 </script>
 
 {#if shown}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FriendsResponse } from '../../src/lib/features/friends/friends-protocol.ts';
-import type { GroupChangeResponse } from '../../src/lib/features/groups/groups-protocol.ts';
+import type { FriendsResponse } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import type { GroupChangeResponse } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { openRoom, signedIn, testEnv, type Device } from '../testing/client.ts';
 import { friendBook } from './routes.ts';
 

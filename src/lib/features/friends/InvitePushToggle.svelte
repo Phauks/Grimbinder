@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { letGoOfGames } from '#lib/features/schedule/schedule-api.ts';
@@ -23,11 +24,12 @@
 </script>
 
 <!-- Game invites pushed to this device with the app closed (plan F8): off until turned on, and
-     off and disabled where the browser can't (iOS outside the Home Screen app), with no hint, so
-     the row is the same everywhere. -->
+     off and disabled where the browser can't (iOS outside the Home Screen app), saying why beside
+     the switch, so the row is the same height everywhere. -->
 <SettingToggle
 	label={t('friends.invitePush')}
 	checked={invitePush.on}
 	disabled={!!invitePush.blocked || busy}
+	note={pushBlockedNote(invitePush.blocked)}
 	onChange={change}
 />

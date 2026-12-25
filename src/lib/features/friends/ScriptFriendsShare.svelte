@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -8,8 +9,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import FriendRows from './FriendRows.svelte';
 	import { friendScripts } from './friend-scripts.svelte.ts';
-	import type { FriendScript } from './friend-scripts-protocol.ts';
-	import type { FriendAccount } from './friends-protocol.ts';
+	import type { FriendScript } from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { friends } from './friends.svelte.ts';
 
 	/**
@@ -21,6 +22,7 @@
 
 	const script = $derived<FriendScript | undefined>(hash ? { name, hash } : undefined);
 	let choosing = $state(false);
+	let naming = $state(false);
 	let busy = $state(false);
 	/** Friends this script went to while the screen is open. */
 	let sent = $state<string[]>([]);
@@ -45,6 +47,11 @@
 	}
 
 	async function publish(on: boolean): Promise<void> {
+		// A profile needs a username: asked for here, as when adding a friend.
+		if (on && !account.user?.username) {
+			naming = true;
+			return;
+		}
 		if (!script) return;
 		busy = true;
 		try {
@@ -62,8 +69,8 @@
 		<Toggle
 			label={t('friends.scripts.publish')}
 			checked={!!hash && friendScripts.isPublished(hash)}
-			disabled={!script || !friendScripts.data || busy || !account.user?.username}
-			onChange={(on) => void publish(on)}
+			disabled={!script || !friendScripts.data || busy}
+			onChange={publish}
 		/>
 		<Button
 			icon="friends"
@@ -88,6 +95,8 @@
 		>{done ? t('friends.scripts.sent') : t('friends.scripts.sendOne')}</Button
 	>
 {/snippet}
+
+<UsernameDialog bind:open={naming} />
 
 <Dialog bind:open={choosing} title={t('friends.scripts.send')}>
 	{#if friends.data}

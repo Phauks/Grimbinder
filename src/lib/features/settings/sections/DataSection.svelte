@@ -156,7 +156,7 @@
 		label={syncLabel(kind)}
 		description={signedIn ? undefined : t('settings.syncSignedOut')}
 		checked={signedIn && accountSync.enabled(kind)}
-		onChange={(on) => void syncKind(kind, on)}
+		onChange={(on) => syncKind(kind, on)}
 	/>
 {/each}
 <SettingToggle
