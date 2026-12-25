@@ -338,16 +338,16 @@
 			</li>
 		</ul>
 		<p>
-			Captions turn what people say in a call into text. While you have Show captions or Transcript
-			on, your own device writes what you say, for you to read. Other people's devices caption your
-			voice only if you turn on Caption my voice yourself, and you can turn it off at any time.
-			Their text is made on the device of each person who hears you and has Show captions or
-			Transcript on, from the sound of the call that already reaches them. They download the
-			software for it once, from our site. So captions send your voice nowhere else: no company or
-			AI service gets it, and the text never leaves the device that made it. The game's room is told
-			who turned on Caption my voice, but not who reads captions. That device keeps the lines, in
-			the captions or the Transcript tab, until its owner leaves the game, a new game starts or the
-			app closes. Anyone using it can read them there.
+			Captions turn what people say in a call into text. Other people can read what you say only if
+			you turn on Caption my voice yourself, and you can turn it off at any time. The text is made
+			on the device of each person who hears you and has Show captions or Transcript on, from the
+			sound of the call that already reaches them. They download the software for it once, from our
+			site. So captions send your voice nowhere else: no company or AI service gets it, and the text
+			never leaves the device that made it. While you read captions, your device also writes your
+			own words, for you alone, whether or not Caption my voice is on. The game's room is told who
+			turned on Caption my voice, but not who reads captions. That device keeps the lines, in the
+			captions or the Transcript tab, until its owner leaves the game, a new game starts or the app
+			closes. Anyone using it can read them there.
 		</p>
 		<p>
 			Recording is a test, offered only on test copies of the app and not on this site. It is off

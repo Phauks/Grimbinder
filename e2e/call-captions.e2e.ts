@@ -296,7 +296,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	const list = theirs.getByRole('log', { name: 'Transcript' });
 	await expect(list).toContainText('No captions');
 	player.agreed('Storyteller', 'Ann');
-	await expect(theirs).toContainText('2 of 2 people have captions on for their voice.');
+	await expect(theirs).toContainText('People with Caption my voice on: 2 of 2.');
 	const foot = theirs.getByText('They’re deleted when you leave the game.');
 	const before = await foot.boundingBox();
 	await expect(
