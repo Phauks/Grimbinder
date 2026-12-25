@@ -210,10 +210,9 @@ export const admin = {
 	'act.done.rename-group': 'Group renamed',
 	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
-	'act.done.nothing': 'Report closed, no rule broken',
 	'act.done.maintenance-on': 'Maintenance turned on',
 	'act.done.maintenance-change': 'Maintenance changed',
-	'act.done.maintenance-off': 'Maintenance turned off'
+	'act.done.maintenance-off': 'Maintenance turned off',
 	'act.done.give-pro': 'Pro given',
 	'act.done.giveProFor': 'Pro given: {time}',
 	'act.done.take-pro': 'Pro taken back',
