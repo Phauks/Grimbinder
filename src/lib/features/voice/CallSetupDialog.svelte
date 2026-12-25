@@ -9,6 +9,7 @@
 	import CallHealth from './CallHealth.svelte';
 	import TalkChoice from './TalkChoice.svelte';
 	import VolumeList from './VolumeList.svelte';
+	import CaptionMyVoice from './captions/CaptionMyVoice.svelte';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { callAge } from './call-age.svelte.ts';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -88,14 +89,7 @@
 						onChange={(captions) => callSettings.update({ captions })}
 					/>
 					<CaptionsDownload turnsOn="captions" />
-					<Toggle
-						label={t('voice.setup.captionMe')}
-						description={t(
-							call.captions.state.kept ? 'voice.setup.captionMeKept' : 'voice.setup.captionMeHint'
-						)}
-						checked={callSettings.current.captionMe}
-						onChange={(captionMe) => callSettings.update({ captionMe })}
-					/>
+					<CaptionMyVoice kept={call.captions.state.kept} />
 				</div>
 			{/if}
 			{#if call.status === 'in' && gameCall.volumes}

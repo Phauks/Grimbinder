@@ -19,6 +19,7 @@
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { captionsModel } from './captions/captions-model.svelte.ts';
 	import { MODEL } from './captions/model-files.ts';
+	import WhoCaptioned from './captions/WhoCaptioned.svelte';
 	import { chatTime } from './chat/conversations.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { heardLines } from './heard-lines.svelte.ts';
@@ -39,8 +40,6 @@
 	const nameOf = (line: HeardLine) => call?.names[line.speaker] ?? line.name;
 	const lines = $derived(call ? heardLines.lines : []);
 	const parts = $derived(transcriptParts(searchLines(lines, search, nameOf)));
-	const agreed = $derived(call?.captions.state.speakers.filter((id) => call.names[id]).length ?? 0);
-	const people = $derived(Object.keys(call?.names ?? {}).length);
 
 	let box = $state<HTMLElement>();
 	/** Scrolled back to read: new lines wait below rather than pull it down. */
@@ -115,10 +114,8 @@
 		{/each}
 	</div>
 	<div class="foot">
-		<p>
-			{#if can}{t('voice.transcript.people', { agreed, people })}{/if}
-			{t('voice.transcript.note')}
-		</p>
+		<WhoCaptioned call={can ? call : undefined} />
+		<p>{t('voice.transcript.note')}</p>
 		<p>{t('voice.transcript.model', { name: MODEL.name, version: MODEL.version })}</p>
 	</div>
 </div>
@@ -185,14 +182,10 @@
 	p + p {
 		margin-block-start: 0.2rem;
 	}
-	/* Its first part takes two lines whether or not the call is on, so the list above never moves. */
 	.foot {
 		padding: var(--space-2) var(--pane-gutter, 0rem);
 		border-block-start: 1px solid var(--border); /* px-ok: a hairline */
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
-	}
-	.foot p:first-child {
-		min-block-size: 2lh;
 	}
 </style>
