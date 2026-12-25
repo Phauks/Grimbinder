@@ -1123,6 +1123,8 @@ test('a connector that searches asks its site for the words and the next page', 
 test('a connector offers a script’s other versions, and opens a link to its page', async ({
 	browser
 }) => {
+	// Two accounts sign in, and Search opens three times.
+	test.slow();
 	const author = await signedIn(browser, 'keeper');
 	const mark = `Qv${Date.now().toString(36)}`;
 	const published = await post(author.page, '/api/workshop/publish', {
@@ -2036,6 +2038,8 @@ async function linkedCup(browser: Browser) {
 }
 
 test('a collection links to scripts that load from their own sites', async ({ browser }) => {
+	// Two accounts sign in.
+	test.slow();
 	const { page, name, contents, opened } = await linkedCup(browser);
 	await expect(contents.getByRole('button', { name: /Boozling/ })).toContainText('Lau · Winner');
 	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
