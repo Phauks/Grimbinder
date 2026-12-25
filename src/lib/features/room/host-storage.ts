@@ -1,5 +1,5 @@
 import type { ShareChoices } from '#lib/core/engine/index.ts';
-import { readStored } from '#lib/ui/stored.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /**
  * The window name of the app inside a frame on another of its pages: the Character Analyzer's
@@ -34,7 +34,14 @@ export function inAppFrame(): boolean {
  * so the room outlives the page and the game, and Grim view's choices and roles' state. A
  * frame's is its own, and stays empty.
  */
-export const STORAGE_KEY = inAppFrame() ? 'grim-games-room-host:lab' : 'grim-games-room-host';
+const STORAGE_KEY = inAppFrame() ? 'grim-games-room-host:lab' : 'grim-games-room-host';
+
+/**
+ * Where a slow game's own room is kept (plan M198): beside the game, so it follows the account to
+ * the Storyteller's other devices (game/sync/game-docs.ts), and a game played tonight in this
+ * device's usual room leaves the slow one's players where they are.
+ */
+const slowRoomKey = (gameId: string) => `grim-games:slow-room:v1:${gameId}`;
 
 export interface StoredRoom {
 	code: string;
@@ -49,11 +56,34 @@ export interface StoredRoom {
 	rolesShownUntil?: number;
 }
 
+/** The slow game whose own room this device is in now; none in its usual room. */
+let slowGame: string | undefined;
+const keptAt = () => (slowGame === undefined ? STORAGE_KEY : slowRoomKey(slowGame));
+
+/** The room this device runs now: its usual one, or a slow game's own while that game is open. */
+export const hostRoom = {
+	get slowGame(): string | undefined {
+		return slowGame;
+	},
+	read: () => readStored<StoredRoom>(keptAt()),
+	write: (room: StoredRoom | undefined) => writeStored(keptAt(), room),
+	/** From now on, the slow game's own room, or the usual one. */
+	use(gameId: string | undefined): void {
+		slowGame = gameId;
+	},
+	/** Forgets a slow game's own room, and says which it was. */
+	forgetSlow(gameId: string): StoredRoom | undefined {
+		const room = readStored<StoredRoom>(slowRoomKey(gameId));
+		if (room) writeStored(slowRoomKey(gameId), undefined);
+		return room;
+	}
+};
+
 /**
  * The room's host key as a hello carries it, on the device that runs room `code`: it plays or
  * shows the game there too, and never waits to be let in (core/sync/room-waiting.ts).
  */
 export function ownHostKey(code: string): { host?: string } {
-	const stored = readStored<StoredRoom>(STORAGE_KEY);
+	const stored = hostRoom.read();
 	return stored?.code === code && stored.key ? { host: stored.key } : {};
 }

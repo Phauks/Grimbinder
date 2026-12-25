@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
-	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, leaveRoomGame, roomHost } from '#lib/features/room/host.svelte.ts';
 	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
@@ -10,6 +10,7 @@
 	import StreamedYou from '#lib/features/voice/streaming/StreamedYou.svelte';
 	import { followSampleCall } from './hosting/sample-call.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { GameId } from '#lib/core/model/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -44,6 +45,7 @@
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 
+	onDestroy(() => leaveRoomGame(grimoire?.open));
 	function prepare(open: OpenGame) {
 		const board = new Grimoire(open);
 		// Phones in this device's live room follow the open game (a no-op without a room), and

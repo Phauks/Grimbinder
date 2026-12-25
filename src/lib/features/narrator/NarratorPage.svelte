@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import type { GameId } from '#lib/core/model/index.ts';
 	import WithSavedGame from '#lib/features/game/WithSavedGame.svelte';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, leaveRoomGame } from '#lib/features/room/host.svelte.ts';
 	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,6 +25,7 @@
 	let opened = $state.raw<OpenGame>();
 	followHostCall(() => opened, { switches: true });
 
+	onDestroy(() => leaveRoomGame(opened));
 	function prepare(open: OpenGame) {
 		attachRoom(open);
 		opened = open;
