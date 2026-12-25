@@ -33,7 +33,7 @@ test('Dry County: a truck is voted for and plays its cards, a Bootlegger only De
 }) => {
 	await page.goto('/new');
 	await chooseGame(page, 'Dry County');
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/elections\/wildheart-dry-county$/);
 	await playElectionShared(page);
 	await addPlayers(page, PLAYERS);

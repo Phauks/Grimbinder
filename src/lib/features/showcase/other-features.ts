@@ -108,6 +108,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// On the Publish dialog and the Versions tab (Trevor, 2026-12-24, mockups-15).
+				id: 'version-numbers',
+				icon: 'refresh',
+				title: 'showcase.versionNumbers',
+				line: 'showcase.versionNumbersLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',

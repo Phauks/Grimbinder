@@ -46,7 +46,8 @@ const UNIT = 16;
 export interface BoardSizingContext {
 	game: Game;
 	characters: CharacterLookup;
-	layout: SeatLayout;
+	/** A function, as a ready-made room is laid out for `sizingHeight`: read only to size and place. */
+	layout: () => SeatLayout;
 	/** A watched board spaces its seats for the Storyteller's board shape. */
 	spacedFor: number | undefined;
 	/**
@@ -133,7 +134,7 @@ export class BoardSizing {
 		const { game, layout } = this.#context();
 		return seatTokenSize(
 			game.seating,
-			layout,
+			layout(),
 			{ width: this.width, height: this.sizingHeight },
 			preferences.current.tokenAppearance.tokenScale,
 			this.stats
@@ -149,7 +150,8 @@ export class BoardSizing {
 	 * buttons beside it (Trevor, 2026-10-27: Soundboard beside the timer), tappable on a phone.
 	 */
 	readonly points = $derived.by(() => {
-		const { game, layout, spacedFor, nominations } = this.#context();
+		const { game, spacedFor, nominations, ...context } = this.#context();
+		const layout = context.layout();
 		const board = this.board;
 		const edge = this.size / 2 + UNIT;
 		// The nomination marks reach out past a token's left: on a phone they ran off the screen

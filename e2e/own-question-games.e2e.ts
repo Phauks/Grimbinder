@@ -52,7 +52,7 @@ test('a game added to the Library is played on one phone', async ({ page }) => {
 	await addToLibrary(page, fileOf(leadingQuestion, 'who-knew', 'Who Knew'));
 	await page.goto('/new');
 	await chooseGame(page, 'Who Knew (Custom)');
-	await page.getByTestId('table-game-create').tap();
+	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/question-games\/who-knew$/);
 	await addPlayers(page, PLAYERS);
 	await expect(page.getByTestId('word-game-problem')).toHaveText('');

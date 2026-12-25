@@ -120,7 +120,7 @@ export const showcase = {
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Map each room you play in, with where every seat goes and tables or counters of any shape.',
+		'Start from a common layout or map your own room, with where every seat goes and tables of any shape.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.itemPictures': 'Logos and pictures on items',
 	'showcase.itemPicturesLine':
 		'Publish a Workshop item with a logo beside its name and up to eight pictures on its page.',
+	'showcase.versionNumbers': 'Version numbers that say who updates',
+	'showcase.versionNumbersLine':
+		'Publishing asks who needs the update: everyone in the game, only the {Host}, or nobody for a fix.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',

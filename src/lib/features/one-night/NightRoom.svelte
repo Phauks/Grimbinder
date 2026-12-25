@@ -39,7 +39,7 @@
 <GameCallSound />
 {#if !rules}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
-	<Page title={t('modes.game.oneNightGames')} gameMenu>
+	<Page title={t('modes.game.oneNightGames')}>
 		<p class="waiting" data-testid="night-missing">
 			{joined ? t('one-night.waitingDeal') : t('elections.missing')}
 		</p>

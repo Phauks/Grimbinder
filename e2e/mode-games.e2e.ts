@@ -181,7 +181,7 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
 	await expect(
-		page.getByRole('radio', { name: 'Werewolf No Storyteller needed', exact: true })
+		page.getByRole('radio', { name: 'Werewolf No Storyteller needed 6 to 15 players', exact: true })
 	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();

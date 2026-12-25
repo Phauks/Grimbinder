@@ -68,9 +68,9 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 }, testInfo) => {
 	await page.goto('/discord');
 	await expect(page.getByText('The Discord bot isn’t ready yet.')).toBeVisible();
-	await expect((await menuAt(page, 'Play')).getByRole('link', { name: 'Discord bot' })).toHaveCount(
-		0
-	);
+	await expect(
+		(await menuAt(page, 'Social')).getByRole('link', { name: 'Discord bot' })
+	).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 10));
 	const discord = await pretendGroup(page);
