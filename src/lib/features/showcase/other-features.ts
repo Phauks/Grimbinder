@@ -77,6 +77,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// On each item of a collection, for everyone or only you (Trevor, 2026-12-25).
+				id: 'collection-notes',
+				icon: 'notes',
+				title: 'showcase.collectionNotes',
+				line: 'showcase.collectionNotesLine',
+				target: { page: '/library' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
@@ -433,7 +441,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
-				// How that laurel moves: the app's own motions and Workshop ones (Trevor, 2026-12-24).
+				// How that laurel moves: motions from the Workshop (Trevor, 2026-12-24 and 2026-12-25).
 				id: 'laurel-motions',
 				icon: 'motion',
 				title: 'showcase.motions',

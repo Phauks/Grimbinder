@@ -1981,6 +1981,74 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 
 // Collections of any items (round 2, approved by Trevor 2026-12-18): Add to Collection on an item's page
 // adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
+// Notes on what a collection holds (Trevor, 2026-12-25: "A description for what they like or
+// dislike or why it is in the list", "Allow public or private notes").
+test('a collector writes a note on each item, and others read only the public one', async ({
+	browser
+}, testInfo) => {
+	const { page } = await signedIn(browser, 'curator');
+	const names = [runName('Loud Rule', testInfo), runName('Slow Rule', testInfo)];
+	const title = runName('Party Night', testInfo);
+	for (const [n, name] of names.entries()) {
+		const made = await post(page, '/api/workshop/publish', quietRule(`noted-${n}`, name, []));
+		await page.goto(`/workshop/${made.body.id}`);
+		await page.getByRole('button', { name: 'Add to Collection', exact: true }).tap();
+		const adding = page.getByRole('dialog', { name: `Add ${name} to a collection` });
+		if (n === 0) {
+			await adding.getByRole('button', { name: 'New collection' }).tap();
+			const naming = page.getByRole('dialog', { name: 'New collection' });
+			await naming.getByRole('textbox').fill(title);
+			await naming.getByRole('button', { name: 'Confirm' }).tap();
+		} else {
+			// No note before the item is in it.
+			await expect(adding.getByRole('button', { name: `Note in ${title}` })).toBeDisabled();
+			await adding.getByText(title).tap();
+		}
+		await expect(adding.getByRole('checkbox', { name: title })).toBeChecked();
+		if (n === 0) {
+			await adding.getByRole('button', { name: `Note in ${title}` }).tap();
+			const writing = page.getByRole('dialog', { name: `Note on ${name}` });
+			await writing.getByLabel('Your note').fill('Great for loud groups.');
+			await writing.getByRole('button', { name: 'Confirm' }).tap();
+			await expect(writing).toBeHidden();
+		}
+	}
+
+	await page.goto('/library');
+	await page.locator('[data-kind="bundle"]', { hasText: title }).tap();
+	const opened = page
+		.getByRole('dialog', { name: title })
+		.or(page.getByRole('region', { name: title }));
+	await expect(opened.getByTestId('item-note')).toHaveText('Great for loud groups.');
+	await opened.getByRole('button', { name: `Note on ${names[1]}` }).tap();
+	const writing = page.getByRole('dialog', { name: `Note on ${names[1]}` });
+	await writing.getByLabel('Your note').fill('Sam found it slow.');
+	await writing.getByText('Only you', { exact: true }).tap();
+	await writing.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(opened.getByTestId('item-note')).toHaveText([
+		'Great for loud groups.',
+		'Only youSam found it slow.'
+	]);
+
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	const dialog = page.getByRole('dialog', { name: /^Publish / });
+	await sayNoAi(dialog);
+	await dialog.getByLabel("What's new").fill('First version.');
+	await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	const reader = await (await browser.newContext(testInfo.project.use)).newPage();
+	const file = reader.waitForResponse(/\/file(\?|$)/);
+	await reader.goto(page.url());
+	const contents = reader.getByTestId('bundle-contents');
+	await expect(contents.getByTestId('item-note')).toHaveText('Great for loud groups.');
+	await contents.getByText(names[1]).waitFor();
+	// The private one isn't only hidden: it never left the collector's Library.
+	expect(await (await file).text()).not.toContain('Sam');
+	await reader.getByRole('radiogroup', { name: 'Show as' }).locator('label').last().tap();
+	await expect(contents.getByTestId('item-note')).toHaveText('Great for loud groups.');
+});
+
 test('a collection is made, published and subscribed to, and brings what is added later', async ({
 	browser
 }, testInfo) => {
