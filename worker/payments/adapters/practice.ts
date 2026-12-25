@@ -5,6 +5,7 @@
  * deployed site.
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
+import { peopleOn } from '../../../src/lib/core/payments/shared-plan.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
 import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
@@ -26,7 +27,7 @@ const GIFT_FEES = { rate: 0.064, fixed: 30 };
 
 export class PracticePayments implements PaymentProvider {
 	readonly id = 'practice-test';
-	readonly plans = ['monthly', 'yearly'];
+	readonly plans = ['monthly', 'yearly', 'monthly-4', 'yearly-4'];
 	readonly #sold = new Map<string, FoundSubscription>();
 	/** By subscription: each is paid for once, and never renews. */
 	readonly #paid = new Map<string, LastPayment>();
@@ -35,11 +36,13 @@ export class PracticePayments implements PaymentProvider {
 	readonly #cards = new Map<string, string>();
 
 	offers = async () => this.#offers(FEES);
-	giftOffers = async () => this.#offers(GIFT_FEES);
+	giftOffers = async () => this.#offers(GIFT_FEES).filter(({ plan }) => peopleOn(plan) === 1);
 	#offers(fees: PaymentFees): PlanOffer[] {
 		return [
 			{ plan: 'monthly', amount: 500, currency: 'USD', every: 'month' as const },
-			{ plan: 'yearly', amount: 5000, currency: 'USD', every: 'year' as const }
+			{ plan: 'yearly', amount: 5000, currency: 'USD', every: 'year' as const },
+			{ plan: 'monthly-4', amount: 1400, currency: 'USD', every: 'month' as const },
+			{ plan: 'yearly-4', amount: 14_000, currency: 'USD', every: 'year' as const }
 		].map((offer) => ({ ...offer, covering: coverFees(offer.amount, fees) }));
 	}
 
@@ -48,7 +51,8 @@ export class PracticePayments implements PaymentProvider {
 		const { accountId, plan, coversFees, freeDays, returnTo } = order;
 		const id = crypto.randomUUID();
 		const from = Date.now();
-		const until = from + (freeDays ? freeDays * DAY_MS : (plan === 'yearly' ? 12 : 1) * MONTH_MS);
+		const until =
+			from + (freeDays ? freeDays * DAY_MS : (plan.startsWith('yearly') ? 12 : 1) * MONTH_MS);
 		const { amount, currency, covering } = (await this.offers()).find((it) => it.plan === plan)!;
 		const paid = coversFees ? covering!.total : amount;
 		if (!freeDays) {

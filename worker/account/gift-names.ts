@@ -2,7 +2,7 @@ import type { AccountUser } from '../../src/lib/features/account/account-protoco
 import { friendBook, type BookEnv } from '../friends/routes.ts';
 import { userStub, type AccountEnv } from './objects.ts';
 
-type FromFriends = Pick<AccountUser, 'id' | 'given' | 'gift' | 'notices'>;
+type FromFriends = Pick<AccountUser, 'id' | 'given' | 'onPlan' | 'gift' | 'notices'>;
 type Env = AccountEnv & BookEnv;
 
 /**
@@ -34,10 +34,10 @@ export async function giftNames(
  * anyone else.
  */
 export async function withGiverNames<T extends FromFriends>(env: Env, user: T): Promise<T> {
-	const { given, gift, notices } = user;
+	const { given, onPlan, gift, notices } = user;
 	const from = (it: object | undefined) =>
 		it && 'from' in it && typeof it.from === 'string' ? it.from : undefined;
-	const ids = [given, gift, ...(notices ?? [])].map(from).filter((id) => id !== undefined);
+	const ids = [given, onPlan, gift, ...(notices ?? [])].map(from).filter((id) => id !== undefined);
 	if (!ids.length) return user;
 	const names = await giftNames(env, user.id, ids);
 	const named = <G extends object>(it: G): G => {
@@ -47,6 +47,7 @@ export async function withGiverNames<T extends FromFriends>(env: Env, user: T): 
 	return {
 		...user,
 		...(given && { given: named(given) }),
+		...(onPlan && { onPlan: named(onPlan) }),
 		...(gift && { gift: named(gift) }),
 		...(notices && { notices: notices.map(named) })
 	};

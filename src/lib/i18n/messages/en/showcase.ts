@@ -103,6 +103,9 @@ export const showcase = {
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
 		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
+	'showcase.recording': 'Recording games',
+	'showcase.recordingLine':
+		'With Pro, the Storyteller can record a game. Each person chooses whether their own voice or camera is recorded, and recordings are kept for 30 days in Your recordings.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign to keep your camera smooth while your microphone is quiet.',
@@ -123,7 +126,7 @@ export const showcase = {
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Start from a common layout, or map your own room with tables of any shape and a place for every seat.',
+		'Start from a common layout, or map your own room with tables of any shape and a place for every seat. In a game, hold a couch or table to move it.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -179,6 +182,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',
+	'showcase.openGamesFeed': 'Public games on other sites',
+	'showcase.openGamesFeedLine':
+		"Other sites and apps can show the public games, without players' names. The FAQ gives the address.",
 	'showcase.gameAlerts': 'Game alerts',
 	'showcase.gameAlertsLine':
 		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
@@ -303,7 +309,8 @@ export const showcase = {
 	'showcase.rulingsLine':
 		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
-	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
+	'showcase.answerRulingsLine':
+		'Say which games you know, then answer questions from people running them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',

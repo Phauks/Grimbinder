@@ -54,6 +54,10 @@
 			players see.
 		</li>
 		<li>
+			When you report a recording, which one it is, when it started and what you say is wrong.
+			Admins can't play it. They can delete it.
+		</li>
+		<li>
 			Otherwise a report never holds player names, notes, games or room codes, and web addresses are
 			shortened.
 		</li>
@@ -76,8 +80,8 @@
 <PageSection title="When an admin acts on an account">
 	<p>
 		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, rename or delete a group, delete a reported message, delete a forum post,
-		take a game off Public games or close a room. A person decides each one.
+		take away a username, rename or delete a group, delete a reported message or recording, delete a
+		forum post, take a game off Public games or close a room. A person decides each one.
 	</p>
 	<ul>
 		<li>
@@ -101,6 +105,10 @@
 		<li>
 			If you sent the report while signed in, the app tells you whether we acted on it, never what
 			was done to someone else.
+		</li>
+		<li>
+			A recording we delete is gone from the app for everyone who was in it. We can't delete a copy
+			its owner already downloaded.
 		</li>
 		<li>To have a decision looked at again, write to <SupportEmail />.</li>
 	</ul>

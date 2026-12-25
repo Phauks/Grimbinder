@@ -1,5 +1,6 @@
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { questionBoard } from '#lib/core/rulings/question-board.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
 import { gameStarts, nightUnderway, nightViews } from '#lib/features/board/device-notes.ts';
@@ -8,6 +9,7 @@ import { storedNotes } from '#lib/features/room/board-notes.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
 import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import { knownGameId } from './known-games.ts';
 import type { RulingQuestion } from './rulings-protocol.ts';
 
 /** "3 minutes ago". */
@@ -34,7 +36,9 @@ export function aboutGame({
 }
 
 /** What the app says about the game beside a question. */
-export function gameFacts({ game }: OpenGame): Pick<RulingQuestion, 'game' | 'players' | 'phase'> {
+export function gameFacts({
+	game
+}: OpenGame): Pick<RulingQuestion, 'game' | 'gameId' | 'players' | 'phase'> {
 	const days = game.pastDays.length;
 	const phase = gamePhase(days, {
 		begun: gameStarts.read(game.gameId) !== undefined,
@@ -43,6 +47,7 @@ export function gameFacts({ game }: OpenGame): Pick<RulingQuestion, 'game' | 'pl
 	});
 	return {
 		game: game.script.meta?.name ?? '',
+		gameId: knownGameId(rulesetOf(game.script).id),
 		players: game.seating.length,
 		...(phase.kind !== 'setup' && { phase })
 	};

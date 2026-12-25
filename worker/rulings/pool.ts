@@ -19,6 +19,12 @@ export class RulingPool extends DurableObject {
 		this.sql = ctx.storage.sql;
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS member (id TEXT PRIMARY KEY, seen INTEGER NOT NULL);
+			-- The games each one says they know, as on their own desk (desk.ts).
+			CREATE TABLE IF NOT EXISTS known (
+				id TEXT NOT NULL,
+				game TEXT NOT NULL,
+				PRIMARY KEY (id, game)
+			);
 			-- The questions of the last day, for how many each one gets.
 			CREATE TABLE IF NOT EXISTS sent (id TEXT NOT NULL, at INTEGER NOT NULL);
 		`);
@@ -30,9 +36,18 @@ export class RulingPool extends DurableObject {
 		this.sql.exec('INSERT OR REPLACE INTO member (id, seen) VALUES (?, ?)', id, now);
 	}
 
-	/** Nothing about `id` stays: not on the list, nor what it got today. */
+	/** The games `id` knows, in place of the ones before; nothing for someone not on the list. */
+	async knows(id: string, games: string[]): Promise<void> {
+		this.sql.exec('DELETE FROM known WHERE id = ?', id);
+		for (const game of games) {
+			this.sql.exec('INSERT INTO known (id, game) SELECT id, ? FROM member WHERE id = ?', game, id);
+		}
+	}
+
+	/** Nothing about `id` stays: not on the list, nor the games it knows, nor what it got today. */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ?', id);
+		this.sql.exec('DELETE FROM known WHERE id = ?', id);
 		this.sql.exec('DELETE FROM sent WHERE id = ?', id);
 	}
 
@@ -40,16 +55,18 @@ export class RulingPool extends DurableObject {
 		this.sql.exec('DELETE FROM sent WHERE at < ?', now - DAY_MS);
 	}
 
-	/** Those who could get a question now, in an order of chance, but for `me`. */
-	async ready(me: string, now: number): Promise<string[]> {
+	/** Those who could get a question about `game` now, in an order of chance, but for `me`. */
+	async ready(me: string, game: string, now: number): Promise<string[]> {
 		this.forgetOld(now);
 		return this.sql
 			.exec<{ id: string }>(
 				`SELECT id FROM member WHERE id != ? AND seen > ?
+				AND EXISTS (SELECT 1 FROM known WHERE known.id = member.id AND known.game = ?)
 				AND (SELECT COUNT(*) FROM sent WHERE sent.id = member.id) < ?
 				ORDER BY random() LIMIT 200`,
 				me,
 				now - PUBLIC_QUIET_MS,
+				game,
 				PUBLIC_RECEIVED_PER_DAY
 			)
 			.toArray()

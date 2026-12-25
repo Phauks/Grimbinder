@@ -68,18 +68,21 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		reportBox(env).requestRepliesBy(userId),
 		accountRecordings(env.RECORDINGS, userId)
 	]);
-	const givers = await giftNames(
-		env,
-		userId,
-		account.gifts.received.map(({ from }) => from)
-	);
+	const names = await giftNames(env, userId, [
+		...account.gifts.received.map(({ from }) => from),
+		...account.planPeople.map(({ id }) => id),
+		...account.onPlans.map(({ from }) => from)
+	]);
+	const named = <T extends { from: string }>(it: T): T => ({ ...it, from: names.get(it.from)! });
 	return {
 		...(account as object),
 		user: account.user && (await withGiverNames(env, account.user)),
 		gifts: {
 			given: account.gifts.given,
-			received: account.gifts.received.map((gift) => ({ ...gift, from: givers.get(gift.from)! }))
+			received: account.gifts.received.map(named)
 		},
+		planPeople: account.planPeople.map(({ id, at }) => ({ username: names.get(id)!, at })),
+		onPlans: account.onPlans.map(named),
 		rulings: rulings ?? {},
 		friends: {
 			...ownFriends,
