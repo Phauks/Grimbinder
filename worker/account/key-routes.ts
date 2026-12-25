@@ -16,9 +16,9 @@ import {
 	type CreateKeyResponse,
 	type KeyRequest,
 	type KeysResponse
-} from '../../src/lib/features/account/account-keys.ts';
-import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
-import type { KeyAction } from '../../src/lib/features/admin/act-protocol.ts';
+} from '../../src/lib/core/protocol/account/account-keys.ts';
+import { readAddresses } from '../../src/lib/core/protocol/account/key-addresses.ts';
+import type { KeyAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { isAdmin } from '../admins.ts';
 import { reportBox } from '../report-box.ts';
 import { logSecurity } from '../security-log.ts';

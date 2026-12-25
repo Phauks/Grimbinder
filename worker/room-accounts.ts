@@ -12,7 +12,7 @@ import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { rateStorytellers } from './storyteller-ratings.ts';
-import { gamePlayers, type GamePlayer } from '../src/lib/features/friends/friend-rules.ts';
+import { gamePlayers, type GamePlayer } from '../src/lib/core/protocol/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';

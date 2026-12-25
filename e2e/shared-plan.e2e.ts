@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NOTICES_API } from '../src/lib/core/payments/payments-api.ts';
-import { ADMIN_ACT_API } from '../src/lib/features/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { sayAdult, sendRequest, signedIn, unique, waiting } from './friends.ts';
 

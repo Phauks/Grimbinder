@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FriendAccount } from './friends-protocol.ts';
+import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 import { waitingItems } from './waiting.ts';
 
 const who = (id: string): FriendAccount => ({ id, username: id, icon: null, at: 0 });

@@ -182,7 +182,7 @@
 		}, WAITS[tries] * 1000);
 		return true;
 	}
-	// Adds one to the server's anonymous count of errors (src/lib/features/errors/counts-protocol.ts):
+	// Adds one to the server's anonymous count of errors (src/lib/core/protocol/errors/counts-protocol.ts):
 	// the version and the error's kind, never its message.
 	function count() {
 		var build = / · ([0-9a-f]{7}) · /.exec(BUILD);

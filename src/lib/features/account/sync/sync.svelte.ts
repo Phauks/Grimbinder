@@ -11,7 +11,11 @@
    UI reads is `visible`, replaced whole on every change ($state.raw). */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, accountApi } from '../account-api.ts';
-import { MAX_DOC_BYTES, type DocKind, type ProfileDoc } from '../account-protocol.ts';
+import {
+	MAX_DOC_BYTES,
+	type DocKind,
+	type ProfileDoc
+} from '#lib/core/protocol/account/account-protocol.ts';
 import { account } from '../account.svelte.ts';
 import {
 	asSent,

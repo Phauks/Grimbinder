@@ -15,13 +15,19 @@ import {
 	type SyncResponse,
 	type SyncResult,
 	isDocId
-} from '../../../src/lib/features/account/account-protocol.ts';
-import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
+} from '../../../src/lib/core/protocol/account/account-protocol.ts';
+import type {
+	AccountKey,
+	KeyRequest
+} from '../../../src/lib/core/protocol/account/account-keys.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
-import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
+import {
+	isFileHash,
+	type FileRefusal
+} from '../../../src/lib/core/protocol/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
 import {
 	putBackDocs,
@@ -69,7 +75,7 @@ import {
 	type SecondStepState
 } from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
-import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
+import type { AccountUse } from '../../../src/lib/core/protocol/account/unused-accounts.ts';
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;

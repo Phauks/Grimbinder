@@ -1,4 +1,4 @@
-import type { AccountUser } from '../../src/lib/features/account/account-protocol.ts';
+import type { AccountUser } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { friendBook, type BookEnv } from '../friends/routes.ts';
 import { userStub, type AccountEnv } from './objects.ts';
 

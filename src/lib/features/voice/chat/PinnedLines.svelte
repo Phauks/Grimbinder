@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
+	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';

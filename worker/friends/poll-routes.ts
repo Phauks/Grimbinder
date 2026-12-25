@@ -9,7 +9,7 @@ import {
 	normaliseGroupCode,
 	type GroupPoll,
 	type GroupPollsResponse
-} from '../../src/lib/features/groups/groups-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { isSuspended } from '../account/objects.ts';
 import { friendGroup } from './groups.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';

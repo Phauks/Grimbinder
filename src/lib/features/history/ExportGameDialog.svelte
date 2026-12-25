@@ -7,7 +7,8 @@
 	import { downloadBlob, downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import { dataUrl } from '#lib/ui/screenshot.ts';
 	import { buildRecap, type RecapSource } from './recap.ts';
-	import { recapHtml, type RecapParts } from './recap-html.ts';
+	import { recapHtml } from './recap-html.ts';
+	import type { RecapParts } from '#lib/core/protocol/history/recap-share-api.ts';
 	import ShareRecapDialog from './ShareRecapDialog.svelte';
 
 	/**

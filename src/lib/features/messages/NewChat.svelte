@@ -3,7 +3,11 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { MAX_CHAT_NAME, MAX_CHAT_PEOPLE, type AccountChat } from './messages-protocol.ts';
+	import {
+		MAX_CHAT_NAME,
+		MAX_CHAT_PEOPLE,
+		type AccountChat
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { messages } from './messages.svelte.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 	import PickFriends from './PickFriends.svelte';

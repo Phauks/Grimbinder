@@ -3,7 +3,7 @@ import type {
 	GroupChangeResponse,
 	GroupMembersResponse,
 	GroupsResponse
-} from '../../src/lib/features/groups/groups-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { signedIn, type Device } from '../testing/client.ts';
 
 const groupsOf = async (device: Device) =>

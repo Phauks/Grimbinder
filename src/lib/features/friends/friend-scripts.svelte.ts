@@ -15,7 +15,7 @@ import {
 	type FriendScript,
 	type FriendScriptsResponse,
 	type SendScriptResponse
-} from './friend-scripts-protocol.ts';
+} from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
 
 let data = $state.raw<FriendScriptsResponse | undefined>(undefined);
 /** The last load failed, so there is nothing to wait for. */

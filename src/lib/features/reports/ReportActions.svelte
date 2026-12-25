@@ -4,7 +4,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
-	import { isClosedStatus, type Report } from './reports-protocol.ts';
+	import { isClosedStatus, type Report } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	/** What an admin can do about a report of harm: each asks for its reason before it is done. */
 	let { report, onAsk }: { report: Report; onAsk: (asked: Asked) => void } = $props();

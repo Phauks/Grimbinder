@@ -14,7 +14,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 import { account } from './account.svelte.ts';
-import type { DocKind } from './account-protocol.ts';
+import type { DocKind } from '#lib/core/protocol/account/account-protocol.ts';
 import { accountSync } from './sync/sync.svelte.ts';
 
 interface DeviceKind {

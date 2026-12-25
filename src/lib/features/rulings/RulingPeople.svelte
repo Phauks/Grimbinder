@@ -1,14 +1,14 @@
 <script lang="ts">
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { nameOf } from '#lib/features/messages/chat-view.ts';
-	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+	import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
-	import { MAX_ASKED, type RulingAudience } from './rulings-protocol.ts';
+	import { MAX_ASKED, type RulingAudience } from '#lib/core/protocol/rulings/rulings-protocol.ts';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**

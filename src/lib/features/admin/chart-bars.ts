@@ -2,7 +2,7 @@
  * The bars of the Server page's charts: numbers by UTC day, as the server keeps them, put
  * together as days, weeks or months. A day the server left out counts as nothing.
  */
-import type { CountPeriod } from '#lib/features/errors/counts-protocol.ts';
+import type { CountPeriod } from '#lib/core/protocol/errors/counts-protocol.ts';
 
 export type BarSpan = 'day' | 'week' | 'month';
 

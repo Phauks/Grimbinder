@@ -16,7 +16,7 @@
 import { fromBase64Url, toBase64Url } from '#lib/core/codes/base64url.ts';
 import { deflateJson, inflateJson, TooLargeError } from '#lib/core/codes/deflate.ts';
 import type { SiteScript } from '#lib/core/connectors/connector-versions.ts';
-import { normaliseShareCode } from './share-codes-api.ts';
+import { normaliseShareCode } from '#lib/core/protocol/scripts/share-codes-api.ts';
 
 const PREFIX = '1.';
 /** Decoded scripts larger than this are refused; a 201-character script is far smaller. */

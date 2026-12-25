@@ -3,17 +3,17 @@
  * our own data says of it is kept, so nobody can put someone else's account beside their words.
  * The account that answers for it is kept by id, which a new username doesn't change.
  */
-import { isWordAccountId } from '../src/lib/features/account/account-id.ts';
-import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
-import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
+import { isWordAccountId } from '../src/lib/core/protocol/account/account-id.ts';
+import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.ts';
+import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import {
 	CHANNEL_NAME_LINE,
 	RECORDING_CHAT,
 	STREAM_CHAT,
 	type MessageRef,
 	type ReportTarget
-} from '../src/lib/features/reports/reports-protocol.ts';
-import { groupOfChat } from '../src/lib/features/messages/messages-protocol.ts';
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import { groupOfChat } from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { isItemId } from '../src/lib/core/workshop/workshop.ts';

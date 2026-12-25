@@ -20,7 +20,7 @@ import {
 import { menuAt, goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
-import { FRIEND_SCRIPTS_API } from '../src/lib/features/friends/friend-scripts-protocol.ts';
+import { FRIEND_SCRIPTS_API } from '../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { paneButton, sessionSection } from './players.ts';
 
 // Friends (plan F1): two accounts, each in its own browser, find each other by username.

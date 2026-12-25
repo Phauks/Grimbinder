@@ -18,12 +18,12 @@ import { AccountApiError } from '#lib/features/account/account-api.ts';
 import {
 	STORYTELLER_RATING_API,
 	type SessionInfo
-} from '#lib/features/account/account-protocol.ts';
+} from '#lib/core/protocol/account/account-protocol.ts';
 import {
 	FRIEND_SCRIPTS_API,
 	PROFILES_API,
 	type ProfileResponse
-} from '#lib/features/friends/friend-scripts-protocol.ts';
+} from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
 import {
 	FRIEND_PRESENCE_API,
 	FRIEND_RECENT_API,
@@ -31,15 +31,15 @@ import {
 	FRIENDS_API,
 	isFriendAction,
 	type SeatFriendResponse
-} from '#lib/features/friends/friends-protocol.ts';
+} from '#lib/core/protocol/friends/friends-protocol.ts';
 import {
 	GROUP_MEMBERS_API,
 	GROUP_NOTIFY_API,
 	GROUP_POLL_PICK_API,
 	GROUP_POLLS_API,
 	GROUPS_API
-} from '#lib/features/groups/groups-protocol.ts';
-import { isMessageAction, MESSAGES_API } from '#lib/features/messages/messages-protocol.ts';
+} from '#lib/core/protocol/groups/groups-protocol.ts';
+import { isMessageAction, MESSAGES_API } from '#lib/core/protocol/messages/messages-protocol.ts';
 import {
 	actOnFriend,
 	askRecent,
