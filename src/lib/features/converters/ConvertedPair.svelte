@@ -10,13 +10,20 @@
 		to: string;
 		fromCharacter?: Character;
 		toCharacter?: Character;
+		/** The pair works both ways, as a converter's own list says. */
+		both?: boolean;
 	}
-	let { from, to, fromCharacter, toCharacter }: Props = $props();
+	let { from, to, fromCharacter, toCharacter, both = false }: Props = $props();
 </script>
 
 <li>
 	<span class="side">{@render one(from, fromCharacter)}</span>
-	<span class="arrow"><Icon name="forward" label={t('converters.becomes')} /></span>
+	<span class="arrow"
+		><Icon
+			name={both ? 'bothWays' : 'forward'}
+			label={t(both ? 'converters.bothWays' : 'converters.becomes')}
+		/></span
+	>
 	<span class="side">{@render one(to, toCharacter)}</span>
 </li>
 
@@ -33,7 +40,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: center;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		min-height: var(--tap-target);
 	}
 	.side {

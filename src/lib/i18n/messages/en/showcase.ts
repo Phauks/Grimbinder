@@ -349,7 +349,7 @@ export const showcase = {
 		'Save your colors and styles as a theme, or use one from the Workshop.',
 	'showcase.converters': 'Converters',
 	'showcase.convertersLine':
-		'Turn a script for one game into the same script for another, with a converter from the Workshop.',
+		'Turn a script for one game into the same script for another, and back again.',
 	'showcase.nominationClocks': 'Nomination clocks',
 	'showcase.nominationClocksLine':
 		'Give the voting clock your own face and hand, or use one from the Workshop.',
