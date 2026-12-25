@@ -16,6 +16,7 @@ import { nameStub, userStub } from '../account/objects.ts';
 import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';
 import type { AccountLook } from '../account/objects/look.ts';
+import { pictureState } from '../pictures/state.ts';
 import type { BookEntry } from './book.ts';
 import { fail, friendBook, type FriendsEnv } from './routes.ts';
 
@@ -88,10 +89,13 @@ export async function publicLinks(
 export async function sendPicture(
 	env: FriendsEnv,
 	accountId: string,
-	rev: number
+	rev: number,
+	/** For the account itself, which sees its picture whatever the check says of it. */
+	own = false
 ): Promise<Response> {
 	const found = await userStub(env, accountId).lookPicture(rev);
 	if (!found) return fail(404, 'Not found');
+	if (!own && (await pictureState(env, found.bytes)) !== 'fine') return fail(404, 'Not found');
 	return new Response(found.bytes, {
 		headers: {
 			'Content-Type': found.type,

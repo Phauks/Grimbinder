@@ -27,6 +27,7 @@ import {
 	type RoomFriendsChange,
 	type RoomFriendsView
 } from './room-friends.ts';
+import { pictureState } from './pictures/state.ts';
 import {
 	closeAll,
 	hostConnected,
@@ -248,7 +249,13 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
 		if (program) return program;
-		const file = roomFile(this.ctx.storage, request, room, async () => room && this.touch(room));
+		const file = roomFile(
+			this.ctx.storage,
+			request,
+			room,
+			async () => room && this.touch(room),
+			(bytes, hash) => pictureState(this.env, bytes, hash)
+		);
 		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);

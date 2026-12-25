@@ -50,6 +50,9 @@ export interface SiteActRequest {
  */
 export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
+/** What was decided about a picture the check held (worker/pictures/routes.ts). */
+export type PictureAction = 'picture-allowed' | 'picture-removed';
+
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
@@ -120,7 +123,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction;
+	action: AdminAction | SiteAction | KeyAction | PictureAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;

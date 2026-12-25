@@ -13,10 +13,7 @@
 		"head_sampling_rate": 1,
 		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true }
 	},
-	"rules": [
-		{ "type": "Data", "globs": ["**/*.bin", "**/*.jpg", "**/*.webp"], "fallthrough": true }
-	],
+	"rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
 	// TensorFlow.js takes the Workers runtime for Node and asks for its folder; it reads nothing there.
-	"define": { "__dirname": "'/'" },
-	"triggers": { "crons": ["23 * * * *"] }
+	"define": { "__dirname": "'/'" }
 }

@@ -266,12 +266,15 @@ export interface ServedPicture {
 	bytes: ArrayBuffer;
 	/** Anyone may open its item, so a browser may keep it a while. */
 	open: boolean;
+	/** Whoever asked works on the item. */
+	theirs: boolean;
 }
 
 export async function readPicture(
 	{ storage: { sql }, files }: Stores,
 	row: ItemRow,
-	hash: string
+	hash: string,
+	theirs: boolean
 ): Promise<ServedPicture | undefined> {
 	const found = sql
 		.exec<{ type: string }>('SELECT type FROM picture WHERE item = ? AND hash = ?', row.id, hash)
@@ -281,7 +284,8 @@ export async function readPicture(
 		? {
 				type: found.type,
 				bytes: await stored.arrayBuffer(),
-				open: row.people_only === 0 && row.hidden === 0
+				open: row.people_only === 0 && row.hidden === 0,
+				theirs
 			}
 		: undefined;
 }

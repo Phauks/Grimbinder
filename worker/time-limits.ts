@@ -33,6 +33,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
+		['pictures checked', reportBox(env).dropCheckedPictures(now - YEAR_MS)],
 		['gifts left behind', reportBox(env).dropLeftGifts(now - MONTH_MS)],
 		['accounts', endUnusedAccounts(env, now)]
 	];
