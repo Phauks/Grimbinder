@@ -21,8 +21,8 @@ describe("Storyteller's player view parity", () => {
 	it('renders the same row over the tabs and the same tabs as /play', () => {
 		expect(boardView).toContain('<PlayerStatusRow');
 		expect(roomRow).toContain('<PlayerStatusRow');
-		expect(playerRoom).toContain('Room={RoomRow}');
-		expect(joinPanel).toMatch(/<Room\b/);
+		expect(playerRoom).toContain('joining={joinRoom}');
+		expect(joinPanel).toMatch(/<joining\.RoomRow\b/);
 	});
 
 	it('draws the tabs through PlayerScreen on both sides, never set up by either host', () => {

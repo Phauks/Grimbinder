@@ -3,11 +3,25 @@
  * they do to it (admin-act.ts).
  */
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
-import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
+import {
+	supportsProtocol,
+	townView,
+	type ClientMessage,
+	type RoomState,
+	type ScriptView
+} from '../src/lib/core/sync/room.ts';
 import { accountSockets, reportedAccount, socketAccount } from './room-accounts.ts';
 import { gamesRun } from './room-ledger.ts';
 import { LISTING_KEY, listedName, unlist, type ListingRoom } from './room-listing.ts';
-import { hostConnected, presentMembers, send, type Attachment } from './room-sockets.ts';
+import {
+	hostConnected,
+	presentMembers,
+	refuse,
+	send,
+	tellAdminWatching,
+	type Attachment
+} from './room-sockets.ts';
+import { accountGone } from './room-stream-messages.ts';
 import { endCallOf, type VoiceHost } from './room-voice.ts';
 import { endWaitingCallOf } from './room-waiting.ts';
 
@@ -43,7 +57,7 @@ export async function reportedRoom(
 	return { name: (await listedName(ctx.storage)) ?? '', ...(account && { account }) };
 }
 
-/** `suspended`: the account it names has to stop its call and its listing here. */
+/** `suspended`: the account it names has to stop its call, its stream and its listing here. */
 export type RoomAct = 'end-listing' | 'close-room' | { suspended: string };
 
 const isHost = (ws: WebSocket) =>
@@ -86,6 +100,24 @@ export async function actOnRoom(
 		if (sockets.some((ws) => isHost(ws) && socketAccount(ctx, ws) === act.suspended)) {
 			await endListing(host);
 		}
+		await accountGone(host, room, act.suspended);
 	}
 	return { ...(account && { account }) };
+}
+
+/** An admin's device watches the room: it is sent what the room holds now. */
+export async function adminHello(
+	ctx: DurableObjectState,
+	ws: WebSocket,
+	message: ClientMessage,
+	room: RoomState
+): Promise<void> {
+	if (message.type !== 'hello') return;
+	if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
+	// Later changes follow as they come (room.ts save, script, grimoire).
+	const script = await ctx.storage.get<ScriptView>('script');
+	if (script) send(ws, script);
+	send(ws, townView(room));
+	// The Storyteller's device sends the whole grimoire from now on, if it isn't already.
+	tellAdminWatching(ctx);
 }

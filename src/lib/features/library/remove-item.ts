@@ -1,4 +1,4 @@
-import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import { removeSet } from '#lib/features/achievements/share-counts.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -74,7 +74,7 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	const sounds = soundAt(key);
 	if (sounds) return void (await soundPacks.remove(sounds.id));
 	const achievements = achievementsAt(key);
-	if (achievements) return achievementSets.remove(achievements.id);
+	if (achievements) return removeSet(achievements.id);
 	const laurel = laurelAt(key);
 	if (laurel) return libraryLaurels.remove(laurel.id);
 	const theme = themeAt(key);

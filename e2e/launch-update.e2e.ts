@@ -7,7 +7,9 @@ test.use({ serviceWorkers: 'allow' });
 
 // Trevor (2026-12-23): "Should we not allow launch until app update is loaded like discord?" He
 // picked an update screen at launch, and an Update button in the menu. Trevor (2026-12-24): only
-// the person opens the app past an update, so the screen has no time limit.
+// the person opens the app past an update, so the screen has no time limit. Trevor (2026-12-24):
+// "Can we allow people to read changelog of downloading items while the download commences?" He
+// picked the list on the screen; reading it stops the restart.
 
 interface FakeWindow {
 	swFound: () => void;
@@ -119,6 +121,8 @@ test('an update found as the app opens shows its download, and the app starts on
 	await progress(page, 1_100_000, 1_800_000);
 	await expect(screen.getByText('1.1 MB of 1.8 MB')).toBeVisible();
 	await expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '61');
+	await expect(screen.getByRole('heading', { name: 'What' })).toBeVisible();
+	await expect(screen.getByText('A newer change')).toBeVisible();
 	await expectWayBack(page);
 	const button = (await screen.getByRole('button').boundingBox())!;
 	expect(button.height).toBeGreaterThanOrEqual(44);
@@ -140,6 +144,35 @@ test('Open now opens the app, and the update waits behind the usual card', async
 	await sw(page, 'swInstalled');
 	await expect(page.getByTestId('update-banner')).toBeVisible();
 	expect(await takenOver(page)).toBeNull();
+});
+
+test('someone reading what is new is not restarted until Update now', async ({ page }) => {
+	await page.clock.install();
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	const screen = screenOf(page);
+	await screen.getByText('A newer change').hover();
+	await page.mouse.wheel(0, 100);
+	await sw(page, 'swInstalled');
+	const button = screen.getByRole('button', { name: 'Update now' });
+	await expect(button).toBeVisible();
+
+	// Nor does a while in the background, as after following one of the list's links.
+	const hide = (state: 'hidden' | 'visible') =>
+		page.evaluate((state) => {
+			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, state);
+	await hide('hidden');
+	await page.clock.runFor(31_000);
+	await hide('visible');
+	expect(await takenOver(page)).toBeNull();
+
+	const loaded = page.waitForEvent('load');
+	await button.tap();
+	await loaded;
+	expect(await takenOver(page)).toBe('1');
+	await expect(screen).toHaveCount(0);
 });
 
 test('a slow update holds the app until the person opens it @data-check', async ({ page }) => {
