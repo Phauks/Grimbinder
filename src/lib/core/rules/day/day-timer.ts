@@ -157,12 +157,14 @@ export function formatClock(ms: number, round: 'up' | 'down' = 'up'): string {
  */
 export interface SharedDayTimer extends DayTimer {
 	mode: DayTimerMode;
+	/** A slow game's day or night on the room's clock, in hours (core/sync/slow-stage.ts). */
+	slow?: true;
 }
 
 /** A shared timer from the room, or undefined when it is missing or malformed. */
 export function parseSharedTimer(value: unknown): SharedDayTimer | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
-	const { durationMs, elapsedMs, startedAt, mode } = value as Record<string, unknown>;
+	const { durationMs, elapsedMs, startedAt, mode, slow } = value as Record<string, unknown>;
 	const time = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 	if (!time(durationMs) || !time(elapsedMs)) return undefined;
 	if (startedAt !== undefined && !time(startedAt)) return undefined;
@@ -171,7 +173,8 @@ export function parseSharedTimer(value: unknown): SharedDayTimer | undefined {
 		durationMs,
 		elapsedMs,
 		...(startedAt === undefined ? {} : { startedAt }),
-		mode: mode as DayTimerMode
+		mode: mode as DayTimerMode,
+		...(slow === true ? { slow } : {})
 	};
 }
 

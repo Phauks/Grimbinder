@@ -122,12 +122,6 @@ export interface Preferences {
 	 * character was decided when the tile was drawn.
 	 */
 	slotMachine: boolean;
-	/**
-	 * Show text in our own wording that Trevor hasn't approved yet, such as the game modes'
-	 * About descriptions; off by default, when only source text and links show (no authored
-	 * content, Trevor 2026-10-15).
-	 */
-	ownWording: boolean;
 	/** How loud every app sound plays on this device, 0 (silent) to 1 (plan U1). */
 	soundVolume: number;
 	/** The day timer counts down to 0:00 or up past its target (Trevor, 2026-10-17). */
@@ -238,7 +232,6 @@ export interface Preferences {
 export const GAME_PREFERENCE_KEYS = [
 	'setupForPlayers',
 	'dayForPlayers',
-	'ownWording',
 	'tileFace',
 	'tileOrderRandom',
 	'requireName',
@@ -430,7 +423,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	holdToReveal: false,
 	slotMachine: false,
 	tileOrderRandom: false,
-	ownWording: false,
 	soundVolume: 1,
 	timerMode: 'down',
 	reminderRemoval: 'off',
@@ -531,8 +523,6 @@ export function parsePreferences(raw: unknown): Preferences {
 			typeof input.tileOrderRandom === 'boolean'
 				? input.tileOrderRandom
 				: DEFAULT_PREFERENCES.tileOrderRandom,
-		ownWording:
-			typeof input.ownWording === 'boolean' ? input.ownWording : DEFAULT_PREFERENCES.ownWording,
 		qrCentre: (QR_CENTRES as readonly unknown[]).includes(input.qrCentre)
 			? (input.qrCentre as QrCentre)
 			: DEFAULT_PREFERENCES.qrCentre,

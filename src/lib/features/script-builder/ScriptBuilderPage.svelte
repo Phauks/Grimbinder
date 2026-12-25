@@ -10,7 +10,6 @@
 		sortByStandardOrder,
 		type Character,
 		type CharacterId,
-		type CharacterType,
 		type GameData,
 		type LoadedScript
 	} from '#lib/core/data/index.ts';
@@ -20,7 +19,7 @@
 		usualScriptCounts
 	} from '#lib/core/rules/setup/script-builder.ts';
 	import { scriptModes } from '#lib/core/modes/registry.ts';
-	import { TEENSYVILLE } from '#lib/core/modes/library/teensyville.ts';
+	import { allModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { scriptFacts } from '#lib/core/rules/setup/script-facts.ts';
 	import CharacterDialog from '#lib/features/characters/CharacterDialog.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
@@ -79,9 +78,9 @@
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 	import ScriptCheck from './ScriptCheck.svelte';
 	import ScriptDetails from './ScriptDetails.svelte';
-	import { chosenHomebrew, draftRules, isEmptyDraft, isTeensyville, metaRules } from './draft.ts';
+	import { chosenHomebrew, draftRules, isEmptyDraft, metaRules, smallScriptMode } from './draft.ts';
 	import { savedFrom } from './replace-saved.svelte.ts';
-	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
+	import type { HomebrewCollection } from '#lib/core/protocol/script-builder/homebrew-wiki-api.ts';
 	import {
 		homebrewCollection,
 		homebrewCollections,
@@ -96,15 +95,11 @@
 	 * same saved scripts the Scripts page and New game use.
 	 */
 
-	/** Clocktower's seated types, whose usual counts the builder checks. */
-	const SEATED = ['townsfolk', 'outsider', 'minion', 'demon'] as const;
 	/** The game's dealt types, then its others, in the game's order (Werewolf's own types). */
 	const dealtNow = $derived(gameDealtTypes(gameRuleset()));
 	const othersNow = $derived(
 		gameTypeOrder().filter((type) => gameHasType(type) && !dealtNow.includes(type))
 	);
-	const isSeated = (type: CharacterType): type is (typeof SEATED)[number] =>
-		(SEATED as readonly CharacterType[]).includes(type);
 
 	let data = $state.raw<GameData>();
 	let query = $state('');
@@ -327,7 +322,9 @@
 	 * mode's (Teensyville), or what the builder set (Trevor, 2026-10-26). A guide, never a
 	 * limit; none for a game whose scripts have no usual counts.
 	 */
-	const mode = $derived(d.mode ? scriptModes(ruleset).find((m) => m.id === d.mode) : undefined);
+	const mode = $derived(
+		d.mode ? scriptModes(ruleset, allModes()).find((m) => m.id === d.mode) : undefined
+	);
 	const expected = $derived(expectedScriptCounts(usualScriptCounts(ruleset, mode), d.expected));
 	const savedRecord = $derived(recentScripts.list.find((s) => s.scriptId === d.editing));
 	const isSaved = $derived(
@@ -424,6 +421,9 @@
 				? source.variationOf
 				: { name: script.name, source: $state.snapshot(source), json };
 		const game = script.meta.ruleset;
+		const small = game
+			? undefined
+			: smallScriptMode(script.characters, scriptModes(builderRuleset(game), allModes()));
 		draft.replace({
 			version: 3,
 			...(game ? { game } : {}),
@@ -432,9 +432,7 @@
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
 			...(script.meta.description ? { description: script.meta.description } : {}),
 			...(script.meta.fonts ? { fonts: script.meta.fonts } : {}),
-			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
-				? { mode: TEENSYVILLE.id }
-				: {}),
+			...(small ? { mode: small.id } : {}),
 			...draftRules(script.meta),
 			ids: script.characters.map((c) => c.id),
 			homebrew: entries,
@@ -515,7 +513,7 @@
 							: []),
 						{ value: 'mine', label: t('script-builder.source.mine') }
 					]}
-					onChange={(value) => (value === 'homebrew' ? void showHomebrew() : (source = value))}
+					onChange={(value) => (value === 'homebrew' ? showHomebrew() : (source = value))}
 				/>
 				<!-- Always in place, so switching source never moves the page: Official's editions,
 				     or the Homebrew Wiki collection (disabled for My characters). A game with no

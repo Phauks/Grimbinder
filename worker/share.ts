@@ -10,7 +10,7 @@ import {
 	SHARE_CODE_DIGITS,
 	SHARE_TTL_MS,
 	type CreatedShare
-} from '../src/lib/features/scripts/share-codes-api.ts';
+} from '../src/lib/core/protocol/scripts/share-codes-api.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 import { readCappedText } from '../src/lib/core/sync/request-body.ts';
 

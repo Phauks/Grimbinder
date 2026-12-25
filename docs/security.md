@@ -1,6 +1,6 @@
 # Security rules
 
-What the server does to keep accounts safe, for whoever changes it. The numbers are constants in `src/lib/features/account/account-protocol.ts`; change them there, then here. The page people read is Security and rules (`src/routes/security`). A weakness never goes in this file or in a pull request, because the repository is public: report it with the button on that page.
+What the server does to keep accounts safe, for whoever changes it. The numbers are constants in `src/lib/core/protocol/account/account-protocol.ts`; change them there, then here. The page people read is Security and rules (`src/routes/security`). A weakness never goes in this file or in a pull request, because the repository is public: report it with the button on that page.
 
 ## Signing in
 

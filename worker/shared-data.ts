@@ -13,8 +13,8 @@ import type {
 	RestoreRequest,
 	RestoreResult,
 	ServerCopy
-} from '../src/lib/features/account/admin-copies-protocol.ts';
-import type { CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
+} from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import type { CopyStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
 import type {
 	MessageAction,
 	MessagesResponse

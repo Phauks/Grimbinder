@@ -14,20 +14,20 @@
  * only domain-specific value here is `EMAIL_FROM`.
  */
 import { BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
-import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
+import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/core/protocol/account/unused-accounts.ts';
 import {
 	KEY_AREAS,
 	partScope,
 	scopesAllow,
 	type AccountKey,
 	type KeyAccess
-} from '../../src/lib/features/account/account-keys.ts';
-import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
+} from '../../src/lib/core/protocol/account/account-keys.ts';
+import type { EmailDelivery } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { apiKeys } from '../../src/lib/i18n/messages/en/api-keys.ts';
 import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
-import type { ActReason } from '../../src/lib/features/admin/act-protocol.ts';
-import type { Suspension } from '../../src/lib/features/account/notices.ts';
+import type { ActReason } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import {
 	EMAIL_PICTURE,

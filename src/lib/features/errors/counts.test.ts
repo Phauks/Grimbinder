@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { countsSwitch } from './counts-switch.svelte.ts';
 import { countGame } from './counts.ts';
-import { parseAppCount, placeOf } from './counts-protocol.ts';
+import { parseAppCount, placeOf } from '#lib/core/protocol/errors/counts-protocol.ts';
 import { errorLog, reportError } from './report.svelte.ts';
 
 const sent = () =>

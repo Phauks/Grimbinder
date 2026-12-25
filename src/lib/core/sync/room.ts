@@ -35,6 +35,7 @@ import { ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import type { SlowStage } from './slow-stage.ts';
 import { standInView, type StandIn } from './room-stand-in.ts';
 import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
@@ -205,6 +206,8 @@ export interface RoomState {
 	lobby?: RoomLobby;
 	/** When a slow game's Storyteller was last here, and who offers to run it (room-stand-in.ts). */
 	storytellerLeftAt?: number;
+	/** How long a slow game's day or night goes on (slow-stage.ts). */
+	stage?: SlowStage;
 	standIn?: StandIn;
 	/** Who waits to be let in, while the Storyteller has a waiting room (room-waiting.ts). */
 	waiting?: RoomWaiting;
@@ -324,6 +327,7 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
 	const view: HostView = { ...guessView(room), type: 'host-view', members };
+	if (room.stage) view.stage = room.stage;
 	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {

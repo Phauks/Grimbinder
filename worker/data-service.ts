@@ -24,8 +24,11 @@ import { localReports, ReportBox, type ReportBoxEnv } from './report-box.ts';
 import { localShare, SharedScript, type ShareEnv } from './share.ts';
 import type { DataAnswer, DataCall, DataKind } from './shared-data.ts';
 import * as copies from './copies/copies.ts';
-import type { RestoreRequest } from '../src/lib/features/account/admin-copies-protocol.ts';
-import { copyStatus, type CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
+import type { RestoreRequest } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import {
+	copyStatus,
+	type CopyStatus
+} from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { friendGroup } from './friends/groups.ts';

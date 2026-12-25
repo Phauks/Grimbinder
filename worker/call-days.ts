@@ -2,7 +2,7 @@ import {
 	ADMIN_CALL_DAYS_API,
 	type CallDay,
 	type CallDays
-} from '../src/lib/features/admin/call-days-protocol.ts';
+} from '../src/lib/core/protocol/admin/call-days-protocol.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 import { dayOf } from './day-totals.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AccountApiError } from '#lib/features/account/account-api.ts';
-import type { DeviceAccounts, SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { DeviceAccounts, SessionInfo } from '#lib/core/protocol/account/account-protocol.ts';
 import type { ForumList, ForumThread } from '#lib/core/forum/forum.ts';
 import type { FriendsResponse } from '#lib/core/protocol/friends/friends-protocol.ts';
 import type {

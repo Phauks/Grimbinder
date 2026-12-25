@@ -4,7 +4,7 @@ import {
 	type CreateKeyResponse,
 	type KeyRequest,
 	type KeysResponse
-} from '../../src/lib/features/account/account-keys.ts';
+} from '../../src/lib/core/protocol/account/account-keys.ts';
 import { Device, signedIn } from '../testing/client.ts';
 
 const DAY = 24 * 60 * 60 * 1000;

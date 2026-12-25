@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { NEW_PASSWORD } from './sign-in.ts';
 
 // Account keys (account-keys.ts): made by a signed-in session, then used with no cookie at all,

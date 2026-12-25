@@ -18,7 +18,7 @@ import { AccountApiError } from '#lib/features/account/account-api.ts';
 import {
 	STORYTELLER_RATING_API,
 	type SessionInfo
-} from '#lib/features/account/account-protocol.ts';
+} from '#lib/core/protocol/account/account-protocol.ts';
 import {
 	FRIEND_SCRIPTS_API,
 	PROFILES_API,

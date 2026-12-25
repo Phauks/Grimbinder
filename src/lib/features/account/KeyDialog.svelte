@@ -18,9 +18,9 @@
 		type AccountKey,
 		type CreateKeyResponse,
 		type KeyRequest
-	} from './account-keys.ts';
+	} from '#lib/core/protocol/account/account-keys.ts';
 	import AccessMatrix from './AccessMatrix.svelte';
-	import { parseAddressList } from './key-addresses.ts';
+	import { parseAddressList } from '#lib/core/protocol/account/key-addresses.ts';
 	import { dateAfter, dateOf, endOfDay, lastDay, startOfDay } from './key-dates.ts';
 	import { grantsOf, scopesOf, type Grants } from './key-grants.ts';
 

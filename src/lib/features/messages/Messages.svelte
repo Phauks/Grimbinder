@@ -222,7 +222,7 @@
 			detailsOpen = false;
 			leaving = true;
 		}}
-		onSwitch={(off) => void run(() => messages.switchGroup(chat.id, off))}
+		onSwitch={(off) => run(() => messages.switchGroup(chat.id, off))}
 		{run}
 		onName={(channel) => {
 			detailsOpen = false;

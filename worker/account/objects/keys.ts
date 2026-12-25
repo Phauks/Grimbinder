@@ -6,8 +6,8 @@ import {
 	type AccountKey,
 	type KeyRequest,
 	type KeyScope
-} from '../../../src/lib/features/account/account-keys.ts';
-import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
+} from '../../../src/lib/core/protocol/account/account-keys.ts';
+import { addressAllowed } from '../../../src/lib/core/protocol/account/key-addresses.ts';
 import { randomToken, sameHash, sha256 } from '../crypto.ts';
 import { HOUR_MS } from './shared.ts';
 import { noteUse } from './use.ts';

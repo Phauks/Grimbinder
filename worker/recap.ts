@@ -8,7 +8,7 @@ import {
 	RECAP_TTL_MS,
 	readSharedRecap,
 	type CreatedRecap
-} from '../src/lib/features/history/recap-share-api.ts';
+} from '../src/lib/core/protocol/history/recap-share-api.ts';
 import { allowed } from './rate-limits.ts';
 import { base64url, hashKey, type ShareEnv } from './share.ts';
 import { readCappedText } from '../src/lib/core/sync/request-body.ts';

@@ -3,6 +3,7 @@
 	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
+	import { allModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import type { Character } from '#lib/core/data/types.ts';
 	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';
@@ -38,7 +39,7 @@
 	const d = $derived(draft.current);
 	const game = $derived(d.game ?? DEFAULT_GAME);
 	/** The game's modes that shape its scripts, after Standard; none, no Game mode row. */
-	const modes = $derived(scriptModes(builderRuleset(game)));
+	const modes = $derived(scriptModes(builderRuleset(game), allModes()));
 	const modeOptions = $derived([
 		{ value: STANDARD.id, label: STANDARD.name },
 		...modes.map((m) => ({ value: m.id, label: m.name }))

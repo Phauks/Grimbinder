@@ -85,7 +85,7 @@
 	}
 	const connect = () => void change(() => groups.connectDiscord(group.code));
 	const set = (choice: Parameters<typeof groups.setDiscord>[1]) =>
-		void change(() => groups.setDiscord(group.code, choice));
+		change(() => groups.setDiscord(group.code, choice));
 </script>
 
 {#if shown}

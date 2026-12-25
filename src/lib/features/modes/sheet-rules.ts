@@ -4,7 +4,7 @@ import type { PublicRule } from '#lib/core/sync/public-projection.ts';
 import { picksOf } from './game-mode.ts';
 import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { winText } from './how-to-win.ts';
-import { shownAbout } from './own-wording.svelte.ts';
+import { shownAbout } from './shown-about.ts';
 
 /**
  * What a copy of the script lists under Jinxes (Trevor, 2026-10-24: "any special game mode or

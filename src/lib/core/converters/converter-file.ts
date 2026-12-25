@@ -24,6 +24,8 @@ export interface ConverterFile {
 	about?: string;
 	/** The game its scripts are for, by name. */
 	from: string;
+	/** That game's id, for its characters and to convert back to it. */
+	fromId?: string;
 	/** The game they become scripts of: its file's id, and its name. */
 	to: { id: string; name: string };
 	/** Each character's id in the first game, with its id in the second. */
@@ -68,7 +70,9 @@ export function readConverterFile(raw: unknown): ConverterRead {
 	if (raw.about !== undefined && !about) return fail('too-long', 'about');
 	const from = words(raw.from, MAX_CONVERTER_NAME);
 	if (!from) return fail('bad-game', 'from');
-	const { to } = raw;
+	const { to, fromId } = raw;
+	if (fromId !== undefined && (typeof fromId !== 'string' || !ID.test(fromId)))
+		return fail('bad-game', 'fromId');
 	const toName = isObject(to) ? words(to.name, MAX_CONVERTER_NAME) : undefined;
 	if (!isObject(to) || typeof to.id !== 'string' || !ID.test(to.id) || !toName)
 		return fail('bad-game', 'to');
@@ -92,6 +96,7 @@ export function readConverterFile(raw: unknown): ConverterRead {
 			...(author ? { author } : {}),
 			...(about ? { about } : {}),
 			from,
+			...(fromId ? { fromId } : {}),
 			to: { id: to.id, name: toName },
 			pairs
 		}

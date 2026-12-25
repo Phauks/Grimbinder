@@ -13,7 +13,7 @@ import {
 	type EngineContext,
 	type SavedGame
 } from '#lib/core/engine/index.ts';
-import type { ProfileDoc } from '#lib/features/account/account-protocol.ts';
+import type { ProfileDoc } from '#lib/core/protocol/account/account-protocol.ts';
 import {
 	collapse,
 	resolveConflict,

@@ -3,8 +3,8 @@
  * our own data says of it is kept, so nobody can put someone else's account beside their words.
  * The account that answers for it is kept by id, which a new username doesn't change.
  */
-import { isWordAccountId } from '../src/lib/features/account/account-id.ts';
-import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
+import { isWordAccountId } from '../src/lib/core/protocol/account/account-id.ts';
+import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import {
 	CHANNEL_NAME_LINE,

@@ -1,7 +1,7 @@
 <!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
 <script lang="ts">
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
-	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
+	import { SWEEP_DAYS } from '#lib/core/protocol/account/unused-accounts.ts';
 	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
 	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
 	import { BRAND } from '#lib/core/brand.ts';

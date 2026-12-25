@@ -15,6 +15,7 @@ import { chooseExecution, startExecution } from './execution.ts';
 import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
 import { BOTC_VERSION, partsOf } from './shell.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -23,6 +24,9 @@ import { BOTC_VERSION, partsOf } from './shell.ts';
  * written for other rules; Inspect says which games and versions.
  */
 const panel = (page: Page) => page.getByRole('main');
+
+// The app's game modes are in the Workshop (Trevor, 2026-12-25); these play them.
+test.beforeEach(({ page }) => addGameModes(page));
 
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');

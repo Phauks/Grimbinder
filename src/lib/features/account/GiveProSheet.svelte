@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '#lib/core/payments/given-plan.ts';
 	import { act, loadGroups } from '#lib/features/admin/act-api.ts';
-	import type { AdminGroup } from '#lib/features/admin/admin-groups-protocol.ts';
+	import type { AdminGroup } from '#lib/core/protocol/admin/admin-groups-protocol.ts';
 	import {
 		formatGroupCode,
 		normaliseGroupCode,
 		readGroupLink
 	} from '#lib/core/protocol/groups/groups-protocol.ts';
-	import { MAX_REASON } from '#lib/features/admin/act-protocol.ts';
+	import { MAX_REASON } from '#lib/core/protocol/admin/act-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -20,7 +20,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import FilterOptions from '#lib/ui/table/FilterOptions.svelte';
-	import type { AdminAccount } from './admin-accounts-protocol.ts';
+	import type { AdminAccount } from '#lib/core/protocol/account/admin-accounts-protocol.ts';
 
 	/**
 	 * Gives Pro free to the people an admin ticks (core/payments/given-plan.ts), or a number of

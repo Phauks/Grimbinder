@@ -98,8 +98,8 @@
 	}
 
 	/** An owner's change to the members or requests: the counts on Groups follow. */
-	function answer(task: () => Promise<GroupMembersResponse>): void {
-		void change(async () => {
+	function answer(task: () => Promise<GroupMembersResponse>): Promise<void> {
+		return change(async () => {
 			people = await task();
 			await groups.load();
 		});

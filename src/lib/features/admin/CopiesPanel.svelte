@@ -12,7 +12,7 @@
 		RestoreProblem,
 		RestoreResult,
 		ServerCopy
-	} from '#lib/features/account/admin-copies-protocol.ts';
+	} from '#lib/core/protocol/account/admin-copies-protocol.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -169,7 +169,7 @@
 		{options}
 		disabled={busy || copies.length === 0}
 		placeholder={t('common.none')}
-		onChange={(id) => void choose(id)}
+		onChange={choose}
 	/>
 	<Button
 		variant="accent"

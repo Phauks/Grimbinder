@@ -1,4 +1,4 @@
-import type { SessionInfo } from '../../src/lib/features/account/account-protocol.ts';
+import type { SessionInfo } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { isAdmin, secondStepFor, type AdminsEnv } from '../admins.ts';
 import { hasPlan, type PaymentEnv } from '../payments/providers.ts';
 import { userStub, type AccountEnv } from './objects.ts';

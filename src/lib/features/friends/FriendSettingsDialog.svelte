@@ -77,13 +77,13 @@
 		label={t('friends.findable')}
 		checked={data?.findable ?? true}
 		disabled={!data || busy}
-		onChange={(findable) => void change(() => friends.setFindable(findable))}
+		onChange={(findable) => change(() => friends.setFindable(findable))}
 	/>
 	<SettingToggle
 		label={t('friends.presence.show')}
 		checked={data?.showPresence ?? true}
 		disabled={!data || busy}
-		onChange={(show) => void change(() => friends.setShowPresence(show))}
+		onChange={(show) => change(() => friends.setShowPresence(show))}
 	/>
 	<InvitePushToggle />
 

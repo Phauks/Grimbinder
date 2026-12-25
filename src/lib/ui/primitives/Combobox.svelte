@@ -9,6 +9,7 @@
 	import { tick, type Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ClearableField from './ClearableField.svelte';
+	import { afterAnswer } from './after-answer.ts';
 
 	/**
 	 * A drop-down you can type into (Trevor, 2026-10-19: "perhaps a typable dropdown or
@@ -31,7 +32,8 @@
 		hideLabel?: boolean;
 		value?: T;
 		options: Option[];
-		onChange?: (value: T) => void;
+		/** A handler that saves or asks first returns that promise, which the choice waits for. */
+		onChange?: (value: T) => unknown;
 		/**
 		 * A last row that does something with the typed text instead of being chosen ("Find
 		 * more online"); undefined for none.
@@ -103,6 +105,17 @@
 		}, [])
 	);
 
+	// Ark moves the value it was given on a pick, so one the host turns down (a sign-in or a
+	// confirmation backed out of) is put back once the host has had its say.
+	const held = () => (current ? [current.value] : []);
+	let arkValue = $derived(held());
+	function pick(next: string[]) {
+		afterAnswer(change(next), () => {
+			arkValue = held();
+			if (!free) text = current?.label ?? '';
+		});
+	}
+
 	function change(next: string[]) {
 		const picked = next[0];
 		if (!picked) return;
@@ -116,7 +129,7 @@
 			void tick().then(() => (text = current?.label ?? ''));
 			return;
 		}
-		onChange?.(picked as T);
+		return onChange?.(picked as T);
 	}
 </script>
 
@@ -134,7 +147,7 @@
 
 <Combobox.Root
 	{collection}
-	value={current ? [current.value] : []}
+	bind:value={arkValue}
 	inputValue={text}
 	{open}
 	onOpenChange={(details) => (open = details.open)}
@@ -143,7 +156,7 @@
 		if (free) onChange?.(details.inputValue as T);
 	}}
 	allowCustomValue={free}
-	onValueChange={(details) => change(details.value)}
+	onValueChange={(details) => pick(details.value)}
 	openOnClick
 	selectionBehavior="replace"
 	positioning={{ strategy: 'fixed', sameWidth: true, fitViewport: true, gutter: 4 }}

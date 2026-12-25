@@ -1,7 +1,7 @@
 import {
 	MAX_WRONG_CODES_PER_DAY,
 	normaliseCode
-} from '../../../src/lib/features/account/account-protocol.ts';
+} from '../../../src/lib/core/protocol/account/account-protocol.ts';
 import { sha256 } from '../crypto.ts';
 import { base32, newTotpKey, totpMatch } from '../totp.ts';
 import { HOUR_MS } from './shared.ts';

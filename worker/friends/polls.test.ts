@@ -7,7 +7,7 @@ import {
 	type GroupPollsResponse
 } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { ReportList } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { signedIn, testEnv, type Device } from '../testing/client.ts';
 
 /** Polls in a group (Trevor, 2026-12-22), through the real routes and objects. */

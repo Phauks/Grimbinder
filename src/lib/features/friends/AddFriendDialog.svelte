@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { normaliseUsername, USERNAME_MAX } from '#lib/features/account/account-protocol.ts';
+	import { normaliseUsername, USERNAME_MAX } from '#lib/core/protocol/account/account-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ScanFieldDialog from './ScanFieldDialog.svelte';
 	import { friends } from './friends.svelte.ts';
