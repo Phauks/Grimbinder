@@ -540,7 +540,7 @@
 						<!-- Only a found game has a logo; until then the status line has the whole box,
 					     centred (Trevor, 2026-10-31). The box keeps its height, so nothing moves. -->
 						{#if found}
-							<ScriptName name={found.name} logo={found.logo} empty={t('room.noScriptYet')}>
+							<ScriptName name={found.name} logo={found.logo} empty={t('room.noGameYet')}>
 								{#snippet sub()}
 									<ScriptByline author={found.author} inline />
 									{#if found.storyteller}

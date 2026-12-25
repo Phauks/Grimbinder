@@ -312,7 +312,7 @@ export const room = {
 	'room.lookingUp': 'Looking for the game…',
 	'room.noGame': 'There’s no open game with this code.',
 	'room.lookupFailed': 'Couldn’t look up this code.',
-	'room.noScriptYet': 'No script yet',
+	'room.noGameYet': 'No game yet',
 	'room.tableSize': '{seats} seats, {seated} taken',
 	'room.storytellerLine': '{Host}: {name}',
 	'room.asPlayer': 'As player',

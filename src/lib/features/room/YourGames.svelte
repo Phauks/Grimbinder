@@ -47,7 +47,7 @@
 					<ResumeGameRow
 						name={game?.name ?? room.script}
 						logo={game?.logo}
-						empty={t('room.noScriptYet')}
+						empty={t('room.noGameYet')}
 						line={game?.storyteller
 							? t('room.recentLine', { code: shownRoomCode(room.code), name: game.storyteller })
 							: shownRoomCode(room.code)}
