@@ -5,6 +5,7 @@
  * taken off later, and an app that doesn't know the field shows the plain picture.
  */
 import type { TeamTone } from './character-type.ts';
+import type { Alignment } from './types.ts';
 import { isObject, type Issues } from './validate.ts';
 
 export interface ImageColour {
@@ -12,9 +13,16 @@ export interface ImageColour {
 	colour: string;
 	/** How much of the picture's own colours it replaces, 0.1 to 1. Left out: all of them. */
 	strength?: number;
+	/**
+	 * With `team`, what a player whose team has no colour, or who has no team, shows: `original`
+	 * is the picture's own colours (Trevor, 2026-12-24: "Allow having no filter as well, if no
+	 * team"). Left out: grey, or purple with no team yet.
+	 */
+	noTeam?: typeof NO_TEAM_ORIGINAL;
 }
 
 export const TEAM_COLOUR = 'team';
+export const NO_TEAM_ORIGINAL = 'original';
 export const MIN_STRENGTH = 0.1;
 
 /** The colours offered by name. */
@@ -41,12 +49,19 @@ const TONE_COLOUR: Readonly<Record<TeamTone, string>> = {
 };
 
 /**
- * The colour to show, for a player whose team wears `tone`. A team with no colour of its own, or
- * no team yet (a Traveller before one is chosen), is purple, as Travellers are.
+ * The colour to show, for a player on `team`, which wears `tone`. A team with no colour of its own
+ * (Bar the Doors' Loners) is grey; no team yet (a Traveller before one is chosen) is purple, as
+ * Travellers are; undefined is the picture's own colours, when it asks for those.
  */
-export function imageColourFor({ colour }: ImageColour, tone: TeamTone | undefined): string {
+export function imageColourFor(
+	{ colour, noTeam }: ImageColour,
+	team: Alignment | undefined,
+	tone: TeamTone | undefined
+): string | undefined {
 	if (colour !== TEAM_COLOUR) return colour;
-	return tone ? TONE_COLOUR[tone] : ICON_COLOURS.purple;
+	if (tone) return TONE_COLOUR[tone];
+	if (noTeam === NO_TEAM_ORIGINAL) return undefined;
+	return team === undefined ? ICON_COLOURS.purple : ICON_COLOURS.grey;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -61,15 +76,25 @@ export function parseImageColour(
 		issues.add(path, 'expected an object');
 		return undefined;
 	}
-	const { colour, strength } = raw;
+	const { colour, strength, noTeam } = raw;
 	if (typeof colour !== 'string' || (colour !== TEAM_COLOUR && !HEX.test(colour))) {
 		issues.add(`${path}.colour`, 'expected "team" or a colour such as "#1f6fb8"');
 		return undefined;
 	}
-	if (strength === undefined) return { colour: colour.toLowerCase() };
-	if (typeof strength !== 'number' || !(strength >= MIN_STRENGTH && strength <= 1)) {
+	if (
+		strength !== undefined &&
+		(typeof strength !== 'number' || !(strength >= MIN_STRENGTH && strength <= 1))
+	) {
 		issues.add(`${path}.strength`, `expected a number from ${MIN_STRENGTH} to 1`);
 		return undefined;
 	}
-	return { colour: colour.toLowerCase(), ...(strength < 1 ? { strength } : {}) };
+	if (noTeam !== undefined && noTeam !== NO_TEAM_ORIGINAL) {
+		issues.add(`${path}.noTeam`, `expected "${NO_TEAM_ORIGINAL}", or nothing`);
+		return undefined;
+	}
+	return {
+		colour: colour.toLowerCase(),
+		...(strength !== undefined && strength < 1 ? { strength } : {}),
+		...(noTeam && colour === TEAM_COLOUR ? { noTeam } : {})
+	};
 }

@@ -227,6 +227,9 @@ export const showcase = {
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
+	'showcase.connectors': 'Connectors',
+	'showcase.connectorsLine':
+		"Add a connector from the Workshop, and another site's scripts show up in Search.",
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',
@@ -308,6 +311,11 @@ export const showcase = {
 	'showcase.appUpdatesLine':
 		'The app looks for the newest version when it opens, for up to 5 seconds. You can also update from the menu any time.',
 	'showcase.messages': 'Messages',
+	'showcase.rulings': 'Ask for a ruling',
+	'showcase.rulingsLine':
+		'Ask friends and groups how they would rule, and choose who gets each question.',
+	'showcase.answerRulings': 'Rulings',
+	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
