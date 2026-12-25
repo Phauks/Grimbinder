@@ -1,7 +1,7 @@
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-import type { FramePage } from '#lib/features/shell/app-frame.ts';
+import type { FrameTarget } from '#lib/features/shell/app-frame.ts';
 import type { PaneView } from '#lib/features/room/side-pane.svelte.ts';
 import { GAME_FEATURES } from './game-features.ts';
 import { OTHER_FEATURES } from './other-features.ts';
@@ -13,7 +13,7 @@ import { OTHER_FEATURES } from './other-features.ts';
  * since M169 (Trevor, 2026-12-23, picked A).
  */
 export type ShowcaseTarget =
-	{ demo: 'day' | 'over'; view: PaneView | 'board' } | { page: FramePage };
+	{ demo: 'day' | 'over'; view: PaneView | 'board' } | Extract<FrameTarget, { page: unknown }>;
 
 export interface ShowcaseItem {
 	id: string;

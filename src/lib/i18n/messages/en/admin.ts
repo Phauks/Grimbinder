@@ -122,9 +122,9 @@ export const admin = {
 	'act.title.take-pro': 'Take Pro back from {name}?',
 
 	'act.what.suspend':
-		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games or post in the Workshop. They'll get a notice and an email.",
+		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games, or post in the forum or the Workshop. They'll get a notice and an email.",
 	'act.what.lift':
-		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games and post in the Workshop again.",
+		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.",
 	'act.what.clear-profile':
 		'Their picture, pronouns, tag-line, details, links and flags go for good.',
 	'act.what.remove-username': 'Anyone can take it. The account keeps everything else.',

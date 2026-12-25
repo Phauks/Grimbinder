@@ -9,10 +9,10 @@ import { isObject } from '../data/validate.ts';
 import { plainText } from '../workshop/plain-text.ts';
 
 /**
- * Whether everyone signed in may use the forum. Only admins can until reports reach them with
- * the actions they need, an account can be suspended, and Trevor approved its risk papers.
+ * Whether everyone signed in, and old enough, may use the forum. False closes it to all but
+ * admins, should it ever need that.
  */
-export const FORUM_OPEN: boolean = false;
+export const FORUM_OPEN: boolean = true;
 
 /** In the order the Board drop-down lists them. Only admins start a post in News. */
 export const FORUM_BOARDS = ['news', 'rulings', 'running', 'workshop', 'general'] as const;
