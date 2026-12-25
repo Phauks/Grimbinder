@@ -1,10 +1,12 @@
 /**
  * Getting script text from a file, a link or BotC Scripts. Each returns the text (or parsed
  * JSON) plus where it came from, or throws a `ScriptFetchError` with a message for the
- * Storyteller. Design: 08-script-loading.md §5.2.
+ * Storyteller. Screens that only fetch when asked load this then (`import()`), so New game opens
+ * without it. Design: 08-script-loading.md §5.2.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
+import type { BotcScriptsRef } from './botcscripts-address.ts';
 import {
 	proxyPath,
 	readProxiedSearchPage,
@@ -13,28 +15,19 @@ import {
 	searchPath,
 	withSiteDetails,
 	type BotcScriptsQuery,
-	type BotcScriptsRef,
 	type BotcScriptsSearchPage
 } from './botcscripts-api.ts';
 import { bloodstarPage, bloodstarScriptPath, type BloodstarScript } from './bloodstar-api.ts';
 import { homebrewScriptPage, homebrewScriptPath } from './homebrew-scripts-api.ts';
+import { libraryConnectors } from './library-connectors.svelte.ts';
+import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import type { LinkTarget } from './script-links.ts';
+import { ScriptFetchError } from './script-fetch-error.ts';
 import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link.ts';
 
 /** Scripts are a few KB; a 201-character homebrew script is still far below this. */
 const MAX_SCRIPT_BYTES = 1_000_000;
-
-export class ScriptFetchError extends Error {
-	constructor(
-		message: string,
-		/** For a blocked link: the page to open so the Storyteller can copy the JSON. */
-		readonly openUrl?: string
-	) {
-		super(message);
-		this.name = 'ScriptFetchError';
-	}
-}
 
 export interface FetchedScript {
 	text: string;
@@ -99,6 +92,37 @@ async function fetchBotcScripts(ref: BotcScriptsRef): Promise<FetchedScript> {
 	};
 }
 
+/** One version of a script on the site of a connector in the Library, through our Worker. */
+async function fetchFromConnector(
+	target: Extract<LinkTarget, { kind: 'connector' }>
+): Promise<FetchedScript> {
+	const { item } = target;
+	const ref = 'id' in target ? { id: target.id } : { number: target.number };
+	const wanted = 'id' in target ? undefined : target.version;
+	const connector = libraryConnectors.get(item);
+	if (!connector) throw new ScriptFetchError(t('scripts.error.connectorGone'));
+	const { script } = await fetchSiteScript(
+		item,
+		connector.version,
+		'id' in ref ? ref : { ...ref, version: wanted ?? 'latest' }
+	).catch((e: unknown) => {
+		throw new ScriptFetchError(e instanceof Error ? e.message : String(e));
+	});
+	if (!script) throw new ScriptFetchError(t('scripts.error.connectorNoScript'));
+	const { version = wanted, page } = script;
+	return {
+		text: JSON.stringify(withSiteDetails({ ...script, content: script.json })),
+		source: {
+			kind: 'connector',
+			item,
+			name: connector.file.name,
+			...ref,
+			...(version ? { version } : {}),
+			...(page ? { page } : {})
+		}
+	};
+}
+
 /** One BOTC HomeBrew Wiki script in TPI's format, through our Worker. */
 export async function fetchHomebrewScript(slug: string): Promise<FetchedScript> {
 	const page = homebrewScriptPage(slug);
@@ -149,6 +173,8 @@ export function fetchLinkTarget(target: LinkTarget, typed: string): Promise<Fetc
 			return Promise.reject(new ScriptFetchError(target.message));
 		case 'botcscripts':
 			return fetchBotcScripts(target.ref);
+		case 'connector':
+			return fetchFromConnector(target);
 		case 'bloodstar':
 			return fetchBloodstarScript(target.script);
 		case 'scripttool':

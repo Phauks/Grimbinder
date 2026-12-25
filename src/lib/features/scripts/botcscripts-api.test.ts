@@ -1,5 +1,7 @@
+import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 import { normaliseSearch } from '#lib/core/connectors/script-query.ts';
 import { describe, expect, it } from 'vitest';
+import { parseBotcScriptsRef, scriptPageUrl } from './botcscripts-address.ts';
 import {
 	EMPTY_QUERY,
 	filterCount,
@@ -10,20 +12,17 @@ import {
 	readSearchPage,
 	searchPath,
 	upstreamSearchPath,
-	parseBotcScriptsRef,
 	parseProxyPath,
 	pickVersionId,
 	proxyPath,
 	readProxiedVersion,
 	readVersion,
-	scriptPageUrl,
 	scriptPdfUrl,
 	pageHasPdf,
 	pageNotes,
 	editionFilter,
 	readCharacterEditions,
 	type BotcEditionGroup,
-	compareVersions,
 	parseVersionsPath,
 	readProxiedVersionList,
 	readVersionList,

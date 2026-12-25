@@ -35,7 +35,8 @@ async function openFriends(page: Page) {
 
 test('signed out, Friends asks to sign in', async ({ page }) => {
 	await page.goto('/');
-	await openFriends(page);
+	await goTo(page, 'You', 'Friends');
+	await expect(page).toHaveURL(/\/sign-in#\/friends$/);
 	await expect(page.getByText('Sign in to add friends.')).toBeVisible();
 	await expect(page.getByLabel('Email address')).toBeVisible();
 });
@@ -337,8 +338,8 @@ test('a player in a live game is added, or blocked, from their profile', async (
 		.getByRole('list', { name: 'Players', exact: true })
 		.getByRole('listitem')
 		.filter({ hasText: 'Bob' })
+		.getByTestId('sheet-avatar')
 		.tap();
-	await ann.page.getByTestId('room-player-sheet').getByTestId('sheet-avatar').tap();
 	const profile = ann.page.getByRole('dialog', { name: 'Bob', exact: true });
 	const add = profile.getByTestId('seat-friend');
 	await expect(add).toHaveAttribute('data-state', 'add');

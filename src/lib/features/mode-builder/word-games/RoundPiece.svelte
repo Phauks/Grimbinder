@@ -28,13 +28,7 @@
 </script>
 
 {#snippet row(name: string, control: Snippet<[string]>, wide = false)}
-	<BuilderRow
-		label={fieldLabel(part, name)}
-		{name}
-		path="game.{part}.{name}"
-		{wide}
-		onGuide={() => designer.guideTo(`game.${part}.${name}`)}
-	>
+	<BuilderRow label={fieldLabel(part, name)} path="game.{part}.{name}" {wide}>
 		{@render control(fieldLabel(part, name))}
 	</BuilderRow>
 {/snippet}

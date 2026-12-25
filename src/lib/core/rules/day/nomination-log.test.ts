@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
-import { nominationLog } from './nomination-log.ts';
+import { nominationLog, onTheBlock, voteOutcome } from './nomination-log.ts';
 
 const CAST = ['chef', 'empath', 'monk', 'saint', 'slayer', 'poisoner', 'imp'];
 const vote = (s: Scenario, by: SeatRef, of: SeatRef, voters: SeatRef[]) =>
@@ -28,6 +28,31 @@ describe('the log of a day’s nominations', () => {
 				result: 'on-the-block'
 			}
 		]);
+	});
+
+	it('knows who is on the block, and who was until the latest vote', () => {
+		const block = (g: Scenario) => onTheBlock(nominationLog(g.game.today))?.nominee;
+		const latest = (g: Scenario) => {
+			const log = nominationLog(g.game.today);
+			const { result, before } = voteOutcome(log, log.at(-1)!)!;
+			return [result, before?.nominee];
+		};
+		const four: SeatRef[] = ['chef', 'empath', 'monk', 'saint'];
+		let s = scenario(CAST);
+		s = vote(s, 'chef', 'imp', four);
+		expect([block(s), ...latest(s)]).toEqual([s.seat('imp'), 'on-the-block', undefined]);
+		s = vote(s, 'empath', 'monk', ['chef']);
+		expect([block(s), ...latest(s)]).toEqual([s.seat('imp'), 'short', s.seat('imp')]);
+		s = vote(s, 'monk', 'saint', four);
+		expect([block(s), ...latest(s)]).toEqual([undefined, 'tied', s.seat('imp')]);
+		s = vote(s, 'saint', 'slayer', [...four, 'slayer']);
+		expect([block(s), ...latest(s)]).toEqual([s.seat('slayer'), 'on-the-block', undefined]);
+		// Changed later, the first of the day is judged against those after it.
+		const log = nominationLog(s.game.today);
+		expect(voteOutcome(log, log[1])).toEqual({ result: 'short', before: log[3] });
+		expect(voteOutcome(log, { ...log[1], votes: undefined })).toBeUndefined();
+		// Executed, nobody is on it any more.
+		expect(block(s.execute('slayer'))).toBeUndefined();
 	});
 
 	it('leaves out who nominated when the Storyteller did', () => {

@@ -53,6 +53,7 @@ export const resets = {
 				'timerPerPlayer',
 				'timerMinutes',
 				'timerShowTime',
+				'nominationsWithTown',
 				'coverPin',
 				'qrCentre',
 				'qrPictureWhole',
