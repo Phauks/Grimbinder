@@ -151,7 +151,7 @@
 		const sent = player?.script;
 		const keep = player?.keepScript ?? false;
 		const room = valid;
-		if (!sent || !room || removed) return;
+		if (!sent || !room || !inRoom) return;
 		let cancelled = false;
 		void followRoomScript(sent, room, keep)
 			.then((loaded) => {
@@ -196,10 +196,6 @@
 	 * never spoke to the room, which keeps any seat it had, and may accept them from here.
 	 */
 	const turnedForTerms = $derived(status === 'refused' && player?.refusedReason === 'terms');
-	$effect(() => {
-		if (!valid || !turnedForTerms || entry) return;
-		void goto(resolve('/join/[code]', { code: valid }), { replaceState: true });
-	});
 	async function readTerms() {
 		if (await ensureTerms()) openAgain();
 	}
@@ -208,13 +204,17 @@
 		if (valid && !turnedForTerms && (status === 'refused' || status === 'closed'))
 			forgetRoom(valid);
 	});
-	// Removed by the Storyteller (plan J37): the game closes on this phone, which lands on the
-	// room's join screen, saying why, with no script or tabs (Trevor, 2026-10-31).
-	const removed = $derived(status === 'refused' && player?.refusedReason === 'removed');
+	// Out of the room, its game closes on this device, which lands on the room's join screen,
+	// saying why, with no script or tabs: closed, or removed by the Storyteller (plan J37; Trevor,
+	// 2026-10-31). A room found gone on /play was only the last one: nothing to say there.
+	const saysWhy = $derived(
+		turnedForTerms || status === 'closed' || player?.refusedReason === 'removed'
+	);
 	$effect(() => {
-		if (!valid || !removed) return;
+		if (!valid || inRoom) return;
 		unfollowRoom(valid);
-		if (!entry) void goto(resolve('/join/[code]', { code: valid }), { replaceState: true });
+		if (!entry && saysWhy)
+			void goto(resolve('/join/[code]', { code: valid }), { replaceState: true });
 	});
 	const seats = $derived(view?.public?.seats ?? []);
 	const storyteller = $derived(view?.public?.storytellerName);
@@ -657,6 +657,7 @@
 		bind:open={offerOpen}
 		roomCode={player.code}
 		offered
+		standIn={!!view?.standIn?.take}
 	/>{/if}
 
 <LazyDialog

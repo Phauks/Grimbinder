@@ -1,4 +1,4 @@
-import { expectInRoom } from './player-status.ts';
+import { expectInRoom, expectRoomClosed } from './player-status.ts';
 import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
@@ -273,7 +273,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 		.getByRole('alertdialog', { name: 'Make a new code?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+	await expectRoomClosed(phone, code);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	await expect(page.getByTestId('share-code')).not.toHaveText(code.replace(/^(\d{3})/, '$1 '));
 	// A closed room leaves the list.
@@ -378,6 +378,8 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	page,
 	browser
 }, testInfo) => {
+	// Three devices: CI's runners take near 30 seconds.
+	test.setTimeout(60_000);
 	// Trevor, 2026-12-24: "Needs to be a way to close a room from session", at any time.
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
@@ -388,6 +390,13 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
+	// Another device follows the game from its player screen.
+	const playerContext = await browser.newContext({ ...testInfo.project.use });
+	const player = await playerContext.newPage();
+	await player.goto(`/join/${code}`);
+	await expectInRoom(player);
+	await player.goto('/play');
+	await expectInRoom(player);
 
 	await page.goto(board);
 	let menu = await sessionSection(page, 'Online room');
@@ -396,7 +405,7 @@ test('the Storyteller can close the room from Session, which sends every phone o
 		.getByRole('alertdialog', { name: 'Close the room?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
+	for (const device of [phone, player]) await expectRoomClosed(device, code);
 	// The room is gone: its code opens nothing, and the menu has no Close room.
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
@@ -404,6 +413,7 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	menu = await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'End game' })).toBeVisible();
 	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
+	await playerContext.close();
 	await phoneContext.close();
 });
 
