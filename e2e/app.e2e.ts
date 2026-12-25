@@ -99,6 +99,8 @@ test.describe(() => {
 	// This one needs the app's service worker, which the config blocks for every other test.
 	test.use({ serviceWorkers: 'allow' });
 	test('installs as a PWA and reopens offline', async ({ page, context }) => {
+		// Storing the whole app offline takes 13 s on a CI runner, and took 28 s on a slow one.
+		test.slow();
 		const manifest = await (await page.request.get('/manifest.webmanifest')).json();
 		expect(manifest.display).toBe('standalone');
 		expect(manifest.icons.length).toBeGreaterThanOrEqual(2);

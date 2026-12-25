@@ -17,7 +17,7 @@
 
 	/**
 	 * Home (plan M69, Trevor 2026-11-06: "want ppl to be able to type in code from home"; plan
-	 * M191, Trevor 2026-12-24, picked "B: Games lead"): the last game, New game and the room code,
+	 * M191, Trevor 2026-12-24, picked "B: Games lead"): the last game, Create room and the room code,
 	 * then the games to play beside them, and under both what is on now, what is coming up and
 	 * this device's games. On a first visit the last two would only say None, so how a first game
 	 * goes shows instead (Trevor, 2026-12-23). The menu's own places aren't repeated here. The
@@ -32,7 +32,8 @@
 <!-- Above the room code, in its column. The last game is the same row as the menu's top. -->
 {#snippet start()}
 	<LastGameRow />
-	<Button icon="add" variant="accent" href={resolve('/room')}>{t('shell.navNewGame')}</Button>
+	<!-- A room with no game yet (Trevor, 2026-12-25); a tile starts with its game. -->
+	<Button icon="room" variant="accent" href={resolve('/room')}>{t('shell.navCreateRoom')}</Button>
 {/snippet}
 {#snippet games()}<GameTiles />{/snippet}
 <Page
