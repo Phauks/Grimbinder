@@ -3,6 +3,7 @@
 	import type { GameData } from '#lib/core/data/index.ts';
 	import { loadScript } from '#lib/core/data/index.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
+	import PieceList from '#lib/features/converters/PieceList.svelte';
 	import PairList from '#lib/features/converters/PairList.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { targetGame } from '#lib/features/converters/way-games.ts';
@@ -36,7 +37,7 @@
 	const converter = $derived(offered.find((c) => c.id === picked) ?? offered[0]);
 	/** Which way the script goes, by the game its characters are from. */
 	const way = $derived(converter && wayFor(converter, json));
-	const game = $derived(way && targetGame(way.to.id, way.to.name));
+	const game = $derived(way && targetGame(way.to));
 	const made = $derived(way && game ? convertScript(json, way, game) : undefined);
 
 	async function convert() {
@@ -67,14 +68,14 @@
 				{#if made.leftOut.length}
 					<section data-testid="convert-left-out">
 						<h3>{t('converters.leftOut')}</h3>
-						<p>{made.leftOut.join(', ')}</p>
+						<PieceList {way} characters={made.leftOut} />
 						<p class="why">{t('converters.leftOutWhy', { game: way.to.name })}</p>
 					</section>
 				{/if}
 				{#if made.kept.length}
 					<section data-testid="convert-kept">
 						<h3>{t('converters.kept')}</h3>
-						<p>{made.kept.join(', ')}</p>
+						<PieceList {way} characters={made.kept} />
 						<p class="why">{t('converters.keptWhy', { game: way.to.name })}</p>
 					</section>
 				{/if}

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { ConverterWay } from '#lib/core/converters/convert-script.ts';
 	import type { GameFile } from '#lib/core/modes/types.ts';
+	import { provideRulesets } from '#lib/features/characters/character-context.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ConvertedPair from './ConvertedPair.svelte';
-	import { charactersOf } from './way-games.ts';
+	import { charactersOf, rulesetOfGame } from './way-games.ts';
 
 	/**
 	 * Characters and their partners in the other game, a row each under the two games' names:
@@ -20,6 +21,9 @@
 	let { way, pairs, games = [] }: Props = $props();
 
 	void loadOfficialData();
+	provideRulesets((id) => rulesetOfGame(id, games));
+	/** The whole list works both ways when its file says which game it started from. */
+	const both = $derived(!pairs && way.from.id !== undefined);
 	const shown = $derived(pairs ?? Object.entries(way.pairs).map(([from, to]) => ({ from, to })));
 	const before = $derived(charactersOf(way.from.id, games));
 	const after = $derived(charactersOf(way.to.id, games));
@@ -29,8 +33,8 @@
 	<h4>{way.from.name}</h4>
 	<span class="arrow">
 		<Icon
-			name={pairs ? 'forward' : 'bothWays'}
-			label={t(pairs ? 'converters.becomes' : 'converters.bothWays')}
+			name={both ? 'bothWays' : 'forward'}
+			label={t(both ? 'converters.bothWays' : 'converters.becomes')}
 		/>
 	</span>
 	<h4>{way.to.name}</h4>
@@ -42,7 +46,7 @@
 			{to}
 			fromCharacter={before.get(from)}
 			toCharacter={after.get(to)}
-			both={!pairs}
+			{both}
 		/>
 	{/each}
 </ul>

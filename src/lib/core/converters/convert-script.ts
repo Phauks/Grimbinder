@@ -19,10 +19,10 @@ export interface ConvertedScript {
 	json: unknown[];
 	/** Each character that changed: its id before and after. */
 	changed: { from: string; to: string }[];
-	/** The script's own characters, which stay: their names. */
-	kept: string[];
-	/** Those left out, with no partner in the other game: their names, or ids. */
-	leftOut: string[];
+	/** Those with no partner whose entries say what they do, which stay: as the script had them. */
+	kept: Json[];
+	/** Those left out, with no partner in the other game. */
+	leftOut: { id: string; name: string }[];
 }
 
 /** The night orders a script's `_meta` may set, which name characters by id. */
@@ -42,7 +42,6 @@ const isWhole = (entry: unknown): entry is Json =>
 
 /** One direction of a converter: the games, by id and name, and each character's partner. */
 export interface ConverterWay {
-	back: boolean;
 	from: { id?: string; name: string };
 	to: { id?: string; name: string };
 	pairs: Readonly<Record<string, string>>;
@@ -50,26 +49,40 @@ export interface ConverterWay {
 
 /** From the converter's first game to its second. */
 export const wayThere = (c: ConverterFile): ConverterWay => ({
-	back: false,
 	from: { id: c.fromId, name: c.from },
 	to: c.to,
 	pairs: c.pairs
 });
 
-/** And back. Two characters with one partner: it becomes the first of them again. */
-export const wayBack = (c: ConverterFile): ConverterWay => {
+/**
+ * And back, for a file that says which game it started from. Where two characters share a
+ * partner, that partner becomes the first of them.
+ */
+function wayBack(c: ConverterFile): ConverterWay | undefined {
+	if (c.fromId === undefined) return undefined;
 	const pairs: Record<string, string> = {};
 	for (const [from, to] of Object.entries(c.pairs)) pairs[to] ??= from;
-	return { back: true, from: c.to, to: { id: c.fromId, name: c.from }, pairs };
-};
+	return { from: c.to, to: { id: c.fromId, name: c.from }, pairs };
+}
 
-const known = ({ pairs }: ConverterWay, json: readonly unknown[]): number =>
-	json.filter((entry) => Object.hasOwn(pairs, idOf(entry) ?? '')).length;
+/** The id of the game a script says it is for. */
+function gameIdOf(json: readonly unknown[]): unknown {
+	const meta = json.find(isMeta);
+	return isObject(meta?.game) ? meta.game.id : meta?.ruleset;
+}
 
-/** The way that suits the script, the one that knows more of its characters; none knows any. */
+/**
+ * The way a script goes: from the game it says it is for, else the way that knows more of its
+ * characters. Undefined when the converter knows none.
+ */
 export function wayFor(c: ConverterFile, json: readonly unknown[]): ConverterWay | undefined {
+	const game = gameIdOf(json);
+	const known = ({ from, pairs }: ConverterWay) => {
+		const count = json.filter((entry) => Object.hasOwn(pairs, idOf(entry) ?? '')).length;
+		return count && from.id !== undefined && from.id === game ? Infinity : count;
+	};
 	const [there, back] = [wayThere(c), wayBack(c)];
-	const [a, b] = [known(there, json), known(back, json)];
+	const [a, b] = [known(there), back ? known(back) : 0];
 	return a + b === 0 ? undefined : b > a ? back : there;
 }
 
@@ -96,7 +109,7 @@ export const targetOfFile = (game: GameFile): TargetGame => ({
 /** `json` as a script of `game`, the game the converter names. */
 export function convertScript(
 	json: readonly unknown[],
-	{ pairs }: Pick<ConverterWay, 'pairs'>,
+	{ from, pairs }: ConverterWay,
 	game: TargetGame
 ): ConvertedScript {
 	const partner = (id: string | undefined) =>
@@ -121,10 +134,10 @@ export function convertScript(
 			renamed.set(id, free);
 			const team = typeInGame(entry.team as string, undefined, game.types);
 			entries.set(free, { ...entry, id: free, team });
-			result.kept.push(typeof entry.name === 'string' ? entry.name : id);
+			result.kept.push(entry);
 		} else {
 			const name = isObject(entry) ? entry.name : undefined;
-			result.leftOut.push(typeof name === 'string' ? name : id);
+			result.leftOut.push({ id, name: typeof name === 'string' ? name : id });
 		}
 	}
 
@@ -149,8 +162,11 @@ export function convertScript(
 					jinxes: entry.jinxes.map((j) => (isObject(j) ? { ...j, id: after(j.id) } : j))
 				}
 			: entry;
-	// The game's name beside its own, which tells the two apart in a list.
-	const name = [said.name, said.name ? `(${game.name})` : game.name].filter(Boolean).join(' ');
+	// The game's name beside its own, which tells the two apart in a list, in place of the old one's.
+	const old = ` (${from.name})`;
+	const was = typeof said.name === 'string' ? said.name : '';
+	const plain = was.endsWith(old) ? was.slice(0, -old.length) : was;
+	const name = plain ? `${plain} (${game.name})` : game.name;
 	return {
 		...result,
 		json: [{ ...game.meta, ...said, name }, ...[...entries.values()].map(paired)]

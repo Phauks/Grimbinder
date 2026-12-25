@@ -37,7 +37,12 @@
 		<dd>{converterGames(converter)}</dd>
 	{/snippet}
 	{#snippet controls()}
-		<p>{t('converters.how', { from: converter.from, to: converter.to.name })}</p>
+		<p>
+			{t(converter.fromId ? 'converters.howBoth' : 'converters.how', {
+				from: converter.from,
+				game: converter.to.name
+			})}
+		</p>
 	{/snippet}
 	<PairList way={wayThere(converter)} />
 </FilePane>
