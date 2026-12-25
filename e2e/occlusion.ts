@@ -84,17 +84,20 @@ function findCovered(root: Element): string[] {
 	};
 	/**
 	 * Bars held along the bottom of the screen or of a scrolling box (the players' tabs, the
-	 * start flow's Back and Next): fixed or sticky, and reaching that bottom edge.
+	 * start flow's Back and Next, a game's Start above a phone's tabs): fixed or sticky, and
+	 * reaching that bottom edge.
 	 */
+	const tabs = [...document.querySelectorAll('[data-bottom-bar]')]
+		.map((bar) => bar.getBoundingClientRect())
+		.filter((box) => box.height > 0 && box.bottom >= window.innerHeight - 2);
+	const foot = Math.min(window.innerHeight, ...tabs.map((box) => box.top));
 	const bottomBars = [...document.querySelectorAll('body *')].filter((bar) => {
 		if (bar.hasAttribute('data-bottom-bar')) return true;
 		const style = getComputedStyle(bar);
 		if (style.position !== 'fixed' && style.position !== 'sticky') return false;
 		if (style.position === 'sticky' && style.bottom === 'auto') return false;
 		const box = bar.getBoundingClientRect();
-		return (
-			box.height > 0 && box.height < window.innerHeight / 3 && box.bottom >= window.innerHeight - 2
-		);
+		return box.height > 0 && box.height < window.innerHeight / 3 && box.bottom >= foot - 2;
 	});
 	const covered: string[] = [];
 	for (const el of root.querySelectorAll(SELECTOR)) {

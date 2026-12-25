@@ -23,7 +23,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ScriptName from './ScriptName.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
-	import { MAX_FILTER_CHARACTERS } from './botcscripts-api.ts';
+	import { MAX_FILTER_CHARACTERS } from '#lib/core/connectors/script-query.ts';
 	import BotcFilter from './BotcFilter.svelte';
 	import {
 		chooseScript,
@@ -217,7 +217,7 @@
 	});
 
 	type ColumnId = SortColumn;
-	const columns = $derived(pickerColumns(search.searchingBotc, search.botcFilters));
+	const columns = $derived(pickerColumns(search.voted, search.botcFilters));
 	const tableSort = $derived<DataSort<ColumnId> | undefined>(
 		search.sort && {
 			column: search.sort.column,
@@ -333,7 +333,7 @@
 						oncount={(count) => (search.shownCount = count)}
 						fill
 						rowSelected={isSelected}
-						moreRows={search.botcMore}
+						moreRows={search.rest}
 						onend={loadMore}
 						none={search.pendingSources.length > 0
 							? { text: '' }
