@@ -57,7 +57,6 @@
 <!-- During a night, the information is for the day Dawn begins. -->
 <LazyDialog
 	load={() => import('./SavantSheet.svelte')}
-	soon
 	bind:open
 	{grimoire}
 	{seatId}
