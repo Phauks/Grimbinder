@@ -1,5 +1,5 @@
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import moon from '../src/lib/core/nomination-clock/full-moon.fixture.json' with { type: 'json' };
 import { roomClockPath } from '../src/lib/core/sync/room-clock.ts';
@@ -28,6 +28,8 @@ const table = (dead = false) =>
 const view = (phone: RoomPhone) => phone.last('player-view') as unknown as PlayerView | undefined;
 const hostView = (phone: RoomPhone) => phone.last('host-view') as unknown as HostView;
 const roomObject = (code: string) => testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+
+afterEach(() => void vi.useRealTimers());
 
 /** A room with a game on the table and a phone in each of its seats. */
 async function seatedRoom() {
@@ -269,12 +271,41 @@ describe('keeping and ending a room', () => {
 				Math.round(((await storage.getAlarm())! - Date.now()) / 86_400_000)
 			);
 		expect(await left()).toBe(1);
-		host.send({ type: 'publish', gameId: GAME, state: { ...table(), slow: { days: 2 } } });
+		host.send({
+			type: 'publish',
+			gameId: GAME,
+			state: { ...table(), slow: { days: 2, nights: 1 } }
+		});
 		await phones[0].until(() => view(phones[0])?.public?.slow, 'the slow game');
 		expect(await left()).toBe(14);
 		host.send({ type: 'game-over', gameId: GAME, winner: 'good' });
 		await phones[0].until(() => view(phones[0])?.ended, 'its end');
 		expect(await left()).toBe(7);
+	});
+
+	it('ends a slow game’s day on time, with nobody there, and is kept', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const slow = { days: 2, nights: 1 } as const;
+		const now = { kind: 'day', number: 1 } as const;
+		host.send({ type: 'publish', gameId: GAME, state: { ...table(), now, slow } });
+		await host.until(() => hostView(host).stage, 'the day');
+		const alarm = () =>
+			runInDurableObject(roomObject(code), async (_room, { storage }) => storage.getAlarm());
+		expect(await alarm()).toBe(hostView(host).stage!.endsAt);
+		expect(view(phones[0])?.public?.timer).toMatchObject({ slow: true, mode: 'down' });
+
+		// The Storyteller has the day end an hour from now, and the hour passes.
+		const endsAt = Date.now() + 3_600_000;
+		host.send({ type: 'stage-ends', endsAt });
+		await host.until(() => hostView(host).stage?.endsAt === endsAt, 'the new end');
+		expect(await alarm()).toBe(endsAt);
+		vi.useFakeTimers({ toFake: ['Date'], now: endsAt });
+		expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
+		await host.until(() => hostView(host).stage?.over, 'the day to end');
+		expect(phones[0].closed).toBeFalsy();
+		// Two weeks from when someone last used it, an hour ago.
+		expect((await alarm())! - endsAt).toBeGreaterThan(13.9 * 86_400_000);
+		expect((await alarm())! - endsAt).toBeLessThan(14 * 86_400_000);
 	});
 
 	it('is deleted after a day without anyone', async () => {
