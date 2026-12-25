@@ -5,6 +5,7 @@ import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import {
 	APP_ITEMS,
 	FRIENDS_ITEM,
+	GROUPS_ITEM,
 	HISTORY_ITEM,
 	MESSAGES_ITEM,
 	NAV_SECTIONS,
@@ -124,11 +125,12 @@ const VIEWS: readonly string[] = Object.values(PANE_VIEWS).flat();
 const PAGES: ReadonlySet<string> = new Set(
 	[
 		...NAV_SECTIONS.flatMap((s) => s.items),
-		// The menu's You group, whose items stand on their own in nav.ts.
+		// The menu's Social and You sections, whose items stand on their own in nav.ts.
 		PROFILE_ITEM,
 		MESSAGES_ITEM,
 		RULINGS_ITEM,
 		FRIENDS_ITEM,
+		GROUPS_ITEM,
 		HISTORY_ITEM,
 		...APP_ITEMS
 	].map((item) => item.path as string)

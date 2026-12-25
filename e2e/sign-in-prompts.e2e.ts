@@ -60,13 +60,13 @@ test('every page that needs an account goes to the same sign-in page', async ({ 
 test('a page that needs an account opens once signed in, and Back leaves it', async ({ page }) => {
 	await ownNetwork(page);
 	await page.goto('/about');
-	await goTo(page, 'You', 'Friends');
+	await goTo(page, 'Social', 'Friends');
 	await expectSignIn(page, '/friends');
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
 
-	await goTo(page, 'You', 'Friends');
+	await goTo(page, 'Social', 'Friends');
 	await expectSignIn(page, '/friends');
 	await signInWithCode(page, email());
 	await expect(page).toHaveURL(/\/friends$/);

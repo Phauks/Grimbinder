@@ -20,12 +20,18 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// Sections on a rail, as in the game's pane, each with its places beside it (Trevor,
 	// 2026-12-23, "A: Rail and list"). Headed with the app's name, not "Menu" (Trevor, 2026-10-18).
 	await expect(drawer.getByRole('heading')).toHaveText([APP_NAME]);
-	await expect(drawer.getByRole('tab')).toHaveText(['Play', 'Workshop', 'Create', 'You', 'App']);
+	await expect(drawer.getByRole('tab')).toHaveText([
+		'Play',
+		'Workshop',
+		'Create',
+		'Social',
+		'You',
+		'App'
+	]);
 	// Home is in Play, so the menu opens there.
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
-		// Groups is under Play, apart from Friends (plan M119, 2026-12-18).
-		Play: ['Home', 'New game', 'Join game', 'Groups'],
+		Play: ['Home', 'New game', 'Join game'],
 		Workshop: ['Search', 'Categories', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [
@@ -36,9 +42,11 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Rooms',
 			'Character Analyzer'
 		],
-		// History sits under You with Profile and Friends (Trevor, 2026-10-29), and Achievements
-		// has a page of its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'Messages', 'Rulings', 'Friends', 'History']
+		// Everything about other people (Trevor, 2026-12-25).
+		Social: ['Messages', 'Friends', 'Groups', 'Rulings'],
+		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
+		// its own there (Trevor, 2026-12-24).
+		You: ['Profile', 'Achievements', 'History']
 	};
 	for (const [section, names] of Object.entries(places)) {
 		await drawer.getByRole('tab', { name: section }).tap();
