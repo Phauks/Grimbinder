@@ -10,6 +10,7 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -150,7 +151,7 @@
 				{/each}
 			</ol>
 		{:else}
-			<p class="muted">{t('workshop.loading')}</p>
+			<WaitingRows label={t('workshop.loading')} rows={2} />
 		{/if}
 		<NeedsUsername
 			signedOut={t('workshop.issue.needsAccount')}

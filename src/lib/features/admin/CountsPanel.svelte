@@ -11,7 +11,8 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import BarChart from './BarChart.svelte';
 	import { periodBars, utcDay } from './chart-bars.ts';
 
