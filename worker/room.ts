@@ -53,7 +53,6 @@ import {
 	setNewestBuild,
 	setStorytellerBuild,
 	supportsProtocol,
-	townView,
 	unseat,
 	type GrimoireView,
 	type RoomState
