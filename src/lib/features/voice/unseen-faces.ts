@@ -9,6 +9,7 @@ const UNSEEN_MS = 600;
 
 export class UnseenFaces {
 	#away = false;
+	#slow = false;
 	/** Whose face the small call window shows, over the other tabs (float/call-float.svelte.ts). */
 	#floating: string | undefined;
 	/** That window opens by itself once this tab is left. */
@@ -50,6 +51,13 @@ export class UnseenFaces {
 		this.#update(0);
 	}
 
+	/** This device's connection is too slow for anyone's camera (call-watch.svelte.ts). */
+	slow(slow: boolean): void {
+		if (this.#slow === slow) return;
+		this.#slow = slow;
+		this.#update(0);
+	}
+
 	/** `speaker`'s face scrolled into view here, or out of it. */
 	seen(speaker: string, visible: boolean): void {
 		const others = this.#offScreen.filter((id) => id !== speaker);
@@ -83,12 +91,14 @@ export class UnseenFaces {
 	}
 
 	#unseen(): VoiceClientMessage {
-		const but = this.#floating;
+		// Too slow for anyone's camera, the small window's too.
+		const but = this.#slow ? undefined : this.#floating;
 		if (!this.#cameras) return { type: 'voice-unseen', all: true };
 		if (this.#away) return { type: 'voice-unseen', all: true, ...(but && { but }) };
 		return {
 			type: 'voice-unseen',
 			speakers: this.#offScreen.filter((id) => id !== but).sort(),
+			...(this.#slow && { faces: true }),
 			...(this.#noScreen && { screen: true })
 		};
 	}

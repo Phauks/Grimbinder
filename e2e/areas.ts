@@ -200,6 +200,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'payments.e2e.ts',
 			'plans.e2e.ts',
 			'subscription.e2e.ts',
+			'support.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'held-top-bar.e2e.ts',
@@ -322,11 +323,12 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
+			'maintenance.e2e.ts',
 			'streamer-mode.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'maintenance']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{

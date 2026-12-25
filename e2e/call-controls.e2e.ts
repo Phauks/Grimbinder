@@ -150,6 +150,71 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	await context.close();
 });
 
+/** Lets the test say, in the room's place, whose connection is slow: whoever sits in seat one, and the Storyteller. */
+async function slowSeatOne(page: Page): Promise<(slow: boolean) => void> {
+	let tell: ((slow: boolean) => void) | undefined;
+	await page.routeWebSocket(/\/api\/room/, (device) => {
+		const room = device.connectToServer();
+		let seats: Record<string, string> = {};
+		room.onMessage((data) => {
+			const message = JSON.parse(String(data)) as { type: string; seats?: typeof seats };
+			if (message.type === 'voice-view') seats = message.seats ?? {};
+			device.send(data);
+		});
+		device.onMessage((data) => room.send(data));
+		tell = (slow) =>
+			device.send(
+				JSON.stringify({
+					type: 'voice-slows',
+					speakers: slow ? [...Object.keys(seats).slice(0, 1), 'storyteller'] : []
+				})
+			);
+	});
+	return (slow) => tell?.(slow);
+}
+
+// Trevor (2026-12-24) picked "A: Small signal bars by the name".
+test('a slow connection puts signal bars by the name on the seat, for everyone', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const tellBoard = await slowSeatOne(page);
+	const { code } = await gameWithCall(page);
+	await closePane(page);
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await context.newPage();
+	const tellPhone = await slowSeatOne(phone);
+	await phone.goto(`/join/${code}`);
+	await openTab(phone, 'Grim');
+	await takeFirstSeat(phone, 'Ann');
+
+	const seats = [page.getByTestId('seat').first(), phone.getByTestId('grim-seat').first()];
+	for (const seat of seats) {
+		await expect(seat.getByTestId('token-player-name')).toContainText('Ann');
+		await expect(seat.getByTestId('signal-bars')).toHaveCount(0);
+	}
+	// Said again until it shows: the call hears who took the seat a moment after the board does.
+	for (const [i, tell] of [tellBoard, tellPhone].entries())
+		await expect(async () => {
+			tell(true);
+			await expect(seats[i]!.getByTestId('signal-bars')).toBeVisible({ timeout: 500 });
+		}).toPass({ timeout: 10_000 });
+	// Faces have it too: the Storyteller's, in the middle.
+	const face = page.getByTestId('board-centre-call');
+	await expect(face.getByRole('img', { name: 'Slow connection' })).toBeVisible();
+	await expect(page.getByTestId('signal-bars')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: /Ann.*slow connection/ })).toBeVisible();
+	await expect(phone.getByRole('button', { name: /Ann.*Slow connection/ })).toBeVisible();
+	if (process.env.SHOTS) {
+		await phone.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-slow-me.png` });
+		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-slow-st.png` });
+	}
+	for (const tell of [tellBoard, tellPhone]) tell(false);
+	for (const seat of seats) await expect(seat.getByTestId('signal-bars')).toHaveCount(0);
+	await context.close();
+});
+
 // Trevor (2026-12-23): "see bottom bar, things were in different lines and lost space".
 test('on the setup steps they share a line with Back and the next step where all fit', async ({
 	page
