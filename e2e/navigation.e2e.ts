@@ -38,6 +38,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 			'Script builder',
 			'Character builder',
 			'Game designer',
+			'Backgrounds',
 			'Info tokens',
 			'Rooms',
 			'Character Analyzer'

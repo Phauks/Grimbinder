@@ -24,6 +24,7 @@ export interface NavItem {
 		| '/build-script'
 		| '/build-character'
 		| '/build-game'
+		| '/build-background'
 		| '/character-analyzer'
 		| '/info-tokens'
 		| '/room-map'
@@ -148,6 +149,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 				path: '/build-game',
 				label: 'shell.navBuildMode',
 				icon: 'buildMode'
+			},
+			// Board backgrounds made of layers (Trevor, 2026-12-25).
+			{
+				id: 'build-background',
+				path: '/build-background',
+				label: 'shell.navBuildBackground',
+				icon: 'background'
 			},
 			// Info tokens and the Character Analyzer are made or tested here too (plan M63, Trevor
 			// 2026-11-05: "characters should be moved to create", "info tokens are likely create
