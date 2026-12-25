@@ -5,8 +5,8 @@ import {
 	pollChat,
 	type GroupChangeResponse,
 	type GroupPollsResponse
-} from '../../src/lib/features/groups/groups-protocol.ts';
-import type { ReportList } from '../../src/lib/features/reports/reports-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
+import type { ReportList } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import { signedIn, testEnv, type Device } from '../testing/client.ts';
 

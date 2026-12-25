@@ -123,8 +123,11 @@
 	/** By day the sun; in Town the sun, set. */
 	const showTimer = $derived(!!timer && (phase.kind === 'day' || phase.kind === 'town'));
 	const watched = new WatchedTimer();
-	/** The time beside the sun, while the Storyteller shows it; in Town the day's time is over. */
-	const timed = $derived(!!timer?.showTime && phase.kind === 'day');
+	/** The time beside the sun, while the Storyteller shows it; in Town the day's time is over.
+	    A slow game's nights have an end too. */
+	const timed = $derived(
+		!!timer?.showTime && (phase.kind === 'day' || (!!timer.slow && phase.kind === 'night'))
+	);
 	// Each copy from the room replaces the last; untracked, as set reads what it writes.
 	$effect(() => {
 		const next = timer;

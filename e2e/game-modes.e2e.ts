@@ -30,9 +30,14 @@ import { withMotion } from './motion.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { addSpecialRules } from './special-rules.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
+import { addGameModes } from './game-mode-files.ts';
 
-// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
-test.beforeEach(({ page }) => addSpecialRules(page));
+// The app's special rules and game modes are in the Workshop (Trevor, 2026-12-23 and
+// 2026-12-25); these play them.
+test.beforeEach(async ({ page }) => {
+	await addSpecialRules(page);
+	await addGameModes(page);
+});
 
 /**
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
@@ -1018,10 +1023,7 @@ test(
 	}
 );
 
-test('with our own wording on, each mode shows its About description', async ({ page }) => {
-	await page.addInitScript(() =>
-		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ ownWording: true }))
-	);
+test('each mode shows its About description and Storyteller instructions', async ({ page }) => {
 	await page.goto('/new');
 	await chooseMode(page, 'Whale Buffet');
 	await expect(modesPanel(page).getByTestId('mode-about')).toContainText(
@@ -1276,9 +1278,7 @@ test('a mode someone wrote can be added, inspected and deleted', async ({ page }
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
 	await page.goto('/new');
 	const panel = modesPanel(page);
-	// Only a mode added on this device can be deleted.
 	const picks = await openModesAndRules(page);
-	await expect(picks.getByRole('button', { name: 'Delete Whale Buffet' })).toHaveCount(0);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
@@ -1515,6 +1515,28 @@ test('with no hidden character, Infinite Possibilities says how many are needed'
 	await expect(needed).toBeVisible();
 	await expect(needed).toHaveText('1–4 needed');
 	await expect(page.getByTestId('setup-next')).toBeDisabled();
+});
+
+test('a campaign whose game mode is gone from this device says to add it again', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseMode(page, 'Flesh and Bone');
+	await chooseScript(page, 'Trouble Brewing', modesPanel(page));
+	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+/);
+	const campaignId = await page.evaluate(() => {
+		// As removing the mode in Modes and rules leaves it.
+		localStorage.setItem('grim-games:custom-modes:v1', '[]');
+		const [c] = JSON.parse(localStorage.getItem('grim-games:campaigns:v1') ?? '[]');
+		return c.campaignId as string;
+	});
+	await page.goto(`/campaigns/${campaignId}`);
+	await expect(page.getByRole('heading', { name: 'Campaign', level: 1 })).toBeVisible();
+	await expect(page.getByTestId('campaign-next-hint')).toHaveText(
+		'This campaign’s game mode isn’t on this device. Add it from the Workshop to carry on.'
+	);
+	await expect(page.getByRole('button', { name: 'Next game' })).toBeDisabled();
 });
 
 test(
@@ -2761,10 +2783,9 @@ test('every special rule can be deleted, and is shared by a link that adds it on
 	);
 });
 
-test('a custom game mode can be shared; a built-in one cannot', async ({ page }) => {
+test('a game mode added on this device can be shared', async ({ page }) => {
 	await page.goto('/new');
 	const picks = await openModesAndRules(page);
-	await expect(picks.getByRole('button', { name: 'Share Whale Buffet' })).toHaveCount(0);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const add = page.getByRole('dialog', { name: 'Import', exact: true });
 	await add.getByTestId('import-text').fill(

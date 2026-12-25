@@ -18,14 +18,14 @@ import type { CopyStatus } from '../src/lib/features/admin/admin-status-protocol
 import type {
 	MessageAction,
 	MessagesResponse
-} from '../src/lib/features/messages/messages-protocol.ts';
+} from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
 	RulingsResponse
-} from '../src/lib/features/rulings/rulings-protocol.ts';
+} from '../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import type { RulingRoom, RulingsAnswer } from './rulings/rulings.ts';
 
 /** The kinds of shared object, by what each is found by. */

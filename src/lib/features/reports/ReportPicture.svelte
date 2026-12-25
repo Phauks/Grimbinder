@@ -9,7 +9,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { isClosedStatus, type Report } from './reports-protocol.ts';
+	import { isClosedStatus, type Report } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	/**
 	 * The picture a report asks an admin about, blurred until they choose to see it, and their

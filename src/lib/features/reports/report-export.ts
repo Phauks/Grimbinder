@@ -1,5 +1,5 @@
 import type { MessageKey } from '#lib/i18n/catalog.ts';
-import type { Report } from './reports-protocol.ts';
+import type { Report } from '#lib/core/protocol/reports/reports-protocol.ts';
 
 /**
  * Reports as Markdown, to hand off (Trevor, 2026-10-27: "make it easier for me to export

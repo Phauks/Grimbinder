@@ -17,6 +17,7 @@ import type { FeedbackView } from './room-feedback.ts';
 import type { Guess, GuessResult } from './room-guesses.ts';
 import type { StandInView } from './room-stand-in.ts';
 import type { SlowGame } from './slow-game.ts';
+import type { SlowStage } from './slow-stage.ts';
 import type {
 	ScriptVoteKind,
 	ScriptVoteOption,
@@ -376,6 +377,8 @@ export type ClientMessage =
 	 * code: takes the room handed to this account, which the Storyteller already chose.
 	 */
 	| { type: 'take-room'; code?: string; offer?: true; name?: string }
+	/** A slow game's day or night ends at `endsAt` (epoch ms) instead; now, when that is past. */
+	| { type: 'stage-ends'; endsAt: number }
 	| { type: 'close' };
 
 /** What the Storyteller's device sees. */
@@ -391,6 +394,7 @@ export interface HostView {
 	feedback?: FeedbackView[];
 	/** The ended game that feedback is on, so the device saves it with that game. */
 	feedbackGameId?: string;
+	stage?: SlowStage; // A slow game's day or night, on the room's clock (slow-stage.ts).
 	guessed?: GuessResult[]; // What spectators guessed, once the game is over (room-guesses.ts).
 	guessedGameId?: string; // The ended game those guesses are on.
 	/** The script vote's count, while one is open. */

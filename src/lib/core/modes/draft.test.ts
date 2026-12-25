@@ -27,8 +27,8 @@ import {
 	type DraftState
 } from './draft.ts';
 import { draftTotal } from './draft-counts.ts';
-import { SUSHI_BUFFET } from './library/sushi-buffet.ts';
 import { hiddenAsTownsfolk, pickableCharacters } from './pool.ts';
+import { SUSHI_BUFFET } from '#lib/core/testing/game-modes/index.ts';
 
 const data = committedGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');

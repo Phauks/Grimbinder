@@ -70,6 +70,8 @@ import { tellRoom } from './room-maintenance.ts';
 import type { Maintenance } from '../src/lib/core/maintenance/maintenance.ts';
 import { DeviceSockets } from './device-sockets.ts';
 import type { RoomEnv } from './room-env.ts';
+import { notExpired, setRoomAlarm } from './room-alarm.ts';
+import { endStageOnTime, nextStageMoment } from '../src/lib/core/sync/slow-stage.ts';
 import { hello } from './room-hello.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
@@ -95,6 +97,8 @@ export class Room extends DurableObject<RoomEnv> {
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
 	/** How long the expiry last gave the room; undefined since the object woke. */
 	private keptMs: number | undefined;
+	/** The slow game's next moment the alarm is set for, as `keptMs`. */
+	private nextAt: number | undefined;
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -109,12 +113,22 @@ export class Room extends DurableObject<RoomEnv> {
 	 */
 	private async touch(room: RoomState): Promise<void> {
 		this.keptMs = roomIdleMs(room);
-		await this.ctx.storage.setAlarm(Date.now() + this.keptMs);
+		this.nextAt = nextStageMoment(room);
+		await setRoomAlarm(this.ctx.storage, room, Date.now() + this.keptMs);
 	}
 
 	async alarm(): Promise<void> {
-		closeAll(this.ctx, 'Room expired');
 		const room = await this.load();
+		const expires = room && (await notExpired(this.ctx.storage, room));
+		if (room && expires) {
+			const next = endStageOnTime(room, Date.now());
+			// Nobody used the room, so its expiry stays: `save` sees nothing to push back.
+			this.keptMs = roomIdleMs(next);
+			this.nextAt = nextStageMoment(next);
+			if (next !== room) await this.save(next);
+			return setRoomAlarm(this.ctx.storage, next, expires);
+		}
+		closeAll(this.ctx, 'Room expired');
 		// Its game stopped being played when the room last heard from anyone.
 		await this.forget('expired', Date.now() - (room ? roomIdleMs(room) : 0));
 	}
@@ -367,8 +381,10 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Stores the room and sends every device its updated view. */
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
-		// A slow game came to the table, or ended: the room is kept for longer, or less.
-		if (roomIdleMs(room) !== this.keptMs) await this.touch(room);
+		// A slow game came to the table or ended, so the room is kept for longer or less, or its
+		// day ends at another time.
+		if (roomIdleMs(room) !== this.keptMs || nextStageMoment(room) !== this.nextAt)
+			await this.touch(room);
 		tellWatchers(this.ctx, room);
 		voice.followVoiceRoster(this.parts, room);
 		stream.tellPagesNow(this.parts, room);

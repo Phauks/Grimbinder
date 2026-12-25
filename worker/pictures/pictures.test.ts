@@ -12,7 +12,7 @@ import { roomBackgroundPath } from '../../src/lib/core/sync/room-background.ts';
 import { roomImagePath } from '../../src/lib/core/sync/room-images.ts';
 import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
 import { picturePath } from '../../src/lib/core/workshop/workshop-pictures.ts';
-import type { ReportList } from '../../src/lib/features/reports/reports-protocol.ts';
+import type { ReportList } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from '../testing/client.ts';
 import { HELD_MARK } from '../testing/picture-checker.ts';
 import { published } from '../testing/publish.ts';
