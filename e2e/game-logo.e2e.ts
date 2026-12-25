@@ -7,7 +7,7 @@ import { openTab } from './tabs.ts';
 // "Top left". It takes only the room a game's top bar has left: whole, or its two moons, or none.
 
 /** What the bar shows of the logo, checked against every button and word beside it. */
-async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
+async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none' | 'over'> {
 	const bar = page.locator('.game-toolbar').filter({ visible: true }).first();
 	const art = bar.getByTestId('game-logo').locator('svg').filter({ visible: true });
 	const controls = bar.locator('button, a, h1').filter({ visible: true });
@@ -20,7 +20,8 @@ async function logoIn(page: Page): Promise<'whole' | 'moons' | 'none'> {
 	const room = (await bar.boundingBox())!;
 	expect(logo.y).toBeGreaterThanOrEqual(room.y);
 	expect(logo.y + logo.height).toBeLessThanOrEqual(room.y + room.height);
-	for (const box of beside) expect(overlaps(logo, box!)).toBe(false);
+	// Said rather than failed, as the bar may still have been moving while it was measured.
+	if (beside.some((box) => !box || overlaps(logo, box))) return 'over';
 	return logo.width / logo.height > 2.5 ? 'whole' : 'moons';
 }
 
@@ -67,4 +68,66 @@ test("a game round the table has the logo beside its name, which isn't cut for i
 	await expect(name).toBeVisible();
 	await logoAt(page, { 390: 'whole', 1280: 'whole' });
 	expect(await name.evaluate((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+});
+
+// Trevor, 2026-12-24: the sidebar, logo and hamburger alike on every screen.
+test('the logo is the same size and in the same place in a game as in the sidebar', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/library');
+	const sidebar = page.locator('.app-nav .logo svg');
+	await expect(sidebar).toBeVisible();
+	const there = (await sidebar.boundingBox())!;
+	await page.goto('/room');
+	const bar = page.getByTestId('game-logo').locator('svg').filter({ visible: true });
+	await expect(bar).toBeVisible();
+	const here = (await bar.boundingBox())!;
+	for (const side of ['x', 'y', 'width', 'height'] as const)
+		expect(Math.abs(here[side] - there[side]), side).toBeLessThanOrEqual(1);
+
+	// And on every page with no sidebar, on laptops and tablets (Trevor, 2026-12-24, picked "A:
+	// Laptops and tablets"), clear of the title; a phone's titles keep the room.
+	const own = page.getByTestId('page-logo').locator('svg');
+	for (const [path, width] of [
+		['/fake-artist', 1440],
+		['/library', 820]
+	] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto(path);
+		await expect(own).toBeVisible();
+		const logo = (await own.boundingBox())!;
+		for (const side of ['x', 'y', 'width', 'height'] as const)
+			expect(Math.abs(logo[side] - there[side]), `${path} ${side}`).toBeLessThanOrEqual(1);
+		const title = (await page.locator('.title-text').boundingBox())!;
+		expect(title.x).toBeGreaterThanOrEqual(logo.x + logo.width + 4);
+	}
+	await page.setViewportSize({ width: 390, height: 800 });
+	await expect(own).toBeHidden();
+	// Home's title is the logo itself, so it is there once.
+	await page.setViewportSize({ width: 820, height: 900 });
+	await page.goto('/');
+	await expect(page.locator('main .logo svg').filter({ visible: true })).toHaveCount(1);
+});
+
+// A script's own page has the most buttons beside its title: on a small tablet the logo leaves
+// before the title goes under them, and nothing moves when a button appears later.
+test("the player view's title keeps its line, and the logo goes first", async ({ page }) => {
+	for (const [width, shown] of [
+		[712, false],
+		[900, true]
+	] as const) {
+		await page.setViewportSize({ width, height: 1000 });
+		await page.goto('/');
+		await page.goto('/play#e=tb');
+		const name = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+		await expect(name).toBeVisible();
+		await expect(page.getByTestId('page-logo')).toBeVisible({ visible: shown });
+		const print = page.getByRole('button', { name: 'Print script' });
+		const middle = async (one: typeof name) => {
+			const box = (await one.boundingBox())!;
+			return box.y + box.height / 2;
+		};
+		expect(Math.abs((await middle(name)) - (await middle(print)))).toBeLessThan(8);
+	}
 });
