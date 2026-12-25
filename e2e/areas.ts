@@ -149,6 +149,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'setup.e2e.ts',
 			'setup-note.e2e.ts',
 			'werewolf.e2e.ts',
+			'workshop-games.e2e.ts',
 			'wiki-gap-controls.e2e.ts',
 			'zenomancer.e2e.ts'
 		],
@@ -206,6 +207,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-alerts.e2e.ts',
 			'public-games.e2e.ts',
 			'public-town.e2e.ts',
+			'character-card.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
 			'room-lobby.e2e.ts',

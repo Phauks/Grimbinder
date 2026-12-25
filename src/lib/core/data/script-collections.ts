@@ -33,9 +33,7 @@ const ORDER = [
 	'favourites',
 	'teensy',
 	'bloodbath',
-	'werewolf',
-	'ultimate-werewolf',
-	'mafia'
+	'ultimate-werewolf'
 ] as const;
 export type ScriptCollectionId = (typeof ORDER)[number];
 

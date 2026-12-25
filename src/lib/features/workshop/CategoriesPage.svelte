@@ -7,7 +7,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { categoryName } from './workshop-text.ts';
+	import { categoryName } from './workshop-names.ts';
 
 	/**
 	 * Categories (Trevor, 2026-12-18, "Game, then kind"): each game the app has, then the

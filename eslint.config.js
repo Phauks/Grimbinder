@@ -542,7 +542,7 @@ export default defineConfig(
 			'src/lib/features/library/CharacterPane.svelte',
 			// Shown to a player: the card hands them their character, a separate thing (Trevor,
 			// 2026-10-31).
-			'src/lib/features/room/RoleCard.svelte',
+			'src/lib/features/room/RoleFace.svelte',
 			'src/lib/features/setup/RevealDialog.svelte',
 			// Icon addresses to keep offline, not drawn.
 			'src/lib/features/offline/keep-offline.ts',
