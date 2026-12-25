@@ -61,7 +61,7 @@
 	}
 </script>
 
-<div class="subject-pane" data-testid={testid}>
+<div class="subject-pane" data-beside={choice.beside || undefined} data-testid={testid}>
 	{#if head}<div class="head">{@render head()}</div>{/if}
 	{#if choice.beside && subject}
 		<RailTabs
@@ -124,6 +124,20 @@
 	.subject-pane > :global(.rail-tabs[data-along='top'] > * > [data-part='list']) {
 		margin-inline: calc(var(--pane-gutter, 0rem) - var(--band-reach));
 		margin-bottom: var(--space-1);
+	}
+	/* On a window too short for every view under the head, the rail starts at the pane's top with
+	   the head beside it, so a small laptop still shows them all (plan M159). */
+	@media (max-height: 47rem) {
+		[data-beside='side'] > .head {
+			margin-inline-start: calc(
+				var(--pane-gutter, 0rem) - var(--band-reach) + 4.25 * var(--u) + var(--space-2)
+			);
+		}
+		[data-beside='side'] > .head + :global(.rail-tabs > * > [data-part='list']) {
+			margin-top: calc(
+				-1 * (var(--tap-target) + var(--space-2))
+			); /* overlap-ok: the head leaves the rail's column free */
+		}
 	}
 	.subject > :global([data-scope='tabs'][data-part='root']) {
 		display: flex;

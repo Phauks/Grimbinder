@@ -1,0 +1,181 @@
+<script lang="ts">
+	import FriendRows from '#lib/features/friends/FriendRows.svelte';
+	import { nameOf } from '#lib/features/messages/chat-view.ts';
+	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
+	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import SearchField from '#lib/ui/primitives/SearchField.svelte';
+	import TickButton from '#lib/ui/primitives/TickButton.svelte';
+	import { MAX_ASKED, type RulingAudience } from './rulings-protocol.ts';
+	import { rulings } from './rulings.svelte.ts';
+
+	/**
+	 * Who a question goes to (Trevor, 2026-12-23: "make sure people sign off, and storytellers
+	 * should choose who it goes out to"): everyone who said yes to questions and isn't in this
+	 * game, by name, with a tick for each and one for a whole group. Nobody is ticked to begin with.
+	 */
+	interface Props {
+		open: boolean;
+		wide: boolean;
+		/** The game's room, whose people are never listed. */
+		room?: string;
+		picked: readonly ChatPerson[];
+		/** Asked already: not offered. */
+		without?: readonly ChatPerson[];
+		confirmLabel: string;
+		onPick: (people: ChatPerson[]) => void;
+	}
+	let {
+		open = $bindable(),
+		wide,
+		room,
+		picked,
+		without = [],
+		confirmLabel,
+		onPick
+	}: Props = $props();
+
+	let audience = $state.raw<RulingAudience>();
+	let problem = $state('');
+	let query = $state('');
+	let ticked = $state.raw<ReadonlySet<string>>(new Set());
+
+	$effect(() => {
+		if (!open) return;
+		query = '';
+		problem = '';
+		audience = undefined;
+		ticked = new Set(picked.map(({ id }) => id));
+		let current = true;
+		rulings.people(room).then(
+			(found) => current && (audience = found),
+			(e: unknown) => current && (problem = e instanceof Error ? e.message : String(e))
+		);
+		return () => (current = false);
+	});
+
+	const asked = $derived(new Set(without.map(({ id }) => id)));
+	const sections = $derived(
+		audience &&
+			[
+				{ key: 'friends', name: t('rulings.people.friends'), people: audience.friends },
+				...audience.groups.map(({ chat, name, people }) => ({ key: chat, name, people }))
+			]
+				.map((section) => ({
+					...section,
+					people: section.people.filter(({ id }) => !asked.has(id))
+				}))
+				.filter(({ people }) => people.length)
+	);
+	/** Those ticked who can still be asked: someone picked last time may have joined the game. */
+	const chosen = $derived([
+		...new Map(
+			(sections ?? [])
+				.flatMap(({ people }) => people)
+				.filter(({ id }) => ticked.has(id))
+				.map((person) => [person.id, person])
+		).values()
+	]);
+	const matching = (people: ChatPerson[]) =>
+		people.filter((person) => nameOf(person).toLowerCase().includes(query.trim().toLowerCase()));
+
+	function tick(people: readonly ChatPerson[], on: boolean): void {
+		const ids = people.map(({ id }) => id);
+		ticked = new Set(on ? [...ticked, ...ids] : [...ticked].filter((id) => !ids.includes(id)));
+	}
+</script>
+
+{#snippet label(person: ChatPerson)}{nameOf(person)}{/snippet}
+{#snippet actions(person: ChatPerson)}
+	<TickButton
+		label={t('rulings.people.pick', { name: nameOf(person) })}
+		checked={ticked.has(person.id)}
+		onChange={(on) => tick([person], on)}
+	/>
+{/snippet}
+
+<MessagesPanel bind:open {wide} title={t('rulings.to.none')}>
+	<form
+		class="form"
+		onsubmit={(event) => {
+			event.preventDefault();
+			onPick(chosen);
+			open = false;
+		}}
+	>
+		<SearchField
+			label={t('rulings.people.find')}
+			placeholder={t('rulings.people.find')}
+			bind:value={query}
+		/>
+		<div class="people" {@attach moreGlow} data-testid="ruling-people">
+			{#if !sections}
+				<p class="line">{problem || t('friends.loading')}</p>
+			{:else}
+				{#each sections as { key, name, people } (key)}
+					{@const all = people.every(({ id }) => ticked.has(id))}
+					<section aria-label={name}>
+						<header>
+							<h3>{name}</h3>
+							<TickButton
+								label={t('rulings.people.all', { name })}
+								checked={all}
+								onChange={(on) => tick(people, on)}
+							/>
+						</header>
+						<FriendRows
+							items={matching(people)}
+							key={({ id }) => id}
+							testid="ruling-people-{key}"
+							none={{ icon: 'friends', text: t('none.matches') }}
+							person={(person) => person}
+							{label}
+							{actions}
+						/>
+					</section>
+				{:else}
+					<p class="line">{t('rulings.people.nobody')}</p>
+				{/each}
+			{/if}
+		</div>
+		<ModalActions
+			{confirmLabel}
+			disabled={chosen.length > MAX_ASKED || (!chosen.length && !picked.length)}
+			onCancel={() => (open = false)}
+			submit
+		/>
+	</form>
+</MessagesPanel>
+
+<style>
+	.form {
+		display: grid;
+		gap: var(--space-3);
+	}
+	/* One height however many there are, so the buttons under it stay put. */
+	.people {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		block-size: 45dvh;
+		overflow: auto;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border-bottom: var(--card-border);
+	}
+	h3 {
+		margin: 0;
+		color: var(--heading);
+		font-size: 1rem;
+	}
+	.line {
+		margin: 0;
+		color: var(--on-surface-muted);
+		line-height: calc(1.4 * var(--line-spacing));
+	}
+</style>
