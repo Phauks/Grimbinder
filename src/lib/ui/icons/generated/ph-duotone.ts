@@ -51,6 +51,8 @@ import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
 import ph_cards_duotone from '~icons/ph/cards-duotone';
 import ph_caret_circle_down_duotone from '~icons/ph/caret-circle-down-duotone';
+import ph_caret_double_left_duotone from '~icons/ph/caret-double-left-duotone';
+import ph_caret_double_right_duotone from '~icons/ph/caret-double-right-duotone';
 import ph_caret_down_duotone from '~icons/ph/caret-down-duotone';
 import ph_caret_left_duotone from '~icons/ph/caret-left-duotone';
 import ph_caret_right_duotone from '~icons/ph/caret-right-duotone';
@@ -366,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-duotone': ph_campfire_duotone,
 	'ph:cards-duotone': ph_cards_duotone,
 	'ph:caret-circle-down-duotone': ph_caret_circle_down_duotone,
+	'ph:caret-double-left-duotone': ph_caret_double_left_duotone,
+	'ph:caret-double-right-duotone': ph_caret_double_right_duotone,
 	'ph:caret-down-duotone': ph_caret_down_duotone,
 	'ph:caret-left-duotone': ph_caret_left_duotone,
 	'ph:caret-right-duotone': ph_caret_right_duotone,
