@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -231,7 +231,7 @@
 			</div>
 		{:else}
 			<!-- From someone's friend code too: sign in here, then Add friend opens (plan F12). -->
-			<SignInPanel reason={t('friends.signedOut')} />
+			<SignInNeeded reason={t('friends.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { peopleMoved } from '#lib/core/sound/soundboard.ts';
 	import { votesHeard } from '#lib/core/sound/vote-sounds.ts';
-	import type { NominationVote } from '#lib/core/sync/room-nomination-vote.ts';
+	import type { NominationVoteHostView } from '#lib/core/sync/room-nomination-vote.ts';
 	import { clockSound, clockSoundPack } from '#lib/features/nomination-clock/clock-sounds.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -38,7 +38,7 @@
 		soundPacks.clock = clockSoundPack(nominationClocks.active);
 	});
 
-	let voteBefore: NominationVote | undefined;
+	let voteBefore: NominationVoteHostView | undefined;
 	$effect(() => {
 		const vote = roomHost().nominationVote;
 		const { raised, counted, enough } = untrack(() => votesHeard(voteBefore, vote));

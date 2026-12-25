@@ -1,6 +1,6 @@
 import type { GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
-import { publicHistory, type PublicHistory } from '#lib/core/sync/public-history.ts';
+import { publicBlock, publicHistory, type PublicHistory } from '#lib/core/sync/public-history.ts';
 import {
 	publicProjection,
 	type PublicCorner,
@@ -19,7 +19,8 @@ import { storytellerLook } from './storyteller-look.svelte.ts';
 /** Each log's History, worked out once: it replays the game, and the table changes more often. */
 const told = new WeakMap<GameLog, PublicHistory>();
 
-function historyOf(log: GameLog, game: Game, characters: CharacterLookup): PublicHistory {
+/** The game so far as the town saw it. */
+export function historyOf(log: GameLog, game: Game, characters: CharacterLookup): PublicHistory {
 	let history = told.get(log);
 	if (!history) {
 		const { nights } = stageStarts.read(game.gameId);
@@ -65,6 +66,8 @@ export function tableState(
 		// Played by the Public Town and phones, never by the board (Trevor, 2026-10-30).
 		gameSound(now)
 	);
+	const block = log && now?.kind !== 'night' && publicBlock(historyOf(log, game, characters));
+	if (block) state.block = block;
 	// What the town saw only while the Storyteller shows it (Trevor, 2026-12-18: "some
 	// storytellers don't want this shown").
 	if (log && gameSettings.of(game.gameId).dayForPlayers)

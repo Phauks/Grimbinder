@@ -4,13 +4,7 @@
 	import type { Snippet } from 'svelte';
 	import { jsonChunks, splitIssue, type BuildKind } from '#lib/core/modes/builder.ts';
 	import { type GuideSection } from '#lib/core/modes/format-guide.ts';
-	import {
-		runsSection,
-		type Clash,
-		type CombinedSetup,
-		type ModeSection,
-		type RuleSection
-	} from '#lib/core/modes/index.ts';
+	import { runsDraftSection, type Clash } from '#lib/core/modes/index.ts';
 	import ModeValue from '#lib/features/modes/ModeValue.svelte';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -88,16 +82,8 @@
 	const chunks = $derived(jsonChunks(file));
 
 	/** Who runs a part as the file sets it, as Inspect says. */
-	function status(part: string): 'modes.status.runs' | 'modes.status.storyteller' {
-		try {
-			return runsSection({ setup: setupValue as CombinedSetup }, part as ModeSection | RuleSection)
-				? 'modes.status.runs'
-				: 'modes.status.storyteller';
-		} catch {
-			// A part not yet in a shape the app reads is the Storyteller's until it is.
-			return 'modes.status.storyteller';
-		}
-	}
+	const status = (part: string) =>
+		runsDraftSection(setupValue, part) ? 'modes.status.runs' : 'modes.status.storyteller';
 </script>
 
 <div class="output" data-testid="mode-builder-output">
@@ -147,7 +133,7 @@
 		<h2 id="builder-summary">{t('modes.builder.summary')}</h2>
 		<ul class="list" data-testid="mode-builder-summary">
 			<li>
-				<button type="button" class="entry" onclick={() => onJump('id')}>
+				<button type="button" class="entry" onclick={() => onJump('name')}>
 					<span class="key" data-testid="mode-builder-kind">{label}</span>
 					<span>{name ?? t('common.none')} <code>{id}</code></span>
 				</button>

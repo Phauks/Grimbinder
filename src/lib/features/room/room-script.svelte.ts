@@ -2,7 +2,13 @@
  * Makes the script a room sends the phone's current script, so /play shows the game's
  * script as soon as the phone joins, before anyone has a seat.
  */
-import { fromScript, scriptToJson, type LoadedScript, type Script } from '#lib/core/data/index.ts';
+import {
+	fromScript,
+	scriptToJson,
+	type Character,
+	type LoadedScript,
+	type Script
+} from '#lib/core/data/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import {
 	chooseScript,
@@ -10,6 +16,7 @@ import {
 	restoreScripts,
 	useScriptForSession
 } from '#lib/features/scripts/current-script.svelte.ts';
+import { shownScript } from '#lib/features/scripts/shown-script.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
 const sameScript = (a: LoadedScript, b: LoadedScript) =>
@@ -23,6 +30,12 @@ let followed = $state.raw<{ code: string; script: LoadedScript }>();
  */
 export function roomScript(code: string | undefined): LoadedScript | undefined {
 	return code && followed?.code === code ? followed.script : undefined;
+}
+
+/** Its characters as this device's reader sees them. */
+export function roomCharacters(code: string | undefined): Character[] | undefined {
+	const script = roomScript(code);
+	return script && shownScript(script).characters;
 }
 
 /**

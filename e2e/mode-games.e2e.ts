@@ -113,7 +113,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await picks.getByRole('button', { name: 'Inspect Werewolf on the block' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Werewolf on the block' });
 	const day = inspect.locator('[data-part="game.day"]');
-	await expect(day).toContainText('Day vote');
+	await expect(day).toContainText('How the day votes');
 	await expect(day).toContainText('block');
 });
 

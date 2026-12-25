@@ -6,50 +6,46 @@ import { expectNothingCovered } from './occlusion.ts';
 import { goTo, menuAt } from './shell.ts';
 import { newUsername, signInQuietly } from './sign-in.ts';
 
-// The forum (Trevor, 2026-12-23: "A: In the app, one list"). Admins only until it opens
-// (core/forum/forum.ts `FORUM_OPEN`). Who may do what is in worker/forum/forum.test.ts; these
-// are the screens.
+// The forum (Trevor, 2026-12-23: "A: In the app, one list"), for everyone signed in and old
+// enough. Who may do what is in worker/forum/forum.test.ts; these are the screens.
 
 const posts = (page: Page) => page.getByTestId('forum-posts').getByRole('listitem');
 const replies = (page: Page) => page.getByTestId('forum-replies').getByRole('listitem');
 
-test('nobody but an admin sees the forum before it opens', async ({ page }) => {
-	await page.goto('/forum');
-	await expect(page.getByText('The forum isn’t open yet.')).toBeVisible();
-	const menu = await menuAt(page, 'Play');
-	await expect(menu.getByRole('link', { name: 'Forum' })).toHaveCount(0);
-	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
+const newEmail = () => `forum-${crypto.randomUUID().slice(0, 12)}@example.com`;
+
+test('the forum is in the menu, and asks someone signed out to sign in', async ({ page }) => {
+	await page.goto('/');
+	await goTo(page, 'Play', 'Forum');
+	await expect(page).toHaveURL(/\/forum$/);
+	await expect(page.getByTestId('sign-in')).toContainText(
+		'Sign in to read and write in the forum.'
+	);
+	await expect(page.getByRole('button', { name: 'New post' })).toHaveCount(0);
+	await expectNothingCovered(page);
 });
 
-test('someone starts a post, answers in it and marks what settled it', async ({
-	page
-}, testInfo) => {
+test('someone starts a post, answers in it and marks what settled it', async ({ page }) => {
 	test.slow();
-	await signIn(page, listedAdmin(testInfo, 12));
-	await goTo(page, 'Admin', 'Forum');
+	await signIn(page, newEmail());
+	await goTo(page, 'Play', 'Forum');
 	await expect(page).toHaveURL(/\/forum$/);
 
 	// The first time, it asks for 18 or over before there is anything to read, and for the rules
-	// before anything is typed. A local server reused between runs has the answers already.
-	const age = page.getByRole('button', { name: 'Say you are 18 or over' });
-	await expect(age.or(page.getByRole('button', { name: 'New post' })).first()).toBeVisible();
-	if (await age.isVisible()) {
-		await expect(page.getByText('The forum is for people 18 or over')).toBeVisible();
-		await age.tap();
-		const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-		await expect(adult).toContainText('You’ll be reading and writing with people you don’t know');
-		await adult.getByText('I’m 18 or over').tap();
-		await adult.getByRole('button', { name: 'Confirm' }).tap();
-	}
+	// before anything is typed.
+	await expect(page.getByText('The forum is for people 18 or over')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'New post' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Say you are 18 or over' }).tap();
+	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await expect(adult).toContainText('You’ll be reading and writing with people you don’t know');
+	await adult.getByText('I’m 18 or over').tap();
+	await adult.getByRole('button', { name: 'Confirm' }).tap();
 	const title = `Two votes tie ${Date.now()}`;
 	await page.getByRole('button', { name: 'New post' }).tap();
 	const form = page.getByRole('dialog', { name: 'New post' });
 	const rules = page.getByRole('dialog', { name: 'Rules' });
-	await expect(form.or(rules).first()).toBeVisible();
-	if (await rules.isVisible()) {
-		await expect(rules).toContainText('Be kind.');
-		await rules.getByRole('button', { name: 'Accept' }).tap();
-	}
+	await expect(rules).toContainText('Be kind.');
+	await rules.getByRole('button', { name: 'Accept' }).tap();
 	await expect(form.getByRole('button', { name: 'Post' })).toBeDisabled();
 	await form.getByLabel('Title').fill(title);
 	await form
@@ -116,10 +112,10 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 });
 
 /** Someone who may write in the forum, on a device of their own, asking the server directly. */
-async function member(browser: Browser, email: string) {
+async function member(browser: Browser) {
 	const page = await (await browser.newContext()).newPage();
 	await page.goto('/account');
-	await signInQuietly(page, email, newUsername());
+	await signInQuietly(page, newEmail(), newUsername());
 	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
 	const send = async (path: string, data: object) => {
 		const answer = await page.request.post(path, { headers, data });
@@ -138,13 +134,13 @@ test('three people report a post, and it is hidden until an admin looks', async 
 }, testInfo) => {
 	test.slow();
 	const title = `Rude ${Date.now()}`;
-	const writer = await member(browser, listedAdmin(testInfo, 17));
+	const writer = await member(browser);
 	const post = { board: 'general', title, text: 'You are all fools.' };
 	const started = (await (await writer.send('/api/forum/posts', post)).json()) as ForumThread;
 	const { n } = started.post;
 
 	// Reported from its menu, saying what is wrong.
-	const reporter = await member(browser, listedAdmin(testInfo, 14));
+	const reporter = await member(browser);
 	await reporter.page.goto(`/forum/${n}`);
 	await reporter.page.getByRole('button', { name: /^More for / }).tap();
 	await reporter.page.getByRole('menuitem', { name: 'Report' }).tap();
@@ -158,10 +154,9 @@ test('three people report a post, and it is hidden until an admin looks', async 
 		.tap();
 	await expect(reporter.page.getByTestId('report-sent')).toBeVisible();
 
-	// Two more people do, and it is gone for everyone but its writer and the admins (every account
-	// here is an admin until the forum opens; worker/forum/forum.test.ts has the others).
-	for (const n16 of [15, 16]) {
-		const other = await member(browser, listedAdmin(testInfo, n16));
+	// Two more people do, and it is gone for everyone but its writer and the admins.
+	for (let more = 0; more < 2; more++) {
+		const other = await member(browser);
 		await other.send('/api/reports', {
 			kind: 'removal',
 			title: 'Rude',
@@ -170,6 +165,8 @@ test('three people report a post, and it is hidden until an admin looks', async 
 			message: { chat: 'forum', line: String(n) }
 		});
 	}
+	await reporter.page.goto(`/forum/${n}`);
+	await expect(reporter.page.getByText('This post is no longer here.')).toBeVisible();
 	await writer.page.goto(`/forum/${n}`);
 	await expect(writer.page.getByText('Hidden because 3 people reported it.')).toBeVisible();
 	await expect(writer.page.getByText('Nobody can reply until an admin')).toBeVisible();
@@ -178,7 +175,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	// It waits for the admins in the menu, on the forum's list and on Reports.
 	await page.goto('/account');
 	await signIn(page, listedAdmin(testInfo, 12));
-	const menu = await menuAt(page, 'Admin');
+	const menu = await menuAt(page, 'Play');
 	await expect(menu.getByTestId('forum-count')).toBeVisible();
 	await menu.getByRole('link', { name: 'Forum' }).tap();
 	const age = page.getByRole('button', { name: 'Say you are 18 or over' });

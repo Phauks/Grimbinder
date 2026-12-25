@@ -71,7 +71,7 @@ export const showcase = {
 		'A timer or stopwatch for the day, with a sun that crosses every player’s screen.',
 	'showcase.phoneVotes': 'Nominations and votes from any device',
 	'showcase.phoneVotesLine':
-		'Players nominate and raise their hands on their own devices, and the count goes around the table.',
+		'You open nominations, players nominate and raise their hands on their own devices, and the count goes around the table.',
 	'showcase.votes': 'Votes',
 	'showcase.votesLine': 'Every nomination of the game: who voted, the count and what happened.',
 	'showcase.bluffs': '{demon_one} bluffs',
@@ -224,6 +224,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What’s trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.itemPictures': 'Logos and pictures on items',
+	'showcase.itemPicturesLine':
+		'Publish a Workshop item with a logo beside its name and up to eight pictures on its page.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine':
 		'Each Workshop item says if AI helped create it or only added it to the app. You can filter by this in Search.',
@@ -312,7 +315,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
-		'The app looks for the newest version when it opens, for up to 5 seconds. You can also update from the menu any time.',
+		'The app updates itself as it opens, unless you choose to open it now. You can also update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
@@ -322,6 +325,8 @@ export const showcase = {
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
+	'showcase.forum': 'Forum',
+	'showcase.forumLine': 'Ask everyone about rulings, running games and more. For adults only.',
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat so that everyone can find it at the top.',
 	'showcase.profileLine':

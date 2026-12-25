@@ -23,7 +23,7 @@
 	<title>Security and rules · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Security and rules">
+<Page title="Security and rules" legal>
 	{#snippet subtitle()}Last checked {checked}{/snippet}
 	<Panel first>
 		<PageSection title="What protects you" card><FactList facts={PROTECTS} /></PageSection>

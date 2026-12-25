@@ -12,12 +12,13 @@ import {
 	type FetchedScript
 } from './fetch-script.ts';
 import { fetchItemFile } from '#lib/features/workshop/workshop-api.ts';
+import { fetchLinked } from './linked-open.ts';
 import type { LoadTarget } from './script-providers.ts';
 
 /** The rows whose script is fetched when shown. */
 export type RemoteTarget = Extract<
 	LoadTarget,
-	{ kind: 'botcscripts' | 'homebrew' | 'bloodstar' | 'workshop' }
+	{ kind: 'botcscripts' | 'connector' | 'homebrew' | 'bloodstar' | 'workshop' | 'linked' }
 >;
 
 const fetches = new SvelteMap<string, Promise<FetchedScript>>();
@@ -29,12 +30,18 @@ function keyOf(target: RemoteTarget): string {
 	switch (target.kind) {
 		case 'botcscripts':
 			return `botc:${JSON.stringify(target.ref)}`;
+		case 'connector':
+			return 'id' in target
+				? `connector:${target.item}:id:${target.id}`
+				: `connector:${target.item}:${target.number}:${target.version ?? ''}`;
 		case 'homebrew':
 			return `homebrew:${target.slug}`;
 		case 'bloodstar':
 			return `bloodstar:${target.script.user}/${target.script.edition}`;
 		case 'workshop':
 			return `workshop:${target.id}`;
+		case 'linked':
+			return `linked:${target.script.link}`;
 	}
 }
 
@@ -66,21 +73,27 @@ function fetchTarget(target: RemoteTarget): Promise<FetchedScript> {
 	switch (target.kind) {
 		case 'botcscripts':
 			return fetchLinkTarget({ kind: 'botcscripts', ref: target.ref }, '');
+		case 'connector':
+			return fetchLinkTarget(target, '');
 		case 'homebrew':
 			return fetchHomebrewScript(target.slug);
 		case 'bloodstar':
 			return fetchBloodstarScript(target.script);
 		case 'workshop':
 			return fetchWorkshopScript(target.id);
+		case 'linked':
+			return fetchLinked(target.script);
 	}
 }
 
 export function isRemote(target: LoadTarget | undefined): target is RemoteTarget {
 	return (
 		target?.kind === 'botcscripts' ||
+		target?.kind === 'connector' ||
 		target?.kind === 'homebrew' ||
 		target?.kind === 'bloodstar' ||
-		target?.kind === 'workshop'
+		target?.kind === 'workshop' ||
+		target?.kind === 'linked'
 	);
 }
 

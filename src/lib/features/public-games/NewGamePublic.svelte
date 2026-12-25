@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { withRoomHost } from '#lib/features/room/host-later.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -30,7 +30,6 @@
 
 	let on = $state(false);
 	let editing = $state(false);
-	let signIn = $state(false);
 	let groupSwitches = $state<NewGameGroups>();
 	let language = $state<PublicLanguage>(readListingDraft().listing.language);
 	/** Whether people may join without a seat, public or private (Trevor, 2026-12-23, A). */
@@ -61,11 +60,10 @@
 	});
 
 	async function turn(value: boolean) {
-		if (value) await account.checked();
 		if (!value) {
 			on = false;
-		} else if (account.status !== 'signed-in') {
-			signIn = true;
+		} else if (!(await ensureSignedIn(t('public-games.signInBody')))) {
+			on = false;
 		} else if (!(await ensureAdult('public-games'))) {
 			on = false;
 		} else if (!readListingDraft().listing.name) {
@@ -82,12 +80,12 @@
 	 */
 	export function start(seats: number): boolean {
 		if (!on || disabled) {
-			if (!disabled) roomHost().spectators.set(spectators);
+			if (!disabled) void withRoomHost((host) => host.spectators.set(spectators));
 			groupSwitches?.start();
 			return true;
 		}
 		if (account.status !== 'signed-in') {
-			signIn = true;
+			void ensureSignedIn(t('public-games.signInBody'));
 			return false;
 		}
 		if (!account.user?.adult) {
@@ -99,10 +97,12 @@
 			editing = true;
 			return false;
 		}
-		const host = roomHost();
-		host.listing.set(draftListing(draft, Date.now(), seats));
-		host.spectators.set(spectators);
-		host.prepare();
+		const listing = draftListing(draft, Date.now(), seats);
+		void withRoomHost((host) => {
+			host.listing.set(listing);
+			host.spectators.set(spectators);
+			host.prepare();
+		});
 		groupSwitches?.start();
 		return true;
 	}
@@ -146,9 +146,4 @@
 		if (turningOn) on = true;
 		turningOn = false;
 	}}
-/>
-<SignInSheet
-	bind:open={signIn}
-	reason={t('public-games.signInBody')}
-	onSignedIn={() => void (on || turn(true))}
 />

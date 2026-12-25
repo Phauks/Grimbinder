@@ -26,9 +26,10 @@ import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import {
 	MAX_GRIMOIRE_BYTES,
+	scriptToSend,
 	type ClientMessage,
 	type CountOffView,
-	type NominationVote,
+	type NominationVoteHostView,
 	type RemovedMember,
 	type RoomMember,
 	type ServerMessage,
@@ -111,7 +112,7 @@ export class RoomHost {
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
-	nominationVote = $state.raw<NominationVote>(); // The open vote on a nomination.
+	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
 	passed = $state<string>(); // The room someone in it became the Storyteller of.
@@ -313,7 +314,7 @@ export class RoomHost {
 				}
 			});
 			$effect(() => {
-				const script = $state.snapshot(game.game.script) as Script;
+				const script = scriptToSend($state.snapshot(game.game.script) as Script);
 				if (JSON.stringify(script) === JSON.stringify(this.#script)) return;
 				this.#script = script;
 				this.#socket?.send({ type: 'script', script });

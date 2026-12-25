@@ -1,7 +1,7 @@
 /**
  * The Profile and the other choices that are about the person rather than the screen follow the
  * signed-in account (Trevor, 2026-12-18: "account sync should sync everything"): tag-line,
- * details, character token, laurel and shown achievements, the sheets' look and print settings,
+ * details, character token, laurel, shown and revealed achievements, the sheets' look and print settings,
  * language, starred games and whether the Storyteller's sounds play. The first device to sign in fills the account; later ones take what it holds. Loaded
  * once someone is signed in (account/start.ts).
  */
@@ -13,6 +13,7 @@ import { store, syncedStores } from '#lib/features/account/sync/synced-stores.sv
 import {
 	achievementSets,
 	parseShown,
+	REVEALED_KEY,
 	SHOWN_KEY,
 	type ShownId
 } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -60,6 +61,12 @@ export const profileSync = syncedStores({
 			read: () => some(achievementSets.shown, achievementSets.shown.length === 0),
 			fromBody: parseShown,
 			show: ([shown]) => achievementSets.showOnProfile(shown ?? [])
+		}),
+		revealed: store<ShownId[]>({
+			key: REVEALED_KEY,
+			read: () => some(achievementSets.revealed, achievementSets.revealed.length === 0),
+			fromBody: parseShown,
+			show: ([revealed]) => achievementSets.showRevealed(revealed ?? [])
 		}),
 		language: store<LocaleId>({
 			key: LOCALE_KEY,

@@ -89,13 +89,7 @@
 		most={MOST_PLAYERS}
 		onPlayers={(min, max) => change((g) => withRoomsPlayers(g, min, max))}
 	/>
-	<BuilderRow
-		label={t('two-rooms.rounds')}
-		name="plans"
-		path="{PATH}.plans"
-		wide
-		onGuide={() => designer.guideTo(`${PATH}.plans`)}
-	>
+	<BuilderRow label={t('two-rooms.rounds')} path="{PATH}.plans" wide>
 		<div class="line">
 			<Select
 				label={t('rooms-designer.length')}
@@ -137,13 +131,7 @@
 			</Button>
 		</div>
 	</BuilderRow>
-	<BuilderRow
-		label={t('rooms-designer.inRooms')}
-		name="rooms"
-		path={PATH}
-		wide
-		onGuide={() => designer.guideTo(PATH)}
-	>
+	<BuilderRow label={t('rooms-designer.inRooms')} path={PATH} wide>
 		<div class="rounds">
 			<SlotTrack
 				title={t('rooms-designer.trackTitle', {

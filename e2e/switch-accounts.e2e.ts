@@ -30,19 +30,19 @@ async function addAccount(page: Page, inUse: string, address: string, username: 
 	)
 		.getByRole('button', { name: 'Add another account' })
 		.tap();
-	const sheet = page.getByRole('dialog', { name: 'Add another account' });
-	await expect(sheet).toContainText(`You'll stay signed in to ${inUse} too.`);
-	await sheet.getByLabel('Email address').fill(address);
-	await sheet.getByRole('button', { name: 'Next' }).tap();
-	await sheet.getByLabel('Username', { exact: true }).fill(username);
-	await sheet.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
-	await sheet
+	const form = page.getByTestId('sign-in');
+	await expect(form).toContainText(`You'll stay signed in to ${inUse} too.`);
+	await form.getByLabel('Email address').fill(address);
+	await form.getByRole('button', { name: 'Next' }).tap();
+	await form.getByLabel('Username', { exact: true }).fill(username);
+	await form.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
+	await form
 		.getByText('I’m 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
-	await sheet.getByRole('button', { name: 'Create account' }).tap();
+	await form.getByRole('button', { name: 'Create account' }).tap();
 	// The page starts again with the new account's own things.
 	const reloaded = page.waitForEvent('load');
-	await sheet.getByLabel(`Code sent to ${address}`).fill(await previewCode(page));
+	await form.getByLabel(`Code sent to ${address}`).fill(await previewCode(page));
 	await reloaded;
 }
 

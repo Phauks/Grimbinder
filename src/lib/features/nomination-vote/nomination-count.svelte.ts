@@ -3,18 +3,28 @@
  * the table and records who voted in the game. The room holds the hands (`RoomHost.nominationVote`).
  */
 import { untrack } from 'svelte';
-import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
+import type { CharacterLookup, DayEntryId, SeatId } from '#lib/core/model/index.ts';
 import { phoneVote } from '#lib/core/sync/phone-vote.ts';
-import { countedHands, voteCounted, type ClientMessage } from '#lib/core/sync/room.ts';
+import {
+	countedHands,
+	voteCounted,
+	type ClientMessage,
+	type NominationOutcome
+} from '#lib/core/sync/room.ts';
+import { nominationLog, voteOutcome } from '#lib/core/rules/day/nomination-log.ts';
+import { publicOutcome } from '#lib/core/sync/public-history.ts';
 import { todaysNominations, type NominationPair } from '#lib/core/rules/day/nominations.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
-import { tableState } from '#lib/features/room/table-state.svelte.ts';
+import { historyOf, tableState } from '#lib/features/room/table-state.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { Countdown } from './countdown.svelte.ts';
 import type { DialPress } from './vote-clock.ts';
 
 /** How long the clock hand rests on each player. */
 const STEP_MS = 1000;
+/** How long what came of a vote stays on the clock, unless it is closed or someone nominates. */
+const OUTCOME_MS = 8000;
 
 interface Context {
 	grimoire: Grimoire;
@@ -58,7 +68,16 @@ export class NominationCount {
 			});
 		});
 		$effect(() => () => this.pause());
+		const told = $derived(this.vote?.outcome && this.vote.voteId);
+		$effect(() => {
+			if (!told) return;
+			const timer = setTimeout(() => this.close(), OUTCOME_MS);
+			return () => clearTimeout(timer);
+		});
 	}
+
+	/** The 3, 2, 1 at the start of the nomination. */
+	readonly #countdown = new Countdown(() => this.vote);
 
 	/** The room's open vote on this game's nomination. */
 	readonly vote = $derived.by(() => {
@@ -77,12 +96,23 @@ export class NominationCount {
 		const { grimoire, characters } = this.#context();
 		return this.vote ? tableState(roomHost(), grimoire.game, characters).seats : [];
 	});
+	/** It is the day, whose player on the block the board marks. */
+	readonly day = $derived.by(() => this.#context().day);
+	/** Hands can still go up: the votes aren't recorded yet. */
+	readonly open = $derived(!!this.vote && !this.vote.outcome);
 	readonly done = $derived(!!this.vote && voteCounted(this.vote));
 	/**
 	 * What a tap on the clock does: on to the defence when it is heard apart, start or pause the
 	 * count, then save the votes.
 	 */
 	readonly step = $derived.by((): DialPress => {
+		const step = this.#stepNow();
+		return this.#countdown.left ? { ...step, disabled: true } : step;
+	});
+
+	#stepNow(): DialPress {
+		if (this.vote?.outcome)
+			return { icon: 'check', label: t('common.close'), act: () => this.close() };
 		if (this.done)
 			return { icon: 'check', label: t('nomination-vote.save'), act: () => this.record() };
 		if (this.vote && !this.vote.counted && !this.vote.defending && this.#apart())
@@ -92,14 +122,14 @@ export class NominationCount {
 		return this.running
 			? { icon: 'timerPause', label: t('nomination-vote.pause'), act: () => this.pause() }
 			: { icon: 'timerStart', label: t('nomination-vote.start'), act: () => this.run() };
-	});
+	}
 
 	#send(message: ClientMessage): boolean {
 		return roomHost().send(message);
 	}
 
 	/** Opens the vote on a nomination just recorded. False when the room can't be reached. */
-	open(pair: NominationPair): boolean {
+	start(pair: NominationPair): boolean {
 		const { grimoire, characters } = this.#context();
 		const { seats } = tableState(roomHost(), grimoire.game, characters);
 		const vote = phoneVote(grimoire.game, seats, pair.nominee, characters);
@@ -149,21 +179,42 @@ export class NominationCount {
 		this.#send({ type: 'nomination-hand', voteId: vote.voteId, seatId, up });
 	}
 
-	/** Records the counted hands on the nomination, and closes the vote. */
+	/** Records the counted hands on the nomination, and says what came of it. */
 	record(): void {
 		const { vote } = this;
 		const entry = this.#entry;
-		if (vote && entry)
-			this.#context().grimoire.run({
-				type: 'RecordVotes',
-				entryId: entry.entryId,
-				voters: countedHands(vote)
-			});
-		this.close();
+		if (!vote || !entry) return this.close();
+		const { grimoire } = this.#context();
+		const voters = countedHands(vote);
+		grimoire.run({ type: 'RecordVotes', entryId: entry.entryId, voters });
+		const outcome = this.#outcome(entry.entryId, !!vote.secret);
+		if (!outcome) return this.close();
+		this.pause();
+		this.#send({ type: 'nomination-outcome', voteId: vote.voteId, outcome });
+	}
+
+	/**
+	 * What came of the votes just recorded, as the table saw them; none in a game with no number
+	 * to reach. After a secret vote it is for this device alone, which the room sees to.
+	 */
+	#outcome(entryId: DayEntryId, secret: boolean): NominationOutcome | undefined {
+		const { grimoire, characters } = this.#context();
+		const { game } = grimoire;
+		if (!secret) {
+			const at = todaysNominations(game).findIndex((n) => n.entryId === entryId);
+			return publicOutcome(historyOf(grimoire.open.session.log, game, characters), at);
+		}
+		const log = nominationLog(game.today);
+		const nomination = log.find((n) => n.entryId === entryId);
+		const outcome = nomination && voteOutcome(log, nomination);
+		if (!outcome) return undefined;
+		const before = outcome.before?.nominee;
+		return { result: outcome.result, ...(before ? { before } : {}) };
 	}
 
 	close(): void {
 		this.pause();
-		this.#send({ type: 'close-nomination-vote' });
+		const voteId = this.vote?.voteId;
+		this.#send({ type: 'close-nomination-vote', ...(voteId ? { voteId } : {}) });
 	}
 }

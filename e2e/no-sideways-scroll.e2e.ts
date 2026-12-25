@@ -21,6 +21,7 @@ const STATIC_ROUTES = [
 	'/security',
 	'/faq',
 	'/plans',
+	'/achievements',
 	'/credits',
 	'/character-analyzer',
 	'/scripts',
