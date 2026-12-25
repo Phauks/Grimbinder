@@ -7,7 +7,9 @@ import {
 import {
 	MAX_SYNC_BYTES,
 	type DocKind,
-	type ProfileDoc
+	type ProfileDoc,
+	type SyncRequest,
+	type SyncResponse
 } from '../../../src/lib/features/account/account-protocol.ts';
 
 /** Names one document. */
@@ -31,6 +33,48 @@ export function toDoc(row: DocRow): ProfileDoc {
 		deleted: row.deleted === 1,
 		...(row.body === null ? {} : { body: JSON.parse(row.body) as unknown })
 	};
+}
+
+/**
+ * The documents of the kinds asked for that changed after `since`, oldest first, up to about
+ * MAX_SYNC_BYTES of them, and where to go on from.
+ */
+export function changedDocs(
+	sql: SqlStorage,
+	request: SyncRequest
+): Pick<SyncResponse, 'changes' | 'cursor' | 'more'> {
+	const changes: ProfileDoc[] = [];
+	let cursor = request.since;
+	let more = false;
+	if (request.kinds.length > 0) {
+		const rows = sql.exec<DocRow & { seq: number }>(
+			`SELECT d.kind, d.id, d.rev, d.updated_at, d.deleted, d.body, s.seq
+			FROM doc_seq s JOIN doc d ON d.kind = s.kind AND d.id = s.id
+			WHERE s.seq > ? AND s.kind IN (${request.kinds.map(() => '?').join(', ')})
+			ORDER BY s.seq`,
+			request.since,
+			...request.kinds
+		);
+		let bytes = 0;
+		for (const row of rows) {
+			bytes += (row.body?.length ?? 0) + 200;
+			// Always at least one, so a single large document still gets through.
+			if (changes.length > 0 && bytes > MAX_SYNC_BYTES) {
+				more = true;
+				break;
+			}
+			changes.push(toDoc(row));
+			cursor = row.seq;
+		}
+	}
+	if (!more) {
+		// Nothing further of these kinds: the device can start from the newest value.
+		cursor = Math.max(
+			cursor,
+			sql.exec<{ value: number }>('SELECT value FROM sync_counter WHERE id = 1').one().value
+		);
+	}
+	return { changes, cursor, more };
 }
 
 /**

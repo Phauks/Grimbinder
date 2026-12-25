@@ -7,7 +7,6 @@ import {
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
-	MAX_SYNC_BYTES,
 	type DevicePlace,
 	type DeviceSession,
 	type DocKind,
@@ -32,7 +31,14 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
-import { exportedDocs, toDoc, withFeedback, type DocKey, type DocRow } from './docs.ts';
+import {
+	changedDocs,
+	exportedDocs,
+	toDoc,
+	withFeedback,
+	type DocKey,
+	type DocRow
+} from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, endAdminKeys, listKeys, updateKey, type KeyReach } from './keys.ts';
@@ -613,38 +619,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 						: { kind, id, status: result.reason }
 			);
 		}
-		const changes: ProfileDoc[] = [];
-		let cursor = request.since;
-		let more = false;
-		if (request.kinds.length > 0) {
-			const rows = this.sql.exec<DocRow & { seq: number }>(
-				`SELECT d.kind, d.id, d.rev, d.updated_at, d.deleted, d.body, s.seq
-				FROM doc_seq s JOIN doc d ON d.kind = s.kind AND d.id = s.id
-				WHERE s.seq > ? AND s.kind IN (${request.kinds.map(() => '?').join(', ')})
-				ORDER BY s.seq`,
-				request.since,
-				...request.kinds
-			);
-			let bytes = 0;
-			for (const row of rows) {
-				bytes += (row.body?.length ?? 0) + 200;
-				// Always at least one, so a single large document still gets through.
-				if (changes.length > 0 && bytes > MAX_SYNC_BYTES) {
-					more = true;
-					break;
-				}
-				changes.push(toDoc(row));
-				cursor = row.seq;
-			}
-		}
-		if (!more) {
-			// Nothing further of these kinds: the device can start from the newest value.
-			cursor = Math.max(
-				cursor,
-				this.sql.exec<{ value: number }>('SELECT value FROM sync_counter WHERE id = 1').one().value
-			);
-		}
-		return { results, changes, cursor, more };
+		return { results, ...changedDocs(this.sql, request) };
 	}
 
 	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
