@@ -45,7 +45,9 @@ export async function signInWithCode(
 	email: string,
 	scope: Page | Locator = page,
 	/** What a new account is called; a known one keeps its own. */
-	username = newUsername()
+	username = newUsername(),
+	/** Off during a game, where the question about the device's data waits until it is left. */
+	{ joins = true } = {}
 ): Promise<'created' | 'signed-in'> {
 	await scope.getByLabel('Email address').fill(email);
 	await scope.getByRole('button', { name: 'Next' }).tap();
@@ -65,7 +67,7 @@ export async function signInWithCode(
 	}
 	// The last digit signs in, with no button to press.
 	await scope.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
-	await deviceJoined(page);
+	if (joins) await deviceJoined(page);
 	return creating ? 'created' : 'signed-in';
 }
 
