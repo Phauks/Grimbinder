@@ -601,9 +601,9 @@
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
 				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups, messages, rulings or what you wrote in the
-				forum.
+				sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
+			<li>The copies hold nothing you wrote in the forum.</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
 				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
