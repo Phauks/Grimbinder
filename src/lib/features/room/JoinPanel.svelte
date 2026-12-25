@@ -30,6 +30,7 @@
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
+	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { rememberRoom } from './recent-rooms.ts';
@@ -149,10 +150,9 @@
 		const sent = player?.script;
 		const keep = player?.keepScript ?? false;
 		const room = valid;
-		if (!sent || !room || removed || !joining) return;
+		if (!sent || !room || removed) return;
 		let cancelled = false;
-		void joining
-			.followRoomScript(sent, room, keep)
+		void followRoomScript(sent, room, keep)
 			.then((loaded) => {
 				if (cancelled || !loaded) return;
 				if (valid) rememberRoom(valid, loaded.name);
@@ -199,7 +199,7 @@
 	const removed = $derived(status === 'refused' && player?.refusedReason === 'removed');
 	$effect(() => {
 		if (!valid || !removed) return;
-		joining?.unfollowRoom(valid);
+		unfollowRoom(valid);
 		if (!entry) void goto(resolve('/join/[code]', { code: valid }), { replaceState: true });
 	});
 	const seats = $derived(view?.public?.seats ?? []);
