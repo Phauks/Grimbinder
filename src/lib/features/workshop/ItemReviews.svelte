@@ -15,6 +15,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import AuthorLink from './AuthorLink.svelte';
 	import PostHead from './PostHead.svelte';
+	import { workshopBlocked } from './workshop-blocked.svelte.ts';
 	import { removeReview } from './workshop-api.ts';
 	import { reviewSummary, sinceText } from './workshop-text.ts';
 
@@ -33,6 +34,9 @@
 		onChanged: (reviews: WorkshopReviews) => void;
 	}
 	let { item, reviews, mine, onWrite, onChanged }: Props = $props();
+
+	/** Without what the people you block wrote. */
+	const shown = $derived(reviews.list.filter((review) => !workshopBlocked.review(review.id)));
 
 	/** The review Delete asks about; kept while the dialog closes, which is before it is confirmed. */
 	let deleting = $state.raw<WorkshopReview | undefined>();
@@ -102,11 +106,11 @@
 	</div>
 {/if}
 
-{#if reviews.list.length === 0}
+{#if shown.length === 0}
 	{#if !reviews.mine}<NoneState icon="recommend" text={t('none.reviews')} />{/if}
 {:else}
 	<ul class="rows" data-testid="workshop-reviews">
-		{#each reviews.list as review (review.id)}
+		{#each shown as review (review.id)}
 			<li class="review">
 				<PostHead>
 					<AuthorLink name={review.author} />

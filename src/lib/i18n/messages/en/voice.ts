@@ -378,6 +378,13 @@ export const voice = {
 	'voice.chat.typing.many': 'Several people are typing',
 	'voice.chat.earlier': 'Earlier messages',
 	'voice.chat.edited': 'Edited',
+	'voice.chat.covered': 'You blocked this person',
+	'voice.chat.uncover': 'Show message',
+	'voice.chat.cover': 'Hide message',
+	'voice.chat.block.text':
+		"They won't be told. You'll see when they write in this game, but not what, unless you press Show message.",
+	'voice.chat.block.account':
+		"They won't be told. You'll see when they write in this game, but not what, unless you press Show message. If they have an account, you'll stop being friends, and they can't send you a request until you unblock them.",
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',
 	'voice.chat.historySent': '{time}, sent',
