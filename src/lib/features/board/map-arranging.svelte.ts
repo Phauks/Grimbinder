@@ -6,9 +6,13 @@
  * it; a drawn one has a handle on each corner. Draw makes a new outline corner by corner.
  * Turns and drawn edges snap to `ANGLE_STEP`, so right angles and 30° and 45° are exact.
  *
+ * Outside Seating, a couch (the spots that share a name) or a blocker held on the board can be
+ * dragged too (Trevor, 2026-12-25: "a chair of couch is moved for some purpose mid-game").
+ *
  * Only where things are drawn changes; the seating order never does. Part of `SeatArranging`,
  * so it reads the same board and saves through the same `SeatTable`.
  */
+import { hold } from '#lib/ui/hold.ts';
 import { toPx } from '#lib/features/board/board-geometry.ts';
 import {
 	addBlocker,
@@ -19,12 +23,14 @@ import {
 	mapUnit,
 	moveBlocker,
 	moveCorner,
+	moveGroup,
 	moveSpot,
 	nameBlocker,
 	nameSpot,
 	removeFromMap,
 	snapFrom,
 	snapTurn,
+	spotGroups,
 	spotSeat,
 	stretchBlocker,
 	turnBlocker,
@@ -44,6 +50,8 @@ const DRAG_SLOP = 6;
 export type MapGrip =
 	| { kind: 'blocker'; id: string }
 	| { kind: 'spot'; id: string }
+	/** Every spot with this name. */
+	| { kind: 'group'; id: string }
 	| { kind: 'stretch'; id: string; cx: -1 | 1; cy: -1 | 1 }
 	| { kind: 'corner'; id: string; index: number }
 	| { kind: 'turn'; id: string };
@@ -71,6 +79,8 @@ export class MapArranging {
 	/** Where the next corner would go, while a finger is down drawing. */
 	pending = $state<MapPoint | undefined>();
 	#pressedAt = { x: 0, y: 0 };
+	/** A press outside Seating, which becomes a drag once it is a hold. */
+	#pressed: { drag: MapDrag; target: Element } | undefined;
 	#context: () => ArrangeContext;
 
 	constructor(context: () => ArrangeContext) {
@@ -93,6 +103,10 @@ export class MapArranging {
 		switch (grip.kind) {
 			case 'spot':
 				return moveSpot(map, grip.id, at);
+			case 'group': {
+				const from = groupAt(map, grip.id);
+				return from ? moveGroup(map, grip.id, { x: at.x - from.x, y: at.y - from.y }) : map;
+			}
 			case 'blocker':
 				return moveBlocker(map, grip.id, at);
 			case 'stretch':
@@ -121,9 +135,9 @@ export class MapArranging {
 		return this.map.blockers.find((b) => b.id === this.picked);
 	}
 
-	#save(map: RoomMap) {
+	#save(map: RoomMap, dragged?: MapGrip) {
 		const { table, layout, seating } = this.#context();
-		table.setLayout(withMap(layout, map, seating));
+		table.setLayout(withMap(layout, map, seating), dragged);
 	}
 
 	/** Adds a spot for the lowest seat with none, in the middle of the board, picked. */
@@ -196,6 +210,7 @@ export class MapArranging {
 	reset() {
 		this.picked = undefined;
 		this.drag = undefined;
+		this.#pressed = undefined;
 		this.stopDrawing();
 	}
 
@@ -282,6 +297,7 @@ export class MapArranging {
 	#gripAt(grip: MapGrip): SeatPoint | undefined {
 		const { board } = this.#context();
 		if (grip.kind === 'spot') return this.map.spots.find((s) => s.id === grip.id)?.at;
+		if (grip.kind === 'group') return groupAt(this.map, grip.id);
 		const blocker = this.map.blockers.find((b) => b.id === grip.id);
 		if (!blocker) return undefined;
 		if (grip.kind === 'blocker') return blocker.at;
@@ -290,15 +306,22 @@ export class MapArranging {
 	}
 
 	dragStart(event: PointerEvent, grip: MapGrip) {
-		const { element, board } = this.#context();
-		if (this.drag || !element || this.drawing) return;
-		const at = this.#gripAt(grip);
-		if (!at) return;
+		const drag = this.#grab(event, grip);
+		if (!drag) return;
 		event.stopPropagation();
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		this.drag = drag;
+	}
+
+	/** The drag a press on `grip` starts, not under way yet. */
+	#grab(event: PointerEvent, grip: MapGrip): MapDrag | undefined {
+		const { element, board } = this.#context();
+		if (this.drag || !element || this.drawing) return undefined;
+		const at = this.#gripAt(grip);
+		if (!at) return undefined;
 		const p = this.#boardPoint(event, element);
 		this.#pressedAt = { x: event.clientX, y: event.clientY };
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-		this.drag = {
+		return {
 			grip,
 			pointerId: event.pointerId,
 			offset: { x: at.x - p.x, y: at.y - p.y },
@@ -308,13 +331,76 @@ export class MapArranging {
 		};
 	}
 
+	/** The pointer has gone far enough from where it went down to be a drag. */
+	#wandered(event: PointerEvent): boolean {
+		const { x, y } = this.#pressedAt;
+		return Math.hypot(event.clientX - x, event.clientY - y) >= DRAG_SLOP;
+	}
+
+	/** What was pressed is held: dragging moves it. */
+	#held() {
+		const pressed = this.#pressed;
+		this.#pressed = undefined;
+		if (!pressed || this.drag) return;
+		try {
+			pressed.target.setPointerCapture(pressed.drag.pointerId);
+		} catch {
+			// The pointer is already up: nothing to drag.
+			return;
+		}
+		this.drag = pressed.drag;
+	}
+
+	/** Each thing's attachment outside Seating, kept so a redrawn one keeps its press. */
+	#holds: Record<string, (node: Element) => () => void> = {};
+
+	/**
+	 * A couch or blocker on the board outside Seating: held, or with the pane's Seats open at
+	 * once, it is dragged, as a seat is.
+	 */
+	holding(grip: MapGrip) {
+		return (this.#holds[`${grip.kind} ${grip.id}`] ??= (node) => this.#attach(node, grip));
+	}
+
+	#attach(node: Element, grip: MapGrip) {
+		const on = node as HTMLElement;
+		const stopHold = hold(() => this.#held())(on);
+		const down = (event: PointerEvent) => {
+			if (event.button !== 0) return;
+			const drag = this.#grab(event, grip);
+			this.#pressed = drag && { drag, target: node };
+		};
+		const move = (event: PointerEvent) => {
+			const loose = this.#context().loose && this.#pressed?.drag.pointerId === event.pointerId;
+			if (loose && this.#wandered(event)) this.#held();
+			this.dragMove(event);
+		};
+		const up = (event: PointerEvent) => {
+			this.#pressed = undefined;
+			this.dragEnd(event);
+		};
+		const cancel = () => {
+			this.#pressed = undefined;
+			this.dragCancel();
+		};
+		on.addEventListener('pointerdown', down);
+		on.addEventListener('pointermove', move);
+		on.addEventListener('pointerup', up);
+		on.addEventListener('pointercancel', cancel);
+		return () => {
+			stopHold();
+			on.removeEventListener('pointerdown', down);
+			on.removeEventListener('pointermove', move);
+			on.removeEventListener('pointerup', up);
+			on.removeEventListener('pointercancel', cancel);
+		};
+	}
+
 	dragMove(event: PointerEvent) {
 		const drag = this.drag;
 		const { element } = this.#context();
 		if (!drag || event.pointerId !== drag.pointerId || !element) return;
-		const moved =
-			drag.moved ||
-			Math.hypot(event.clientX - this.#pressedAt.x, event.clientY - this.#pressedAt.y) >= DRAG_SLOP;
+		const moved = drag.moved || this.#wandered(event);
 		const p = this.#boardPoint(event, element);
 		this.drag = { ...drag, moved, at: { x: p.x + drag.offset.x, y: p.y + drag.offset.y } };
 	}
@@ -325,8 +411,8 @@ export class MapArranging {
 		if (!drag || event.pointerId !== drag.pointerId) return;
 		const id = drag.grip.id;
 		if (drag.moved) {
-			this.#save(this.#dragged(this.map, drag));
-			this.picked = id;
+			this.#save(this.#dragged(this.map, drag), drag.grip);
+			if (drag.grip.kind !== 'group') this.picked = id;
 		} else if (drag.grip.kind === 'spot' || drag.grip.kind === 'blocker')
 			this.picked = this.picked === id ? undefined : id;
 		this.drag = undefined;
@@ -361,6 +447,10 @@ export class MapArranging {
 		this.picked = grip.id;
 	}
 }
+
+/** Where a group of spots is: the place its name marks. */
+const groupAt = (map: RoomMap, name: string): MapPoint | undefined =>
+	spotGroups(map).find((g) => g.name === name)?.at;
 
 /** How far the turn knob sits above a blocker's top edge, in units. */
 export const KNOB_GAP = 7;
