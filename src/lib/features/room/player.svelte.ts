@@ -435,6 +435,11 @@ export class RoomPlayer {
 		return voteId ? this.#socket.send({ type: 'raise-hand', voteId, up }) : false;
 	}
 
+	/** This player's own hand in one of a slow game's votes. */
+	slowVote(voteId: string, up: boolean): boolean {
+		return this.#socket.send({ type: 'raise-hand', voteId, up });
+	}
+
 	/** Nominates `nominee`, whom the room says this phone may (`view.nominate`). */
 	nominate(nominee: SeatId): boolean {
 		return this.#socket.send({ type: 'nominate', voteId: crypto.randomUUID(), nominee });

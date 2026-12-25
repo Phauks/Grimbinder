@@ -12,6 +12,9 @@ export async function openCogSettings(phone: Page, within: Page | Locator = phon
 	// cog's sheet with it, so a try the switch interrupts goes again from the new screen.
 	await expect(async () => {
 		if (await settings.isVisible()) return;
+		// The switch can put Share where the cog was, mid-press.
+		if (await phone.getByRole('dialog', { name: 'Share' }).isVisible())
+			await phone.keyboard.press('Escape');
 		await expect(within.getByTestId('you-button').or(playerFrame(within)).first()).toBeVisible();
 		if (await within.getByTestId('you-button').count()) {
 			await within.getByTestId('you-button').tap({ timeout: 2000 });

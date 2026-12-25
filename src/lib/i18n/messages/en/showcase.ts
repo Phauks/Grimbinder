@@ -235,6 +235,9 @@ export const showcase = {
 	'showcase.collections': 'Collections',
 	'showcase.collectionsLine':
 		'Workshop items grouped together. Subscribe to a collection to get everything in it.',
+	'showcase.collectionNotes': 'Notes in collections',
+	'showcase.collectionNotesLine':
+		"Say what you like about each item in your collection, or keep a note that's only for you.",
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'Everything you’ve published to the Workshop, with its downloads.',
 	'showcase.fileGuide': 'File guide',

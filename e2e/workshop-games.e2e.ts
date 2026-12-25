@@ -14,7 +14,7 @@ test('New game leads to the Workshop’s games', async ({ page }) => {
 	await expect(games.getByText('Werewolf', { exact: true })).toHaveCount(0);
 	await expect(games.getByText('Mafia', { exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Find in Workshop' }).tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/scripts#kind=game$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toHaveText('Games');
 });
 

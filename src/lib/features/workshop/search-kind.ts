@@ -1,19 +1,27 @@
 /**
  * What Search lists (Trevor, 2026-12-17, layout A): every kind of Workshop item, or one kind.
- * Scripts also searches the script sites, as Search always has. Remembered on the device.
+ * Scripts also searches the script sites, as Search always has. The kind is in the address
+ * (`/scripts#kind=laurel`), so the menu always opens every kind (Trevor, 2026-12-25: "Always
+ * opens on achievements, not all"), while Back and a reload keep the one being looked at.
  */
+import { goto } from '$app/navigation';
+import { resolve } from '$app/paths';
+import type { ResolvedPathname } from '$app/types';
 import { WORKSHOP_KINDS, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
-import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 
 export type SearchKind = 'all' | WorkshopKind;
 
-const KIND_KEY = 'grim-games:search:kind:v1';
-
-export function storedSearchKind(): SearchKind {
-	const stored = readStoredText(KIND_KEY);
-	return WORKSHOP_KINDS.find((kind) => kind === stored) ?? 'all';
+/** The kind an address's hash names; every kind when it names none. */
+export function searchKindIn(hash: string): SearchKind {
+	const named = new URLSearchParams(hash.replace(/^#/, '')).get('kind');
+	return WORKSHOP_KINDS.find((kind) => kind === named) ?? 'all';
 }
 
-export function keepSearchKind(kind: SearchKind): void {
-	writeStoredText(KIND_KEY, kind === 'all' ? undefined : kind);
+export function searchHref(kind: SearchKind): ResolvedPathname {
+	return `${resolve('/scripts')}${kind === 'all' ? '' : `#kind=${kind}`}` as ResolvedPathname;
+}
+
+/** Opens Search on one kind, for this visit only. */
+export function openSearch(kind: SearchKind): void {
+	void goto(searchHref(kind));
 }

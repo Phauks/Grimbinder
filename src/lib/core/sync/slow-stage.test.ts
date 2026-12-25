@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import { gameOver, newRoom, publish, type RoomState } from './room.ts';
-import { endStageOnTime, followStage, moveStageEnd, nextStageMoment } from './slow-stage.ts';
+import { passStageMoment, followStage, moveStageEnd, nextStageMoment } from './slow-stage.ts';
 
 const HOUR = 3_600_000;
 const seats = [{ seatId: 's1' as SeatId, seatNumber: 1, dead: false }];
 
-const at = (room: RoomState, now: PlayersPhase, time: number, slow = true) =>
+const at = (room: RoomState, now: PlayersPhase | undefined, time: number, slow = true) =>
 	followStage(
-		publish(room, 'g1', { seats, now, ...(slow ? { slow: { days: 2, nights: 1 } } : {}) }),
+		publish(room, 'g1', {
+			seats,
+			...(now ? { now } : {}),
+			...(slow ? { slow: { days: 2, nights: 1 } } : {})
+		}),
 		time
 	);
 const night = { kind: 'night', number: 1 } as const;
@@ -36,11 +40,26 @@ describe('a slow game’s days and nights', () => {
 		expect(at(room, { kind: 'town', number: 1 }, HOUR).stage).toEqual(room.stage);
 	});
 
+	it('go on while the Storyteller’s device is away from its board', () => {
+		const room = at(newRoom('hash'), day, 0);
+		const away = at(room, undefined, HOUR);
+		expect(away.stage).toEqual(room.stage);
+		expect(away.public?.now).toEqual(day);
+		// Another game in the same room starts its own clock.
+		const other = publish(room, 'g2', { seats, now: day, slow: { days: 1, nights: 1 } });
+		expect(followStage(other, HOUR).stage).toMatchObject({ startedAt: HOUR, endsAt: 25 * HOUR });
+	});
+
 	it('end once, on time, and not before', () => {
 		const room = at(newRoom('hash'), day, 0);
-		expect(nextStageMoment(room)).toBe(48 * HOUR);
-		expect(endStageOnTime(room, 48 * HOUR - 1)).toBe(room);
-		const ended = endStageOnTime(room, 48 * HOUR);
+		// Nominations close as the last quarter begins.
+		expect(nextStageMoment(room)).toBe(36 * HOUR);
+		expect(passStageMoment(room, 36 * HOUR - 1)).toBe(room);
+		const late = passStageMoment(room, 36 * HOUR);
+		expect(late.stage).toMatchObject({ late: true });
+		expect(nextStageMoment(late)).toBe(48 * HOUR);
+		expect(passStageMoment(late, 48 * HOUR - 1)).toBe(late);
+		const ended = passStageMoment(late, 48 * HOUR);
 		expect(ended.stage?.over).toBe(true);
 		expect(nextStageMoment(ended)).toBeUndefined();
 		expect(at(ended, day, 49 * HOUR).stage?.over).toBe(true);
@@ -53,7 +72,7 @@ describe('a slow game’s days and nights', () => {
 		expect(now.stage).toMatchObject({ endsAt: HOUR, over: true });
 		const more = moveStageEnd(now, 60 * HOUR, 2 * HOUR);
 		expect(more.stage?.over).toBeUndefined();
-		expect(nextStageMoment(more)).toBe(60 * HOUR);
+		expect(nextStageMoment(more)).toBe(45 * HOUR);
 		expect(moveStageEnd(room, 999 * HOUR, HOUR).stage?.endsAt).toBe(7 * 24 * HOUR);
 		expect(moveStageEnd(room, 'soon', HOUR)).toBe(room);
 	});

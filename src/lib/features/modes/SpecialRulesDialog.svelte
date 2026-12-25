@@ -1,7 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import {
@@ -17,7 +15,7 @@
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -142,9 +140,8 @@
 
 	/** The Workshop's special rules or game modes, in Search. */
 	function find(kind: 'special-rule' | 'game-mode') {
-		keepSearchKind(kind);
 		open = false;
-		void goto(resolve('/scripts'));
+		openSearch(kind);
 	}
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
