@@ -30,7 +30,7 @@ export const MAX_GAMES = 10_000;
 /** The most players or days a fact may ask for. */
 const MAX_FACT_NUMBER = 1000;
 /** An achievement id: lower-case letters, digits and hyphens. */
-const ACHIEVEMENT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
+export const ACHIEVEMENT_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A game (ruleset) id, as the Workshop writes them. */
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A character, type or team id as scripts and rulesets write them. */
