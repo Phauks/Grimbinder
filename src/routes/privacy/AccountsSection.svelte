@@ -3,6 +3,7 @@
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
 	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
+	import { MIN_SHARING } from '#lib/core/workshop/workshop-achievements.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -11,8 +12,8 @@
 <PageSection title="Accounts (optional)">
 	<p>
 		Signing in is optional. Without an account you can still run games and join a room by its code;
-		public games, friends, groups and publishing need one. When you sign in, we store, in Cloudflare
-		Durable Object storage (pictures and sounds in Cloudflare R2, under your account):
+		public games, friends, groups, the forum and publishing need one. When you sign in, we store, in
+		Cloudflare Durable Object storage (pictures and sounds in Cloudflare R2, under your account):
 	</p>
 	<ul>
 		<li>Your email address.</li>
@@ -22,7 +23,8 @@
 		</li>
 		<li>
 			When you said you are {ADULT_AGE} or over, if you did. The app asks once, before the first thing
-			that needs it, such as a public game. You can take it back in Account.
+			that needs it, such as a public game. You can also say it, or take it back, in your Profile or in
+			Account.
 		</li>
 		<li>
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
@@ -154,6 +156,11 @@
 			and every version of it from the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
+			If you turn on Count my achievements, when you did and which achievements you have in each
+			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
+			people share theirs. Turning it off deletes it.
+		</li>
+		<li>
 			Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
 			first device you sign in on. Sizes, such as text and token sizes, stay on each device. You can
 			stop a device syncing them in Settings, Data.
@@ -171,9 +178,10 @@
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
 		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
 		your account holds, or delete the account. Deleting it also removes your friends, messages, rulings,
-		group memberships, scheduled games, Workshop items and the reports you sent. All of it is gone from
-		the app immediately and from our copies within 30 days (below). A report about a Workshop item or
-		harmful content stays until we have dealt with it, with nothing left in it that says who sent it.
+		forum posts, group memberships, scheduled games, Workshop items and the reports you sent. All of it
+		is gone from the app immediately and from our copies within 30 days (below). A report about a Workshop
+		item or harmful content stays until we have dealt with it, with nothing left in it that says who sent
+		it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
@@ -188,8 +196,11 @@
 	</p>
 	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-		from {BRAND.signInEmail} through Cloudflare Email Service. We also email you when your account's address
-		changes, and before we delete an account nobody uses. Nothing else is emailed.
+		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
+		email address or confirm a big change to your account, a notice when your address changes, a warning
+		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
+		Admins also get an email when a private report arrives, or when an admin key is made or changed. We
+		send no other email.
 	</p>
 </PageSection>
 

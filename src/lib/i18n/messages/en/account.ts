@@ -143,6 +143,8 @@ export const account = {
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.streaming':
+		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'In the forum you read and write with people you don’t know, so it is for adults.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
@@ -152,6 +154,8 @@ export const account = {
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
 	'account.adult.notSaid': 'Not confirmed yet',
+	// In the Profile, where most rows are seen by others.
+	'account.adult.onProfile': '{answer}. Not shown on your profile.',
 	'account.adult.takeBackTitle': 'Withdraw your answer?',
 	'account.adult.takeBackText':
 		"We'll ask you again before anything that's for people {age} or over.",
@@ -325,10 +329,10 @@ export const account = {
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the Workshop. You can still play on this device, and download or delete your account.',
+		'While it lasts you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, or post in the forum or the Workshop. You can still play on this device, and download or delete your account.',
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
-		'You can send messages, join calls, use Public games and post in the Workshop again.',
+		'You can send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.',
 	'account.notice.clear-profile': 'We cleared your profile',
 	'account.notice.clear-profileText':
 		'Your picture, pronouns, tag-line, details, links and flags are gone. You can add new ones.',
@@ -337,6 +341,8 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'It is gone for everyone who could see it.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
+	'account.notice.end-stream': 'We ended your stream',
+	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
 	'account.notice.put-back': 'What you wrote in the forum is back',

@@ -71,8 +71,9 @@ export type ClientMessage =
 			 * `town`: a Public Town display (`TownView`); its key names it in the Storyteller's
 			 * Players (room-towns.ts), and it sends nothing but how it draws the board.
 			 * `claim`: a device taking the room over (room-transfer.ts); its key is its new host key.
+			 * `stream`: the page a game is streamed through (core/stream); its key is its link's secret.
 			 */
-			role: 'host' | 'player' | 'town' | 'claim';
+			role: 'host' | 'player' | 'town' | 'claim' | 'stream';
 			key: string;
 			protocol?: number;
 			/**

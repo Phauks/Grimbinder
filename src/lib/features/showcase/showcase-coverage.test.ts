@@ -46,11 +46,11 @@ const NOT_FEATURES: Record<string, string> = {
 	'/live-games': 'admins only',
 	'/live-games/[code]': 'admins only',
 	'/game-history': 'admins only',
+	'/stream': 'what viewers of a stream see, on test builds only until streaming opens',
 	'/accounts': 'admins only',
 	'/server': 'admins only',
-	'/forum': 'admins only until it opens (FORUM_OPEN), then a row',
 	'/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',
-	'/forum/[n]': 'one post, opened from the Forum',
+	'/forum/[n]': 'one post, opened from the Forum, which is shown',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
 	'/one-night/[game]':

@@ -1,6 +1,6 @@
 /**
  * The steps and checks of the tests of a game played a round at a time, on the Game designer
- * (src/lib/features/mode-builder/rounds/round-lines.ts): games of questions, places, quick
+ * (src/lib/features/game-designer/rounds/round-lines.ts): games of questions, places, quick
  * guesses and made-up answers.
  */
 export const roundTests = {

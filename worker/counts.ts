@@ -4,7 +4,8 @@ import {
 	COUNTS_API,
 	countPeriod,
 	parseAppCount,
-	type AppCounts
+	type AppCounts,
+	type CountPeriod
 } from '../src/lib/features/errors/counts-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import type { AccountEnv } from './account/objects.ts';
@@ -17,6 +18,13 @@ export interface CountsEnv extends AccountEnv, AdminsEnv {
 	/** "off" only in the local e2e server, like the other limits. */
 	SHARE_LIMITS?: string;
 	ENVIRONMENT?: string;
+}
+
+/** The counts over the last `days`. */
+export async function readCounts(env: CountsEnv, days: CountPeriod): Promise<AppCounts> {
+	const counts = await gameLedger(env)?.counts(days, Date.now());
+	// A preview may be newer than the shared data Worker, which then sends no `days`.
+	return { days: [], versions: [], errors: [], ...counts };
 }
 
 /**
@@ -37,10 +45,7 @@ export async function handleCounts(
 		if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
 		const days = countPeriod(await readBody(request));
 		if (!days) return text('Bad request', 400);
-		const counts = await gameLedger(env)?.counts(days, Date.now());
-		// A preview may be newer than the shared data Worker, which then sends no `days`.
-		const none: AppCounts = { days: [], versions: [], errors: [] };
-		return Response.json({ ...none, ...counts }, { headers: noStore });
+		return Response.json(await readCounts(env, days), { headers: noStore });
 	}
 	if (url.pathname !== COUNTS_API) return undefined;
 	if (request.method !== 'POST') return text('Method not allowed', 405);

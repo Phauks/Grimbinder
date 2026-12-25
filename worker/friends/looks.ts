@@ -19,7 +19,7 @@ import type { AccountLook } from '../account/objects/look.ts';
 import type { BookEntry } from './book.ts';
 import { fail, friendBook, type FriendsEnv } from './routes.ts';
 
-function lookOf(
+export function lookOf(
 	{ look, picture, links, flags }: AccountLook,
 	{ showLinks, showFlags }: { showLinks: boolean; showFlags: boolean },
 	link: (rev: number) => string
@@ -85,7 +85,11 @@ export async function publicLinks(
 }
 
 /** The picture `rev` of an account the caller may see; it never changes, so it is kept a while. */
-async function picture(env: FriendsEnv, accountId: string, rev: number): Promise<Response> {
+export async function sendPicture(
+	env: FriendsEnv,
+	accountId: string,
+	rev: number
+): Promise<Response> {
 	const found = await userStub(env, accountId).lookPicture(rev);
 	if (!found) return fail(404, 'Not found');
 	return new Response(found.bytes, {
@@ -108,7 +112,7 @@ export async function handleFriendPicture(
 	const asked = parseFriendPicturePath(path);
 	if (!asked || request.method !== 'GET') return undefined;
 	const { friend } = await friendBook(env, accountId).relationTo(asked.id);
-	return friend ? picture(env, asked.id, asked.rev) : fail(404, 'Not found');
+	return friend ? sendPicture(env, asked.id, asked.rev) : fail(404, 'Not found');
 }
 
 /** The picture on a profile page that is open to everyone. */
@@ -118,5 +122,5 @@ export async function publicPicture(
 	rev: number
 ): Promise<Response> {
 	const own = await userStub(env, accountId).look();
-	return own.everyone ? picture(env, accountId, rev) : fail(404, 'Not found');
+	return own.everyone ? sendPicture(env, accountId, rev) : fail(404, 'Not found');
 }
