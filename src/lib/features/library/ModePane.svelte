@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { isTableFile } from '#lib/core/modes/index.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
@@ -10,6 +11,7 @@
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { designerKey, modeJson, type DesignerFile } from './mode-items.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
@@ -37,11 +39,14 @@
 
 	/** The game mode or special rule it is; undefined for a whole game. */
 	const addOn = $derived(mode.kind === 'game' ? undefined : mode);
+	/** A game played with characters round a board, which can go to Tabletop Simulator. */
+	const board = $derived(mode.kind === 'game' && !isTableFile(mode) ? mode : undefined);
 	const itemKey = $derived(designerKey(mode));
 	let inspecting = $state(false);
 	let sharing = $state(false);
 	let deleting = $state(false);
 	let publishing = $state(false);
+	let exporting = $state(false);
 
 	/** The Game designer opens one of this device's own from its id in the hash. */
 	function edit() {
@@ -61,6 +66,7 @@
 				? [entry('inspect', () => (inspecting = true)), entry('share', () => (sharing = true))]
 				: []),
 			entry('download', download),
+			...(board ? [entry('table', () => (exporting = true))] : []),
 			entry('publish', () => (publishing = true)),
 			languagesEntry(itemKey),
 			entry('delete', () => (deleting = true))
@@ -80,6 +86,13 @@
 {#if addOn}
 	<ModeInspectDialog bind:open={inspecting} mode={addOn} />
 	<ShareModeDialog bind:open={sharing} mode={addOn} />
+{/if}
+{#if exporting && board}
+	<LazyDialog
+		load={() => import('#lib/features/tabletop-simulator/ExportTableDialog.svelte')}
+		bind:open={exporting}
+		game={board}
+	/>
 {/if}
 {#if publishing}
 	<PublishDialog

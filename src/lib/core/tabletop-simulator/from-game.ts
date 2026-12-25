@@ -27,10 +27,12 @@ export interface TableWords {
 	playerCount: (players: number) => string;
 }
 
-/** The pictures' links: the back of every card, and each character's card and token. */
+/** The pictures' links: the back of every card, each character's card and its tokens. */
 export interface TablePictures {
 	back: string;
-	of: (character: Character) => { face: string; token: string };
+	face: (character: Character) => string;
+	/** A reminder token with these words on it. */
+	reminder: (character: Character, words: string) => string;
 }
 
 function copiesOf(character: Character, ruleset: Ruleset): number {
@@ -51,43 +53,60 @@ function countLines(ruleset: Ruleset, words: TableWords): string[] {
 	});
 }
 
+/**
+ * The game's characters as they are read at its table, with type words such as {demon_one}
+ * filled in: what each card and token shows.
+ */
+export function tableCharacters(file: GameFile): Character[] {
+	const ruleset = gameFileRuleset(file);
+	const types = ruleset.types.map((type) => type.id);
+	const say = (text: string) => inTypeWords(text, ruleset);
+	return (file.characters ?? []).flatMap((entry) => {
+		const character = parseCharacter(entry, 'characters', new Issues(), {
+			strict: false,
+			scriptFields: true,
+			types
+		});
+		if (!character) return [];
+		return {
+			...character,
+			ability: say(character.ability),
+			reminders: character.reminders.map((reminder) => say(reminder))
+		};
+	});
+}
+
 export function tableFromGame(
 	file: GameFile,
 	pictures: TablePictures,
 	words: TableWords
 ): TableGame {
 	const ruleset = gameFileRuleset(file);
-	const types = ruleset.types.map((type) => type.id);
-	const characters = (file.characters ?? []).flatMap(
-		(entry) =>
-			parseCharacter(entry, 'characters', new Issues(), {
-				strict: false,
-				scriptFields: true,
-				types
-			}) ?? []
-	);
+	const characters = tableCharacters(file);
 	const byId = new Map<string, Character>(characters.map((c) => [c.id, c]));
-	const say = (text: string) => inTypeWords(text, ruleset);
 	const inOrder = (order: readonly string[] | undefined) =>
 		(order ?? [])
 			.flatMap((id) => byId.get(id)?.name ?? [])
 			.map((name, i) => `${i + 1}. ${name}`)
 			.join('\n');
 	const notes = [
-		{ title: words.about, body: say(file.about ?? '') },
+		{ title: words.about, body: inTypeWords(file.about ?? '', ruleset) },
 		{ title: words.players, body: countLines(ruleset, words).join('\n') },
 		{ title: words.firstNight, body: inOrder(ruleset.nightSheet?.firstNight) },
 		{ title: words.otherNights, body: inOrder(ruleset.nightSheet?.otherNight) },
-		{ title: words.roles, body: characters.map((c) => `${c.name}: ${say(c.ability)}`).join('\n\n') }
+		{ title: words.roles, body: characters.map((c) => `${c.name}: ${c.ability}`).join('\n\n') }
 	];
 	return {
 		name: file.name,
 		back: pictures.back,
 		characters: characters.map((character) => ({
 			name: character.name,
-			ability: say(character.ability),
-			...pictures.of(character),
-			reminders: character.reminders.map((reminder) => say(reminder)),
+			ability: character.ability,
+			face: pictures.face(character),
+			reminders: character.reminders.map((name) => ({
+				name,
+				picture: pictures.reminder(character, name)
+			})),
 			copies: copiesOf(character, ruleset)
 		})),
 		notes: notes.filter((note) => note.body)

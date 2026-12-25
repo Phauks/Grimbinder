@@ -14,7 +14,7 @@ const words: TableWords = {
 
 const table = tableFromGame(
 	werewolf as unknown as GameFile,
-	{ back: 'back.png', of: (c) => ({ face: `${c.id}.png`, token: `${c.id}-token.png` }) },
+	{ back: 'back.png', face: (c) => `${c.id}.png`, reminder: (c, words) => `${c.id}-${words}.png` },
 	words
 );
 const note = (title: string) => table.notes.find((n) => n.title === title)?.body ?? '';

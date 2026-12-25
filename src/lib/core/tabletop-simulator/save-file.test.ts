@@ -9,7 +9,6 @@ const game: TableGame = {
 			name: 'Villager',
 			ability: 'You have no ability.',
 			face: 'https://example.org/villager.png',
-			token: 'https://example.org/villager-token.png',
 			reminders: [],
 			copies: 3
 		},
@@ -17,8 +16,10 @@ const game: TableGame = {
 			name: 'Seer',
 			ability: 'Each night, look at one player.',
 			face: 'https://example.org/seer.png',
-			token: 'https://example.org/seer-token.png',
-			reminders: ['Seen', 'Seen']
+			reminders: [
+				{ name: 'Seen', picture: 'https://example.org/seer-token.png' },
+				{ name: 'Seen', picture: 'https://example.org/seer-token.png' }
+			]
 		}
 	],
 	notes: [{ title: 'Rules', body: 'The village wins when the Werewolves are gone.' }]

@@ -633,6 +633,15 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.files.get(hash);
 	}
 
+	/** Keeps a Tabletop Simulator table's picture, served to anyone with its link. */
+	async putTablePicture(hash: string, data: ArrayBuffer, room: number) {
+		return this.files.putTablePicture(hash, data, room);
+	}
+
+	async clearTablePictures(): Promise<void> {
+		await this.files.clearTablePictures();
+	}
+
 	/** The bytes of every picture and sound kept. */
 	async fileBytes(): Promise<number> {
 		return this.files.used();

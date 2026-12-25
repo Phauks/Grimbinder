@@ -12,9 +12,8 @@ export interface TableCharacter {
 	ability: string;
 	/** Link to its card's picture. */
 	face: string;
-	/** Link to the picture on its reminder tokens. */
-	token: string;
-	reminders: readonly string[];
+	/** Its reminder tokens: each one's words and the link to its picture. */
+	reminders: readonly { name: string; picture: string }[];
 	/** How many of its card are in the deck; left out, one. */
 	copies?: number;
 }
@@ -116,10 +115,10 @@ function cards(game: TableGame, guid: () => string) {
 function reminderBag(game: TableGame, guid: () => string) {
 	const tokens = game.characters.flatMap((character) =>
 		character.reminders.map((reminder) => ({
-			...object('Custom_Token', guid(), reminder, character.name),
+			...object('Custom_Token', guid(), reminder.name, character.name),
 			Transform: transform(BAG_AT),
 			CustomImage: {
-				ImageURL: character.token,
+				ImageURL: reminder.picture,
 				CustomToken: { Thickness: 0.2, MergeDistancePixels: 15, Stackable: false }
 			}
 		}))

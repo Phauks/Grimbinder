@@ -65,6 +65,8 @@ import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
+import { handleOwnTablePictures } from '../table-pictures.ts';
+import { uploadedPictureHash } from '../../src/lib/core/tabletop-simulator/pictures.ts';
 import { setAdult } from './adult.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
 import { handleKeys } from './key-routes.ts';
@@ -613,7 +615,8 @@ export async function handleAccount(
 	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;
 	const file = fileOfPath(path);
-	if (method !== 'GET' && !(file ? sameOriginFile(request, url) : sameOriginJson(request, url))) {
+	const upload = file ?? uploadedPictureHash(path);
+	if (method !== 'GET' && !(upload ? sameOriginFile(request, url) : sameOriginJson(request, url))) {
 		return fail(403, 'This request must come from the app.');
 	}
 
@@ -699,6 +702,9 @@ export async function handleAccount(
 			? handleFile(request, user, file, () => roomForFiles(env, url, auth.userId))
 			: fail(400, 'Bad file.');
 	}
+	const room = () => roomForFiles(env, url, auth.userId);
+	const table = await handleOwnTablePictures(request, env, path, auth.userId, room);
+	if (table) return table;
 	if (path === '/api/account' && method === 'DELETE') {
 		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
 		logSecurity('account-deleted', { account: auth.userId });

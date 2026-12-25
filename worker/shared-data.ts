@@ -99,6 +99,8 @@ export interface DataBinding {
 	closeToPublic(account: string): Promise<void>;
 	/** Whether others may see a picture (worker/pictures/); missing from an older data Worker. */
 	checkPicture(bytes: ArrayBuffer, hash?: string): Promise<PictureState>;
+	/** An exported table's picture, for whoever has its link (worker/table-pictures.ts). */
+	tablePicture(folder: string, hash: string): Promise<ArrayBuffer | undefined>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
 }
