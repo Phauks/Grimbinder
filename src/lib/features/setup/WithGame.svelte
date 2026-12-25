@@ -1,13 +1,13 @@
 <script lang="ts">
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
-	import { onDestroy, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import type { GameId } from '#lib/core/model/index.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import WithSavedGame from '#lib/features/game/WithSavedGame.svelte';
-	import { attachRoom, leaveRoomGame, roomHost } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
@@ -44,8 +44,6 @@
 	);
 	watchModeration(() => gameCall.call);
 
-	let attached: OpenGame | undefined;
-	onDestroy(() => leaveRoomGame(attached));
 	async function prepare(open: OpenGame) {
 		// A set-up game's bag and selection are closed: back to its grimoire. Checked only on
 		// opening, so finishing the draw here doesn't jump away.
@@ -55,7 +53,6 @@
 		}
 		// Phones in the room follow the game (and its script) while setup is open.
 		attachRoom(open);
-		attached = open;
 		return openGamePort(open);
 	}
 </script>

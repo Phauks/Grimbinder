@@ -125,12 +125,18 @@ export class RoomHost {
 		this.#connect(stored);
 	}
 
-	/** Goes to a slow game's own room (plan M198), or back to this device's usual one. */
-	#goTo(slowGame: string | undefined): void {
+	/**
+	 * Goes to the room of the game whose screens are open: a slow game's own (plan M198), or this
+	 * device's usual one, as for no game at all. So the next game never lands on a slow one's
+	 * table. Called before those screens, which open the room they need.
+	 */
+	useRoomOf(gameId: GameId | undefined): void {
+		const slowGame = gameId && gameSettings.of(gameId).slow ? gameId : undefined;
 		if (this.framed || slowGame === hostRoom.slowGame) return;
 		// Neither room is told of the other's game.
 		this.clearGame();
 		this.#leave();
+		this.#openingRoom = undefined;
 		hostRoom.use(slowGame);
 		this.#restore();
 	}
@@ -151,11 +157,13 @@ export class RoomHost {
 	/** Opens a new room for this device; never in a frame (host-storage.ts). */
 	open(): Promise<void> {
 		if (this.framed) return Promise.resolve();
-		this.#openingRoom ??= this.#open().finally(() => {
+		if (this.#openingRoom) return this.#openingRoom;
+		const opening = this.#open().finally(() => {
+			if (this.#openingRoom !== opening) return;
 			this.#openingRoom = undefined;
 			this.opening = false;
 		});
-		return this.#openingRoom;
+		return (this.#openingRoom = opening);
 	}
 
 	/**
@@ -171,6 +179,7 @@ export class RoomHost {
 		this.opening = true;
 		this.problem = false;
 		const key = randomKey();
+		const { slowGame } = hostRoom;
 		try {
 			const response = await fetchWithTimeout('/api/rooms', {
 				method: 'POST',
@@ -180,10 +189,11 @@ export class RoomHost {
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const { code } = (await response.json()) as { code: string };
 			const room = { code, key };
-			hostRoom.write(room);
-			this.#connect(room);
+			hostRoom.write(room, slowGame);
+			// Its game's screens may have closed meanwhile: the room is there when they open again.
+			if (slowGame === hostRoom.slowGame) this.#connect(room);
 		} catch {
-			this.problem = true;
+			if (slowGame === hostRoom.slowGame) this.problem = true;
 		}
 	}
 
@@ -206,20 +216,9 @@ export class RoomHost {
 	 */
 	attach(game: OpenGame, notes?: () => BoardNotes): void {
 		if (this.table.game === game) return;
-		const { gameId } = game.game;
-		this.#goTo(gameSettings.of(gameId).slow ? gameId : undefined);
 		untrack(() => this.#phones.apply(game, this.members)); // Looks the room told before.
 		this.#linked.run(this.code, game);
 		this.table.follow(game, notes);
-	}
-
-	/**
-	 * The game's screens closed. A slow game's room is left for this device's usual one, so the
-	 * next game never lands on the slow one's table; any other game stays on its table.
-	 */
-	leaveGame(game: OpenGame): void {
-		if (this.table.game !== game || hostRoom.slowGame !== game.game.gameId) return;
-		this.#goTo(undefined);
 	}
 
 	/** The game that is over (End game), with how, as phones are told. */
@@ -447,9 +446,4 @@ export function prepareRoom(): void {
 /** Called wherever a game is open on the Storyteller's device, so phones follow it live. */
 export function attachRoom(game: OpenGame, notes?: () => BoardNotes): void {
 	roomHost().attach(game, notes);
-}
-
-/** Called as a game's screens close on the Storyteller's device (`RoomHost.leaveGame`). */
-export function leaveRoomGame(game: OpenGame | undefined): void {
-	if (game) roomHost().leaveGame(game);
 }

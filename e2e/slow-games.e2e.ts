@@ -24,6 +24,17 @@ async function roomCode(page: Page, board: string): Promise<string> {
 	return (await code.textContent())!.replace(/\s/g, '');
 }
 
+/** Deletes the game at the top of Home, once it is the one at `board`. */
+async function deleteLastGame(page: Page, board: string): Promise<void> {
+	await expect(page.getByTestId('last-game')).toHaveAttribute('href', board);
+	await page.getByRole('main').getByRole('button', { name: 'Last game options' }).tap();
+	await page.getByRole('menuitem', { name: 'Delete game' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Delete this game?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+}
+
 test(
 	'a slow game keeps its own room while another game is played, until it is deleted',
 	{ tag: '@data-check' },
@@ -64,16 +75,14 @@ test(
 		// The slow game opens on its own room again.
 		expect(await roomCode(page, slow)).toBe(code);
 
-		// Deleting it closes its room, though no screen of the game is open.
+		// The other game is the last one played. Deleting it leaves the slow game's room be;
+		// deleting the slow game closes its room, though no screen of the game is open.
 		await page.goto('/');
-		await page.getByRole('main').getByRole('button', { name: 'Last game options' }).tap();
-		await page.getByRole('menuitem', { name: 'Delete game' }).tap();
-		await page
-			.getByRole('alertdialog', { name: 'Delete this game?' })
-			.getByRole('button', { name: 'Confirm' })
-			.tap();
-		await expect(phone.getByTestId('player-status-row')).toHaveCount(0);
-		await expect(phone).toHaveURL(/\/join$/);
+		await deleteLastGame(page, other);
+		await expect(page.getByTestId('last-game')).toHaveAttribute('href', slow);
+		await expect(phone.getByTestId('player-status-row')).toBeVisible();
+		await deleteLastGame(page, slow);
+		await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
 		await context.close();
 	}
 );

@@ -58,15 +58,16 @@ export interface StoredRoom {
 
 /** The slow game whose own room this device is in now; none in its usual room. */
 let slowGame: string | undefined;
-const keptAt = () => (slowGame === undefined ? STORAGE_KEY : slowRoomKey(slowGame));
+const keptAt = (game: string | undefined) => (game === undefined ? STORAGE_KEY : slowRoomKey(game));
 
 /** The room this device runs now: its usual one, or a slow game's own while that game is open. */
 export const hostRoom = {
 	get slowGame(): string | undefined {
 		return slowGame;
 	},
-	read: () => readStored<StoredRoom>(keptAt()),
-	write: (room: StoredRoom | undefined) => writeStored(keptAt(), room),
+	read: () => readStored<StoredRoom>(keptAt(slowGame)),
+	/** Keeps the room, of the game whose screens are open unless `of` says which. */
+	write: (room: StoredRoom | undefined, of = slowGame) => writeStored(keptAt(of), room),
 	/** From now on, the slow game's own room, or the usual one. */
 	use(gameId: string | undefined): void {
 		slowGame = gameId;
