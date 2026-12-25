@@ -2,11 +2,13 @@ import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	parseAct,
+	parseSiteAct,
 	type ActDone,
 	type ActRequest,
 	type AdminAction,
 	type AdminLog,
-	type LogLine
+	type LogLine,
+	type SiteActRequest
 } from '../src/lib/features/admin/act-protocol.ts';
 import {
 	FORUM_CHAT,
@@ -24,11 +26,18 @@ import { deletedEmail, emailSender, suspendedEmail, type Email } from './account
 import { nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
+import { giveLicenses, takeLicenses } from './friends/licenses.ts';
 import { forum } from './forum/api.ts';
 import { tellDiscord } from './discord/group-posts.ts';
 import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
+import { endMaintenance, planMaintenance, tellRooms } from './maintenance.ts';
+import {
+	MAINTENANCE_HEADER,
+	MAINTENANCE_OVER,
+	toHeader
+} from '../src/lib/core/maintenance/maintenance.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
 import { endReportedStream } from './stream-report.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
@@ -88,7 +97,9 @@ async function suspend({ env, url, now, act }: Acting): Done {
 }
 
 const endOf = ({ action, days = null }: ActRequest, now: number): number | null =>
-	action === 'give-pro' ? givenUntil(days as GivenDays, now) : days && now + days * DAY_MS;
+	action === 'give-pro' || action === 'give-group'
+		? givenUntil(days as GivenDays, now)
+		: days && now + days * DAY_MS;
 
 async function onRoom({ env, act }: Acting): Done {
 	const done = await roomOf(env, act.room!).byAdmin(act.action as 'end-listing' | 'close-room');
@@ -162,6 +173,21 @@ async function givePro({ env, now, act }: Acting): Done {
 	return act.account;
 }
 
+async function giveGroup({ env, now, act }: Acting): Done {
+	const { reason = '', count = 1 } = act;
+	// With no time said, those it has go on until the day they had.
+	const before = act.days === undefined && (await friendGroup(env, act.group!).licenses(now));
+	if (before === undefined) throw new Refused('Choose how long they last.', 409);
+	const until = before ? before.until : endOf(act, now);
+	const licenses = { count, until, reason, at: now };
+	const done = await giveLicenses(env, act.group!, licenses);
+	if (done === 'missing') throw new Refused(GONE, 404);
+	if (done === 'held')
+		throw new Refused('More people hold one than that. Take some back first.', 409);
+	await reportBox(env).groupLicensed(act.group!, true);
+	return undefined;
+}
+
 async function deletePost({ env, post }: Acting): Done {
 	const account = post && (await forum(env)?.accountOf(post.n, post.reply));
 	if (!account || !(await forum(env)?.remove(post.n, post.reply))) throw new Refused(GONE, 404);
@@ -223,6 +249,12 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 		await userStub(env, act.account!).moderate({ takeBack: true });
 		return act.account;
 	},
+	'give-group': giveGroup,
+	'take-group': async ({ env, act }) => {
+		if (!(await takeLicenses(env, act.group!))) throw new Refused(GONE, 404);
+		await reportBox(env).groupLicensed(act.group!, false);
+		return undefined;
+	},
 	'delete-account': async ({ env, url, act }) => {
 		await refuseAdmin(env, url, act.account!, 'Admin accounts can’t be deleted here.');
 		if (!(await deleteAccount(env, url, act.account!))) throw new Refused(SUBSCRIPTION_KEPT, 502);
@@ -248,6 +280,8 @@ function noticeOf({ act, now, reports }: Acting): NewNotice | undefined {
 	const { action, rule, reason } = act;
 	// They asked for it, so they know.
 	if (action === 'delete-account' || action === 'nothing' || rule === 'asked') return undefined;
+	// Whoever holds a license hears of it from the group (friends/licenses.ts).
+	if (action === 'give-group' || action === 'take-group') return undefined;
 	return {
 		at: now,
 		action: action satisfies ToldAction,
@@ -299,6 +333,8 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 		...line,
 		action: act.action,
 		room: act.room,
+		group: act.group,
+		count: act.count,
 		reason: act.reason,
 		days: act.days
 	});
@@ -339,6 +375,31 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 	return { emailed };
 }
 
+/** Closes the site or opens it again. The answer says how it now is, as others will a little later. */
+async function onSite(env: ActEnv, asked: SiteActRequest, admin: string): Promise<Response> {
+	const { action, maintenance: request } = asked;
+	const planned = request && (await planMaintenance(env, request));
+	if (request ? !planned : !(await endMaintenance(env))) {
+		return text('Only the live site can be closed for maintenance.', 503);
+	}
+	// Done, whether or not the rooms or the log can be reached: they may be what is broken.
+	const after = await Promise.allSettled([
+		tellRooms(env, planned),
+		reportBox(env).addLog({
+			at: Date.now(),
+			admin,
+			action,
+			...(planned?.message && { reason: planned.message })
+		})
+	]);
+	for (const each of after) {
+		if (each.status === 'rejected') console.error('maintenance:', String(each.reason));
+	}
+	return Response.json({ emailed: true } satisfies ActDone, {
+		headers: { ...noStore, [MAINTENANCE_HEADER]: planned ? toHeader(planned) : MAINTENANCE_OVER }
+	});
+}
+
 /** The log with today's usernames, each account looked up once. */
 async function log(env: ActEnv): Promise<AdminLog> {
 	const lines = await reportBox(env).log();
@@ -353,11 +414,21 @@ async function log(env: ActEnv): Promise<AdminLog> {
 			})
 		)
 	);
+	const codes = new Set(lines.flatMap(({ group }) => group ?? []));
+	const groups = new Map(
+		await Promise.all(
+			[...codes].map(async (code): Promise<[string, string | null]> => [
+				code,
+				(await friendGroup(env, code).info())?.name ?? null
+			])
+		)
+	);
 	return {
 		lines: lines.map((line): LogLine => ({
 			...line,
 			adminName: names.get(line.admin) ?? null,
-			...(line.account && { accountName: names.get(line.account) ?? null })
+			...(line.account && { accountName: names.get(line.account) ?? null }),
+			...(line.group && { groupName: groups.get(line.group) ?? null })
 		}))
 	};
 }
@@ -375,7 +446,10 @@ export async function handleAdminAct(
 	if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
 	if (url.pathname === ADMIN_LOG_API) return Response.json(await log(env), { headers: noStore });
 
-	const act = parseAct(await request.json().catch(() => undefined));
+	const raw: unknown = await request.json().catch(() => undefined);
+	const site = parseSiteAct(raw);
+	if (site) return onSite(env, site, auth.userId);
+	const act = parseAct(raw);
 	if (!act) return text('Bad request', 400);
 	try {
 		const about = await answers(env, act);

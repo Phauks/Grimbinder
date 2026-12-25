@@ -10,8 +10,7 @@
  * shows more, and the PR says so; well under one, lower it. Each has about 5% to spare. A
  * feature's wording counts only on the screens whose code names it (`wording-by-module.ts`).
  * All went up about 4% on 2026-12-23, for updates that download half as many files
- * (`minifyInternalExports` in vite.config.ts). New game went up 10 KB on 2026-12-25: its
- * Collection menu lists the Library's collections that link to scripts, and their versions.
+ * (`minifyInternalExports` in vite.config.ts).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +23,7 @@ export const LIMITS_KB: Readonly<Record<string, number>> = {
 	'/join': 775,
 	'/join/[code]': 775,
 	'/play': 775,
-	'/new': 760,
+	'/new': 750,
 	'/game/[gameId]': 1350
 };
 

@@ -137,9 +137,9 @@ export const admin = {
 	'act.what.put-back':
 		'It broke no rule. Everyone in the forum sees it again, and every report of it closes.',
 	'act.what.delete-recording':
-		'The whole recording goes, for everyone in it. A copy its owner downloaded stays with them.',
-	'act.what.end-listing': 'The game goes on, off Public games.',
-	'act.what.close-room': 'Ends the game for everyone in it.',
+		"This deletes the whole recording for everyone in it. If its owner downloaded a copy, they'll still have it.",
+	'act.what.end-listing': "The game will continue, but won't be in Public games.",
+	'act.what.close-room': 'This ends the game for everyone in it.',
 	'act.what.rename-group':
 		'Everyone in it sees the new name. Its owner is told which rule was broken and why.',
 	'act.what.delete-group':
@@ -217,6 +217,9 @@ export const admin = {
 	'act.done.rename-group': 'Group renamed',
 	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
+	'act.done.maintenance-on': 'Maintenance turned on',
+	'act.done.maintenance-change': 'Maintenance changed',
+	'act.done.maintenance-off': 'Maintenance turned off',
 	'act.done.key-made': 'Admin key made',
 	'act.done.key-changed': 'Admin key changed',
 	'act.done.key-revoked': 'Admin key revoked',
@@ -227,5 +230,7 @@ export const admin = {
 	'act.done.give-pro': 'Pro given',
 	'act.done.giveProFor': 'Pro given: {time}',
 	'act.done.take-pro': 'Pro taken back',
+	'act.done.give-group': { one: '{count} Pro license given', other: '{count} Pro licenses given' },
+	'act.done.take-group': 'Pro licenses taken back',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;
