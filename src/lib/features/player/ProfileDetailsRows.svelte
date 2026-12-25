@@ -13,6 +13,7 @@
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -106,6 +107,7 @@
 		if (!ready) return;
 		if (preset === TOKEN) return setToken(pick);
 		const detail = { label: finalLabel, text: text.trim() };
+		if (!stoppedWords.allow(detail)) return;
 		save(
 			typeof editing !== 'number'
 				? [...details, detail]

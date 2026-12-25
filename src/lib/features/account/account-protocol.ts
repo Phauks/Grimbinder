@@ -454,6 +454,11 @@ export interface ApiError {
 	error: string;
 }
 
+/** 422: what was written has a word the app stops (core/words), `stopped` as it was written. */
+export interface WordRefusal extends ApiError {
+	stopped: string;
+}
+
 export function isDocKind(value: string): value is DocKind {
 	return (DOC_KINDS as readonly string[]).includes(value);
 }

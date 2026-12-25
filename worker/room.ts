@@ -10,6 +10,7 @@ import {
 } from '../src/lib/core/sync/room.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
+import { stoppedInMessage } from '../src/lib/core/sync/room-words.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { roomFile } from './room-files.ts';
@@ -24,7 +25,13 @@ import {
 	type RoomFriendsChange,
 	type RoomFriendsView
 } from './room-friends.ts';
-import { closeAll, tellAdminWatching, refuseNoRoom, type Attachment } from './room-sockets.ts';
+import {
+	closeAll,
+	send,
+	tellAdminWatching,
+	refuseNoRoom,
+	type Attachment
+} from './room-sockets.ts';
 import {
 	accountsAtTable,
 	notePresence,
@@ -263,6 +270,8 @@ export class Room extends DurableObject<RoomEnv> {
 		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		const room = await this.load();
 		if (!room) return refuseNoRoom(ws);
+		const word = stoppedInMessage(message);
+		if (word) return send(ws, { type: 'word-stopped', word });
 		const live = this.parts;
 		if (who?.role === 'admin') return adminHello(this.ctx, ws, message, room);
 		await this.touch();

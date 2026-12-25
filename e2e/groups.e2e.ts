@@ -20,6 +20,13 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New group' });
+	// The server turns a stopped word down, and the name stays to be changed.
+	await form.getByLabel('Name').fill('Porn Cafe');
+	await form.getByRole('button', { name: 'Create' }).tap();
+	const stopped = ann.page.getByRole('dialog', { name: "You can't send that" });
+	await expect(stopped.getByTestId('stopped-word')).toContainText('“Porn”');
+	await stopped.getByRole('button', { name: 'Close' }).last().tap();
+	await expect(form.getByLabel('Name')).toHaveValue('Porn Cafe');
 	await form.getByLabel('Name').fill('Board Game Cafe');
 	await form.getByRole('button', { name: 'Create' }).tap();
 	await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
