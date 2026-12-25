@@ -138,5 +138,16 @@ test.describe('notifications', () => {
 
 		await push({ type: 'ruling', from: 'Bob', title: 'Friday script' });
 		await expect.poll(notes).toEqual(['Friday game: Bob sent a message', said, said]);
+
+		// A scheduled game's reminder is another kind of notification, and names the game.
+		await push({
+			type: 'scheduled-notice',
+			notice: 'soon',
+			id: 'abcdefghij',
+			name: 'Saturday game',
+			at: Date.now()
+		});
+		await expect.poll(async () => (await notes()).length).toBe(4);
+		expect((await notes()).at(-1)).toBe(said);
 	});
 });

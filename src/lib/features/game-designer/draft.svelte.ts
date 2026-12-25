@@ -1,5 +1,5 @@
 /**
- * The mode file on the Mode builder, kept on this device on every change, as the Character
+ * The mode file on the Game designer, kept on this device on every change, as the Character
  * builder keeps its character. `editing` is the id of the custom mode or rule it was opened
  * from, so Save replaces that one and Delete removes it. `tests` is its tests file (M100), kept
  * beside the file as a Workshop item keeps it. `inside` is the mode or rule of a game of one's own

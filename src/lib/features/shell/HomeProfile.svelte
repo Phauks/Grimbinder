@@ -6,7 +6,7 @@
 	import ProfileAvatar from '#lib/features/player/ProfileAvatar.svelte';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**

@@ -4,7 +4,7 @@ import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { addRule } from './table-designer.ts';
 
-// The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
+// The Game designer in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
 // from the guide, the file is checked as it is made, and Save adds it to this device's own. The
 // parts are grouped by the step of the game they change, showing only the ones in use (Trevor,
@@ -13,9 +13,9 @@ import { addRule } from './table-designer.ts';
 test('builds a special rule without JSON, saves it on this device, and shares it', async ({
 	page
 }) => {
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await expect(page.getByRole('heading', { name: 'Game designer', level: 1 })).toBeVisible();
-	const builder = page.getByTestId('mode-builder');
+	const builder = page.getByTestId('game-designer');
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	await expect(save).toBeDisabled();
 
@@ -45,7 +45,7 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	]);
 
 	// The checker Import uses lists what is missing, always in view, with where it is.
-	const problems = page.getByTestId('mode-builder-problems');
+	const problems = page.getByTestId('game-designer-problems');
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
 	await expect(problems).toHaveText(
@@ -60,8 +60,8 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	if (await output.isVisible()) await output.tap();
 	await expect(problems).toHaveText('No problems');
 	// The output's JSON holds the part, and its lines go to its settings.
-	await expect(page.getByTestId('mode-builder-json')).toContainText('"instructions": "Announce');
-	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
+	await expect(page.getByTestId('game-designer-json')).toContainText('"instructions": "Announce');
+	await expect(page.getByTestId('game-designer-kind')).toHaveText('Special rule');
 	await expect(save).toBeEnabled();
 	await save.tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
@@ -77,8 +77,8 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 
 // Trevor, 2026-12-23: "allow 0/1/2/3" for the Demon's bluffs, in place of "standard" or none.
 test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('One Bluff');
 	const bluffs = builder.locator('[data-part="bluffs"]');
 	await addRule(page, 'Set up', 'Demon bluffs');
@@ -87,18 +87,18 @@ test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }
 	await page.getByRole('option', { name: '1', exact: true }).tap();
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
-	await expect(page.getByTestId('mode-builder-json')).toContainText('"count": 1');
-	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
+	await expect(page.getByTestId('game-designer-problems')).toHaveText('No problems');
+	await expect(page.getByTestId('game-designer-json')).toContainText('"count": 1');
+	await expect(page.getByTestId('game-designer-kind')).toHaveText('Special rule');
 });
 
 // One format, auto-labelled (Trevor, 2026-11-01): a part that sets up the whole game makes the
 // file a game mode, and Save files it with the game modes, which New game lists.
 test('a file that deals the game is labelled a game mode and saved as one', async ({ page }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Dead Wake');
-	const kind = page.getByTestId('mode-builder-kind');
+	const kind = page.getByTestId('game-designer-kind');
 	const output = page.getByRole('tab', { name: /^Output/ });
 	const settings = page.getByRole('tab', { name: 'Settings' });
 	if (await output.isVisible()) await output.tap();
@@ -111,7 +111,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	await text.getByRole('textbox', { name: 'Line 1' }).fill('The dead wake.');
 	if (await output.isVisible()) await output.tap();
 	await expect(kind).toHaveText(/^Game mode, because it sets /);
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
+	await expect(page.getByTestId('game-designer-problems')).toHaveText('No problems');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-modes:v1'))).toContain(
@@ -126,14 +126,14 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Bad');
 	await builder.locator('[data-path="id"]').getByRole('textbox').fill('Bad Id');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	const output = page.getByRole('tab', { name: /^Output · 1 problem/ });
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-problems')).toContainText('id must be lower-case');
+	await expect(page.getByTestId('game-designer-problems')).toContainText('id must be lower-case');
 });
 
 // Trevor, 2026-12-24: "better delineate what parts it affects (win conditions)". How each side wins
@@ -158,7 +158,7 @@ test('how each side wins is chosen from lists, and goes back to the game’s own
 	const settings = page.getByRole('tab', { name: 'Settings' });
 	const output = page.getByRole('tab', { name: /^Output/ });
 	await output.tap();
-	await expect(page.getByTestId('mode-builder-json')).toContainText('"aliveAtMost": 3');
+	await expect(page.getByTestId('game-designer-json')).toContainText('"aliveAtMost": 3');
 	if (await settings.isVisible()) await settings.tap();
 
 	// Only the winning changed: the sides are still the game's.
@@ -171,22 +171,22 @@ test('how each side wins is chosen from lists, and goes back to the game’s own
 });
 
 test('the file guide opens from Advanced', async ({ page }) => {
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await page.getByRole('button', { name: 'File guide' }).tap();
 	await expect(page.getByTestId('mode-guide')).toBeVisible();
 });
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
-	await page.goto('/build-mode');
+	await page.goto('/build-game');
 	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
-	const builder = page.getByTestId('mode-builder');
+	const builder = page.getByTestId('game-designer');
 	await expect(builder.locator('[data-path="id"]').getByRole('textbox')).toHaveValue(/-copy$/);
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
 	// The output lists the app's own modes and rules it conflicts with, played together
 	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
-	const clashes = page.getByTestId('mode-builder-clashes');
+	const clashes = page.getByTestId('game-designer-clashes');
 	if (!(await clashes.isVisible())) await page.getByRole('tab', { name: /^Output/ }).tap();
 	await expect(clashes.locator('li').filter({ hasText: 'Sushi Buffet' })).toContainText(
 		'Both change'
@@ -196,8 +196,8 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 // Request feature (Trevor, 2026-11-01): the Report form opens as an enhancement request
 // with what is on the builder as removable details.
 test('Request feature opens the Report form with the mode being built', async ({ page }) => {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Moon Rules');
 	// In the output beside the settings; on a phone, under the Output tab.
 	const output = page.getByRole('tab', { name: /^Output/ });
@@ -216,8 +216,8 @@ test('Request feature opens the Report form with the mode being built', async ({
 // a game of its own, saved on this device.
 test('changes a part of a game, and makes a whole game of its own', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Werewolf on the block');
 
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
@@ -234,10 +234,10 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-kind')).toHaveText(
+	await expect(page.getByTestId('game-designer-kind')).toHaveText(
 		'Game mode, because it sets How the day votes'
 	);
-	await expect(page.getByTestId('mode-builder-json')).toContainText('"kind": "block"');
+	await expect(page.getByTestId('game-designer-json')).toContainText('"kind": "block"');
 
 	const settings = page.getByRole('tab', { name: 'Settings' });
 	if (await settings.isVisible()) await settings.tap();
@@ -247,9 +247,9 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 	// Only a game of one's own is listed under categories (Trevor, 2026-12-17).
 	await expect(builder.getByText('Categories', { exact: true }).first()).toBeVisible();
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Game, version 1');
+	await expect(page.getByTestId('game-designer-kind')).toHaveText('Game, version 1');
 	// Every required part is missing until it is set.
-	const problems = page.getByTestId('mode-builder-problems');
+	const problems = page.getByTestId('game-designer-problems');
 	await expect(problems).toContainText('game.terms missing');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 });
@@ -258,8 +258,8 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 // names Werewolf's characters.
 test("a mode for another game chooses from that game's characters", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
 	await addRule(page, 'Set up', 'Restricted characters');
@@ -279,8 +279,8 @@ test("a mode for another game chooses from that game's characters", async ({ pag
 // How it plays draws the game as a flowchart, and each step goes to its settings.
 async function designWerewolf(page: Page) {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
+	await page.goto('/build-game');
+	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
 	return builder;
@@ -390,7 +390,7 @@ test('each step of How it plays opens its own page, with icons to move between t
 // Trevor, 2026-12-24: a generic name for late arriving players, "and how they are treated".
 test('a game says how it treats late players, and How it plays shows it', async ({ page }) => {
 	await designWerewolf(page);
-	const late = page.getByTestId('mode-builder').locator('[data-part="latePlayers"]');
+	const late = page.getByTestId('game-designer').locator('[data-part="latePlayers"]');
 	// Werewolf treats them as anyone else, so Set up has nothing to say of them.
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	const settings = page.getByRole('tab', { name: 'Settings' });

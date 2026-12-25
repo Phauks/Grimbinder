@@ -1,5 +1,5 @@
 /**
- * The Game designer's pieces for a secret word game (src/lib/features/mode-builder/word-games):
+ * The Game designer's pieces for a secret word game (src/lib/features/game-designer/word-games):
  * the cards players are dealt, the word, the clues and the vote. What every game the app runs has
  * is in `table-designer.ts`, and names of the format's own fields in `modes.ts` with every other
  * part's.
