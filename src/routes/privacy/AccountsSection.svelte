@@ -79,9 +79,10 @@
 			The games you save on a device you sign in on, being played or ended: the whole game and its
 			history, with the names you gave the players, your notes in it, how it ended, and the link and
 			delete key of a recap or result you shared. Also your campaigns, and the records of games
-			played without a board. Only you can open them. Every device you sign in on keeps them in
-			step; the first time, you choose whether the games already there are added. Deleting a game
-			removes it from your account; you can stop a device syncing them in Settings, Data.
+			played without a board and of games you joined as a player: the script, the Storyteller's
+			name, who won, and your character. Only you can open them. Every device you sign in on keeps
+			them in step; the first time, you choose whether the games already there are added. Deleting a
+			game removes it from your account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
 			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,
@@ -169,10 +170,10 @@
 		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
 		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
-		your account holds, or delete the account. Deleting it also removes your friends, messages, group
-		memberships, scheduled games, Workshop items and the reports you sent. All of it is gone from the
-		app immediately and from our copies within 30 days (below). A report about a Workshop item or harmful
-		content stays until we have dealt with it, with nothing left in it that says who sent it.
+		your account holds, or delete the account. Deleting it also removes your friends, messages, rulings,
+		group memberships, scheduled games, Workshop items and the reports you sent. All of it is gone from
+		the app immediately and from our copies within 30 days (below). A report about a Workshop item or
+		harmful content stays until we have dealt with it, with nothing left in it that says who sent it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days

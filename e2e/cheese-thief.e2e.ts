@@ -102,7 +102,7 @@ test('each player plays on their own device: the hours chosen at once, then ever
 		'The Cheese Thief gains no Followers.'
 	);
 	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
-	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	// Each sees their own role and two dice; a Sleepyhead picks the hour they wake at.
 	for (const phone of phones) {

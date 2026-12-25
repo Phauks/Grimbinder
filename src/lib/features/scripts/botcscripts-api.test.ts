@@ -1,6 +1,6 @@
+import { normaliseSearch } from '#lib/core/connectors/script-query.ts';
 import { describe, expect, it } from 'vitest';
 import {
-	normaliseSearch,
 	EMPTY_QUERY,
 	filterCount,
 	normaliseQuery,
