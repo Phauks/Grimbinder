@@ -11,6 +11,7 @@ import { canChat, canMessage, chatRecipients } from './room-chat.ts';
 import { mayTalk } from './room-voice-talks.ts';
 import {
 	DEFAULT_COMMUNICATION as CLOCKTOWER,
+	hasCall,
 	newVoiceState,
 	receives,
 	setPhase,
@@ -129,6 +130,18 @@ describe('whom players may message privately', () => {
 		expect(reaches(on, night(on))).toEqual(['bob', 'cat', 'dee']);
 		const nobody = chosenRules(CLOCKTOWER, { privateWith: 'none', atNight: { private: true } });
 		expect(reaches(nobody, night(nobody))).toEqual([]);
+	});
+
+	it('is all a slow game has beside the town’s chat: no call and no private talks', () => {
+		const slow = chosenRules(CLOCKTOWER, {
+			slow: { days: 2, nights: 1 },
+			privateWith: 'anyone',
+			atNight: { voice: true, talks: true }
+		});
+		expect(hasCall(slow)).toBe(false);
+		expect([slow.talksDay, slow.talksNight]).toEqual(['off', 'off']);
+		expect(slow.day.chat).toBe('open');
+		expect(reaches(slow)).toEqual(['bob', 'cat', 'dee']);
 	});
 
 	it('is read from storage only as one of the three', () => {

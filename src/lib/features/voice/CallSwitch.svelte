@@ -12,6 +12,7 @@
 	import WhoCanTalk from '#lib/features/nomination-vote/WhoCanTalk.svelte';
 	import NightSwitches from './NightSwitches.svelte';
 	import type { NightTalk } from './night-talk.ts';
+	import { hasCall } from '#lib/core/sync/room-voice.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -50,6 +51,8 @@
 	}
 	let { call, offline = false, readOnly = false, nominations, night }: Props = $props();
 	const off = $derived(!call || offline || readOnly);
+	/** The game never has voice or cameras, as a slow game: they can be turned off, not on. */
+	const noCall = $derived(!!call?.view && !hasCall(call.view.communication));
 	let placing = $state(false);
 	/**
 	 * A slow game keeps its chat for weeks, and all of it goes when chat is turned off. The switch
@@ -82,14 +85,14 @@
 		fromRoom
 		label={t('voice.call.voice')}
 		checked={!!call?.room.voice}
-		disabled={off || !!call?.discord}
+		disabled={off || !!call?.discord || (noCall && !call?.room.voice)}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
 		fromRoom
 		label={t('voice.call.video')}
 		checked={!!call?.room.video}
-		disabled={off || !!call?.discord}
+		disabled={off || !!call?.discord || (noCall && !call?.room.video)}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
 	<Toggle

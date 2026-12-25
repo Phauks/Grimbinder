@@ -53,9 +53,15 @@ export type PublicTag = (typeof PUBLIC_TAGS)[number];
 export const PUBLIC_PLAYERS = ['new', 'everyone', 'experienced'] as const;
 export type PublicPlayers = (typeof PUBLIC_PLAYERS)[number];
 
-/** The tags a list row and its filter show: who it is for, the host's tags, then homebrew. */
-export type ShownTag = Exclude<PublicPlayers, 'everyone'> | PublicTag | 'homebrew';
-export const SHOWN_TAGS: readonly ShownTag[] = ['new', 'experienced', ...PUBLIC_TAGS, 'homebrew'];
+/** The tags a list row and its filter show: a slow game, who it is for, the host's tags, then homebrew. */
+export type ShownTag = Exclude<PublicPlayers, 'everyone'> | PublicTag | 'slow' | 'homebrew';
+export const SHOWN_TAGS: readonly ShownTag[] = [
+	'slow',
+	'new',
+	'experienced',
+	...PUBLIC_TAGS,
+	'homebrew'
+];
 
 /** Tags as sent, in their fixed order; undefined when any is unknown. */
 export function parseTags(value: unknown): PublicTag[] | undefined {
@@ -226,15 +232,19 @@ export interface PublicGame {
 	noSpectators?: true;
 	/** Its script has homebrew characters; left out when every one is official. */
 	homebrew?: true;
+	/** Played slowly, by text (plan M198); left out at the usual pace. */
+	slow?: true;
 }
 
-/** A game's tags as its row shows them: who it is for first, then the host's, then homebrew. */
+/** A game's tags as its row shows them: a slow game first, who it is for, the host's, then homebrew. */
 export function shownTags(game: {
 	listing: Pick<PublicListing, 'players' | 'tags'>;
 	homebrew?: true;
+	slow?: true;
 }): ShownTag[] {
 	const { players, tags } = game.listing;
 	return [
+		...(game.slow ? (['slow'] as const) : []),
 		...(players === 'everyone' ? [] : [players]),
 		...tags,
 		...(game.homebrew ? (['homebrew'] as const) : [])
@@ -281,6 +291,7 @@ export function publicGame(
 	if (phase && phase.kind !== 'setup') game.playing = phase;
 	if (room.noSpectators) game.noSpectators = true;
 	if (script?.entries.some((e) => e.kind === 'custom')) game.homebrew = true;
+	if (room.public?.slow) game.slow = true;
 	return game;
 }
 

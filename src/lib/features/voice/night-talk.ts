@@ -7,6 +7,7 @@ import type { NightWay, PrivateWith } from '#lib/core/data/ruleset/parts/communi
 import { hasNights } from '#lib/core/data/ruleset/round-names.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
+	byText,
 	chosenRules,
 	mayChangeNight,
 	nightHas,
@@ -14,6 +15,7 @@ import {
 	type TalkChoices
 } from '#lib/core/sync/night-talk.ts';
 import type { Communication } from '#lib/core/sync/room-voice.ts';
+import type { SlowGame } from '#lib/core/sync/slow-game.ts';
 
 export interface NightTalk {
 	on: (way: NightWay) => boolean;
@@ -33,13 +35,14 @@ export interface NightTalk {
  */
 export function nightTalkOf(
 	ruleset: Ruleset,
-	choices: TalkChoices,
+	choices: TalkChoices & { readonly slow?: SlowGame },
 	save: (choices: TalkChoices) => void,
 	byRule?: PrivateWith
 ): NightTalk {
 	const rules = chosenRules(ruleset.communication, choices, byRule);
 	// What the night's own switch follows.
-	const game = withPrivateWith(ruleset.communication, rules.day.private);
+	const own = choices.slow ? byText(ruleset.communication) : ruleset.communication;
+	const game = withPrivateWith(own, rules.day.private);
 	return {
 		on: (way) => nightHas(rules, way),
 		allowed: (way) => hasNights(ruleset) && mayChangeNight(game, way),

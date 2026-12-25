@@ -48,6 +48,7 @@ export const publicGames = {
 	'public-games.ms': '{ms} ms',
 	'public-games.pingUnknown': 'Not measured',
 	// The host's chosen tags, the same words on every listing.
+	'public-games.tag.slow': 'Slow game',
 	'public-games.tag.new': 'New players welcome',
 	'public-games.tag.experienced': 'Experienced only',
 	'public-games.tag.teaching': 'Teaching game',
@@ -59,11 +60,13 @@ export const publicGames = {
 	'public-games.players': 'Players',
 	'public-games.playersEveryone': 'Everyone',
 	'public-games.talk': 'Talk',
+	'public-games.talkText': 'By text',
 	'public-games.talkVoice': 'Voice',
 	'public-games.talkVideo': 'Voice and video',
 	'public-games.video': 'Video',
 	// About 250 kbit/s a camera and 64 kbit/s a voice, for a full table (online play write-up).
 	'public-games.data': 'Data',
+	'public-games.dataText': 'Very little',
 	'public-games.dataVoice': 'About 0.5 Mbps',
 	'public-games.dataVideo': 'About 3 Mbps',
 	// A game's own page.

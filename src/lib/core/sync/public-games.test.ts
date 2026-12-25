@@ -168,6 +168,15 @@ describe('publicGame', () => {
 		expect(publicGame('482913', room, custom, listing, {}).homebrew).toBe(true);
 	});
 
+	it('marks a slow game from the table itself, ahead of its other tags', () => {
+		const room = seatedRoom(5, []);
+		expect(publicGame('482913', room, script, listing, {})).not.toHaveProperty('slow');
+		room.public!.slow = { days: 2, nights: 1 };
+		const game = publicGame('482913', room, script, { ...listing, players: 'new' }, {});
+		expect(game.slow).toBe(true);
+		expect(shownTags(game).slice(0, 2)).toEqual(['slow', 'new']);
+	});
+
 	it('reads a listing kept by an older build: tags it no longer knows as none', () => {
 		const older = { ...listing, tags: ['beginners', 'teaching'] } as unknown as PublicListing;
 		delete (older as Partial<PublicListing>).players;

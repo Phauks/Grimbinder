@@ -182,6 +182,9 @@ export const showcase = {
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their own devices with the room code, or find a public game to join.',
+	'showcase.slowGames': 'Slow games',
+	'showcase.slowGamesLine':
+		'Play by text over weeks. A day lasts up to three days, votes stay open until it ends, and players can plan theirs ahead.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',

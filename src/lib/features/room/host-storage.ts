@@ -72,6 +72,22 @@ export const hostRoom = {
 	use(gameId: string | undefined): void {
 		slowGame = gameId;
 	},
+	/** The usual room becomes this new slow game's own, with everyone in it. */
+	giveTo(gameId: string): void {
+		const room = slowGame === undefined && readStored<StoredRoom>(STORAGE_KEY);
+		if (!room) return;
+		writeStored(slowRoomKey(gameId), room);
+		writeStored(STORAGE_KEY, undefined);
+		slowGame = gameId;
+	},
+	/** The slow game is dropped before it began: its room is the usual one again, unless there is one. */
+	takeBack(gameId: string): void {
+		const room = readStored<StoredRoom>(slowRoomKey(gameId));
+		if (!room || readStored<StoredRoom>(STORAGE_KEY)) return;
+		writeStored(STORAGE_KEY, room);
+		writeStored(slowRoomKey(gameId), undefined);
+		if (slowGame === gameId) slowGame = undefined;
+	},
 	/** Forgets a slow game's own room, and says which it was. */
 	forgetSlow(gameId: string): StoredRoom | undefined {
 		const room = readStored<StoredRoom>(slowRoomKey(gameId));

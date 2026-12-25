@@ -33,7 +33,7 @@
 	import { scriptCharacters } from './script-characters.ts';
 	import TokenNumbersDialog from './TokenNumbersDialog.svelte';
 	import GameInfoSheet, { type GameInfo } from './GameInfoSheet.svelte';
-	import ModeInspectDialog from './ModeInspectDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { hasSpectatorVote } from './specters.ts';
 	import SpectersSheet from './SpectersSheet.svelte';
 	import { townGroupOf } from './town-groups.ts';
@@ -330,5 +330,9 @@
 	bind:open={numbersOpen}
 	characters={numbersOpen ? scriptCharacters(game.script, characters?.()) : []}
 />
-{#if inspected}<ModeInspectDialog bind:open={inspecting} mode={inspected} />{/if}
+{#if inspected}<LazyDialog
+		load={() => import('./ModeInspectDialog.svelte')}
+		bind:open={inspecting}
+		mode={inspected}
+	/>{/if}
 {#if specters && mode}<SpectersSheet bind:open={spectating} {game} {mode} />{/if}
