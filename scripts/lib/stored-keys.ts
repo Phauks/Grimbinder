@@ -216,6 +216,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
+	'grim-games:builds:v1': {
+		home: 'device',
+		why: 'the build this device runs and the one before, for what the Changelog marks New'
+	},
 	'grim-games:launched': {
 		home: 'device',
 		why: 'this tab has opened the app, so a reload is not a launch'
