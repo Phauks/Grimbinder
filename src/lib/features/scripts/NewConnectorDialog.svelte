@@ -5,7 +5,7 @@
 		MAX_CONNECTOR_URL,
 		type ConnectorFile
 	} from '#lib/core/connectors/connector-file.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -32,7 +32,7 @@
 
 	const url = $derived(connectorUrl(link));
 	const ok = $derived(name.trim().length > 0 && url !== undefined);
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const gameOptions = $derived(boardGameOptions());
 
 	/** The file's id, from its link, so publishing the same link again is a new version. */
 	const file = $derived<ConnectorFile | undefined>(

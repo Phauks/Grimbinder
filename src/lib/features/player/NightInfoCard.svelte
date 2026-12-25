@@ -8,14 +8,14 @@
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { fontVariables, loadFont } from '#lib/ui/fonts/catalogue.ts';
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ReadAloudButton from '#lib/ui/primitives/ReadAloudButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import BoardCard from './BoardCard.svelte';
 
 	/**
 	 * What the Storyteller gives this player for their night step, in the middle of their own
@@ -32,9 +32,10 @@
 		/** Answers a question with these players; none where they may choose no one. */
 		onConfirm: (seats: readonly SeatId[]) => void;
 		onClose: () => void;
-		/** The card's size, for the grim's reminders to keep clear of it. */
-		width?: number;
-		height?: number;
+		points: readonly SeatPoint[];
+		board: { width: number; height: number };
+		/** Where it is on the board, in px, for the grim's reminders to keep clear of it. */
+		box?: { x: number; y: number; w: number; h: number };
 	}
 
 	let {
@@ -44,8 +45,9 @@
 		characterOf,
 		onConfirm,
 		onClose,
-		width = $bindable(0),
-		height = $bindable(0)
+		points,
+		board,
+		box = $bindable()
 	}: Props = $props();
 
 	let cardEl = $state<HTMLElement>();
@@ -66,33 +68,27 @@
 	const short = (detail: string) => detail.length <= 5;
 </script>
 
-<section
-	class="night-info"
-	class:reads={preferences.current.readAloud}
-	class:shows={info.kind === 'cards'}
-	class:wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
-	aria-label={t('day.storyteller')}
-	aria-live="polite"
-	data-testid="night-info"
-	bind:offsetWidth={width}
-	bind:offsetHeight={height}
+<BoardCard
+	label={t('day.storyteller')}
+	testid="night-info"
+	{points}
+	{board}
+	wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
+	onClose={info.kind === 'cards' ? onClose : undefined}
+	bind:box
 >
-	<header>
+	{#snippet head()}
 		{#if source}<CharacterPiece
 				template="badge"
 				characterId={source.id}
 				character={source}
 			/>{:else}<span>{t('day.storyteller')}</span>{/if}
-		<!-- Only the card itself is announced as it changes. -->
-		<span class="corner" aria-live="off">
-			<ReadAloudButton target={cardEl} subject={JSON.stringify(info)} secret />
-			{#if info.kind === 'cards'}<IconButton
-					icon="close"
-					label={t('common.close')}
-					onclick={onClose}
-				/>{/if}
-		</span>
-	</header>
+	{/snippet}
+	{#snippet corner()}<ReadAloudButton
+			target={cardEl}
+			subject={JSON.stringify(info)}
+			secret
+		/>{/snippet}
 	{#if info.kind === 'ask'}
 		<div class="card" bind:this={cardEl}>
 			<strong class="title">{t('show.send.choosePlayers', { count: info.count })}</strong>
@@ -115,7 +111,7 @@
 			>
 		</div>
 	{:else}
-		<div class="cards" bind:this={cardEl} {@attach moreGlow}>
+		<div class="cards" bind:this={cardEl}>
 			{#each info.cards as card, i (i)}
 				<div class="card" data-nowrap={card.nowrap} style={fontStyle(card.font)}>
 					{#if card.title}<strong class="title"><InfoTokenText text={card.title} /></strong>{/if}
@@ -148,46 +144,17 @@
 			{/each}
 		</div>
 	{/if}
-</section>
+</BoardCard>
 
 <style>
-	.night-info {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		width: min(21rem, 52vw);
-		max-height: var(--night-info-room, 80dvh);
-		padding: 0 var(--space-2) var(--space-4) var(--space-4);
-		border: 1px solid var(--heading);
-		border-radius: var(--radius-lg);
-		background: var(--surface-raised);
-		box-shadow: var(--shadow);
-		color: var(--on-surface);
-	}
-	header {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: space-between;
-		min-height: var(--tap-target);
-		color: var(--on-surface-muted);
-		font-size: 0.95rem;
-	}
-	.corner {
-		display: flex;
-	}
 	.cards {
 		display: grid;
 		gap: var(--space-4);
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
 	}
 	.card {
 		display: grid;
 		justify-items: center;
 		gap: var(--space-3);
-		padding-inline-end: var(--space-2);
 		text-align: center;
 	}
 	.title {
@@ -241,10 +208,6 @@
 		text-align: start;
 	}
 	@media (max-width: 40rem) {
-		.night-info {
-			width: 11.5rem;
-			padding: 0 var(--space-1) var(--space-3) var(--space-3);
-		}
 		.title {
 			font-size: 1.1rem;
 		}
@@ -256,17 +219,6 @@
 		}
 		.card {
 			gap: var(--space-2);
-		}
-		/* Room for the speaker beside the name; a question stays narrow, clear of the seats. */
-		.reads {
-			width: 13rem;
-		}
-		.reads.shows {
-			width: 15.5rem;
-		}
-		.wide,
-		.wide.reads {
-			width: calc(100vw - 2 * var(--space-4));
 		}
 		.token {
 			display: none;

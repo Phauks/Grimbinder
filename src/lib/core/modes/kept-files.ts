@@ -19,7 +19,7 @@ import { isObject } from '#lib/core/data/validate.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
-import { anyGames, type GameNames } from './games.ts';
+import type { GameNames } from './games.ts';
 import { heldAlone, heldIn } from './held-files.ts';
 import {
 	isTableFile,
@@ -394,7 +394,7 @@ export function readAnyGameFile(
 export function keptSpecialRules(rules: readonly GameRule[] | undefined): SpecialRule[] {
 	return (rules ?? []).flatMap((rule) => {
 		if (rule.group !== undefined) return [];
-		const read = readSpecialRuleFile(rule, undefined, anyGames);
+		const read = readSpecialRuleFile(rule);
 		return read.ok ? [read.rule] : [];
 	});
 }

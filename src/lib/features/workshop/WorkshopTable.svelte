@@ -22,7 +22,8 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { countText, gameName, kindIcon, playersText, sinceText } from './workshop-text.ts';
+	import { gameName } from './workshop-names.ts';
+	import { countText, kindIcon, playersText, sinceText } from './workshop-text.ts';
 
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A; 2026-12-23, open lines): one lead

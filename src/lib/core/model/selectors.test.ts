@@ -415,7 +415,7 @@ describe('rule types come from the game being played', () => {
 	});
 
 	it('are none in a game whose file has no rule types', () => {
-		const werewolf = { script: { entries: [], meta: { name: 'W', ruleset: 'werewolf' } } };
+		const werewolf = { script: { entries: [], meta: { name: 'W', ruleset: 'ultimate-werewolf' } } };
 		expect(typeIsRule(werewolf, 'fabled')).toBe(false);
 	});
 });

@@ -18,13 +18,14 @@ describe('the characters a game offers the builders', () => {
 	});
 
 	it("are another game's own, read as that game's, never custom", () => {
-		const werewolf = gameCharacters('werewolf', committedGameData());
-		expect(werewolf.map((c) => [c.id, c.type, c.game, isCustomCharacter(c)])).toEqual([
-			['villager', 'villager', 'werewolf', false],
-			['seer', 'villager', 'werewolf', false],
-			['werewolf', 'werewolf', 'werewolf', false]
-		]);
-		expect([...gameCharacterEntries('werewolf').keys()]).toEqual(['villager', 'seer', 'werewolf']);
+		const werewolf = gameCharacters('ultimate-werewolf', committedGameData());
+		expect(werewolf.length).toBeGreaterThan(2);
+		expect(werewolf.filter((c) => c.game !== 'ultimate-werewolf' || isCustomCharacter(c))).toEqual(
+			[]
+		);
+		expect([...gameCharacterEntries('ultimate-werewolf').keys()]).toEqual(
+			werewolf.map((c) => c.id)
+		);
 	});
 
 	it('are none for a game the app does not play', () => {
@@ -32,10 +33,10 @@ describe('the characters a game offers the builders', () => {
 	});
 
 	it('come from a known game, else Blood on the Clocktower', () => {
-		expect(knownGame('mafia')).toBe('mafia');
+		expect(knownGame('ultimate-werewolf')).toBe('ultimate-werewolf');
 		expect(knownGame('chess')).toBeUndefined();
 		expect(knownGame(3)).toBeUndefined();
-		expect(builderRuleset('mafia').id).toBe('mafia');
+		expect(builderRuleset('ultimate-werewolf').id).toBe('ultimate-werewolf');
 		expect(builderRuleset('chess').id).toBe('botc');
 		expect(builderRuleset(undefined).id).toBe('botc');
 	});

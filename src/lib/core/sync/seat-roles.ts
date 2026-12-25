@@ -133,6 +133,22 @@ export function roleGaps(
 }
 
 /**
+ * The seats whose player has a phone and a character to see on it, and hasn't looked at it yet
+ * (`seen`, from the room), in seat order: Start game names them.
+ */
+export function unseenSeats(
+	game: Game,
+	characters: CharacterLookup,
+	phoneSeats: ReadonlySet<SeatId>,
+	seen: readonly SeatId[]
+): SeatId[] {
+	const roles = seatRoles(game, characters);
+	return game.seating.filter(
+		(seatId) => roles[seatId] && phoneSeats.has(seatId) && !seen.includes(seatId)
+	);
+}
+
+/**
  * The seats whose player sees their character on the Storyteller's device, as no phone sits
  * there: every seat with a character to show and no phone, in seat order (Trevor,
  * 2026-11-01: "it should use the normal draw area"). Both ways of showing characters, Show
