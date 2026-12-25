@@ -42,14 +42,15 @@ export function namesOf(room: RoomState): Record<string, string> {
 
 /**
  * Where each seated speaker sits, so a device can put their face on their seat: the board's seat
- * id, or in a party game the seat's number. Before any game each person is their own seat.
+ * id, or in a party game the seat's number. Before any game, and while a party game gathers its
+ * players, each person is their own seat.
  */
 export function seatsOf(room: RoomState): Record<string, string> {
 	const seats: Record<string, string> = {};
 	const party = partySeats(room);
 	if (party) {
 		for (const [memberId, { seat }] of party)
-			if (seat !== undefined) seats[memberId] = String(seat);
+			seats[memberId] = seat === undefined ? memberId : String(seat);
 		return seats;
 	}
 	for (const { memberId, seatId, name } of room.members) {

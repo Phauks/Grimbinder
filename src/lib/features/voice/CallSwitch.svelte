@@ -36,8 +36,6 @@
 		offline?: boolean;
 		/** This device only sees them: another one runs the room. */
 		readOnly?: boolean;
-		/** The three side by side, where there is a line for them (a party game's lobby). */
-		row?: boolean;
 		/**
 		 * This game's nominations open on players' devices, so the room knows of them. Left out by
 		 * a game with none, which has no switch for them.
@@ -46,14 +44,7 @@
 		/** What players may do at night; left out by a game with no Storyteller to say so. */
 		night?: NightTalk;
 	}
-	let {
-		call,
-		offline = false,
-		readOnly = false,
-		row = false,
-		nominations,
-		night
-	}: Props = $props();
+	let { call, offline = false, readOnly = false, nominations, night }: Props = $props();
 	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
 
@@ -71,7 +62,7 @@
 	});
 </script>
 
-<span class="switches" class:row data-testid="call-switch">
+<span class="switches" data-testid="call-switch">
 	{#if readOnly}<span class="why">{t('voice.call.roomSettingsWhose')}</span>{/if}
 	<Toggle
 		label={t('voice.call.voice')}
@@ -139,9 +130,5 @@
 	.talk {
 		display: grid;
 		grid-column: 1 / -1;
-	}
-	.row {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		column-gap: var(--space-4);
 	}
 </style>

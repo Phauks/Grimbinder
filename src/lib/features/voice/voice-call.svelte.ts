@@ -12,6 +12,7 @@ import {
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { discordLink } from '#lib/core/sync/call-link.ts';
+import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
 import type {
 	ModerationAction,
@@ -47,6 +48,7 @@ import {
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
+import { CallReactions } from './call-reactions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { SentVoice } from './sent-voice.svelte.ts';
 import { PlacedFaces } from './placed-faces.svelte.ts';
@@ -127,6 +129,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	chooseRecording(voice: boolean, camera: boolean, adult: boolean): void {
 		this.#send({ type: 'voice-record-me', voice, camera, adult });
+	}
+
+	/** The quick emoji people sent just now, on their faces and seats. */
+	readonly reactions = new CallReactions();
+
+	/** Sends a quick emoji: the room shows it to whoever sees this person now, this device too. */
+	reactAloud(emoji: Reaction): void {
+		this.#send({ type: 'voice-react', emoji });
 	}
 
 	/** There is something to press: a microphone and camera (off for now in a waiting room), or Discord. */
@@ -718,6 +728,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);
 				this.chatMoved(message.view, this.#role === 'host');
+				this.reactions.allowed = message.react === true;
 				return;
 			}
 			case 'voice-joined':
@@ -761,6 +772,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			case 'stream-status':
 				this.stream = message;
+				return;
+			case 'voice-react':
+				this.reactions.show(message.from, message.emoji);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

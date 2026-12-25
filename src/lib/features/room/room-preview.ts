@@ -7,8 +7,8 @@ import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index
 import type { RoomPreview } from '#lib/core/sync/room.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 
 export interface GamePreview {
 	name: string;
@@ -17,12 +17,12 @@ export interface GamePreview {
 	storyteller?: string;
 	seats?: number;
 	seated?: number;
+	/** Whoever streams the game live; empty when they gave no name. */
+	streamedBy?: string;
 	/** The Storyteller removed this phone from the game (plan J37): joining is turned away. */
 	removed?: boolean;
 	/** A game in Public games with rules to accept before joining (core/join-rules). */
 	joinRules?: { name: string; rules: JoinRules };
-	/** Whoever streams the game live; empty when they gave no name. */
-	streamedBy?: string;
 }
 
 /** `undefined` when no open room has the code. Throws when the Worker can't be reached. */

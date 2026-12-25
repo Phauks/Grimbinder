@@ -29,13 +29,13 @@ export interface RoomPreview {
 	seated?: number;
 	/** The phone that asked was removed from this room for the game (plan J37). */
 	removed?: true;
+	/** Whoever streams the game live (empty with no name), so a newcomer knows before joining. */
+	streamedBy?: string;
 	/**
 	 * A game in Public games with rules (core/join-rules): its listed name and the rules a
 	 * newcomer accepts before the room lets them in.
 	 */
 	joinRules?: { name: string; rules: JoinRules };
-	/** Whoever streams the game live (empty with no name), so a newcomer knows before joining. */
-	streamedBy?: string;
 }
 
 export function roomPreview(
