@@ -9,7 +9,7 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 
 const made = new SvelteMap<string, string>();
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing on screen reads it
-const making = new Set<string>();
+const making = new Map<string, Promise<void>>();
 
 async function make(src: string, colour: string, strength: number): Promise<string> {
 	try {
@@ -30,11 +30,16 @@ export function colouredIcon(src: string, colour: string, strength = 1): string 
 	const ready = made.get(key);
 	if (ready) return ready;
 	if (!making.has(key)) {
-		making.add(key);
-		void make(src, colour, strength).then((picture) => {
+		const work = make(src, colour, strength).then((picture) => {
 			made.set(key, picture);
 			making.delete(key);
 		});
+		making.set(key, work);
 	}
 	return BLANK;
+}
+
+/** Once every icon asked for so far has its colour: before a picture is taken of one. */
+export async function iconsColoured(): Promise<void> {
+	await Promise.all(making.values());
 }

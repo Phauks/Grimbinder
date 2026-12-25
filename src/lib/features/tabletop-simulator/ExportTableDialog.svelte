@@ -8,6 +8,7 @@
 	import { tableSave } from '#lib/core/tabletop-simulator/save-file.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
+	import { iconsColoured } from '#lib/features/characters/coloured-icon.svelte.ts';
 	import { heldPicture } from '#lib/features/pictures/held-picture.svelte.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -68,15 +69,26 @@
 	const shown = (character: Character): Character =>
 		plain.has(character.id) ? { ...character, id: '', image: undefined } : character;
 
+	/** Waits for an icon, or for the generic one that takes the place of one that fails. */
+	async function imageLoaded(image: HTMLImageElement): Promise<void> {
+		// Off screen, a picture that loads lazily never would.
+		image.loading = 'eager';
+		for (let tries = 0; tries < 2 && !image.complete; tries++) {
+			await new Promise((resolve) => {
+				image.addEventListener('load', resolve, { once: true });
+				image.addEventListener('error', resolve, { once: true });
+			});
+		}
+	}
+
 	async function picture(piece: Piece): Promise<Blob> {
+		await tick();
+		await iconsColoured();
 		await tick();
 		const element = root?.querySelector<HTMLElement>(`[data-piece="${CSS.escape(piece.key)}"]`);
 		if (!element) throw new Error('The card is not drawn');
 		// The box round the piece, as the pictured element's own background is replaced.
-		// Off screen, a picture that loads lazily never would.
-		const images = [...element.querySelectorAll('img')];
-		for (const image of images) image.loading = 'eager';
-		await Promise.all(images.map((image) => image.decode().catch(() => {})));
+		await Promise.all([...element.querySelectorAll('img')].map(imageLoaded));
 		return piece.words === undefined
 			? screenshot(element, 'image/jpeg')
 			: screenshot(element, 'image/png', { backgroundColor: 'transparent' });
