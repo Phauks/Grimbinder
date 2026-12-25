@@ -27,6 +27,7 @@ import {
 	type VoiceMember,
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
+import { canReact } from '../src/lib/core/sync/room-reactions.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
 import { CAMERA, SPARE, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
@@ -191,6 +192,7 @@ async function tellViews(
 			seats,
 			you: speaker,
 			...(canChat(voice, roster, speaker) && { chat: true as const }),
+			...(canReact(voice, roster, speaker) && { react: true as const }),
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),

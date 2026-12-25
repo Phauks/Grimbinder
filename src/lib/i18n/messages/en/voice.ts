@@ -14,7 +14,7 @@ export const voice = {
 	'voice.discord.link': 'Discord invite or channel link',
 	'voice.discord.bad': 'That isn’t a Discord invite or channel link.',
 	'voice.discord.note':
-		'If you use Discord, you won’t have faces, private talks or captions in the app. You’ll still have chat.',
+		'Discord calls stay on Discord. They don’t come into the app. You won’t have faces, private talks or captions here, but you’ll still have chat.',
 	'voice.call.title': 'Call',
 	'voice.call.voice': 'Voice',
 	'voice.call.video': 'Video',
@@ -152,7 +152,6 @@ export const voice = {
 	'voice.talk.only': 'The people in it, and anyone watching',
 	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
 	'voice.setup.title': 'Voice and video',
-	'voice.setup.trouble': 'Voice and video, needs attention',
 	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.openTrouble': 'Microphone and camera, needs attention',
 	'voice.setup.join': 'Join the call',
@@ -202,6 +201,9 @@ export const voice = {
 	'voice.bar.camera': 'Camera',
 	'voice.bar.cameraOff': 'Off',
 	'voice.bar.joining': 'Joining',
+	// A quick emoji on your face in the call (CallControls, ReactionMark).
+	'voice.react': 'React',
+	'voice.react.sent': 'Reacts with {emoji}',
 	'voice.volume.title': 'Volume',
 	'voice.volume.of': "{name}'s volume",
 	'voice.volume.mute': 'Mute {name} for me',

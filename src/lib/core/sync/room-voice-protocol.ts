@@ -59,6 +59,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-mic'; on: boolean }
 	/** This device sends its large picture now, as the room asked (`voice-large`). */
 	| { type: 'voice-large' }
+	/** A quick emoji on this person's own face, for those who see them now (room-reactions.ts). */
+	| { type: 'voice-react'; emoji: Reaction }
 	/**
 	 * Mirror this device's camera picture (left and right swapped) for everyone in the call: a
 	 * camera that sends it the wrong way round. Each device flips it on screen; nothing is
@@ -191,6 +193,8 @@ export type VoiceServerMessage =
 			you?: string;
 			/** This device may type in room chat now. */
 			chat?: true;
+			/** This device may send a quick emoji reaction now. */
+			react?: true;
 			/** The Storyteller turned the call's voice off, its video, or typed chat (VoiceState). */
 			noVoice?: true;
 			noVideo?: true;
@@ -214,6 +218,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string; at: number }
 	/** `from` added (`on`) or took back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
+	/** `from` sent a quick emoji: on their face for a moment. */
+	| { type: 'voice-react'; from: string; emoji: Reaction }
 	/** Someone who got line `id` pinned (`on`) or unpinned it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** `from` types now, in the room chat, the spectators' or their private one with this device. */
@@ -253,6 +259,7 @@ const CLIENT_TYPES = new Set([
 	'voice-camera',
 	'voice-mic',
 	'voice-large',
+	'voice-react',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
@@ -415,6 +422,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? { type: 'voice-chat-react', id: m.id, emoji, on: m.on }
 				: null;
 		}
+		case 'voice-react': {
+			const emoji = cleanReaction(m.emoji);
+			return emoji ? { type: 'voice-react', emoji } : null;
+		}
 		case 'voice-chat-pin':
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
@@ -536,6 +547,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-camera',
 		'voice-mic',
 		'voice-large',
+		'voice-react',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

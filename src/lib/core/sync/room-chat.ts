@@ -109,14 +109,24 @@ export function chatRecipients(
 	return everyone.filter((who) => reaches(voice, members, who, sender, 'chat'));
 }
 
-/**
- * Whether `who` may type now. With the game's chat open, anyone heard in their room, so a
- * spectator only when spectators may speak; limited to the call, only the Storyteller's call
- * (the Storyteller included); off, nobody.
- */
+/** Whether `who` may type now: chat is on, and they may send on it (`maySendOn`). */
 export function canChat(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
-	const mode = modeOf(voice, 'chat');
-	if (mode === 'off' || !chatOn(voice)) return false;
+	return chatOn(voice) && maySendOn(voice, members, who, 'chat');
+}
+
+/**
+ * Whether `who` may send on `channel` now. With it open in the game, anyone heard in their room,
+ * so a spectator only when spectators may; limited to the call, only the Storyteller's call (the
+ * Storyteller included); off, nobody.
+ */
+export function maySendOn(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	who: string,
+	channel: 'voice' | 'video' | 'chat'
+): boolean {
+	const mode = modeOf(voice, channel);
+	if (mode === 'off') return false;
 	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who) || !!talkOf(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
@@ -127,7 +137,7 @@ export function canChat(voice: VoiceState, members: readonly VoiceMember[], who:
 	if (mode === 'call') return false;
 	if (member.seated) return true;
 	// Watching a private talk, they only hear it, whatever the game allows in Town.
-	return spectatorsMay(communicationOf(voice), 'chat') && !talkSeenBy(voice, who);
+	return spectatorsMay(communicationOf(voice), channel) && !talkSeenBy(voice, who);
 }
 
 /**
