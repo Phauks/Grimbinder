@@ -119,6 +119,7 @@ export const admin = {
 	'act.title.delete-group': 'Delete the group {name}?',
 	'act.title.delete-account': "Delete {name}'s account?",
 	'act.title.nothing': 'Close this report?',
+	'act.title.take-pro': 'Take Pro back from {name}?',
 
 	'act.what.suspend':
 		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games or post in the Workshop. They'll get a notice and an email.",
@@ -144,6 +145,8 @@ export const admin = {
 		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
 	'act.what.nothing':
 		'It broke no rule. The person who sent it is told so, if they were signed in. Something hidden in the forum shows again.',
+	'act.what.take-pro':
+		"They keep their files, and any plan they pay for themselves. They'll get a notice.",
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, rulings, calls, public games or posts',
@@ -155,6 +158,7 @@ export const admin = {
 	'act.line.put-back': 'Everyone in the forum sees it again',
 	'act.line.end-listing': 'The game goes on, off Public games',
 	'act.line.close-room': 'Ends the game for everyone',
+	'act.line.give-pro': 'Free, for a time or for good',
 	'act.line.rename-group': 'Everyone in it sees the new name',
 	'act.line.delete-group': 'Its chat and polls go too',
 	'act.line.delete-account': 'Along with everything saved to it',
@@ -173,6 +177,8 @@ export const admin = {
 	'act.row.delete-group': 'Delete the group',
 	'act.row.delete-account': 'Delete the account',
 	'act.row.nothing': 'Nothing to do',
+	'act.row.give-pro': 'Give Pro',
+	'act.row.take-pro': 'Take Pro back',
 
 	'act.button.suspend': 'Suspend',
 	'act.button.lift': 'Lift',
@@ -188,6 +194,7 @@ export const admin = {
 	'act.button.delete-group': 'Delete group',
 	'act.button.delete-account': 'Delete',
 	'act.button.nothing': 'Close',
+	'act.button.take-pro': 'Take back',
 
 	'act.done.suspend': 'Account suspended',
 	'act.done.suspendFor': 'Suspended: {time}',
@@ -203,5 +210,8 @@ export const admin = {
 	'act.done.rename-group': 'Group renamed',
 	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
+	'act.done.give-pro': 'Pro given',
+	'act.done.giveProFor': 'Pro given: {time}',
+	'act.done.take-pro': 'Pro taken back',
 	'act.done.nothing': 'Report closed, no rule broken'
 } as const;

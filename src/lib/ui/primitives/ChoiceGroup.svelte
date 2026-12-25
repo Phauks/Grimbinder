@@ -199,6 +199,7 @@
 	:global([data-scope='radio-group'][data-layout='joined'] [data-part='item']) {
 		flex: 1 1 0;
 		min-width: 0;
+		padding-inline: var(--space-1);
 		justify-content: center;
 		text-align: center;
 		border-radius: 0;
