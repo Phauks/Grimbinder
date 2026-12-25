@@ -171,6 +171,18 @@ describe('an admin with the link of a table picture', () => {
 		expect(await opened(path)).toBeUndefined();
 	});
 
+	it('keeps it hidden until someone decides: its report can’t be deleted before', async () => {
+		const owner = await signedIn('table-undecided@example.com', 'TableUndecided');
+		const path = await uploaded(owner, 'undecided');
+		const report = (await opened(path))!;
+		const drop = () => admin.fetch(`/api/reports/${report}`, { method: 'DELETE' });
+		expect((await drop()).status).toBe(409);
+		expect((await owner.get(path)).status).toBe(404);
+		await decide(report, 'remove');
+		expect((await drop()).status).toBe(204);
+		expect((await owner.get(path)).status).toBe(404);
+	});
+
 	it('shows it again when nothing is wrong with it', async () => {
 		const owner = await signedIn('table-allowed@example.com', 'TableAllowed');
 		const path = await uploaded(owner, 'allowed');

@@ -88,6 +88,8 @@
 	let scriptOpen = $state(false);
 
 	const current = $derived(reports?.find((r) => r.id === openId));
+	/** It asks about a picture nobody has decided about, which must come first. */
+	const undecided = $derived(current?.kind === 'picture' && !isClosedStatus(current.status));
 	const time = $derived(
 		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
 	);
@@ -612,7 +614,7 @@
 		/>
 		<DeleteButton
 			label={t('reports.delete')}
-			disabled={!allowed}
+			disabled={!allowed || undecided}
 			onclick={() => (confirmDelete = true)}
 		/>
 	{/snippet}

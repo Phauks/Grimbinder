@@ -131,7 +131,11 @@ test('an admin hides a picture by its link, and decides about it as a report', a
 	const report = page.getByRole('dialog', { name: 'A Tabletop Simulator picture' });
 	await expect(report.getByTestId('report-about')).toContainText(username);
 	expect((await page.request.get(path)).status()).toBe(404);
+	// Deleting the report first would put the picture back.
+	const drop = report.getByRole('button', { name: 'Delete report' });
+	await expect(drop).toBeDisabled();
 	await report.getByRole('button', { name: 'Remove it' }).tap();
 	await expect(report).toContainText('An admin has already decided about this picture.');
+	await expect(drop).toBeEnabled();
 	expect((await page.request.get(path)).status()).toBe(404);
 });
