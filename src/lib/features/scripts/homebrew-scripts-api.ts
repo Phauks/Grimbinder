@@ -13,8 +13,8 @@
  */
 import { authorLogo } from '#lib/core/data/script-logo.ts';
 import type { BotcScriptsEntry } from './botcscripts-api.ts';
+import { HOMEBREW_ORIGIN } from './site-addresses.ts';
 
-export const HOMEBREW_ORIGIN = 'https://botchomebrew.wiki';
 /** Our Worker's routes for the list and for one script (`worker/homebrew-scripts.ts`). */
 export const HOMEBREW_SCRIPTS_API = '/api/homebrew-scripts';
 
