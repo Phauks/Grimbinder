@@ -12,6 +12,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
+	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import ChatFace from './ChatFace.svelte';
 	import { chatTime, lineWords } from './conversations.ts';
 
@@ -30,6 +31,8 @@
 		you?: string;
 		people: readonly Mentionable[];
 		nameOf: (id: string) => string;
+		/** The colour they picked for their name. */
+		colourOf: (id: string) => string | undefined;
 		picture?: string;
 		/** Who they are, for their avatar in an account's chat. */
 		profile?: RowPerson | null;
@@ -68,6 +71,7 @@
 		you,
 		people,
 		nameOf,
+		colourOf,
 		picture,
 		profile,
 		quoted,
@@ -193,7 +197,9 @@
 		</span>
 	{/if}
 	<div class="body">
-		{#if first && !own}<span class="who" class:storyteller>{nameOf(line.from)}</span>{/if}
+		{#if first && !own}<span class="who" class:storyteller
+				><NameText name={nameOf(line.from)} colour={colourOf(line.from)} /></span
+			>{/if}
 		<!-- A tap or hold opens the line's actions: a phone's sheet, or its tools where there is room. -->
 		<div
 			class="bubble"
@@ -285,7 +291,9 @@
 			}}
 		>
 			{#if quoted}
-				<span class="quote-who">{nameOf(quoted.from)}</span>
+				<span class="quote-who"
+					><NameText name={nameOf(quoted.from)} colour={colourOf(quoted.from)} /></span
+				>
 				<span class="quote-text">{lineWords(quoted)}</span>
 			{/if}
 		</button>

@@ -12,7 +12,7 @@ describe('readBackgroundFile', () => {
 		if (!read.ok) return;
 		expect(read.file.name).toBe('Ember Hearth');
 		expect(read.file.scene).toMatchObject({ kind: 'moving', id: 'fire' });
-		expect(read.file.scene.params.embers).toBe(4000);
+		expect(read.file.scene).toMatchObject({ params: { embers: 4000 } });
 	});
 
 	it('reads a still scene', () => {

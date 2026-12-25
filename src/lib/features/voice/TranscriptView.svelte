@@ -58,7 +58,7 @@
 		{#each part.runs as run (run[0].id)}
 			<li>
 				<span class="who">
-					<PlayerBadge name={nameOf(run[0]) as PlayerName} />
+					<PlayerBadge name={nameOf(run[0]) as PlayerName} colour={call?.colours[run[0].speaker]} />
 					{#if run[0].inPrivate}<span class="private"
 							><Icon name="lock" /> {t('voice.talk.title')}</span
 						>{/if}

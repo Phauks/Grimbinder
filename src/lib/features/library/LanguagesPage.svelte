@@ -25,6 +25,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
+	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
@@ -63,7 +64,8 @@
 			loadOfficialData().then((d) => (data = d)),
 			restoreScripts(),
 			characterArt.load(),
-			nominationClocks.load()
+			nominationClocks.load(),
+			libraryBackgrounds.load()
 		])
 			.catch((e: unknown) => reportError(e, { area: 'library', notify: false }))
 			.finally(() => (loaded = true));

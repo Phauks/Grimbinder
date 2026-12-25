@@ -5,7 +5,8 @@
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { clockText, readClockFile, type ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { roomClockPath } from '#lib/core/sync/room-clock.ts';
-import { loadRoomFile, uploadRoomFile } from '#lib/features/room/room-file.ts';
+import { LoadedRoomFile } from '#lib/features/room/loaded-room-file.svelte.ts';
+import { uploadRoomFile } from '#lib/features/room/room-file.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { clockSoundPack } from './clock-sounds.ts';
 
@@ -25,39 +26,12 @@ export async function uploadClock(
 	return hash;
 }
 
-class RoomClock {
-	#loaded = $state.raw<{ hash: string; clock: ClockFile }>();
-	#fetching: string | undefined;
-
-	/**
-	 * The clock room `code` names by `hash`, loaded once: undefined until then, when it can't be
-	 * read, and while the Storyteller's board shows the app's own.
-	 */
-	of(code: string | undefined, hash: string | undefined): ClockFile | undefined {
-		if (!code || !hash) return undefined;
-		if (this.#loaded?.hash === hash) return this.#loaded.clock;
-		if (this.#fetching !== hash) {
-			this.#fetching = hash;
-			void load(code, hash).then((clock) => {
-				if (clock) {
-					this.#loaded = { hash, clock };
-					soundPacks.clock = clockSoundPack(clock);
-				} else if (this.#fetching === hash) this.#fetching = undefined;
-			});
-		}
-		return undefined;
-	}
-}
-
-async function load(code: string, hash: string): Promise<ClockFile | undefined> {
-	const text = await loadRoomFile(roomClockPath(code, hash), hash);
-	if (text === undefined) return undefined;
-	try {
-		const read = readClockFile(JSON.parse(text), text.length);
+/** The clock on the Storyteller's board; none while it shows the app's own. */
+export const roomClock = new LoadedRoomFile<ClockFile>(
+	roomClockPath,
+	(json, size) => {
+		const read = readClockFile(json, size);
 		return read.ok ? read.clock : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-export const roomClock = new RoomClock();
+	},
+	(clock) => (soundPacks.clock = clockSoundPack(clock))
+);

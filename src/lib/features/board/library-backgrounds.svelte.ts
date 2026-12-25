@@ -1,59 +1,62 @@
 /**
- * Backgrounds in the Library (Trevor, 2026-12-18): ones downloaded from the Workshop, each one
- * of the app's own scenes with its settings, offered beside the built-in ones wherever a board
- * background is chosen. They follow the signed-in account (library/library-items-sync.svelte.ts).
+ * Backgrounds in the Library (Trevor, 2026-12-18): ones downloaded from the Workshop or added as
+ * a file, each one of the app's own scenes with its settings or someone's own layers (M201),
+ * offered beside the built-in ones wherever a board background is chosen. They follow the
+ * signed-in account (library/media-parts.ts).
  */
-import {
-	readBackgroundFile,
-	type BackgroundFile,
-	type BackgroundScene
-} from '#lib/core/backgrounds/background-file.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
+import type { BackgroundFile, BackgroundScene } from '#lib/core/backgrounds/background-file.ts';
+import { backgroundFiles } from './background-store.ts';
+import type { BackgroundChoice } from './backgrounds.ts';
 
-export const BACKGROUNDS_KEY = 'grim-games:backgrounds:library:v1';
+class LibraryBackgrounds {
+	/** Every one on this device, by name; empty until first read. */
+	list = $state.raw<BackgroundFile[]>([]);
+	#loading: Promise<void> | undefined;
 
-function read(): BackgroundFile[] {
-	const stored = readStored(BACKGROUNDS_KEY);
-	if (!Array.isArray(stored)) return [];
-	return stored.flatMap((raw) => {
-		const read = readBackgroundFile(raw);
-		return read.ok ? [read.file] : [];
-	});
+	/** Reads the backgrounds on this device, once; later calls wait for the same read. */
+	load(): Promise<void> {
+		this.#loading ??= backgroundFiles
+			.readAll()
+			.then((files) => {
+				this.list = files;
+			})
+			.catch(() => {
+				// IndexedDB blocked (some private windows): only the app's own are offered.
+				this.#loading = undefined;
+			});
+		return this.#loading;
+	}
+
+	get(id: string): BackgroundFile | undefined {
+		return this.list.find((b) => b.id === id);
+	}
+
+	/** Adds a background, or replaces the one with its id. */
+	async add(file: BackgroundFile): Promise<void> {
+		await this.load();
+		await backgroundFiles.write(file);
+		this.list = [...this.list.filter((b) => b.id !== file.id), file].sort((a, b) =>
+			a.name.localeCompare(b.name)
+		);
+	}
+
+	/** Takes one away; a board showing it keeps its own copy. */
+	async remove(id: string): Promise<void> {
+		await backgroundFiles.remove(id);
+		this.list = this.list.filter((b) => b.id !== id);
+	}
 }
 
-let list = $state.raw<BackgroundFile[]>(read());
+export const libraryBackgrounds = new LibraryBackgrounds();
 
-export const libraryBackgrounds = {
-	get list(): readonly BackgroundFile[] {
-		return list;
-	},
-	get(id: string): BackgroundFile | undefined {
-		return list.find((b) => b.id === id);
-	},
-	/** Keeps `file`, in place of one with its id; its id. */
-	save(file: BackgroundFile): string {
-		const at = list.findIndex((b) => b.id === file.id);
-		list = at < 0 ? [...list, file] : list.with(at, file);
-		// Storage blocked: it is still offered until the app closes.
-		writeStored(BACKGROUNDS_KEY, list);
-		return file.id;
-	},
-	/** Shows and stores the account's. */
-	show(next: BackgroundFile[]): void {
-		list = next;
-		writeStored(BACKGROUNDS_KEY, list);
-	},
-	remove(id: string): void {
-		list = list.filter((b) => b.id !== id);
-		writeStored(BACKGROUNDS_KEY, list);
-	}
-};
-
-/** Whether `scene` is the scene `choice` shows, settings and all. */
-export function sameScene(
-	scene: BackgroundScene,
-	choice: { kind: string; id?: string; params?: unknown }
-): boolean {
+/** Whether `scene` is the one `choice` shows, settings, layers and all. */
+export function sameScene(scene: BackgroundScene, choice: BackgroundChoice): boolean {
+	if (scene.kind === 'layers' || choice.kind === 'layers')
+		return (
+			scene.kind === 'layers' &&
+			choice.kind === 'layers' &&
+			JSON.stringify(scene.layers) === JSON.stringify(choice.layers)
+		);
 	return (
 		scene.kind === choice.kind &&
 		scene.id === choice.id &&

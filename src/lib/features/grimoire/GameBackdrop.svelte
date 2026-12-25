@@ -1,11 +1,17 @@
 <script lang="ts">
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicLook } from '#lib/core/sync/public-projection.ts';
+	import { roomBackgroundText } from '#lib/core/sync/room-background.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
-	import { backgroundFor, type BackgroundChoice } from '#lib/features/board/backgrounds.ts';
+	import {
+		backgroundFor,
+		drawnScene,
+		type BackgroundChoice
+	} from '#lib/features/board/backgrounds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import { boardBackground } from '#lib/features/board/board-background.svelte.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
+	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook, lookOf } from '#lib/features/board/shared-look.ts';
 
 	/**
@@ -21,7 +27,7 @@
 		 * Storyteller shared, never this device's own background (Trevor, 2026-10-26).
 		 */
 		watched?: { look?: PublicLook; room?: string };
-		/** Told the look this board shows, and its picture, for every shared grim of the game. */
+		/** Told the look this board shows, and its picture or its layers' file, for every shared grim of the game. */
 		onlook?: (look: PublicLook, picture?: Blob) => void;
 		/**
 		 * The grim cover's copy of the board's background (Trevor, 2026-11-16: the cover shows
@@ -87,12 +93,16 @@
 		}
 		backgroundUrl = background.kind === 'script' ? scriptBackground : undefined;
 	});
+	/** What the room holds of the background, kept while the background is, so it goes up once. */
+	const forRoom = $derived(
+		background.kind === 'image'
+			? background.image
+			: background.kind === 'layers'
+				? new Blob([roomBackgroundText(background.layers)], { type: 'application/json' })
+				: undefined
+	);
 	$effect(() => {
-		if (!watched)
-			onlook?.(
-				lookOf(background, boardLooks.current),
-				background.kind === 'image' ? background.image : undefined
-			);
+		if (!watched) onlook?.(lookOf(background, boardLooks.current), forRoom);
 	});
 	const shared = $derived(watched && drawnLook(watched.look));
 </script>
@@ -106,14 +116,14 @@
 				: undefined}
 		preset={shared.preset}
 		moving={shared.moving}
+		layers={roomBackground.of(watched?.room, shared.layers)}
 		vignette={shared.vignette}
 		{cover}
 	/>
 {:else}
 	<BoardBackdrop
 		url={backgroundUrl}
-		preset={background.kind === 'preset' ? background : undefined}
-		moving={background.kind === 'moving' ? background : undefined}
+		{...drawnScene(background)}
 		vignette={boardLooks.current.vignette ? boardLooks.current.vignetteStrength : undefined}
 		{cover}
 	/>
