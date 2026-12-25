@@ -12,7 +12,8 @@ import type { Voice } from './voice-listener.ts';
 
 /**
  * The voices to write down: of the people this device hears who agreed to it, and its owner's own
- * as it is sent, when they did.
+ * as it is sent. Their own words are for them alone here, so those need no agreement (Trevor,
+ * 2026-12-25: "I should see my own voice transcribe").
  */
 function voicesOf(call: VoiceCall): Voice[] {
 	const { speakers } = call.captions.state;
@@ -20,10 +21,9 @@ function voicesOf(call: VoiceCall): Voice[] {
 		({ kind, speaker }) => kind === 'audio' && speakers.includes(speaker)
 	);
 	const own = call.muted.audio ? undefined : (call.voice.stream ?? call.local);
-	const mine = own && call.you && speakers.includes(call.you) ? own : undefined;
 	return [
 		...heard.map(({ speaker, stream }) => ({ speaker, stream })),
-		...(mine && call.you ? [{ speaker: call.you, stream: mine }] : [])
+		...(own && call.you ? [{ speaker: call.you, stream: own }] : [])
 	];
 }
 

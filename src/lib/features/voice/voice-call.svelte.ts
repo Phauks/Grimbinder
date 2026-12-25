@@ -216,7 +216,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.captions = new CallCaptions(
 			(message) => this.#send(message),
 			code,
-			() => this.names
+			() => this.names,
+			() => this.you
 		);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({

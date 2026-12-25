@@ -220,7 +220,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	const transcript = page.getByRole('tab', { name: 'Transcript', exact: true });
 	if (!(await transcript.count())) await page.getByRole('tab', { name: /^Players/ }).tap();
 	await transcript.tap();
-	await page.getByTestId('transcript').getByText('Writes down what you hear').tap();
+	await page.getByTestId('transcript').getByText('Writes down what you hear and say').tap();
 	await room.say('Ann', 'Shall we start?');
 	await expect(page.getByTestId('transcript').getByText('Shall we start?')).toBeInViewport();
 	// Back to the Room's own view: the table on a phone, the Room tab where the pane is beside it.
@@ -425,3 +425,75 @@ async function hearsAnswer(sdp: unknown): Promise<void> {
 	const { pc } = window as unknown as { pc: RTCPeerConnection };
 	await pc.setRemoteDescription({ type: 'answer', sdp: String(sdp) });
 }
+
+/** A microphone that says the recording again and again, pausing between. */
+async function speaks(page: Page) {
+	const voice = readFileSync('e2e/sounds/librispeech-1272-128104-0000.ogg').toString('base64');
+	await page.addInitScript((data) => {
+		const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+		navigator.mediaDevices.getUserMedia = async (wanted) => {
+			if (!wanted?.audio) return real(wanted);
+			const audio = new AudioContext();
+			await audio.resume();
+			const buffer = await audio.decodeAudioData(
+				Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer
+			);
+			const out = audio.createMediaStreamDestination();
+			const say = () => {
+				const source = new AudioBufferSourceNode(audio, { buffer });
+				source.connect(out);
+				source.onended = () => setTimeout(say, 2000);
+				source.start();
+			};
+			say();
+			return out.stream;
+		};
+	}, voice);
+}
+
+// The other half of the whole of it: your own words, from your own microphone, which the
+// Transcript writes for you alone, so Caption my voice stays off.
+test('your own voice is written down for you without Caption my voice @data-check', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(['microphone']);
+	await speaks(page);
+	let names: Record<string, string> = {};
+	let choice: unknown;
+	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.routeWebSocket(/\/api\/room\//, (ws) => {
+		const server = ws.connectToServer();
+		// Told once: told again, a device in the call joins it afresh.
+		let told = false;
+		ws.onMessage((raw) => {
+			const message = JSON.parse(String(raw)) as Message;
+			if (message.type === 'voice-transcribe-me') choice = message.on;
+			if (message.type === 'voice-join') ws.send(JSON.stringify({ type: 'voice-joined' }));
+			else server.send(raw);
+		});
+		server.onMessage((raw) => {
+			const message = JSON.parse(String(raw)) as Message;
+			if (message.type === 'voice-view' && message.names)
+				names = message.names as Record<string, string>;
+			if (message.type === 'voice-unavailable') {
+				if (!told) ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
+				told = true;
+			} else if (message.type !== 'voice-error') ws.send(raw);
+		});
+	});
+	await page.goto('/room');
+	await toRoomCall(page);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
+	await joinCall(page);
+	await openTab(page, 'Transcript');
+	const transcript = page.getByTestId('transcript');
+	await download(transcript);
+	await expect(transcript.getByRole('log')).toContainText(/apostle of the middle classes/i, {
+		timeout: 40_000
+	});
+	await expect(transcript.getByRole('listitem').first()).toContainText('Ann');
+	expect(Object.values(names)).toContain('Ann');
+	expect(choice).toBeUndefined();
+});

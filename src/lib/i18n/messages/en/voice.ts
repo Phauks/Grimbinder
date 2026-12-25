@@ -219,7 +219,7 @@ export const voice = {
 	'voice.captions.broken': 'Can’t run on this device',
 	// The Transcript (TranscriptView; Trevor, 2026-12-23: "We need a transcript tab as well").
 	'voice.transcript.title': 'Transcript',
-	'voice.transcript.hint': 'Writes down what you hear',
+	'voice.transcript.hint': 'Writes down what you hear and say',
 	'voice.transcript.noCall': 'Needs voice turned on',
 	'voice.transcript.search': 'Search names and words',
 	'voice.transcript.people': '{agreed} of {people} people have captions on for their voice.',
