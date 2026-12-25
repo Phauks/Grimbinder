@@ -38,6 +38,10 @@
 	/* The dark side of a moon in the colour of the text round it (Spinner), solid. */
 	--moon-dark-side: color-mix(in srgb, currentColor 28%, var(--surface));
 
+	/* A soft bar in place of words on their way, and the light that passes over it (Placeholder). */
+	--placeholder: color-mix(in srgb, var(--surface-selected) 88%, var(--on-surface-muted));
+	--placeholder-light: color-mix(in srgb, var(--surface-selected) 72%, var(--on-surface-muted));
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */

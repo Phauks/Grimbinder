@@ -13,7 +13,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
 	import { listLiveGames } from './live-games-api.ts';
 

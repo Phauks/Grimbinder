@@ -2,7 +2,7 @@
  * The Scripts page table's columns (`ScriptPicker.svelte`); its rows are in `picker-rows.ts`.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { DataColumn } from '#lib/ui/table/DataTable.svelte';
+import type { DataColumn } from '#lib/ui/table/data-column.ts';
 import type { SortColumn } from './picker-rows.ts';
 import type { ScriptListing } from './script-providers.ts';
 import type { ScriptFilters } from './script-search.svelte.ts';

@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -36,7 +37,7 @@
 	{#if followed.status === 'failed'}
 		<p class="muted" role="alert">{t('workshop.updates.failed')}: {followed.error}</p>
 	{:else if followed.status !== 'ready'}
-		<p class="muted">{t('workshop.loading')}</p>
+		<WaitingRows label={t('workshop.loading')} rows={2} />
 	{:else if followed.items.length === 0}
 		<NoneState icon="follow" text={t('none.newItems')} />
 	{:else}
