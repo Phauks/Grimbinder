@@ -81,7 +81,7 @@
 	import { knownItem } from './known-items.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
-	import { kindIcon } from './workshop-text.ts';
+	import { cantReview, kindIcon } from './workshop-text.ts';
 
 	/**
 	 * One Workshop item's own page (Trevor, 2026-12-17: "every download ... should get it's own
@@ -309,7 +309,19 @@
 		}
 	}
 
-	function writeReview(answer?: boolean) {
+	/** Signs the person in first, then opens the review or says why they can't write one. */
+	async function writeReview(answer?: boolean) {
+		if (account.status !== 'signed-in') {
+			if (!(await ensureSignedIn(t('workshop.review.needsAccount')))) return;
+			// Who they are says whether they work on it, and which review is theirs.
+			await load();
+		}
+		if (!page) return;
+		const cant = cantReview(page);
+		if (cant) {
+			toast(t('workshop.review.cantTitle'), cant);
+			return;
+		}
 		recommend = answer;
 		reviewing = true;
 	}
@@ -326,7 +338,7 @@
 			<ItemReviews
 				item={shown.item}
 				reviews={shown.reviews}
-				mine={shown.role !== undefined}
+				cant={cantReview(shown)}
 				onWrite={writeReview}
 				onChanged={(reviews) => (page = page && { ...page, reviews })}
 			/>
