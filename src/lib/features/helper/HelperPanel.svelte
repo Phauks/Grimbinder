@@ -1,7 +1,7 @@
 <script lang="ts" generics="Form">
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
-	import { HELPER_LIMITS } from '#lib/core/helper/helper.ts';
+	import { HELPER_LIMITS, type HelperAsk } from '#lib/core/helper/helper.ts';
 	import { HELPER_ASKS } from '#lib/core/payments/plans.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -27,7 +27,7 @@
 		/** The same as the Helper reads it; none when there is nothing it can change yet. */
 		sending: Record<string, unknown> | undefined;
 		/** The game a character is for. */
-		game?: string;
+		game?: HelperAsk['game'];
 		/** A draft as the app shows it: a character's row, a game's name and description. */
 		row: Snippet<[Record<string, unknown>]>;
 		/** What of a draft the app runs, and what of it the host always does. */

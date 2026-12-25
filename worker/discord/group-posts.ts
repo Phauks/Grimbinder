@@ -7,9 +7,17 @@
  * as they are and brings the posts in line: a new game is posted, a changed one edited, one that
  * ended says so and is finished with, and one taken out of the group has its post deleted. So a
  * missed or doubled call does no harm, and a busy moment is one round of edits.
+ *
+ * Scheduled games can also go in the server's Events list. An event is kept in line the same way,
+ * as one more `post` row: its place is the server, and its message is the event.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { gamePostMessage, type GamePost } from '../../src/lib/core/discord/posts.ts';
+import { gameEvent, type DiscordEvent } from '../../src/lib/core/discord/event.ts';
+import {
+	gamePostMessage,
+	type DiscordMessage,
+	type GamePost
+} from '../../src/lib/core/discord/posts.ts';
 import { SCHEDULE_OVER_AFTER_MS } from '../../src/lib/core/schedule/schedule.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
 import {
@@ -27,10 +35,12 @@ import {
 	type Fate,
 	type GameKey
 } from './games.ts';
+import type { DiscordServerGroups } from './server-groups.ts';
 
 /** What telling a group's posts needs: rooms have it too. */
 export interface DiscordEnv extends DiscordSettings {
 	DISCORD_GROUPS: DurableObjectNamespace<DiscordGroup>;
+	DISCORD_SERVERS: DurableObjectNamespace<DiscordServerGroups>;
 }
 
 const MINUTE_MS = 60_000;
@@ -54,6 +64,10 @@ export interface DiscordLink {
 	/** Whether open games, and scheduled ones, are posted. */
 	open: boolean;
 	scheduled: boolean;
+	/** Whether scheduled ones are also in the server's Events, which all its members can see. */
+	events: boolean;
+	/** Discord said the bot may not add events, which turned them off. */
+	eventsRefused?: true;
 	/** Discord refused the last post: the channel is gone, or closed to the bot. */
 	problem?: true;
 	/** Who showed Discord they manage the server, and so may choose among its channels. */
@@ -71,6 +85,7 @@ interface Connecting {
 
 type PostRow = {
 	key: GameKey;
+	/** The channel it is in; for an event, the server. */
 	channel: string;
 	/** Null while it is being sent. */
 	message: string | null;
@@ -89,6 +104,10 @@ class Later extends Error {
 		super('Later');
 	}
 }
+
+const isEvent = ({ key }: Pick<PostRow, 'key'>) => key.startsWith('event:');
+const pathOf = (row: PostRow) =>
+	isEvent(row) ? `/guilds/${row.channel}/scheduled-events` : `/channels/${row.channel}/messages`;
 
 export class DiscordGroup extends DurableObject<FriendsEnv> {
 	private readonly sql = this.ctx.storage.sql;
@@ -139,11 +158,14 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 		const before = await this.link();
 		const same = before?.server.id === server.id ? before : undefined;
 		await this.ctx.storage.put('group', group);
+		if (before && !same) await this.serverOf(before).remove(group);
+		await this.serverOf({ server }).add(group);
 		await this.save({
 			server,
 			channel: same?.channel ?? null,
 			open: same?.open ?? true,
 			scheduled: same?.scheduled ?? true,
+			events: same?.events ?? false,
 			by,
 			since: same?.since ?? 0
 		});
@@ -151,13 +173,19 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 
 	/** The owner's choices; a channel is one the route found the bot can post in. */
 	async choose(
-		change: { channel?: { id: string; name: string }; open?: boolean; scheduled?: boolean },
+		change: {
+			channel?: { id: string; name: string };
+			open?: boolean;
+			scheduled?: boolean;
+			events?: boolean;
+		},
 		now: number
 	): Promise<void> {
 		const link = await this.link();
 		if (!link) return;
-		const { channel, open = link.open, scheduled = link.scheduled } = change;
-		const next: DiscordLink = { ...link, open, scheduled };
+		const { channel, open = link.open, scheduled = link.scheduled, events = link.events } = change;
+		const next: DiscordLink = { ...link, open, scheduled, events };
+		if (events) delete next.eventsRefused;
 		if (channel) {
 			Object.assign(next, { channel, since: now });
 			delete next.problem;
@@ -167,6 +195,9 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 
 	/** No longer connected: the posts of games still on are deleted, and then all of this. */
 	async disconnect(): Promise<void> {
+		const link = await this.link();
+		const group = await this.ctx.storage.get<string>('group');
+		if (link && group) await this.serverOf(link).remove(group);
 		await this.ctx.storage.delete(['link', 'connecting']);
 		await this.wake(Date.now() + LOOK_AFTER_MS);
 	}
@@ -181,7 +212,11 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 	async look(cancelled?: string): Promise<void> {
 		if (!(await this.link())?.channel) return;
 		if (cancelled)
-			this.sql.exec('UPDATE post SET cancelled = 1 WHERE key = ?', `game:${cancelled}`);
+			this.sql.exec(
+				'UPDATE post SET cancelled = 1 WHERE key IN (?, ?)',
+				`game:${cancelled}`,
+				`event:${cancelled}`
+			);
 		await this.wake(Date.now() + LOOK_AFTER_MS);
 	}
 
@@ -194,6 +229,10 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 	private async wake(at: number): Promise<void> {
 		const set = await this.ctx.storage.getAlarm();
 		if (set === null || set > at) await this.ctx.storage.setAlarm(at);
+	}
+
+	private serverOf(link: Pick<DiscordLink, 'server'>): DurableObjectStub<DiscordServerGroups> {
+		return this.env.DISCORD_SERVERS.get(this.env.DISCORD_SERVERS.idFromName(link.server.id));
 	}
 
 	private posts(): PostRow[] {
@@ -242,17 +281,22 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 		for (const row of this.posts()) await this.keep(group, row, now);
 		const link = await this.link();
 		if (!link?.channel) return;
-		const wanted = [
+		const coming = link.scheduled || link.events ? await scheduledGames(this.env, group, now) : [];
+		const wanted: { key: GameKey; post: GamePost; channel: string }[] = [
 			...(link.open ? await openGames(this.env, group, link.since, now) : []),
-			...(link.scheduled ? await scheduledGames(this.env, group, now) : [])
-		];
+			...(link.scheduled ? coming : [])
+		].map((game) => ({ ...game, channel: link.channel!.id }));
+		for (const { id, post } of link.events ? coming : []) {
+			// Discord takes only events that are still ahead.
+			if (post.at > now) wanted.push({ key: `event:${id}`, post, channel: link.server.id });
+		}
 		const posted = new Set(this.posts().map(({ key }) => key));
-		for (const { key, post } of wanted) {
+		for (const { key, post, channel } of wanted) {
 			if (posted.has(key)) continue;
 			if (!(await this.mayPost(now))) return;
 			const row: PostRow = {
 				key,
-				channel: link.channel.id,
+				channel,
 				message: null,
 				nonce: crypto.randomUUID().replaceAll('-', '').slice(0, 25),
 				game: JSON.stringify(post),
@@ -285,39 +329,73 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 		const fate = await this.fateOf(group, row, now);
 		if (fate === 'delete') return this.takeDown(row);
 		this.sql.exec('UPDATE post SET game = ? WHERE key = ?', JSON.stringify(fate.post), row.key);
+		if (isEvent(row)) {
+			// Once it begins, Discord ends it by its times and takes no change to them.
+			if (fate.post.at > now) await this.write(await this.found(row, fate.post), fate.post);
+		}
 		// One that ended before it was ever posted isn't posted now.
-		if (row.message || !fate.done) await this.write(row, fate.post);
+		else if (row.message || !fate.done) await this.write(row, fate.post);
 		if (fate.done) this.drop(row.key);
 	}
 
 	private async fateOf(group: string, row: PostRow, now: number): Promise<Fate> {
 		const link = await this.link();
 		const last = JSON.parse(row.game) as GamePost;
+		const id = row.key.slice(row.key.indexOf(':') + 1);
+		if (isEvent(row)) {
+			if (!link?.events || link.server.id !== row.channel || last.kind === 'open') return 'delete';
+			const fate = await scheduledGameFate(this.env, group, id, last, row.cancelled === 1, now);
+			// A cancelled game leaves the list: the post is what says so.
+			return fate !== 'delete' && fate.post.kind === 'scheduled' && fate.post.state === 'cancelled'
+				? 'delete'
+				: fate;
+		}
 		if (link?.channel?.id !== row.channel) return 'delete';
 		if (!(last.kind === 'open' ? link.open : link.scheduled)) return 'delete';
-		const id = row.key.slice(row.key.indexOf(':') + 1);
 		return last.kind === 'open'
 			? openGameFate(this.env, group, id, last, now)
 			: scheduledGameFate(this.env, group, id, last, row.cancelled === 1, now);
 	}
 
-	/** Sends a post, or its change; false when Discord won't let the bot in the channel. */
+	/**
+	 * An event whose sending never got an answer may be on the server already, and Discord makes a
+	 * second one if it is sent again (only messages have a nonce). So it is looked for first, by the
+	 * page only that game has.
+	 */
+	private async found(row: PostRow, post: GamePost): Promise<PostRow> {
+		const bot = discordBot(this.env);
+		if (row.message || row.sent || !bot) return row;
+		const answer = await askDiscord<
+			{ id: string; creator_id?: string; entity_metadata?: { location?: string } | null }[]
+		>(bot, 'GET', pathOf(row));
+		await this.waitIfAsked(answer);
+		const same = answer.ok
+			? answer.value.find(
+					(event) => event.creator_id === bot.id && event.entity_metadata?.location === post.link
+				)
+			: undefined;
+		return same ? { ...row, message: same.id } : row;
+	}
+
+	/** Sends a post or event, or its change; false when Discord won't let the bot. */
 	private async write(row: PostRow, post: GamePost): Promise<boolean> {
 		const bot = discordBot(this.env);
-		const message = gamePostMessage(post);
+		const message: DiscordMessage | DiscordEvent =
+			isEvent(row) && post.kind === 'scheduled' ? gameEvent(post) : gamePostMessage(post);
 		const sent = JSON.stringify(message);
 		if (!bot || sent === row.sent) return true;
-		const path = `/channels/${row.channel}/messages`;
+		const path = pathOf(row);
 		const answer = row.message
 			? await askDiscord<{ id: string }>(bot, 'PATCH', `${path}/${row.message}`, message)
 			: await askDiscord<{ id: string }>(bot, 'POST', path, {
 					...message,
-					nonce: row.nonce,
-					enforce_nonce: true
+					...(isEvent(row) ? {} : { nonce: row.nonce, enforce_nonce: true })
 				});
 		await this.waitIfAsked(answer);
 		const refused = !answer.ok && answer.why === 'refused';
-		await this.noteProblem(row.channel, refused);
+		if (isEvent(row)) {
+			if (refused) await this.eventsRefused(row.channel);
+		} else await this.noteProblem(row.channel, refused);
 		if (refused && !row.message) this.drop(row.key);
 		else {
 			// Deleted by someone on the server, or unreadable to Discord: left alone, not sent again.
@@ -334,9 +412,7 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 	private async takeDown(row: PostRow): Promise<void> {
 		const bot = discordBot(this.env);
 		if (bot && row.message) {
-			await this.waitIfAsked(
-				await askDiscord(bot, 'DELETE', `/channels/${row.channel}/messages/${row.message}`)
-			);
+			await this.waitIfAsked(await askDiscord(bot, 'DELETE', `${pathOf(row)}/${row.message}`));
 		}
 		this.drop(row.key);
 	}
@@ -351,6 +427,13 @@ export class DiscordGroup extends DurableObject<FriendsEnv> {
 		const tries = ((await this.ctx.storage.get<number>('tries')) ?? 0) + 1;
 		await this.ctx.storage.put('tries', tries);
 		throw new Later(Math.min(HOUR_MS, MINUTE_MS * 2 ** tries));
+	}
+
+	/** The bot may not add events on this server: they are turned off, and the owner is told why. */
+	private async eventsRefused(server: string): Promise<void> {
+		const link = await this.link();
+		if (link?.server.id !== server) return;
+		await this.ctx.storage.put('link', { ...link, events: false, eventsRefused: true });
 	}
 
 	/** Whether the owner is told the bot can't post in the channel chosen now. */

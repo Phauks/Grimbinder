@@ -10,6 +10,7 @@ import {
 	byKey,
 	COUNT,
 	list,
+	NUM,
 	NUMS,
 	obj,
 	oneOf,
@@ -173,6 +174,24 @@ export const NIGHT_PARTS = {
 						about(
 							'Its picture: a link, or one of the app’s own, such as /data/icons/one-night/seer.svg. Left out, it has the plain one.',
 							STR
+						)
+					),
+					imageColour: opt(
+						about(
+							'The colour its picture is shown in; left out, its own colours.',
+							obj({
+								colour: about(
+									'“team” for its side’s colour, or one written as # and six digits.',
+									STR
+								),
+								strength: opt(about('From 0.1 to 1: how strong. Left out, all of it.', NUM)),
+								noTeam: opt(
+									about(
+										'“original” keeps its own colours when its side has none. Left out, it is grey.',
+										oneOf(['original'])
+									)
+								)
+							})
 						)
 					),
 					most: opt(about('The most cards of it in one game; one when left out.', COUNT)),

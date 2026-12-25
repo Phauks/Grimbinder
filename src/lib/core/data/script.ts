@@ -30,6 +30,7 @@ import {
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
+import { missingGame } from './ruleset/moved-games.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
 import { suggest } from './script-suggest.ts';
@@ -288,13 +289,18 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 		return undefined;
 	};
 
-	const types = scriptTypes(
+	const details =
 		metaRaw ??
-			list.find(
-				(raw): raw is Json =>
-					isObject(raw) && typeof raw.id === 'string' && normaliseCharacterId(raw.id) === 'meta'
-			)
-	);
+		list.find(
+			(raw): raw is Json =>
+				isObject(raw) && typeof raw.id === 'string' && normaliseCharacterId(raw.id) === 'meta'
+		);
+	const missing = missingGame(details);
+	if (missing) {
+		const message = `This script plays ${missing}, which is now a Workshop game. Add ${missing} to your Library from the Workshop, then open the script again.`;
+		return { problems: [error('Script', message)], ok: false };
+	}
+	const types = scriptTypes(details);
 
 	list.forEach((raw, index) => {
 		if (typeof raw === 'string') {

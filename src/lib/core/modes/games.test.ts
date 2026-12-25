@@ -6,12 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
-import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { checkGames, currentGame, gameFit } from './games.ts';
 import { GAME_MODES, STANDARD } from './registry.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { parseGameMode } from './validate.ts';
+import { ULTIMATE_WEREWOLF } from '#lib/core/data/ruleset/ultimate-werewolf.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const issues = (games: unknown): string[] => {
 	const out: string[] = [];
@@ -42,6 +43,11 @@ describe('gameFit', () => {
 		expect([2, 3, 4, 5, 6].map(at)).toEqual(['older', 'fits', 'fits', 'fits', 'newer']);
 	});
 
+	it('is for the Workshop’s game when it names one by the id it had in the app', () => {
+		const games = [{ id: 'werewolf', version: WEREWOLF.version }];
+		expect(gameFit({ games }, WEREWOLF)).toBe('fits');
+	});
+
 	it('is for another game when it does not name this one', () => {
 		expect(gameFit(file, WEREWOLF)).toBe('other-game');
 	});
@@ -59,13 +65,13 @@ describe('checkGames', () => {
 		expect(issues([])).toHaveLength(1);
 		expect(
 			issues([
-				{ id: 'chess', version: 1 },
+				{ id: 'My Game', version: 1 },
 				{ id: 'botc', version: 1.5 },
 				{ id: 'botc', version: 1 },
 				'x'
 			])
 		).toEqual([
-			`games[0].id: must be a game this app plays (${ALL_RULESETS.map((r) => r.id).join(', ')})`,
+			'games[0].id: must be a game’s id: lower-case letters, digits and dashes',
 			'games[1].version: must be a whole number from 1',
 			'games[2].id: names botc twice',
 			'games[3]: must be { "id": …, "version": … }'
@@ -94,9 +100,9 @@ describe('the app’s own modes and rules', () => {
 		for (const ruleset of ALL_RULESETS) expect(gameFit(STANDARD, ruleset)).toBe('fits');
 	});
 
-	it('only Standard is offered for Werewolf', () => {
+	it('only Standard is offered for Ultimate Werewolf', () => {
 		const offered = [...GAME_MODES, ...SPECIAL_RULES].filter(
-			(f) => gameFit(f, WEREWOLF) !== 'other-game'
+			(f) => gameFit(f, ULTIMATE_WEREWOLF) !== 'other-game'
 		);
 		expect(offered.map((f) => f.id)).toEqual([STANDARD.id]);
 	});
