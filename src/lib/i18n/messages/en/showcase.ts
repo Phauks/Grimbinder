@@ -106,6 +106,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.reactions': 'Emoji reactions',
+	'showcase.reactionsLine':
+		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
