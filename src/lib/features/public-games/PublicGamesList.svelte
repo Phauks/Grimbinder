@@ -32,7 +32,7 @@
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
-	import GameAlertsDialog from './GameAlertsDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
@@ -338,7 +338,7 @@
 	{/if}
 </div>
 
-<GameAlertsDialog bind:open={alerts} />
+<LazyDialog load={() => import('./GameAlertsDialog.svelte')} bind:open={alerts} />
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
