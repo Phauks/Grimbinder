@@ -73,7 +73,7 @@ describe('being recorded, each person for themselves', () => {
 		const screen = render(RecordYouTest, { socket });
 		start();
 		recording(false);
-		await expect.element(screen.getByTestId('recording-mark')).not.toBeInTheDocument();
+		await expect.element(screen.getByTestId('live-mark')).not.toBeInTheDocument();
 		const voice = screen.getByRole('checkbox', { name: 'Record my voice' });
 		await expect.element(voice).toBeDisabled();
 		await expect.element(voice).not.toBeChecked();

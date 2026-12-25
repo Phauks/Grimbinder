@@ -7,9 +7,12 @@
  */
 import {
 	MAX_DEVICE_ACCOUNTS,
+	devicePictureApi,
+	parseDevicePicturePath,
 	type DeviceAccount,
 	type DeviceAccounts
 } from '../../src/lib/features/account/account-protocol.ts';
+import { lookOf, sendPicture } from '../friends/looks.ts';
 import { logSecurity } from '../security-log.ts';
 import {
 	activeCookie,
@@ -86,6 +89,31 @@ async function end(env: Env, session: SessionValue): Promise<void> {
 	if (found) await userStub(env, session.userId).endSession(found.sessionId);
 }
 
+/** How a waiting account's Profile looks, all of it: this is the person whose it is. */
+async function profileLook(env: Env, id: string): Promise<DeviceAccount['look']> {
+	const own = await userStub(env, id)
+		.look()
+		.catch(() => undefined);
+	if (!own) return undefined;
+	const { avatar, frame, picture, flags } = lookOf(
+		own,
+		{ showLinks: false, showFlags: true },
+		(rev) => devicePictureApi(id, rev)
+	);
+	return { avatar, frame, picture, flags };
+}
+
+/** `GET /api/auth/accounts/picture/<id>/<rev>`: the picture of an account waiting here. */
+async function waitingPicture(
+	request: Request,
+	env: Env,
+	{ id, rev }: { id: string; rev: number }
+): Promise<Response> {
+	const session = waitingSessions(request).find(({ userId }) => userId === id);
+	const found = session && (await look(env, session));
+	return found ? sendPicture(env, found.userId, rev) : fail(404, 'Not found');
+}
+
 /** `GET /api/auth/accounts`: the account in use and the waiting ones. Ended ones are dropped. */
 async function list(
 	request: Request,
@@ -95,8 +123,20 @@ async function list(
 ): Promise<Response> {
 	const row = async (found: SignedIn, inUse: boolean): Promise<DeviceAccount> => {
 		const { id, email, username, icon } = found.user;
-		const { pro, secondStep } = await accountType(env, url, found.userId, found);
-		return { id, email, username, icon, inUse, admin: secondStep !== undefined, pro: pro === true };
+		const [{ pro, secondStep }, looks] = await Promise.all([
+			accountType(env, url, found.userId, found),
+			inUse ? undefined : profileLook(env, id)
+		]);
+		return {
+			id,
+			email,
+			username,
+			icon,
+			inUse,
+			admin: secondStep !== undefined,
+			pro: pro === true,
+			...(looks && { look: looks })
+		};
 	};
 	const gone: string[] = [];
 	const others = await Promise.all(
@@ -198,6 +238,8 @@ export async function handleDeviceAccounts(
 ): Promise<Response | undefined> {
 	const route = `${request.method} ${url.pathname}`;
 	if (route === 'GET /api/auth/accounts') return list(request, env, url, auth);
+	const asked = request.method === 'GET' && parseDevicePicturePath(url.pathname);
+	if (asked) return waitingPicture(request, env, asked);
 	if (route === 'POST /api/auth/switch') return switchTo(request, env, url, auth);
 	if (route === 'POST /api/auth/sign-out') return signOut(request, env, url, auth);
 	return undefined;

@@ -246,7 +246,7 @@ test(
 		test.setTimeout(90_000);
 		const sent = await withCallService(page);
 		const code = await openWaitingRoom(page, true);
-		// In the room's call. The waiting room's line opens at any moment around it, so not by order.
+		// The waiting room's own call may ask to be ready after it, so not only the last one counts.
 		await expect.poll(() => sent).toContain('room voice-join');
 		const bob = await arrives(browser, testInfo, code, 'Bob', withCallService);
 		const mic = bob.getByTestId('call-mic').first();

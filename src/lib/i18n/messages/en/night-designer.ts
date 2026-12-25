@@ -1,5 +1,5 @@
 /**
- * The Game designer's pieces for a one night game (src/lib/features/mode-builder/one-night): its
+ * The Game designer's pieces for a one night game (src/lib/features/game-designer/one-night): its
  * night of cards or of dice, and ways to win. What every game the app runs has is in
  * `table-designer.ts`, and names of the format's own fields in `modes.ts` with every other part's.
  */

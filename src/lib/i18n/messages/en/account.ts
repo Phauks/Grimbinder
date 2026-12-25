@@ -144,6 +144,8 @@ export const account = {
 		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.streaming':
+		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
 	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
@@ -153,6 +155,8 @@ export const account = {
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
 	'account.adult.notSaid': 'Not confirmed yet',
+	// In the Profile, where most rows are seen by others.
+	'account.adult.onProfile': '{answer}. Not shown on your profile.',
 	'account.adult.takeBackTitle': 'Withdraw your answer?',
 	'account.adult.takeBackText':
 		"We'll ask you again before anything that's for people {age} or over.",
@@ -338,6 +342,8 @@ export const account = {
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'Nobody can see it any more.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
+	'account.notice.end-stream': 'We ended your stream',
+	'account.notice.end-streamText': 'The game itself goes on.',
 	'account.notice.delete-post': 'We deleted something you wrote in the forum',
 	'account.notice.delete-postText': 'It is gone for everyone. Replies by other people stay.',
 	'account.notice.put-back': 'What you wrote in the forum is back',

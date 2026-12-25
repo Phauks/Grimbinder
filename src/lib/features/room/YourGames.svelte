@@ -4,7 +4,7 @@
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ResumeGameRow from './ResumeGameRow.svelte';
-	import { forgetRoom } from './player.svelte.ts';
+	import { forgetRoom } from './room-memory.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import { recentRooms } from './recent-rooms.ts';
 

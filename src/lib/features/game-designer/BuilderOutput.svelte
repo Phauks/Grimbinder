@@ -12,7 +12,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 
 	/**
-	 * The Mode builder's output, beside its settings (Trevor, 2026-11-01: "On the right, it
+	 * The Game designer's output, beside its settings (Trevor, 2026-11-01: "On the right, it
 	 * should show the output ... the json output, additionally, as just a version of the output
 	 * so you don't have to search through it. Allow clicking the items in the right area to move
 	 * to those settings"). Problems are always listed ("problems shouldn't be hidden in a
@@ -86,7 +86,7 @@
 		runsDraftSection(setupValue, part) ? 'modes.status.runs' : 'modes.status.storyteller';
 </script>
 
-<div class="output" data-testid="mode-builder-output">
+<div class="output" data-testid="game-designer-output">
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
 
 	<section class="block" aria-labelledby="builder-problems">
@@ -94,7 +94,7 @@
 			{t('modes.builder.problems')}
 			<CountBadge count={issues.length} warn={issues.length > 0} />
 		</h2>
-		<ul class="list" data-testid="mode-builder-problems">
+		<ul class="list" data-testid="game-designer-problems">
 			{#each issues as issue (issue)}
 				{@const at = splitIssue(issue)}
 				<li>
@@ -117,7 +117,7 @@
 			{t('modes.builder.clashes')}
 			<CountBadge count={clashes.length} />
 		</h2>
-		<ul class="list" data-testid="mode-builder-clashes">
+		<ul class="list" data-testid="game-designer-clashes">
 			{#each clashes as c (c.with.id)}
 				<li class="entry clash">
 					<span class="key">{c.with.name}</span>
@@ -131,10 +131,10 @@
 
 	<section class="block" aria-labelledby="builder-summary">
 		<h2 id="builder-summary">{t('modes.builder.summary')}</h2>
-		<ul class="list" data-testid="mode-builder-summary">
+		<ul class="list" data-testid="game-designer-summary">
 			<li>
 				<button type="button" class="entry" onclick={() => onJump('name')}>
-					<span class="key" data-testid="mode-builder-kind">{label}</span>
+					<span class="key" data-testid="game-designer-kind">{label}</span>
 					<span>{name ?? t('common.none')} <code>{id}</code></span>
 				</button>
 			</li>
@@ -157,7 +157,7 @@
 		<pre
 			class="json"
 			{@attach moreGlow}
-			data-testid="mode-builder-json">{#each chunks as c, i (i)}{#if c.part}{@const at =
+			data-testid="game-designer-json">{#each chunks as c, i (i)}{#if c.part}{@const at =
 						c.part}<button
 						type="button"
 						class="chunk"
