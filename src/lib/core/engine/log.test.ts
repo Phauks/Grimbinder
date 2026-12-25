@@ -26,21 +26,25 @@ const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
 function script(seats: string[]): Command[] {
 	return [
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'washerwoman' },
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'barkeep' },
 		{
 			type: 'AddReminder',
 			seatId: seats[1],
-			reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+			reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 		},
 		{ type: 'SetDead', seatId: seats[2], dead: true },
 		{ type: 'SpendGhostVote', seatId: seats[2] },
 		{ type: 'SwapSeats', seatA: seats[0], seatB: seats[3] },
 		{ type: 'SetOverride', seatId: seats[4], override: { field: 'canDie', value: false } },
-		{ type: 'AddRuleCharacter', characterId: 'djinn' },
-		{ type: 'SetBluffs', set: 0, characterIds: ['chef', 'monk', 'saint'] },
+		{ type: 'AddRuleCharacter', characterId: 'houseexceptions' },
+		{ type: 'SetBluffs', set: 0, characterIds: ['cardcounter', 'deputy', 'folkhero'] },
 		{ type: 'AddSeat', playerName: 'Fay' },
-		{ type: 'BuildBag', includeTravellers: false, tiles: [{ shows: 'chef', grimoire: 'chef' }] }
+		{
+			type: 'BuildBag',
+			includeTravellers: false,
+			tiles: [{ shows: 'cardcounter', grimoire: 'cardcounter' }]
+		}
 	];
 }
 
@@ -179,7 +183,7 @@ describe('reducer', () => {
 			{ type: 'ReminderMoved', reminderId: 'r', toSeatId: 'a' },
 			{ type: 'ReminderRemoved', reminderId: 'r' },
 			{ type: 'SeatsSwapped', seatA: 'a', seatB: 'x' },
-			{ type: 'BluffsSet', set: 5, characterIds: ['chef'] },
+			{ type: 'BluffsSet', set: 5, characterIds: ['cardcounter'] },
 			{ type: 'TileDrawn', tileId: 't', seatId: 'a' },
 			{ type: 'DrawConfirmed', tileId: 't' },
 			{ type: 'DrawCancelled', tileId: 't', position: 0 },
@@ -194,7 +198,7 @@ describe('reducer', () => {
 			{
 				type: 'ReminderAdded',
 				seatId: 'a',
-				reminder: { reminderId: 'r', characterId: 'imp', label: 'X' }
+				reminder: { reminderId: 'r', characterId: 'outlaw', label: 'X' }
 			}
 		])!;
 		expect(applyEvent(game, { type: 'ReminderMoved', reminderId: 'r', toSeatId: 'x' })).toBe(game);
@@ -205,10 +209,10 @@ describe('reducer', () => {
 		const game = applyEvents(undefined, [
 			created,
 			{ type: 'SeatAdded', seatId: 'c', position: 99 },
-			{ type: 'RuleAdded', rule: inPlayRules(['djinn'])[0] },
-			{ type: 'RuleAdded', rule: inPlayRules(['djinn'])[0] }
+			{ type: 'RuleAdded', rule: inPlayRules(['houseexceptions'])[0] },
+			{ type: 'RuleAdded', rule: inPlayRules(['houseexceptions'])[0] }
 		])!;
 		expect(game.seating).toEqual(['a', 'b', 'c']);
-		expect(ruleCharacterIds(game)).toEqual(['djinn']);
+		expect(ruleCharacterIds(game)).toEqual(['houseexceptions']);
 	});
 });

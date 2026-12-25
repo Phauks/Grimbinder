@@ -1,11 +1,11 @@
 /**
  * Achievements over game records. Rules sources:
- * - https://wiki.bloodontheclocktower.com/Saint (executing the Saint ends the game, so a game
- *   can end by the Saint's own win condition, end reason `character:saint`)
- * - https://wiki.bloodontheclocktower.com/Djinn (a Fabled: in play for the whole table, never a
+ * - Folk Hero (executing the Folk Hero ends the game, so a game
+ *   can end by the Folk Hero's own win condition, end reason `character:folkhero`)
+ * - House Exceptions (a Fabled: in play for the whole table, never a
  *   player's character)
- * - https://wiki.bloodontheclocktower.com/Traveller (Travellers are not counted as players)
- * - https://wiki.bloodontheclocktower.com/Scarlet_Woman (becomes the Demon mid-game, so a seat
+ * - Traveller (Travellers are not counted as players)
+ * - Right Hand (becomes the Demon mid-game, so a seat
  *   can start as one character and end as another)
  */
 import { describe, expect, it } from 'vitest';
@@ -18,13 +18,13 @@ import type { Achievement, AchievementSet, Check, TakenPart } from './types.ts';
 
 const TYPES: Record<CharacterId, CharacterType> = {
 	teaLady: 'townsfolk',
-	empath: 'townsfolk',
-	chef: 'townsfolk',
-	saint: 'outsider',
-	scarletwoman: 'minion',
-	imp: 'demon',
-	beggar: 'traveller',
-	djinn: 'fabled'
+	pianoplayer: 'townsfolk',
+	cardcounter: 'townsfolk',
+	folkhero: 'outsider',
+	righthand: 'minion',
+	outlaw: 'demon',
+	panhandler: 'traveller',
+	houseexceptions: 'fabled'
 };
 
 /** A finished game: each seat as [start, end] characters; seat ids are s0, s1, … */
@@ -61,11 +61,11 @@ function game(
 
 const table: [CharacterId, CharacterId?][] = [
 	['teaLady'],
-	['empath'],
-	['chef'],
-	['saint'],
-	['scarletwoman', 'imp'],
-	['imp']
+	['pianoplayer'],
+	['cardcounter'],
+	['folkhero'],
+	['righthand', 'outlaw'],
+	['outlaw']
 ];
 
 /** A Clocktower set of these achievements. */
@@ -79,8 +79,8 @@ const one = (id: string, check: Check): Achievement => ({ id, name: id, check })
 
 describe('earned', () => {
 	it('earns "played as" from the seat’s first or last character, never another seat’s', () => {
-		const asImp = set(one('as-imp', { kind: 'playedAs', character: 'imp' }));
-		// The Scarlet Woman became the Imp (seat s4).
+		const asImp = set(one('as-imp', { kind: 'playedAs', character: 'outlaw' }));
+		// The Right Hand became the Outlaw (seat s4).
 		expect(earned(asImp, [takenPart(game(1, table), 's4')])).toEqual([
 			{ id: 'as-imp', earnedAt: 1500 }
 		]);
@@ -100,23 +100,28 @@ describe('earned', () => {
 		expect(earned(told, [takenPart({ ...game(1, table), role: 'storyteller' })])).toHaveLength(1);
 	});
 
-	it('rewards being there for a Saint’s execution, whoever the player was', () => {
+	it('rewards being there for a Folk Hero’s execution, whoever the player was', () => {
 		const sawSaint = set(
-			one('saw-saint', { kind: 'inGame', where: { endReason: 'character:saint' } })
+			one('saw-saint', { kind: 'inGame', where: { endReason: 'character:folkhero' } })
 		);
-		const record = game(1, table, { endReason: 'character:saint' });
+		const record = game(1, table, { endReason: 'character:folkhero' });
 		expect(earned(sawSaint, [takenPart(record, 's1')])).toHaveLength(1);
 		expect(earned(sawSaint, [takenPart(game(2, table), 's1')])).toEqual([]);
 	});
 
 	it('reads Fabled in play and player counts without Travellers', () => {
 		const bigDjinn = set(
-			one('big-djinn', { kind: 'inGame', where: { ruleCharacter: 'djinn', minPlayers: 6 } })
+			one('big-djinn', {
+				kind: 'inGame',
+				where: { ruleCharacter: 'houseexceptions', minPlayers: 6 }
+			})
 		);
-		const withDjinn = game(1, table, { ruleCharacters: ['djinn'] });
+		const withDjinn = game(1, table, { ruleCharacters: ['houseexceptions'] });
 		expect(earned(bigDjinn, [takenPart(withDjinn, 's0')])).toHaveLength(1);
 		// Six seats, but one is a Traveller: five players.
-		const traveller = game(2, [...table.slice(0, 5), ['beggar']], { ruleCharacters: ['djinn'] });
+		const traveller = game(2, [...table.slice(0, 5), ['panhandler']], {
+			ruleCharacters: ['houseexceptions']
+		});
 		expect(earned(bigDjinn, [takenPart(traveller, 's0')])).toEqual([]);
 	});
 
@@ -135,8 +140,8 @@ describe('earned', () => {
 			seats: [
 				{
 					seatId: 's0',
-					start: { characterId: 'imp', alignment },
-					end: { characterId: 'imp', alignment },
+					start: { characterId: 'outlaw', alignment },
+					end: { characterId: 'outlaw', alignment },
 					dead: false
 				}
 			]

@@ -19,7 +19,7 @@ const day = { kind: 'day', number: 1 } as const;
 const line = (at: number): TranscriptLine => ({
 	id: 'x',
 	speaker: 'ann',
-	text: 'I am the Chef.',
+	text: 'I am the Card Counter.',
 	startedAt: at,
 	endedAt: at + 1500,
 	heardAt: at + 3000
@@ -46,7 +46,7 @@ describe('placing a line', () => {
 			id: 'x',
 			speaker: 'ann',
 			name: 'Ann',
-			text: 'I am the Chef.',
+			text: 'I am the Card Counter.',
 			at: 500,
 			phase: night,
 			inPrivate: true

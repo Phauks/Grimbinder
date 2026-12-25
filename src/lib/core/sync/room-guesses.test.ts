@@ -27,7 +27,7 @@ function table(now: PublicGameState['now']): PublicGameState {
 			seatId,
 			seatNumber: i + 1,
 			dead: false,
-			...(seatId === S7 ? { traveller: 'beggar' as CharacterId } : {})
+			...(seatId === S7 ? { traveller: 'panhandler' as CharacterId } : {})
 		})),
 		now
 	};

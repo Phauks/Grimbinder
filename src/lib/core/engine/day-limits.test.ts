@@ -20,11 +20,11 @@ function setup() {
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'chef' },
-		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'empath' },
-		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'poisoner' },
-		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'washerwoman' }
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'cardcounter' },
+		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'pianoplayer' },
+		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'apothecary' },
+		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'barkeep' }
 	);
 	return { session: s, ctx, seats };
 }

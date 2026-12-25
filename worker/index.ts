@@ -40,22 +40,12 @@ import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
 import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
-import { ScriptMirror } from './script-mirror.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
 import { endOldData } from './time-limits.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { handleRulings } from './rulings/routes.ts';
 
-export {
-	LiveGameIndex,
-	PushKeyStore,
-	ReportBox,
-	Room,
-	RoomTranscriber,
-	ScriptMirror,
-	SharedRecap,
-	SharedScript
-};
+export { LiveGameIndex, PushKeyStore, ReportBox, Room, RoomTranscriber, SharedRecap, SharedScript };
 export { AccountLine } from './messages/line.ts';
 export { DiscordGroup } from './discord/group-posts.ts';
 export { DiscordServerGroups } from './discord/server-groups.ts';

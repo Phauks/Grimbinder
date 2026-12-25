@@ -12,7 +12,7 @@ import {
 	type ProfileScriptEntry
 } from './profile-scripts.ts';
 
-const json = [{ id: '_meta', name: 'Test' }, 'washerwoman', 'imp'];
+const json = [{ id: '_meta', name: 'Test' }, 'barkeep', 'outlaw'];
 
 function saved(overrides: Partial<SavedScript> = {}): SavedScript {
 	return {
@@ -66,7 +66,7 @@ describe('profile scripts', () => {
 		const old = fromSavedScript(saved({ source: botcScriptSource(7, '1.0') }), 1)!;
 		const newer = fromSavedScript(
 			saved({
-				json: [...json, 'chef'],
+				json: [...json, 'cardcounter'],
 				source: botcScriptSource(7, '2.0')
 			}),
 			2
@@ -82,7 +82,7 @@ describe('profile scripts', () => {
 		};
 		const newer = fromSavedScript(
 			saved({
-				json: [...json, 'chef'],
+				json: [...json, 'cardcounter'],
 				source: botcScriptSource(7, '2.0')
 			}),
 			2
@@ -99,9 +99,11 @@ describe('profile scripts', () => {
 				}),
 				1
 			)!;
-		expect(findMatch([entry('a', from(1, json))], from(2, [...json, 'chef']))).toBeUndefined();
+		expect(
+			findMatch([entry('a', from(1, json))], from(2, [...json, 'cardcounter']))
+		).toBeUndefined();
 		// The same script changed on its site is a newer version of it.
-		expect(findMatch([entry('a', from(1, json))], from(1, [...json, 'chef']))?.id).toBe('a');
+		expect(findMatch([entry('a', from(1, json))], from(1, [...json, 'cardcounter']))?.id).toBe('a');
 	});
 
 	it('matches the same script added again from anywhere', () => {

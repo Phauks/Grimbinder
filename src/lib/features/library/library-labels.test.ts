@@ -33,9 +33,9 @@ function sample(): LibraryLabels {
 
 describe('libraryKey', () => {
 	it('gives the same key for the same script and different keys otherwise', () => {
-		const a = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'washerwoman'] });
-		const b = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'washerwoman'] });
-		const c = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'librarian'] });
+		const a = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'barkeep'] });
+		const b = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'barkeep'] });
+		const c = libraryKey({ json: [{ id: '_meta', name: 'A' }, 'bookkeeper'] });
 		expect(a).toBe(b);
 		expect(a).not.toBe(c);
 	});

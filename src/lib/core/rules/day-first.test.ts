@@ -31,7 +31,7 @@ const dayFirst = (() => {
 
 /** A Clocktower scenario played under the day-first game's rounds. */
 function opening() {
-	const s = scenario(['washerwoman', 'chef', 'empath', 'poisoner', 'imp']);
+	const s = scenario(['barkeep', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw']);
 	const { script } = s.game;
 	const meta = { name: 'Day first', ...script.meta, game: dayFirst };
 	return s.do({ type: 'ChangeScript', script: { ...script, meta } });

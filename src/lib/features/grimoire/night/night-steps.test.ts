@@ -13,7 +13,7 @@ import {
 	stepHolders,
 	stepWakes
 } from '#lib/core/rules/night/board-steps.ts';
-import { scenario } from '#lib/core/testing/scenario.ts';
+import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
 
 const data = committedGameData();
 const script = toScript(editionScript('tb', data)!);

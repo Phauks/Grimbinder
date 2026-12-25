@@ -45,19 +45,19 @@ describe('setupSelection copies', () => {
 describe('setupSelection between games', () => {
 	it('finds a game as it was left, after another one was open', () => {
 		setupSelection.open('town-1', 7);
-		setupSelection.setCopies('imp', 1);
-		setupSelection.toggleLock('imp');
+		setupSelection.setCopies('outlaw', 1);
+		setupSelection.toggleLock('outlaw');
 		setupSelection.open('town-2', 5);
-		expect(setupSelection.copies('imp')).toBe(0);
-		expect(setupSelection.of('town-1')?.selection).toEqual({ imp: 1 });
-		setupSelection.setCopies('monk', 1);
+		expect(setupSelection.copies('outlaw')).toBe(0);
+		expect(setupSelection.of('town-1')?.selection).toEqual({ outlaw: 1 });
+		setupSelection.setCopies('deputy', 1);
 
 		setupSelection.open('town-1', 5);
 		expect(setupSelection.state.players).toBe(7);
-		expect(setupSelection.copies('imp')).toBe(1);
-		expect(setupSelection.isLocked('imp')).toBe(true);
-		expect(setupSelection.copies('monk')).toBe(0);
-		expect(setupSelection.of('town-2')?.selection).toEqual({ monk: 1 });
+		expect(setupSelection.copies('outlaw')).toBe(1);
+		expect(setupSelection.isLocked('outlaw')).toBe(true);
+		expect(setupSelection.copies('deputy')).toBe(0);
+		expect(setupSelection.of('town-2')?.selection).toEqual({ deputy: 1 });
 	});
 
 	it('keeps only the last few', () => {

@@ -1,8 +1,8 @@
 /**
- * The Cult Leader's cult vote (`dayUse.vote: all-good-join`, game end `cult-joined`, M9d):
- * https://wiki.bloodontheclocktower.com/Cult_Leader. Once a day the Cult Leader may call a
- * vote; when every living good player joins, the Cult Leader's team wins at once. A poisoned
- * Cult Leader's cult doesn't form. The win is only offered: End game asks.
+ * The Tent Revivalist's cult vote (`dayUse.vote: all-good-join`, game end `cult-joined`, M9d):
+ * Tent Revivalist. Once a day the Tent Revivalist may call a
+ * vote; when every living good player joins, the Tent Revivalist's team wins at once. A poisoned
+ * Tent Revivalist's cult doesn't form. The win is only offered: End game asks.
  */
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
@@ -32,19 +32,19 @@ describe('the dayUse vote', () => {
 		]);
 	});
 
-	it('is the Cult Leader’s, in its official rules', () => {
-		const s = scenario(['cultleader']);
-		expect(dayUseOf(s.game, 'cultleader', s.characters)).toEqual({ vote: 'all-good-join' });
+	it('is the Tent Revivalist’s, in its official rules', () => {
+		const s = scenario(['tentrevivalist']);
+		expect(dayUseOf(s.game, 'tentrevivalist', s.characters)).toEqual({ vote: 'all-good-join' });
 	});
 });
 
-describe('Cult Leader: the cult vote', () => {
-	const base = scenario(['cultleader', 'chef', 'empath', 'imp', 'poisoner']);
+describe('Tent Revivalist: the cult vote', () => {
+	const base = scenario(['tentrevivalist', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
 	const vote = (s: typeof base, passed: boolean) =>
 		s.do((at) => ({
 			type: 'UseAbility',
-			seatId: at.seat('cultleader'),
-			characterId: 'cultleader',
+			seatId: at.seat('tentrevivalist'),
+			characterId: 'tentrevivalist',
 			passed
 		}));
 	const cult = (s: typeof base) =>
@@ -56,24 +56,27 @@ describe('Cult Leader: the cult vote', () => {
 		expect(cult(s)).toEqual([]);
 	});
 
-	it('offers a win for the Cult Leader’s team once every good player joined', () => {
-		const good = vote(base.becomes('cultleader', 'cultleader', 'good'), true);
+	it('offers a win for the Tent Revivalist’s team once every good player joined', () => {
+		const good = vote(base.becomes('tentrevivalist', 'tentrevivalist', 'good'), true);
 		expect(cult(good)).toEqual([
-			expect.objectContaining({ winner: 'good', seats: [good.seat('cultleader')], holds: [] })
+			expect.objectContaining({ winner: 'good', seats: [good.seat('tentrevivalist')], holds: [] })
 		]);
 		expect(promptable(cult(good))).toHaveLength(1);
-		const evil = vote(base.becomes('cultleader', 'cultleader', 'evil'), true);
+		const evil = vote(base.becomes('tentrevivalist', 'tentrevivalist', 'evil'), true);
 		expect(cult(evil)).toEqual([expect.objectContaining({ winner: 'evil' })]);
 	});
 
-	it('is held while the Cult Leader is poisoned, so the prompt doesn’t open on its own', () => {
-		const s = vote(base.becomes('cultleader', 'cultleader', 'good').poisoned('cultleader'), true);
+	it('is held while the Tent Revivalist is poisoned, so the prompt doesn’t open on its own', () => {
+		const s = vote(
+			base.becomes('tentrevivalist', 'tentrevivalist', 'good').poisoned('tentrevivalist'),
+			true
+		);
 		expect(cult(s)[0]?.holds).toEqual([expect.objectContaining({ rule: 'impaired' })]);
 		expect(promptable(cult(s))).toEqual([]);
 	});
 
 	it('lasts only for the day the vote passed', () => {
-		const s = vote(base.becomes('cultleader', 'cultleader', 'good'), true).newDay();
+		const s = vote(base.becomes('tentrevivalist', 'tentrevivalist', 'good'), true).newDay();
 		expect(cult(s)).toEqual([]);
 	});
 });

@@ -2,7 +2,7 @@
  * Changing the script mid-game (08-script-loading.md §5.6). The Storyteller can override
  * anything, so characters that are not on the new script stay where they are and are only
  * warned about. Travellers, Fabled and Loric need no script entry
- * (https://wiki.bloodontheclocktower.com/Travellers, https://wiki.bloodontheclocktower.com/Fabled).
+ * (Travellers, Fabled).
  */
 import { describe, expect, it } from 'vitest';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
@@ -17,25 +17,31 @@ function scriptOf(name: string, ids: CharacterId[]): Script {
 	return { meta: { name }, entries: ids.map((id) => ({ kind: 'official', id })) };
 }
 
-const smaller = scriptOf('Smaller', ['imp', 'slayer', 'washerwoman', 'chef', 'baron']);
+const smaller = scriptOf('Smaller', [
+	'outlaw',
+	'gunfighter',
+	'barkeep',
+	'cardcounter',
+	'railroadtycoon'
+]);
 
 function setup() {
 	const { session, ctx, seats } = newGame(names);
 	const s = run(
 		session,
 		ctx,
-		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'slayer' },
-		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'poisoner' },
-		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'tealady' },
-		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'gunslinger', alignment: 'good' },
+		{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+		{ type: 'AssignCharacter', seatId: seats[1], characterId: 'gunfighter' },
+		{ type: 'AssignCharacter', seatId: seats[2], characterId: 'apothecary' },
+		{ type: 'AssignCharacter', seatId: seats[3], characterId: 'schoolteacher' },
+		{ type: 'AssignCharacter', seatId: seats[4], characterId: 'quickdraw', alignment: 'good' },
 		{
 			type: 'AddReminder',
 			seatId: seats[1],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		},
-		{ type: 'AddRuleCharacter', characterId: 'djinn' },
-		{ type: 'SetBluffs', set: 0, characterIds: ['mayor', 'chef', 'soldier'] },
+		{ type: 'AddRuleCharacter', characterId: 'houseexceptions' },
+		{ type: 'SetBluffs', set: 0, characterIds: ['saloonowner', 'cardcounter', 'sheriff'] },
 		{ type: 'SetDead', seatId: seats[1], dead: true }
 	);
 	return { session: s, ctx, seats };
@@ -62,10 +68,10 @@ describe('ChangeScript', () => {
 		const warnings = result.warnings.filter((w) => w.code === 'not-on-script');
 		expect(warnings.map((w) => w.message).sort()).toEqual(
 			[
-				'Mayor is not on the script',
-				'Poisoner is not on the script',
-				'Soldier is not on the script',
-				'Tea Lady is not on the script'
+				'Saloon Owner is not on the script',
+				'Apothecary is not on the script',
+				'Sheriff is not on the script',
+				'Schoolteacher is not on the script'
 			].sort()
 		);
 		expect(result.warnings).toHaveLength(warnings.length);
@@ -90,8 +96,8 @@ describe('ChangeScript', () => {
 		const s = run(session, ctx, {
 			type: 'BuildBag',
 			tiles: [
-				{ shows: 'imp', grimoire: 'imp' },
-				{ shows: 'librarian', grimoire: 'drunk' }
+				{ shows: 'outlaw', grimoire: 'outlaw' },
+				{ shows: 'bookkeeper', grimoire: 'impostor' }
 			],
 			includeTravellers: false,
 			shuffle: false
@@ -99,14 +105,18 @@ describe('ChangeScript', () => {
 		const result = dispatch(s, { type: 'ChangeScript', script: smaller }, ctx);
 		if (!result.ok) throw new Error(result.error.message);
 		expect(result.warnings.map((w) => w.message).sort()).toEqual([
-			'Drunk is not on the script',
-			'Librarian is not on the script'
+			'Bookkeeper is not on the script',
+			'Impostor is not on the script'
 		]);
 	});
 
 	it('gives no warnings when everything is on the new script', () => {
 		const { session, ctx, seats } = newGame(names);
-		const s = run(session, ctx, { type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' });
+		const s = run(session, ctx, {
+			type: 'AssignCharacter',
+			seatId: seats[0],
+			characterId: 'outlaw'
+		});
 		const result = dispatch(s, { type: 'ChangeScript', script: smaller }, ctx);
 		expect(result.ok && result.warnings).toEqual([]);
 	});
@@ -131,7 +141,7 @@ describe('ChangeScript', () => {
 		const later = run(result.session, ctx, {
 			type: 'AssignCharacter',
 			seatId: result.session.game.seating[5],
-			characterId: 'baron'
+			characterId: 'railroadtycoon'
 		});
 		expect(replay(later.log)).toEqual(later.game);
 		const copy = openSession(JSON.parse(JSON.stringify(later.log)));

@@ -1,6 +1,6 @@
 /**
- * Godfather: "Each night (except the first), if an Outsider died today, choose a player: they
- * die" (https://wiki.bloodontheclocktower.com/Godfather). The night step says whether an
+ * Cattle Rustler: "Each night (except the first), if an Outsider died today, choose a player: they
+ * die". The night step says whether an
  * Outsider died today, and who.
  */
 import { describe, expect, it } from 'vitest';
@@ -14,15 +14,17 @@ function answerOf(...args: Parameters<typeof nightAnswer>) {
 	return a;
 }
 
-const CAST = ['chef', 'butler', 'drunk', 'godfather', 'imp'];
+const CAST = ['cardcounter', 'hiredhand', 'impostor', 'cattlerustler', 'outlaw'];
 
-describe('Godfather night answer', () => {
+describe('Cattle Rustler night answer', () => {
 	it('says no when no Outsider died today', () => {
 		const { session, seats } = castGame(CAST, { type: 'NewDay' }, (s) => ({
 			type: 'Execute',
 			seatId: s[0]
 		}));
-		expect(answerOf(session.game, seats[3], 'godfather', characters, { died: [] })).toMatchObject({
+		expect(
+			answerOf(session.game, seats[3], 'cattlerustler', characters, { died: [] })
+		).toMatchObject({
 			kind: 'none',
 			because: []
 		});
@@ -33,7 +35,7 @@ describe('Godfather night answer', () => {
 			type: 'Execute',
 			seatId: s[1]
 		}));
-		expect(answerOf(session.game, seats[3], 'godfather', characters)).toMatchObject({
+		expect(answerOf(session.game, seats[3], 'cattlerustler', characters)).toMatchObject({
 			kind: 'yes-no',
 			value: true,
 			because: [seats[1]]
@@ -45,24 +47,24 @@ describe('Godfather night answer', () => {
 			type: 'SetDead',
 			seatId: s[2],
 			dead: true,
-			cause: 'slayer'
+			cause: 'gunfighter'
 		}));
 		expect(
-			answerOf(session.game, seats[3], 'godfather', characters, { died: [seats[2]] })
+			answerOf(session.game, seats[3], 'cattlerustler', characters, { died: [seats[2]] })
 		).toMatchObject({ kind: 'yes-no', value: true, because: [seats[2]] });
 	});
 
-	it("counts the Godfather's Died Today reminder on a dead Outsider", () => {
+	it("counts the Cattle Rustler's Died Today reminder on a dead Outsider", () => {
 		const { session, seats } = castGame(
 			CAST,
 			(s) => ({ type: 'SetDead', seatId: s[1], dead: true, cause: 'demon' }),
 			(s) => ({
 				type: 'AddReminder',
 				seatId: s[1],
-				reminder: { characterId: 'godfather', label: 'Died Today' }
+				reminder: { characterId: 'cattlerustler', label: 'Died Today' }
 			})
 		);
-		expect(answerOf(session.game, seats[3], 'godfather', characters)).toMatchObject({
+		expect(answerOf(session.game, seats[3], 'cattlerustler', characters)).toMatchObject({
 			because: [seats[1]]
 		});
 	});
