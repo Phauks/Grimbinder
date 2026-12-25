@@ -5,7 +5,8 @@
 	interface Props {
 		label: string;
 		checked: boolean;
-		onChange: (checked: boolean) => void;
+		/** Returns a promise when the change may be turned down, so the switch goes back then. */
+		onChange: (checked: boolean) => unknown;
 		disabled?: boolean;
 		/** The label stays its accessible name but isn't shown (a row's title already says it). */
 		hideLabel?: boolean;
@@ -34,16 +35,14 @@
 	const noteId = $props.id();
 	let input = $state<HTMLInputElement | null>(null);
 
-	/** What is stored decides: a change turned down, or still being asked about, doesn't show. */
+	/** Turned down in the end, such as Cancel on a question it asked: it shows what still is. */
 	async function change(on: boolean) {
-		onChange(on);
+		const asked = onChange(on);
+		if (!(asked instanceof Promise)) return;
+		await asked;
 		await tick();
 		if (input) input.checked = checked;
 	}
-	// Ark leaves the checkbox as it was put back when the yes comes later.
-	$effect(() => {
-		if (input) input.checked = checked;
-	});
 </script>
 
 <!-- An on/off switch; the whole row is the tap target. -->

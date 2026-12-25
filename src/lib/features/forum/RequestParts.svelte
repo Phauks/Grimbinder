@@ -37,7 +37,7 @@
 	note={signedIn ? undefined : t('forum.privateOut')}
 	checked={draft.private}
 	disabled={!draft.canChoose}
-	onChange={(on) => void draft.setPrivate(on)}
+	onChange={(on) => draft.setPrivate(on)}
 />
 {#if !draft.private}
 	<NeedsUsername signedOut={t('forum.signedOut')} unnamed={t('forum.needsUsername')} />
