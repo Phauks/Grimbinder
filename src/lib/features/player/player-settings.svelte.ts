@@ -1,3 +1,4 @@
+import { parseUnlockChoice, type UnlockChoice } from '#lib/core/achievements/unlock-motions.ts';
 import { parseAvatarId, type AvatarId } from '#lib/core/avatars/index.ts';
 import { parseFrameId, type FrameId } from '#lib/core/frames/index.ts';
 import {
@@ -31,6 +32,8 @@ export interface PlayerSettings {
 	 * is none: there is no board default (Trevor, 2026-10-27).
 	 */
 	frame?: FrameId;
+	/** The animation an unlocked achievement arrives with; a different one each time until chosen. */
+	unlockMotion?: UnlockChoice;
 	/**
 	 * The player's pronouns in their own words (Trevor, 2026-12-22: "Also users to set
 	 * pronouns"). People in their games see them on their profile.
@@ -300,6 +303,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 	return {
 		print: readPrint(raw.print),
 		frame: parseFrameId(raw.frame),
+		unlockMotion: parseUnlockChoice(raw.unlockMotion),
 		pronouns: parsePronouns(raw.pronouns),
 		sharePronouns: raw.sharePronouns === true,
 		publicProfile: raw.publicProfile === true,
