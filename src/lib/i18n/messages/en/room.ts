@@ -443,6 +443,7 @@ export const room = {
 	'room.scriptVote.remove': 'Remove {name}',
 	'room.scriptVote.join': 'Join to vote',
 	'room.yourName': 'Your name',
+	'room.playSounds': 'Play the {Host}’s sounds',
 	'room.editName': 'Edit your name',
 	'room.nameShared': 'Another player is called {name}',
 	'room.nameSharedDetail': 'The {Host} will see you as {name} until you change your name.',
