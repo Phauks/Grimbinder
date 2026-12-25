@@ -23,6 +23,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -32,7 +33,6 @@
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
-	import GameAlertsDialog from './GameAlertsDialog.svelte';
 	import ListingTags from './ListingTags.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
@@ -338,7 +338,7 @@
 	{/if}
 </div>
 
-<GameAlertsDialog bind:open={alerts} />
+<LazyDialog load={() => import('./GameAlertsDialog.svelte')} bind:open={alerts} />
 <BottomSheet bind:open={filters} title={t('public-games.filters')}>
 	<div class="sheet-filters">
 		<Select
