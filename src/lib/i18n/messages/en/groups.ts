@@ -10,7 +10,16 @@ export const groups = {
 	'groups.name': 'Name',
 	'groups.code': 'Join code',
 	'groups.create': 'Create',
-	'groups.askToJoin': 'Ask to join',
+	'groups.next': 'Next',
+	'groups.rename': 'Rename group',
+	'groups.ownedBy': 'Owner: {name}',
+	'groups.nameAndOwner': '{name} · {owner}',
+	'groups.confirmAsk.title': 'Ask to join {name}?',
+	'groups.confirmAsk.text': '{owner}. Members: {count}.',
+	'groups.shareWarning.owner':
+		"Anyone with this code can see the group's name, rules, number of members and your username.",
+	'groups.shareWarning.member':
+		"Anyone with this code can see the group's name, rules, number of members and the owner's username.",
 	'groups.open': 'Open',
 	'groups.members': 'Members: {count}',
 	'groups.gamesNow': 'Games now: {count}',

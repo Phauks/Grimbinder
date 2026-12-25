@@ -5,11 +5,15 @@ import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { flowPages, type PlayedWith, type SubStep } from './flow-pages.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const data = committedGameData();
 const official = (...ids: string[]) => ids.map((id) => data.byId.get(id as never)!);
 const partsOf = (game: string, own: Record<string, unknown> = {}): Partial<GameParts> =>
-	partsAsPlayed(own, rulesetById(game) as unknown as Record<string, unknown>);
+	partsAsPlayed(
+		own,
+		(game === 'werewolf' ? WEREWOLF : rulesetById(game)) as unknown as Record<string, unknown>
+	);
 
 function pagesOf(
 	parts: Partial<GameParts>,

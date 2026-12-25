@@ -28,6 +28,7 @@ export const day = {
 	'day.startDay': 'Start the day?',
 	'day.executionChoose': 'Choose',
 	/** Start game with seats still empty (Trevor, 2026-11-01): a warning, never a lock. */
+	'day.startNotLooked': 'Haven’t looked at their character:',
 	'day.startNoCharacter': 'Players without a character:',
 	/** The day's Execution before Start game (Trevor, 2026-11-01): a warning, never a lock. */
 	'day.executionNotStarted': "The game hasn't started yet.",
