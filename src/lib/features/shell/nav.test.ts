@@ -62,6 +62,7 @@ describe('navigation', () => {
 		const groups = menuGroups(false, closed);
 		expect(sectionOf(groups, '/')).toBe('games');
 		expect(sectionOf(groups, '/library')).toBe('workshop');
+		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
 		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/privacy')).toBe('app');

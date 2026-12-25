@@ -413,6 +413,30 @@
 			Others may still say your name, and their microphones may pick you up.
 		</p>
 	</PageSection>
+	<PageSection title="Live streams">
+		<p>
+			Whoever runs a room can allow streaming. Someone in the game can then stream it to a site such
+			as Twitch or YouTube, through a page made for that. Everyone in the call sees a Live stream
+			mark. The join screen, and the game's page in Public games, say so before you join, with the
+			name in the game of whoever streams it.
+		</p>
+		<p>
+			Your voice or camera goes on that page only if you turn on Stream my voice or Stream my camera
+			yourself, for that game. Both start off, and you must be {AGES.streaming} or over. Your name and
+			picture in the game show with either one. With both off, the page shows only your seat number and
+			what the table can see of it, such as whether you are dead or how you voted.
+		</p>
+		<p>
+			Nothing goes out at night, from a private talk or from the waiting room. We don't store the
+			picture or sound. We keep a note of each yes for 30 days, with the time, the game and your
+			account if you're signed in.
+		</p>
+		<p>
+			You can turn the switches off at any time, but what already went out can't be taken back. The
+			person streaming is responsible for their stream, and the site they use has its own rules.
+			Others may still say your name, and their microphones may pick you up.
+		</p>
+	</PageSection>
 	<PageSection title="The app reads the night">
 		<p>
 			When the app is the Host, it reads the night in a voice our own server makes. Your device

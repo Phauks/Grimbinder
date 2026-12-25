@@ -28,7 +28,8 @@
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
-	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
+	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
