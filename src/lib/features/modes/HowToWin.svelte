@@ -64,8 +64,9 @@
 </div>
 
 <style>
+	/* In a pane whose top is the sheet's (`--sheet-top`), no space over it that scrolls off first. */
 	.how-to-win {
-		margin-block: var(--space-2);
+		margin-block: var(--sheet-top, var(--space-2)) var(--space-2);
 	}
 	.lines {
 		display: grid;

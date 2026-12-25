@@ -125,6 +125,7 @@ import ph_user_focus from '~icons/ph/user-focus';
 import ph_user_switch from '~icons/ph/user-switch';
 import ph_users from '~icons/ph/users';
 import ph_warning_circle from '~icons/ph/warning-circle';
+import ph_waves from '~icons/ph/waves';
 import ph_wine from '~icons/ph/wine';
 import ph_wrench from '~icons/ph/wrench';
 import ph_x_circle from '~icons/ph/x-circle';
@@ -257,6 +258,7 @@ const icons: IconMap = {
 	'ph:user-switch': ph_user_switch,
 	'ph:users': ph_users,
 	'ph:warning-circle': ph_warning_circle,
+	'ph:waves': ph_waves,
 	'ph:wine': ph_wine,
 	'ph:wrench': ph_wrench,
 	'ph:x-circle': ph_x_circle,

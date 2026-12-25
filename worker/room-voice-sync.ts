@@ -5,6 +5,7 @@
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import { allowedTracks, type VoiceModeration } from '../src/lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
+import type { CallLocks } from '../src/lib/core/sync/call-locks.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -46,6 +47,10 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** The Storyteller's program that holds these sessions (call-host.ts); none on our servers. */
+	onHost?: string;
+	/** Who can open whose voice and camera there (room-voice-locks.ts). */
+	locks?: CallLocks;
 }
 
 /** Who is synced, and what decides what they may receive. */

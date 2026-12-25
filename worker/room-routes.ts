@@ -11,6 +11,8 @@ import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { clientAddress } from './http.ts';
+import type { AdminsEnv } from './admins.ts';
+import { handleCallHost } from './call-host.ts';
 import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room-env.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
@@ -21,12 +23,13 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
  * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack,
  * `/api/room/<code>/sounds/<hash>` a sound pack and `/api/room/<code>/clock/<hash>` its
- * nomination clock.
+ * nomination clock; `/api/room/<code>/call-host` is for the program that carries its call
+ * (call-host.ts).
  * Returns undefined for other paths.
  */
 export async function handleRoom(
 	request: Request,
-	env: RoomEnv & AccountEnv & LimitsEnv,
+	env: RoomEnv & AccountEnv & AdminsEnv & LimitsEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	if (url.pathname === '/api/rooms') {
@@ -49,6 +52,8 @@ export async function handleRoom(
 		}
 		return new Response('No free room code', { status: 503 });
 	}
+	const callHost = await handleCallHost(request, env, url);
+	if (callHost) return callHost;
 	const image =
 		parseRoomImagePath(url.pathname) ??
 		parseRoomArtPath(url.pathname) ??

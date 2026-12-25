@@ -667,6 +667,52 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 		.toBe(oliveFrame('demon'));
 });
 
+// Laurel motions are Workshop items (Trevor, 2026-12-24): added as a file, published, then used
+// on someone else's laurel.
+test('a laurel motion is published and used on another player’s laurel', async ({ browser }) => {
+	const author = await signedIn(browser, 'mover');
+	const stamp = Date.now().toString(36);
+	const name = `Slow turn ${stamp}`;
+	await author.page.goto('/library');
+	await author.page.getByLabel('Script file').setInputFiles({
+		name: 'slow-turn.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				kind: 'laurel-motion',
+				format: 1,
+				id: `slow-turn-${stamp}`,
+				name,
+				motion: { move: 'turn', seconds: 60, reverse: true }
+			})
+		)
+	});
+	const opened = author.page
+		.getByRole('dialog', { name })
+		.or(author.page.getByRole('region', { name }));
+	await expect(opened.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	const { page } = await signedIn(browser, 'wearer');
+	await page.goto(new URL(author.page.url()).pathname);
+	await expect(page.getByTestId('laurel-seat').locator('[data-move="turn"]')).toBeAttached();
+	await page.getByRole('button', { name: 'Use on your laurel' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	// They wore no laurel, so it moves the app's first ring.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem('grim-games:player-settings:v1') ?? '{}').frame
+			)
+		)
+		.toMatch(/^ring-\w+~m_turn_60_r___$/);
+});
+
 // Themes are Workshop items (Trevor, 2026-12-22, who picked "Themes first, styles later"): made
 // from a person's own colours in Settings, then anyone's to use.
 test('own colours are saved as a theme, published and used by someone else', async ({

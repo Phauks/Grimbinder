@@ -10,6 +10,7 @@ import {
 	type SavedFeedbackEntry
 } from '#lib/core/feedback/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
+import type { HostView } from '#lib/core/sync/room-protocol.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = (gameId: GameId) => `grim-games:game-feedback:${gameId}`;
@@ -28,6 +29,10 @@ export const gameFeedback = {
 		const after = mergeFeedback(before, incoming);
 		if (JSON.stringify(after) === JSON.stringify(before)) return;
 		if (writeStored(KEY(gameId), savedFeedback(after))) saves += 1;
+	},
+	/** From the Storyteller's view of the room, saved with the game that ended. */
+	receive({ feedback, feedbackGameId }: HostView): void {
+		if (feedback && feedbackGameId) this.save(feedbackGameId as GameId, feedback);
 	},
 	forget(gameId: GameId): void {
 		writeStored(KEY(gameId), undefined);
