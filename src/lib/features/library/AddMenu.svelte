@@ -49,6 +49,12 @@
 			onSelect: () => void goto(resolve('/build-game'))
 		},
 		{
+			value: 'background',
+			label: t('library.add.background'),
+			icon: 'background',
+			onSelect: () => void goto(resolve('/build-background'))
+		},
+		{
 			value: 'collection',
 			label: t('library.newCollection'),
 			icon: 'players',

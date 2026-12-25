@@ -174,6 +174,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games-': { home: 'device', why: 'the prefix of the offline copies of the app' },
 	'grim-games-runtime-v1': { home: 'device', why: 'files cached for offline use' },
 	'grim-games-sync': { home: 'device', why: "sync's own outbox and copies" },
+	'grim-games-background-builder': {
+		home: 'device',
+		why: 'the background being made, until it is saved in the Library'
+	},
 	'grim-games-scratch': { home: 'device', why: 'the scratch pad, kept on the device' },
 	'grim-games-offline-room': { home: 'device', why: 'a room script cached for offline use' },
 	'grim-games-offline-script': { home: 'device', why: 'a script cached for offline use' },

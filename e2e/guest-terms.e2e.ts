@@ -16,7 +16,7 @@ import { signInQuietly } from './sign-in.ts';
 async function openRoom(page: Page): Promise<string> {
 	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	await page.goto('/');
-	await page.getByRole('main').getByRole('link', { name: 'New game' }).tap();
+	await page.getByRole('main').getByRole('link', { name: 'Create room' }).tap();
 	const code = page.getByTestId('room-code').first();
 	await expect(code).toHaveText(/^\s*\d{3} \d{3}\s*$/);
 	return (await code.textContent())!.replace(/\s/g, '');
