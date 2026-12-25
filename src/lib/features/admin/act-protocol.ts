@@ -3,7 +3,7 @@
  * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
  * answers 404 unless an admin account asks.
  *
- *   POST /api/admin/act  ActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
  *   POST /api/admin/log  {}         -> AdminLog
  */
 import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '../../core/payments/given-plan.ts';
@@ -14,6 +14,10 @@ import { normaliseGroupCode, normaliseGroupName } from '../groups/groups-protoco
 import { isReportRule, type ReportRule } from '../reports/report-rules.ts';
 import type { ReportStatus } from '../reports/reports-protocol.ts';
 import { FORUM_CHAT, reportedPost } from '../../core/forum/forum.ts';
+import {
+	parseMaintenanceRequest,
+	type MaintenanceRequest
+} from '../../core/maintenance/maintenance.ts';
 import { normaliseRoomCode } from '../../core/sync/room-code.ts';
 
 export const ADMIN_ACT_API = '/api/admin/act';
@@ -29,6 +33,16 @@ export const ADMIN_ACTIONS = [
 	'nothing'
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+/** What is done to the whole site; `maintenance-change` changes what is planned or on. */
+const SITE_ACTIONS = ['maintenance-on', 'maintenance-change', 'maintenance-off'] as const;
+export type SiteAction = (typeof SITE_ACTIONS)[number];
+
+export interface SiteActRequest {
+	action: SiteAction;
+	/** With all but `maintenance-off`. */
+	maintenance?: MaintenanceRequest;
+}
 
 /**
  * What the log also holds: an admin key made, changed or revoked (worker/account/key-routes.ts),
@@ -106,7 +120,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | KeyAction;
+	action: AdminAction | SiteAction | KeyAction;
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
@@ -136,6 +150,16 @@ export interface AdminLog {
 
 const isAccountId = (id: unknown): id is string =>
 	typeof id === 'string' && id.length <= 80 && (isWordAccountId(id) || isLegacyAccountId(id));
+
+/** A request about the whole site, or undefined. */
+export function parseSiteAct(raw: unknown): SiteActRequest | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const input = raw as Record<string, unknown>;
+	const action = SITE_ACTIONS.find((each) => each === input.action);
+	if (!action || action === 'maintenance-off') return action && { action };
+	const maintenance = parseMaintenanceRequest(input.maintenance);
+	return maintenance && { action, maintenance };
+}
 
 /** A request as its action needs it, or undefined. */
 export function parseAct(raw: unknown): ActRequest | undefined {

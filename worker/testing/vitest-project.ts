@@ -13,6 +13,7 @@ interface Wrangler {
 	compatibility_date: string;
 	durable_objects: { bindings: { name: string; class_name: string }[] };
 	r2_buckets?: { binding: string }[];
+	kv_namespaces?: { binding: string }[];
 	ratelimits?: { name: string; namespace_id: string; simple: { limit: number; period: 10 | 60 } }[];
 }
 
@@ -46,6 +47,7 @@ export const workerTests: TestProjectConfiguration = {
 				r2Buckets: [app, data, voice]
 					.flatMap((worker) => worker.r2_buckets ?? [])
 					.map((b) => b.binding),
+				kvNamespaces: (app.kv_namespaces ?? []).map((b) => b.binding),
 				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
 				serviceBindings: {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
