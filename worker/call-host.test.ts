@@ -17,15 +17,7 @@ import {
 	newCallHostKey,
 	programAsked
 } from './call-host.ts';
-import {
-	ADMIN_EMAIL,
-	Device,
-	newKey,
-	openRoom,
-	RoomPhone,
-	signedIn,
-	type FromRoom
-} from './testing/client.ts';
+import { Device, newKey, openRoom, RoomPhone, type FromRoom } from './testing/client.ts';
 
 /** The program on the Storyteller's computer: it answers as our call service would. */
 class Program {
@@ -72,14 +64,9 @@ const asProgram = (key: string, format = CALL_HOST_FORMAT) => ({
 	[CALL_HOST_FORMAT_HEADER]: String(format)
 });
 
-/** Signed in once for every test here: an address gets only so many codes an hour. */
-let admin: ReturnType<typeof signedIn> | undefined;
-const theAdmin = () => (admin ??= signedIn(ADMIN_EMAIL));
-
-/** A room run by an admin, with a call on, a player in it, and a key for the program. */
+/** A room, with a call on, a player in it, and a key for the program. */
 async function call() {
-	const admin = await theAdmin();
-	const { code, host } = await openRoom(admin);
+	const { code, host } = await openRoom();
 	const player = await RoomPhone.connect(code, 'player', newKey());
 	await player.until(() => player.last('player-view'), 'joining');
 	const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
@@ -87,7 +74,7 @@ async function call() {
 	say(host, { type: 'voice-on', on: true });
 	say(player, { type: 'voice-ready' });
 	await player.until(() => player.last('voice-view')?.on, 'the call');
-	const made = await admin.post(path(code), {}, withKey(host.key));
+	const made = await new Device().post(path(code), {}, withKey(host.key));
 	expect(made.status).toBe(200);
 	const { key } = (await made.json()) as { key: string };
 	const connect = async () => {
@@ -101,7 +88,7 @@ async function call() {
 		say(host, { type: 'voice-program', on: true });
 		return program;
 	};
-	return { admin, code, host, player, key, say, connect, move };
+	return { code, host, player, key, say, connect, move };
 }
 
 const since = (phone: RoomPhone, from: number, type: string): FromRoom | undefined =>
@@ -213,10 +200,10 @@ describe('the call on the Storyteller’s own computer', () => {
 	});
 
 	it('goes to a program opened again, once the Storyteller chose one', async () => {
-		const { admin, code, host, player, move } = await call();
+		const { code, host, player, move } = await call();
 		await move();
 		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
-		const again = await admin.post(path(code), {}, withKey(host.key));
+		const again = await new Device().post(path(code), {}, withKey(host.key));
 		await player.until(() => !player.last('voice-view')?.onHost, 'the old key letting go');
 		expect(host.last('call-program')).toMatchObject({ open: false, on: true });
 		const { key } = (await again.json()) as { key: string };
@@ -224,12 +211,11 @@ describe('the call on the Storyteller’s own computer', () => {
 		await player.until(() => player.last('voice-view')?.onHost, 'the call moving there again');
 	});
 
-	it('is for admins who tell the room, and a program of this format with its key', async () => {
-		const { admin, code, host, key } = await call();
-		const someone = await signedIn('someone@example.com');
-		expect((await someone.post(path(code), {}, withKey(host.key))).status).toBe(404);
-		expect((await admin.post(path(code), {}, withKey(newKey()))).status).toBe(404);
-		expect((await admin.post(path(code))).status).toBe(400);
+	it('is for whoever runs the room, and a program of this format with its key', async () => {
+		const { code, host, key } = await call();
+		const someone = new Device();
+		expect((await someone.post(path(code), {}, withKey(newKey()))).status).toBe(404);
+		expect((await someone.post(path(code))).status).toBe(400);
 		const program = new Device();
 		expect((await program.get(path(code), asProgram(newKey()))).status).toBe(403);
 		expect((await program.get(path(code), asProgram(host.key))).status).toBe(403);

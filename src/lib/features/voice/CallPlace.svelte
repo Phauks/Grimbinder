@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { discordLink } from '#lib/core/sync/call-link.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import {
 		downloadProgram,
 		programHere,
@@ -22,8 +22,7 @@
 	 * Where the room talks (Trevor, 2026-12-22, picked "Call on Discord"): in the app, or on
 	 * Discord with a link every phone gets as one button (CallControls). For whoever holds the
 	 * call's switches; it says what the app then has none of. In the app, our servers carry the
-	 * call, or a program on their own computer does (HostHere; only admins are offered it until
-	 * its installers are signed).
+	 * call, or a program on their own computer does (HostHere).
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -45,15 +44,20 @@
 		if (call.discord) typed = call.discord;
 	});
 	/** The program runs on a computer; one that already carries the call is always there to leave. */
-	const offered = $derived(
-		(account.admin && thisPlatform() === 'desktop') || (open && programHere.now.on)
-	);
+	const offered = $derived(thisPlatform() === 'desktop' || (open && programHere.now.on));
 	$effect(() => {
 		// The room's word on the program is asked for, as it may have opened before this page did.
 		if (open && offered) untrack(() => call.control({ type: 'voice-program' }));
 	});
 	const link = $derived(discordLink(typed));
 	const away = $derived(where === 'discord');
+
+	/** Their computer's address shows to every player, so that place is for adults (core/ages.ts). */
+	async function pick(place: Place): Promise<void> {
+		picked = place;
+		if (place !== 'mine' || programHere.now.on || (await ensureAdult('call-host'))) return;
+		if (picked === 'mine') picked = undefined;
+	}
 
 	function save(): void {
 		call.control(away && link ? { type: 'voice-discord', link } : { type: 'voice-discord' });
@@ -84,7 +88,7 @@
 				...(offered ? [{ value: 'mine', label: t('voice.mine') }] : []),
 				{ value: 'discord', label: t('voice.discord.there') }
 			]}
-			onChange={(value) => (picked = value as Place)}
+			onChange={(value) => void pick(value as Place)}
 			testid="call-where"
 		/>
 		{#if where === 'mine'}
