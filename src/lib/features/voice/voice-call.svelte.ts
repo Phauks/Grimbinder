@@ -727,6 +727,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				// Listening only, and may send now (they took a seat): in again with their microphone.
 				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);
+				this.blocks?.ask(Object.keys(this.names));
 				this.chatMoved(message.view, this.#role === 'host');
 				this.reactions.allowed = message.react === true;
 				this.screen.told(message);
