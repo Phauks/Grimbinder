@@ -31,14 +31,14 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups, the questions you ask them about rulings
-			and what you write in the forum. Voice and video in online play are passed on, never recorded or
-			stored. Room chat is passed on too, and only what is written to everyone in Town is kept, until
-			the game ends, for people who lost their connection (below). If you turn on Caption my voice, the
-			devices of people who hear you can write what you say as text, and neither the sound nor the text
-			goes to our server for it (below). On test copies of the app, if you agree to be recorded, what
-			you say is kept for 30 days for the people who heard you (below). The app also counts games and
-			errors without saying who or which device they came from (below).
+			in, with the messages you write to friends and groups, the questions you ask about rulings and what
+			you write in the forum. Voice and video in online play are passed on, never recorded or stored.
+			Room chat is passed on too, and only what is written to everyone in Town is kept, until the game
+			ends, for people who lost their connection (below). If you turn on Caption my voice, the devices
+			of people who hear you can write what you say as text, and neither the sound nor the text goes to
+			our server for it (below). On test copies of the app, if you agree to be recorded, what you say
+			is kept for 30 days for the people who heard you (below). The app also counts games and errors without
+			saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">

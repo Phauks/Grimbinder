@@ -17,6 +17,7 @@
 		streaming: 'account.adult.streaming',
 		'call-host': 'account.adult.callHost',
 		forum: 'account.adult.forum',
+		'public-rulings': 'account.adult.publicRulings',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 

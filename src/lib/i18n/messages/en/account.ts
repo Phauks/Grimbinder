@@ -154,6 +154,8 @@ export const account = {
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum':
 		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
+	'account.adult.publicRulings':
+		"Questions to and from the general public are between people who don't know each other, so they're for adults only.",
 	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
 	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
 	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",

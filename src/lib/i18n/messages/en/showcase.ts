@@ -301,7 +301,7 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':
-		'Ask friends and groups how they would rule, and choose who gets each question.',
+		'Ask friends, groups or the general public how they would rule, and choose who gets each question.',
 	'showcase.answerRulings': 'Rulings',
 	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
