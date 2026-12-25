@@ -8,6 +8,7 @@
  * that later, only bought that way (docs.stripe.com/payments/managed-payments/update-checkout).
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
+import { peopleOn } from '../../../src/lib/core/payments/shared-plan.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
 import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
@@ -305,8 +306,10 @@ export class StripePayments implements PaymentProvider {
 
 	async giftOffers(): Promise<PlanOffer[]> {
 		const fees = this.#settings.giftFees;
+		// A gift is for one person.
+		const single = [...this.#settings.prices].filter(([plan]) => peopleOn(plan) === 1);
 		return Promise.all(
-			[...this.#settings.prices].map(async ([plan, { plain }]): Promise<PlanOffer> => {
+			single.map(async ([plan, { plain }]): Promise<PlanOffer> => {
 				const price = await this.#price(plain);
 				return {
 					plan,
