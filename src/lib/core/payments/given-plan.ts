@@ -12,6 +12,17 @@ export interface GivenPlan {
 	at: number;
 	/** The name of the player group whose license it is; absent when it was given to the person. */
 	group?: string;
+	/**
+	 * The friend who bought it for them (gifts.ts), with no `reason`: their account id where it is
+	 * kept, their username once sent out (worker/account/gift-names.ts), '' once they are gone.
+	 */
+	from?: string;
+}
+
+/** A friend's gift that starts once the account has no other Pro (gifts.ts). */
+export interface WaitingGift {
+	from: string;
+	months: number;
 }
 
 /** The most licenses one player group can have (Trevor, 2026-12-24: "limit number of free licenses"). */
@@ -52,14 +63,14 @@ export interface GivenGroup<T> {
 
 /**
  * The accounts given Pro themselves by what it thanks them for, in reading order. Those with a
- * player group's license are listed with their group.
+ * player group's license are listed with their group, and a friend's gift is between friends.
  */
 export function givenGroups<T extends { given?: GivenPlan }>(
 	people: readonly T[]
 ): GivenGroup<T>[] {
 	const groups = new Map<string, GivenGroup<T>>();
 	for (const person of people) {
-		if (!person.given || person.given.group) continue;
+		if (!person.given || person.given.group || person.given.from !== undefined) continue;
 		const { reason, until } = person.given;
 		const group = groups.get(reason);
 		if (!group) groups.set(reason, { reason, people: [person], until });

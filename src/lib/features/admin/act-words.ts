@@ -64,7 +64,17 @@ export const untilWords = (until: number | null): string =>
 		: t('account.suspended.until', { date: intl.date(until) });
 
 /** How long Pro was given for, to the person it was given to. */
-export function givenWords({ until, group }: Pick<GivenPlan, 'until' | 'group'>): string {
+export function givenWords({
+	until,
+	group,
+	from
+}: Pick<GivenPlan, 'until' | 'group' | 'from'>): string {
+	if (from !== undefined && until !== null) {
+		return t('plans.given.gift', {
+			date: intl.date(until),
+			name: from || t('plans.gifts.friend')
+		});
+	}
 	const howLong =
 		until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });
 	return group === undefined ? howLong : t('plans.given.fromGroup', { howLong, group });

@@ -51,6 +51,8 @@ import ph_camera_plus_fill from '~icons/ph/camera-plus-fill';
 import ph_campfire_fill from '~icons/ph/campfire-fill';
 import ph_cards_fill from '~icons/ph/cards-fill';
 import ph_caret_circle_down_fill from '~icons/ph/caret-circle-down-fill';
+import ph_caret_double_left_fill from '~icons/ph/caret-double-left-fill';
+import ph_caret_double_right_fill from '~icons/ph/caret-double-right-fill';
 import ph_caret_down_fill from '~icons/ph/caret-down-fill';
 import ph_caret_left_fill from '~icons/ph/caret-left-fill';
 import ph_caret_right_fill from '~icons/ph/caret-right-fill';
@@ -304,6 +306,8 @@ import ph_video_camera_fill from '~icons/ph/video-camera-fill';
 import ph_video_camera_slash_fill from '~icons/ph/video-camera-slash-fill';
 import ph_warning_fill from '~icons/ph/warning-fill';
 import ph_warning_circle_fill from '~icons/ph/warning-circle-fill';
+import ph_waves_fill from '~icons/ph/waves-fill';
+import ph_wind_fill from '~icons/ph/wind-fill';
 import ph_wine_fill from '~icons/ph/wine-fill';
 import ph_wrench_fill from '~icons/ph/wrench-fill';
 import ph_x_fill from '~icons/ph/x-fill';
@@ -364,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-fill': ph_campfire_fill,
 	'ph:cards-fill': ph_cards_fill,
 	'ph:caret-circle-down-fill': ph_caret_circle_down_fill,
+	'ph:caret-double-left-fill': ph_caret_double_left_fill,
+	'ph:caret-double-right-fill': ph_caret_double_right_fill,
 	'ph:caret-down-fill': ph_caret_down_fill,
 	'ph:caret-left-fill': ph_caret_left_fill,
 	'ph:caret-right-fill': ph_caret_right_fill,
@@ -617,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-fill': ph_video_camera_slash_fill,
 	'ph:warning-fill': ph_warning_fill,
 	'ph:warning-circle-fill': ph_warning_circle_fill,
+	'ph:waves-fill': ph_waves_fill,
+	'ph:wind-fill': ph_wind_fill,
 	'ph:wine-fill': ph_wine_fill,
 	'ph:wrench-fill': ph_wrench_fill,
 	'ph:x-fill': ph_x_fill,

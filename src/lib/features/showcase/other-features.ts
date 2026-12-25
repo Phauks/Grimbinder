@@ -515,6 +515,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// How that laurel moves: the app's own motions and Workshop ones (Trevor, 2026-12-24).
+				id: 'laurel-motions',
+				icon: 'motion',
+				title: 'showcase.motions',
+				line: 'showcase.motionsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
 				// Their own page (Trevor, 2026-12-24); sets come from the Workshop (2026-12-18).
 				id: 'achievements',
 				icon: 'achievement',

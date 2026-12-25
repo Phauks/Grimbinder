@@ -51,6 +51,8 @@ import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
 import ph_campfire_thin from '~icons/ph/campfire-thin';
 import ph_cards_thin from '~icons/ph/cards-thin';
 import ph_caret_circle_down_thin from '~icons/ph/caret-circle-down-thin';
+import ph_caret_double_left_thin from '~icons/ph/caret-double-left-thin';
+import ph_caret_double_right_thin from '~icons/ph/caret-double-right-thin';
 import ph_caret_down_thin from '~icons/ph/caret-down-thin';
 import ph_caret_left_thin from '~icons/ph/caret-left-thin';
 import ph_caret_right_thin from '~icons/ph/caret-right-thin';
@@ -304,6 +306,8 @@ import ph_video_camera_thin from '~icons/ph/video-camera-thin';
 import ph_video_camera_slash_thin from '~icons/ph/video-camera-slash-thin';
 import ph_warning_thin from '~icons/ph/warning-thin';
 import ph_warning_circle_thin from '~icons/ph/warning-circle-thin';
+import ph_waves_thin from '~icons/ph/waves-thin';
+import ph_wind_thin from '~icons/ph/wind-thin';
 import ph_wine_thin from '~icons/ph/wine-thin';
 import ph_wrench_thin from '~icons/ph/wrench-thin';
 import ph_x_thin from '~icons/ph/x-thin';
@@ -364,6 +368,8 @@ const icons: IconMap = {
 	'ph:campfire-thin': ph_campfire_thin,
 	'ph:cards-thin': ph_cards_thin,
 	'ph:caret-circle-down-thin': ph_caret_circle_down_thin,
+	'ph:caret-double-left-thin': ph_caret_double_left_thin,
+	'ph:caret-double-right-thin': ph_caret_double_right_thin,
 	'ph:caret-down-thin': ph_caret_down_thin,
 	'ph:caret-left-thin': ph_caret_left_thin,
 	'ph:caret-right-thin': ph_caret_right_thin,
@@ -617,6 +623,8 @@ const icons: IconMap = {
 	'ph:video-camera-slash-thin': ph_video_camera_slash_thin,
 	'ph:warning-thin': ph_warning_thin,
 	'ph:warning-circle-thin': ph_warning_circle_thin,
+	'ph:waves-thin': ph_waves_thin,
+	'ph:wind-thin': ph_wind_thin,
 	'ph:wine-thin': ph_wine_thin,
 	'ph:wrench-thin': ph_wrench_thin,
 	'ph:x-thin': ph_x_thin,
