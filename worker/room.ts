@@ -362,7 +362,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
-			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
+			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message)) return;
 			const runsRoom = await holdsHostKey(room, message.host);
 			// Others may have joined while that asked this phone's account: read again, so they stay.
 			room = await this.load();

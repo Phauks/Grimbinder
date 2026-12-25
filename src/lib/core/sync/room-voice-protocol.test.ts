@@ -210,6 +210,13 @@ describe('voice protocol: your own camera and microphone', () => {
 		}
 	});
 
+	it('lets any device say its connection is slow', () => {
+		const slow = parseVoiceMessage({ type: 'voice-slow', on: true });
+		expect(slow).toEqual({ type: 'voice-slow', on: true });
+		expect(storytellerOnly(slow!)).toBe(false);
+		expect(parseVoiceMessage({ type: 'voice-slow' })).toBeNull();
+	});
+
 	it("takes a quick emoji from any device, only one of the chat's", () => {
 		const react = parseVoiceMessage({ type: 'voice-react', emoji: '😂', from: 'bob' });
 		expect(react).toEqual({ type: 'voice-react', emoji: '😂' });
@@ -234,6 +241,11 @@ describe('how long a call description may be', () => {
 			type: 'voice-unseen',
 			speakers: [],
 			screen: true
+		});
+		expect(parseVoiceMessage({ type: 'voice-unseen', faces: true })).toEqual({
+			type: 'voice-unseen',
+			speakers: [],
+			faces: true
 		});
 	});
 

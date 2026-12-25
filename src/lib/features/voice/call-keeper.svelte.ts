@@ -27,6 +27,7 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 import {
 	MediaOpenError,
 	micPermission,
+	openMedia,
 	openTrack,
 	problemText,
 	setCallAudio,
@@ -185,6 +186,12 @@ export class CallKeeper {
 	/** The device to open for `kind`: the picked one while it is connected. */
 	deviceFor(kind: MediaKind): string | undefined {
 		return inputToOpen(kind === 'audio' ? this.mics : this.cameras, this.picked[kind]);
+	}
+
+	/** The microphone, and the camera when `video`, each the device the person picked. */
+	open(video: boolean): ReturnType<typeof openMedia> {
+		const [mic, camera] = [this.deviceFor('audio'), this.deviceFor('video')];
+		return openMedia({ audio: true, video, mic, camera, pro: this.#call.pro });
 	}
 
 	/**

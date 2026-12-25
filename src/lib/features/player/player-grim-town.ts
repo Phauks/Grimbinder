@@ -76,7 +76,7 @@ export function finalGrimoireOf(
 }
 
 /** Whose town a grim draws: the Storyteller's or Public Town's, or this phone's room. */
-interface GrimSource {
+export interface GrimSource {
 	town: PlayerGrimTown | undefined;
 	player: RoomPlayer | undefined;
 	code: string | undefined;

@@ -152,6 +152,11 @@ test.describe('on a computer', () => {
 		await row(page, 'captions').tap();
 		await expect(frame.getByTestId('call-setup-open')).toBeVisible();
 		await expect(ring(page)).toBeVisible();
+
+		// The sample call has someone on a slow connection, so the signal bars are there to see.
+		await row(page, 'slow-connection').tap();
+		await expect(frame.getByTestId('signal-bars').first()).toBeVisible();
+		await expect(ring(page)).toBeVisible();
 	});
 });
 

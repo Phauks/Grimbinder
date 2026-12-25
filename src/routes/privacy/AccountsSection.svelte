@@ -82,9 +82,11 @@
 			history, with the names you gave the players, your notes in it, how it ended, and the link and
 			delete key of a recap or result you shared. Also your campaigns, and the records of games
 			played without a board and of games you joined as a player: the script, the Storyteller's
-			name, who won, and your character. Only you can open them. Every device you sign in on keeps
-			them in step; the first time, you choose whether the games already there are added. Deleting a
-			game removes it from your account; you can stop a device syncing them in Settings, Data.
+			name, who won, your character and team, and what achievements ask about: how many people
+			played, which characters were in the game, and whether it came down to the last three players.
+			Only you can open them. Every device you sign in on keeps them in step; the first time, you
+			choose whether the games already there are added. Deleting a game removes it from your
+			account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
 			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,
