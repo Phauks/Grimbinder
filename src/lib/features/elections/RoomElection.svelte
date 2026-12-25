@@ -4,13 +4,12 @@
 	import { electionRules } from '#lib/core/elections/rules.ts';
 	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
-	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
+	import PartyTable from '#lib/features/table-game/PartyTable.svelte';
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ElectionRole from './ElectionRole.svelte';
 	import ElectionScreen from './ElectionScreen.svelte';
@@ -19,7 +18,7 @@
 	/**
 	 * An election game on each player's own device, the room server holding the deck and roles
 	 * (Trevor, 2026-12-17: hidden state stays on the room server; core/party). The device that
-	 * opened it from New game hosts: its room becomes the game's lobby (the shared PartyLobby),
+	 * opened it from New game hosts: its room becomes the game's table (the shared PartyTable),
 	 * and it starts the game with everyone who joined, playing from its own phone like the rest.
 	 * A phone that came from Join game has the room's code; it names itself and waits for the deal.
 	 */
@@ -84,17 +83,12 @@
 {#if rules && table}
 	<ElectionScreen {rules} {table} {turn} own={mine?.seat} />
 {:else if rules}
-	<Page title={rules.name}>
-		<Panel first>
-			{#if room.hosting}{@render playOn?.()}{/if}
-			<PartyLobby {room} testid="election" />
-		</Panel>
-		{#if room.hosting}
+	<PartyTable {room} name={rules.name} waiting={t('elections.lobbyWait')} testid="election">
+		{#snippet setup()}
+			{@render playOn?.()}
 			<SetupProblem {problem} onstart={() => room.start({ game })} />
-		{:else}
-			<p class="line">{t('elections.lobbyWait')}</p>
-		{/if}
-	</Page>
+		{/snippet}
+	</PartyTable>
 {:else}
 	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
 	<Page title={t('modes.game.electionGames')}>

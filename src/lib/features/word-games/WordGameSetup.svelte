@@ -20,16 +20,16 @@
 		children?: Snippet;
 		/** The game, once it can be played on each player's own device. */
 		game?: PlayedOnGame;
-		/** Who plays, in place of the names typed here: the room's lobby. */
-		seats?: Snippet;
+		/** Beside its table (PartyTable), whose people play, so no names are typed here. */
+		atTable?: boolean;
 	}
 
-	let { players = $bindable(), problem, onstart, children, game, seats }: Props = $props();
+	let { players = $bindable(), problem, onstart, children, game, atTable }: Props = $props();
 </script>
 
 <div class="setup" data-testid="word-game-setup">
 	<PlayedOn {game} />
-	{#if seats}{@render seats()}{:else}<PlayersSection bind:players />{/if}
+	{#if !atTable}<PlayersSection bind:players />{/if}
 	{@render children?.()}
 	<SetupProblem {problem} {onstart} label={t('word-games.start')} />
 </div>

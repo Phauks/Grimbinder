@@ -6,6 +6,8 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import ReactionRow from './chat/ReactionRow.svelte';
 	import { YOU } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { callWaiting } from './call-state.ts';
@@ -22,6 +24,9 @@
 	 * cameras in calls (send-media.ts), the microphone while others are muted for a nomination, and
 	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
 	 * microphone has a green ring while this device is heard, as a talking face.
+	 *
+	 * Beside them, React sends a quick emoji (Trevor, 2026-12-23), shown on this person's face and
+	 * seat for a moment; off while they may not be seen, as at night.
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
@@ -52,6 +57,10 @@
 	);
 	const micOn = $derived(!toSetUp && (inCall ? !call.muted.audio : callSettings.current.mic));
 	const cameraOn = $derived(!toSetUp && (inCall ? !call.muted.video : callSettings.current.camera));
+	/** The emoji are open, from this button. */
+	let reacting = $state(false);
+	let reactButton = $state<HTMLButtonElement>();
+	const reactOff = $derived(!call.reactions.allowed || !!call.moderation.removed);
 
 	function toggle(kind: MediaKind): void {
 		if (toSetUp && gameCall) {
@@ -148,6 +157,7 @@
 <span
 	class="controls"
 	class:bar
+	class:three={!only}
 	class:one-button={!!call.discord}
 	data-in-toolbar={!bar || undefined}
 	data-testid="call-controls"
@@ -168,6 +178,40 @@
 	{:else}
 		{#if only !== 'video'}{@render control('audio', mic)}{/if}
 		{#if only !== 'audio'}{@render control('video', camera)}{/if}
+		{#if !only}
+			{#if bar}<button
+					bind:this={reactButton}
+					type="button"
+					class="in-bar"
+					aria-label={t('voice.react')}
+					title={t('voice.react')}
+					aria-haspopup="dialog"
+					aria-expanded={reacting}
+					disabled={reactOff}
+					data-testid="call-react"
+					onclick={() => (reacting = !reacting)}
+					><span class="disc"><Icon name="react" /></span><span>{t('voice.react')}</span></button
+				>{:else}<IconButton
+					bind:ref={reactButton}
+					outlined
+					icon="react"
+					label={t('voice.react')}
+					aria-haspopup="dialog"
+					aria-expanded={reacting}
+					disabled={reactOff}
+					data-testid="call-react"
+					onclick={() => (reacting = !reacting)}
+				/>{/if}
+			<Popover bind:open={reacting} title={t('voice.react')} anchor={reactButton} wide>
+				<ReactionRow
+					mine={[]}
+					onPick={(emoji) => {
+						call.reactAloud(emoji);
+						reacting = false;
+					}}
+				/>
+			</Popover>
+		{/if}
 	{/if}
 </span>
 
@@ -183,6 +227,9 @@
 		gap: 0;
 		inline-size: 100%;
 		block-size: 100%;
+	}
+	.controls.bar.three {
+		grid-template-columns: 1fr 1fr 1fr;
 	}
 	.controls.bar.one-button {
 		grid-template-columns: 1fr;
