@@ -948,6 +948,47 @@ test('a download asks before replacing another rule with the same id', async ({ 
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
 
+// A special rule's page says what it does before it is downloaded (Trevor, 2026-12-25: "Build the
+// page"): its choices, what it changes and who runs each part, and who made it up.
+test("a special rule's page lists its choices, what it changes and its credits", async ({
+	browser
+}, testInfo) => {
+	const author = await signedIn(browser, 'balladeer');
+	const file = JSON.parse(
+		readFileSync('src/lib/core/testing/special-rules/seat-7.json', 'utf8')
+	) as Record<string, unknown>;
+	const name = runName('Seat Ballad', testInfo);
+	const published = await post(author.page, '/api/workshop/publish', {
+		...quietRule('seat-7', name, []),
+		file: { ...file, name }
+	});
+	expect(published.body.ok).toBe(true);
+	const plain = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule('plain-rule', runName('Plain Rule', testInfo), [])
+	);
+
+	const { page } = await signedIn(browser, 'listener');
+	await page.goto(`/workshop/${published.body.id}`);
+	const choices = page.getByTestId('workshop-rule-choices').getByRole('listitem');
+	await expect(choices).toHaveCount(4);
+	await expect(choices.first()).toContainText('A Terrifying Whisper');
+	await expect(choices.first()).toContainText('Starts off');
+	const seats = page.getByRole('main').locator('[data-part="seats"]');
+	await expect(seats).toContainText('Run by the Storyteller');
+	await expect(seats).toContainText('Make its choices arbitrarily');
+	await expect(page.getByTestId('workshop-rule-credits').getByRole('link')).toHaveAttribute(
+		'href',
+		/^https:\/\/beardytas\.com\//
+	);
+
+	// A rule with none of them says so.
+	await page.goto(`/workshop/${plain.body.id}`);
+	await expect(page.getByText('No choices', { exact: true })).toBeVisible();
+	await expect(page.getByText('No credits', { exact: true })).toBeVisible();
+});
+
 // Connectors (Trevor, 2026-12-18): another site's list of scripts, added from the Workshop and
 // searched under Sources. Its page says what it reaches; our server reads the list (faked here,
 // as the other sites are), and each script is checked like any other before it is listed.

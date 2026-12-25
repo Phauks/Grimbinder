@@ -16,6 +16,7 @@ import { ClockView } from './clock-view.svelte.ts';
 import type { KindPage } from './kind-view.ts';
 import LaurelSection from './LaurelSection.svelte';
 import { LaurelView } from './laurel-view.svelte.ts';
+import RuleSection from './RuleSection.svelte';
 import ThemeSection from './ThemeSection.svelte';
 import { ThemeView } from './theme-view.svelte.ts';
 import { SoundView } from './sound-view.svelte.ts';
@@ -24,7 +25,7 @@ import SoundsSection from './SoundsSection.svelte';
 export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	game: { playable: true },
 	'game-mode': { playable: true },
-	'special-rule': { playable: true },
+	'special-rule': { playable: true, below: RuleSection },
 	script: { playable: true },
 	character: {},
 	collection: {},
