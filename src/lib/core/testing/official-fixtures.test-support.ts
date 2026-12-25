@@ -5,7 +5,7 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { tablesFor } from '#lib/core/model/tables.test-support.ts';
 import { scenarioOn } from './scenario.ts';
-import { testGameData } from './committed-data.ts';
+import { committedGameData } from './committed-data.ts';
 
 export {
 	inPlayRules,
@@ -16,38 +16,38 @@ export {
 
 const TEST_SCRIPT_IDS: CharacterId[] = [
 	// Trouble Brewing
-	'barkeep',
-	'bookkeeper',
-	'privateeye',
-	'cardcounter',
-	'pianoplayer',
-	'cardreader',
-	'coroner',
-	'deputy',
-	'telegraphoperator',
-	'newlywed',
-	'gunfighter',
-	'sheriff',
-	'saloonowner',
-	'hiredhand',
-	'impostor',
-	'loner',
-	'folkhero',
-	'apothecary',
-	'peepingtom',
-	'righthand',
-	'railroadtycoon',
-	'outlaw',
+	'washerwoman',
+	'librarian',
+	'investigator',
+	'chef',
+	'empath',
+	'fortuneteller',
+	'undertaker',
+	'monk',
+	'ravenkeeper',
+	'virgin',
+	'slayer',
+	'soldier',
+	'mayor',
+	'butler',
+	'drunk',
+	'recluse',
+	'saint',
+	'poisoner',
+	'spy',
+	'scarletwoman',
+	'baron',
+	'imp',
 	// Others
-	'schoolteacher',
-	'jackofalltrades',
-	'pretender',
-	'patsy',
-	'revenant',
-	'theposse'
+	'tealady',
+	'philosopher',
+	'lunatic',
+	'marionette',
+	'zombuul',
+	'legion'
 ];
 
-const tables = tablesFor(testGameData(), TEST_SCRIPT_IDS);
+const tables = tablesFor(committedGameData(), TEST_SCRIPT_IDS);
 
 export const {
 	gameData,

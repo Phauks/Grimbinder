@@ -183,13 +183,11 @@ describe('voteHints', () => {
 	it('gives the Panhandler’s vote tokens while alive', () => {
 		const s = scenario(['panhandler', 'cardcounter', 'pianoplayer', 'outlaw', 'apothecary']);
 		expect(hintOf(s, 'panhandler').needsToken).toEqual({ characterId: 'panhandler', tokens: 0 });
-		const given = s
-			.dies('cardcounter', 'outlaw')
-			.do((at) => ({
-				type: 'GiveVoteToken',
-				from: at.seat('cardcounter'),
-				to: at.seat('panhandler')
-			}));
+		const given = s.dies('cardcounter', 'outlaw').do((at) => ({
+			type: 'GiveVoteToken',
+			from: at.seat('cardcounter'),
+			to: at.seat('panhandler')
+		}));
 		expect(hintOf(given, 'panhandler').needsToken).toEqual({
 			characterId: 'panhandler',
 			tokens: 1
