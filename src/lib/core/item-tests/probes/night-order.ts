@@ -1,3 +1,5 @@
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 import { nightOrder, noTeamInfo } from '#lib/core/rules/night/night-order.ts';
 import { lookupOf, type Probe } from './probe.ts';
 
@@ -23,7 +25,7 @@ export const probe: Probe = {
 		return nightOrder({
 			...noTeamInfo(input.script),
 			night: night as 'first' | 'other',
-			sheet: input.data.nightSheet,
+			sheet: nightSheetOf(rulesetOf(input.script), input.data),
 			official: input.data.byId,
 			players: count,
 			inPlay: ids.flatMap((id) => {
