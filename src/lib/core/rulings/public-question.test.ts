@@ -64,6 +64,11 @@ describe('the board people you do not know get', () => {
 		const board = JSON.stringify({ later: '//evil.info/a.png', next: 'https:/evil.info/a' });
 		expect(JSON.parse(publicBoard(board)!)).toEqual({});
 	});
+	it('leaves nothing that joins into another address', () => {
+		const board = JSON.stringify({ name: 'evil.cdata:x om/a', note: 'www.x.com.evil.data:,a com' });
+		const left = JSON.parse(publicBoard(board)!) as Record<string, string>;
+		expect(holdsAddress(...Object.values(left))).toBe(false);
+	});
 	it("keeps the app's own pictures", () => {
 		const board = { image: '/data/icons/one-night/seer.svg', icon: '💰', logo: 'coin' };
 		expect(JSON.parse(publicBoard(JSON.stringify(board))!)).toEqual(board);

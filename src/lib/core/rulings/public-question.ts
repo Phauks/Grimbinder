@@ -24,7 +24,10 @@ export const holdsAddress = (...texts: readonly string[]): boolean =>
 function cleanText(text: string, loaded: boolean): string | undefined {
 	if (loaded) return PLAIN.test(text) || OWN_FILE.test(text) ? text : undefined;
 	if (!text) return text;
-	return PATH.test(text) ? undefined : text.replace(FILE, '').replace(ADDRESS, '') || undefined;
+	if (PATH.test(text)) return undefined;
+	if (text.search(FILE) < 0 && !holdsAddress(text)) return text;
+	// A space each time, so what stood on either side never joins into another address.
+	return text.replace(FILE, ' ').replace(ADDRESS, ' ').trim() || undefined;
 }
 
 function clean(value: unknown, loaded = false): unknown {
