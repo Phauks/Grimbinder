@@ -26,7 +26,12 @@ test('opening a game shows the spinner centred and the menu, then the board', as
 	const opening = page.locator('main[aria-busy="true"]');
 	const text = opening.getByText('Opening the game…');
 	await expect(text).toBeVisible();
-	await expect(opening.getByTestId('game-opening')).toBeVisible();
+	// The spinner is a moon going through its phases (Trevor, 2026-12-23).
+	const moon = opening.getByTestId('game-opening').locator('svg');
+	await expect(moon).toBeVisible();
+	const phase = () => moon.locator('.new').evaluate((dark) => getComputedStyle(dark).transform);
+	const first = await phase();
+	await expect.poll(phase).not.toBe(first);
 	await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
 
 	// Centred on the screen, not tucked into a corner.

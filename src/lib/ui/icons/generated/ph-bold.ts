@@ -65,7 +65,6 @@ import ph_check_bold from '~icons/ph/check-bold';
 import ph_check_circle_bold from '~icons/ph/check-circle-bold';
 import ph_check_square_bold from '~icons/ph/check-square-bold';
 import ph_circle_dashed_bold from '~icons/ph/circle-dashed-bold';
-import ph_circle_notch_bold from '~icons/ph/circle-notch-bold';
 import ph_circles_three_bold from '~icons/ph/circles-three-bold';
 import ph_clipboard_bold from '~icons/ph/clipboard-bold';
 import ph_clipboard_text_bold from '~icons/ph/clipboard-text-bold';
@@ -253,7 +252,6 @@ import ph_spade_bold from '~icons/ph/spade-bold';
 import ph_sparkle_bold from '~icons/ph/sparkle-bold';
 import ph_speaker_high_bold from '~icons/ph/speaker-high-bold';
 import ph_speaker_slash_bold from '~icons/ph/speaker-slash-bold';
-import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
 import ph_squares_four_bold from '~icons/ph/squares-four-bold';
@@ -378,7 +376,6 @@ const icons: IconMap = {
 	'ph:check-circle-bold': ph_check_circle_bold,
 	'ph:check-square-bold': ph_check_square_bold,
 	'ph:circle-dashed-bold': ph_circle_dashed_bold,
-	'ph:circle-notch-bold': ph_circle_notch_bold,
 	'ph:circles-three-bold': ph_circles_three_bold,
 	'ph:clipboard-bold': ph_clipboard_bold,
 	'ph:clipboard-text-bold': ph_clipboard_text_bold,
@@ -566,7 +563,6 @@ const icons: IconMap = {
 	'ph:sparkle-bold': ph_sparkle_bold,
 	'ph:speaker-high-bold': ph_speaker_high_bold,
 	'ph:speaker-slash-bold': ph_speaker_slash_bold,
-	'ph:spinner-bold': ph_spinner_bold,
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,
 	'ph:squares-four-bold': ph_squares_four_bold,

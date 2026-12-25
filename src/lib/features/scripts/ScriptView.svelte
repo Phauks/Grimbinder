@@ -92,7 +92,8 @@
 
 	/** The script's number and version on BotC Scripts, when it came from there. */
 	const baseBotc = $derived.by(() => {
-		if (!listing) return undefined;
+		// A connector's script has a number and version of its own site's.
+		if (!listing || listing.row.source === 'connector') return undefined;
 		if (listing.row.number !== undefined && listing.row.version !== undefined) {
 			return { scriptId: listing.row.number, version: listing.row.version };
 		}
@@ -131,7 +132,7 @@
 			target: { kind: 'botcscripts', ref: { kind: 'script', scriptId, version: pickedVersion } }
 		};
 	});
-	const shownVersion = $derived(pickedVersion ?? baseBotc?.version);
+	const shownVersion = $derived(pickedVersion ?? baseBotc?.version ?? listing?.row.version);
 	const latestVersion = $derived(versionList?.latest);
 	/** A newer version than the one shown (e.g. a saved 1.2.0 when 1.3.0 is out). */
 	const newer = $derived(

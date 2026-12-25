@@ -89,6 +89,8 @@ export interface Env
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
+	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
+	CONNECTOR_ASKS: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
 }
