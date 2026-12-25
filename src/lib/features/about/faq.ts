@@ -21,7 +21,6 @@ export interface QuestionGroup {
 }
 
 export function faqGroups(): readonly QuestionGroup[] {
-	const newGame = t('shell.navNewGame');
 	return [
 		{
 			title: t('faq.start'),
@@ -33,9 +32,12 @@ export function faqGroups(): readonly QuestionGroup[] {
 				},
 				{
 					question: t('faq.host'),
-					answer: t('faq.host.answer', { newGame, mark: t('modes.game.noStoryteller') })
+					answer: t('faq.host.answer', { mark: t('modes.game.noStoryteller') })
 				},
-				{ question: t('faq.online'), answer: t('faq.online.answer', { newGame }) },
+				{
+					question: t('faq.online'),
+					answer: t('faq.online.answer', { createRoom: t('shell.navCreateRoom') })
+				},
 				{
 					question: t('faq.ownCall'),
 					answer: t('faq.ownCall.answer', {

@@ -74,7 +74,7 @@
 				<li>
 					<ResumeGameRow
 						{...card(game)}
-						empty={t('room.noScriptYet')}
+						empty={t('room.noGameYet')}
 						href={lastGameHref(game)}
 						onclick={() => open(game)}
 					/>
