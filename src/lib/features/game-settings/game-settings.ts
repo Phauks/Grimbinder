@@ -16,10 +16,18 @@ import {
 	DAY_SECONDS_PER_ALIVE_MIN,
 	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
-import { cleanNightChoices, type NightChoices } from '#lib/core/sync/night-talk.ts';
+import {
+	cleanNightChoices,
+	cleanPrivateWith,
+	type TalkChoices
+} from '#lib/core/sync/night-talk.ts';
 import type { Preferences } from '#lib/ui/preferences.ts';
 
-export interface GameSettings {
+/**
+ * The Storyteller's choices about talking in the game's call (`TalkChoices`, Room Settings) are
+ * there only once changed from what the game says, and have no default in Settings.
+ */
+export interface GameSettings extends TalkChoices {
 	/** Who each player nominated today, and who nominated them. */
 	trackNominations: boolean;
 	/** What players' phones show beside Setup, before the first night. */
@@ -33,11 +41,6 @@ export interface GameSettings {
 	phoneVotes?: boolean;
 	/** Calling the town opens the day's nominations on players' devices too. */
 	nominationsWithTown: boolean;
-	/**
-	 * What players may do at night in the game's call, where the Storyteller changed what the
-	 * game says (Room Settings). It has no default in Settings either.
-	 */
-	atNight?: NightChoices;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
@@ -85,7 +88,7 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, phoneVotes, atNight, ...rest } = change;
+	const { trackNominations, narrated, phoneVotes, atNight, privateWith, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -101,6 +104,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 	const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	const seconds = r.timerPerPlayer;
 	const atNight = cleanNightChoices(r.atNight);
+	const privateWith = cleanPrivateWith(r.privateWith);
 	return {
 		trackNominations: bool(r.trackNominations, fallback.trackNominations),
 		setupForPlayers: (SETUP_LOOKS as readonly unknown[]).includes(r.setupForPlayers)
@@ -109,6 +113,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		...(atNight ? { atNight } : {}),
+		...(privateWith ? { privateWith } : {}),
 		nominationsWithTown: bool(r.nominationsWithTown, fallback.nominationsWithTown),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&

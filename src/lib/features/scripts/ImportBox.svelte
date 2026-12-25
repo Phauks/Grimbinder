@@ -67,7 +67,6 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { parseBotcScriptsRef } from './botcscripts-address.ts';
 	import { chooseScript } from './current-script.svelte.ts';
 	import type { FetchedScript } from './fetch-script.ts';
 	import { ScriptFetchError } from './script-fetch-error.ts';
@@ -441,7 +440,7 @@
 	const fetching = () => import('./fetch-script.ts');
 
 	function isLink(typed: string): boolean {
-		return /^https?:\/\//i.test(typed.trim()) || parseBotcScriptsRef(typed) !== undefined;
+		return /^https?:\/\//i.test(typed.trim()) || resolveLink(typed).kind === 'connector';
 	}
 
 	async function fromText(typed: string): Promise<FetchedScript> {

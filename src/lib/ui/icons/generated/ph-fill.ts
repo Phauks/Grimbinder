@@ -187,6 +187,7 @@ import ph_microphone_slash_fill from '~icons/ph/microphone-slash-fill';
 import ph_minus_fill from '~icons/ph/minus-fill';
 import ph_minus_circle_fill from '~icons/ph/minus-circle-fill';
 import ph_monitor_fill from '~icons/ph/monitor-fill';
+import ph_monitor_arrow_up_fill from '~icons/ph/monitor-arrow-up-fill';
 import ph_moon_fill from '~icons/ph/moon-fill';
 import ph_moon_stars_fill from '~icons/ph/moon-stars-fill';
 import ph_note_pencil_fill from '~icons/ph/note-pencil-fill';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:minus-fill': ph_minus_fill,
 	'ph:minus-circle-fill': ph_minus_circle_fill,
 	'ph:monitor-fill': ph_monitor_fill,
+	'ph:monitor-arrow-up-fill': ph_monitor_arrow_up_fill,
 	'ph:moon-fill': ph_moon_fill,
 	'ph:moon-stars-fill': ph_moon_stars_fill,
 	'ph:note-pencil-fill': ph_note_pencil_fill,

@@ -74,26 +74,3 @@ export async function decodeScriptToolPayload(payload: string): Promise<string> 
 	if (text.length > MAX_SCRIPT_CHARS) throw new ScriptToolLinkError('tooLarge');
 	return text;
 }
-
-const ENTITIES: Record<string, string> = {
-	amp: '&',
-	lt: '<',
-	gt: '>',
-	quot: '"',
-	apos: "'",
-	nbsp: ' ',
-	'#39': "'"
-};
-
-/** HTML entities in page text (`&amp;`, `&#39;`), decoded; shared with the collection doc reader. */
-export function decodeEntities(text: string): string {
-	return text.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (whole, name: string) => {
-		const known = ENTITIES[name.toLowerCase()];
-		if (known) return known;
-		if (name.startsWith('#x') || name.startsWith('#X')) {
-			return String.fromCodePoint(parseInt(name.slice(2), 16));
-		}
-		if (name.startsWith('#')) return String.fromCodePoint(parseInt(name.slice(1), 10));
-		return whole;
-	});
-}

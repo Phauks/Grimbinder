@@ -187,6 +187,7 @@ import ph_microphone_slash_bold from '~icons/ph/microphone-slash-bold';
 import ph_minus_bold from '~icons/ph/minus-bold';
 import ph_minus_circle_bold from '~icons/ph/minus-circle-bold';
 import ph_monitor_bold from '~icons/ph/monitor-bold';
+import ph_monitor_arrow_up_bold from '~icons/ph/monitor-arrow-up-bold';
 import ph_moon_bold from '~icons/ph/moon-bold';
 import ph_moon_stars_bold from '~icons/ph/moon-stars-bold';
 import ph_note_pencil_bold from '~icons/ph/note-pencil-bold';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:minus-bold': ph_minus_bold,
 	'ph:minus-circle-bold': ph_minus_circle_bold,
 	'ph:monitor-bold': ph_monitor_bold,
+	'ph:monitor-arrow-up-bold': ph_monitor_arrow_up_bold,
 	'ph:moon-bold': ph_moon_bold,
 	'ph:moon-stars-bold': ph_moon_stars_bold,
 	'ph:note-pencil-bold': ph_note_pencil_bold,

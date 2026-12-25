@@ -63,7 +63,7 @@ export const showcase = {
 	'showcase.nightLine': 'Tonight’s steps as a checklist, with what to show each player.',
 	'showcase.scriptNight': "The whole script's night order",
 	'showcase.scriptNightLine':
-		'An icon in the Night view swaps who wakes for every character on the script, with their night text.',
+		'Press an icon in the Night view to switch between who wakes tonight and every character on the script, with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, saved as you go.',
 	'showcase.dayTimer': 'Day timer',
@@ -90,22 +90,25 @@ export const showcase = {
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
-		'Turn voice, video and chat on for everyone, choose what players can do at night, and set where faces show on your own screen.',
+		'Turn voice, video and chat on for everyone, choose who players can message and what they can do at night, and set where faces show on your own screen.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine':
 		'A small window keeps whoever is talking on screen while you use another tab, in Chrome, Edge or Firefox on a computer.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
-		'Players can talk privately in an online game’s call. Choose a seat, then Private talk.',
+		'Players can talk privately in an online game’s call. Choose a seat or the Storyteller, then Private talk.',
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
-		'Read what people say in the call as text, written on your own device after one download. Each person chooses to read captions, and whether their own voice is captioned.',
+		'Read what people say in the call as text, written on your own device after one download. Everyone chooses whether to read captions, and whether their own voice is captioned.',
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
 		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
+	'showcase.screens': 'Screen sharing',
+	'showcase.screensLine':
+		'Show everyone in the call your screen, or just one window, from a computer.',
 	'showcase.reactions': 'Emoji reactions',
 	'showcase.reactionsLine':
 		'Send a quick emoji in the call. It shows on your face or seat for a few seconds, and nothing passes among the table at night.',
@@ -115,7 +118,7 @@ export const showcase = {
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.playerHistory': 'Players’ History',
 	'showcase.playerHistoryLine':
-		'Players look back at every day’s votes and deaths, as the town saw them. Open Script to see their screen.',
+		'Players can look back at every day’s votes and deaths, as the town saw them. Open Script to see their screen.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
 	'showcase.roomMap': 'Rooms',
@@ -127,7 +130,7 @@ export const showcase = {
 	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
 	'showcase.readAloud': 'Read aloud',
 	'showcase.readAloudLine':
-		'Turn it on and a speaker button on character details, rules and the {Host}’s messages reads them in your device’s voice.',
+		'Turn it on to get a speaker button that reads character details, rules and the {Host}’s messages in your device’s voice.',
 	'showcase.reading': 'Fonts and spacing',
 	'showcase.readingLine':
 		'One font for the whole app, with its size, spacing and boldness, under Text.',
@@ -135,10 +138,10 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why once the game is over, and how players rated it.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
-		'Gather with voice and video before you choose a game. Anyone can become the {Host}.',
+		'Get together with voice and video before you choose a game. Anyone can become the {Host}.',
 	'showcase.waitingRoom': 'Waiting room',
 	'showcase.waitingRoomLine':
-		'New people wait until the {Host} lets them in. They have a chat of their own, and the {Host} can go in to talk with them first.',
+		'New people wait until the {Host} lets them in. They have their own chat, and the {Host} can go in to talk with them first.',
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong removes typing, fans and eating sounds. It runs on your own device.',
@@ -354,7 +357,7 @@ export const showcase = {
 	'showcase.sampleOnly': 'These are made-up people, so this does nothing here.',
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
-		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
+		'Stay signed in to up to five accounts on a device, and switch between them at the bottom of the menu. Each one keeps its own games, scripts and settings.',
 	'showcase.storytellerRating': 'Storyteller rating',
 	'showcase.storytellerRatingLine':
 		'How players rate you as a Storyteller. If you turn it on, it shows beside your name in Public games and on your profile.',

@@ -5,6 +5,7 @@ import {
 	type HelperStatus
 } from '../src/lib/core/helper/helper.ts';
 import { WEREWOLF } from '../src/lib/core/testing/games/index.ts';
+import { HELPER_TRANSLATE_API } from '../src/lib/core/helper/translate.ts';
 import { HELPER_ASKS } from '../src/lib/core/payments/plans.ts';
 import { userStub } from './account/objects.ts';
 import { handleHelper } from './helper/routes.ts';
@@ -27,12 +28,12 @@ const ASK = {
 type Sent = [string, { messages: { role: string; content: string }[] }, { extraHeaders: object }];
 
 /** Asks the route with a model that says `content`; nothing reaches Cloudflare. */
-async function ask(device: Device, content: () => string, body: unknown = ASK) {
+async function ask(device: Device, content: () => string, body: unknown = ASK, path = HELPER_API) {
 	const run = vi.fn(async (...sent: Sent) => {
 		void sent;
 		return { choices: [{ message: { content: content() } }] };
 	});
-	const request = new Request(`${SITE}${HELPER_API}`, {
+	const request = new Request(`${SITE}${path}`, {
 		method: 'POST',
 		headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: device.cookie ?? '' },
 		body: JSON.stringify(body)
@@ -111,6 +112,27 @@ it('gives the ask back when there is no answer, and never logs what was asked', 
 	expect(nonsense.response.status).toBe(422);
 	expect(nonsense.run).toHaveBeenCalledTimes(2);
 	expect(await left(device)).toBe(before);
+});
+
+it('translates what it is sent, as one of the same asks', async () => {
+	const device = await signedIn(ADMIN_EMAIL);
+	const before = await left(device);
+	const texts = { name: 'Lamplighter' };
+	const body = { from: 'en', to: 'es', texts, names: {} };
+	const said = () => JSON.stringify({ name: 'Farolero' });
+	const { response, run } = await ask(device, said, body, HELPER_TRANSLATE_API);
+	expect(await response.json()).toEqual({
+		allowed: true,
+		left: before - 1,
+		words: { name: 'Farolero' }
+	});
+	expect(run.mock.calls[0][2].extraHeaders).toEqual({ 'x-session-affinity': 'helper-translate' });
+	// Nothing usable gives the ask back, and a talk isn't a translation.
+	expect((await ask(device, () => '{}', body, HELPER_TRANSLATE_API)).response.status).toBe(422);
+	expect((await ask(device, said, ASK, HELPER_TRANSLATE_API)).response.status).toBe(400);
+	const other = await signedIn('someone@example.com');
+	expect((await ask(other, said, body, HELPER_TRANSLATE_API)).response.status).toBe(404);
+	expect(await left(device)).toBe(before - 1);
 });
 
 it('stops at the month’s asks, and refuses anything that is not one', async () => {

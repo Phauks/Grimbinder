@@ -187,6 +187,7 @@ import ph_microphone_slash_thin from '~icons/ph/microphone-slash-thin';
 import ph_minus_thin from '~icons/ph/minus-thin';
 import ph_minus_circle_thin from '~icons/ph/minus-circle-thin';
 import ph_monitor_thin from '~icons/ph/monitor-thin';
+import ph_monitor_arrow_up_thin from '~icons/ph/monitor-arrow-up-thin';
 import ph_moon_thin from '~icons/ph/moon-thin';
 import ph_moon_stars_thin from '~icons/ph/moon-stars-thin';
 import ph_note_pencil_thin from '~icons/ph/note-pencil-thin';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:minus-thin': ph_minus_thin,
 	'ph:minus-circle-thin': ph_minus_circle_thin,
 	'ph:monitor-thin': ph_monitor_thin,
+	'ph:monitor-arrow-up-thin': ph_monitor_arrow_up_thin,
 	'ph:moon-thin': ph_moon_thin,
 	'ph:moon-stars-thin': ph_moon_stars_thin,
 	'ph:note-pencil-thin': ph_note_pencil_thin,

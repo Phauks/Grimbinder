@@ -29,10 +29,12 @@ import type { Publication, WantedTrack } from './room-voice-pulls.ts';
 /** The room keeps at most this many camera reports waiting. */
 export const MAX_CAMERA_REPORTS = 40;
 
-/** One camera reported by other phones, waiting for the Storyteller. */
+/** One camera, or shared screen, reported by other phones, waiting for the Storyteller. */
 export interface CameraReport {
 	/** Whose camera. */
 	memberId: string;
+	/** It is the screen they share (room-screens.ts), not their camera. */
+	screen?: true;
 	/** The members who reported it, each once. */
 	reporters: string[];
 	/** Milliseconds since the epoch of the first report. */
@@ -49,7 +51,7 @@ export interface VoiceModeration {
 	removed: string[];
 	/** Cameras other phones reported. */
 	reports: CameraReport[];
-	/** Cameras the Storyteller let stand: reporting them again does nothing. */
+	/** Cameras and screens (`reportedAs`) the Storyteller let stand: reporting them again does nothing. */
 	allowed: string[];
 	/** Who can talk in each part of a nomination (nomination-talk.ts); left out, everyone. */
 	talk?: NominationTalk;
@@ -90,6 +92,16 @@ export function moderationNow(
 	return { ...mod, talking, heard: [STORYTELLER, ...heard] };
 }
 
+/** What a report of `who`'s camera, or of the `screen` they share, is known by. */
+export const reportedAs = (who: string, screen?: boolean) => (screen ? `screen:${who}` : who);
+
+/** `who` shares another screen: one let stand before says nothing of this one. */
+export function newScreenOf(mod: VoiceModeration, who: string): VoiceModeration {
+	const key = reportedAs(who, true);
+	if (!mod.allowed.includes(key)) return mod;
+	return { ...mod, allowed: mod.allowed.filter((id) => id !== key) };
+}
+
 const isMember = (members: readonly VoiceMember[], who: string) =>
 	members.some((m) => m.memberId === who);
 
@@ -107,7 +119,8 @@ function withList(mod: VoiceModeration, action: ModerationAction, list: string[]
 
 /**
  * The Storyteller turns `action` on or off for `who`: mutes them, turns their camera off, or
- * takes them out of the call (`on`), or undoes it. Turning a camera off settles its reports.
+ * takes them out of the call (`on`), or undoes it. Turning a camera off settles its reports, and
+ * those of a screen they share, which stops with it.
  * Only room members; the Storyteller can't be moderated. Unchanged when nothing changes.
  */
 export function moderate(
@@ -129,7 +142,7 @@ export function moderate(
 }
 
 /**
- * `reporter` reports `who`'s camera. Nothing changes for their own camera, the Storyteller's, a
+ * `reporter` reports `who`'s camera, or the `screen` they share. Nothing changes for their own camera, the Storyteller's, a
  * camera already off or let stand, a second report from the same phone, or a full list.
  */
 export function reportCamera(
@@ -137,18 +150,20 @@ export function reportCamera(
 	members: readonly VoiceMember[],
 	reporter: string,
 	who: unknown,
-	at: number
+	at: number,
+	screen?: boolean
 ): VoiceModeration {
 	if (typeof who !== 'string' || who === reporter || who === STORYTELLER) return mod;
 	if (!isMember(members, reporter) || !isMember(members, who)) return mod;
-	if (mod.cameraOff.includes(who) || mod.removed.includes(who) || mod.allowed.includes(who))
+	const key = reportedAs(who, screen);
+	if (mod.cameraOff.includes(who) || mod.removed.includes(who) || mod.allowed.includes(key))
 		return mod;
-	const old = mod.reports.find((r) => r.memberId === who);
+	const old = mod.reports.find((r) => reportedAs(r.memberId, r.screen) === key);
 	if (old?.reporters.includes(reporter)) return mod;
 	if (!old && mod.reports.length >= MAX_CAMERA_REPORTS) return mod;
 	const report: CameraReport = old
 		? { ...old, reporters: [...old.reporters, reporter] }
-		: { memberId: who, reporters: [reporter], at };
+		: { memberId: who, ...(screen && { screen: true as const }), reporters: [reporter], at };
 	const reports = old ? mod.reports.map((r) => (r === old ? report : r)) : [...mod.reports, report];
 	return { ...mod, reports };
 }
@@ -157,12 +172,15 @@ export function reportCamera(
  * The Storyteller lets a reported camera stand: its reports are done with, and it can't be
  * reported again while the call lasts. (Turning it off is `moderate(..., 'camera', true)`.)
  */
-export function allowCamera(mod: VoiceModeration, who: unknown): VoiceModeration {
-	if (typeof who !== 'string' || !mod.reports.some((r) => r.memberId === who)) return mod;
+export function allowCamera(mod: VoiceModeration, who: unknown, screen?: boolean): VoiceModeration {
+	if (typeof who !== 'string') return mod;
+	const key = reportedAs(who, screen);
+	const reports = mod.reports.filter((r) => reportedAs(r.memberId, r.screen) !== key);
+	if (reports.length === mod.reports.length) return mod;
 	return {
 		...mod,
-		reports: mod.reports.filter((r) => r.memberId !== who),
-		allowed: [...new Set([...mod.allowed, who])]
+		reports,
+		allowed: [...new Set([...mod.allowed, key])]
 	};
 }
 
@@ -204,6 +222,8 @@ export function allowedTracks(
 /** What the Storyteller's device is shown of one camera report: never who sent it. */
 export interface CameraReportView {
 	memberId: string;
+	/** It is the screen they share, not their camera. */
+	screen?: true;
 	count: number;
 	at: number;
 }
@@ -248,7 +268,12 @@ export function moderationView(
 			reports: m.reports
 				.filter((r) => isMember(members, r.memberId))
 				.sort((a, b) => a.at - b.at)
-				.map((r) => ({ memberId: r.memberId, count: r.reporters.length, at: r.at }))
+				.map(({ memberId, screen, reporters, at }) => ({
+					memberId,
+					...(screen && { screen }),
+					count: reporters.length,
+					at
+				}))
 		};
 	}
 	const view: ModerationView = { ...nomination };
@@ -287,10 +312,10 @@ export type ModerationClientMessage =
 	| { type: 'voice-moderate'; member: string; action: ModerationAction; on: boolean }
 	/** The Storyteller's: who can talk in a part of a nomination; no choice is everyone. */
 	| { type: 'voice-nomination-talk'; part: TalkPart; choice?: TalkChoice }
-	/** The Storyteller's: let a reported camera stand. */
-	| { type: 'voice-camera-allow'; member: string }
-	/** Anyone's: report `member`'s camera to the Storyteller. */
-	| { type: 'voice-camera-report'; member: string };
+	/** The Storyteller's: let a reported camera, or `screen`, stand. */
+	| { type: 'voice-camera-allow'; member: string; screen?: true }
+	/** Anyone's: report `member`'s camera, or the `screen` they share, to the Storyteller. */
+	| { type: 'voice-camera-report'; member: string; screen?: true };
 
 export type ModerationServerMessage = { type: 'voice-moderation'; view: ModerationView };
 
@@ -320,7 +345,11 @@ export function parseModerationMessage(raw: unknown): ModerationClientMessage | 
 				: null;
 		case 'voice-camera-allow':
 		case 'voice-camera-report':
-			return { type: m.type, member: m.member };
+			return {
+				type: m.type,
+				member: m.member,
+				...(m.screen === true && { screen: true as const })
+			};
 		default:
 			return null;
 	}
@@ -348,8 +377,8 @@ export function applyModeration(
 			return talk ? { ...rest, talk } : rest;
 		}
 		case 'voice-camera-allow':
-			return st ? allowCamera(mod, message.member) : mod;
+			return st ? allowCamera(mod, message.member, message.screen) : mod;
 		case 'voice-camera-report':
-			return st ? mod : reportCamera(mod, members, sender, message.member, now);
+			return st ? mod : reportCamera(mod, members, sender, message.member, now, message.screen);
 	}
 }

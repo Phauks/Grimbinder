@@ -1,7 +1,7 @@
 /**
  * Rows of the script picker's table: one per script, from any source (`script-providers.ts`).
- * Local sources are searched, filtered and sorted here; BotC Scripts does that on the site,
- * so its rows arrive ready (`botcRow`). Design: 08-script-loading.md §5.6.
+ * Local sources are searched, filtered and sorted here; a site searched page by page does that
+ * itself, and its rows arrive ready. Design: 08-script-loading.md §5.6.
  */
 import type { ConnectorEntry } from '#lib/core/connectors/connector-file.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
@@ -11,27 +11,18 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import { scriptPageUrl } from './botcscripts-address.ts';
-import type { BotcScriptsEntry, BotcScriptsSummary } from './botcscripts-api.ts';
-import { botcCard, looseId } from './botcscripts-cards.ts';
-import { bloodstarName, bloodstarPage, type BloodstarScript } from './bloodstar-api.ts';
-import { homebrewScriptPage, type HomebrewScript } from './homebrew-scripts-api.ts';
+import type { ScriptEntry } from './site-scripts.ts';
+import { scriptCard, looseId } from './script-cards.ts';
 import { workshopItemHref, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
 
 export type PickerSource =
 	| 'official'
-	| 'collection'
-	| 'worldcup2023'
-	| 'worldcup2025'
-	| 'homebrew'
-	| 'bloodstar'
 	| 'workshop'
 	/** A connector's list from the Library (`library-connectors.svelte.ts`). */
 	| 'connector'
 	| 'recent'
 	| 'profile'
-	| 'campaign'
-	| 'botc';
+	| 'campaign';
 
 export type ScriptKind = 'Full' | 'Teensyville';
 
@@ -52,15 +43,15 @@ export interface PickerRow {
 	/** Townsfolk, Outsiders, Minions and Demons on the script. */
 	characters: number;
 	/**
-	 * Set when the listing doesn't say which characters the script has (Bloodstar lists
-	 * paths only): Type and Chars show "None" until the script is opened.
+	 * Set when the listing doesn't say which characters the script has (some sites' lists
+	 * only name them): Type and Chars show "None" until the script is opened.
 	 */
 	unsized?: true;
 	/** Every character on the script, for the preview. */
-	entries: BotcScriptsEntry[];
-	/** Votes ("Likes") on BotC Scripts. */
+	entries: ScriptEntry[];
+	/** Votes ("Likes") on its site. */
 	likes?: number;
-	/** The script's number on BotC Scripts, and the version listed. */
+	/** The script's number on its site, and the version listed. */
 	number?: number;
 	version?: string;
 	/**
@@ -114,78 +105,6 @@ export function pickerRow(
 	};
 }
 
-/** A BotC Scripts search result. The site says whether it is Teensyville; we count the rest. */
-export function botcRow(summary: BotcScriptsSummary, data: GameData): PickerRow {
-	const card = botcCard(summary.characters, data);
-	const characters = PLAYABLE.reduce((n, type) => n + (card.counts[type] ?? 0), 0);
-	return {
-		key: `botc:${summary.versionId}`,
-		name: summary.name,
-		author: summary.author.trim(),
-		source: 'botc',
-		...(summary.logo ? { logo: summary.logo } : {}),
-		note: '',
-		kind:
-			summary.type === 'Teensyville' ||
-			(summary.type !== 'Full' && characters <= TEENSYVILLE_MAX_CHARACTERS)
-				? 'Teensyville'
-				: 'Full',
-		characters,
-		entries: summary.characters,
-		likes: summary.score,
-		number: summary.scriptId,
-		version: summary.version,
-		page: scriptPageUrl(summary.scriptId, summary.version),
-		haystack: foldForSearch(summary.name)
-	};
-}
-
-/** A BOTC HomeBrew Wiki script, from its listing: counted from its characters, like `botcRow`. */
-export function homebrewRow(script: HomebrewScript, data: GameData): PickerRow {
-	const card = botcCard(script.characters, data);
-	const characters = PLAYABLE.reduce((n, type) => n + (card.counts[type] ?? 0), 0);
-	return {
-		key: `homebrew:${script.slug}`,
-		name: script.name,
-		author: script.author,
-		source: 'homebrew',
-		...(script.logo ? { logo: script.logo } : {}),
-		note: '',
-		kind: characters <= TEENSYVILLE_MAX_CHARACTERS ? 'Teensyville' : 'Full',
-		characters,
-		entries: script.characters,
-		page: homebrewScriptPage(script.slug),
-		haystack: foldForSearch(
-			[
-				script.name,
-				script.author,
-				...card.groups.flatMap((g) => g.characters.map((c) => c.name))
-			].join('\n')
-		)
-	};
-}
-
-/**
- * A Bloodstar Clocktica script, from its folder names alone: its name is the script's folder
- * and its author the user's folder, the only words the site's list has.
- */
-export function bloodstarRow(script: BloodstarScript): PickerRow {
-	const name = bloodstarName(script.edition);
-	return {
-		key: `bloodstar:${script.user}/${script.edition}`,
-		name,
-		author: script.user,
-		source: 'bloodstar',
-		note: '',
-		kind: 'Full',
-		characters: 0,
-		unsized: true,
-		entries: [],
-		page: bloodstarPage(script),
-		haystack: foldForSearch(`${name}\n${script.user}`)
-	};
-}
-
 /**
  * A script a connector's list only names: its characters are known when the list gives their ids
  * and the app knows them all. A site may put its own prefix before an official id (`off-imp`).
@@ -198,7 +117,7 @@ export function connectorNamedRow(
 ): PickerRow {
 	const { name, author, page, version, likes, number, type } = script;
 	const entries = (script.characters ?? []).map((id) => ({ id: id.replace(/^off-/, '') }));
-	const card = botcCard(entries, data);
+	const card = scriptCard(entries, data);
 	const characters = PLAYABLE.reduce((n, kind) => n + (card.counts[kind] ?? 0), 0);
 	const sized = entries.length > 0 && !card.homebrew;
 	return {
@@ -223,8 +142,8 @@ export function connectorNamedRow(
 }
 
 /**
- * A Workshop script, from its listing: its characters are only known once it is opened, like
- * Bloodstar's. Teensy by its tag.
+ * A Workshop script, from its listing: its characters are only known once it is opened. Teensy
+ * by its tag.
  */
 export function workshopRow(item: WorkshopItem): PickerRow {
 	return {
@@ -275,7 +194,7 @@ export function filterRows(
 			if (!include.every((id) => ids.has(id)) || exclude.some((id) => ids.has(id))) return false;
 		}
 		if (data && (filter.oneDemon || filter.officialOnly)) {
-			const card = botcCard(row.entries, data);
+			const card = scriptCard(row.entries, data);
 			if (filter.oneDemon && card.demons.length !== 1) return false;
 			if (filter.officialOnly && card.homebrew) return false;
 		}
@@ -291,16 +210,10 @@ export interface RowSort {
 
 const SOURCE_ORDER: readonly PickerSource[] = [
 	'official',
-	'collection',
-	'worldcup2023',
-	'worldcup2025',
-	'homebrew',
-	'bloodstar',
 	'workshop',
 	'connector',
 	'recent',
-	'profile',
-	'botc'
+	'profile'
 ];
 
 function compare(a: PickerRow, b: PickerRow, column: SortColumn): number {

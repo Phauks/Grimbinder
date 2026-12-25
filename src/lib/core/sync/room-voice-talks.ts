@@ -9,7 +9,9 @@
  * 2026-12-22: "Hidden talks not hidden from viewers, but show that number of viewers or names are
  * watching"). A watcher hears and sees that talk alone, and is heard by nobody.
  *
- * The Storyteller always knows who is talking, may join a talk, seen by those in it, and may end
+ * A player may ask the Storyteller into a talk as they ask anyone else (Trevor, 2026-12-24: "Need
+ * to be able to select storyteller for players so they can request a private chat"). The
+ * Storyteller always knows who is talking, may join a talk, seen by those in it, and may end
  * one, but never listens unseen. A talk ends when one person is left, when day or night begins,
  * and when the Storyteller calls everyone back to Town.
  */
@@ -18,6 +20,7 @@ import {
 	hasMedia,
 	silenced,
 	STORYTELLER,
+	type Communication,
 	type VoiceMember,
 	type VoiceState,
 	type VoiceView
@@ -32,6 +35,11 @@ import {
 
 /** Whether the table sees private talks, doesn't, or has none. */
 export type TalkRule = 'shown' | 'hidden' | 'off';
+
+/** Whether a game has private talks at any time. */
+export function hasTalks(rules: Communication | undefined): boolean {
+	return [rules?.talksDay, rules?.talksNight].some((rule) => rule === 'shown' || rule === 'hidden');
+}
 
 /** What the game says of private talks in this phase; one that says nothing has none. */
 export function talkRule(voice: VoiceState): TalkRule {
@@ -154,6 +162,11 @@ function change(
 	return withTalks(voice, talks);
 }
 
+/** The Storyteller goes into talk `id`, out of a word they were having with someone (`voice-call`). */
+function storytellerEnters(voice: VoiceState, id: string, now: number): VoiceState {
+	return { ...enter(voice, id, STORYTELLER, now), call: undefined };
+}
+
 /** The talk `who` is in, or has invited others to and waits for them in. */
 const ownTalk = (voice: VoiceState, who: string) =>
 	voice.talks?.find((talk) => talk.people.includes(who));
@@ -172,7 +185,7 @@ function invite(
 	const asked = [...new Set(ids)].filter(
 		(id) =>
 			id !== who &&
-			mayTalk(voice, members, id) &&
+			(id === STORYTELLER || mayTalk(voice, members, id)) &&
 			!own?.people.includes(id) &&
 			!own?.invited.some((other) => other.who === id)
 	);
@@ -222,6 +235,7 @@ export function applyTalk(
 		}
 		case 'join':
 			if (!find(action.talk)?.invited.some((one) => one.who === sender)) return voice;
+			if (st) return storytellerEnters(voice, action.talk, at.now);
 			return mayTalk(voice, members, sender) ? enter(voice, action.talk, sender, at.now) : voice;
 		case 'decline':
 			if (!find(action.talk)?.invited.some((one) => one.who === sender)) return voice;
@@ -274,7 +288,7 @@ export function applyTalk(
 		}
 		case 'enter':
 			return st && find(action.talk)?.since !== undefined
-				? enter(voice, action.talk, sender, at.now)
+				? storytellerEnters(voice, action.talk, at.now)
 				: voice;
 		case 'end':
 			return st && find(action.talk) ? change(voice, action.talk, () => undefined) : voice;

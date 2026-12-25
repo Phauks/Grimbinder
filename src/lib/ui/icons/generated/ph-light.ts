@@ -187,6 +187,7 @@ import ph_microphone_slash_light from '~icons/ph/microphone-slash-light';
 import ph_minus_light from '~icons/ph/minus-light';
 import ph_minus_circle_light from '~icons/ph/minus-circle-light';
 import ph_monitor_light from '~icons/ph/monitor-light';
+import ph_monitor_arrow_up_light from '~icons/ph/monitor-arrow-up-light';
 import ph_moon_light from '~icons/ph/moon-light';
 import ph_moon_stars_light from '~icons/ph/moon-stars-light';
 import ph_note_pencil_light from '~icons/ph/note-pencil-light';
@@ -501,6 +502,7 @@ const icons: IconMap = {
 	'ph:minus-light': ph_minus_light,
 	'ph:minus-circle-light': ph_minus_circle_light,
 	'ph:monitor-light': ph_monitor_light,
+	'ph:monitor-arrow-up-light': ph_monitor_arrow_up_light,
 	'ph:moon-light': ph_moon_light,
 	'ph:moon-stars-light': ph_moon_stars_light,
 	'ph:note-pencil-light': ph_note_pencil_light,

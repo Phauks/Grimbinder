@@ -4,6 +4,7 @@
  * Storyteller's board (Night order sheet, guided step, walk-through strip), the player view and
  * the whole-game tests; the step names and icons stay with the board (refactor review G1).
  */
+import { nightSheetOf } from '#lib/core/rules/night/game-sheet.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoStep, teamInfoSteps } from './team-info.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
@@ -86,6 +87,7 @@ export function boardNightSteps(
 	rules: readonly RuleFile[] = []
 ): NightStep[] {
 	const ruleset = rulesetOf(game.script);
+	const sheet = nightSheetOf(ruleset, data);
 	const bluffs = rules.find((r) => r.setup.bluffs)?.setup.bluffs?.count;
 	// Players wake by the token they hold (a Drunk wakes as their Townsfolk).
 	const inPlay: Character[] = [];
@@ -110,7 +112,7 @@ export function boardNightSteps(
 	const order = (pretending: readonly Character[]) =>
 		nightOrder({
 			night,
-			sheet: data.nightSheet,
+			sheet,
 			official: data.byId,
 			gameCharacters: own,
 			inPlay: [...inPlay, ...shared, ...pretending],
@@ -129,7 +131,7 @@ export function boardNightSteps(
 		.map((p) => characters.get(p.characterId))
 		.filter((c): c is Character => !!c && !inPlay.some((d) => d.id === c.id));
 	const realIds = new Set(real.map((s) => s.id));
-	const sheet =
+	const tonight =
 		pretending.length === 0
 			? real
 			: order(pretending).flatMap((s): NightStep[] =>
@@ -141,7 +143,7 @@ export function boardNightSteps(
 				);
 	// A jinx may say the Storyteller doesn't declare a character after Dawn (the Vizier with
 	// the Alsaahir or the Investigator, L115): its announcement step is left out.
-	const steps = sheet.filter(
+	const steps = tonight.filter(
 		(s) => !(s.afterDawn && s.character && notDeclared(game, s.character.id, characters))
 	);
 	// What the game says for each step (suggested answers, impairments), a step for each
@@ -171,12 +173,8 @@ export function boardNightSteps(
 					characters,
 					night,
 					{ died: today.died ?? [], revived: today.revived ?? [] },
-					sheetWithOwnPlaces(
-						data.nightSheet[night === 'first' ? 'firstNight' : 'otherNight'],
-						night,
-						known
-					),
-					sheetWithOwnPlaces(data.nightSheet.firstNight, 'first', known)
+					sheetWithOwnPlaces(sheet[night === 'first' ? 'firstNight' : 'otherNight'], night, known),
+					sheetWithOwnPlaces(sheet.firstNight, 'first', known)
 				),
 				game,
 				characters
