@@ -1,7 +1,9 @@
 import { itemAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { pickScript, toBoard } from './new-game.ts';
 import { recording } from './recordings.ts';
 import { BOTC_VERSION } from './shell.ts';
+import { openBoardTheme } from './theme.ts';
 
 // Everything the Workshop puts in the Library is listed there (Trevor, 2026-12-23: "Take a look
 // at library to make sure it conforms well"): sound packs, backgrounds and connectors said "In
@@ -88,6 +90,43 @@ test('a background is a Library item: added from its file, put on the board and 
 		page.getByText('This is now the background of every game that doesn’t have its own')
 	).toBeVisible();
 	await deleteOpen(page, 'Ember Hearth');
+});
+
+test('a background made of layers is drawn from its file, on its page and on the board', async ({
+	page
+}) => {
+	// A new game and the Theme: longer than a test's usual 30 seconds.
+	test.setTimeout(90_000);
+	await page.goto('/library');
+	const opened = await addFile(page, 'Night snow', {
+		id: 'night-snow',
+		name: 'Night snow',
+		scene: {
+			kind: 'layers',
+			layers: [
+				{ kind: 'colour', name: 'Sky', params: { top: '#1c2a44', bottom: '#0a1020' } },
+				{ kind: 'particles', name: 'Snow', params: { look: 'dot', count: 300, size: 12 } }
+			]
+		}
+	});
+	await expect(opened.getByTestId('preview-background')).toHaveAttribute('data-layers', '2');
+	await expect(opened.locator('canvas')).toBeVisible();
+	await opened.getByRole('button', { name: 'Use on the board' }).tap();
+	await expect(
+		page.getByText('This is now the background of every game that doesn’t have its own')
+	).toBeVisible();
+
+	// Kept on this device, offered beside the app's own with a picture of itself, and on the board.
+	await page.goto('/new');
+	await pickScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '2');
+	const theme = await openBoardTheme(page, 'Background');
+	const tile = theme.locator('[data-library="night-snow"]');
+	await expect(tile).toHaveAttribute('aria-pressed', 'true');
+	await expect(tile.locator('.swatch')).toHaveAttribute('style', /url\("data:image/);
+	await expect(theme.getByTestId('background-now')).toHaveText('Night snow');
 });
 
 test('a connector is a Library item: its site, its switch in Search, and Delete', async ({

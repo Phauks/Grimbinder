@@ -954,6 +954,7 @@ export const modes = {
 	'modes.field.scripts': 'Scripts',
 	'modes.field.banned': 'Banned',
 	'modes.field.notChoosable': 'Can’t be chosen',
+	'modes.field.except': 'Except',
 	'modes.field.onlyFor': 'Only for',
 	'modes.field.characterId': 'Character',
 	'modes.field.type': 'Type',

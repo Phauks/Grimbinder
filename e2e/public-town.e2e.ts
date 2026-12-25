@@ -344,8 +344,29 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	page,
 	browser
 }, testInfo) => {
+	// A Library file, a new game, a second device and five backgrounds: longer than the usual 30 seconds.
+	test.setTimeout(60_000);
 	// Trevor (2026-10-26): "Even if player changes settings for their theme, the background for
 	// the shared grim should be the same. Although font settings may be different."
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'night-snow.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				id: 'night-snow',
+				name: 'Night snow',
+				scene: {
+					kind: 'layers',
+					layers: [
+						{ kind: 'colour', name: 'Sky', params: { top: '#1c2a44', bottom: '#0a1020' } },
+						{ kind: 'particles', name: 'Snow', params: { look: 'dot', count: 300 } }
+					]
+				}
+			})
+		)
+	});
+	await expect(page.getByTestId('library-background-preview')).toBeVisible();
 	const board = await startGame(page);
 	let settings = await openBoardTheme(page, 'Background');
 	await settings
@@ -428,6 +449,9 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 		.getByRole('button', { name: 'Vortex' })
 		.tap();
 	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-moving', 'vortex');
+	// One made of layers goes up as a file of the room, which the look names (M201).
+	await settings.getByRole('button', { name: 'Night snow' }).tap();
+	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-layers', '2');
 	await tabletContext.close();
 });
 

@@ -5,6 +5,7 @@
 	import { parsePublicLook } from '#lib/core/sync/public-projection.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
+	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook } from '#lib/features/board/shared-look.ts';
 	import PlayersDayStatus from '#lib/features/day/PlayersDayStatus.svelte';
 	import { gameName } from '#lib/features/room/choice-name.ts';
@@ -61,6 +62,7 @@
 		url={look.image ? roomImagePath(code, look.image) : undefined}
 		preset={look.preset}
 		moving={look.moving}
+		layers={roomBackground.of(code, look.layers)}
 		vignette={look.vignette}
 	/>
 	{#if view.layout === 'rows'}<StreamRows {view} {seats} {storyteller} {speaking} />

@@ -58,11 +58,13 @@ export function publishedTable({ game, characters }: OpenGame, state: PublicGame
 	// The Storyteller's own flags go beside the table, not in it: everyone is sent the table.
 	const flags = shownFlags(playerSettings.current.flags);
 	const stats = ownStats(game);
+	const { nameColour } = playerSettings.current;
 	return {
 		gameId,
 		state,
 		...(nominating ? { nominating } : {}),
 		...(flags ? { flags } : {}),
+		...(nameColour ? { nameColour } : {}),
 		// Each player's own numbers go beside it too, for their own device (room-stats.ts).
 		...(stats ? { stats } : {})
 	};

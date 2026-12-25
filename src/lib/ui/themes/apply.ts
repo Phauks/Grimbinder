@@ -47,6 +47,9 @@ export function applyAppearance(
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
 	root.toggleAttribute('data-roomy-text', prefs.letterSpacing > 0 || prefs.lineSpacing > 1);
 	root.style.colorScheme = theme.colorScheme;
+	// For styles that differ on light and dark themes: CSS `light-dark()` can't be used, as the
+	// build rewrites it to follow only a `color-scheme` set in a stylesheet.
+	root.dataset.colorScheme = theme.colorScheme;
 	// The phone's status bar (and an installed app's title bar) takes the surface colour.
 	const themeColor = root.ownerDocument.querySelector('meta[name="theme-color"]');
 	themeColor?.setAttribute('content', colorFor(theme, prefs.colors, '--surface'));

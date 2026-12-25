@@ -45,9 +45,11 @@
 				? STILL_BACKGROUNDS[current.id].label
 				: current.kind === 'moving'
 					? MOVING_BACKGROUNDS[current.id].label
-					: current.kind === 'script'
-						? "The script's background"
-						: 'None (plain board)'
+					: current.kind === 'layers'
+						? current.name
+						: current.kind === 'script'
+							? "The script's background"
+							: 'None (plain board)'
 	);
 
 	async function choose(choice: BackgroundChoice) {

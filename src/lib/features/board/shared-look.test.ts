@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { readLayers } from '#lib/core/backgrounds/layers.ts';
 import { movingDefaults } from '#lib/core/backgrounds/moving.ts';
 import { paramPreset } from '#lib/core/backgrounds/params.ts';
 import { STILL_BACKGROUNDS, stillDefaults } from '#lib/core/backgrounds/still.ts';
 import { parsePublicLook } from '#lib/core/sync/public-projection.ts';
 import { DEFAULT_BOARD_LOOKS } from './board-looks.svelte.ts';
 import { drawnLook, lookOf } from './shared-look.ts';
+
+function layersOf(...raw: unknown[]) {
+	const read = readLayers(raw);
+	if (!read.ok) throw new Error(read.problem);
+	return read;
+}
 
 describe('the look a board shares', () => {
 	it('shares a still background or the script image, and the vignette and logo while they are on', () => {
@@ -29,6 +36,19 @@ describe('the look a board shares', () => {
 		});
 		// Not uploaded yet: no background.
 		expect(drawnLook({ background: 'image' })).toEqual({ script: false });
+	});
+
+	it("names the room's copy of someone's own layers, never the layers themselves (M201)", () => {
+		const { layers } = layersOf({ kind: 'colour' });
+		const look = lookOf({ kind: 'layers', name: 'Dusk', layers }, DEFAULT_BOARD_LOOKS);
+		expect(look).toEqual({ background: 'layers', vignette: 0.55, logo: 0.3 });
+		const named = parsePublicLook({ ...look, layers: 'b'.repeat(64) });
+		expect(drawnLook(named)).toMatchObject({ script: false, layers: 'b'.repeat(64) });
+		// Not uploaded yet, or no checksum: no background.
+		expect(drawnLook(parsePublicLook(look)).layers).toBeUndefined();
+		expect(drawnLook(parsePublicLook({ ...look, layers: 'https://x.test/a' })).layers).toBe(
+			undefined
+		);
 	});
 
 	it('draws what was shared, the same on every device', () => {

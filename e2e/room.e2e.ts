@@ -3156,7 +3156,7 @@ test("a player's avatar opens their profile, never their character, on the board
 			key,
 			JSON.stringify({
 				...settings,
-				frame: 'ring-gold~pulse',
+				frame: 'ring-gold~m_pulse_1.8__0.05__',
 				pronouns: 'they/them',
 				flavour: 'Here for the bluffs.',
 				details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
@@ -3167,7 +3167,7 @@ test("a player's avatar opens their profile, never their character, on the board
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 	await nameSeat(page, 3, 'Alex Kim');
 	const seat = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
-	await expect(seat.locator('svg[data-frame="ring-gold~pulse"]')).toBeAttached();
+	await expect(seat.locator('svg[data-frame="ring-gold~m_pulse_1.8__0.05__"]')).toBeAttached();
 
 	// The Storyteller gives the seat a character, so the avatar moves to its corner mark.
 	await seat.tap();
@@ -3190,7 +3190,7 @@ test("a player's avatar opens their profile, never their character, on the board
 		await expect(profile.getByTestId('avatar-face')).toHaveText('AK');
 		const big = (await profile.getByTestId('avatar-face').boundingBox())!;
 		expect(big.width).toBeGreaterThan(100);
-		await expect(profile.locator('svg[data-frame="ring-gold~pulse"]')).toBeAttached();
+		await expect(profile.locator('svg[data-frame="ring-gold~m_pulse_1.8__0.05__"]')).toBeAttached();
 		await expect(profile.getByTestId('player-profile-pronouns')).toHaveText('they/them');
 		await expect(profile.getByTestId('player-profile-tagline')).toHaveText('Here for the bluffs.');
 		await expect(profile.getByTestId('player-profile-detail')).toHaveText([

@@ -7,7 +7,7 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BackgroundParams from './BackgroundParams.svelte';
-	import type { BackgroundChoice } from './backgrounds.ts';
+	import { drawnScene, type BackgroundChoice } from './backgrounds.ts';
 	import BoardBackdrop from './BoardBackdrop.svelte';
 
 	/**
@@ -57,11 +57,7 @@
 <Dialog bind:open title={`Customise ${background.label}`} size="full">
 	{#snippet aside()}
 		<div class="preview" data-testid="background-preview">
-			<BoardBackdrop
-				contained
-				preset={draft.kind === 'preset' ? draft : undefined}
-				moving={draft.kind === 'moving' ? draft : undefined}
-			/>
+			<BoardBackdrop contained {...drawnScene(draft)} />
 		</div>
 	{/snippet}
 	<BackgroundParams

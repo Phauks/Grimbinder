@@ -40,6 +40,15 @@ export function namesOf(room: RoomState): Record<string, string> {
 	return names;
 }
 
+/** The colour each speaker picked for their name, by speaker id, for those who picked one. */
+export function coloursOf(room: RoomState): Record<string, string> {
+	const colours: Record<string, string> = {};
+	if (room.storytellerNameColour) colours[STORYTELLER] = room.storytellerNameColour;
+	for (const { memberId, nameColour } of room.members)
+		if (nameColour) colours[memberId] = nameColour;
+	return colours;
+}
+
 /**
  * Where each seated speaker sits, so a device can put their face on their seat: the board's seat
  * id, or in a party game the seat's number. Before any game, and while a party game gathers its
@@ -80,6 +89,7 @@ export function voiceRosterKey(room: RoomState): string {
 	return JSON.stringify([
 		rosterOf(room),
 		namesOf(room),
+		coloursOf(room),
 		picturesOf(room),
 		seatsOf(room),
 		vote && !vote.outcome && [vote.nominator, vote.nominee, talkPart(vote)],
