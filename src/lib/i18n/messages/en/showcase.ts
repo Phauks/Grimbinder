@@ -103,6 +103,9 @@ export const showcase = {
 	'showcase.transcript': 'Transcript',
 	'showcase.transcriptLine':
 		'A list of what people said in the call, by night and day, that you can search. It only includes people who chose Caption my voice, and it’s deleted when you leave the game.',
+	'showcase.recording': 'Recording games',
+	'showcase.recordingLine':
+		'With Pro, the Storyteller can record a game. Each person chooses whether their own voice or camera is recorded, and recordings are kept for 30 days in Your recordings.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign to keep your camera smooth while your microphone is quiet.',
@@ -179,6 +182,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',
+	'showcase.openGamesFeed': 'Public games on other sites',
+	'showcase.openGamesFeedLine':
+		"Other sites and apps can show the public games, without players' names. The FAQ gives the address.",
 	'showcase.gameAlerts': 'Game alerts',
 	'showcase.gameAlertsLine':
 		'Pick games, languages, days and times, and hear when a public game that suits you opens.',

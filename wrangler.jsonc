@@ -169,9 +169,9 @@
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
-	// RECORDINGS keeps each yes to being on a live stream (worker/stream-notes.ts); recording a call
-	// stays off here, by ENVIRONMENT. The bucket deletes every object after 30 days, as the privacy
-	// policy says: a lifecycle rule set on the bucket itself, not here.
+	// RECORDINGS holds recordings of online games (worker/room-record.ts) and each yes to being on
+	// a live stream (worker/stream-notes.ts). The bucket deletes every object after 30 days, as the
+	// privacy policy says: a lifecycle rule set on the bucket itself, not here.
 	"r2_buckets": [
 		{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" },
 		{ "binding": "RECORDINGS", "bucket_name": "grim-games-recordings" }
@@ -194,8 +194,8 @@
 			{ "binding": "DATA", "service": "grim-games-data" },
 			{ "binding": "VOICE", "service": "grim-games-voice" }
 		],
-		// Recordings of online games (worker/room-record.ts), test builds only, and notes of
-		// each yes to a live stream. The bucket deletes every object after 30 days.
+		// Test builds keep their recordings and stream notes apart from the live site's, with the same
+		// 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
 		"durable_objects": {
 			"bindings": [

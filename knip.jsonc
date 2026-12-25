@@ -6,6 +6,7 @@
 		"worker/data-service.ts!",
 		"worker/voice/service.ts!",
 		"worker/closed/index.ts!",
+		"worker/picture-check/service.ts!",
 		"worker/testing/worker.ts",
 		"scripts/*.ts",
 		"programs/call-host/window/main.ts!",

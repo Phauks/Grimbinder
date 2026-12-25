@@ -147,8 +147,8 @@ export interface ReportSubject {
 }
 
 /**
- * What a call recording has for its chat in a `MessageRef`, its id the line (hidden: test builds
- * only, worker/room-record.ts), so an admin can delete it (consent wording, condition 9).
+ * What a call recording has for its chat in a `MessageRef`, its id the line
+ * (worker/room-record.ts), so an admin can delete it (consent wording, condition 9).
  */
 export const RECORDING_CHAT = 'recording';
 

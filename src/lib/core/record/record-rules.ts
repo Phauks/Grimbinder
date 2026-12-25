@@ -1,5 +1,5 @@
 /**
- * Who is recorded in a room's call (recording, hidden on test builds; design:
+ * Who is recorded in a room's call (Pro; design:
  * https://claude.ai/artifact/25n6EwDJzSQS6aK4qLBRkM, Trevor picked A on 2026-12-18: the server
  * records voices from the call). The Storyteller turns recording on for the game; each person
  * opts in for their own voice. Like transcription, a stretch of speech is only ever played to
@@ -13,7 +13,7 @@ import { spaceFull } from './playback.ts';
  * The consent wording a yes was given to (GDPR thread, /mnt/project-files/online-play/
  * recording/consent-wording.md): kept with each yes, so we can show what was agreed to.
  */
-export const CONSENT_WORDING = '2026-12-23';
+export const CONSENT_WORDING = '2026-12-24';
 
 /** One person's own choice, as given: kept with the recording and deleted with it. */
 export interface Consent {

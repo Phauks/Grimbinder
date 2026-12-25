@@ -1,5 +1,5 @@
 /**
- * A call recording someone reported (consent wording, condition 9; hidden: test builds only):
+ * A call recording someone reported (consent wording, condition 9):
  * the Report form names it by id (reports-protocol.ts RECORDING_CHAT), and an admin can take the
  * whole recording down from Reports.
  */
