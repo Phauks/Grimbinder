@@ -6,9 +6,21 @@ import { noteFor, type BuildCommit } from './src/lib/features/about/update-notes
 import type { Change, ChangeHistory } from './src/lib/features/about/changelog.ts';
 import { groupDirectCommits } from './scripts/lib/direct-commits.ts';
 
+/**
+ * The most a git command may print. Node's default is 1 MiB and it throws past that, which
+ * `git()` reads as no output: on 2026-12-24 the whole history's messages outgrew it, and the
+ * deployed Changelog said "No changes".
+ */
+const MAX_OUTPUT = 256 * 1024 * 1024;
+
 function git(args: string, timeout?: number, cwd?: string): string {
 	try {
-		return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'], timeout, cwd })
+		return execSync(`git ${args}`, {
+			stdio: ['ignore', 'pipe', 'ignore'],
+			timeout,
+			cwd,
+			maxBuffer: MAX_OUTPUT
+		})
 			.toString()
 			.trim();
 	} catch {
@@ -114,7 +126,11 @@ export function readHistory(
 			tag,
 			commits: new Set(git(`rev-list ${tag}`, undefined, cwd).split('\n'))
 		}));
-	const changes = git('log --first-parent --format=%H%x1f%ct%x1f%B%x1e', undefined, cwd)
+	const log = git('log --first-parent --format=%H%x1f%ct%x1f%B%x1e', undefined, cwd);
+	// Every repository with a commit has a log, so none means git failed: say so in the build's
+	// output, and don't call an empty list complete.
+	if (!log) console.warn('build-info: could not read the history, so the Changelog is empty');
+	const changes = log
 		.split('\x1e')
 		.map((record) => record.trim())
 		.filter(Boolean)
@@ -131,7 +147,7 @@ export function readHistory(
 				}
 			];
 		});
-	return { complete: !isShallow(cwd), changes: groupDirectCommits(changes) };
+	return { complete: log !== '' && !isShallow(cwd), changes: groupDirectCommits(changes) };
 }
 
 /** The branches Workers Builds deploys (README): `main` to production, `beta` to its Preview. */
