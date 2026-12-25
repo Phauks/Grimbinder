@@ -10,7 +10,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { problemDetails } from '#lib/features/errors/report-with-diagnostics.ts';
-	import { KIND_OF } from '#lib/features/reports/reports-protocol.ts';
+	import { KIND_OF } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import NeedsUsername from '#lib/features/workshop/NeedsUsername.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';

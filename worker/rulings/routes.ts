@@ -10,7 +10,7 @@ import {
 	type RulingAction,
 	MAX_BOARD,
 	RULINGS_API
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { isSuspended, userStub } from '../account/objects.ts';
 import { fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';

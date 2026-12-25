@@ -26,7 +26,7 @@ const LEFT = 1000;
 const LATER = LEFT + STORYTELLER_AWAY_MS;
 
 /** Ana, Ben and Cat play; Dan and Eve watch. The Storyteller left at `LEFT`. */
-function room(slow: SlowGame | null = { days: 2, standIn: true }): RoomState {
+function room(slow: SlowGame | null = { days: 2, nights: 1, standIn: true }): RoomState {
 	const seats = SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false }));
 	let r = publish(newRoom('hash'), 'g1', { seats, ...(slow ? { slow } : {}) });
 	for (const name of ['ana', 'ben', 'cat', 'dan', 'eve'])
@@ -40,7 +40,7 @@ describe('someone running a slow game while its Storyteller is away', () => {
 		expect(standInView(room(), 'dan', LATER - 1)).toBeUndefined();
 		expect(standInView(room(), 'dan', LATER)).toEqual({ since: LEFT, mayOffer: true });
 		expect(standInView(room(), 'ana', LATER)).toEqual({ since: LEFT });
-		expect(standInView(room({ days: 2 }), 'dan', LATER)).toBeUndefined();
+		expect(standInView(room({ days: 2, nights: 1 }), 'dan', LATER)).toBeUndefined();
 		expect(room(null).storytellerLeftAt).toBeUndefined();
 	});
 

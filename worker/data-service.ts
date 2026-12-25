@@ -30,7 +30,7 @@ import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { friendGroup } from './friends/groups.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
-import { reportedPoll } from '../src/lib/features/groups/groups-protocol.ts';
+import { reportedPoll } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
 import { Workshop } from './workshop.ts';
@@ -43,8 +43,11 @@ import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
-import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
-import { reportedRuling, type RulingAction } from '../src/lib/features/rulings/rulings-protocol.ts';
+import type { MessageAction } from '../src/lib/core/protocol/messages/messages-protocol.ts';
+import {
+	reportedRuling,
+	type RulingAction
+} from '../src/lib/core/protocol/rulings/rulings-protocol.ts';
 
 export {
 	AccountChatRoom,

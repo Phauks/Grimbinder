@@ -4,8 +4,8 @@
  * them is listed once.
  */
 import type { PublicGame } from '#lib/core/sync/public-games.ts';
-import type { FriendInvite, RowPerson } from '#lib/features/friends/friends-protocol.ts';
-import type { GroupGame } from '#lib/features/groups/groups-protocol.ts';
+import type { FriendInvite, RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
+import type { GroupGame } from '#lib/core/protocol/groups/groups-protocol.ts';
 
 export type OnNowRow = { room: string; person: RowPerson } & (
 	| { kind: 'invite'; invite: FriendInvite }

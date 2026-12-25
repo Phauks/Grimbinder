@@ -22,7 +22,7 @@ import {
 	REQUEST_STATUSES,
 	type RequestAsk,
 	type RequestStatus
-} from '../../core/forum/forum.ts';
+} from '#lib/core/forum/forum.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';
@@ -83,7 +83,7 @@ export const REPORT_STATUSES = REQUEST_STATUSES;
 export type ReportStatus = RequestStatus;
 
 /** Done and Won't fix: the report lists under Reports' Closed tab (Trevor, 2026-11-16). */
-export { isClosedStatus } from '../../core/forum/forum.ts';
+export { isClosedStatus } from '#lib/core/forum/forum.ts';
 
 export const REPORT_LIMITS = {
 	title: 120,

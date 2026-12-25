@@ -33,7 +33,7 @@
 	import { isItemId } from '#lib/core/workshop/workshop.ts';
 	import { deleteReport, fetchReportScript, listReports, setReportStatus } from './reports-api.ts';
 	import { downloadSentGame, openSentGame, sentScript } from './report-files.ts';
-	import { byDue, reportDue } from './report-rules.ts';
+	import { byDue, reportDue } from '#lib/core/protocol/reports/report-rules.ts';
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
 	import ReportActions from './ReportActions.svelte';
@@ -46,7 +46,7 @@
 		RULE_REPORT_KINDS,
 		type Report,
 		type ReportStatus
-	} from './reports-protocol.ts';
+	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	// Reports of harm, security problems and Workshop items, at /reports. Admin accounts triage
 	// them (Trevor, 2026-10-18; no admin key since 2026-10-22), and any other signed-in account

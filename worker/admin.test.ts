@@ -5,7 +5,7 @@ import type {
 	CreatedReport,
 	ReportKind,
 	ReportList
-} from '../src/lib/features/reports/reports-protocol.ts';
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
@@ -19,7 +19,7 @@ import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { publish, published } from './testing/publish.ts';
 import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
 import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
-import { RECORDING_CHAT } from '../src/lib/features/reports/reports-protocol.ts';
+import { RECORDING_CHAT } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import { fileRoom, hasPlan, type PaymentEnv } from './payments/providers.ts';
 import { handleAdminAct } from './admin-act.ts';

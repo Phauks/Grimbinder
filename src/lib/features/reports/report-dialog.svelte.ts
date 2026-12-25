@@ -3,7 +3,7 @@ import {
 	type MessageRef,
 	type ReportKind,
 	type ReportTarget
-} from './reports-protocol.ts';
+} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 export interface ReportStart {
 	kind?: ReportKind;

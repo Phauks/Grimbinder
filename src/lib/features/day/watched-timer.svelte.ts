@@ -1,6 +1,7 @@
 import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
+import { timeText } from './time-text.ts';
 
-const { dayLeft, elapsed, isFresh, isOver, isRunning, shown } = dayTimers;
+const { dayLeft, elapsed, isFresh, isOver, isRunning } = dayTimers;
 
 /**
  * The Storyteller's day timer on a spectator's board (Trevor, 2026-10-19: "it should sync
@@ -16,11 +17,15 @@ export class WatchedTimer {
 	get known(): boolean {
 		return this.#timer !== undefined;
 	}
+	/** A slow game's day or night, in hours on the room's clock (plan M198). */
+	get slow(): boolean {
+		return !!this.#timer?.slow;
+	}
 	get mode(): dayTimers.DayTimerMode {
 		return this.#timer?.mode ?? 'down';
 	}
 	get clock(): string {
-		return this.#timer ? shown(this.#timer, this.now, this.mode) : '';
+		return this.#timer ? timeText(this.#timer, this.now) : '';
 	}
 	/** Time used so far, for a quiet start's countdown. */
 	get elapsed(): number {
@@ -48,7 +53,7 @@ export class WatchedTimer {
 		this.#timer = timer;
 		this.now = Date.now();
 		if (this.running && this.#ticker === undefined)
-			this.#ticker = setInterval(() => (this.now = Date.now()), 250);
+			this.#ticker = setInterval(() => (this.now = Date.now()), timer?.slow ? 10_000 : 250);
 		else if (!this.running) this.stop();
 	}
 

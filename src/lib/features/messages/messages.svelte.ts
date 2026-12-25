@@ -10,8 +10,8 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
-import { withoutBlocked } from './blocked.ts';
-import type { NewCard, OpenedCard } from './cards-protocol.ts';
+import { withoutBlocked } from '#lib/core/protocol/messages/blocked.ts';
+import type { NewCard, OpenedCard } from '#lib/core/protocol/messages/cards-protocol.ts';
 import {
 	caughtUp,
 	type Came,
@@ -36,7 +36,7 @@ import {
 	type OpenedChat,
 	type SentLine,
 	type StartedChat
-} from './messages-protocol.ts';
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 
 let chats = $state.raw<AccountChat[]>();
 let opened = $state.raw<Record<string, OpenedChat>>({});

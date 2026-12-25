@@ -11,7 +11,7 @@ import {
 	type ExportedReport
 } from '#lib/features/reports/report-export.ts';
 import { fetchReportScript } from '#lib/features/reports/reports-api.ts';
-import { KIND_OF } from '#lib/features/reports/reports-protocol.ts';
+import { KIND_OF } from '#lib/core/protocol/reports/reports-protocol.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { copyText } from '#lib/ui/clipboard.ts';

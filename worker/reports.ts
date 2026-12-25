@@ -14,7 +14,7 @@ import {
 	type Report,
 	type ReportList,
 	type ReportSubject
-} from '../src/lib/features/reports/reports-protocol.ts';
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
 import { emailSender, reportEmail } from './account/email.ts';

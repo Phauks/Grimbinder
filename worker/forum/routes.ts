@@ -21,7 +21,7 @@ import {
 	readStatus,
 	type ForumAction
 } from '../../src/lib/core/forum/forum.ts';
-import { MAX_REPORT_BYTES } from '../../src/lib/features/reports/reports-protocol.ts';
+import { MAX_REPORT_BYTES } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { isSuspended } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';

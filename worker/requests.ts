@@ -18,7 +18,7 @@ import {
 	KIND_OF,
 	PRIVATE_REPORT_KINDS,
 	type ReportKind
-} from '../src/lib/features/reports/reports-protocol.ts';
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
 
 const TABLES = `
 	CREATE TABLE IF NOT EXISTS request_reply (

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
+	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';

@@ -18,7 +18,7 @@ import {
 	reportScriptPath,
 	type CreatedReport,
 	type ReportList
-} from '../../src/lib/features/reports/reports-protocol.ts';
+} from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { accountExport } from '../account/export.ts';
 import { endOldData } from '../time-limits.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';

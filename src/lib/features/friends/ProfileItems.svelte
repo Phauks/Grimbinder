@@ -26,7 +26,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { scriptOpenHref } from './friend-links.ts';
-	import type { PublishedScript } from './friend-scripts-protocol.ts';
+	import type { PublishedScript } from '#lib/core/protocol/friends/friend-scripts-protocol.ts';
 
 	/**
 	 * What someone published, one section per game (mockups-11, Trevor 2026-12-22, option A):

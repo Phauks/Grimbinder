@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { PublicGame } from '../src/lib/core/sync/public-games.ts';
-import type { ProfileResponse } from '../src/lib/features/friends/friend-scripts-protocol.ts';
+import type { ProfileResponse } from '../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { sayAdult, signedIn } from './friends.ts';
 
 // A Storyteller's public rating (Trevor, 2026-12-23, option A: beside their name). What counts

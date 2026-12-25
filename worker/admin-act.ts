@@ -19,8 +19,8 @@ import {
 import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.ts';
 import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
-import { isReportRule } from '../src/lib/features/reports/report-rules.ts';
-import { reportedThing } from '../src/lib/features/reports/reports-protocol.ts';
+import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
+import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
 import { deletedEmail, emailSender, suspendedEmail, type Email } from './account/email.ts';
 import { nameStub, userStub } from './account/objects.ts';

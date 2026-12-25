@@ -25,8 +25,8 @@
 		reportedThing,
 		RULE_REPORT_KINDS,
 		type ReportKind
-	} from './reports-protocol.ts';
-	import { REPORT_RULES, type ReportRule } from './report-rules.ts';
+	} from '#lib/core/protocol/reports/reports-protocol.ts';
+	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub), for harm,
 	// security problems and Workshop items; anything asked of the app itself has the Feedback

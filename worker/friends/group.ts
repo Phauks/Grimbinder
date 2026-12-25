@@ -8,7 +8,7 @@ import {
 	GROUP_GAME_TTL_MS,
 	MAX_GROUP_MEMBERS,
 	MAX_GROUP_REQUESTS
-} from '../../src/lib/features/groups/groups-protocol.ts';
+} from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { GroupLicenses, HeldLicenses } from '../../src/lib/core/payments/given-plan.ts';
 import type { PollDraft } from '../../src/lib/core/polls/polls.ts';
 import { GroupPolls, type PostedPoll } from './polls.ts';

@@ -23,7 +23,7 @@ import {
 	askOf,
 	KIND_OF,
 	parseReportDraft
-} from '../../src/lib/features/reports/reports-protocol.ts';
+} from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';

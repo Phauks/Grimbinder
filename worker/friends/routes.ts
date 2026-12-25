@@ -23,7 +23,7 @@ import {
 	type FriendsResponse,
 	type RequestResponse,
 	type WaitingCounts
-} from '../../src/lib/features/friends/friends-protocol.ts';
+} from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import {
 	normaliseUsername,
 	usernameKey,
@@ -37,7 +37,7 @@ import { remote, type DataBinding } from '../shared-data.ts';
 import type { PushEnv } from '../push.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import type { Room } from '../room.ts';
-import type { GamePlayer } from '../../src/lib/features/friends/friend-rules.ts';
+import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';

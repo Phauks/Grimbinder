@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
+	import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import SentWith from '#lib/features/reports/SentWith.svelte';
 	import NeedsUsername from '#lib/features/workshop/NeedsUsername.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';

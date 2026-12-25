@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	QUESTIONS_PER_DAY,
 	RULING_TTL_MS
-} from '../../src/lib/features/rulings/rulings-protocol.ts';
+} from '../../src/lib/core/protocol/rulings/rulings-protocol.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How often the pool hears that someone still opens the app (pool.ts). */

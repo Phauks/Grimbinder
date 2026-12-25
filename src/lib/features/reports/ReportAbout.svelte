@@ -7,7 +7,11 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
 	import { subjectName } from './report-subject.ts';
-	import type { Report, ReportSubject, ReportSubjectKind } from './reports-protocol.ts';
+	import type {
+		Report,
+		ReportSubject,
+		ReportSubjectKind
+	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	/**
 	 * What a report is about, for the admins: who or what it is with a button that opens it, and

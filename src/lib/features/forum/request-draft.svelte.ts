@@ -15,7 +15,7 @@ import { reportOutbox } from '#lib/features/reports/outbox.svelte.ts';
 import type { ReportStart } from '#lib/features/reports/report-dialog.svelte.ts';
 import { reportGame, type ReportGame } from '#lib/features/reports/report-game.svelte.ts';
 import { reportScript, type ReportScript } from '#lib/features/reports/report-script.svelte.ts';
-import { askOf, KIND_OF, type ReportKind } from '#lib/features/reports/reports-protocol.ts';
+import { askOf, KIND_OF, type ReportKind } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { forumAccess } from './forum-access.svelte.ts';
 import { startPost } from './forum-api.ts';
