@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { plainGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
+import { plainGame, testCharacters } from '#lib/core/testing/official-fixtures.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { parseCharacterRules } from '../character-rules.ts';

@@ -7,11 +7,11 @@ const italic = (text: string) => ({ text, bold: false, italic: true });
 
 describe('parseRich', () => {
 	it('splits **bold** runs out of plain text', () => {
-		expect(parseRich('You are **mad** about **Chef**')).toEqual([
+		expect(parseRich('You are **mad** about **Card Counter**')).toEqual([
 			plain('You are '),
 			bold('mad'),
 			plain(' about '),
-			bold('Chef')
+			bold('Card Counter')
 		]);
 	});
 

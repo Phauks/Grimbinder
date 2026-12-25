@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';
 import { parseGame } from '#lib/core/modes/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { fileContext, runFileTests, testedFile } from './file-tests.ts';
 import { parseItemTests, type TestScript } from './format.ts';
 import { WEREWOLF, addTestGames } from '#lib/core/testing/games/index.ts';
@@ -27,7 +27,7 @@ const read = parseGame({
 });
 if (!read.ok) throw new Error(read.issues.join('\n'));
 const file = testedFile(read.game);
-const data = committedGameData();
+const data = testGameData();
 
 describe("a game's own characters in its tests", () => {
 	it('plays every character the game holds, one of its scripts, or the ones a test lists', () => {

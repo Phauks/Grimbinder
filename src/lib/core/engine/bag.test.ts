@@ -5,19 +5,19 @@ import { dispatch, undo } from './log.ts';
 
 const names = ['Ana', 'Ben', 'Cat', 'Dev', 'Eve'];
 
-// https://wiki.bloodontheclocktower.com/Drunk: the Drunk's token is not put in the bag; a
-// Townsfolk token goes in instead. https://wiki.bloodontheclocktower.com/Lunatic: the
-// Lunatic is shown a Demon token.
+// Drunk: the Drunk's token is not put in the bag; a
+// Townsfolk token goes in instead. Pretender: the
+// Pretender is shown a Demon token.
 const tiles: TileSpec[] = [
-	{ shows: 'chef', grimoire: 'chef' },
+	{ shows: 'cardcounter', grimoire: 'cardcounter' },
 	{
-		shows: 'empath',
-		grimoire: 'empath',
-		reminders: [{ characterId: 'drunk', label: 'Is The Drunk' }]
+		shows: 'pianoplayer',
+		grimoire: 'pianoplayer',
+		reminders: [{ characterId: 'impostor', label: 'Is The Impostor' }]
 	},
-	{ shows: 'imp', grimoire: 'lunatic' },
-	{ shows: 'baron', grimoire: 'baron' },
-	{ shows: 'imp', grimoire: 'imp' }
+	{ shows: 'outlaw', grimoire: 'pretender' },
+	{ shows: 'railroadtycoon', grimoire: 'railroadtycoon' },
+	{ shows: 'outlaw', grimoire: 'outlaw' }
 ];
 
 function withBag(options: { shuffle?: boolean; random?: number[] } = {}) {
@@ -37,17 +37,17 @@ describe('BuildBag', () => {
 		const bag = session.game.bag!;
 		expect(bag.includeTravellers).toBe(false);
 		expect(bag.order.map((id) => bag.tiles[id].shows)).toEqual([
-			'chef',
-			'empath',
-			'imp',
-			'baron',
-			'imp'
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'railroadtycoon',
+			'outlaw'
 		]);
-		const lunatic = bag.tiles[bag.order[2]];
-		expect(lunatic).toEqual({
+		const pretender = bag.tiles[bag.order[2]];
+		expect(pretender).toEqual({
 			tileId: bag.order[2],
-			shows: 'imp',
-			grimoire: 'lunatic',
+			shows: 'outlaw',
+			grimoire: 'pretender',
 			reminders: [],
 			confirmed: false
 		});
@@ -58,11 +58,11 @@ describe('BuildBag', () => {
 		const b = withBag({ random: [0.1, 0.9, 0.5, 0.3] }).session.game.bag!;
 		expect(a.order).toEqual(b.order);
 		expect(a.order.map((id) => a.tiles[id].grimoire)).not.toEqual([
-			'chef',
-			'empath',
-			'lunatic',
-			'baron',
-			'imp'
+			'cardcounter',
+			'pianoplayer',
+			'pretender',
+			'railroadtycoon',
+			'outlaw'
 		]);
 		expect([...a.order].sort()).toEqual(Object.keys(a.tiles).sort());
 	});
@@ -76,9 +76,13 @@ describe('BuildBag', () => {
 				type: 'BuildBag',
 				includeTravellers: false,
 				tiles: [
-					{ shows: 'beggar', grimoire: 'beggar' },
-					{ shows: 'clockmaker', grimoire: 'clockmaker' },
-					{ shows: 'chef', grimoire: 'chef', reminders: [{ characterId: 'chef', label: 'Nope' }] }
+					{ shows: 'panhandler', grimoire: 'panhandler' },
+					{ shows: 'surveyor', grimoire: 'surveyor' },
+					{
+						shows: 'cardcounter',
+						grimoire: 'cardcounter',
+						reminders: [{ characterId: 'cardcounter', label: 'Nope' }]
+					}
 				]
 			},
 			ctx
@@ -107,21 +111,21 @@ describe('BuildBag', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			},
-			{ type: 'AddReminder', seatId: seats[2], reminder: { characterId: 'monk', label: 'Safe' } }
+			{ type: 'AddReminder', seatId: seats[2], reminder: { characterId: 'deputy', label: 'Safe' } }
 		);
-		expect(drawn.game.seats[seats[0]].characterId).toBe('chef');
+		expect(drawn.game.seats[seats[0]].characterId).toBe('cardcounter');
 		const rebuilt = run(drawn, ctx, {
 			type: 'BuildBag',
-			tiles: [{ shows: 'monk', grimoire: 'monk' }],
+			tiles: [{ shows: 'deputy', grimoire: 'deputy' }],
 			includeTravellers: false
 		});
 		expect(seats.map((id) => rebuilt.game.seats[id].characterId)).toEqual(
 			seats.map(() => undefined)
 		);
 		expect(rebuilt.game.seats[seats[0]].playerName).toBe('Ana');
-		// Only the old bag's characters' reminders go; a Monk reminder placed by hand stays.
+		// Only the old bag's characters' reminders go; a Deputy reminder placed by hand stays.
 		expect(seats.flatMap((id) => rebuilt.game.seats[id].reminders.map((r) => r.label))).toEqual([
 			'Safe'
 		]);
@@ -134,14 +138,18 @@ describe('BuildBag', () => {
 			{
 				type: 'BuildBag',
 				includeTravellers: false,
-				tiles: [{ shows: 'djinn', grimoire: 'djinn' }]
+				tiles: [{ shows: 'houseexceptions', grimoire: 'houseexceptions' }]
 			},
 			ctx
 		);
 		expect(fabled.ok ? 'ok' : fabled.error.code).toBe('not-seatable');
 		const unknown = dispatch(
 			session,
-			{ type: 'BuildBag', includeTravellers: false, tiles: [{ shows: 'x', grimoire: 'chef' }] },
+			{
+				type: 'BuildBag',
+				includeTravellers: false,
+				tiles: [{ shows: 'x', grimoire: 'cardcounter' }]
+			},
 			ctx
 		);
 		expect(unknown.ok ? 'ok' : unknown.error.code).toBe('unknown-character');
@@ -182,15 +190,15 @@ describe('drawing', () => {
 			{ type: 'ConfirmDraw', tileId: order[2] }
 		);
 		const drunk = s.game.seats[seats[0]];
-		expect(drunk.characterId).toBe('empath');
+		expect(drunk.characterId).toBe('pianoplayer');
 		expect(drunk.alignment).toBe('good');
-		// "Is The Drunk" stays on the tile; setupReminders suggests it on this seat (Trevor,
+		// "Is The Impostor" stays on the tile; setupReminders suggests it on this seat (Trevor,
 		// 2026-10-16), so nothing is placed automatically.
 		expect(drunk.reminders).toEqual([]);
-		expect(s.game.bag!.tiles[order[1]].reminders.map((r) => r.label)).toEqual(['Is The Drunk']);
+		expect(s.game.bag!.tiles[order[1]].reminders.map((r) => r.label)).toEqual(['Is The Impostor']);
 		expect(s.game.bag!.tiles[order[1]].confirmed).toBe(true);
-		// The Lunatic saw the Imp; the grimoire has the Lunatic, who is good.
-		expect(s.game.seats[seats[1]]).toMatchObject({ characterId: 'lunatic', alignment: 'good' });
+		// The Pretender saw the Outlaw; the grimoire has the Pretender, who is good.
+		expect(s.game.seats[seats[1]]).toMatchObject({ characterId: 'pretender', alignment: 'good' });
 		// Confirming is one command, so one undo takes it all back.
 		const undone = undo(s);
 		expect(undone.game.seats[seats[1]].characterId).toBeUndefined();
@@ -200,7 +208,7 @@ describe('drawing', () => {
 		});
 	});
 
-	it('gives a Marionette tile the Marionette alignment, not the shown Townsfolk', () => {
+	it('gives a Patsy tile the Patsy alignment, not the shown Townsfolk', () => {
 		const { session, ctx, seats } = newGame(names);
 		const s = run(
 			session,
@@ -211,9 +219,9 @@ describe('drawing', () => {
 				shuffle: false,
 				tiles: [
 					{
-						shows: 'chef',
-						grimoire: 'chef',
-						reminders: [{ characterId: 'marionette', label: 'Is The Marionette' }]
+						shows: 'cardcounter',
+						grimoire: 'cardcounter',
+						reminders: [{ characterId: 'patsy', label: 'Is The Patsy' }]
 					}
 				]
 			},
@@ -229,11 +237,11 @@ describe('drawing', () => {
 		const s = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter' },
 			{
 				type: 'BuildBag',
 				includeTravellers: true,
-				tiles: [{ shows: 'beggar', grimoire: 'beggar' }]
+				tiles: [{ shows: 'panhandler', grimoire: 'panhandler' }]
 			},
 			{ type: 'DrawTile', seatId: seats[0] }
 		);
@@ -245,7 +253,7 @@ describe('drawing', () => {
 		if (!confirmed.ok) throw new Error();
 		expect(confirmed.warnings.map((w) => w.code)).toEqual(['replaces-character']);
 		expect(confirmed.session.game.seats[seats[0]]).toMatchObject({
-			characterId: 'beggar',
+			characterId: 'panhandler',
 			alignment: 'evil'
 		});
 	});

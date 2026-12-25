@@ -88,8 +88,8 @@ describe('captions, each person for themselves', () => {
 		await expect.element(strip).toHaveTextContent('Captions on for Ann');
 		await listening();
 		expect(FakeListener.now!.spelled).toEqual(['Dana', 'Ann', 'Bob']);
-		say('ann', 'I am the Chef.');
-		await expect.element(strip).toHaveTextContent('Ann I am the Chef.');
+		say('ann', 'I am the Card Counter.');
+		await expect.element(strip).toHaveTextContent('Ann I am the Card Counter.');
 	});
 
 	it('never shows what someone who did not agree says, and says when a line was missed', async () => {

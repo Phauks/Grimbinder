@@ -46,8 +46,8 @@ describe('typeOf and isTraveller', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'imp' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'beggar', alignment: 'evil' }
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'outlaw' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'panhandler', alignment: 'evil' }
 		).game;
 		expect(typeOf(game, seats[0], testCharacters)).toBe('demon');
 		expect(isTraveller(game, seats[0], testCharacters)).toBe(false);
@@ -59,47 +59,47 @@ describe('typeOf and isTraveller', () => {
 });
 
 describe('trueCharacter', () => {
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk is shown a Townsfolk token and
-	// the Storyteller marks the truth with the "Is The Drunk" reminder.
-	it('follows "Is The Drunk" on a seat showing a Townsfolk', () => {
+	// Drunk: the Drunk is shown a Townsfolk token and
+	// the Storyteller marks the truth with the "Is The Impostor" reminder.
+	it('follows "Is The Impostor" on a seat showing a Townsfolk', () => {
 		const { session, ctx, seats } = newGame(names);
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'washerwoman' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'barkeep' },
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			}
 		).game;
-		expect(getSeat(game, seats[0])?.characterId).toBe('washerwoman');
-		expect(trueCharacter(game, seats[0], testCharacters)).toBe('drunk');
+		expect(getSeat(game, seats[0])?.characterId).toBe('barkeep');
+		expect(trueCharacter(game, seats[0], testCharacters)).toBe('impostor');
 		expect(typeOf(game, seats[0], testCharacters)).toBe('outsider');
 		expect(alignmentOf(game, seats[0])).toBe('good');
 	});
 
-	it('follows "Is The Marionette" and "Is The Philosopher"', () => {
+	it('follows "Is The Patsy" and "Is The Jack of All Trades"', () => {
 		const { session, ctx, seats } = newGame(names);
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'chef', alignment: 'evil' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'cardcounter', alignment: 'evil' },
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'marionette', label: 'Is The Marionette' }
+				reminder: { characterId: 'patsy', label: 'Is The Patsy' }
 			},
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'empath' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'pianoplayer' },
 			{
 				type: 'AddReminder',
 				seatId: seats[1],
-				reminder: { characterId: 'philosopher', label: 'Is The Philosopher' }
+				reminder: { characterId: 'jackofalltrades', label: 'Is The Jack of All Trades' }
 			}
 		).game;
-		expect(trueCharacter(game, seats[0], testCharacters)).toBe('marionette');
+		expect(trueCharacter(game, seats[0], testCharacters)).toBe('patsy');
 		expect(typeOf(game, seats[0], testCharacters)).toBe('minion');
-		expect(trueCharacter(game, seats[1], testCharacters)).toBe('philosopher');
+		expect(trueCharacter(game, seats[1], testCharacters)).toBe('jackofalltrades');
 	});
 
 	it('ignores reminders that do not replace the character', () => {
@@ -107,16 +107,16 @@ describe('trueCharacter', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'empath' },
-			// The Philosopher's "Drunk" reminder marks a drunk player; it is not "Is The …".
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'pianoplayer' },
+			// The Jack of All Trades's "Drunk" reminder marks a drunk player; it is not "Is The …".
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'philosopher', label: 'Drunk' }
+				reminder: { characterId: 'jackofalltrades', label: 'Drunk' }
 			}
 		).game;
-		expect(trueCharacter(game, seats[0], testCharacters)).toBe('empath');
-		expect(replacedBy({ characterId: 'philosopher', label: 'Drunk' }, testCharacters)).toBe(
+		expect(trueCharacter(game, seats[0], testCharacters)).toBe('pianoplayer');
+		expect(replacedBy({ characterId: 'jackofalltrades', label: 'Drunk' }, testCharacters)).toBe(
 			undefined
 		);
 		expect(replacedBy({ characterId: 'homebrew', label: 'Is The X' }, testCharacters)).toBe(
@@ -129,19 +129,19 @@ describe('trueCharacter', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'washerwoman' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'barkeep' },
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
+				reminder: { characterId: 'impostor', label: 'Is The Impostor' }
 			},
 			{
 				type: 'SetOverride',
 				seatId: seats[0],
-				override: { field: 'character', value: 'saint', note: 'house rule' }
+				override: { field: 'character', value: 'folkhero', note: 'house rule' }
 			}
 		).game;
-		expect(trueCharacter(game, seats[0], testCharacters)).toBe('saint');
+		expect(trueCharacter(game, seats[0], testCharacters)).toBe('folkhero');
 		expect(overrideOf(getSeat(game, seats[0])!, 'character')?.note).toBe('house rule');
 	});
 
@@ -153,15 +153,19 @@ describe('trueCharacter', () => {
 });
 
 describe('registersAsDead and isAliveForWin', () => {
-	// https://wiki.bloodontheclocktower.com/Zombuul: the first time the Zombuul dies it
+	// Revenant: the first time the Revenant dies it
 	// lives on but registers as dead, and the game does not end.
-	it('treats a Zombuul with its "Dead" reminder as dead for abilities but alive for the win', () => {
+	it('treats a Revenant with its "Dead" reminder as dead for abilities but alive for the win', () => {
 		const { session, ctx, seats } = newGame(names);
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'zombuul' },
-			{ type: 'AddReminder', seatId: seats[2], reminder: { characterId: 'zombuul', label: 'Dead' } }
+			{ type: 'AssignCharacter', seatId: seats[2], characterId: 'revenant' },
+			{
+				type: 'AddReminder',
+				seatId: seats[2],
+				reminder: { characterId: 'revenant', label: 'Dead' }
+			}
 		).game;
 		expect(getSeat(game, seats[2])?.dead).toBe(false);
 		expect(registersAsDead(game, seats[2], testCharacters)).toBe(true);
@@ -170,7 +174,7 @@ describe('registersAsDead and isAliveForWin', () => {
 
 	it('reads the token from a custom character too (M58)', () => {
 		const zombie = {
-			...gameData.byId.get('zombuul')!,
+			...gameData.byId.get('revenant')!,
 			id: 'gravewalker',
 			name: 'Gravewalker',
 			edition: undefined,
@@ -203,7 +207,7 @@ describe('registersAsDead and isAliveForWin', () => {
 		const game = run(session, ctx, {
 			type: 'AddReminder',
 			seatId: seats[0],
-			reminder: { characterId: 'legion', label: 'Dead' }
+			reminder: { characterId: 'theposse', label: 'Dead' }
 		}).game;
 		expect(registersAsDead(game, seats[0], testCharacters)).toBe(false);
 	});
@@ -216,7 +220,7 @@ describe('registersAsDead and isAliveForWin', () => {
 			{
 				type: 'AddReminder',
 				seatId: seats[0],
-				reminder: { characterId: 'zombuul', label: 'Dead' }
+				reminder: { characterId: 'revenant', label: 'Dead' }
 			},
 			{
 				type: 'SetOverride',
@@ -242,7 +246,7 @@ describe('alignmentOf', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'recluse' },
+			{ type: 'AssignCharacter', seatId: seats[0], characterId: 'loner' },
 			{ type: 'SetOverride', seatId: seats[1], override: { field: 'alignment', value: 'evil' } }
 		).game;
 		expect(alignmentOf(game, seats[0])).toBe('good');
@@ -253,29 +257,29 @@ describe('alignmentOf', () => {
 });
 
 describe('aliveNeighbours', () => {
-	// https://wiki.bloodontheclocktower.com/Tea_Lady: neighbours are the nearest alive
+	// Schoolteacher: neighbours are the nearest alive
 	// players, so dead players in between are skipped.
-	it('skips a dead player between the Tea Lady and her neighbour', () => {
+	it('skips a dead player between the Schoolteacher and her neighbour', () => {
 		const { session, ctx, seats } = newGame(names);
 		const [ana, ben, cat, dev, eve] = seats;
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: cat, characterId: 'tealady' },
+			{ type: 'AssignCharacter', seatId: cat, characterId: 'schoolteacher' },
 			{ type: 'SetDead', seatId: dev, dead: true }
 		).game;
 		expect(aliveNeighbours(game, cat, testCharacters)).toEqual([ben, eve]);
 		expect(aliveNeighbours(game, ana, testCharacters)).toEqual([eve, ben]);
 	});
 
-	it('wraps around the circle and skips a Zombuul that registers as dead', () => {
+	it('wraps around the circle and skips a Revenant that registers as dead', () => {
 		const { session, ctx, seats } = newGame(names);
 		const [ana, ben, cat, dev, eve] = seats;
 		const game = run(
 			session,
 			ctx,
 			{ type: 'SetDead', seatId: eve, dead: true },
-			{ type: 'AddReminder', seatId: ben, reminder: { characterId: 'zombuul', label: 'Dead' } }
+			{ type: 'AddReminder', seatId: ben, reminder: { characterId: 'revenant', label: 'Dead' } }
 		).game;
 		expect(aliveNeighbours(game, ana, testCharacters)).toEqual([dev, cat]);
 		// A caller can count only the dead flag instead.
@@ -299,7 +303,7 @@ describe('aliveNeighbours', () => {
 		expect(aliveNeighbours(none.game, 'nobody', testCharacters)).toEqual([]);
 	});
 
-	it('follows the seating after a Matron swap', () => {
+	it('follows the seating after a Seating Hostess swap', () => {
 		const { session, ctx, seats } = newGame(names);
 		const [ana, ben, cat, dev, eve] = seats;
 		const game = run(session, ctx, { type: 'SwapSeats', seatA: ben, seatB: eve }).game;
@@ -308,8 +312,8 @@ describe('aliveNeighbours', () => {
 	});
 });
 
-describe('Matron swap', () => {
-	// https://wiki.bloodontheclocktower.com/Matron: players swap seats; their characters
+describe('Seating Hostess swap', () => {
+	// Seating Hostess: players swap seats; their characters
 	// and reminders go with them.
 	it('moves players with their characters and reminders, changing only the seating', () => {
 		const { session, ctx, seats } = newGame(names);
@@ -317,13 +321,13 @@ describe('Matron swap', () => {
 		const before = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: ana, characterId: 'empath' },
+			{ type: 'AssignCharacter', seatId: ana, characterId: 'pianoplayer' },
 			{
 				type: 'AddReminder',
 				seatId: ana,
-				reminder: { characterId: 'poisoner', label: 'Poisoned' }
+				reminder: { characterId: 'apothecary', label: 'Poisoned' }
 			},
-			{ type: 'AssignCharacter', seatId: cat, characterId: 'monk' }
+			{ type: 'AssignCharacter', seatId: cat, characterId: 'deputy' }
 		);
 		const after = run(before, ctx, { type: 'SwapSeats', seatA: ana, seatB: cat });
 		expect(seatNumber(after.game, ana)).toBe(3);
@@ -343,8 +347,8 @@ describe('Matron swap', () => {
 describe('character lookup', () => {
 	it('lists script characters and lets homebrew replace an official id', () => {
 		const custom = {
-			id: 'chef',
-			name: 'House Chef',
+			id: 'cardcounter',
+			name: 'House Card Counter',
 			type: 'townsfolk' as const,
 			ability: 'Homebrew.',
 			setup: false,
@@ -354,18 +358,18 @@ describe('character lookup', () => {
 		};
 		const script = {
 			entries: [
-				{ kind: 'official' as const, id: 'imp' },
+				{ kind: 'official' as const, id: 'outlaw' },
 				{ kind: 'custom' as const, character: custom }
 			]
 		};
 		const lookup = characterLookup(gameData, script);
-		expect(lookup.get('chef')?.name).toBe('House Chef');
-		expect(lookup.get('beggar')?.type).toBe('traveller');
-		expect(scriptCharacterIds(script)).toEqual(['imp', 'chef']);
-		expect(isOnScript(script, 'chef')).toBe(true);
-		expect(isOnScript(testScript, 'beggar')).toBe(false);
+		expect(lookup.get('cardcounter')?.name).toBe('House Card Counter');
+		expect(lookup.get('panhandler')?.type).toBe('traveller');
+		expect(scriptCharacterIds(script)).toEqual(['outlaw', 'cardcounter']);
+		expect(isOnScript(script, 'cardcounter')).toBe(true);
+		expect(isOnScript(testScript, 'panhandler')).toBe(false);
 		expect(isKnownReminder(custom, 'Tasty')).toBe(true);
-		expect(isKnownReminder(testCharacters.get('drunk')!, 'Is The Drunk')).toBe(true);
+		expect(isKnownReminder(testCharacters.get('impostor')!, 'Is The Impostor')).toBe(true);
 		expect(isKnownReminder(custom, 'Nope')).toBe(false);
 	});
 
@@ -374,15 +378,15 @@ describe('character lookup', () => {
 		const game = run(
 			session,
 			ctx,
-			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'imp' },
-			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'chef' }
+			{ type: 'AssignCharacter', seatId: seats[3], characterId: 'outlaw' },
+			{ type: 'AssignCharacter', seatId: seats[1], characterId: 'cardcounter' }
 		).game;
-		expect(charactersInPlay(game)).toEqual(['chef', 'imp']);
+		expect(charactersInPlay(game)).toEqual(['cardcounter', 'outlaw']);
 	});
 });
 
 describe('nearestOfType', () => {
-	// https://wiki.bloodontheclocktower.com/No_Dashii: the poisoned neighbours are the nearest
+	// Plague Rider: the poisoned neighbours are the nearest
 	// Townsfolk each way, skipping other types, alive or dead.
 	it('skips other types and counts dead Townsfolk', () => {
 		const { session, ctx, seats } = newGame(6);
@@ -390,7 +394,7 @@ describe('nearestOfType', () => {
 		const game = run(
 			session,
 			ctx,
-			...['nodashii', 'saint', 'chef', 'empath', 'baron', 'monk'].map(
+			...['plaguerider', 'folkhero', 'cardcounter', 'pianoplayer', 'railroadtycoon', 'deputy'].map(
 				(characterId, i): Command => ({ type: 'AssignCharacter', seatId: seats[i], characterId })
 			),
 			{ type: 'SetDead', seatId: monk, dead: true }

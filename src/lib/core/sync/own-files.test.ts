@@ -28,15 +28,15 @@ const own = (id: string, image?: string | string[]): Character =>
 const official: Script = {
 	meta: { name: 'Plain' },
 	entries: [
-		{ kind: 'official', id: 'washerwoman' },
-		{ kind: 'official', id: 'imp' }
+		{ kind: 'official', id: 'barkeep' },
+		{ kind: 'official', id: 'outlaw' }
 	]
 };
 
 const homebrew: Script = {
 	meta: { name: 'Mine', logo: 'https://pics.test/logo.png' },
 	entries: [
-		{ kind: 'official', id: 'washerwoman' },
+		{ kind: 'official', id: 'barkeep' },
 		{ kind: 'custom', character: own('lamplighter', [PNG, 'https://cdn.test/lamp.png']) },
 		{ kind: 'custom', character: own('mirror', SVG) }
 	]
@@ -45,7 +45,7 @@ const homebrew: Script = {
 describe("the room's script as a file", () => {
 	it('is the script in the shared format, its meta first', () => {
 		const file = scriptFile(official);
-		expect(file).toEqual([{ id: '_meta', name: 'Plain' }, 'washerwoman', 'imp']);
+		expect(file).toEqual([{ id: '_meta', name: 'Plain' }, 'barkeep', 'outlaw']);
 		expect(JSON.parse(scriptFileText(official))).toEqual(file);
 	});
 

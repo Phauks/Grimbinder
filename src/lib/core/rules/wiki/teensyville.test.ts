@@ -1,13 +1,13 @@
 /**
- * Rules suite for https://wiki.bloodontheclocktower.com/Teensyville
+ * Rules suite for Teensyville
  *
  * Teensyville scripts are for 5 or 6 players and their sheet has six Townsfolk, two
  * Outsiders, two Minions and two Demons, from any edition. The page is silent on evil
- * info; that rule is from https://wiki.bloodontheclocktower.com/Glossary (Minion Info and
- * Demon Info need 7 or more players) and https://wiki.bloodontheclocktower.com/Toymaker.
+ * info; that rule is from Glossary (Minion Info and
+ * Demon Info need 7 or more players) and Holding Fire.
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { editionScript } from '#lib/core/data/script.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { nightOrder } from '#lib/core/rules/night/night-order.ts';
@@ -21,23 +21,23 @@ import {
 	teensyvilleWarnings
 } from '#lib/core/rules/setup/teensyville.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const get = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
 
 // A Teensyville-shaped sheet drawn from several editions.
 const teensy = get(
-	'washerwoman',
-	'chef',
-	'empath',
-	'clockmaker',
-	'slayer',
-	'pixie',
-	'drunk',
-	'mutant',
-	'poisoner',
-	'witch',
-	'imp',
-	'nodashii'
+	'barkeep',
+	'cardcounter',
+	'pianoplayer',
+	'surveyor',
+	'gunfighter',
+	'understudy',
+	'impostor',
+	'oddity',
+	'apothecary',
+	'hexer',
+	'outlaw',
+	'plaguerider'
 );
 
 describe('Teensyville sheets', () => {
@@ -63,14 +63,24 @@ describe('Teensyville sheets', () => {
 
 	it('deal the normal 5 and 6 player counts', () => {
 		expect(
-			analyseSetup({ players: 5, inPlay: get('washerwoman', 'chef', 'empath', 'poisoner', 'imp') })
-				.warnings
+			analyseSetup({
+				players: 5,
+				inPlay: get('barkeep', 'cardcounter', 'pianoplayer', 'apothecary', 'outlaw')
+			}).warnings
 		).toEqual([]);
 		expect(
 			analyseSetup({
 				players: 6,
 				// The Drunk has no token, so one more Townsfolk goes in the bag.
-				inPlay: get('washerwoman', 'chef', 'empath', 'monk', 'drunk', 'poisoner', 'imp')
+				inPlay: get(
+					'barkeep',
+					'cardcounter',
+					'pianoplayer',
+					'deputy',
+					'impostor',
+					'apothecary',
+					'outlaw'
+				)
 			}).warnings
 		).toEqual([]);
 	});
@@ -80,17 +90,17 @@ describe('no Minion or Demon info below 7 players', () => {
 	it('applies at 5 and 6, not at 7', () => {
 		expect(EVIL_INFO_MIN_PLAYERS).toBe(7);
 		expect(hasEvilTeamInfo(5, [])).toBe(false);
-		expect(hasEvilTeamInfo(6, get('imp'))).toBe(false);
+		expect(hasEvilTeamInfo(6, get('outlaw'))).toBe(false);
 		expect(hasEvilTeamInfo(7, [])).toBe(true);
 	});
 
-	it('is lifted by the Toymaker', () => {
-		expect(hasEvilTeamInfo(5, get('toymaker'))).toBe(true);
+	it('is lifted by the Holding Fire', () => {
+		expect(hasEvilTeamInfo(5, get('holdingfire'))).toBe(true);
 	});
 
 	it('is lifted by a custom character with the same rule', () => {
 		const toy = {
-			...data.byId.get('imp')!,
+			...data.byId.get('outlaw')!,
 			id: 'clockwork',
 			name: 'Clockwork',
 			rules: { evilInfo: { anyPlayerCount: true as const } }

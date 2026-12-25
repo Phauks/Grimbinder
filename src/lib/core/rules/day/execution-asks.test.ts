@@ -1,7 +1,7 @@
 /**
  * When the day's Execution needs its sheet (Trevor, 2026-11-06, option B): only when executing
  * the player has a choice to make, such as a save or a player executed instead
- * (https://wiki.bloodontheclocktower.com/Sailor, /Scapegoat). Otherwise the board's Confirm is
+ * (Riverboat Captain, /Fall Guy). Otherwise the board's Confirm is
  * enough.
  */
 import { describe, expect, it } from 'vitest';
@@ -16,35 +16,41 @@ const scriptOf = (ids: CharacterId[]): Script => ({
 
 describe('executionAsks', () => {
 	it('asks nothing more on a script with no save or execution ability', () => {
-		const cast: CharacterId[] = ['chef', 'empath', 'monk', 'poisoner', 'imp'];
+		const cast: CharacterId[] = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'];
 		const s = scenario(cast, { script: scriptOf(cast) });
-		expect(executionAsks(s.game, s.seat('chef'), s.characters)).toBe(false);
+		expect(executionAsks(s.game, s.seat('cardcounter'), s.characters)).toBe(false);
 	});
 
-	it('asks Saved by while a Sailor is in play, not while it is only on the script', () => {
-		// Wiki: "Each night, choose an alive player: either you or they are drunk until dusk. You can't die."
-		const cast: CharacterId[] = ['chef', 'empath', 'monk', 'poisoner', 'imp'];
-		const onScript = scenario(cast, { script: scriptOf([...cast, 'sailor']) });
-		expect(executionAsks(onScript.game, onScript.seat('chef'), onScript.characters)).toBe(false);
-		const withSailor: CharacterId[] = ['sailor', 'empath', 'monk', 'poisoner', 'imp'];
+	it('asks Saved by while a Riverboat Captain is in play, not while it is only on the script', () => {
+		const cast: CharacterId[] = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'];
+		const onScript = scenario(cast, { script: scriptOf([...cast, 'riverboatcaptain']) });
+		expect(executionAsks(onScript.game, onScript.seat('cardcounter'), onScript.characters)).toBe(
+			false
+		);
+		const withSailor: CharacterId[] = [
+			'riverboatcaptain',
+			'pianoplayer',
+			'deputy',
+			'apothecary',
+			'outlaw'
+		];
 		const inPlay = scenario(withSailor, { script: scriptOf(withSailor) });
-		expect(executionAsks(inPlay.game, inPlay.seat('empath'), inPlay.characters)).toBe(true);
+		expect(executionAsks(inPlay.game, inPlay.seat('pianoplayer'), inPlay.characters)).toBe(true);
 	});
 
-	it('asks while a Scapegoat might be executed instead', () => {
-		// Wiki: "If a player of your alignment is executed, you might be executed instead."
-		const cast: CharacterId[] = ['chef', 'empath', 'scapegoat', 'poisoner', 'imp'];
+	it('asks while a Fall Guy might be executed instead', () => {
+		const cast: CharacterId[] = ['cardcounter', 'pianoplayer', 'fallguy', 'apothecary', 'outlaw'];
 		const s = scenario(cast, { script: scriptOf(cast) });
-		expect(executionAsks(s.game, s.seat('chef'), s.characters)).toBe(true);
+		expect(executionAsks(s.game, s.seat('cardcounter'), s.characters)).toBe(true);
 	});
 
 	it("asks when the Storyteller's override says the player can't die", () => {
-		const cast: CharacterId[] = ['chef', 'empath', 'monk', 'poisoner', 'imp'];
+		const cast: CharacterId[] = ['cardcounter', 'pianoplayer', 'deputy', 'apothecary', 'outlaw'];
 		const s = scenario(cast, { script: scriptOf(cast) }).do((base) => ({
 			type: 'SetOverride',
-			seatId: base.seat('chef'),
+			seatId: base.seat('cardcounter'),
 			override: { field: 'canDie', value: false }
 		}));
-		expect(executionAsks(s.game, s.seat('chef'), s.characters)).toBe(true);
+		expect(executionAsks(s.game, s.seat('cardcounter'), s.characters)).toBe(true);
 	});
 });

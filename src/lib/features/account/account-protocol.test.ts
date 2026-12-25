@@ -59,7 +59,7 @@ describe('account protocol', () => {
 	it('accepts a character id or null as the profile icon, nothing else', () => {
 		expect(normaliseIcon('fortune_teller')).toBe('fortune_teller');
 		expect(normaliseIcon(null)).toBeNull();
-		for (const bad of ['', 'Imp', 'https://example.com/a.png', 'a'.repeat(41), 7, undefined]) {
+		for (const bad of ['', 'Outlaw', 'https://example.com/a.png', 'a'.repeat(41), 7, undefined]) {
 			expect(normaliseIcon(bad)).toBeUndefined();
 		}
 	});

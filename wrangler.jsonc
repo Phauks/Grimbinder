@@ -60,8 +60,6 @@
 			{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 			{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 			{ "name": "REPORTS", "class_name": "ReportBox" },
-			// Unused since the script sites became Workshop connectors (worker/script-mirror.ts).
-			{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 			// Game recaps the Storyteller shares with the players (worker/recap.ts).
 			{ "name": "RECAPS", "class_name": "SharedRecap" },
 			// The open rooms' codes, for the admins' Live games (worker/live-games.ts).
@@ -99,7 +97,10 @@
 		{ "tag": "v13", "new_sqlite_classes": ["AccountLine"] },
 		{ "tag": "v14", "new_sqlite_classes": ["ScheduleRinger"] },
 		{ "tag": "v15", "new_sqlite_classes": ["DiscordGroup"] },
-		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] }
+		{ "tag": "v16", "new_sqlite_classes": ["DiscordServerGroups"] },
+		// Our copies of other sites' script lists, unused since those sites became Workshop
+		// connectors and collections (Trevor, 2026-12-25: "Delete them").
+		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Previews run no schedule.
@@ -204,7 +205,6 @@
 				{ "name": "ACCOUNT_EMAILS", "class_name": "AccountEmail" },
 				{ "name": "ACCOUNT_NAMES", "class_name": "AccountName" },
 				{ "name": "REPORTS", "class_name": "ReportBox" },
-				{ "name": "SCRIPT_MIRROR", "class_name": "ScriptMirror" },
 				{ "name": "RECAPS", "class_name": "SharedRecap" },
 				{ "name": "LIVE_GAMES", "class_name": "LiveGameIndex" },
 				{ "name": "PUSH_KEYS", "class_name": "PushKeyStore" },

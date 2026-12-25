@@ -19,7 +19,7 @@ import {
 	spotSeat,
 	type RoomMap
 } from './room-map.ts';
-import { laidOut } from './room-templates.ts';
+import { laidOut, PICTURE_BOARD } from './room-templates.ts';
 import { reachBelow, tokenShare, type StatsRoom } from './stats-room.ts';
 
 export type SeatShape = 'oval' | 'circle';
@@ -492,11 +492,10 @@ export function movedInto(
 	map: RoomMap,
 	seating: readonly string[]
 ): SeatLayout {
-	// A ready-made layout has a place for everyone.
+	// As drawn for these seats: a ready-made layout, or a room grown to fit, has a place for all.
+	const drawn = laidOut(map, seating.length, PICTURE_BOARD);
 	const placed = Object.fromEntries(
-		Object.entries(layout.placed).filter(
-			([id]) => !map.template && !spotFor(map, seating.indexOf(id) + 1)
-		)
+		Object.entries(layout.placed).filter(([id]) => !spotFor(drawn, seating.indexOf(id) + 1))
 	);
 	return { ...layout, map, placed };
 }

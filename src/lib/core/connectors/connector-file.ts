@@ -4,6 +4,7 @@
  * fetches for the app within fixed limits (`worker/workshop-connector.ts`), never code to run.
  * Every script it brings back is read by the app's own script checks before it is listed.
  */
+import { bloodstarScript, isBloodstarSave } from '#lib/core/data/bloodstar-save.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { BRAND } from '#lib/core/brand.ts';
 import {
@@ -212,8 +213,10 @@ export function readConnectorScript(
 	fields: ConnectorFields = {}
 ): ConnectorScript | undefined {
 	const own = isObject(entry) && !Array.isArray(entry) ? entry : {};
-	const json = Array.isArray(entry)
-		? entry
+	// A site may send a Bloodstar save, which holds more than its script file does.
+	const sent = isBloodstarSave(entry) ? bloodstarScript(entry).script : entry;
+	const json = Array.isArray(sent)
+		? sent
 		: (fields.script ? [own[fields.script]] : [own.script, own.json, own.content]).find(
 				Array.isArray
 			);

@@ -4,7 +4,7 @@
  * so no tests file reaches the app's build.
  */
 import { testsContext } from '#lib/core/item-tests/context.ts';
-import { testScript } from '#lib/core/model/fixtures.test-support.ts';
+import { testScript } from '#lib/core/testing/official-fixtures.test-support.ts';
 import { committedGameData } from '../committed-data.ts';
 import type { TestScript } from '#lib/core/item-tests/format.ts';
 import type { ItemTestContext } from '#lib/core/item-tests/run.ts';

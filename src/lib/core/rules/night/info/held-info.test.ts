@@ -7,70 +7,92 @@ import { scenario } from '#lib/core/testing/scenario.ts';
 import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 import { delaysDayInfo, delaysInfo, heldInfo, withHeldInfoSteps } from './held-info.ts';
 
-const RULE = { except: ['artist'] };
+const RULE = { except: ['lawyer'] };
 
 describe('One Day More', () => {
-	const base = scenario(['fortuneteller', 'chef', 'artist', 'mutant', 'poisoner', 'fanggu']);
+	const base = scenario([
+		'cardreader',
+		'cardcounter',
+		'lawyer',
+		'oddity',
+		'apothecary',
+		'bodyhopper'
+	]);
 
-	// "The Djinn only affects character abilities containing 'know' or 'learn'." "The artist is
+	// "The House Exceptions only affects character abilities containing 'know' or 'learn'." "The artist is
 	// also immune."
-	it('delays characters that learn information, but not the Artist or others', () => {
+	it('delays characters that learn information, but not the Lawyer or others', () => {
 		const delays = (id: string) => delaysInfo(base.game, id, base.characters, RULE);
-		expect(delays('fortuneteller')).toBe(true);
-		expect(delays('chef')).toBe(true);
-		expect(delays('artist')).toBe(false);
-		expect(delays('fanggu')).toBe(false);
-		expect(delaysInfo(base.game, 'chef', base.characters, undefined)).toBe(false);
+		expect(delays('cardreader')).toBe(true);
+		expect(delays('cardcounter')).toBe(true);
+		expect(delays('lawyer')).toBe(false);
+		expect(delays('bodyhopper')).toBe(false);
+		expect(delaysInfo(base.game, 'cardcounter', base.characters, undefined)).toBe(false);
 	});
 
 	// "There is a 24 hour delay impacting all characters with abilities that know or learn
-	// information." The Savant learns things in the day, the Puzzlemaster learns from a guess.
-	it('delays day information too: the Savant and the Puzzlemaster', () => {
-		const day = scenario(['savant', 'puzzlemaster', 'artist', 'chef', 'poisoner', 'imp']);
+	// information." The Snake Oil Seller learns things in the day, the Puzzle Box learns from a guess.
+	it('delays day information too: the Snake Oil Seller and the Puzzle Box', () => {
+		const day = scenario([
+			'snakeoilseller',
+			'puzzlebox',
+			'lawyer',
+			'cardcounter',
+			'apothecary',
+			'outlaw'
+		]);
 		const delays = (id: string) => delaysDayInfo(day.game, id, day.characters, RULE);
-		expect(delays('savant')).toBe(true);
-		expect(delays('puzzlemaster')).toBe(true);
-		expect(delays('artist')).toBe(false);
-		expect(delays('chef')).toBe(false);
-		expect(delaysDayInfo(day.game, 'savant', day.characters, undefined)).toBe(false);
+		expect(delays('snakeoilseller')).toBe(true);
+		expect(delays('puzzlebox')).toBe(true);
+		expect(delays('lawyer')).toBe(false);
+		expect(delays('cardcounter')).toBe(false);
+		expect(delaysDayInfo(day.game, 'snakeoilseller', day.characters, undefined)).toBe(false);
 	});
 
-	// "Information is backwards looking to when the ability was used." "a Fortune Teller who picks
-	// the Mutant on night 2 learns a 'No' on night 3, even if the Mutant has since been Fang Gu
+	// "Information is backwards looking to when the ability was used." "a Card Reader who picks
+	// the Oddity on night 2 learns a 'No' on night 3, even if the Oddity has since been Body Hopper
 	// jumped to": what they get is what was recorded when the ability was used.
 	it('gives tonight what was worked out last night, as it was then', () => {
 		const night = base.do((at) => ({
 			type: 'RecordNightInfo',
-			seatId: at.seat('fortuneteller'),
-			characterId: 'fortuneteller',
+			seatId: at.seat('cardreader'),
+			characterId: 'cardreader',
 			text: 'No'
 		}));
+		expect(heldInfo(night.game, night.seat('cardreader'), 'cardreader', night.characters)).toEqual(
+			[]
+		);
+		const next = night.newDay().becomes('oddity', 'bodyhopper');
 		expect(
-			heldInfo(night.game, night.seat('fortuneteller'), 'fortuneteller', night.characters)
-		).toEqual([]);
-		const next = night.newDay().becomes('mutant', 'fanggu');
-		expect(
-			heldInfo(next.game, next.seat('fortuneteller'), 'fortuneteller', next.characters).map(
-				(h) => h.text
-			)
+			heldInfo(next.game, next.seat('cardreader'), 'cardreader', next.characters).map((h) => h.text)
 		).toEqual(['No']);
 	});
 
-	// "Droisoning only affects the receiving of information." "A Sage who dies sober on night 3 and
+	// "Droisoning only affects the receiving of information." "A Retired Ranger who dies sober on night 3 and
 	// is droisoned on night 4 receives misinformation."
 	it('marks it as possibly false when the player is drunk or poisoned on receiving it', () => {
 		const recorded = base
 			.do((at) => ({
 				type: 'RecordNightInfo',
-				seatId: at.seat('chef'),
-				characterId: 'chef',
+				seatId: at.seat('cardcounter'),
+				characterId: 'cardcounter',
 				text: 'Shown 1'
 			}))
 			.newDay();
-		const sober = heldInfo(recorded.game, recorded.seat('chef'), 'chef', recorded.characters);
+		const sober = heldInfo(
+			recorded.game,
+			recorded.seat('cardcounter'),
+			'cardcounter',
+			recorded.characters
+		);
 		expect(sober.map((h) => [h.text, h.shows, h.impaired])).toEqual([['Shown 1', '1', false]]);
-		const poisoned = recorded.poisoned('chef');
-		const now = heldInfo(poisoned.game, poisoned.seat('chef'), 'chef', poisoned.characters);
+		const poisoned = recorded.poisoned('cardcounter');
+		const now = heldInfo(
+			poisoned.game,
+			poisoned.seat('cardcounter'),
+			'cardcounter',
+			poisoned.characters
+		);
 		expect(now.map((h) => h.impaired)).toEqual([true]);
 	});
 
@@ -78,8 +100,8 @@ describe('One Day More', () => {
 		const recorded = base
 			.do((at) => ({
 				type: 'RecordNightInfo',
-				seatId: at.seat('chef'),
-				characterId: 'chef',
+				seatId: at.seat('cardcounter'),
+				characterId: 'cardcounter',
 				text: '1'
 			}))
 			.newDay();
@@ -88,7 +110,7 @@ describe('One Day More', () => {
 			{ id: 'dawn', kind: 'marker', afterDawn: false, placement: 'marker', notes: [] }
 		] as NightStep[];
 		const out = withHeldInfoSteps(steps, recorded.game, recorded.characters, RULE);
-		expect(out.map((s) => s.id)).toEqual(['dusk', 'chef', 'dawn']);
+		expect(out.map((s) => s.id)).toEqual(['dusk', 'cardcounter', 'dawn']);
 		expect(out[1].heldInfo).toBe(true);
 		expect(withHeldInfoSteps(steps, recorded.game, recorded.characters, undefined)).toEqual(steps);
 	});

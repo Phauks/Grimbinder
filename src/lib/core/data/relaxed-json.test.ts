@@ -3,7 +3,7 @@ import { relaxJson } from './relaxed-json.ts';
 
 describe('relaxJson', () => {
 	it('leaves valid JSON as it is', () => {
-		const text = '[{"id":"_meta","name":"A // B"},"imp"]';
+		const text = '[{"id":"_meta","name":"A // B"},"outlaw"]';
 		expect(relaxJson(text)).toBe(text);
 	});
 
@@ -11,9 +11,9 @@ describe('relaxJson', () => {
 		const text = `[
 			// The script's name
 			{ "id": "_meta", "name": "Hand Made", }, /* the Demon */
-			"imp",
+			"outlaw",
 		]`;
-		expect(JSON.parse(relaxJson(text))).toEqual([{ id: '_meta', name: 'Hand Made' }, 'imp']);
+		expect(JSON.parse(relaxJson(text))).toEqual([{ id: '_meta', name: 'Hand Made' }, 'outlaw']);
 	});
 
 	it('keeps comment-like text and commas inside strings', () => {

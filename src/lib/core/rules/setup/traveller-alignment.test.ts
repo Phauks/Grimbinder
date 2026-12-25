@@ -1,6 +1,6 @@
 /**
  * A Traveller's alignment is the Storyteller's choice and may be made later
- * (https://wiki.bloodontheclocktower.com/Travellers; Trevor, 2026-10-16). Until then the
+ * (Travellers; Trevor, 2026-10-16). Until then the
  * rules treat it as unknown, and the night starts with a step to choose it.
  */
 import { describe, expect, it } from 'vitest';
@@ -24,19 +24,19 @@ const dusk: NightStep = {
 
 describe('Traveller alignment', () => {
 	it('lists Travellers without an alignment', () => {
-		const { game: g, seats } = castGame(['chef', 'imp', 'beggar', 'thief']);
+		const { game: g, seats } = castGame(['cardcounter', 'outlaw', 'panhandler', 'votesnatcher']);
 		expect(travellersWithoutAlignment(g, characters)).toEqual([seats[2], seats[3]]);
 	});
 
 	it('puts a step before Dusk only while a Traveller has no alignment', () => {
-		const { game: g, seats } = castGame(['chef', 'imp', 'beggar']);
+		const { game: g, seats } = castGame(['cardcounter', 'outlaw', 'panhandler']);
 		const steps = withTravellerAlignmentStep([dusk], g, characters);
 		expect(steps.map((s) => s.id)).toEqual([TRAVELLER_ALIGNMENT_STEP, 'dusk']);
 		expect(steps[0].travellers).toEqual([seats[2]]);
 		// withNightInfo adds it too, on any night.
 		expect(withNightInfo([dusk], g, characters, 'other')[0].id).toBe(TRAVELLER_ALIGNMENT_STEP);
 
-		const set = castGame(['chef', 'imp', 'beggar'], (s) => ({
+		const set = castGame(['cardcounter', 'outlaw', 'panhandler'], (s) => ({
 			type: 'SetAlignment',
 			seatId: s[2],
 			alignment: 'evil'
@@ -47,7 +47,7 @@ describe('Traveller alignment', () => {
 	});
 
 	it('treats an unset alignment as unknown: neither in the default world, both in others', () => {
-		const { game: g, seats } = castGame(['chef', 'imp', 'beggar']);
+		const { game: g, seats } = castGame(['cardcounter', 'outlaw', 'panhandler']);
 		const worlds = registrationWorlds(g, characters);
 		expect(worlds[0].alignment(seats[2])).toBeUndefined();
 		expect(worlds[0].misregistered).toEqual([]);

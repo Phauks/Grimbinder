@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
-import { gameData } from '#lib/core/model/fixtures.test-support.ts';
+import { gameData } from '#lib/core/testing/official-fixtures.test-support.ts';
 import {
 	abilityChoice,
 	choiceRule,

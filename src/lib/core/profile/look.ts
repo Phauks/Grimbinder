@@ -9,6 +9,7 @@ import { parseFrameId, type FrameId } from '../frames/index.ts';
 import { parseFlagChoice, shownFlags, type ShownFlags } from './flags.ts';
 import { parseLinks, type ProfileLink } from './links.ts';
 import {
+	mayShow,
 	parseDetails,
 	parsePronouns,
 	parseTagline,
@@ -49,12 +50,12 @@ export function readSharedLook(profile: unknown): SharedLook {
 	>;
 	const avatar = parseAvatarId(raw.avatar);
 	const frame = parseFrameId(raw.frame);
-	const pronouns = raw.sharePronouns === true ? parsePronouns(raw.pronouns) : undefined;
-	const tagline = parseTagline(raw.flavour);
-	const links = parseLinks(raw.links);
+	const pronouns = raw.sharePronouns === true ? mayShow(parsePronouns(raw.pronouns)) : undefined;
+	const tagline = mayShow(parseTagline(raw.flavour));
+	const links = mayShow(parseLinks(raw.links));
 	const flags = parseFlagChoice(raw.flags);
 	const shown = shownFlags(flags);
-	const details: ProfileDetail[] | undefined = parseDetails(raw.details);
+	const details: ProfileDetail[] | undefined = mayShow(parseDetails(raw.details));
 	return {
 		look: {
 			...(avatar ? { avatar } : {}),
