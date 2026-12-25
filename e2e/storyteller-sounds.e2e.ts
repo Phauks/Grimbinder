@@ -164,7 +164,7 @@ test('a player who has a name is asked about the sounds alone', async ({
 	await soundOnPhones(page);
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
-		storageState: { cookies: [], origins: [] }
+		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
 	await phone.addInitScript(() =>
