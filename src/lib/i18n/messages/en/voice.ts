@@ -38,6 +38,12 @@ export const voice = {
 	'voice.mine.enough': 'Fine for {count} people',
 	'voice.mine.notEnough': 'Fine for {count}, not {people}',
 	'voice.mine.test': 'Test again',
+	// Until the installers are signed: what each system does the first time.
+	'voice.mine.first.windows':
+		'Windows warns you the first time. Choose More info, then Run anyway.',
+	'voice.mine.first.mac':
+		'Your Mac blocks it the first time. In System Settings, open Privacy & Security and choose Open Anyway.',
+	'voice.mine.first.linux': 'It’s a .deb file, for Ubuntu, Debian, Mint and others like them.',
 	'voice.mine.hd': 'You get HD for free, and players install nothing.',
 	'voice.mine.address':
 		'You and each player can see each other’s internet address, so use it with people you know.',
@@ -45,7 +51,7 @@ export const voice = {
 		'Keep this computer plugged in and awake. If it stops, the call moves to our servers in a few seconds.',
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
-		'The {Host} can see your internet address, which shows roughly where you are. Nobody else in the call can.',
+		'The {Host} can see your internet address, which shows roughly where you are. Nobody else in the call can. Their computer can’t hear or see the call. If you’d rather not share it, hide it below or play without the call.',
 	'voice.host.hide': 'Hide my internet address',
 	'voice.host.hideHint': 'Your call goes through our server first, which can add a short delay.',
 	'voice.host.cantHide': 'This isn’t available right now.',
@@ -57,6 +63,7 @@ export const voice = {
 	// pro"; words from the privacy review, consent-wording.md).
 	'voice.record.switch': 'Record',
 	'voice.record.needsPro': 'Needs Pro in this game',
+	'voice.record.onHost': 'Only when the call is on our servers',
 	'voice.record.mark': 'Recording',
 	'voice.record.full':
 		'The Pro member’s recordings have used all of their {limit}. They need to delete one in Your recordings before they can start another.',

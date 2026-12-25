@@ -229,8 +229,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
 	#send(message: VoiceClientMessage | ModerationClientMessage | StreamClientMessage): boolean {
-		const locked = message.type === 'voice-join' && this.route.lock && { locked: true };
-		return this.#socket.send({ ...message, ...locked } as unknown as ClientMessage);
+		const how = message.type === 'voice-join' && this.route.joins;
+		return this.#socket.send({ ...message, ...how } as unknown as ClientMessage);
 	}
 
 	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
