@@ -1,3 +1,5 @@
+import { SITE_URL } from '#lib/core/brand.ts';
+import { OPEN_GAMES_API } from '#lib/core/sync/open-games-feed.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /**
@@ -36,6 +38,14 @@ export function faqGroups(): readonly QuestionGroup[] {
 					answer: t('faq.ownCall.answer', {
 						change: t('voice.discord.change'),
 						mine: t('voice.mine')
+					})
+				},
+				{
+					question: t('faq.otherSites'),
+					answer: t('faq.otherSites.answer', {
+						address: `${SITE_URL}${OPEN_GAMES_API}`,
+						join: t('shell.navJoinGame'),
+						public: t('room.tabPublic')
 					})
 				}
 			]
