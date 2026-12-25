@@ -36,6 +36,7 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 	'delete-group': 'group',
 	'delete-message': 'report',
 	'delete-recording': 'report',
+	'end-stream': 'report',
 	'delete-post': 'post',
 	'put-back': 'post',
 	nothing: 'report'

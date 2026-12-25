@@ -63,9 +63,11 @@
 	</div>
 {/if}
 {#if report.message}
-	{@const { text, deleted } = report.message}
+	{@const { text, deleted, about: kind } = report.message}
 	<blockquote data-testid="report-message">
-		{deleted ? t('reports.messageDeleted', { text }) : text}
+		{deleted
+			? t(kind === 'stream' ? 'reports.streamEnded' : 'reports.messageDeleted', { text })
+			: text}
 	</blockquote>
 {/if}
 
