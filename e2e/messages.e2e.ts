@@ -319,13 +319,16 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	await expect(ann.page.getByText('Open Share in your game first')).toBeVisible();
 
 	const { code } = await liveRoom(ann.page);
-	await ann.page.goto('/play#k=classic-mafia');
-	await expect(ann.page.getByText('Classic Mafia').first()).toBeVisible();
+	await ann.page.goto('/play#k=ultimate-werewolf');
+	await expect(ann.page.getByText('Ultimate Werewolf').first()).toBeVisible();
 	await ann.page.goto('/messages');
 	await chatRow(ann.page, new RegExp(bob.username)).first().tap();
 	await attach('A script');
-	await ann.page.getByTestId('script-sheet').getByRole('button', { name: 'Classic Mafia' }).tap();
-	await expect(card(ann.page, 'Classic Mafia')).toBeVisible();
+	await ann.page
+		.getByTestId('script-sheet')
+		.getByRole('button', { name: 'Ultimate Werewolf' })
+		.tap();
+	await expect(card(ann.page, 'Ultimate Werewolf')).toBeVisible();
 	await attach('A Workshop item');
 	await ann.page.getByTestId('pick-workshop').getByRole('button', { name: 'Fishbowl' }).tap();
 	await expect(card(ann.page, 'Fishbowl')).toBeVisible();
@@ -339,9 +342,9 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 		await chatRow(bob.page, new RegExp(ann.username)).first().tap();
 	};
 	await openChat();
-	await card(bob.page, 'Classic Mafia').getByRole('button', { name: 'Open' }).tap();
+	await card(bob.page, 'Ultimate Werewolf').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(/\/scripts/);
-	await expect(bob.page.getByText('Classic Mafia').first()).toBeVisible();
+	await expect(bob.page.getByText('Ultimate Werewolf').first()).toBeVisible();
 	await openChat();
 	await card(bob.page, 'Fishbowl').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/workshop/${item.id}$`));

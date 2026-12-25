@@ -4,7 +4,15 @@
  * subscription goes only once no account here wants it (push-others.ts).
  */
 
-const PUSH_USES = ['call-town', 'invites', 'groups', 'messages', 'scheduled', 'alerts'] as const;
+const PUSH_USES = [
+	'call-town',
+	'invites',
+	'groups',
+	'messages',
+	'scheduled',
+	'alerts',
+	'rulings'
+] as const;
 export type PushUse = (typeof PUSH_USES)[number];
 
 /** The uses that are the account's: signing out of it ends them. */
@@ -13,7 +21,8 @@ export const ACCOUNT_USES: readonly PushUse[] = [
 	'groups',
 	'messages',
 	'scheduled',
-	'alerts'
+	'alerts',
+	'rulings'
 ];
 
 export const USES_KEY = 'grim-games:push-uses';

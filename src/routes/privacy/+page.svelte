@@ -13,6 +13,7 @@
 	import AccountsSection from './AccountsSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
+	import RulingsSection from './RulingsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -37,12 +38,12 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups. Voice, video and room chat in online play
-			are passed on, never recorded or stored. If you turn on Caption my voice, the devices of people
-			who hear you can write what you say as text, and neither the sound nor the text goes to our server
-			for it (below). On test copies of the app, if you agree to be recorded, what you say is kept for
-			30 days for the people who heard you (below). The app also counts games and errors without saying
-			who or which device they came from (below).
+			in, with the messages you write to friends and groups and the questions you ask them about rulings.
+			Voice, video and room chat in online play are passed on, never recorded or stored. If you turn on
+			Caption my voice, the devices of people who hear you can write what you say as text, and neither
+			the sound nor the text goes to our server for it (below). On test copies of the app, if you agree
+			to be recorded, what you say is kept for 30 days for the people who heard you (below). The app also
+			counts games and errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -455,11 +456,12 @@
 				A group keeps its name, its join code, who owns it, who is in it and who asked to join,
 				until its owner deletes it or its last member leaves. An owner who leaves, or deletes their
 				account, hands it to a member they chose or the one in it longest. Only the owner sees the
-				members' and askers' usernames; others see how many members there are. Asking to join waits
-				for the owner, who approves or declines it; cancelling or leaving removes it. When a
-				Storyteller shows their live game in a group, the group keeps the room's code, the script's
-				name and the Storyteller's username for up to 12 hours, and its members can see them and
-				join the game.
+				members' and askers' usernames; others see how many members there are. Anyone with the
+				group's join code can see its name, its rules, how many members it has and its owner's
+				username before asking to join. Asking to join waits for the owner, who approves or declines
+				it; cancelling or leaving removes it. When a Storyteller shows their live game in a group,
+				the group keeps the room's code, the script's name and the Storyteller's username for up to
+				12 hours, and its members can see them and join the game.
 			</li>
 			<li>
 				A group's polls: the question, its answers, who posted it, when it ends, and which answers
@@ -555,6 +557,7 @@
 			your account deletes everything you wrote, in every chat, and your chats with one friend.
 		</p>
 	</PageSection>
+	<RulingsSection />
 	<ReportsSection />
 	<PageSection title="Counts of games and errors">
 		<p>
@@ -594,7 +597,7 @@
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
 				suspension and synced data, but not its pictures and sounds. It never holds passwords,
-				sign-in sessions, API keys, friends, groups or messages.
+				sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
