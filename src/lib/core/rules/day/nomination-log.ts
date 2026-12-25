@@ -39,6 +39,40 @@ export function nominationBy(
 	return seats.length === 0 || seats.some((id) => names.includes(id));
 }
 
+/** A nomination as its vote left it, in the Storyteller's log or the one the town saw. */
+interface Counted {
+	votes?: { count: number; needed?: number };
+	result?: NominationResult;
+}
+
+/** The one of a day's nominations whose nominee is on the block, if any. */
+export function onTheBlock<N extends Counted>(log: readonly N[]): N | undefined {
+	return log.findLast((n) => n.result === 'on-the-block');
+}
+
+/**
+ * What a nomination's own votes came to against the rest of its day, wherever it stands in the
+ * log (one changed later keeps its place), and the one that was on the block without it. None
+ * without votes, or with no number to reach.
+ */
+export function voteOutcome<N extends Counted>(
+	log: readonly N[],
+	nomination: N
+): { result: 'on-the-block' | 'tied' | 'short'; before?: N } | undefined {
+	const { count, needed } = nomination.votes ?? {};
+	if (count === undefined || needed === undefined) return undefined;
+	const enough = log.filter(
+		({ votes }) => votes?.needed !== undefined && votes.count >= votes.needed
+	);
+	const rivals = enough.filter((n) => n !== nomination);
+	const most = Math.max(0, ...rivals.map((n) => n.votes!.count));
+	const leaders = rivals.filter((n) => n.votes!.count === most);
+	const [before] = leaders.length === 1 && leaders[0].result !== 'executed' ? leaders : [];
+	const short = count < needed || count < most;
+	const result = short ? 'short' : count === most ? 'tied' : 'on-the-block';
+	return { result, ...(before ? { before } : {}) };
+}
+
 export function nominationLog(day: DayLog): LoggedNomination[] {
 	const log: LoggedNomination[] = [];
 	/** The nominee on the block so far, and the most votes any has had. */

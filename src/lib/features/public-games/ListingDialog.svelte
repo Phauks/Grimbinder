@@ -1,13 +1,13 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		MAX_LISTING_DESCRIPTION,
 		MAX_LISTING_NAME,
 		type PublicLanguage
 	} from '#lib/core/sync/public-games.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { AGES } from '#lib/core/ages.ts';
-	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -46,10 +46,23 @@
 	let draft = $state<ListingDraft>(readListingDraft());
 	let listed = $state(false);
 
-	// Each time it opens. Worked out first, then set once: reading `draft` back here would run
-	// this again and again until Svelte stops it (tester report, 2026-12-20).
+	// Each time it opens, and again when the room says its listing, until something is changed here:
+	// the room says it on every connect, as after signing in, and what was typed must stay.
+	let filled: string | undefined;
+	const shown = () => JSON.stringify([draft, listed, rulesValue]);
 	$effect(() => {
-		if (!open) return;
+		if (!open) {
+			filled = undefined;
+			return;
+		}
+		void host.listing.current;
+		untrack(() => {
+			if (filled !== undefined && filled !== shown()) return;
+			fill();
+			filled = shown();
+		});
+	});
+	function fill(): void {
 		const next = readListingDraft();
 		const current = host.listing.current;
 		// In a game, the room's own listing is what is shown.
@@ -72,9 +85,8 @@
 			text: rules?.text ?? '',
 			...(rules?.template ? { template: rules.template } : {})
 		};
-	});
+	}
 
-	let signIn = $state(false);
 	/**
 	 * The rules a newcomer accepts before joining (core/join-rules; Trevor, 2026-12-18: "Also allow
 	 * rules to be set for lobbies and public rooms"); none when left empty.
@@ -102,11 +114,10 @@
 	);
 
 	async function save() {
-		if (inGame && listed && account.status !== 'signed-in') {
-			signIn = true;
-			return;
+		if (inGame && listed) {
+			if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
+			if (!(await ensureAdult('public-games'))) return;
 		}
-		if (inGame && listed && !(await ensureAdult('public-games'))) return;
 		const kept: ListingDraft = $state.snapshot(draft);
 		kept.listing.name = kept.listing.name.trim();
 		kept.listing.description = kept.listing.description.trim();
@@ -115,7 +126,9 @@
 		if (rulesText) kept.listing.rules = { ...rulesValue, text: rulesText, at: Date.now() };
 		else delete kept.listing.rules;
 		writeListingDraft(kept);
-		if (inGame && !host.listing.set(listed ? draftListing(kept, Date.now()) : null)) {
+		const sent = !inGame || host.listing.set(listed ? draftListing(kept, Date.now()) : null);
+		// Just signed in, the room is connecting as this account and hears it in a moment.
+		if (!sent && host.status !== 'connecting') {
 			toast(t('public-games.listOffline'));
 		}
 		open = false;
@@ -196,7 +209,6 @@
 		/>
 	{/snippet}
 </Dialog>
-<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={save} />
 
 <style>
 	.listed {
