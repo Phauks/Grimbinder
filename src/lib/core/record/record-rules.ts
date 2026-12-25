@@ -13,7 +13,7 @@ import { spaceFull } from './playback.ts';
  * The consent wording a yes was given to (GDPR thread, /mnt/project-files/online-play/
  * recording/consent-wording.md): kept with each yes, so we can show what was agreed to.
  */
-export const CONSENT_WORDING = '2026-12-23';
+export const CONSENT_WORDING = '2026-12-24';
 
 /** One person's own choice, as given: kept with the recording and deleted with it. */
 export interface Consent {

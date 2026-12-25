@@ -103,6 +103,10 @@
 				(localStorage).
 			</li>
 			<li>
+				For a recorded game you were in, a key for playing back what you heard, for 30 days
+				(localStorage).
+			</li>
+			<li>
 				For a game recap you shared, or a game result your room shared, its link and the key to
 				delete it (localStorage).
 			</li>
@@ -353,11 +357,12 @@
 			recording.
 		</p>
 		<p>
-			During and after the game, everyone in the call can play back what they heard live, and the
-			camera clips, which are only filmed in Town by day. After the game, the Pro member whose plan
-			was used can play and download everything recorded, including private and night talks they
-			didn't hear. They may keep or share their copy, and what they do with it is their
-			responsibility.
+			During and after the game, everyone in the call can play back, on the device they used, what
+			they heard live, and the camera clips, which are only filmed in Town by day. After the game,
+			the Pro member whose plan was used can play and download everything recorded, including
+			private and night talks they didn't hear. They may keep or share their copy, and what they do
+			with it is their responsibility. The Storyteller can also open the game's timeline, and so can
+			the Pro member after the game.
 		</p>
 		<p>
 			You can turn recording off at any time, and delete what was recorded of you until we delete
