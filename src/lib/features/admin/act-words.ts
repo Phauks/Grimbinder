@@ -1,15 +1,18 @@
 /** What admins did, in the words the admin log and an account's page use. */
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
-import type { ActReason, LogLine, StoredLogLine, SuspendDays } from './act-protocol.ts';
+import type { ActReason, ActRequest, LogLine, StoredLogLine } from './act-protocol.ts';
 
-export const daysWords = (days: SuspendDays): string =>
+export const daysWords = (days: NonNullable<ActRequest['days']> | null): string =>
 	days === null ? t('act.noEnd') : t('act.days', { count: days });
 
 export function doneWords({ action, days }: Pick<StoredLogLine, 'action' | 'days'>): string {
-	return action === 'suspend' && days !== undefined
-		? t('act.done.suspendFor', { time: daysWords(days) })
-		: t(`act.done.${action}`);
+	if (days === undefined) return t(`act.done.${action}`);
+	const time = daysWords(days);
+	return action === 'give-pro'
+		? t('act.done.giveProFor', { time })
+		: t('act.done.suspendFor', { time });
 }
 
 export function reasonWords(rule: ActReason | undefined): string {
@@ -31,3 +34,7 @@ export const untilWords = (until: number | null): string =>
 	until === null
 		? t('account.suspended.noEnd')
 		: t('account.suspended.until', { date: intl.date(until) });
+
+/** How long Pro was given for, to the person it was given to. */
+export const givenWords = ({ until }: Pick<GivenPlan, 'until'>): string =>
+	until === null ? t('plans.given.always') : t('plans.given.until', { date: intl.date(until) });

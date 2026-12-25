@@ -19,6 +19,7 @@ import {
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
+import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
 	type IssueTarget,
 	parseIssuePath,
@@ -62,6 +63,7 @@ import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
+import { handleAchievements } from './workshop-achievement-routes.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -110,6 +112,14 @@ export async function handleWorkshop(
 	if (path === WORKSHOP_LIST_API) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		return json({ items: await store.list() } satisfies WorkshopList);
+	}
+
+	const counts = await handleAchievements(request, env, path, store);
+	if (counts) return counts;
+	const wanted = parsePicturePath(path);
+	if (wanted) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return picture(request, env, url, store, wanted);
 	}
 
 	const target = parseItemPath(path);
@@ -373,6 +383,37 @@ export async function handleWorkshop(
 	}
 
 	return fail(404, 'Not found');
+}
+
+/** One of an item's pictures; a hidden item's only for who works on it and admins. */
+async function picture(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	url: URL,
+	store: WorkshopApi,
+	{ id, hash }: { id: string; hash: string }
+): Promise<Response> {
+	let found = await store.picture(id, hash);
+	if (!found) {
+		const auth = await getUser(request, env);
+		if (auth) {
+			found =
+				(await store.picture(id, hash, { account: auth.userId })) ??
+				((await isAdmin(env, url, auth))
+					? await store.picture(id, hash, { admin: true })
+					: undefined);
+		}
+	}
+	if (!found) return fail(404, 'This picture is no longer in the Workshop.');
+	return new Response(found.bytes, {
+		headers: {
+			'Content-Type': found.type,
+			'X-Content-Type-Options': 'nosniff',
+			'Content-Security-Policy': "default-src 'none'",
+			// Its address names its bytes, so it never changes; a day, so a hidden one goes.
+			'Cache-Control': found.open ? 'public, max-age=86400' : 'private, no-store'
+		}
+	});
 }
 
 /** What each change to a published item needs of a key. */

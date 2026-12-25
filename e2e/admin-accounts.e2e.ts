@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
+import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
 
@@ -161,6 +162,59 @@ test('an admin clears a profile and suspends its account, and the person is told
 	const log = admin.getByTestId('admin-log');
 	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);
+
+	await admin.context().close();
+});
+
+// Trevor, 2026-12-23: "reward community members or certain groups of members for contributing with
+// free access to higher level tiers". What given Pro is worth is tested in worker/admin.test.ts.
+test('an admin gives two people Pro for the same thing, and takes it back from the group', async ({
+	page,
+	browser
+}, testInfo) => {
+	const other = `oth${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`;
+	await page.goto('/account');
+	await accountMade(page, `${testInfo.project.name}-${other}@example.com`, other);
+	const { name } = await someone(page, testInfo);
+	const thanks = `Testing ${name}`;
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 18));
+	await admin.goto('/accounts');
+	await admin.getByRole('tab', { name: 'Given Pro' }).tap();
+	const given = admin.getByTestId('given-pro');
+	await given.getByRole('button', { name: 'Give Pro', exact: true }).tap();
+	const sheet = admin.getByTestId('give-pro');
+	await sheet.getByRole('combobox', { name: 'What it thanks them for' }).fill(thanks);
+	await sheet.getByText('1 year', { exact: true }).tap();
+	for (const each of [other, name]) {
+		await sheet.getByLabel('Find people', { exact: true }).fill(each.toUpperCase());
+		await sheet.getByRole('checkbox', { name: each }).tap();
+	}
+	await sheet.getByRole('button', { name: 'Give 2 people Pro' }).tap();
+	await expect(sheet).toBeHidden();
+	const group = given.getByRole('button', { name: thanks });
+	await expect(group).toContainText('2');
+
+	// The person is told once, and their Account page has the plan and its last day.
+	await page.goto('/account');
+	const told = page.getByRole('dialog', { name: 'You have Pro, on us' });
+	await expect(told).toContainText(thanks);
+	await told.getByRole('button', { name: 'Done' }).tap();
+	await expect(told).toBeHidden();
+	await expect(page.getByTestId('account-type')).toContainText('Pro. Free until');
+
+	// The whole group at once: it leaves the list, and the plan leaves the account.
+	await group.tap();
+	await expect(admin.getByTestId('given-pro-people').getByRole('listitem')).toHaveCount(2);
+	await admin.getByRole('button', { name: 'Take all back' }).tap();
+	await admin
+		.getByRole('alertdialog', { name: 'Take Pro back from 2 people?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(group).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByRole('dialog', { name: 'The Pro we gave you has ended' })).toBeVisible();
+	await expect(page.getByTestId('account-type')).toContainText('Free Forever');
 
 	await admin.context().close();
 });

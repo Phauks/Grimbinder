@@ -20,7 +20,7 @@ export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
  */
 export const SPARE = 'spare';
 
-const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
+export const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
 
 /** The one picture of a camera to send: the large one when `big`, or whichever there is. */
 function onePicture(tracks: PublishedTrack[], big: boolean): PublishedTrack[] {

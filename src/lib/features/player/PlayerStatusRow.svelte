@@ -10,6 +10,7 @@
 		type PlayersPhase
 	} from '#lib/core/rules/game-phase.ts';
 	import { seatCandles, seatConnections, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
+	import LiveMark from '#lib/features/voice/LiveMark.svelte';
 	import PlayersDayStatus from '#lib/features/day/PlayersDayStatus.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -170,6 +171,8 @@
 				data-testid="select-seat"
 				onclick={selectSeat}><Icon name="arrange" />{t('room.selectSeat')}</button
 			>{/if}
+		<!-- Over whatever the box shows, at its end, so nobody misses it. -->
+		<LiveMark />
 	</div>
 </div>
 
@@ -196,6 +199,20 @@
 	}
 	.game[data-covered] > :global([data-testid='players-status']) {
 		visibility: hidden;
+	}
+	/* The mark's place at the box's end, kept clear by what it shows. */
+	.game {
+		container-type: inline-size;
+	}
+	.game > :global([data-testid='live-mark']) {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: var(--space-2);
+		margin-block: auto;
+	}
+	.game:has(> :global([data-testid='live-mark']))
+		> :global(:is([data-testid='players-status'], .cover)) {
+		padding-inline-end: var(--live-mark-room, 3rem);
 	}
 	/* Anything else in the game status's place, drawn as that box is (PlayersDayStatus). */
 	.cover {

@@ -46,7 +46,7 @@
 			value: 'game',
 			label: t('library.add.game'),
 			icon: 'buildMode',
-			onSelect: () => void goto(resolve('/build-mode'))
+			onSelect: () => void goto(resolve('/build-game'))
 		},
 		{
 			value: 'collection',

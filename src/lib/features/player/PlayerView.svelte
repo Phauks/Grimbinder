@@ -73,7 +73,12 @@
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
 	import RateCard from '#lib/features/room/RateCard.svelte';
-	import { gameKey, lastRoom, leaveLastRoom, roomTable } from '#lib/features/room/player.svelte.ts';
+	import {
+		gameKey,
+		lastRoom,
+		leaveLastRoom,
+		roomTable
+	} from '#lib/features/room/room-memory.svelte.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
@@ -86,7 +91,7 @@
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
-	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
+	import { holdJoinedRoom } from '#lib/features/room/hold-room.svelte.ts';
 	import { characterShowing } from './character-showing.ts';
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -95,6 +100,7 @@
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
+	import StreamedYou from '#lib/features/voice/streaming/StreamedYou.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
@@ -698,7 +704,7 @@
 {/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
 		call={gameCall.call}
-	/>{/if}
+	/><StreamedYou call={gameCall.call} />{/if}
 <CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->

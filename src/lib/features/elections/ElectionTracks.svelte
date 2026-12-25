@@ -12,12 +12,15 @@
 	 */
 	interface Props {
 		rules: ElectionRules;
-		table: TableView;
+		table: Pick<TableView, 'quests' | 'enacted' | 'failed' | 'deck' | 'discard'>;
+		/** How many play: some tracks' powers go by it. */
+		players: number;
+		/** Side by side rather than one over the other, where there is more width than height. */
+		beside?: boolean;
 	}
 
-	let { rules, table }: Props = $props();
+	let { rules, table, players, beside = false }: Props = $props();
 
-	const players = $derived(table.names.length);
 	const veto = $derived(rules.election.policies?.veto);
 	const elected = $derived(rules.election.policies?.electedWin);
 	const questsPlayed = $derived(table.quests.filter((q) => q.result).length);
@@ -32,7 +35,7 @@
 	);
 </script>
 
-<div class="tracks" data-testid="election-tracks">
+<div class="tracks" data-beside={beside || undefined} data-testid="election-tracks">
 	{#if table.quests.length}
 		<div class="track" data-testid="election-quests">
 			<span class="name">{questsName(rules)}</span>
@@ -111,6 +114,16 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
+	}
+	.tracks[data-beside] {
+		flex-flow: row wrap;
+	}
+	[data-beside] > .track {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+	[data-beside] > .foot {
+		flex-basis: 100%;
 	}
 	.track {
 		border: 0.08rem solid var(--on-surface-muted);

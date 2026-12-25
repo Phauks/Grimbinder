@@ -89,6 +89,12 @@ test('an old link to the Support page opens About', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
 });
 
+test('an old link to the Game designer opens it', async ({ page }) => {
+	await page.goto('/build-mode');
+	await expect(page).toHaveURL(/\/build-game$/);
+	await expect(page.getByTestId('game-designer')).toBeVisible();
+});
+
 test.describe(() => {
 	// This one needs the app's service worker, which the config blocks for every other test.
 	test.use({ serviceWorkers: 'allow' });

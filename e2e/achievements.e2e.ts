@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { startGame } from './night-two.ts';
 import { paneButton } from './players.ts';
 import { goTo, openSettingsDialog } from './shell.ts';
+import { signInQuietly } from './sign-in.ts';
 
 // Trevor (2026-12-18): "move achievements into their own workshop item class", and
 // "achievements from the workshop don't unlock anything, they just give you the achievement and
@@ -149,4 +150,61 @@ test('the Achievements page finds achievements by set, words and status, and kee
 	await expect(rows(page)).toHaveCount(0);
 	await choose(page, 'Status', 'Not earned yet');
 	await expect(rows(page)).toHaveCount(4);
+});
+
+test('each achievement says what share of people have it, counting only who turns that on', async ({
+	page
+}) => {
+	// The set as downloaded from the Workshop, with shares only a real ten people would give.
+	const item = 'abcdefghij';
+	await addSet(page);
+	await page.evaluate((id) => {
+		const from = { [id]: { kind: 'achievements', version: 1, ref: 'storyteller-firsts' } };
+		localStorage.setItem('grim-games:workshop:downloads:v1', JSON.stringify(from));
+	}, item);
+	await page.route('**/api/workshop/achievements', async (route) => {
+		const answer = await (await route.fetch()).json();
+		const shares = {
+			[item]: { first: { percent: 95, end: 'over' }, third: { percent: 40 }, imp: { percent: 15 } }
+		};
+		await route.fulfill({ json: { ...answer, shares } });
+	});
+	await page.goto('/achievements');
+	const share = (n: number) => rows(page).nth(n).getByTestId('achievement-share');
+	await expect(share(0)).toContainText('Over 95%');
+	await expect(share(1)).toContainText('40%');
+	await expect(rows(page).nth(3).getByTestId('achievement-share')).toHaveCount(0);
+	await choose(page, 'Order', 'Rarest first');
+	await expect(rows(page).nth(0)).toContainText('Imp');
+
+	// Off until someone turns it on, which needs an account.
+	const count = page.getByRole('checkbox', { name: 'Count my achievements' });
+	const press = () => page.getByText('Count my achievements', { exact: true }).tap();
+	/** Presses it, and waits for the server's answer. */
+	const change = async () => {
+		const answer = page.waitForResponse('**/api/workshop/achievements/count');
+		await press();
+		expect((await answer).ok()).toBe(true);
+	};
+	await expect(count).not.toBeChecked();
+	await press();
+	await expect(page.getByText('Sign in to have your achievements counted.')).toBeVisible();
+
+	await signInQuietly(page, `counted-${crypto.randomUUID()}@example.com`);
+	await page.reload();
+	const join = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
+	await join.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(join).toBeHidden();
+	await expect(share(0)).toBeVisible();
+	await expect(count).not.toBeChecked();
+	await change();
+	await expect(count).toBeChecked();
+	// The account keeps it, until it is turned off.
+	await page.reload();
+	await expect(count).toBeChecked();
+	await change();
+	await expect(count).not.toBeChecked();
+	await page.reload();
+	await expect(share(0)).toBeVisible();
+	await expect(count).not.toBeChecked();
 });
