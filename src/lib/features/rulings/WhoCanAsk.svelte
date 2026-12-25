@@ -1,19 +1,24 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { AGES } from '#lib/core/ages.ts';
 	import { rulingPush } from '#lib/features/friends/invite-push.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { rulings } from './rulings.svelte.ts';
 
 	/**
-	 * Saying yes to questions (Trevor, 2026-12-23: "just make sure people sign off"): from friends
-	 * and from each group on its own, all off until turned on, and whether this device is notified.
+	 * Saying yes to questions (Trevor, 2026-12-23: "just make sure people sign off"): from friends,
+	 * from each group on its own and from the general public (Trevor, 2026-12-25, option A: a switch
+	 * under the others), all off until turned on, and whether this device is notified.
 	 */
 	/** A switch moves at once and stays enabled while it saves; a failed save puts it back. */
 	let moved = $state.raw<Record<string, boolean>>({});
 	const agreed = $derived(
-		!!rulings.data?.friends || !!rulings.data?.groups.some((group) => group.on)
+		!!rulings.data?.friends ||
+			!!rulings.data?.public ||
+			!!rulings.data?.groups.some((group) => group.on)
 	);
 
 	onMount(() => void rulingPush.refresh());
@@ -29,6 +34,11 @@
 		}
 	}
 	const agree = (from: string, on: boolean) => change(from, on, () => rulings.agree(from, on));
+	/** From people you don't know, so only for those who say they are old enough. */
+	const agreePublic = (on: boolean) =>
+		change('public', on, async () => {
+			if (!on || (await ensureAdult('public-rulings'))) await rulings.agree('public', on);
+		});
 	const notify = (on: boolean) =>
 		change('notify', on, async () => {
 			if (!on) await rulingPush.turnOff();
@@ -51,6 +61,12 @@
 			onChange={(on) => void agree(group.chat, on)}
 		/>
 	{/each}
+	<Toggle
+		label={t('rulings.public')}
+		description={t('rulings.who.public', { age: AGES['public-rulings'] })}
+		checked={moved.public ?? !!rulings.data?.public}
+		onChange={(on) => void agreePublic(on)}
+	/>
 	<div class="notify">
 		<Toggle
 			label={t('rulings.who.notify')}

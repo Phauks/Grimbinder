@@ -23,7 +23,9 @@
 	let starting = $state<boolean>();
 	$effect(() => {
 		if (!data) starting = undefined;
-		else starting ??= !data.friends && !data.groups.some(({ on }) => on) && !data.received.length;
+		else
+			starting ??=
+				!data.friends && !data.public && !data.groups.some(({ on }) => on) && !data.received.length;
 	});
 
 	onMount(() => void rulings.load());

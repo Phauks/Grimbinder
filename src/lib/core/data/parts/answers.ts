@@ -1,4 +1,4 @@
-import { anyOf, B, obj, oneOf, opt, TOKEN, typesOf } from '../field-spec.ts';
+import { anyOf, B, obj, oneOf, opt, presetName, TOKEN, typesOf } from '../field-spec.ts';
 import { ALIGNMENTS, CHARACTER_TYPES, type Alignment, type CharacterType } from '../types.ts';
 import type { Issues } from '../validate.ts';
 import { DAY_MARKS, type DayMark } from './day-mark.ts';
@@ -127,9 +127,13 @@ export type AnswerAsked = { preset?: AnswerPreset } & (
 	| { question: 'storyteller'; choices: readonly AnswerChoice[] }
 );
 
+/** A question whose name says all of it, so the first night can ask it by name. */
+type FirstNightAnswer = AnswerPreset | 'statement';
+
 export type Answers = AnswerAsked & {
 	token?: ReminderLabel;
-	firstNight?: AnswerAsked;
+	/** The question on the first night, by its official name (`askedFirst`). */
+	firstNight?: FirstNightAnswer;
 	wakes?: (typeof ANSWER_WAKES)[number];
 	falseToken?: ReminderLabel;
 };
@@ -149,6 +153,9 @@ function asked(
 	return ANSWER_PRESETS.expand(name, undefined);
 }
 
+/** The question asked on the first night, expanded to its block. */
+export const askedFirst = (name: FirstNightAnswer): AnswerAsked => asked(name);
+
 /** A night answer worked out from the grimoire and today's log (the Town Crier). */
 export const answers = partWords(
 	specPart(
@@ -166,7 +173,8 @@ export const answers = partWords(
 			token: opt(TOKEN),
 			firstNight: opt(oneOf(ANSWER_NAMES)),
 			wakes: opt(oneOf(ANSWER_WAKES)),
-			falseToken: opt(TOKEN)
+			falseToken: opt(TOKEN),
+			preset: opt(presetName(ANSWER_PRESET_NAMES))
 		}),
 		(value, path, issues): Answers | undefined => {
 			const { question, among, alignment, types, mark, choices, token, firstNight, wakes } = value;
@@ -208,10 +216,16 @@ export const answers = partWords(
 				issues.add(`${path}.firstNight`, `a \`${firstNight}\` needs its own fields: name a preset`);
 				return undefined;
 			}
+			const { preset } = value;
+			if (preset && (ANSWER_PRESET_NAMES as readonly string[]).includes(question)) {
+				issues.add(`${path}.preset`, 'only a block has one');
+				return undefined;
+			}
 			return {
 				...asked(question, group, choices),
+				...(preset ? { preset } : {}),
 				...(token ? { token } : {}),
-				...(firstNight ? { firstNight: asked(firstNight) } : {}),
+				...(firstNight ? { firstNight } : {}),
 				...(wakes ? { wakes } : {}),
 				...(value.falseToken ? { falseToken: value.falseToken } : {})
 			};
