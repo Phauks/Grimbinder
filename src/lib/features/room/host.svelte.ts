@@ -54,7 +54,7 @@ import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
-import { parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
+import { drawnLayout, parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { gameFeedback } from './game-feedback.svelte.ts';
@@ -272,12 +272,16 @@ export class RoomHost {
 				const corner = this.#corner?.gameId === game.game.gameId ? this.#corner.corner : undefined;
 				// Phones draw no room map yet: a seat with a spot goes where its spot is.
 				const { aspect } = this.#board.aspectOf(game.game.gameId);
+				const { seating } = game.game;
 				const state = tableState(
 					this,
 					game.game,
 					game.characters,
 					{
-						...spotsPlaced(layout, game.game.seating),
+						...spotsPlaced(
+							drawnLayout(layout, seating, { width: aspect ?? 0, height: 1 }),
+							seating
+						),
 						...(aspect !== undefined ? { aspect } : {})
 					},
 					corner,

@@ -5,6 +5,7 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import CountBadge from './CountBadge.svelte';
+	import { keepTabs } from './kept-tabs.ts';
 	import { useLook } from '#lib/ui/themes/look.ts';
 
 	/**
@@ -42,6 +43,8 @@
 	let { value = $bindable(), groups, panel, label, along = 'left' }: Props = $props();
 
 	const views = $derived(groups.flat());
+	const keep = keepTabs<T>();
+	const panels = $derived(keep(views.map((view) => view.value)));
 	const look = useLook();
 
 	/** On a window too short for every view, the chosen one is always on screen. */
@@ -82,8 +85,10 @@
 			{/each}
 			<Tabs.Indicator />
 		</Tabs.List>
-		{#each views as view (view.value)}
-			<Tabs.Content value={view.value}>{@render panel(view.value)}</Tabs.Content>
+		{#each panels as { value: view, here } (view)}
+			<Tabs.Content value={view}
+				>{#if here}{@render panel(view)}{/if}</Tabs.Content
+			>
 		{/each}
 	</Tabs.Root>
 </div>

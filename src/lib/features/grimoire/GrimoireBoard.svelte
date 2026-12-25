@@ -59,6 +59,7 @@
 		isDefaultLayout,
 		isRotation,
 		boardAspect,
+		drawnLayout,
 		spotsPlaced
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { rememberBoard } from '#lib/ui/seating/last-board.svelte.ts';
@@ -211,7 +212,7 @@
 	const sizing: BoardSizing = new BoardSizing((): BoardSizingContext => ({
 		game,
 		characters,
-		layout,
+		layout: () => layout,
 		spacedFor: watching ? grimoire.aspect : undefined,
 		// Shown to a player, the board looks as it does with the night closed (Trevor, 2026-10-30);
 		// beside the pane, which has the step, there is no strip to make room for.
@@ -229,7 +230,11 @@
 	const boardSize = $derived(sizing.board);
 	const fan = $derived(sizing.fan);
 	$effect(() => (board ? sizing.follow(board) : undefined));
-	const layout = $derived(seatArr.room.shown(grimoire.layout));
+	// Laid out for the board's shape without the strip, as tokens are sized.
+	const roomLayout = $derived(
+		drawnLayout(grimoire.layout, game.seating, { width, height: sizing.sizingHeight })
+	);
+	const layout = $derived(seatArr.room.shown(roomLayout));
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
 	 * scales with text). Tokens are sized as if it weren't there, so starting the night only
@@ -848,6 +853,7 @@
 			{size}
 			{chip}
 			{boardSize}
+			map={layout.map}
 			{seatArr}
 			{remDrag}
 			{hints}

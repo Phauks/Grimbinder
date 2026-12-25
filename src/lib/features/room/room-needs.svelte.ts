@@ -4,6 +4,7 @@
  * is asked about once per room session: Add to Library downloads it at the version the game
  * uses; Add for this Session keeps nothing, since the room sends a phone what its game needs.
  */
+import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/index.ts';
 import { roomScriptPath, type OwnFile, type OwnKind } from '#lib/core/sync/own-files.ts';
@@ -55,7 +56,9 @@ export async function addToLibrary(
 		for (const file of own) await keepOwn(code, file);
 		for (const need of needs) {
 			const download = await downloadItem(need.id, need.version).catch(() => {
-				throw new AddError(t('room.needs.versionGone', { name: need.name, version: need.version }));
+				throw new AddError(
+					t('room.needs.versionGone', { name: need.name, version: versionLabel(need.version) })
+				);
 			});
 			await addDownload(need.kind, download);
 		}
