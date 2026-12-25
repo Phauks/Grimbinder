@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import fixtures from './motions.fixture.json';
 import {
 	frameById,
-	FRAME_MOTIONS,
 	MOTION_LIMITS,
 	motionFile,
 	motionId,
@@ -9,20 +9,19 @@ import {
 	parseFrameId,
 	readMotion,
 	readMotionFile,
-	restyleFrame,
-	STILL
+	restyleFrame
 } from './index.ts';
 
 const slow = { move: 'turn', seconds: 60, reverse: true, glow: 0.4 } as const;
 
 describe('laurel motions', () => {
-	it("are the app's own by name, and a Workshop one by its settings", () => {
-		for (const { id } of FRAME_MOTIONS.filter((m) => m.id !== STILL)) {
-			const motion = motionOfId(id)!;
-			expect(readMotion(motion)).toEqual(motion);
-			// The same settings from a file are the app's own motion, not a second one.
-			expect(motionId(motion)).toBe(id);
-		}
+	it.each(fixtures)("Wildheart's $name reads, and its id gives its settings back", (file) => {
+		const read = readMotionFile(file);
+		if (!read.ok) throw new Error(read.problem);
+		expect(motionOfId(motionId(read.motion.motion))).toEqual(file.motion);
+	});
+
+	it('have their settings as their id', () => {
 		const id = motionId(slow);
 		expect(id).toBe('m_turn_60_r___0.4');
 		expect(motionOfId(id)).toEqual(slow);
@@ -51,7 +50,7 @@ describe('laurel motions', () => {
 		});
 	});
 
-	it.each(['m_turn_60.0____', 'm_turn_24____', 'm_turn_60', 'm_pulse_0.1___', 'm', 'sway'])(
+	it.each(['m_turn_60.0____', 'm_turn_60', 'm_pulse_0.1___', 'm', 'shimmer', 'sway'])(
 		'a frame moving by %s stays still',
 		(id) => {
 			expect(motionOfId(id)).toBeUndefined();
