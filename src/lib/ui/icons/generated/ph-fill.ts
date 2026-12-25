@@ -125,6 +125,7 @@ import ph_gavel_fill from '~icons/ph/gavel-fill';
 import ph_gear_fill from '~icons/ph/gear-fill';
 import ph_gear_six_fill from '~icons/ph/gear-six-fill';
 import ph_ghost_fill from '~icons/ph/ghost-fill';
+import ph_gift_fill from '~icons/ph/gift-fill';
 import ph_git_diff_fill from '~icons/ph/git-diff-fill';
 import ph_github_logo_fill from '~icons/ph/github-logo-fill';
 import ph_globe_fill from '~icons/ph/globe-fill';
@@ -436,6 +437,7 @@ const icons: IconMap = {
 	'ph:gear-fill': ph_gear_fill,
 	'ph:gear-six-fill': ph_gear_six_fill,
 	'ph:ghost-fill': ph_ghost_fill,
+	'ph:gift-fill': ph_gift_fill,
 	'ph:git-diff-fill': ph_git_diff_fill,
 	'ph:github-logo-fill': ph_github_logo_fill,
 	'ph:globe-fill': ph_globe_fill,

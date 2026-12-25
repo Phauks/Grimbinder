@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { BRAND } from '#lib/core/brand.ts';
 	import { REPORTS_TO_HIDE } from '#lib/core/forum/forum.ts';
-	import { reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import { FILE_ROOM } from '#lib/core/payments/plans.ts';
+	import { givenWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -71,7 +73,7 @@
 			{:else}
 				<p>
 					{#if notice.action === 'suspend'}<strong>{untilWords(notice.until ?? null)}</strong>{/if}
-					{t(`account.notice.${notice.action}Text`)}
+					{t(`account.notice.${notice.action}Text`, { size: formatBytes(FILE_ROOM.pro) })}
 				</p>
 				{#if notice.rule}
 					<dl>
@@ -84,6 +86,13 @@
 						{t(notice.reported ? 'account.notice.reported' : 'account.notice.found')}
 						{t('account.notice.person')}
 					</p>
+				{:else if notice.reason}
+					<dl>
+						<dt>{t('account.notice.thanks')}</dt>
+						<dd>{notice.reason}</dd>
+						<dt>{t('account.notice.howLong')}</dt>
+						<dd>{givenWords({ until: notice.until ?? null })}</dd>
+					</dl>
 				{/if}
 			{/if}
 		</div>
