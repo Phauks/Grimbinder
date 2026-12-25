@@ -45,6 +45,7 @@
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
 	import ReportActions from './ReportActions.svelte';
+	import ReportPicture from './ReportPicture.svelte';
 	import ReportDue from './ReportDue.svelte';
 	import { reportSubject } from './report-subject.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
@@ -489,6 +490,9 @@
 			<p class="body">{current.body}</p>
 			{#if allowed && (current.about || current.message)}
 				<ReportAbout report={current} />
+			{/if}
+			{#if allowed && current.kind === 'picture'}
+				<ReportPicture report={current} onDecided={acted} />
 			{/if}
 			{#if allowed && RULE_REPORT_KINDS.includes(current.kind)}
 				<ReportActions report={current} onAsk={(asked) => sheet?.ask(asked, current.rule)} />

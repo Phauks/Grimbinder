@@ -4,6 +4,8 @@ import { MAX_PICTURE_BYTES, picturePath } from '#lib/core/workshop/workshop-pict
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import { shrinkImage } from '#lib/features/board/backgrounds.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import { settlePicture } from '#lib/features/pictures/held-picture.svelte.ts';
+import { dataUrlBlob } from '#lib/ui/data-url.ts';
 import { dataUrl } from '#lib/ui/screenshot.ts';
 
 /** One picture on the Publish dialog. */
@@ -14,6 +16,15 @@ export interface ChosenPicture {
 	sent: string;
 	/** It came from the script's own logo link. */
 	scripts?: true;
+	/** It didn't pass the picture check, and an admin is looking at it. */
+	asked?: true;
+}
+
+/** One others may see, now or once an admin allows it; undefined when it goes. */
+async function settled(picture: ChosenPicture): Promise<ChosenPicture | undefined> {
+	const state = await settlePicture(dataUrlBlob(picture.sent));
+	if (state === 'gone') return undefined;
+	return state === 'asked' ? { ...picture, asked: true } : picture;
 }
 
 export interface ChosenPictures {
@@ -24,14 +35,17 @@ export interface ChosenPictures {
 /** The longest sides tried, until the picture is small enough. */
 const SIDES = { logo: [512, 384, 256], picture: [1600, 1200, 800] };
 
-/** A picked picture, shrunk; WebP keeps a logo's see-through parts where the browser writes it. */
-export async function choosePicture(file: Blob, as: keyof typeof SIDES): Promise<ChosenPicture> {
+/** A picked picture, shrunk and checked, undefined when it goes (`settled`); WebP keeps a logo's see-through parts where the browser writes it. */
+export async function choosePicture(
+	file: Blob,
+	as: keyof typeof SIDES
+): Promise<ChosenPicture | undefined> {
 	for (const type of ['image/webp', 'image/jpeg'] as const) {
 		for (const side of SIDES[as]) {
 			const small = await shrinkImage(file, side, 0.85, type);
 			if (small.size > MAX_PICTURE_BYTES) continue;
 			const url = await dataUrl(small);
-			return { src: url, sent: url };
+			return settled({ src: url, sent: url });
 		}
 	}
 	throw new Error('Image could not be read');
@@ -60,7 +74,8 @@ export async function scriptsLogo(file: unknown): Promise<ChosenPicture | undefi
 			timeoutMs: LOGO_WAIT_MS
 		});
 		if (!answer.ok) return undefined;
-		return { ...(await choosePicture(await answer.blob(), 'logo')), scripts: true };
+		const logo = await choosePicture(await answer.blob(), 'logo');
+		return logo && { ...logo, scripts: true };
 	} catch {
 		return undefined;
 	}

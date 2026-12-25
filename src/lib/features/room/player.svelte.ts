@@ -31,10 +31,11 @@ import {
 import { RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
+import { avatarCheck } from '#lib/features/player/avatar-check.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 import { ownHostKey } from './host-storage.ts';
-import { putRoomImage } from './room-images.ts';
+import { PictureRefused, putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
 import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
@@ -367,9 +368,11 @@ export class RoomPlayer {
 			const hash = putRoomImage(this.code, this.#key, image);
 			this.#uploaded = { game, image, hash };
 			return await hash;
-		} catch {
-			// Offline or turned down: the initials stand in, and the next connect tries again.
-			this.#uploaded = undefined;
+		} catch (error) {
+			// Offline or turned down: the initials stand in, and the next connect tries again. One
+			// the check held is not sent again this game.
+			if (error instanceof PictureRefused) void avatarCheck.refused(error.state);
+			else this.#uploaded = undefined;
 			return undefined;
 		}
 	}

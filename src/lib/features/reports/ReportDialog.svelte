@@ -93,7 +93,11 @@
 			!sending
 	);
 	const kinds = $derived(
-		REPORT_KINDS.map((value) => ({ value, label: t(`reports.kind.${value}`) }))
+		// A picture is asked about where it was chosen (features/pictures).
+		REPORT_KINDS.filter((value) => value !== 'picture').map((value) => ({
+			value,
+			label: t(`reports.kind.${value}`)
+		}))
 	);
 
 	const rules = $derived(

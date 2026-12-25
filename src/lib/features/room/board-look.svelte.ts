@@ -1,9 +1,10 @@
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { PublicLook } from '#lib/core/sync/public-projection.ts';
 import { roomBackgroundPath } from '#lib/core/sync/room-background.ts';
+import { backgroundRefused } from '#lib/features/board/background-refused.ts';
 import { hostRoom } from './host-storage.ts';
 import { uploadRoomFile } from './room-file.ts';
-import { uploadRoomImage } from './room-images.ts';
+import { PictureRefused, uploadRoomImage } from './room-images.ts';
 
 /** Backgrounds the room holds, for the look to name by their checksums. */
 const isUploaded = ({ background }: PublicLook) =>
@@ -44,13 +45,17 @@ export class BoardLook {
 		const stored = hostRoom.read();
 		if (!picture || !code || stored?.code !== code) return;
 		if (this.#uploaded?.picture === picture && this.#uploaded.code === code) return;
+		const gameId = this.#look?.gameId;
 		const layered = picture.type === 'application/json';
 		(layered ? uploadLayers : uploadRoomImage)(code, stored.key, picture)
 			.then((hash) => {
 				if (this.#picture === picture) this.#uploaded = { picture, code, hash };
 			})
 			// Not shared until the next try (a new look, or the room again): no background.
-			.catch(() => undefined);
+			.catch((error: unknown) => {
+				if (error instanceof PictureRefused && gameId)
+					return backgroundRefused(gameId, picture, error.state);
+			});
 	}
 
 	/** The board's look, while it is this game's, with the names of its picture and clock in room `code`. */

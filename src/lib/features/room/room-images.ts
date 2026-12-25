@@ -1,5 +1,10 @@
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import {
+	PICTURE_HELD_STATUS,
+	readPictureAnswer,
+	type PictureState
+} from '#lib/core/protocol/pictures/picture-check.ts';
+import {
 	isRoomImageType,
 	MAX_ROOM_IMAGE_BYTES,
 	roomImagePath
@@ -12,6 +17,15 @@ import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
  * Storyteller's device, and says its name there: the hash of its bytes. Each picture goes up
  * once per room; one too large for the room is shrunk further first.
  */
+/** The room holds back a picture that didn't pass the check; its `state` says what comes next. */
+export class PictureRefused extends Error {
+	constructor(readonly state: PictureState) {
+		super(`The picture is ${state}`);
+	}
+}
+
+const ASK_AGAIN_MS = 5 * 60_000;
+
 const uploads = new WeakMap<Blob, Map<string, Promise<string>>>();
 
 export function uploadRoomImage(code: string, key: string, image: Blob): Promise<string> {
@@ -20,8 +34,12 @@ export function uploadRoomImage(code: string, key: string, image: Blob): Promise
 	let upload = byRoom.get(code);
 	if (!upload) {
 		upload = send(code, key, image);
-		// A failed upload is tried again the next time the look is shared.
-		upload.catch(() => byRoom.delete(code));
+		// A failed upload is tried again the next time the look is shared; one the check held only
+		// after a while, as an admin has to look at it first.
+		upload.catch((error: unknown) => {
+			if (error instanceof PictureRefused) setTimeout(() => byRoom.delete(code), ASK_AGAIN_MS);
+			else byRoom.delete(code);
+		});
 		byRoom.set(code, upload);
 	}
 	return upload;
@@ -49,6 +67,8 @@ export async function putRoomImage(code: string, key: string, image: Blob): Prom
 		headers: { 'Content-Type': image.type },
 		body: new Blob([`${key}\n`, bytes])
 	});
+	const state = response.status === PICTURE_HELD_STATUS && readPictureAnswer(await response.json());
+	if (state) throw new PictureRefused(state);
 	if (!response.ok) throw new Error(`HTTP ${response.status}`);
 	return hash;
 }
