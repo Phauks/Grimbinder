@@ -207,7 +207,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await visitor.page.goto(`/public-games/${code}`);
 	const needs = visitor.page.getByTestId('room-needs');
 	await expect(needs.getByRole('link', { name: new RegExp(scriptName) })).toContainText(
-		'Version 1'
+		'Version 1.0'
 	);
 	await expect(needs).toContainText('Not in your Library');
 	await visitor.page.getByTestId('public-game-join').tap();

@@ -72,6 +72,10 @@ describe('the Workshop items a room names', () => {
 		expect(asksFor(rule, undefined)).toBe(true);
 		expect(asksFor(rule, 1)).toBe(false);
 		expect(asksFor(rule, 2)).toBe(false);
+		// Only an older first number is too old to play with: 2.4 is, 3.0 isn't.
+		const third = { ...rule, version: 3_001_000 };
+		expect(asksFor(third, 2_004_000)).toBe(true);
+		expect(asksFor(third, 3_000_000)).toBe(false);
 		expect(asksFor(art, undefined)).toBe(false);
 	});
 });
