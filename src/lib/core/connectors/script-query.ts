@@ -1,6 +1,6 @@
 /**
- * What Search can ask a site that is searched page by page: BotC Scripts
- * (`features/scripts/botcscripts-api.ts`) or a connector that searches (`connector-search.ts`).
+ * What Search can ask a site that is searched page by page: a connector that searches
+ * (`connector-search.ts`).
  * Search filters are public, so between the app and our server they travel in the query string
  * (nothing private does, CLAUDE.md).
  */

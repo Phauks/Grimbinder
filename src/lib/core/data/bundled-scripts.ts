@@ -5,7 +5,6 @@
  * Classic Mafia is then a short link, not the whole script.
  */
 import {
-	collectionScriptKey,
 	collectionScripts,
 	SCRIPT_COLLECTIONS,
 	type CollectionScript
@@ -13,19 +12,11 @@ import {
 import { loadScript, scriptToJson } from './script.ts';
 import type { GameData } from './game-data.ts';
 
-/** Every bundled script once, by key (a script can sit in two collections). */
-function bundled(): Map<string, CollectionScript> {
-	const all = new Map<string, CollectionScript>();
-	for (const script of SCRIPT_COLLECTIONS.flatMap(collectionScripts)) {
-		const key = collectionScriptKey(script);
-		if (!all.has(key)) all.set(key, script);
-	}
-	return all;
-}
+const bundled = SCRIPT_COLLECTIONS.flatMap(collectionScripts);
 
-/** The bundled script with this key (`collectionScriptKey`), if the app has one. */
+/** The bundled script with this key (its id), if the app has one. */
 export function bundledScript(key: string): CollectionScript | undefined {
-	return bundled().get(key);
+	return bundled.find((script) => script.id === key);
 }
 
 /**
@@ -52,9 +43,9 @@ export function bundledScriptKey(json: unknown, data: GameData): string | undefi
 	let byForm = keysByForm.get(data);
 	if (!byForm) {
 		byForm = new Map();
-		for (const [key, script] of bundled()) {
+		for (const script of bundled) {
 			const form = loadedForm(script.json, data);
-			if (form && !byForm.has(form)) byForm.set(form, key);
+			if (form && !byForm.has(form)) byForm.set(form, script.id);
 		}
 		keysByForm.set(data, byForm);
 	}

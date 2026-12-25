@@ -159,6 +159,7 @@
 		phase={ballot ? 'vote' : 'waiting'}
 		{seats}
 		{centre}
+		screenInCentre
 		{turn}
 		turnView={{ label: t('room.lobby.title'), icon: 'room' }}
 		{people}
@@ -168,7 +169,7 @@
 {/if}
 
 <ChooseGameDialog {room} bind:open={choosing} bind:voting />
-<PlayerNameDialog bind:open={naming} player={room.player} />
+<PlayerNameDialog bind:open={naming} player={room.player} askSounds={!room.hosting} />
 <ConfirmDialog
 	bind:open={becoming}
 	title={t('room.lobby.becomeTitle')}

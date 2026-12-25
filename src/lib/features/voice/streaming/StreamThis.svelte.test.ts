@@ -96,7 +96,7 @@ describe('streaming a game', () => {
 		expect(streamed()).toEqual([]);
 
 		await make.click();
-		await adult.getByText('I am 18 or over').click();
+		await adult.getByText('I’m 18 or over').click();
 		await adult.getByRole('button', { name: 'Confirm' }).click();
 		await expect.poll(() => streamed().length).toBe(1);
 		const { hash, ...rest } = streamed()[0];
