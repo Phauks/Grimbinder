@@ -8,9 +8,16 @@ import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
-import { addBlocker, addSpot, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+import {
+	addBlocker,
+	addSpot,
+	EMPTY_ROOM_MAP,
+	moveGroup,
+	nameSpot
+} from '#lib/ui/seating/room-map.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
 import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
+import { RoomMoves } from '#lib/features/grimoire/room-moves.svelte.ts';
 import { OpenGame } from './session.svelte.ts';
 
 const chef: Character = {
@@ -236,6 +243,63 @@ describe('the room a new game starts in', () => {
 			expect(rooms.ofGame(gameId)).toBeUndefined();
 			expect(rooms.get(living.id)?.map).toEqual(map);
 			expect(rooms.get(back.id)?.map).toEqual(pub);
+		} finally {
+			rooms.remove(living.id);
+			rooms.remove(back.id);
+		}
+	});
+
+	// Trevor, 2026-12-25: "allow editing rooms on the spot (for example, a chair of couch is moved
+	// for some purpose mid-game)", option A.
+	it('moves a couch in this game only, until it is undone or saved to the room', async () => {
+		const spots = [1, 2, 3, 4, 5].reduce(
+			(m, seat) => addSpot(m, { x: 10 + seat * 10, y: seat < 3 ? 20 : 70 }, seat),
+			EMPTY_ROOM_MAP
+		);
+		const couch = { ...['s1', 's2'].reduce((m, id) => nameSpot(m, id, 'Couch'), spots), seats: 5 };
+		const living = rooms.add('Living room', couch);
+		const back = rooms.add('Pub back room', pub);
+		try {
+			const open = await OpenGame.create(
+				data,
+				script,
+				5,
+				new MemoryGameStore(),
+				named('room-couch'),
+				undefined,
+				{ room: living.id }
+			);
+			const grimoire = new Grimoire(open);
+			const moves = new RoomMoves(() => grimoire);
+			const drag = (x: number) =>
+				moves.move(
+					{ ...grimoire.layout, map: moveGroup(grimoire.layout.map, 'Couch', { x, y: 0 }) },
+					{ kind: 'group', id: 'Couch' }
+				);
+			const first = () => grimoire.layout.map.spots[0].at.x;
+			expect(moves.last).toBeUndefined();
+			drag(10);
+			drag(5);
+			expect(first()).toBe(35);
+			expect(moves.last?.text).toBe('You moved the Couch, in this game only');
+			expect(rooms.get(living.id)?.map).toEqual(couch);
+			moves.undo();
+			expect(first()).toBe(30);
+			moves.undo();
+			expect(first()).toBe(20);
+			expect(moves.last).toBeUndefined();
+
+			drag(10);
+			expect(moves.save()).toBe('Living room');
+			expect(moves.last).toBeUndefined();
+			expect(rooms.get(living.id)?.map.spots[0].at.x).toBe(30);
+
+			// Another room leaves nothing to undo.
+			drag(10);
+			grimoire.useRoom(rooms.get(back.id));
+			expect(moves.last).toBeUndefined();
+			moves.undo();
+			expect(grimoire.layout.map).toEqual(pub);
 		} finally {
 			rooms.remove(living.id);
 			rooms.remove(back.id);
