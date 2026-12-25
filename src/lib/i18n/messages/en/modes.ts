@@ -318,6 +318,9 @@ export const modes = {
 	'modes.game.otherGames': 'Other games',
 	'modes.game.category': 'Category',
 	'modes.game.search': 'Search games',
+	'modes.game.playerRange': '{min} to {max}',
+	/** The same, read out where its players icon isn't seen. */
+	'modes.game.playerRangeRead': '{min} to {max} players',
 	'modes.game.noStoryteller': 'No Storyteller needed',
 	'modes.game.allGames': 'All games',
 	'modes.game.versionLabel': 'Version',

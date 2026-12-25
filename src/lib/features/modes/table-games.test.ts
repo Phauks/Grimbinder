@@ -47,6 +47,14 @@ describe('the games played on their own screen', () => {
 			expect(tableGame(kind)?.onOwnDevices, kind).toBeDefined();
 	});
 
+	it('takes as many players as the room server lets it start with', () => {
+		for (const [kind, rules] of Object.entries(PARTY_RULES))
+			expect(tableGame(kind)?.players, kind).toMatchObject({
+				min: rules.minPlayers,
+				max: rules.maxPlayers
+			});
+	});
+
 	it('is in New game, under its family, with no script', () => {
 		const offered = gameOptions().map((o) => o.value);
 		for (const game of TABLE_GAMES) {

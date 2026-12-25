@@ -3,6 +3,7 @@
  * "a version dropdown", and "allow version locking, or just setting to latest"): Latest, or
  * one version the Workshop still keeps, which this device then keeps until set back.
  */
+import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { downloadItem, fetchItemPage } from './workshop-api.ts';
 import { newestFor } from '#lib/core/workshop/workshop.ts';
@@ -33,7 +34,10 @@ export function chosenVersion(id: string, held: number): string {
 }
 
 function option(version: number): VersionOption {
-	return { value: String(version), label: t('modes.game.version', { version }) };
+	return {
+		value: String(version),
+		label: t('modes.game.version', { version: versionLabel(version) })
+	};
 }
 
 /** Before the Workshop answers, or offline: Latest and the version this device holds. */
