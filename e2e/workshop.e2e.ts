@@ -1089,7 +1089,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	);
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('connector-reaches')).toContainText('Sends what you search for');
-	await page.getByRole('button', { name: 'Download' }).tap();
+	await page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await page.evaluate(() => {

@@ -150,7 +150,7 @@ export interface TownVoting {
  */
 export function townVoting(
 	seats: readonly { dead: boolean; traveller?: string; notInPlay?: true }[],
-	characters: CharacterLookup
+	characters: Pick<CharacterLookup, 'get'>
 ): TownVoting {
 	const out: TownVoting = {};
 	for (const seat of seats) {
