@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
 import { resolveLink } from './script-links.ts';
 
 describe('resolveLink', () => {
@@ -21,10 +22,12 @@ describe('resolveLink', () => {
 		expect(resolveLink(input)).toEqual({ kind: 'fetch', url });
 	});
 
-	it('sends BotC Scripts links to the BotC Scripts lookup', () => {
+	it('opens a BotC Scripts link through its connector, in the Library or not', () => {
 		expect(resolveLink('https://botcscripts.com/script/42/1.0.0')).toEqual({
-			kind: 'botcscripts',
-			ref: { kind: 'script', scriptId: 42, version: '1.0.0' }
+			kind: 'connector',
+			item: BOTC_SCRIPTS.item,
+			number: 42,
+			version: '1.0.0'
 		});
 	});
 

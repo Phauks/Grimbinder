@@ -29,6 +29,7 @@ const STEPS: Record<string, string> = {
 	'game.day': 'day',
 	'game.nominations': 'day',
 	'game.communication': 'day',
+	privateMessages: 'day',
 	daySteps: 'day',
 	'game.death': 'death',
 	deaths: 'death',

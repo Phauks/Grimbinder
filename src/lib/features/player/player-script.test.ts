@@ -97,13 +97,13 @@ describe('player script view', () => {
 
 describe('scriptVersion', () => {
 	it('is the BotC Scripts version, and nothing for other sources or a blank version', () => {
-		expect(scriptVersion({ source: { kind: 'botcscripts', version: '1.2' } })).toBe('1.2');
-		expect(scriptVersion({ source: { kind: 'botcscripts', version: '' } })).toBeUndefined();
+		expect(scriptVersion({ source: { kind: 'connector', version: '1.2' } })).toBe('1.2');
+		expect(scriptVersion({ source: { kind: 'connector', version: '' } })).toBeUndefined();
 		expect(scriptVersion({ source: { kind: 'edition' } })).toBeUndefined();
 		expect(scriptVersion(undefined)).toBeUndefined();
 		// A built script's own version (Trevor, 2026-10-18).
 		expect(scriptVersion({ source: { kind: 'built' } }, { version: '1.2' })).toBe('1.2');
-		expect(scriptVersion({ source: { kind: 'botcscripts', version: '3' } }, { version: '1' })).toBe(
+		expect(scriptVersion({ source: { kind: 'connector', version: '3' } }, { version: '1' })).toBe(
 			'3'
 		);
 		expect(scriptVersion(undefined, { version: ' ' })).toBeUndefined();

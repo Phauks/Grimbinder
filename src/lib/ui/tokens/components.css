@@ -32,6 +32,9 @@
 	--glow-line: var(--heading);
 	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
 
+	/* The light from below behind a game's pictures (Home's game tiles). */
+	--stage-light: color-mix(in srgb, var(--heading) 22%, transparent);
+
 	/* The dark side of a moon in the colour of the text round it (Spinner), solid. */
 	--moon-dark-side: color-mix(in srgb, currentColor 28%, var(--surface));
 

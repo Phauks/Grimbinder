@@ -30,6 +30,22 @@ export const achievements = {
 	'achievements.share.of': 'of people',
 	'achievements.share.note':
 		'Percentages are of people who share theirs. They show once {count} people do, and update once a day.',
+	'achievements.unlocked': 'Achievement unlocked',
+	'achievements.unlockedMore': {
+		one: 'and {count} more',
+		other: 'and {count} more'
+	},
+	'achievements.tryName': 'Just trying it out',
+	'achievements.tryHow': 'This is how your next achievement will look',
+	'achievements.motion': 'When you unlock one',
+	'achievements.motion.play': 'Play it',
+	'achievements.motion.random': 'Random',
+	'achievements.motion.coin': 'Coin toss',
+	'achievements.motion.doors': 'Saloon doors',
+	'achievements.motion.eclipse': 'Eclipse',
+	'achievements.motion.dealt': 'Dealt card',
+	'achievements.motion.brand': 'Branding iron',
+	'achievements.motion.sparks': 'Fireworks',
 	'achievements.count.on': 'Count my achievements',
 	'achievements.count.about':
 		'Adds which ones you have to the percentages everyone sees. Nobody sees they are yours.',

@@ -30,12 +30,18 @@
 	let { initialCode, onCode, onVoting, onRoom, onSeatToPick, selectSeat }: Props = $props();
 	// svelte-ignore state_referenced_locally
 	let code = $state(initialCode === undefined ? lastRoom() : (initialCode ?? undefined));
+	const enter = (next: string) => (onCode ? onCode(next) : (code = next));
 </script>
 
+<!-- Loaded once Join game shows it: a device already in a room never does. -->
+{#snippet beside()}{#await import('#lib/features/room/GamesToResume.svelte') then { default: GamesToResume }}<GamesToResume
+			onOpen={enter}
+		/>{/await}{/snippet}
 {#key code}
 	<JoinPanel
 		{code}
-		onCode={(c) => (onCode ? onCode(c) : (code = c))}
+		onCode={enter}
+		{beside}
 		entry={initialCode !== undefined}
 		joining={joinRoom}
 		{onVoting}
