@@ -75,6 +75,7 @@ export const shell = {
 	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.uiIconCredit': 'The other icons in the app are Phosphor Icons, under the MIT License.',
 	'shell.flagCredit':
 		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
 	'shell.voiceCredit':
