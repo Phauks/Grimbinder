@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
-	import { shownAbout } from './own-wording.svelte.ts';
+	import { shownAbout } from './shown-about.ts';
 
 	/**
 	 * The rules behind a screen, at its top (Trevor, 2026-10-23: "when in a special rules

@@ -4,7 +4,7 @@ import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import { choicesOf, defaultsOf, switched, withDefaults } from './switches.ts';
 import type { SpecialRule } from './types.ts';
 
-// Each switch's words, as Trevor approved them (features/modes/approved-about.ts).
+// Each switch's words, as Trevor approved them.
 const PLUS_ONE_NAMED = 'Tell the table which character from off the script is in play.';
 const INFINITE_NAMED = 'Tell the table which characters from off the script are in play.';
 const PLUS_ONE_MAY_BE = 'Tell the table that one character from off the script may be in play.';

@@ -4,6 +4,7 @@ import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
 import { addRule } from './table-designer.ts';
 import { openInfoTokens } from './toolbar.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
 // to load in characters into a game as well, and other scripts... Designating what info tokens
@@ -372,6 +373,7 @@ test('a mode made in a game opens in the designer, goes back, and plays from New
 });
 
 test('a mode from the Library joins the game, and leaves it', async ({ page }) => {
+	await addGameModes(page);
 	await openDesigner(page, VILLAGE);
 	const section = page.getByTestId('designer-modes-and-rules');
 	await section.getByTestId('modes-library').tap();

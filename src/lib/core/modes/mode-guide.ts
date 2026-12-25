@@ -21,7 +21,7 @@ export const GUIDE_INTRO = [
 	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Game designer. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
 	`The app labels each file from its setup. A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, sets up the whole game, so it is a game mode: a game has one, picked on New game. Any other file only adds to a game, so it is a special rule: a game can have any number.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
-	'Start from a built-in mode or rule: Inspect shows its whole file.',
+	'Start from a mode or rule you’ve added: Inspect shows its whole file.',
 	'Character ids are the official ones, lower case with no spaces or dashes (pithag, bountyhunter). Unknown ids are refused.',
 	'Every setup section is optional. A section left out leaves the game’s own rule. A section the app can’t run yet is shown in Inspect as run by the Storyteller.',
 	'Links must start with https://. A mode names its sources, if a page describes it, and an author only with a link to a page that names them.'
@@ -238,4 +238,32 @@ export const MINIMAL_EXAMPLE = {
 	games: [currentGame(BOTC)],
 	sources: [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }],
 	setup: { restricted: { banned: ['pithag'] } }
+};
+
+/** A mode of our own that uses several parts: the guide's long example. */
+export const FULL_EXAMPLE = {
+	format: GAME_MODE_FORMAT,
+	revision: GAME_MODE_REVISION,
+	id: 'pick-your-part',
+	name: 'Pick your part',
+	games: [currentGame(BOTC)],
+	aliases: ['Draft night'],
+	sources: [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }],
+	authors: [{ title: 'Our group', url: 'https://example.com/about' }],
+	about: 'Players take turns picking from a small offer, and the Demon gets two bluffs.',
+	setup: {
+		assignment: {
+			kind: 'draft',
+			offers: [3, 2],
+			recycleUnchosen: true,
+			oneTypePerOffer: false,
+			instructions:
+				'Offer each player three characters in turn. They keep one, or swap all three for two new ones.'
+		},
+		restricted: {
+			banned: ['pithag'],
+			instructions: 'Leave the Pit-Hag out, so no one changes character.'
+		},
+		bluffs: { count: 2, instructions: 'Show the Demon two bluffs.' }
+	}
 };

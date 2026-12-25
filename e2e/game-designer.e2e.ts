@@ -3,6 +3,7 @@ import { addGameFiles } from './game-files.ts';
 import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { addRule } from './table-designer.ts';
+import { addGameModes } from './game-mode-files.ts';
 
 // The Game designer in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
 // format itself; he picked a form drawn from the format guide). Every part and field comes
@@ -182,12 +183,21 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 	await page.goto('/build-game');
 	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
-	await open.getByText('Whale Buffet', { exact: true }).tap();
+	await open.getByText('Standard', { exact: true }).tap();
 	const builder = page.getByTestId('game-designer');
 	await expect(builder.locator('[data-path="id"]').getByRole('textbox')).toHaveValue(/-copy$/);
+	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Standard');
+});
+
+test('lists the modes on this device that the open one conflicts with', async ({ page }) => {
+	await addGameModes(page);
+	await page.goto('/build-game');
+	await (await pageAction(page, 'Open a mode or rule')).tap();
+	const open = page.getByTestId('saved-modes');
+	await open.getByText('Whale Buffet', { exact: true }).tap();
+	const builder = page.getByTestId('game-designer');
 	await expect(builder.getByRole('textbox', { name: /^Name/ })).toHaveValue('Whale Buffet');
-	// The output lists the app's own modes and rules it conflicts with, played together
-	// (Trevor, 2026-12-17: they stack, and the conflicts are shown).
+	// Played together they stack, and the conflicts are shown (Trevor, 2026-12-17).
 	const clashes = page.getByTestId('game-designer-clashes');
 	if (!(await clashes.isVisible())) await page.getByRole('tab', { name: /^Output/ }).tap();
 	await expect(clashes.locator('li').filter({ hasText: 'Sushi Buffet' })).toContainText(

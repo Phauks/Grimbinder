@@ -11,10 +11,8 @@
 	} from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { shownParts } from './approved-about.ts';
 	import ModeValue from './ModeValue.svelte';
 	import { modeLabel, rulesPartLabel } from './labels.ts';
-	import { showsOwnWording } from './own-wording.svelte.ts';
 
 	/**
 	 * Every part of a game mode or special rule as a card: what it is set to, and whether the app
@@ -34,7 +32,7 @@
 			(part) => part !== 'text' || !mode.setup.text?.length
 		)
 	);
-	const parts = $derived<CombinedSetup>(shownParts(mode.id, mode.setup, showsOwnWording(mode)));
+	const parts = $derived<CombinedSetup>(mode.setup);
 	const unconfirmed = $derived<readonly string[]>(mode.unconfirmed ?? []);
 
 	type Status = 'standard' | 'runs' | 'storyteller' | 'unconfirmed';
