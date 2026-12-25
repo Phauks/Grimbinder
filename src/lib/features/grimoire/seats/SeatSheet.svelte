@@ -50,7 +50,7 @@
 	import { placedLook, tokenLabel } from '#lib/features/board/reminders.ts';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import ReminderTokenRow from '#lib/features/board/ReminderTokenRow.svelte';
-	import SavantSheet from '#lib/features/savant/SavantSheet.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import NoteSheet from '#lib/features/day/NoteSheet.svelte';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 	import { dayClaim } from '#lib/core/rules/day/day-claims.ts';
@@ -540,7 +540,12 @@
 	{/if}
 </BottomSheet>
 
-<SavantSheet bind:open={savantOpen} {grimoire} {seatId} />
+<LazyDialog
+	load={() => import('#lib/features/savant/SavantSheet.svelte')}
+	bind:open={savantOpen}
+	{grimoire}
+	{seatId}
+/>
 {#if claim && seat?.characterId}
 	<NoteSheet bind:open={claimOpen} game={day} target={{ characterId: seat.characterId, seatId }} />
 {/if}
