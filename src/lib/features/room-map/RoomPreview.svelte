@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { spotGroups } from '#lib/ui/seating/room-map.ts';
-	import { seatPoints, type SeatLayout } from '#lib/ui/seating/seat-layout.ts';
+	import { PICTURE_BOARD } from '#lib/ui/seating/room-templates.ts';
+	import { drawnLayout, seatPoints, type SeatLayout } from '#lib/ui/seating/seat-layout.ts';
 
 	/**
 	 * A room drawn small: on its card on the Rooms page, in the pane's Session and on New game
@@ -17,12 +18,12 @@
 	}
 	let { layout, seating }: Props = $props();
 
-	const W = 160;
-	const H = 100;
+	const { width: W, height: H } = PICTURE_BOARD;
 	const x = (pct: number) => (pct / 100) * W;
 	const y = (pct: number) => (pct / 100) * H;
-	const map = $derived(layout.map);
-	const seats = $derived(seatPoints(seating, layout, { width: W, height: H }));
+	const drawn = $derived(drawnLayout(layout, seating, PICTURE_BOARD));
+	const map = $derived(drawn.map);
+	const seats = $derived(seatPoints(seating, drawn, { width: W, height: H }));
 	const groups = $derived(spotGroups(map));
 </script>
 
