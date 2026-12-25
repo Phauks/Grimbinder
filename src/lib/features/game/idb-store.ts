@@ -8,6 +8,8 @@
  * - each saved game's `schemaVersion` covers the game data, and is checked by core on
  *   load (`readSavedGame`), which refuses any other format rather than converting it.
  */
+// The Library's games, which what is read here may name.
+import '#lib/features/modes/custom-games.svelte.ts';
 import { inPlace } from '#lib/ui/storage-slot.ts';
 import {
 	listSavedGames,

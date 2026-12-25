@@ -7,6 +7,7 @@
 export { default } from '../index.ts';
 export {
 	AccountLine,
+	DiscordGroup,
 	LiveGameIndex,
 	PushKeyStore,
 	Room,
@@ -27,6 +28,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
+	RulingDesk,
+	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
 	SharedScript,

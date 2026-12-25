@@ -15,14 +15,14 @@ export function rowSourceLabel(row: Pick<PickerRow, 'source' | 'sourceName'>): s
 }
 
 /**
- * Name, Author, Source, Type and a character count for every source; Likes and No. while
- * BotC Scripts is on, the one source that has them (Trevor, 2026-10-17). Source, Chars, Likes
+ * Name, Author, Source, Type and a character count for every source; Likes and No. while a
+ * site that has them is on, such as BotC Scripts (Trevor, 2026-10-17). Source, Chars, Likes
  * and No. give way on phones (Likes and No. already on a tablet), and their filters move
  * into the Name header. On phones each row is two lines: the name across the whole row, then
  * Author and Type under it (Trevor, 2026-10-19).
  */
 export function pickerColumns(
-	searchingBotc: boolean,
+	voted: boolean,
 	botcFilters: BotcFilters
 ): DataColumn<SortColumn, ScriptListing>[] {
 	const characterFilters = filterCount({ ...botcFilters, term: '', type: '', author: '' });
@@ -72,7 +72,7 @@ export function pickerColumns(
 			filterable: true,
 			filtered: characterFilters > 0
 		},
-		...(searchingBotc
+		...(voted
 			? ([
 					{
 						id: 'likes',

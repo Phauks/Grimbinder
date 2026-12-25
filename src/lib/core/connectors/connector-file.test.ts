@@ -4,7 +4,7 @@ import {
 	connectorUrl,
 	MAX_CONNECTOR_SCRIPTS,
 	readConnectorFile,
-	readConnectorScripts
+	readConnectorPage
 } from './connector-file.ts';
 
 const file = {
@@ -62,7 +62,10 @@ describe('readConnectorFile', () => {
 	});
 });
 
-describe('readConnectorScripts', () => {
+/** The scripts one answer holds. */
+const readConnectorScripts = (raw: unknown) => readConnectorPage(raw).scripts;
+
+describe('readConnectorPage', () => {
 	const script = [{ id: '_meta', name: 'Harvest', author: 'Ana' }, 'washerwoman', 'imp'];
 
 	it('reads a list of scripts, or of entries naming them', () => {
@@ -98,5 +101,56 @@ describe('readConnectorScripts', () => {
 	it(`keeps at most ${MAX_CONNECTOR_SCRIPTS} scripts`, () => {
 		const many = Array.from({ length: MAX_CONNECTOR_SCRIPTS + 5 }, () => script);
 		expect(readConnectorScripts(many)).toHaveLength(MAX_CONNECTOR_SCRIPTS);
+	});
+
+	it('reads a site that names its fields its own way, and whether it has more', () => {
+		const fields = {
+			list: 'results',
+			count: 'count',
+			next: 'next',
+			script: 'content',
+			version: 'version',
+			likes: 'score',
+			number: 'script_id',
+			type: 'script_type',
+			page: 'https://example.org/script/{script_id}/{version}'
+		};
+		const entry = {
+			script_id: 12,
+			name: 'Harvest Moon',
+			version: '1.0 b',
+			script_type: 'Teensyville',
+			author: 'Bo',
+			content: script,
+			score: 9
+		};
+		expect(
+			readConnectorPage({ count: 80, next: 'https://example.org/2', results: [entry] }, fields)
+		).toEqual({
+			scripts: [
+				{
+					name: 'Harvest Moon',
+					author: 'Bo',
+					json: script,
+					page: 'https://example.org/script/12/1.0%20b',
+					version: '1.0 b',
+					likes: 9,
+					number: 12,
+					type: 'Teensyville'
+				}
+			],
+			count: 80,
+			hasMore: true
+		});
+		expect(readConnectorPage({ next: null, results: [entry] }, fields).hasMore).toBe(false);
+		// Nothing it doesn't hold is made up, a page with a gap in its link included.
+		expect(readConnectorPage({ results: [{ content: script }] }, fields).scripts).toEqual([
+			{ name: 'Harvest', author: 'Ana', json: script }
+		]);
+	});
+
+	it('asks on until a page is empty when the site never says whether it has more', () => {
+		expect(readConnectorPage([script]).hasMore).toBe(true);
+		expect(readConnectorPage([]).hasMore).toBe(false);
 	});
 });

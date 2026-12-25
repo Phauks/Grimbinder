@@ -69,7 +69,6 @@ export const ICON_SLOTS = {
 	timerStart: { label: 'Start timer', choices: ['ph:play', 'ph:play-circle'] },
 	timerPause: { label: 'Pause timer', choices: ['ph:pause', 'ph:pause-circle'] },
 	timer: { label: 'Timer', choices: ['ph:timer', 'ph:hourglass'] },
-	loading: { label: 'Loading', choices: ['ph:circle-notch', 'ph:spinner'] },
 	sound: { label: 'Sound', choices: ['ph:speaker-high', 'ph:bell'] },
 	/** Someone in the call muted on this device alone (Trevor, 2026-12-22). */
 	soundOff: { label: 'Muted for me', choices: ['ph:speaker-slash'] },
@@ -109,6 +108,7 @@ export const ICON_SLOTS = {
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	/** A scheduled game into the person's own calendar (plan M171). */
 	calendarAdd: { label: 'Add to calendar', choices: ['ph:calendar-plus'], later: true },
+	alerts: { label: 'Game alerts', choices: ['ph:bell'] },
 	follow: { label: 'Follow', choices: ['ph:user-plus'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
 	settings: { label: 'Settings', choices: ['ph:gear', 'ph:gear-six', 'ph:sliders'] },

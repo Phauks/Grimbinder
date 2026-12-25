@@ -1,17 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { WEREWOLF_FILE } from './game-files.ts';
 import { pickOption } from './new-game.ts';
-import { partsOf } from './shell.ts';
 import { silence } from './silence.ts';
 import { addRule, readJson } from './table-designer.ts';
 
 // How a game's night is paced, in the Game designer (Trevor, 2026-12-17: "for designing games, we
 // will need to be able to design cadence of audio as well"; he picked A, 2026-12-23: "On the lines
 // themselves": the usual pauses, then each pause on the night's own lines).
-
-const werewolf = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
-);
 
 const SEER = {
 	id: 'stargazer',
@@ -34,7 +29,7 @@ async function openGame(page: Page) {
 		version: 1,
 		sources: [],
 		setup: {},
-		game: partsOf(werewolf),
+		game: WEREWOLF_FILE.game,
 		characters: [SEER]
 	};
 	await page.addInitScript((f) => {

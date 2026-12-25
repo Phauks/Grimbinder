@@ -200,6 +200,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-ai"]'
 			},
 			{
+				// Another site's scripts in Search, as a Workshop item (Trevor, 2026-12-24).
+				id: 'connectors',
+				icon: 'connector',
+				title: 'showcase.connectors',
+				line: 'showcase.connectorsLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
 				id: 'languages',
 				icon: 'language',
 				title: 'showcase.languages',
@@ -539,6 +548,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/messages' }
 			},
 			{
+				id: 'answer-rulings',
+				icon: 'faq',
+				title: 'showcase.answerRulings',
+				line: 'showcase.answerRulingsLine',
+				target: { page: '/rulings' }
+			},
+			{
 				id: 'groups',
 				icon: 'groups',
 				title: 'showcase.groups',
@@ -569,6 +585,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.scheduledLine',
 				target: { page: '/join' },
 				spot: '[data-testid="schedule-game"]'
+			},
+			{
+				// On Join game's Public tab (plan M173).
+				id: 'game-alerts',
+				icon: 'alerts',
+				title: 'showcase.gameAlerts',
+				line: 'showcase.gameAlertsLine',
+				target: { page: '/join' },
+				spot: '[role="tab"][data-value="public"]'
 			},
 			{
 				id: 'games-history',

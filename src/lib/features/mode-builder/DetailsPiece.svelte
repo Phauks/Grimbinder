@@ -4,7 +4,7 @@
 	import BuilderField from './BuilderField.svelte';
 	import BuilderRow from './BuilderRow.svelte';
 	import BuilderTable from './BuilderTable.svelte';
-	import { BASE_GAMES, NEW_GAME } from './designer.svelte.ts';
+	import { baseGames, NEW_GAME } from './designer.svelte.ts';
 	import { fileFields } from './file-fields.ts';
 	import TableStart from './table/TableStart.svelte';
 	import type { PieceProps } from './designer-pieces.ts';
@@ -23,7 +23,7 @@
 		const holder = designer.holder;
 		if (holder) return [{ value: holder.id, label: holder.name || t('common.none') }];
 		return [
-			...BASE_GAMES.map((g) => ({
+			...baseGames().map((g) => ({
 				value: g.id,
 				label: g.name,
 				description: t('modes.builder.gameVersion', { version: g.version })

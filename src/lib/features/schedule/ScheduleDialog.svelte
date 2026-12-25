@@ -139,7 +139,11 @@
 	const member = $derived((groups.data ?? []).filter((g) => !g.pending));
 	const visibilityOptions = $derived([
 		{ value: PUBLIC_VISIBILITY, label: t('schedule.public') },
-		...member.map((g) => ({ value: g.code, label: g.name })),
+		...member.map((g) => ({
+			value: g.code,
+			label: g.name,
+			...(g.discord?.channel && g.discord.scheduled ? { description: t('discord.alsoPosted') } : {})
+		})),
 		// A group the game shows in that this account isn't in now.
 		...draft.visibility
 			.filter((v) => v !== PUBLIC_VISIBILITY && !member.some((g) => g.code === v))

@@ -2,12 +2,14 @@
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
+	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -24,6 +26,7 @@
 		MESSAGES_ITEM,
 		navHref,
 		REPORTS_ITEM,
+		RULINGS_ITEM,
 		sectionOf,
 		SERVER_ITEM,
 		type NavSection
@@ -40,7 +43,11 @@
 
 	// Admin shows before an admin's second step is entered too: its pages then ask for it.
 	const groups = $derived(
-		menuGroups(account.admin || !!account.secondStep, { plans: PLANS_OPEN, forum: FORUM_OPEN })
+		menuGroups(account.admin || !!account.secondStep, {
+			plans: PLANS_OPEN,
+			forum: FORUM_OPEN,
+			discord: DISCORD_BOT_OPEN
+		})
 	);
 	const sections = $derived(groups.flat());
 
@@ -64,6 +71,7 @@
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
 		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
+		[RULINGS_ITEM.id]: { count: rulingsWaiting.questions, warn: true, testid: 'rulings-count' },
 		[FORUM_ITEM.id]: { count: adminStatus.hiddenPosts, warn: true, testid: 'forum-count' },
 		[SERVER_ITEM.id]: { count: adminStatus.serverCount, warn: true, testid: 'server-count' },
 		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }

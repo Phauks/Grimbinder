@@ -50,7 +50,7 @@ test('the Storyteller changes players’ stats, and each device gets only what i
 	test.slow();
 	await addMafiaWithStats(page, STATS);
 	await page.goto('/new');
-	await chooseGame(page, 'Mafia (Custom)');
+	await chooseGame(page, 'Mafia');
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
 	await page.getByRole('button', { name: 'Create game' }).tap();

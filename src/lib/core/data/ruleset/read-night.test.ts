@@ -4,6 +4,7 @@
  * named by its path.
  */
 import { describe, expect, it } from 'vitest';
+import { ICON_COLOURS } from '#lib/core/data/image-colour.ts';
 import cheeseThief from './cheese-thief.json' with { type: 'json' };
 import oneNight from './one-night.json' with { type: 'json' };
 import { readNight } from './read-night.ts';
@@ -30,6 +31,12 @@ describe('a one night game file', () => {
 		['a part left out', oneNight, { vote: undefined }, 'vote: missing'],
 		['an unknown part', oneNight, { election: {} }, 'election: unknown part'],
 		['a table far too large', oneNight, { 'setup.max': 1000 }, 'setup.max: no more than 20'],
+		[
+			'a picture’s colour',
+			oneNight,
+			{ 'types.0.imageColour': { colour: 'reddish' } },
+			`types[0].imageColour.colour: expected "team" or a colour such as "${ICON_COLOURS.blue}"`
+		],
 		['a table with no vote', oneNight, { 'setup.min': 2 }, 'setup.min: must be at least 3'],
 		[
 			'a side with no way to win',

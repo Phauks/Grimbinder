@@ -57,13 +57,15 @@ import {
 } from '#lib/features/about/waiting-build.ts';
 import { BUILD_NOTES_PATH, parseBuildNotes } from '#lib/features/about/update-notes.ts';
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
+import { isPublicGamePagePath, publicGamePagePath } from '#lib/core/sync/game-alerts.ts';
 import type { PushMessage } from '#lib/core/sync/room-push.ts';
 import {
 	APP_NOTIFIED,
 	GROUP_PUSH_PATH,
 	groupGameNotification,
 	INVITE_PUSH_PATH,
-	inviteNotification
+	inviteNotification,
+	RULING_PUSH_PATH
 } from '#lib/core/sync/invite-push.ts';
 import { chatPath, isChatPath, messageNotification } from '#lib/core/sync/message-push.ts';
 import {
@@ -71,9 +73,11 @@ import {
 	schedulePagePath,
 	scheduleOpenNotification
 } from '#lib/core/schedule/schedule-push.ts';
+import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { errors } from '#lib/i18n/messages/en/errors.ts';
@@ -495,9 +499,11 @@ async function switchTo(id: string | undefined): Promise<void> {
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
  * scheduled game its host opened (plan M117): to everyone going, on their invite devices; its
- * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A new
- * message in a chat: to those in it who turned that on and have no app open. The service worker
- * can't read the app's language, so the words are the English messages' own.
+ * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A
+ * public game that suits an account's game alert (plan M173): on its devices for those. A new
+ * message in a chat: to those in it who turned that on and have no app open. A question about a
+ * ruling (plan M159): to the people it was sent to who turned that on. The service worker can't
+ * read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
 	let message: PushMessage | undefined;
@@ -538,6 +544,25 @@ sw.addEventListener('push', (event) => {
 				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
 				icon: BRAND.icons.small,
 				data: { open: GROUP_PUSH_PATH, to: message.to }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
+	if (message?.type === 'ruling') {
+		const { title, body } = inviteNotification(message, {
+			title: rulings['rulings.push.title'],
+			body: rulings['rulings.push.body'],
+			bodyWithScript: rulings['rulings.push.bodyWithScript'],
+			someone: rulings['rulings.push.someone']
+		});
+		event.waitUntil(
+			showFor(message.to, title, {
+				body,
+				// One per Storyteller: their next question replaces the last, which it closed.
+				tag: `ruling:${message.from ?? ''}`,
+				icon: BRAND.icons.small,
+				data: { open: RULING_PUSH_PATH, to: message.to }
 			})
 		);
 		event.waitUntil(tellNotified());
@@ -587,6 +612,22 @@ sw.addEventListener('push', (event) => {
 		event.waitUntil(tellNotified());
 		return;
 	}
+	if (message?.type === 'public-game') {
+		event.waitUntil(
+			showFor(
+				message.to,
+				publicGames['public-games.push.title'].replace('{name}', () => message.name),
+				{
+					body: message.game,
+					tag: `public-game:${message.code}`,
+					icon: BRAND.icons.small,
+					data: { open: publicGamePagePath(message.code), to: message.to }
+				}
+			)
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
 	if (message?.type === 'account-message') {
 		const { title, body } = messageNotification(message, {
 			title: messages['messages.push.title'],
@@ -618,15 +659,20 @@ sw.addEventListener('push', (event) => {
 
 /**
  * Tapping a notification brings the app forward: Back to town at the player screen, an invite
- * at Friends (its invite has Join), a group's new game at Groups, a scheduled game at its page
- * (its Join), a new message at its chat. An open tab is moved there; otherwise the app opens there.
+ * at Friends (its invite has Join), a group's new game at Groups, a scheduled or public game
+ * at its page (its Join), a new message at its chat. An open tab is moved there; otherwise the app opens there.
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const { open: opens, to } = (event.notification.data ?? {}) as { open?: unknown; to?: string };
 	const chat = isChatPath(opens);
 	const invite =
-		chat || opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
+		chat ||
+		opens === INVITE_PUSH_PATH ||
+		opens === GROUP_PUSH_PATH ||
+		opens === RULING_PUSH_PATH ||
+		isSchedulePagePath(opens) ||
+		isPublicGamePagePath(opens);
 	const target = invite ? opens : '/play';
 	const path = target.split('#')[0];
 	event.waitUntil(

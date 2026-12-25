@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
-import { partsOf } from './shell.ts';
 import { addRule } from './table-designer.ts';
 import { openInfoTokens } from './toolbar.ts';
 
@@ -11,10 +10,7 @@ import { openInfoTokens } from './toolbar.ts';
 // could be in play, what are bundled scripts"; he picked A, 2026-12-22: the page shows the game,
 // and Add opens a dialog).
 
-const werewolf = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
-);
-const parts = partsOf(werewolf);
+const parts = WEREWOLF_FILE.game;
 
 /** Opens the designer on a game with Werewolf's parts and nothing in it. */
 async function openDesigner(page: Page, more: Record<string, unknown> = {}) {
@@ -57,6 +53,7 @@ const FARMER = { id: 'farmer', name: 'Farmer', team: 'villager', ability: 'You f
 test('a game made with its own characters, script and info token plays with them', async ({
 	page
 }) => {
+	await addGameFiles(page, 'werewolf');
 	await openDesigner(page);
 	const characters = page.getByTestId('designer-characters');
 	const scripts = page.getByTestId('designer-scripts');

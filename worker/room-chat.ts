@@ -12,8 +12,10 @@ import {
 	cleanChatText,
 	PRIVATE,
 	SPECTATORS,
-	type ChatMessage
+	type ChatMessage,
+	type Reaction
 } from '../src/lib/core/sync/room-chat.ts';
+import { reactionReaches } from '../src/lib/core/sync/room-reactions.ts';
 import { TypingPace, typingReaches } from '../src/lib/core/sync/chat-typing.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
@@ -42,9 +44,9 @@ type ChatClientMessage = Extract<
 	{ type: 'voice-chat' | 'voice-chat-edit' | 'voice-chat-react' | 'voice-chat-pin' }
 >;
 
-function paced(ctx: DurableObjectState, sender: string, now: number): boolean {
-	const pace = paces.get(ctx) ?? new Map<string, number[]>();
-	paces.set(ctx, pace);
+function paced(ctx: DurableObjectState, sender: string, now: number, kept = paces): boolean {
+	const pace = kept.get(ctx) ?? new Map<string, number[]>();
+	kept.set(ctx, pace);
 	const rate = chatRate(pace.get(sender) ?? [], now);
 	pace.set(sender, rate.times);
 	return rate.allowed;
@@ -131,6 +133,25 @@ export async function relayChat(
 	};
 	remember(ctx, line.id, sender, to);
 	tell(sockets, to, { type: 'voice-chat', message: line });
+}
+
+/** Recent reactions per speaker, per room, apart from their messages: in memory only. */
+const reactionPaces: typeof paces = new WeakMap();
+
+/** `sender` reacts: shows it to whoever sees them now. One that can't go, or too many, is dropped. */
+export function relayReaction(
+	ctx: DurableObjectState,
+	voice: VoiceState | undefined,
+	roster: VoiceMember[],
+	sockets: ChatSocket[],
+	from: string,
+	emoji: Reaction
+): void {
+	const everyone = [...new Set(sockets.map((s) => s.speaker))];
+	if (!voice || !everyone.includes(from)) return;
+	const to = reactionReaches(voice, roster, everyone, from);
+	if (!to.length || !paced(ctx, from, Date.now(), reactionPaces)) return;
+	tell(sockets, to, { type: 'voice-react', from, emoji });
 }
 
 /** When each speaker last said they type, per room: in memory only. */

@@ -4,25 +4,23 @@ import { isCustomCharacter } from './character-type.ts';
 import { loadScript, scriptToJson } from './script.ts';
 import { collectionScripts, SCRIPT_COLLECTIONS } from './script-collections.ts';
 
-/** Classic Werewolf's script JSON, as bundled. */
-function classicWerewolf(): unknown[] {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'werewolf');
+/** Ultimate Werewolf's script JSON, as bundled. */
+function werewolfScript(): unknown[] {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf');
 	return collection ? (collectionScripts(collection)[0]?.json ?? []) : [];
 }
 
 // Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game".
 describe("a game's own characters", () => {
 	it('come with the game, so they are not custom', () => {
-		const loaded = loadScript(classicWerewolf(), committedGameData()).script;
-		expect(loaded?.characters.map((c) => [c.id, c.game, isCustomCharacter(c)])).toEqual([
-			['villager', 'werewolf', false],
-			['seer', 'werewolf', false],
-			['werewolf', 'werewolf', false]
-		]);
+		const loaded = loadScript(werewolfScript(), committedGameData()).script;
+		expect(loaded?.characters.length).toBeGreaterThan(2);
+		for (const c of loaded!.characters)
+			expect([c.game, isCustomCharacter(c)], c.id).toEqual(['ultimate-werewolf', false]);
 	});
 
 	it('are custom once changed', () => {
-		const changed = classicWerewolf().map((e) =>
+		const changed = werewolfScript().map((e) =>
 			typeof e === 'object' && e !== null && (e as { id?: string }).id === 'seer'
 				? { ...e, ability: 'Each night, choose a player: you learn their character.' }
 				: e
@@ -35,7 +33,7 @@ describe("a game's own characters", () => {
 	});
 
 	it("don't load in a script that plays another game, whose types they aren't", () => {
-		const asBotc = classicWerewolf().filter(
+		const asBotc = werewolfScript().filter(
 			(e) => !(typeof e === 'object' && e !== null && (e as { id?: string }).id === '_meta')
 		);
 		const loaded = loadScript(asBotc, committedGameData());
@@ -46,13 +44,11 @@ describe("a game's own characters", () => {
 	});
 
 	it("stay the game's own after a round trip, as a phone saves the game's script", () => {
-		const once = loadScript(classicWerewolf(), committedGameData()).script!;
+		const once = loadScript(werewolfScript(), committedGameData()).script!;
 		const again = loadScript(scriptToJson(once), committedGameData()).script;
-		expect(again?.characters.map((c) => [c.id, c.game])).toEqual([
-			['villager', 'werewolf'],
-			['seer', 'werewolf'],
-			['werewolf', 'werewolf']
-		]);
+		expect(again?.characters.map((c) => [c.id, c.game])).toEqual(
+			once.characters.map((c) => [c.id, 'ultimate-werewolf'])
+		);
 	});
 });
 
