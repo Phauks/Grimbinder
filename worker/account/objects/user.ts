@@ -35,7 +35,7 @@ import {
 import { exportedDocs, toDoc, withFeedback, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
-import { checkKey, createKey, listKeys, updateKey, type KeyReach } from './keys.ts';
+import { checkKey, createKey, endAdminKeys, listKeys, updateKey, type KeyReach } from './keys.ts';
 import {
 	lookToClear,
 	readLook,
@@ -421,7 +421,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** The backup codes, returned only now; undefined for a wrong code. */
 	async finishSecondStep(code: string, session: string, now: number) {
-		return finishSecondStep(this.sql, code, session, now);
+		const codes = await finishSecondStep(this.sql, code, session, now);
+		if (codes) endAdminKeys(this.sql);
+		return codes;
 	}
 
 	async enterSecondStep(code: string, session: string, now: number): Promise<SecondStepResult> {
@@ -491,10 +493,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	async endOtherSessions(keepId: string): Promise<void> {
 		this.sql.exec('DELETE FROM sessions WHERE id != ?', keepId);
+		endAdminKeys(this.sql);
 	}
 
 	async endAllSessions(): Promise<void> {
 		this.sql.exec('DELETE FROM sessions');
+		endAdminKeys(this.sql);
 	}
 
 	async listDocs(kind: DocKind): Promise<ProfileDoc[]> {

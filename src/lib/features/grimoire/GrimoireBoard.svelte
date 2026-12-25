@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownScriptName } from '#lib/features/scripts/shown-script.ts';
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
@@ -384,7 +385,7 @@
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
-		else if (votes.vote) votes.hand(seatId);
+		else if (votes.open) votes.hand(seatId);
 		else if (part === 'note') editNote(seatId, true);
 		else openSeat(seatId);
 	}
@@ -516,6 +517,7 @@
 		closeSeat: () => (sheetOpen = false),
 		notStarted: phaseNow.kind === 'setup',
 		hand,
+		openNominations: nominations.toOpen,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
 	}));
@@ -695,7 +697,7 @@
 	/** What the grim cover shows: nothing from the grimoire (Trevor, 2026-10-26). */
 	const coverDetails = $derived<CoverDetails>({
 		logo: boardLogo || undefined,
-		name: game.script.meta?.name || undefined,
+		name: shownScriptName(game.script) || undefined,
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
@@ -832,12 +834,12 @@
 		{#if lookNow.logoOpacity !== undefined}
 			<BoardLogo
 				src={boardLogo || undefined}
-				name={showTitle ? game.script.meta?.name : undefined}
+				name={showTitle ? shownScriptName(game.script) : undefined}
 				opacity={lookNow.logoOpacity}
 				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
 			/>
 		{/if}
-		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {sizing} />{/if}
 		<BoardSeats
 			{grimoire}
 			{shown}
@@ -891,7 +893,7 @@
 				focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 				focusMode={stepFocus.current.mode}
 				onHints={(h) => (hints.tray = h)}
-				run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
+				run={votes.open && asks.run ? { ...asks.run, disabled: true } : asks.run}
 				disabled={watching}
 			>
 				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />

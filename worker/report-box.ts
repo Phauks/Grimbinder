@@ -318,7 +318,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		const isNew = recent.some((row) => row.id === id && row.created_at === now);
-		if (!isNew || recent.length > ALERTS_PER_HOUR) return [];
+		return !isNew || recent.length > ALERTS_PER_HOUR ? [] : this.adminEmails();
+	}
+
+	/** Every admin's address, to tell them of an admin key. */
+	async adminEmails(): Promise<string[]> {
 		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
 		return listed.filter((email): email is string => !!email);
 	}
@@ -443,6 +447,18 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.map(({ id }) => id);
 	}
 
+	/** The open reports about the group itself, for when an admin deletes it. */
+	async openAboutGroup(code: string): Promise<number[]> {
+		return this.sql
+			.exec<{ id: number }>(
+				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
+				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
+				code
+			)
+			.toArray()
+			.map(({ id }) => id);
+	}
+
 	/** Every report about the account, newest first, for its page. */
 	async aboutAccount(account: string): Promise<AccountReport[]> {
 		return this.#rows("WHERE json_extract(about, '$.account') = ?", [account], false, false).map(
@@ -514,6 +530,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
 		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+	}
+
+	/** `setStatus` for an admin key, which reaches no report only the admins read. */
+	async setFeedbackStatus(id: number, status: ReportStatus): Promise<boolean> {
+		const open = this.#rows(`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS})`, [id], false, false);
+		return open.length > 0 && this.setStatus(id, status);
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {

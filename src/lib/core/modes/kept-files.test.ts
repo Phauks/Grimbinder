@@ -8,7 +8,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
-import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { isObject } from '#lib/core/data/validate.ts';
 import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
@@ -31,6 +30,7 @@ import {
 	upgradeFile,
 	UPGRADES
 } from './kept-files.ts';
+import { werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 /** The last revision that rose with every change to the format, however small. */
 const EVERY_CHANGE_UNTIL = 47;

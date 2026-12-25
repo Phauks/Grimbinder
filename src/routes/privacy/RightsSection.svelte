@@ -10,21 +10,22 @@
 	<ul>
 		<li>
 			<strong>To give you what you asked for</strong> (a contract with you): your account and what it
-			syncs, live rooms, calls and chat, friends, messages, rulings, groups, scheduled and public games,
-			and what you publish or share.
+			syncs, live rooms, calls and chat, friends, messages, rulings, the forum, groups, scheduled and
+			public games, and what you publish or share.
 		</li>
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-			of your voice, being recorded, your pronouns, your flags, and showing your profile or your Storyteller
-			rating to everyone. You can turn each off at any time, which doesn't change what was done before.
+			of your voice, being recorded, your pronouns, your flags, counting your achievements, and showing
+			your profile or your Storyteller rating to everyone. You can turn each off at any time, which doesn't
+			change what was done before.
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-			on how often something can be done, the list of accounts, the game history, reports, what admins
-			do about an account, the log of it (kept a year even when the account is deleted, so we can answer
-			a complaint and see when something keeps happening), the ratings players give Storytellers, the
-			counts of games and errors, the copies of our server's data, and admins watching a room to look
-			after the service.
+			on how often something can be done, the list of accounts, the game history, reports, hiding or removing
+			what people report in the forum, what admins do about an account, the log of it (kept a year even
+			when the account is deleted, so we can answer a complaint and see when something keeps happening),
+			the ratings players give Storytellers, the counts of games and errors, the copies of our server's
+			data, and admins watching a room to look after the service.
 		</li>
 	</ul>
 	<p>

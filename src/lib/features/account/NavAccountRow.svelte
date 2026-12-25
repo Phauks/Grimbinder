@@ -14,14 +14,13 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import AccountPill from './AccountPill.svelte';
-	import SignInSheet from './SignInSheet.svelte';
 	import { account } from './account.svelte.ts';
+	import { ensureSignedIn } from './sign-in-page.ts';
 
 	/** What `NavAccount` shows: who is signed in, opening the accounts on this device. */
 	let { sheet = false, onChoose }: Props = $props();
 
 	let open = $state(false);
-	let signingIn = $state(false);
 	let row = $state<HTMLElement>();
 	const user = $derived(account.user);
 	const name = $derived(
@@ -30,15 +29,18 @@
 
 	function choose(): void {
 		if (user || account.others > 0) open = !open;
-		else signingIn = true;
+		else {
+			onChoose?.();
+			void ensureSignedIn(t('account.switch.signInReason'));
+		}
 	}
 </script>
 
 <button
 	type="button"
 	bind:this={row}
-	aria-haspopup="dialog"
-	aria-expanded={open}
+	aria-haspopup={user || account.others > 0 ? 'dialog' : undefined}
+	aria-expanded={user || account.others > 0 ? open : undefined}
 	disabled={account.status === 'checking'}
 	data-testid="nav-account"
 	onclick={choose}
@@ -57,7 +59,6 @@
 	{onChoose}
 	anchor={row}
 />
-<SignInSheet bind:open={signingIn} reason={t('account.switch.signInReason')} />
 
 <style>
 	button {

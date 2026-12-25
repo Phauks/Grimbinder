@@ -7,8 +7,8 @@
  */
 import {
 	readConnectorFile,
-	type ConnectorFile,
-	type ConnectorScript
+	type ConnectorEntry,
+	type ConnectorFile
 } from '#lib/core/connectors/connector-file.ts';
 import { fetchConnectorScripts } from '#lib/features/workshop/workshop-api.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -42,7 +42,7 @@ function read(): LibraryConnector[] {
 }
 
 type ListState =
-	{ status: 'loading' } | { status: 'done'; scripts: ConnectorScript[] } | { status: 'failed' };
+	{ status: 'loading' } | { status: 'done'; scripts: ConnectorEntry[] } | { status: 'failed' };
 
 let list = $state.raw<LibraryConnector[]>(read());
 /** Each connector's list this visit, by item and version. */

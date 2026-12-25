@@ -22,7 +22,7 @@ export interface Screen {
 	inGame: boolean;
 	/** The screen would lose something if the page reloaded (a bag draw). */
 	reloadLoses: boolean;
-	/** A dialog or sheet is open, which a reload would close. */
+	/** A dialog or sheet is open, or the update screen waits on a reader: a reload would close it. */
 	dialogOpen: boolean;
 	/** The waiting build reads another saved-game format, so it can't open this build's games. */
 	newFormat: boolean;
@@ -57,7 +57,9 @@ function screenNow(gamePage: boolean): Screen {
 	return {
 		inGame: gamePage || isGuarded(),
 		reloadLoses: guardBlocksReload(),
-		dialogOpen: !!document.querySelector('[role="dialog"], [role="alertdialog"]'),
+		dialogOpen: !!document.querySelector(
+			'[role="dialog"], [role="alertdialog"], [data-holds-update]'
+		),
 		newFormat: updateCheck.newFormat
 	};
 }

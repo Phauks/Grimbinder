@@ -16,13 +16,18 @@ export interface ImageColour {
 	/**
 	 * With `team`, what a player whose team has no colour, or who has no team, shows: `original`
 	 * is the picture's own colours (Trevor, 2026-12-24: "Allow having no filter as well, if no
-	 * team"). Left out: grey, or purple with no team yet.
+	 * team"), or one colour. Left out: grey, or purple with no team yet.
 	 */
-	noTeam?: typeof NO_TEAM_ORIGINAL;
+	noTeam?: string;
+	/**
+	 * Teams shown another way, by id (Trevor, 2026-12-25: "Icon color needs to enable setting for
+	 * each alignment or team it is on"): `team`, `original` or one colour each.
+	 */
+	teams?: Readonly<Record<Alignment, string>>;
 }
 
 export const TEAM_COLOUR = 'team';
-export const NO_TEAM_ORIGINAL = 'original';
+export const ORIGINAL = 'original';
 export const MIN_STRENGTH = 0.1;
 
 /** The colours offered by name. */
@@ -48,23 +53,36 @@ const TONE_COLOUR: Readonly<Record<TeamTone, string>> = {
 	'team-teal': '#0f8a8a'
 };
 
+/** What it asks for on `team`, which wears `tone`: `team`, `original` or one colour. */
+export function teamShade(
+	{ colour, noTeam, teams }: ImageColour,
+	team: Alignment | undefined,
+	tone: TeamTone | undefined
+): string {
+	if (team !== undefined && teams && Object.hasOwn(teams, team)) return teams[team];
+	return colour === TEAM_COLOUR && !tone && noTeam ? noTeam : colour;
+}
+
 /**
  * The colour to show, for a player on `team`, which wears `tone`. A team with no colour of its own
  * (Bar the Doors' Loners) is grey; no team yet (a Traveller before one is chosen) is purple, as
  * Travellers are; undefined is the picture's own colours, when it asks for those.
  */
 export function imageColourFor(
-	{ colour, noTeam }: ImageColour,
+	imageColour: ImageColour,
 	team: Alignment | undefined,
 	tone: TeamTone | undefined
 ): string | undefined {
-	if (colour !== TEAM_COLOUR) return colour;
+	const shade = teamShade(imageColour, team, tone);
+	if (shade === ORIGINAL) return undefined;
+	if (shade !== TEAM_COLOUR) return shade;
 	if (tone) return TONE_COLOUR[tone];
-	if (noTeam === NO_TEAM_ORIGINAL) return undefined;
 	return team === undefined ? ICON_COLOURS.purple : ICON_COLOURS.grey;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
+const isShade = (raw: unknown): raw is string =>
+	typeof raw === 'string' && (raw === TEAM_COLOUR || raw === ORIGINAL || HEX.test(raw));
 
 /** An entry's `imageColour`; undefined, with the problem added, when it can't be read. */
 export function parseImageColour(
@@ -76,7 +94,7 @@ export function parseImageColour(
 		issues.add(path, 'expected an object');
 		return undefined;
 	}
-	const { colour, strength, noTeam } = raw;
+	const { colour, strength, noTeam, teams } = raw;
 	if (typeof colour !== 'string' || (colour !== TEAM_COLOUR && !HEX.test(colour))) {
 		issues.add(`${path}.colour`, 'expected "team" or a colour such as "#1f6fb8"');
 		return undefined;
@@ -88,13 +106,29 @@ export function parseImageColour(
 		issues.add(`${path}.strength`, `expected a number from ${MIN_STRENGTH} to 1`);
 		return undefined;
 	}
-	if (noTeam !== undefined && noTeam !== NO_TEAM_ORIGINAL) {
-		issues.add(`${path}.noTeam`, `expected "${NO_TEAM_ORIGINAL}", or nothing`);
+	if (noTeam !== undefined && (!isShade(noTeam) || noTeam === TEAM_COLOUR)) {
+		issues.add(`${path}.noTeam`, `expected "${ORIGINAL}" or a colour such as "#1f6fb8"`);
 		return undefined;
+	}
+	if (teams !== undefined && !isObject(teams)) {
+		issues.add(`${path}.teams`, 'expected an object');
+		return undefined;
+	}
+	const shades: [string, string][] = [];
+	for (const [team, shade] of Object.entries(teams ?? {})) {
+		if (!isShade(shade)) {
+			issues.add(
+				`${path}.teams.${team}`,
+				`expected "${TEAM_COLOUR}", "${ORIGINAL}" or a colour such as "#1f6fb8"`
+			);
+			return undefined;
+		}
+		shades.push([team, shade.toLowerCase()]);
 	}
 	return {
 		colour: colour.toLowerCase(),
 		...(strength !== undefined && strength < 1 ? { strength } : {}),
-		...(noTeam && colour === TEAM_COLOUR ? { noTeam } : {})
+		...(noTeam && colour === TEAM_COLOUR ? { noTeam: noTeam.toLowerCase() } : {}),
+		...(shades.length ? { teams: Object.fromEntries(shades) } : {})
 	};
 }

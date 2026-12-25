@@ -1,7 +1,7 @@
 /**
  * BotC Scripts (botcscripts.com) lookups, shared by the browser and the Worker proxy.
  *
- * Plain TypeScript, importing only the dependency-free logo helpers: the Worker
+ * Plain TypeScript, importing only the dependency-free logo and address helpers: the Worker
  * (`worker/botcscripts.ts`) compiles this file too. API shape from the site's source, AdmiralGT/botc-scripts @ 8ca42e6:
  * - `GET /api/script_ids/<script pk>/` → `{ pk, name, versions: { "1.0.0": <version URL> },
  *   latest_version: <version URL> }` (`scripts/serializers.py` ScriptSerializer)
@@ -13,6 +13,7 @@
  */
 
 import { authorLogo, logoInScriptJson } from '#lib/core/data/script-logo.ts';
+import { compareVersions } from '#lib/core/connectors/connector-versions.ts';
 import {
 	EMPTY_SCRIPT_QUERY,
 	normaliseScriptQuery,
@@ -21,12 +22,7 @@ import {
 	type ScriptQuery,
 	type ScriptSort
 } from '#lib/core/connectors/script-query.ts';
-
-export const BOTC_SCRIPTS_ORIGIN = 'https://botcscripts.com';
-
-/** Which BotC Scripts entry to load: a script (latest or one version) or a version by its pk. */
-export type BotcScriptsRef =
-	{ kind: 'script'; scriptId: number; version?: string } | { kind: 'version'; versionId: number };
+import { BOTC_VERSION, scriptPageUrl, type BotcScriptsRef } from './botcscripts-address.ts';
 
 /** One loaded script version, as our Worker returns it. */
 export interface BotcScriptsVersion {
@@ -41,38 +37,6 @@ export interface BotcScriptsVersion {
 	pdf?: boolean;
 	/** The version's Notes, as rich text (`pageNotes`); left out when it has none. */
 	description?: string;
-}
-
-const ID = /^\d{1,9}$/;
-/** Version labels on the site look like "1.0.0"; keep them to safe path characters. */
-const VERSION = /^[\w.-]{1,32}$/;
-
-/**
- * Reads a BotC Scripts reference from what the Storyteller pasted: a script number, a
- * script page link (`/script/123` or `/script/123/1.0.0`, plus anything after it such as
- * `/download`), or an API link (`/api/scripts/6669/json/`, the site's "JSON" button).
- */
-export function parseBotcScriptsRef(input: string): BotcScriptsRef | undefined {
-	const text = input.trim();
-	if (ID.test(text)) return { kind: 'script', scriptId: Number(text) };
-	let url: URL;
-	try {
-		url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
-	} catch {
-		return undefined;
-	}
-	if (!/^(www\.)?botcscripts\.com$/i.test(url.hostname)) return undefined;
-	const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-	if (parts[0] === 'api' && parts[1] === 'scripts' && ID.test(parts[2] ?? '')) {
-		return { kind: 'version', versionId: Number(parts[2]) };
-	}
-	if (parts[0] === 'script' && ID.test(parts[1] ?? '')) {
-		const version = parts[2];
-		return version && VERSION.test(version)
-			? { kind: 'script', scriptId: Number(parts[1]), version }
-			: { kind: 'script', scriptId: Number(parts[1]) };
-	}
-	return undefined;
 }
 
 /** Our Worker's path for a reference. Path only: nothing goes in a query string. */
@@ -101,12 +65,7 @@ export function parseProxyPath(pathname: string): BotcScriptsRef | undefined {
 	if (match[1] === 'version') return match[3] ? undefined : { kind: 'version', versionId: id };
 	if (!match[3]) return { kind: 'script', scriptId: id };
 	const version = decodeURIComponent(match[3]);
-	return VERSION.test(version) ? { kind: 'script', scriptId: id, version } : undefined;
-}
-
-/** The public page for a script, for "from BotC Scripts" links. */
-export function scriptPageUrl(scriptId: number, version?: string): string {
-	return `${BOTC_SCRIPTS_ORIGIN}/script/${scriptId}${version ? `/${encodeURIComponent(version)}` : ''}`;
+	return BOTC_VERSION.test(version) ? { kind: 'script', scriptId: id, version } : undefined;
 }
 
 /** Where the site serves a version's uploaded PDF; it errors when there is none. */
@@ -236,21 +195,6 @@ export interface BotcScriptsVersionList {
 	versions: string[];
 }
 
-/** Orders version labels such as "1.10.0" after "1.9.2"; text parts compare as text. */
-export function compareVersions(a: string, b: string): number {
-	const pa = a.split(/[.-]/);
-	const pb = b.split(/[.-]/);
-	for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-		const x = pa[i] ?? '';
-		const y = pb[i] ?? '';
-		const nx = /^\d+$/.test(x) ? Number(x) : NaN;
-		const ny = /^\d+$/.test(y) ? Number(y) : NaN;
-		const order = Number.isNaN(nx) || Number.isNaN(ny) ? x.localeCompare(y) : nx - ny;
-		if (order !== 0) return order;
-	}
-	return 0;
-}
-
 /** Reads a `/api/script_ids/<pk>/` response as a version list. Undefined when it isn't one. */
 export function readVersionList(
 	scriptId: number,
@@ -258,7 +202,7 @@ export function readVersionList(
 ): BotcScriptsVersionList | undefined {
 	if (!isObject(json) || !isObject(json.versions)) return undefined;
 	const versions = Object.keys(json.versions)
-		.filter((v) => VERSION.test(v))
+		.filter((v) => BOTC_VERSION.test(v))
 		.sort((a, b) => compareVersions(b, a));
 	const latestId = versionIdFromUrl(json.latest_version);
 	const latest = versions.find(

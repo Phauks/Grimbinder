@@ -61,6 +61,6 @@ export interface KindPage {
 	subscribes?: true;
 	/** Shown last, after Versions. */
 	end?: Component<KindSectionProps>;
-	/** Play opens it: a script plays at once; a mode or rule is added, then New game opens. */
+	/** Play opens it: a script plays at once; a game, mode or rule is added, then New game opens with it chosen. */
 	playable?: true;
 }

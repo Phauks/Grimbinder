@@ -1,7 +1,7 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
  * the first row, above Host): the bundled games, then the games played on their own screen with
- * no script (`table-games.ts`), then the games made on this device in the Mode builder (Trevor,
+ * no script (`table-games.ts`), then the games made on this device in the Game designer (Trevor,
  * 2026-12-17: one builder makes games and modes). A game's scripts are the collections whose scripts play it
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */
@@ -16,6 +16,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { itemOfGame } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
@@ -38,6 +39,9 @@ interface ListedGame {
 	categories: readonly string[];
 }
 
+/** Whether the game is on the Workshop, as far as this device knows. */
+const fromWorkshop = (id: string): boolean => itemOfGame(id) !== undefined;
+
 /** Every game New game can start, each with its categories. */
 function listedGames(): ListedGame[] {
 	return [
@@ -49,7 +53,8 @@ function listedGames(): ListedGame[] {
 		})),
 		...customGames.all.map((g) => ({
 			value: ownGameValue(g.id),
-			label: t('modes.game.own', { name: g.name }),
+			// One from the Workshop is a game like the app's own; one made here says so.
+			label: fromWorkshop(g.id) ? g.name : t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
 	];

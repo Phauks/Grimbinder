@@ -4,7 +4,7 @@ import type { Probe } from './probe.ts';
 /** The id of the game the script plays. */
 export const probe: Probe = {
 	id: 'script.game',
-	about: 'The id of the game the script plays, such as "werewolf".',
+	about: 'The id of the game the script plays, such as "botc".',
 	game: false,
 	args: {},
 	run: ({ script }) => rulesetOf(script).id

@@ -24,12 +24,14 @@ import { deletedEmail, emailSender, suspendedEmail, type Email } from './account
 import { nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
-import { friendGroup } from './friends/groups.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
 import { forum } from './forum/api.ts';
+import { tellDiscord } from './discord/group-posts.ts';
+import { eraseGroup, friendGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { endReportedStream } from './stream-report.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
 import type { RoomEnv } from './room-env.ts';
@@ -97,11 +99,31 @@ async function onRoom({ env, act }: Acting): Done {
 	return done.account;
 }
 
+/** Renames or deletes a reported group; its owner is the account acted on. */
+async function onGroup({ env, now, act }: Acting): Done {
+	const group = friendGroup(env, act.group!);
+	const info = await group.info();
+	if (!info) throw new Refused(GONE, 404);
+	if (act.action === 'rename-group') {
+		await group.rename(act.name!);
+		await tellDiscord(env, [act.group!]);
+		return info.owner;
+	}
+	const others = (await group.members()).filter((id) => id !== info.owner);
+	await eraseGroup(env, act.group!);
+	// The members hear it closed; which rule, and why, is told to the owner alone.
+	await Promise.all(
+		others.map((id) => userStub(env, id).moderate({ tell: { at: now, closedGroup: info.name } }))
+	);
+	return info.owner;
+}
+
 /** Takes down the message a report is about, for everyone. */
 async function deleteMessage({ env, act }: Acting): Done {
 	const box = reportBox(env);
 	const message = await box.message(act.report!);
-	if (!message || message.deleted || reportedThing(message) === 'recording' || !env.DATA)
+	const thing = message && reportedThing(message);
+	if (!message || message.deleted || thing === 'recording' || thing === 'stream' || !env.DATA)
 		throw new Refused(GONE, 404);
 	const told = await env.DATA.takeDownMessage(message.chat, message.line);
 	await box.messageDeleted(act.report!);
@@ -122,6 +144,18 @@ async function deleteRecording({ env, act }: Acting): Done {
 	if (!taken) throw new Refused('Recordings are kept only on test builds', 503);
 	await box.messageDeleted(act.report!);
 	return taken.owner;
+}
+
+/** Ends the stream a report is about; its account is the streamer's, when they had one. */
+async function endStream({ env, act }: Acting): Done {
+	const box = reportBox(env);
+	const message = await box.message(act.report!);
+	if (!message || message.deleted || reportedThing(message) !== 'stream')
+		throw new Refused(GONE, 404);
+	if (!(await endReportedStream(env, message.line)))
+		throw new Refused('That stream is over, or on another site', 409);
+	await box.messageDeleted(act.report!);
+	return (await box.answering(act.report!))?.account;
 }
 
 async function givePro({ env, now, act }: Acting): Done {
@@ -173,6 +207,11 @@ const settles = (act: ActRequest) =>
 async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post' | 'reports'>> {
 	const own = act.report === undefined ? [] : [act.report];
 	const box = reportBox(env);
+	// A deleted group leaves nothing for its other reports to act on.
+	if (act.action === 'delete-group') {
+		const open = await box.openAboutGroup(act.group!);
+		return { reports: [...new Set([...own, ...open])] };
+	}
 	const message = act.report === undefined ? undefined : await box.message(act.report);
 	const post = act.post
 		? reportedPost(FORUM_CHAT, act.post)
@@ -215,8 +254,11 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	},
 	'end-listing': onRoom,
 	'close-room': onRoom,
+	'rename-group': onGroup,
+	'delete-group': onGroup,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
+	'end-stream': endStream,
 	'delete-post': deletePost,
 	'put-back': putBack,
 	nothing: async ({ env, act }) => {
