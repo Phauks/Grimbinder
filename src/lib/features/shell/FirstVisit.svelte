@@ -36,6 +36,7 @@
 	}
 	ol {
 		display: grid;
+		/* A clear gap between steps of two lines each (e2e/stacked-blocks.e2e.ts). */
 		gap: var(--space-4) var(--space-6);
 		margin: 0;
 		padding-inline-start: 1.4em;
