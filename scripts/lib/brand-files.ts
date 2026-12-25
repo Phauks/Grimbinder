@@ -51,7 +51,7 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 	'wrangler.jsonc': [
 		// Production's and the previews' vars each name the sender.
 		{
-			place: /"ENVIRONMENT": "production", "EMAIL_FROM": "(?<value>[^"]*)"/,
+			place: /"ENVIRONMENT": "production",\s+"EMAIL_FROM": "(?<value>[^"]*)"/,
 			value: BRAND.signInEmail
 		},
 		{
