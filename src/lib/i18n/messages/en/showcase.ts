@@ -314,6 +314,11 @@ export const showcase = {
 	'showcase.appUpdatesLine':
 		'The app looks for the newest version when it opens, for up to 5 seconds. You can also update from the menu any time.',
 	'showcase.messages': 'Messages',
+	'showcase.rulings': 'Ask for a ruling',
+	'showcase.rulingsLine':
+		'Ask friends and groups how they would rule, and choose who gets each question.',
+	'showcase.answerRulings': 'Rulings',
+	'showcase.answerRulingsLine': 'Answer questions from other games, once you say yes to them.',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine':
 		'Chat with friends and groups outside a game, including in a group’s channels.',
