@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { partyRules } from '#lib/core/party/registry.ts';
+import { rulesOfParty } from '#lib/core/party/registry.ts';
 import { electionParty, parseAction } from './party.ts';
-import { electionRules } from './rules.ts';
+import { electionRules } from '#lib/core/testing/games/game-files.test-support.ts';
 
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus'];
 
@@ -14,7 +14,7 @@ function seeded(seed = 1) {
 }
 
 describe('party entry', () => {
-	const party = electionParty(electionRules('crooked-council')!);
+	const party = electionParty(electionRules('crooked-council'));
 
 	it('starts only at 5 to 10 seats', () => {
 		expect(party.minPlayers).toBe(5);
@@ -51,8 +51,9 @@ describe('party entry', () => {
 	});
 });
 
-it("is in the room's registry", () => {
-	expect(partyRules('crooked-council')?.kind).toBe('crooked-council');
+it('is played by a room from its own file', () => {
+	const file = electionRules('crooked-council');
+	expect(rulesOfParty({ file })?.kind).toBe('crooked-council');
 });
 
 describe('Dry County party entry', () => {
@@ -64,9 +65,5 @@ describe('Dry County party entry', () => {
 		expect(parseAction({ kind: 'play', card: 'busted' })).toEqual({ kind: 'play', card: 'busted' });
 		expect(parseAction({ kind: 'play', card: 3 })).toBeNull();
 		expect(parseAction({ kind: 'name', seat: 2 })).toEqual({ kind: 'name', seat: 2 });
-	});
-
-	it('is in the room registry', () => {
-		expect(partyRules('dry-county')?.parseSetup({}, 5)).toEqual({ game: 'dry-county' });
 	});
 });

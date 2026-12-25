@@ -6,6 +6,7 @@
 import {
 	newHealth,
 	nextHealth,
+	latencyOf,
 	readCounts,
 	reconnected,
 	SAMPLE_MS,
@@ -32,6 +33,8 @@ export interface WatchedCall {
 
 export class CallWatch {
 	health = $state.raw(newHealth(0));
+	/** About how late people hear each other now, in ms; none until it has looked twice. */
+	latency = $state<number>();
 	readonly #call: WatchedCall;
 	#timer: ReturnType<typeof setInterval> | undefined;
 	#before: CallCounts | undefined;
@@ -56,6 +59,7 @@ export class CallWatch {
 		clearInterval(this.#timer);
 		this.#timer = undefined;
 		this.#kept = [];
+		this.latency = undefined;
 		if (this.health.saving.includes('others')) this.#call.others(true);
 		this.health = newHealth(0);
 	}
@@ -78,9 +82,11 @@ export class CallWatch {
 		const before = this.#before;
 		this.#before = counts;
 		if (!before) return;
+		const sample = sampleOf(counts, before);
+		this.latency = latencyOf(sample);
 		const using = this.#call.using().filter((one) => !this.#kept.includes(one));
 		const last = this.health;
-		this.health = nextHealth(last, sampleOf(counts, before), using, now);
+		this.health = nextHealth(last, sample, using, now);
 		const { saving, slow } = this.health;
 		if (slow !== last.slow) this.#call.tell({ type: 'voice-slow', on: slow });
 		for (const one of saving) if (!last.saving.includes(one)) this.#turn(one, false);

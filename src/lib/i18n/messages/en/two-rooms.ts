@@ -1,10 +1,9 @@
 /**
- * Two Rooms and a Boom (src/lib/features/two-rooms), played on each player's own phone
+ * Two Cabins (src/lib/features/two-rooms), played on each player's own phone
  * (Trevor, 2026-12-18: picked "Each player's phone"). Its cards, goals and
  * teams are named in the game's own file (core/data/ruleset/two-rooms.json).
  */
 export const twoRooms = {
-	'two-rooms.name': 'Two Rooms and a Boom',
 	'two-rooms.rounds': 'Rounds',
 	'two-rooms.roundCount': '{count} rounds',
 	'two-rooms.oneRound': '1 round',

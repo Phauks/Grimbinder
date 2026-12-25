@@ -1,3 +1,4 @@
+import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { readWordParts, type WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { Issues } from '#lib/core/data/validate.ts';
@@ -24,13 +25,12 @@ import {
 	withWinLines,
 	withWord
 } from './edit.ts';
-import { WORD_GAMES, wordRules } from './rules.ts';
 
-const partsOf = (id: string) => draftParts(wordRules(id));
+const partsOf = (id: Parameters<typeof wordRules>[0]) => draftParts(wordRules(id));
 
 const imposter = partsOf('imposter');
 const crossed = partsOf('crossed-wires');
-const artist = partsOf('fake-artist');
+const artist = partsOf('sketchy-character');
 
 function problems(game: WordParts): readonly string[] {
 	const issues = new Issues();
@@ -41,7 +41,7 @@ const roleOf = (game: WordParts, id: string) => game.types.find((role) => role.i
 const winning = (game: WordParts) => withWinLines(game, (team) => `${team} win.`);
 
 describe('a draft', () => {
-	it.each(WORD_GAMES.map(({ id }) => id))('reads %s whole', (id) => {
+	it.each(['imposter', 'crossed-wires', 'sketchy-character'] as const)('reads %s whole', (id) => {
 		const game = partsOf(id);
 		expect(problems(game)).toEqual([]);
 		expect(draftParts(game)).toEqual(game);

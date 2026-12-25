@@ -6,6 +6,7 @@
  * answer before the next change (developers.cloudflare.com/realtime/sfu/api/).
  */
 import {
+	chatOn,
 	communicationOf,
 	hasCall,
 	hasMedia,
@@ -39,7 +40,8 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { chatMessage, isChatMessage } from './room-voice-chat.ts';
+import { forgetTownChat, settleTownChat, type ChatHost } from './room-town-chat.ts';
+import { chatMessage, isChatMessage, sendTownChat } from './room-voice-chat.ts';
 import {
 	budgetOf,
 	callHostId,
@@ -57,6 +59,7 @@ import {
 	facesShownBig,
 	largeStarted,
 	nextRetry,
+	noteUnseen,
 	syncLarge,
 	syncOne,
 	syncStarted,
@@ -102,7 +105,9 @@ const SFU_KEY = 'voice-sfu';
 const MOVES_KEY = 'voice-moves';
 
 export type VoiceEnv = RealtimeEnv & TranscribeRoomEnv & AccountEnv & StreamEnv;
-export type VoiceHost = { ctx: DurableObjectState; env: VoiceEnv };
+export interface VoiceHost extends ChatHost {
+	env: VoiceEnv;
+}
 
 /**
  * Recording's streams get a queue of their own: a track request to the SFU can take seconds
@@ -414,6 +419,7 @@ async function switchedCall(
 		await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
 		await forgetModeration(ctx);
 	}
+	if (!chatOn(next)) await forgetTownChat(host);
 	// Only chat left on: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
 	if (voice && !hasMedia(next)) tellSlow(ctx, { pubs: {} });
@@ -466,6 +472,7 @@ async function voiceStep(
 				send(ws, await callReady(host));
 				const left = await welcomeToStream(host, ws, speaker, room);
 				await tellViews(ctx, voice, room);
+				await sendTownChat(host, voice, room, { ws, speaker });
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				const state = await loadSfu(ctx);
@@ -622,16 +629,7 @@ async function voiceStep(
 			if (message.type === 'voice-unseen') {
 				const state = await loadSfu(ctx);
 				if (!state.pubs[speaker]) return;
-				const unseen = { ...state.unseen };
-				if (message.all) unseen[speaker] = { all: true, ...(message.but && { but: message.but }) };
-				else if (message.speakers?.length || message.faces || message.screen)
-					unseen[speaker] = {
-						speakers: message.speakers ?? [],
-						...(message.faces && { faces: true as const }),
-						...(message.screen && { screen: true as const })
-					};
-				else delete unseen[speaker];
-				state.unseen = unseen;
+				noteUnseen(state, speaker, message);
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;
@@ -712,8 +710,8 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 	if (followed.get(host.ctx) === roster) return;
 	followed.set(host.ctx, roster);
 	host.ctx.waitUntil(
-		voiceRosterChanged(host, room).catch((error: unknown) =>
-			console.error('voice roster', String(error))
+		Promise.all([voiceRosterChanged(host, room), settleTownChat(host, room)]).catch(
+			(error: unknown) => console.error('voice roster', String(error))
 		)
 	);
 }

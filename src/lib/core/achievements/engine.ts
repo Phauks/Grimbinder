@@ -3,6 +3,7 @@
  * like History's stats, it is worked out again from the records each time, so a changed or
  * new achievement also counts games played before it existed.
  */
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { Achievement, AchievementSet, Check, Earned, GameFacts, TakenPart } from './types.ts';
 
@@ -77,9 +78,9 @@ const needed = (check: Check) => (check.kind === 'gamesPlayed' ? check.count : 1
 /** Games in the order they ended. */
 const byEnd = (games: readonly TakenPart[]) => [...games].sort((a, b) => a.endedAt - b.endedAt);
 
-/** Only the games of the set's own game count towards it. */
+/** Only the games of the set's own game count towards it, by the id it has now or had before. */
 const ofGame = (set: AchievementSet, games: readonly TakenPart[]) =>
-	games.filter((game) => game.game === set.game);
+	games.filter((game) => currentGameId(game.game) === currentGameId(set.game));
 
 /** Progress towards one of the set's achievements: matching games so far, out of those it needs. */
 export function progress(

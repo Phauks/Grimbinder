@@ -14,7 +14,7 @@ export function callTown(): boolean {
 	liveDayTimer.usedSinceTown = false;
 	const sound = momentSound('townCall');
 	if (sound && soundPacks.trial) soundboard.play(sound, 'townCall', { after: true });
-	return roomHost().callTown(sound);
+	return roomHost().phase.callTown(sound);
 }
 
 // The day timer reaching 0:00 calls the town itself, with no confirm and, without a room,

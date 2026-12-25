@@ -1,0 +1,133 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-pie-thief",
+	"name": "The Pie Thief",
+	"sources": [],
+	"about": "Everyone rolls a die in secret and wakes at the hour it shows. The Pie Thief takes the pie at theirs, and anyone awake at the same hour sees it go. The table talks, then votes once: catch the Pie Thief and the Farmhands win.",
+	"version": 1,
+	"categories": ["One-night games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "farmhands",
+				"name": "Farmhands",
+				"colour": "blue",
+				"winLine": "The Farmhands win.",
+				"wins": [
+					[
+						{
+							"dies": "thief"
+						},
+						{
+							"noneDie": "patsy"
+						}
+					]
+				]
+			},
+			{
+				"id": "thief",
+				"name": "Pie Thief",
+				"colour": "red",
+				"winLine": "The Pie Thief wins.",
+				"wins": [
+					[
+						{
+							"noneDie": "thief"
+						},
+						{
+							"noneDie": "patsy"
+						}
+					]
+				]
+			},
+			{
+				"id": "patsy",
+				"name": "Patsy"
+			}
+		],
+		"types": [
+			{
+				"id": "thief",
+				"one": "Pie Thief",
+				"many": "Pie Thieves",
+				"alignment": "thief",
+				"ability": "Take the pie when you wake. Win if you don’t get the most votes.",
+				"image": "/data/icons/pie-thief/thief.svg"
+			},
+			{
+				"id": "farmhand",
+				"one": "Farmhand",
+				"many": "Farmhands",
+				"alignment": "farmhands",
+				"ability": "Awake alone, you may peek at one die. Find the Pie Thief.",
+				"image": "/data/icons/pie-thief/farmhand.svg"
+			},
+			{
+				"id": "patsy",
+				"one": "Patsy",
+				"many": "Patsies",
+				"alignment": "patsy",
+				"ability": "A Farmhand who wins alone by getting the most votes.",
+				"optional": {
+					"instead": "farmhand",
+					"from": 6
+				},
+				"alsoWins": [
+					[
+						{
+							"own": "dies"
+						}
+					]
+				],
+				"image": "/data/icons/pie-thief/patsy.svg"
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 8,
+			"counts": {
+				"thief": {
+					"kind": "same",
+					"count": 1
+				},
+				"farmhand": {
+					"kind": "rest"
+				}
+			}
+		},
+		"night": {
+			"dice": {
+				"sides": 6,
+				"two": [4],
+				"taker": "thief",
+				"takes": "the pie",
+				"peek": true,
+				"followers": {
+					"one": "Helper",
+					"many": "Helpers",
+					"at": {
+						"5": {
+							"count": 1,
+							"watchers": true
+						},
+						"6": {
+							"count": 1
+						},
+						"7": {
+							"count": 2,
+							"takerHidden": true
+						},
+						"8": {
+							"count": 2
+						}
+					}
+				}
+			}
+		},
+		"vote": {
+			"least": 1
+		}
+	}
+}

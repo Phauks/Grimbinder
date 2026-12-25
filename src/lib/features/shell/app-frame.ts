@@ -41,39 +41,8 @@ const READY = 'grimbinder:lab-ready';
 export type FrameTarget =
 	{ gameId: string; view?: PaneView | 'board' } | { page: FramePage | MenuItem['path'] };
 
-/** A page a frame may show: the menu's, a game's own screen, or a page one of them opens. */
-export type FramePage = NavItem['path'] | GamePage | SubPage;
-
-/** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
-export type GamePage =
-	| '/imposter'
-	| '/crossed-wires'
-	| '/spyfall'
-	| '/insider'
-	| '/werewords'
-	| '/fake-artist'
-	| '/heads-up'
-	| '/fools-gold'
-	| '/crooked-council'
-	| '/dry-county'
-	| '/two-rooms'
-	| '/one-night'
-	| '/cheese-thief';
-const GAME_PAGES: readonly GamePage[] = [
-	'/imposter',
-	'/crossed-wires',
-	'/spyfall',
-	'/insider',
-	'/werewords',
-	'/fake-artist',
-	'/heads-up',
-	'/fools-gold',
-	'/crooked-council',
-	'/dry-county',
-	'/two-rooms',
-	'/one-night',
-	'/cheese-thief'
-];
+/** A page a frame may show: the menu's, or a page one of them opens. */
+export type FramePage = NavItem['path'] | SubPage;
 
 /** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game. Achievements is in the menu, but past what NavItem's paths hold. */
 export type SubPage = '/account' | '/account/api-keys' | '/new' | '/achievements';
@@ -88,32 +57,6 @@ export function pagePath(to: FramePage | MenuItem['path']): string {
 			return resolve('/achievements');
 		case '/new':
 			return resolve('/new');
-		case '/imposter':
-			return resolve('/imposter');
-		case '/crossed-wires':
-			return resolve('/crossed-wires');
-		case '/spyfall':
-			return resolve('/spyfall');
-		case '/insider':
-			return resolve('/insider');
-		case '/werewords':
-			return resolve('/werewords');
-		case '/fake-artist':
-			return resolve('/fake-artist');
-		case '/heads-up':
-			return resolve('/heads-up');
-		case '/fools-gold':
-			return resolve('/fools-gold');
-		case '/crooked-council':
-			return resolve('/crooked-council');
-		case '/dry-county':
-			return resolve('/dry-county');
-		case '/two-rooms':
-			return resolve('/two-rooms');
-		case '/one-night':
-			return resolve('/one-night');
-		case '/cheese-thief':
-			return resolve('/cheese-thief');
 		default:
 			return navHref(to);
 	}
@@ -138,9 +81,7 @@ const PAGES: ReadonlySet<string> = new Set(
 		HISTORY_ITEM,
 		...APP_ITEMS
 	].map((item) => item.path as string)
-)
-	.union(new Set(GAME_PAGES))
-	.union(new Set(SUB_PAGES));
+).union(new Set(SUB_PAGES));
 
 /** Whether a frame opens `path` when asked; it does nothing for any other address. */
 export const opensInFrame = (path: string): boolean => PAGES.has(path);

@@ -59,7 +59,7 @@
 	/** A game played without a board: its teams, and whether it counts rounds and deaths. */
 	const table = $derived(all || ruleset ? undefined : tableGame(game));
 	const allTeams = $derived(all ? [] : gameTeams(game));
-	/** The game's sides; none where everyone plays for themselves (Heads Up!'s one team). */
+	/** The game's sides; none where everyone plays for themselves (Under Your Hat's one team). */
 	const teams = $derived(allTeams.length > 1 ? allTeams : []);
 	/** Kinds of {Role}: the game's character types, or its teams in a game without them. */
 	const types = $derived(
@@ -68,7 +68,7 @@
 	const typePlural = (type: string) =>
 		ruleset ? typeWord(ruleset, type).many : teamName(game, type);
 	const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
-	/** Games that ended with no one winning (Insider's word not found). */
+	/** Games that ended with no one winning (Leading Question's word not found). */
 	const nobodyWon = $derived(shown.filter((r) => r.winners?.length === 0).length);
 	// Shares of the games with a recorded winner (Trevor, 2026-10-18), as win rates count them.
 	const decided = $derived(sum(stats.summary.wins) + nobodyWon);

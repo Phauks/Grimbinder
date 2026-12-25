@@ -13,7 +13,7 @@
 	 * Join game's Players only (plan M55, Trevor 2026-11-05: "they should also show up
 	 * differently in the resume game area"): each town this phone keeps with no Storyteller,
 	 * newest first, with its seats and deaths. A tap opens its Grim tab again. Games played
-	 * without a board that are still going on this device (word games, One Night, the election
+	 * without a board that are still going on this device (word games, Before Sunup, the election
 	 * games) are here too, with their players (Trevor, 2026-12-18, from the Clocktower-only
 	 * audit): a tap opens the game's own screen.
 	 */

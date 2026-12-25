@@ -9,7 +9,7 @@ import type { BackgroundChoice } from './backgrounds.ts';
  * 2026-10-26: the shared grim keeps the same background whatever a player's own theme): its
  * background, vignette and logo. A picture of the Storyteller's own is uploaded to the room
  * (Trevor, 2026-10-26: "Images should be uploaded and shared"), which names it by its hash
- * (RoomHost.showLook); until then it shows as no background.
+ * (HostTable.showLook); until then it shows as no background.
  */
 export function lookOf(choice: BackgroundChoice, looks: BoardLooks): PublicLook {
 	return {

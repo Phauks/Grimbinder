@@ -37,5 +37,10 @@ cargo run -- 'grim-games-host://call/<room code>?site=http://localhost:8787#<key
 
 A developer's build takes `site`; a released one only knows ours. Open it gets the key with
 `POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` in
-`app/`, and `host-state.test.ts` for the page. The Call host program workflow builds unsigned
-installers for all three systems.
+`app/`, and `host-state.test.ts` for the page.
+
+## The installers
+
+The Call host program workflow (`.github/workflows/call-host.yml`) builds unsigned installers for all
+three systems. Those of `main` go to the site by themselves (`scripts/put-call-host.ts`): GitHub
+vouches for the run, and the site takes them from nothing else (`worker/github-proof.ts`).

@@ -178,4 +178,16 @@ describe('a game played without a board', () => {
 		expect(got({ kind: 'playedType', type: 'kingpin', won: true }, '0')).toBe(1);
 		expect(got({ kind: 'playedType', type: 'settler', won: true }, '1')).toBe(0);
 	});
+
+	it('counts a game that moved to the Workshop, for a set that names it by its old id', () => {
+		const moved = { ...record, game: 'wildheart-crooked-council' };
+		const set = {
+			id: 'council',
+			name: 'Council',
+			game: 'crooked-council',
+			achievements: [{ id: 'a', name: 'A', check: { kind: 'gamesPlayed' as const, count: 2 } }]
+		};
+		const games = [record, moved].map((played) => takenPart(played, '0'));
+		expect(earned(set, games)).toHaveLength(1);
+	});
 });

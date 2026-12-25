@@ -1,0 +1,65 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-leading-question",
+	"name": "Leading Question",
+	"sources": [],
+	"about": "The Host knows a secret word, and the table finds it with yes or no questions. The Tipster knows it too, and steers the table without being spotted. Once the word is found, everyone votes on who the Tipster was.",
+	"version": 1,
+	"categories": ["Word games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "regulars",
+				"name": "Regulars",
+				"colour": "blue",
+				"winLine": "The Host and the Regulars win."
+			},
+			{
+				"id": "tipster",
+				"name": "Tipster",
+				"colour": "red",
+				"winLine": "The Tipster wins."
+			}
+		],
+		"types": [
+			{
+				"id": "regular",
+				"one": "Regular",
+				"many": "Regulars",
+				"alignment": "regulars",
+				"called": "a Regular",
+				"card": "none",
+				"rest": true
+			},
+			{
+				"id": "tipster",
+				"one": "Tipster",
+				"many": "Tipsters",
+				"alignment": "tipster",
+				"called": "the Tipster",
+				"card": "word"
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 20
+		},
+		"word": {
+			"list": "food"
+		},
+		"questions": {
+			"answerer": {
+				"one": "Host"
+			},
+			"seconds": 300
+		},
+		"ending": {
+			"found": {
+				"seek": "tipster",
+				"finder": true
+			}
+		}
+	}
+}

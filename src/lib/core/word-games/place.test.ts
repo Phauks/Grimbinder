@@ -1,10 +1,11 @@
 /**
  * What the rounds of a secret word game of places do that no tests file can ask: the clock, a
  * fresh place each round, and what is saved. The rules themselves are in each game's own tests
- * file (`data/ruleset/spyfall.tests.json`).
+ * file (`testing/games/out-of-place.tests.json`).
  */
+import { placeRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { placeRules, type PlaceRules } from './place-rules.ts';
+import type { PlaceRules } from './place-rules.ts';
 import {
 	allSeen,
 	canAccuse,
@@ -23,13 +24,13 @@ import {
 import { clockLeft } from './table.ts';
 
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
-const SPYFALL = placeRules('spyfall');
+const RULES = placeRules();
 const first = () => 0;
-const game = (rules: PlaceRules = SPYFALL, players = PLAYERS) =>
+const game = (rules: PlaceRules = RULES, players = PLAYERS) =>
 	startPlaces(rules, { players, seconds: 480 }, first);
 
 /** The game as someone else's file, with these parts changed. */
-const own = (changes: Partial<PlaceRules>): PlaceRules => ({ ...SPYFALL, id: 'ours', ...changes });
+const own = (changes: Partial<PlaceRules>): PlaceRules => ({ ...RULES, id: 'ours', ...changes });
 
 describe('a secret word game of places', () => {
 	it('runs the clock only while started', () => {
@@ -40,7 +41,7 @@ describe('a secret word game of places', () => {
 
 	it('gives each a role of their own, and goes round again at a table with more players', () => {
 		const roles = (players: string[]) =>
-			game(SPYFALL, players).round.roles.filter((role) => role !== null);
+			game(RULES, players).round.roles.filter((role) => role !== null);
 		expect(new Set(roles(PLAYERS)).size).toBe(3);
 		const twelve = roles(Array.from({ length: 12 }, (_, i) => `P${i}`));
 		expect(twelve).toHaveLength(11);
@@ -50,11 +51,11 @@ describe('a secret word game of places', () => {
 	it('goes to every place before any again', () => {
 		let now = game();
 		const seen = new Set([now.round.place]);
-		for (let round = 1; round < SPYFALL.places.length; round++) {
+		for (let round = 1; round < RULES.places.length; round++) {
 			now = nextPlace(now, first);
 			seen.add(now.round.place);
 		}
-		expect(seen.size).toBe(SPYFALL.places.length);
+		expect(seen.size).toBe(RULES.places.length);
 		expect(nextPlace(now, first).used).toHaveLength(1);
 	});
 
@@ -78,8 +79,7 @@ describe('a secret word game of places', () => {
 	});
 
 	it('needs a table the file seats, each with their own name, and some time', () => {
-		const problem = (players: string[], seconds = 480) =>
-			placeProblem(SPYFALL, { players, seconds });
+		const problem = (players: string[], seconds = 480) => placeProblem(RULES, { players, seconds });
 		expect(problem(['A', 'B'])).toBe('players');
 		expect(problem(['A', 'B', 'a'])).toBe('names');
 		expect(problem(PLAYERS, 0)).toBe('clock');
@@ -87,7 +87,7 @@ describe('a secret word game of places', () => {
 	});
 
 	it('reads back a saved game, and none of another game or format', () => {
-		const read = (value: unknown, id = 'spyfall') =>
+		const read = (value: unknown, id = 'out-of-place') =>
 			readPlaceGame(JSON.parse(JSON.stringify(value)), id);
 		expect(read(game())).toEqual(game());
 		expect(read(game(), 'ours')).toBeUndefined();

@@ -74,7 +74,7 @@ export class BoardNominations {
 		const { grimoire, characters } = this.#context();
 		const { game } = grimoire;
 		const { gameId } = game;
-		const phase = roomHost().playersPhase(gameId);
+		const phase = roomHost().phase.forPlayers(gameId);
 		if (
 			playerNominations.gameId !== gameId ||
 			!phase ||

@@ -1,10 +1,14 @@
 # Tests the call host program (programs/call-host) and builds its installers for Windows, Mac and
-# Linux. They are not signed, so they are for trying out: Windows and Mac warn about them.
+# Linux. They are not signed, so they are for trying out: Windows and Mac warn about them. Those
+# built on `main` go to where Change call's Download finds them.
 name: Call host program
 
 on:
   pull_request:
-    paths: ['programs/call-host/**', '.github/workflows/call-host.yml']
+    paths: ['programs/call-host/**', '.github/workflows/call-host.yml', 'scripts/put-call-host.ts']
+  push:
+    branches: [main]
+    paths: ['programs/call-host/**', '.github/workflows/call-host.yml', 'scripts/put-call-host.ts']
   workflow_dispatch:
 
 permissions:
@@ -81,3 +85,24 @@ jobs:
             programs/call-host/app/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
           if-no-files-found: error
           retention-days: 14
+
+  # On its own, so nothing that builds the program can ask for a token of this repository.
+  put:
+    name: Put them on the site
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: call-host-*
+          path: installers
+      - run: node scripts/put-call-host.ts installers

@@ -1,7 +1,7 @@
 /**
  * The tests of a one night game (`format.ts`), kept beside its file as a board game's are
  * (M100): what can happen in one, what a check may ask, and how a test plays it, for a night of
- * cards (One Night) or of dice (Cheese Thief). The cast is the roles the seats are dealt, in
+ * cards (Before Sunup) or of dice (The Pie Thief). The cast is the roles the seats are dealt, in
  * order. A seat is its place or a role ("robber", or "@robber" in a free-form value), the first
  * one dealt it; a centre card is "centre-0", "centre-1" and so on. Answers name seats by place,
  * and the centre cards by the places after them, as the game itself does.

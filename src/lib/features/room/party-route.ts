@@ -10,20 +10,15 @@ import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import type { PlayerView } from '#lib/core/sync/room.ts';
 
 /**
- * The screen for `party` in room `code`; none for a kind this build doesn't play. A game the
- * room plays from its own file needs no copy on this phone.
+ * The screen for `party` in room `code`; none for a kind this build doesn't play. The room sends
+ * the game's file, so this phone needs no copy.
  */
 export async function partyHref(
 	party: Pick<PartyPlayerView, 'kind' | 'file'>,
 	code: string
 ): Promise<string | undefined> {
-	const { ownGamePage, tableGame } = await import('#lib/features/modes/table-games.ts');
-	const { kind, file } = party;
-	if (!file) {
-		const page = tableGame(kind)?.screen();
-		return page && `${page}#${code}`;
-	}
-	const page = ownGamePage(kind, file);
+	const { ownGamePage } = await import('#lib/features/modes/table-games.ts');
+	const page = ownGamePage(party.kind, party.file);
 	return page && `${page}#${code}`;
 }
 

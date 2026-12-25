@@ -1,0 +1,72 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-sketchy-character",
+	"name": "Sketchy Character",
+	"sources": [],
+	"about": "Everyone draws one picture together, a line at a time, and everyone but the Phony knows what it is. After two laps the table points at who was making it up. A caught Phony can still win by naming the drawing.",
+	"version": 1,
+	"categories": ["Word games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "artists",
+				"name": "Artists",
+				"colour": "blue",
+				"winLine": "The artists win."
+			},
+			{
+				"id": "phony",
+				"name": "Phony",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "artist",
+				"one": "Artist",
+				"many": "Artists",
+				"alignment": "artists",
+				"called": "an Artist",
+				"card": "word",
+				"rest": true
+			},
+			{
+				"id": "phony",
+				"one": "Phony",
+				"many": "Phonies",
+				"alignment": "phony",
+				"called": "the Phony",
+				"card": "none",
+				"guess": true
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 20
+		},
+		"word": {
+			"list": "animals",
+			"master": {
+				"one": "Patron"
+			}
+		},
+		"clues": {
+			"by": "draw",
+			"rounds": {
+				"most": 3,
+				"first": 2
+			}
+		},
+		"vote": {
+			"until": "once",
+			"points": {
+				"escaped": 2,
+				"guessed": 2,
+				"caught": 1,
+				"goal": 5
+			}
+		}
+	}
+}

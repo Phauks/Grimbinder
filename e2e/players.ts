@@ -101,8 +101,11 @@ export async function closePane(page: Page) {
 	const bar = paneBar(page);
 	if (!(await bar.isVisible())) return;
 	const grim = bar.getByRole('tab', { name: 'Grim', exact: true });
-	if ((await grim.getAttribute('aria-selected')) !== 'true') await press(grim);
-	await expect(storytellerPane(page)).toBeHidden();
+	// Pressed again when the bar was still changing under the tap, as `choose` does.
+	await expect(async () => {
+		if ((await grim.getAttribute('aria-selected')) !== 'true') await press(grim, 2_000);
+		await expect(storytellerPane(page)).toBeHidden({ timeout: 2_000 });
+	}).toPass();
 }
 
 /** The pane's Day tab (Trevor, 2026-11-16: the Day sheet's place). */

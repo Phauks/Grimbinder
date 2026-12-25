@@ -7,6 +7,8 @@
 	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import ConnectionFigures from '#lib/features/room/ConnectionFigures.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import StorytellerProfile from '#lib/features/player/StorytellerProfile.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
@@ -43,6 +45,8 @@
 		roomCode
 	}: Props = $props();
 	let profileOpen = $state(false);
+	/** The room this device is in, whose connection the sheet tells of. */
+	const gameCall = gameCallOf();
 
 	/** Game time ticks while it is open, as the corner's does. */
 	let clockNow = $state(Date.now());
@@ -101,11 +105,13 @@
 	});
 </script>
 
+{#snippet connection()}<ConnectionFigures ping={gameCall?.player?.roundTrip} />{/snippet}
 <GameInfoSheet
 	bind:open
 	{info}
 	{children}
 	onStoryteller={roomCode ? () => (profileOpen = true) : undefined}
+	connection={roomCode ? connection : undefined}
 />
 {#if roomCode}<StorytellerProfile
 		bind:open={profileOpen}

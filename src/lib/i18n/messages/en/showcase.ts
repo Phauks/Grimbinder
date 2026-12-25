@@ -139,6 +139,9 @@ export const showcase = {
 	'showcase.spectatorGuesses': 'Spectator guesses',
 	'showcase.spectatorGuessesLine':
 		'People watching guess who is evil. Everyone sees the guesses once the game is over.',
+	'showcase.replay': 'Replay',
+	'showcase.replayLine':
+		'Go back through a finished game on its board, by single changes or whole nights and days.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Get together with voice and video before you choose a game. Anyone can become the {Host}.',
@@ -148,6 +151,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong removes typing, fans and eating sounds. It runs on your own device.',
+	'showcase.connection': 'Ping and speed',
+	'showcase.connectionLine':
+		'In an online game, Game info shows your ping, how late voices reach you, and how fast you download and upload.',
 	'showcase.slowConnection': 'Slow connections',
 	'showcase.slowConnectionLine':
 		'Signal bars by a name say whose connection is slow. Their camera goes off for a while, so their voice keeps up.',
@@ -160,45 +166,6 @@ export const showcase = {
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'How each team wins, beside the script in New game, with the characters and game mode rules that can change it.',
-	'showcase.imposter': 'Imposter',
-	'showcase.imposterLine':
-		'Everyone but the Imposter sees the secret word, on one device passed around or on each player’s own.',
-	'showcase.crossedWires': 'Crossed Wires',
-	'showcase.crossedWiresLine':
-		'One player has a slightly different word and nobody knows who, on one device or on each player’s own.',
-	'showcase.spyfall': 'Spyfall',
-	'showcase.spyfallLine':
-		'Everyone but the Spy knows the place. Ask questions against the clock, accuse someone, or let the Spy guess.',
-	'showcase.twoRooms': 'Two Rooms and a Boom',
-	'showcase.twoRoomsLine':
-		'Two rooms, one Bomber and one President. Everyone has their card on their own device, and leaders trade hostages between rounds.',
-	'showcase.insider': 'Insider',
-	'showcase.insiderLine':
-		'Twenty questions against the clock, with one player secretly knowing the word all along.',
-	'showcase.crookedCouncil': 'Crooked Council',
-	'showcase.crookedCouncilLine':
-		'Elect a Mayor and a Sheriff, pass their laws in secret and find the Kingpin, on everyone’s own device or one passed around.',
-	'showcase.dryCounty': 'Dry County',
-	'showcase.dryCountyLine':
-		'Pick who rides on the truck, play Delivered or Busted face down, and give the Marshal one chance to name the Lookout.',
-	'showcase.werewords': 'Werewords',
-	'showcase.werewordsLine':
-		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
-	'showcase.oneNight': 'One Night',
-	'showcase.oneNightLine':
-		'One night, one vote: cards swap in the dark, then the table has to find a Werewolf.',
-	'showcase.cheeseThief': 'Cheese Thief',
-	'showcase.cheeseThiefLine':
-		'Each player’s die says when they wake. Someone took the cheese, and the table has one vote to find them.',
-	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
-	'showcase.fakeArtistLine':
-		'Everyone adds one line to a shared drawing, but one artist doesn’t know what it’s meant to be.',
-	'showcase.headsUp': 'Heads Up!',
-	'showcase.headsUpLine':
-		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
-	'showcase.foolsGold': 'Fool’s Gold',
-	'showcase.foolsGoldLine':
-		'A strange question, one real answer and lots of fakes. Pick out the fakes, then find out where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
 	'showcase.polls': 'Polls in groups',
@@ -309,7 +276,7 @@ export const showcase = {
 		'Start from a plain one night game, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
-		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
+		'In the Game designer, choose a screen of the round to change it, for games like Moonword, Out of Place and Two Cabins.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from a plain word game, then change what each player’s card says, the clues, the vote and the points.',

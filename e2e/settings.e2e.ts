@@ -659,6 +659,7 @@ test('buttons, tabs and headings each take a style of their own, kept when saved
 test('two fingers zoom a page, and a game only with Pinch to zoom in games on', async ({
 	page
 }) => {
+	await addGameFiles(page, 'imposter');
 	// Chromium's emulated touch pinch never zooms, even when allowed, so this pinches the way a
 	// trackpad does, which obeys the same viewport limits as Android. iOS ignores those limits;
 	// there base.css's touch-action and the cancelled gesture events stop it (not testable here).
@@ -685,11 +686,13 @@ test('two fingers zoom a page, and a game only with Pinch to zoom in games on', 
 
 	// A game opened from a zoomed page is back at its own size, and stays there.
 	await page.evaluate(() => {
-		const link = Object.assign(document.createElement('a'), { href: '/imposter' });
+		const link = Object.assign(document.createElement('a'), {
+			href: '/word-games/wildheart-imposter'
+		});
 		document.body.append(link);
 		link.click();
 	});
-	await expect(page).toHaveURL(/\/imposter$/);
+	await expect(page).toHaveURL(/\/word-games\/wildheart-imposter$/);
 	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'off');
 	await expect.poll(scale).toBe(1);
 	expect(await pinch()).toBe(1);
@@ -707,7 +710,7 @@ test('two fingers zoom a page, and a game only with Pinch to zoom in games on', 
 	await expect(zoom).not.toBeChecked();
 	await dialog.getByText('Pinch to zoom in games', { exact: true }).tap();
 	await expect(zoom).toBeChecked();
-	await page.goto('/imposter');
+	await page.goto('/word-games/wildheart-imposter');
 	await expect(page.locator('html')).toHaveAttribute('data-zoom', 'on');
 	expect(await pinch()).toBeGreaterThan(1.5);
 });
