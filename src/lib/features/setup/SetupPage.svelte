@@ -120,10 +120,12 @@
 	// Travellers past the game's table, with every other Traveller listed when too few (core).
 	const travellersNeeded = $derived(travellerRange(s.players, 0, rulesetOf(game?.script)).min);
 	const otherTravellers = $derived(
-		data ? moreTravellers([...choices, ...editionTravellers], data.characters) : []
+		data ? moreTravellers([...choices, ...editionTravellers], data.characters, ruleset) : []
 	);
 	const otherTravellersListed = $derived(
-		listMoreTravellers([...choices, ...editionTravellers], travellersNeeded) ? otherTravellers : []
+		listMoreTravellers([...choices, ...editionTravellers], travellersNeeded, ruleset)
+			? otherTravellers
+			: []
 	);
 	/**
 	 * The script's own Fabled and Loric, then any other the game has in play (Trevor,

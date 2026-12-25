@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
-	import { defaultAlignment, type PlayerName } from '#lib/core/data/index.ts';
+	import type { PlayerName } from '#lib/core/data/index.ts';
+	import { startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import { FONT_IDS, type FontId } from '#lib/core/data/fonts.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { NightInfoView } from '#lib/core/sync/room.ts';
@@ -131,7 +132,7 @@
 							{#if card.characters?.length === 1 && info.cards.length === 1}<span class="token"
 									><CharacterToken
 										{character}
-										alignment={alignment ?? defaultAlignment(character.type)}
+										alignment={alignment ?? startsOn(character)}
 										size={112}
 									/></span
 								>{/if}

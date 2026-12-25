@@ -5,6 +5,7 @@
  * wiki page cited beside it.
  */
 import { describe, expect, it } from 'vitest';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { infoTokensNamedIn } from '#lib/core/data/info-tokens.ts';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
@@ -162,6 +163,25 @@ describe('info tokens filled in with the step’s own character', () => {
 		const card = { characterIds: [], upTo: 2 };
 		expect(shownOrder({ ...card, shuffle: true }, ['a', 'b'], typeOf, () => 0)).toEqual(['b', 'a']);
 		expect(shownOrder(card, ['b', 'a'], typeOf)).toEqual(['b', 'a']);
+	});
+
+	// A game with its own types and teams: the Werewolves kill at night, the Villagers are good.
+	it("reads the game's own types and teams, not Clocktower's", () => {
+		const own = (type: string) => ({ ...character('chef'), id: type, type }) as Character;
+		const card = {
+			characterIds: [],
+			upTo: 2,
+			chosenAt: 0,
+			othersOpposite: true,
+			goodFirst: true
+		} as const;
+		const picked = (type: string) => withChosen(card, own(type), false, WEREWOLF);
+		expect(picked('villager').othersAlignment).toBe('evil');
+		expect(picked('werewolf').othersAlignment).toBe('good');
+		const typeOf = (id: string) => id;
+		expect(
+			shownOrder(picked('werewolf'), ['werewolf', 'villager'], typeOf, Math.random, WEREWOLF)
+		).toEqual(['villager', 'werewolf']);
 	});
 
 	it('a step with no rule offers only what its text names', () => {
