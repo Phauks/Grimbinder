@@ -9,6 +9,7 @@ import {
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
 import { listingJoinRules } from './room-listing.ts';
+import { streamerOf } from './room-stream.ts';
 
 export async function previewResponse(
 	storage: DurableObjectStorage,
@@ -21,7 +22,9 @@ export async function previewResponse(
 	const probe = request.headers.get(REMOVED_PROBE_HEADER);
 	const removed = !!room && (await isRemovedProbe(room, code, probe));
 	const joinRules = room && (await listingJoinRules(storage));
-	return Response.json(roomPreview(room, script?.script, removed, joinRules));
+	const preview = roomPreview(room, script?.script, removed, joinRules);
+	const streamedBy = room && (await streamerOf(storage, room));
+	return Response.json(streamedBy !== undefined ? { ...preview, streamedBy } : preview);
 }
 
 /**

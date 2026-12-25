@@ -23,6 +23,7 @@ export const TOLD_ACTIONS = [
 	'remove-username',
 	'delete-message',
 	'delete-recording',
+	'end-stream',
 	'delete-post',
 	'put-back',
 	'end-listing',
