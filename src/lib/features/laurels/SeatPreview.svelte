@@ -2,7 +2,7 @@
 	import { FRAME_REACH, type Frame } from '#lib/core/frames/index.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import { savedPlayerName } from '#lib/features/room/player.svelte.ts';
+	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 
 	/** The player's own seat in a frame, as large as a laurel's or a motion's page has room for. */
