@@ -4,18 +4,18 @@ import { notAutomated } from './not-automated.ts';
 
 const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
 
-/** Fills the in-app Report form, sends it, and returns what reached the Worker. */
+/** Fills the Feedback window, sends it, and returns what reached the Worker. */
 async function sendReport(page: Page): Promise<Record<string, string>> {
-	const form = page.getByRole('dialog', { name: 'Report' });
+	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form).toBeVisible();
 	const title = form.getByRole('textbox', { name: 'Title' });
 	if (!(await title.inputValue())) await title.fill('Testing a report');
-	await form.getByRole('textbox', { name: 'Description' }).fill('It broke while testing.');
+	await form.getByRole('textbox', { name: 'Post' }).fill('It broke while testing.');
 	const [request] = await Promise.all([
 		page.waitForRequest((r) => r.url().endsWith('/api/reports') && r.method() === 'POST'),
-		form.getByRole('button', { name: 'Confirm' }).tap()
+		form.getByRole('button', { name: 'Send' }).tap()
 	]);
-	await expect(form.getByTestId('report-sent')).toHaveText(/^Sent as report #\d+\.$/);
+	await expect(form.getByTestId('feedback-sent')).toContainText('Sent to the admins.');
 	const sent = request.postDataJSON();
 	await form.getByRole('button', { name: 'Close' }).last().tap();
 	return sent;
@@ -153,11 +153,14 @@ test('an unknown address shows the Fool and ways out, without reporting an error
 		true
 	);
 
-	// Submit feedback opens the Report form, already titled; the address goes with it.
+	// Submit feedback opens its window, already titled; the address goes with it.
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
-	const form = page.getByRole('dialog', { name: 'Report' });
+	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Page not found');
-	await expect(form).toContainText('/no-such-page');
+	await form.getByRole('button', { name: 'See what’s sent' }).tap();
+	const sent = page.getByRole('dialog', { name: 'See what’s sent' });
+	await expect(sent).toContainText('/no-such-page');
+	await sent.getByRole('button', { name: 'Close' }).tap();
 	await form.getByRole('button', { name: 'Cancel' }).tap();
 
 	await main.getByRole('link', { name: 'Library' }).tap();

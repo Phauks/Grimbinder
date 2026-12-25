@@ -22,8 +22,12 @@ import {
 	type ForumReply,
 	type ForumThread,
 	type ForumWords,
-	type ForumWriter
+	type ForumWriter,
+	type RequestAsk,
+	type RequestStatus
 } from '../../src/lib/core/forum/forum.ts';
+
+import { like } from '../requests.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -131,6 +135,9 @@ interface PostRow extends WordsRow {
 	closed: number;
 	settled: string | null;
 	replies: number;
+	/** On App requests: what it asks for, and how far it is. */
+	ask: RequestAsk | null;
+	status: RequestStatus | null;
 }
 
 interface ReplyRow extends WordsRow {
@@ -159,7 +166,8 @@ function toPost(row: PostRow): ForumPost {
 		pinned: row.pinned === 1,
 		closed: row.closed === 1,
 		settled: row.settled !== null,
-		...(row.review === 'hidden' && { hidden: true })
+		...(row.review === 'hidden' && { hidden: true }),
+		...(row.ask !== null && { request: { ask: row.ask, status: row.status ?? 'new' } })
 	};
 }
 
@@ -185,9 +193,6 @@ function toWords(row: WordsRow, reader: ForumReader): ForumWords {
 /** Hidden words stay hidden once edited; ones an admin put back can be reported again. */
 const REVIEW_OF_NEW_WORDS = "CASE review WHEN 'kept' THEN NULL ELSE review END";
 
-/** `%` and `_` in what someone looks for mean themselves. */
-const like = (words: string) => `%${words.replace(/[\\%_]/g, '\\$&')}%`;
-
 export class Forum extends DurableObject {
 	private readonly sql: SqlStorage;
 
@@ -200,9 +205,19 @@ export class Forum extends DurableObject {
 			if (columns.some(({ name }) => name === 'review')) continue;
 			this.sql.exec(`ALTER TABLE ${table} ADD COLUMN review TEXT`);
 		}
+		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(post)').toArray();
+		if (!columns.some(({ name }) => name === 'ask')) {
+			this.sql.exec('ALTER TABLE post ADD COLUMN ask TEXT');
+			this.sql.exec('ALTER TABLE post ADD COLUMN status TEXT');
+		}
 	}
 
-	async list(asked: ForumListRequest, reader: ForumReader): Promise<ForumList> {
+	/** A page of the list; `all` before it as well, for joining it with what is kept elsewhere. */
+	async list(
+		asked: ForumListRequest,
+		reader: ForumReader,
+		all = false
+	): Promise<ForumList & { count: number }> {
 		const words = asked.search?.split(/\s+/).map(like) ?? [];
 		const onlyHidden = reader.admin && asked.hidden;
 		const where = [
@@ -214,12 +229,14 @@ export class Forum extends DurableObject {
 					AND (review IS NOT 'hidden' OR account = ? OR ?)`,
 			...(asked.board ? ['board = ?'] : []),
 			...(asked.game ? ['game = ?'] : []),
+			...(asked.status ? ['status = ?'] : []),
 			...words.map(() => `(title LIKE ? ESCAPE '\\' OR text LIKE ? ESCAPE '\\')`)
 		].join(' AND ');
 		const values = [
 			...(onlyHidden ? [] : [JSON.stringify(reader.blocked), reader.account, reader.admin ? 1 : 0]),
 			...(asked.board ? [asked.board] : []),
 			...(asked.game ? [asked.game] : []),
+			...(asked.status ? [asked.status] : []),
 			...words.flatMap((word) => [word, word])
 		];
 		const count = this.sql
@@ -232,12 +249,12 @@ export class Forum extends DurableObject {
 				`SELECT *, ${COUNT_REPLIES} AS replies FROM post WHERE ${where}
 					ORDER BY pinned DESC, last_at DESC, n DESC LIMIT ? OFFSET ?`,
 				...values,
-				POSTS_A_PAGE,
-				(page - 1) * POSTS_A_PAGE
+				all ? asked.page * POSTS_A_PAGE : POSTS_A_PAGE,
+				all ? 0 : (page - 1) * POSTS_A_PAGE
 			)
 			.toArray()
 			.map(toPost);
-		return { posts, page, pages, accepted: this.hasAccepted(reader.account) };
+		return { posts, page, pages, count, accepted: this.hasAccepted(reader.account) };
 	}
 
 	/** A post with its replies; undefined when it is gone, or by someone kept apart from the reader. */
@@ -276,8 +293,9 @@ export class Forum extends DurableObject {
 		if (this.writtenToday('post', by.account, now) >= POSTS_A_DAY) return 'limit';
 		return this.sql
 			.exec<{ n: number }>(
-				`INSERT INTO post (account, username, icon, board, game, title, text, links, at, last_at)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING n`,
+				`INSERT INTO post (account, username, icon, board, game, title, text, links, at, last_at,
+					ask, status)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING n`,
 				by.account,
 				by.username,
 				by.icon,
@@ -287,7 +305,9 @@ export class Forum extends DurableObject {
 				post.text,
 				by.links ? 1 : 0,
 				now,
-				now
+				now,
+				post.ask ?? null,
+				post.ask ? 'new' : null
 			)
 			.one().n;
 	}
@@ -331,21 +351,26 @@ export class Forum extends DurableObject {
 		return undefined;
 	}
 
-	/** Changes the words of the account's own post; false when it isn't its own. */
+	/**
+	 * Changes the words of the account's own post; false when it isn't its own, or when it would
+	 * move to or from App requests, which keeps more than a post.
+	 */
 	async editPost(by: Writing, n: number, post: ForumPostRequest, now: number): Promise<boolean> {
 		return (
 			this.sql.exec(
 				`UPDATE post SET board = ?, game = ?, title = ?, text = ?, links = ?, edited_at = ?,
-					review = ${REVIEW_OF_NEW_WORDS}
-					WHERE n = ? AND account = ?`,
+					ask = ?, review = ${REVIEW_OF_NEW_WORDS}
+					WHERE n = ? AND account = ? AND (ask IS NULL) = ?`,
 				post.board,
 				post.game ?? null,
 				post.title,
 				post.text,
 				by.links ? 1 : 0,
 				now,
+				post.ask ?? null,
 				n,
-				by.account
+				by.account,
+				post.ask ? 0 : 1
 			).rowsWritten > 0
 		);
 	}
@@ -399,6 +424,27 @@ export class Forum extends DurableObject {
 	/** Closes a post to replies, or opens it again; for admins. */
 	async close(n: number, on: boolean): Promise<boolean> {
 		return this.sql.exec('UPDATE post SET closed = ? WHERE n = ?', on ? 1 : 0, n).rowsWritten > 0;
+	}
+
+	/** How far a request is; for admins. */
+	async mark(n: number, status: RequestStatus): Promise<boolean> {
+		return (
+			this.sql.exec('UPDATE post SET status = ? WHERE n = ? AND ask IS NOT NULL', status, n)
+				.rowsWritten > 0
+		);
+	}
+
+	/** The requests among these posts, for an admin key: their words, but not who wrote them. */
+	async requestWords(
+		numbers: number[]
+	): Promise<{ n: number; title: string; text: string; status: RequestStatus }[]> {
+		return this.sql
+			.exec<{ n: number; title: string; text: string; status: RequestStatus }>(
+				`SELECT n, title, text, status FROM post WHERE ask IS NOT NULL AND account IS NOT NULL
+					AND review IS NOT 'hidden' AND n IN (SELECT value FROM json_each(?))`,
+				JSON.stringify(numbers)
+			)
+			.toArray();
 	}
 
 	/** Whose words a post or reply are, for the server alone: whom to block. */
@@ -567,7 +613,7 @@ export class Forum extends DurableObject {
 	private clearPost(n: number): void {
 		this.sql.exec(
 			`UPDATE post SET account = NULL, username = NULL, icon = NULL, game = NULL, title = '',
-				text = '', edited_at = NULL, settled = NULL WHERE n = ?`,
+				ask = NULL, status = NULL, text = '', edited_at = NULL, settled = NULL WHERE n = ?`,
 			n
 		);
 		this.review({ n }, null);

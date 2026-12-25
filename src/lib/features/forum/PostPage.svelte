@@ -35,25 +35,28 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ForumGate from './ForumGate.svelte';
-	import ForumRules from './ForumRules.svelte';
 	import PostForm from './PostForm.svelte';
 	import ReplyForm from './ReplyForm.svelte';
 	import { forumAccess } from './forum-access.svelte.ts';
-	import { changePost, fetchPost } from './forum-api.ts';
+	import { changeThread, fetchThread } from './forum-api.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
-	import { agoText, boardName, gameOf, postTitle } from './forum-text.ts';
+	import { agoText, boardName, gameOf, postTitle, writerName } from './forum-text.ts';
+	import { copyRequest, downloadRequest } from './request-export.ts';
+	import RequestSentPanel from './RequestSentPanel.svelte';
+	import RequestStatusLine from './RequestStatusLine.svelte';
 
 	/**
 	 * One post with its replies, one level under each, and a reply of your own. Everyone's words
 	 * have a menu: your own to edit or delete, someone else's to report or block, whoever started the post
-	 * marks the reply that settled it, and admins delete, pin and close.
+	 * marks the reply that settled it, and admins delete, pin and close. `kept` is a request that
+	 * isn't in the forum: only its writer, of any age, and the admins read it.
 	 */
-	let { n }: { n: number } = $props();
+	let { n, kept = false }: { n: number; kept?: boolean } = $props();
 
 	/** How much of someone's words a report starts with; the admins get all of them. */
 	const QUOTED = 500;
 
-	const mayRead = $derived(forumAccess.mayRead);
+	const mayRead = $derived(kept ? account.status === 'signed-in' : forumAccess.mayRead);
 	/** `null` once the post is known to be gone. */
 	let thread = $state.raw<ForumThread | null>();
 	let failed = $state<string>();
@@ -71,13 +74,13 @@
 
 	function show(next: ForumThread | undefined) {
 		thread = next ?? null;
-		if (next) forumRules.accepted = next.accepted;
+		if (next && !kept) forumRules.accepted = next.accepted;
 	}
 
 	async function load() {
 		failed = undefined;
 		try {
-			show(await fetchPost(n));
+			show(await fetchThread(n, kept));
 		} catch (e) {
 			failed = errorMessage(e);
 		}
@@ -90,7 +93,7 @@
 	async function change(action: ForumAction, body: object = {}): Promise<boolean> {
 		busy = true;
 		try {
-			show(await changePost(n, action, body));
+			show(await changeThread(n, kept, action, body));
 			return true;
 		} catch (e) {
 			toast(t('forum.failed'), errorMessage(e));
@@ -100,7 +103,7 @@
 		}
 	}
 	const write = async (action: ForumAction, body: object) =>
-		(await forumRules.ready()) && (await change(action, body));
+		(kept || (await forumRules.ready())) && (await change(action, body));
 
 	async function sendReply() {
 		if (await write('reply', { text: reply.trim() })) reply = '';
@@ -143,7 +146,7 @@
 		const { post } = thread;
 		const { username } = words.writer;
 		const list: MenuEntry[] = [];
-		if (about && thread.words.mine) {
+		if (about && thread.words.mine && !kept) {
 			list.push({
 				value: 'settle',
 				label: about.settled ? t('forum.unsettle') : t('forum.settle'),
@@ -159,7 +162,7 @@
 				onSelect: () => (about ? (form = { kind: 'edit', reply: about }) : (editing = true))
 			});
 		}
-		if (!about && account.admin) {
+		if (!about && account.admin && !kept) {
 			list.push(
 				{
 					value: 'pin',
@@ -190,10 +193,10 @@
 				value: 'delete',
 				label: t('forum.delete'),
 				icon: 'remove',
-				onSelect: words.mine ? () => ask('remove', about) : act('delete-post')
+				onSelect: words.mine || kept ? () => ask('remove', about) : act('delete-post')
 			});
 		}
-		if (!words.mine) {
+		if (!words.mine && !kept) {
 			list.push(
 				{
 					value: 'report',
@@ -209,6 +212,24 @@
 				}
 			);
 		}
+		if (!about && account.admin && post.request) {
+			const opened = thread;
+			list.push(
+				{
+					value: 'copy',
+					label: t('reports.copy'),
+					icon: 'copy',
+					divider: true,
+					onSelect: () => void copyRequest(opened)
+				},
+				{
+					value: 'download',
+					label: t('reports.downloadOne'),
+					icon: 'download',
+					onSelect: () => void downloadRequest(opened)
+				}
+			);
+		}
 		return list;
 	}
 
@@ -218,7 +239,9 @@
 			? { title: t('forum.block', { name: chosenName }), text: t('forum.blockText') }
 			: choice.reply
 				? { title: t('forum.deleteReplyTitle'), text: t('forum.deleteReplyText') }
-				: { title: t('forum.deletePostTitle'), text: t('forum.deletePostText') }
+				: kept
+					? { title: t('forum.deleteRequestTitle'), text: t('forum.deleteRequestText') }
+					: { title: t('forum.deletePostTitle'), text: t('forum.deletePostText') }
 	);
 	const canReply = $derived(
 		Boolean(thread && !thread.post.closed && !thread.post.hidden && account.user?.username) && !busy
@@ -227,11 +250,12 @@
 
 {#snippet said(words: ForumWords, about?: ForumReply)}
 	{#if words.writer}
-		{@const name = words.writer.username}
+		{@const name = writerName(words.writer, about ? undefined : thread?.post.request)}
+		{@const items = entries(words, about)}
 		<PostHead>
 			<span class="face"><PersonAvatar person={words.writer} /></span>
-			<AuthorLink {name} />
-			{#if about && name === thread?.post.writer?.username}<span class="tag"
+			{#if words.writer.username}<AuthorLink {name} />{:else}<b>{name}</b>{/if}
+			{#if about && words.writer.username === thread?.post.writer?.username}<span class="tag"
 					>{t('forum.asked')}</span
 				>{/if}
 			<span class="muted"
@@ -240,13 +264,13 @@
 					.join(' · ')}</span
 			>
 			{#snippet tools()}
-				{#if about}<IconButton
+				{#if about && !kept}<IconButton
 						icon="reply"
 						label={t('forum.replyTo', { name })}
 						disabled={!canReply}
 						onclick={() => (form = { kind: 'under', reply: about })}
 					/>{/if}
-				<Menu label={t('forum.more', { name })} items={entries(words, about)} />
+				{#if items.length}<Menu label={t('forum.more', { name })} {items} />{/if}
 			{/snippet}
 		</PostHead>
 		{#if words.hidden}
@@ -276,7 +300,13 @@
 	{#if thread}
 		{@const game = gameOf(thread.post)}
 		<Crumbs crumbs={[{ label: t('forum.title'), href: resolve('/forum') }]}
-			>{[boardName(thread.post.board), game].filter(Boolean).join(' · ')}</Crumbs
+			>{[
+				boardName(thread.post.board),
+				thread.post.request && t(`forum.askTag.${thread.post.request.ask}`),
+				game
+			]
+				.filter(Boolean)
+				.join(' · ')}</Crumbs
 		>
 	{/if}
 {/snippet}
@@ -296,9 +326,9 @@
 <Page
 	title={thread ? postTitle(thread.post) : t('forum.title')}
 	subtitle={mayRead ? subtitle : undefined}
-	actions={mayRead ? actions : undefined}
+	actions={mayRead && !kept ? actions : undefined}
 >
-	<ForumGate>
+	<ForumGate {kept}>
 		{#if failed}
 			<div class="missing">
 				<p class="muted">{failed}</p>
@@ -312,7 +342,13 @@
 		{:else if !thread}
 			<p class="muted">{t('forum.loading')}</p>
 		{:else}
+			<RequestStatusLine
+				post={thread.post}
+				{busy}
+				onStatus={(status) => void change('status', { status })}
+			/>
 			<article>{@render said(thread.words)}</article>
+			{#if thread.sent}<RequestSentPanel sent={thread.sent} />{/if}
 			<h2>{t('forum.replies')} <span class="muted">{thread.post.replies}</span></h2>
 			{#if thread.replies.length}
 				<ol data-testid="forum-replies">
@@ -328,6 +364,8 @@
 			<div class="write">
 				{#if thread.post.closed}
 					<p class="muted">{t('forum.closed')}</p>
+				{:else if thread.post.request?.signedOut}
+					<p class="muted">{t('forum.nobodyToAnswer')}</p>
 				{:else if thread.post.hidden}
 					<p class="muted">{t('forum.hiddenPost')}</p>
 				{:else}
@@ -372,8 +410,15 @@
 	<PostForm
 		bind:open={editing}
 		editing
-		start={{ board: post.board, game: post.game, title: post.title, text: words.text }}
-		onSend={async (next) => show(await changePost(n, 'edit', next))}
+		{kept}
+		start={{
+			board: post.board,
+			game: post.game,
+			title: post.title,
+			text: words.text,
+			ask: post.request?.ask
+		}}
+		onSend={async (next) => show(await changeThread(n, kept, 'edit', next))}
 	/>
 {/if}
 <Dialog bind:open={sharing} title={t('forum.shareTitle')}>
@@ -392,7 +437,6 @@
 	onConfirm={() => void confirmed()}
 />
 {#if account.admin}<ActSheet bind:this={sheet} onDone={() => void acted()} />{/if}
-<ForumRules />
 
 <style>
 	.face {

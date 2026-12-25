@@ -545,6 +545,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/forum' }
 			},
 			{
+				// One board for every request (Trevor, 2026-12-25): two of them are in its sample posts.
+				id: 'app-requests',
+				icon: 'report',
+				title: 'showcase.requests',
+				line: 'showcase.requestsLine',
+				target: { page: '/forum' }
+			},
+			{
 				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).
 				id: 'messages',
 				icon: 'messages',

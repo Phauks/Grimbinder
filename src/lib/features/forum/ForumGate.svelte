@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -8,15 +9,21 @@
 	import { forumAccess, forumAge } from './forum-access.svelte.ts';
 
 	/** The forum's screens for whoever may read them; anyone else learns why not. */
-	let { children }: { children: Snippet } = $props();
+	interface Props {
+		children: Snippet;
+		/** For a request only its writer and the admins read, which takes an account and no age. */
+		kept?: boolean;
+	}
+	let { children, kept = false }: Props = $props();
+	const bar = $derived(kept && account.status === 'signed-in' ? undefined : forumAccess.bar);
 </script>
 
 <ErrorBoundary area="friends">
-	{#if forumAccess.bar === 'closed'}
+	{#if bar === 'closed'}
 		<p>{t('forum.notOpen')}</p>
-	{:else if forumAccess.bar === 'signed-out'}
+	{:else if bar === 'signed-out'}
 		<SignInNeeded reason={t('forum.signedOut')} />
-	{:else if forumAccess.bar === 'age'}
+	{:else if bar === 'age'}
 		<div class="age">
 			<p>{t('forum.adults', { age: forumAge })}</p>
 			<Button variant="accent" onclick={() => void ensureAdult('forum')}
