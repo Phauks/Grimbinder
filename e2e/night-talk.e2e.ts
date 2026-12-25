@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { firstNight, seat } from './first-night.ts';
 import { checklistRow, nightChecklist, nightStep } from './night-step.ts';
+import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane, paneIsSheet } from './players.ts';
 import { openChat, phoneChat, words } from './storyteller-chat.ts';
@@ -156,4 +157,33 @@ test('the Storyteller says what players may do at night, one switch each', async
 	await expect(chat).not.toBeChecked();
 	await expect(seen.getByRole('checkbox', { name: 'Type to everyone' })).not.toBeChecked();
 	await expect(await town()).toBeDisabled();
+});
+
+test('the Storyteller chooses whom players may message privately', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-24: "Allow setting so players can only send private messages to their
+	// neighbors"; his pick "A: one choice". Who reaches whom is unit tested
+	// (core/sync/night-talk.test.ts).
+	test.setTimeout(120_000);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const phone = await roomWithPhone(page, browser, testInfo, 1);
+	const session = await openPane(page, 'Call');
+	const choice = session.getByTestId('private-with').getByRole('combobox');
+	await expect(choice).toBeDisabled();
+	await page.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(choice).toHaveText('Neighbours only');
+	await openTab(phone, 'Call');
+	const seen = phone.getByTestId('private-with').getByRole('combobox');
+	await expect(seen).toBeDisabled();
+	for (const name of ['Nobody', 'Anyone', 'Neighbours only']) {
+		await choice.tap();
+		await page.getByRole('option', { name, exact: true }).tap();
+		await expect(choice).toHaveText(name);
+		await expect(seen).toHaveText(name);
+	}
 });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
+import { CHAT_BURST, CHAT_WINDOW_MS } from './room-chat.ts';
 import type { PublicGameState } from './public-projection.ts';
 import {
 	cleanMessage,
 	MAX_MESSAGE_LENGTH,
 	MAX_MESSAGES_PER_MEMBER,
 	MAX_ROOM_MESSAGE_CHARS,
-	MESSAGE_GAP_MS,
 	readMessages
 } from './room-messages.ts';
 import {
@@ -69,12 +69,14 @@ describe('player messages', () => {
 		expect(sendMessage(r, 'stranger', 'Hi', 1, 'x')).toBe(r);
 		expect(sendMessage(r, 'alex', '   ', 1, 'x')).toBe(r);
 		expect(sendMessage(r, 'alex', 42, 1, 'x')).toBe(r);
-		r = sendMessage(r, 'alex', 'One', 1000, 'm1');
-		expect(sendMessage(r, 'alex', 'Two', 1000 + MESSAGE_GAP_MS - 1, 'm2')).toBe(r);
+		// A few in a row all arrive, as in Town; a flood doesn't.
+		for (let i = 0; i < CHAT_BURST; i++) r = sendMessage(r, 'alex', `#${i}`, 1000 + i, `m${i}`);
+		expect(r.messages).toHaveLength(CHAT_BURST);
+		expect(sendMessage(r, 'alex', 'Too fast', 1000 + CHAT_BURST, 'x')).toBe(r);
 		// Another phone is not held up by Alex's.
-		expect(sendMessage(r, 'sam', 'Mine', 1001, 'm3').messages).toHaveLength(2);
-		for (let i = 1; i < MAX_MESSAGES_PER_MEMBER; i++) {
-			r = sendMessage(r, 'alex', `#${i}`, 1000 + i * MESSAGE_GAP_MS, `n${i}`);
+		expect(sendMessage(r, 'sam', 'Mine', 1001, 'mine').messages).toHaveLength(CHAT_BURST + 1);
+		for (let i = CHAT_BURST; i < MAX_MESSAGES_PER_MEMBER; i++) {
+			r = sendMessage(r, 'alex', `#${i}`, 1000 + i * CHAT_WINDOW_MS, `n${i}`);
 		}
 		expect(r.messages).toHaveLength(MAX_MESSAGES_PER_MEMBER);
 		expect(sendMessage(r, 'alex', 'More', 10 ** 9, 'z')).toBe(r);
@@ -87,7 +89,7 @@ describe('player messages', () => {
 		const fit = MAX_ROOM_MESSAGE_CHARS / MAX_MESSAGE_LENGTH;
 		const members = ['alex', 'sam', 'cam', 'dee', 'eli'];
 		for (let i = 0; i < fit; i++) {
-			r = sendMessage(r, members[i % 5], long, i * MESSAGE_GAP_MS, `m${i}`);
+			r = sendMessage(r, members[i % 5], long, i * CHAT_WINDOW_MS, `m${i}`);
 		}
 		expect(r.messages).toHaveLength(fit);
 		expect(sendMessage(r, 'alex', 'Hi', 10 ** 9, 'x')).toBe(r);

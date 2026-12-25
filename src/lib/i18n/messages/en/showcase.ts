@@ -90,13 +90,13 @@ export const showcase = {
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
-		'Turn voice, video and chat on for everyone, choose what players can do at night, and set where faces show on your own screen.',
+		'Turn voice, video and chat on for everyone, choose who players can message and what they can do at night, and set where faces show on your own screen.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine':
 		'A small window keeps whoever is talking on screen while you use another tab, in Chrome, Edge or Firefox on a computer.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
-		'Players can talk privately in an online game’s call. Choose a seat, then Private talk.',
+		'Players can talk privately in an online game’s call. Choose a seat or the Storyteller, then Private talk.',
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call as text, written on your own device after one download. Each person chooses to read captions, and whether their own voice is captioned.',
