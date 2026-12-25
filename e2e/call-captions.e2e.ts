@@ -496,4 +496,13 @@ test('your own voice is written down for you without Caption my voice @data-chec
 	await expect(transcript.getByRole('listitem').first()).toContainText('Ann');
 	expect(Object.values(names)).toContain('Ann');
 	expect(choice).toBeUndefined();
+	// Off lets go of the microphone, and on opens it again: that one is written down too.
+	const mic = page.getByTestId('call-mic');
+	await mic.tap();
+	await expect(mic).toHaveAccessibleName('Turn microphone on');
+	await mic.tap();
+	await expect(mic).toHaveAccessibleName('Turn microphone off');
+	const lines = transcript.getByRole('log').locator('p');
+	const before = await lines.count();
+	await expect.poll(() => lines.count(), { timeout: 40_000 }).toBeGreaterThan(before);
 });
