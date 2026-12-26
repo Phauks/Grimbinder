@@ -1,0 +1,171 @@
+# Builds the app (programs/app) for Android, iPhone, Windows, Mac and Linux, opens each one, and
+# keeps a picture of its window and what its web engine can do for a call. Nothing here is signed
+# for a store.
+name: App
+
+on:
+  pull_request:
+    paths: ['programs/app/**', '.github/workflows/app.yml', 'static/icons/**']
+  push:
+    branches: [main]
+    paths: ['programs/app/**', '.github/workflows/app.yml', 'static/icons/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: programs/app
+
+jobs:
+  computer:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu with webkit2gtk 4.1: what it builds runs on newer ones too.
+          - {
+              name: Linux,
+              os: ubuntu-22.04,
+              target: x86_64-unknown-linux-gnu,
+              bundles: 'appimage,deb'
+            }
+          - { name: Windows, os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis }
+          - { name: Mac, os: macos-latest, target: universal-apple-darwin, bundles: dmg }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: What the window needs on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils imagemagick
+      - name: Both kinds of Mac
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            programs/app/target
+          key: app-${{ matrix.target }}-${{ hashFiles('programs/app/Cargo.lock') }}
+      - run: npm ci && npm run icons
+      - run: cargo test
+      - name: Build the installers
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Open it
+        run: |
+          cargo build --features tauri/custom-protocol,probe
+          ./open.sh "$RUNNER_TEMP/opened"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: opened-${{ matrix.name }}
+          path: ${{ runner.temp }}/opened
+          retention-days: 14
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-${{ matrix.name }}
+          path: |
+            programs/app/target/${{ matrix.target }}/release/bundle/**/*.exe
+            programs/app/target/${{ matrix.target }}/release/bundle/**/*.dmg
+            programs/app/target/${{ matrix.target }}/release/bundle/**/*.deb
+            programs/app/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.gradle/caches
+            programs/app/target
+          key: app-android-${{ hashFiles('programs/app/Cargo.lock') }}
+      - name: What Android's builds need
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: npm ci && npx tauri android init --ci && npm run icons
+      # A bundle for Google Play, and a file to install by hand. Both still need signing.
+      - run: npx tauri android build --apk --aab --ci --target aarch64 armv7 x86_64
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-Android
+          path: |
+            programs/app/gen/android/app/build/outputs/apk/**/release/*.apk
+            programs/app/gen/android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 14
+      - run: npx tauri android build --debug --apk --ci --target x86_64 --features probe
+      - name: Open it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          # The usual one, swiftshader_indirect, takes the emulator down when a page is drawn:
+          # https://github.com/sky-map-team/stardroid/issues/1112
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: programs/app
+          script: ./open.sh "$RUNNER_TEMP/opened" android
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: opened-Android
+          path: ${{ runner.temp }}/opened
+          retention-days: 14
+
+  iphone:
+    name: iPhone
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            programs/app/target
+          key: app-ios-${{ hashFiles('programs/app/Cargo.lock') }}
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - run: npm ci && npx tauri ios init --ci && npm run icons
+      # Apple only lets members build for a real iPhone, so this one is for its simulator.
+      - run: npx tauri ios build --debug --ci --target aarch64-sim --features probe
+      - name: Open it
+        run: ./open.sh "$RUNNER_TEMP/opened" iphone
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: opened-iPhone
+          path: ${{ runner.temp }}/opened
+          retention-days: 14

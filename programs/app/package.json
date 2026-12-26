@@ -1,0 +1,11 @@
+{
+	"name": "saloon-app",
+	"private": true,
+	"scripts": {
+		"tauri": "tauri",
+		"icons": "tauri icon icons.json"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "2.13.1"
+	}
+}
