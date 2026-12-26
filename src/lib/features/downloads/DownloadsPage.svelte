@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount, type ComponentProps, type Snippet } from 'svelte';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
-	import { appFilePath, type AppFile } from '#lib/core/protocol/app-files.ts';
+	import { appFilePath } from '#lib/core/protocol/app-files.ts';
 	import { programPath, PROGRAM_SYSTEMS, PROGRAM_VERSION } from '#lib/core/sync/call-host.ts';
+	import { megabytes } from './megabytes.ts';
 	import { downloadProgram, thisSystem } from '#lib/features/call-host/program-here.svelte.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
@@ -14,12 +15,17 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import { aboutInstaller, downloadInstaller, type Installer } from '#lib/ui/installer.ts';
+	import {
+		aboutInstaller,
+		downloadInstaller,
+		olderVersions,
+		type Installer
+	} from '#lib/ui/installer.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import AllFiles from './AllFiles.svelte';
 	import DownloadPicture from './DownloadPicture.svelte';
-	import type { Kept } from './kept.ts';
+	import type { Kept, PastVersion } from './kept.ts';
 
 	/**
 	 * Downloads (Trevor, 2026-12-26: "front and center ... the real tangible benefits maybe with
@@ -79,21 +85,22 @@
 	};
 	const HOST_GIVES: MessageKey[] = ['downloads.gives.carries', 'downloads.gives.players'];
 
-	const appRow = (name: string, id: AppFile, file: MessageKey): Kept => ({
-		path: appFilePath(id),
-		name,
-		file,
-		get: () => downloadInstaller(appFilePath(id)),
+	const APP_ROWS = {
+		windows: { name: 'downloads.windows', file: 'downloads.exe' },
+		'windows-zip': { name: 'downloads.zipName', file: 'downloads.zip' },
+		mac: { name: 'downloads.macName', file: 'downloads.dmg' }
+	} as const;
+	type AppRow = keyof typeof APP_ROWS;
+	const appRow = (id: AppRow, version?: string): Kept => ({
+		path: appFilePath(id, version),
+		name: words(APP_ROWS[id].name),
+		file: APP_ROWS[id].file,
+		get: () => downloadInstaller(appFilePath(id, version)),
 		testid: `download-app-${id}`
 	});
-	const appFiles: Kept[] = !own
-		? []
-		: own === 'mac'
-			? [appRow(t('downloads.macName'), 'mac', 'downloads.dmg')]
-			: [
-					appRow(t('downloads.windows'), 'windows', 'downloads.exe'),
-					appRow(t('downloads.zipName'), 'windows-zip', 'downloads.zip')
-				];
+	const APP_ORDER: AppRow[] =
+		system === 'mac' ? ['mac', 'windows', 'windows-zip'] : ['windows', 'windows-zip', 'mac'];
+	const appFiles = APP_ORDER.map((id) => appRow(id));
 	const programs = systems.map((each): Kept => ({
 		path: programPath(each),
 		name: words(PROGRAMS[each].name),
@@ -102,8 +109,22 @@
 		testid: `download-${each}`
 	}));
 	/** What a host here downloads: our own app, or on Linux the program beside the browser. */
-	const forHosts = appFiles[0] ?? programs[0];
-	const zip = appFiles[1];
+	const forHosts = own ? appFiles[0] : programs[0];
+	const zip = own === 'windows' ? appFiles[1] : undefined;
+
+	/** The app's older versions, once All files is open. */
+	let past = $state<PastVersion[]>();
+	async function showFiles(): Promise<void> {
+		files = true;
+		past ??= (await olderVersions()).map(({ version, at, files: kept }) => ({
+			version,
+			at,
+			files: APP_ORDER.flatMap((id) => {
+				const one = kept.find(({ file }) => file === id);
+				return one ? [{ ...appRow(id, version), size: one.size }] : [];
+			})
+		}));
+	}
 
 	let about = $state<Record<string, Installer>>({});
 	onMount(() => {
@@ -113,11 +134,7 @@
 	/** "Version 1.0.7 · 9.8 MB · .exe file", as much of it as the server has said. */
 	function fileLine({ path, file }: Kept, version = about[path]?.version): string {
 		const size = about[path]?.size;
-		return [
-			version && t('downloads.version', { version }),
-			size && t('downloads.size', { size: (size / 1e6).toFixed(1) }),
-			words(file)
-		]
+		return [version && t('downloads.version', { version }), size && megabytes(size), words(file)]
 			.filter(Boolean)
 			.join(' · ');
 	}
@@ -195,18 +212,22 @@
 		{@render card(t('downloads.gives.hd'), HOST_GIVES, 'call', hosts)}
 	</div>
 	<div class="more">
-		<span class="note">{t('downloads.other')}</span>
-		{#each others as each (each.id)}
-			<Button
-				variant="quiet"
-				onclick={() => {
-					shown = each;
-					open = true;
-				}}>{words(each.name)}</Button
-			>
-		{/each}
+		<div class="buttons">
+			<span class="note">{t('downloads.other')}</span>
+			{#each others as each (each.id)}
+				<Button
+					variant="quiet"
+					onclick={() => {
+						shown = each;
+						open = true;
+					}}>{words(each.name)}</Button
+				>
+			{/each}
+		</div>
 		{#if computer}
-			<Button variant="quiet" onclick={() => (files = true)}>{t('downloads.files')}</Button>
+			<Button variant="quiet" icon="download" onclick={() => void showFiles()}
+				>{t('downloads.files')}</Button
+			>
 		{/if}
 	</div>
 </Page>
@@ -232,7 +253,7 @@
 	{#if own}<p class="note">{t('downloads.appLacks')}</p>{/if}
 </Dialog>
 
-<AllFiles bind:open={files} {system} {appFiles} {programs} {about} {fileLine} {download} />
+<AllFiles bind:open={files} {system} {appFiles} {programs} {past} {about} {fileLine} {download} />
 
 <style>
 	.cards {
@@ -288,6 +309,7 @@
 		gap: var(--space-2);
 	}
 	.more {
+		gap: var(--space-3) var(--space-6);
 		margin-top: var(--space-4);
 	}
 	ol {

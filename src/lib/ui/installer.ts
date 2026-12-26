@@ -1,5 +1,10 @@
 /** Installers our server keeps: the app's (plan M205) and the call program's (plan M197). */
-import { APP_VERSION_HEADER, FILE_HASH_HEADER } from '#lib/core/protocol/app-files.ts';
+import {
+	APP_VERSION_HEADER,
+	APP_VERSIONS_PATH,
+	FILE_HASH_HEADER,
+	type AppVersion
+} from '#lib/core/protocol/app-files.ts';
 import { fetchWithTimeout } from './fetch.ts';
 
 /** Follows a link as if it was pressed, which leaves this page where it is. */
@@ -34,6 +39,12 @@ export async function aboutInstaller(path: string): Promise<Installer> {
 		version: said?.get(APP_VERSION_HEADER) || undefined,
 		hash: said?.get(FILE_HASH_HEADER) || undefined
 	};
+}
+
+/** The app's versions before the newest one; none when our server can't say. */
+export async function olderVersions(): Promise<AppVersion[]> {
+	const said = await fetchWithTimeout(APP_VERSIONS_PATH).catch(() => undefined);
+	return said?.ok ? ((await said.json()) as AppVersion[]) : [];
 }
 
 /** Downloads the file at `path`; false when our server has none to give. */

@@ -9,3 +9,11 @@ export interface Kept {
 	get: () => Promise<boolean>;
 	testid: string;
 }
+
+/** An older version of our own app, with the files kept of it. */
+export interface PastVersion {
+	version: string;
+	/** When it was built, as an ISO date and time. */
+	at: string;
+	files: (Kept & { size: number })[];
+}
