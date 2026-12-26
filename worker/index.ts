@@ -27,7 +27,6 @@ import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
-import { noStore } from './http.ts';
 import { handleHealth } from './health.ts';
 import { closedAnswer, tellMaintenance } from './maintenance.ts';
 import { currentMaintenance } from './room-maintenance.ts';

@@ -19,8 +19,8 @@ import {
 	type StatusPart,
 	type StatusRecord
 } from '../../src/lib/core/status/status.ts';
-import { LOGO_ART } from '../../src/lib/features/shell/logo-art.ts';
-import { litPath, standing } from '../../src/lib/features/shell/moons/draw.ts';
+import { LOGO_ART } from '../../src/lib/core/logo/logo-art.ts';
+import { litPath } from '../../src/lib/core/logo/moon-light.ts';
 import { dayStarts } from './days.ts';
 import { DAY_WORDS, headline, length, PARTS, reaches } from './words.ts';
 
@@ -42,7 +42,7 @@ const icon = (name: keyof typeof ICONS) =>
 const MOONS = LOGO_ART.moons
 	.map(
 		(moon) =>
-			`<circle opacity=".28" cx="${moon.x}" cy="${LOGO_ART.moonsY}" r="${LOGO_ART.moonRadius}"/><path d="${litPath(moon, standing(false, moon))}"/>`
+			`<circle opacity=".28" cx="${moon.x}" cy="${LOGO_ART.moonsY}" r="${LOGO_ART.moonRadius}"/><path d="${litPath(moon, moon)}"/>`
 	)
 	.join('');
 const LOGO =
