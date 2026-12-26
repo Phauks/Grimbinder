@@ -321,6 +321,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'call' }
 			},
 			{
+				// Call > Only for you > Voice and video (Trevor, 2026-12-26).
+				id: 'call-blur',
+				icon: 'callOpen',
+				title: 'showcase.callBlur',
+				line: 'showcase.callBlurLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'call-float',
 				icon: 'openInNewTab',
 				title: 'showcase.callFloat',

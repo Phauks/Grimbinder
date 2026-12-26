@@ -97,6 +97,8 @@ export const showcase = {
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, choose who players can message and what they can do at night, and set where faces show on your own screen.',
+	'showcase.callBlur': 'Blur my background',
+	'showcase.callBlurLine': 'Hide what’s behind you on camera.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine':
 		'A small window keeps whoever is talking on screen while you use another tab, in Chrome, Edge or Firefox on a computer.',

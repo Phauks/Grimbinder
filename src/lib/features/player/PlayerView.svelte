@@ -230,11 +230,17 @@
 	}
 
 	async function openSharedLink() {
-		const ref = sharedRefFromHash(location.hash);
-		if (!ref) return;
-		fromOffline = isOfflineHash(location.hash);
-		offlineRoom = offlineRoomFrom(location.hash);
+		const hash = location.hash;
+		if (!sharedRefFromHash(hash)) return;
 		history.replaceState(history.state, '', location.pathname + location.search);
+		await openScriptHash(hash);
+	}
+	/** Loads the script a link's hash names: this page's own, or one read from a sheet's QR code. */
+	async function openScriptHash(hash: string) {
+		const ref = sharedRefFromHash(hash);
+		if (!ref) return;
+		fromOffline = isOfflineHash(hash);
+		offlineRoom = offlineRoomFrom(hash);
 		try {
 			await useFetched(await fetchSharedRef(ref));
 		} catch (e) {
@@ -575,7 +581,10 @@
 					<!-- A players-only game can start from a photo of the printed sheet (Trevor,
 					     2026-11-05: Take a Photo easy to see here, plan M54). -->
 					<li>
-						<TakePhotoButton onconfirm={(loaded, source) => void useScript(loaded, source)} />
+						<TakePhotoButton
+							onconfirm={(loaded, source) => void useScript(loaded, source)}
+							onlink={(hash) => void openScriptHash(hash)}
+						/>
 					</li>
 					<!-- Every other script from the same sheet as New game's Custom (Trevor, 2026-11-06). -->
 					<li>

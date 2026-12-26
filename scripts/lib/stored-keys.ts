@@ -207,6 +207,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:first-open': {
+		home: 'device',
+		why: 'our own app asked here whether to sign in or go on as a guest'
+	},
 	'grim-games:terms-accepted:v1': {
 		home: 'device',
 		why: 'which Terms and privacy policy someone without an account accepted here'

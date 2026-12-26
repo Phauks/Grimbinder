@@ -5,6 +5,8 @@
  * photo is read and kept by the service worker after that, so it works offline from then on.
  */
 import type { LineBox, PhotoLine } from '#lib/core/photo/script-photo.ts';
+import { readQrCodes } from '#lib/ui/share/qr-reader.ts';
+import { scannedScriptHash } from './share.ts';
 
 /** Photos are shrunk to this long side first: phone photos are far larger than reading needs. */
 const LONG_SIDE = 2400;
@@ -21,6 +23,18 @@ export async function photoCanvas(photo: Blob): Promise<HTMLCanvasElement> {
 	canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 	bitmap.close();
 	return canvas;
+}
+
+/**
+ * The script link in a sheet's QR code (plan M56's printed sheets), if the picture holds one,
+ * with how many codes it holds. A sheet that carries one is that exact script, so nothing on it
+ * needs reading.
+ */
+export async function readScriptLink(
+	picture: HTMLCanvasElement
+): Promise<{ codes: number; hash?: string }> {
+	const codes = await readQrCodes(picture);
+	return { codes: codes.length, hash: codes.map(scannedScriptHash).find((h) => h !== undefined) };
 }
 
 /** A line of text and where it sits in the picture read, in that picture's pixels. */
