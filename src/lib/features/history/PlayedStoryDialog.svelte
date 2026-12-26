@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import type { PlayedGame } from './played-game-list.ts';
+	import type { PlayedGame } from '#lib/core/protocol/history/played-game.ts';
 	import { playedStory } from './played-games.ts';
 
 	/**

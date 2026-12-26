@@ -4,30 +4,20 @@
 	// screen refresh; '30' caps it. Held still or paused, it draws only when a setting changes.
 	import { useTask, useThrelte } from '@threlte/core';
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
-	import type { MovingChoice, MovingMotion } from '#lib/core/backgrounds/moving.ts';
+	import type { MovingMotion } from '#lib/core/backgrounds/motion.ts';
 	import { provideClock } from './gl/clock.ts';
 	import SceneShot from './SceneShot.svelte';
-	import Vortex from './scenes/Vortex.svelte';
-	import Fire from './scenes/Fire.svelte';
-	import Rain from './scenes/Rain.svelte';
 	import Layers from './scenes/Layers.svelte';
-	import Stars from './scenes/Stars.svelte';
-	import YinYang from './scenes/YinYang.svelte';
 
 	interface Props {
-		/** One of the app's own scenes with its settings, or someone's own layers. */
-		choice?: MovingChoice;
-		layers?: readonly Layer[];
+		layers: readonly Layer[];
 		fps: MovingMotion['fps'];
 		still: boolean;
 		paused: boolean;
 		onshot?: (url: string) => void;
 	}
-	let { choice, layers, fps, still, paused, onshot }: Props = $props();
-	const SCENES = { vortex: Vortex, fire: Fire, rain: Rain, stars: Stars, yinyang: YinYang };
-	const Scene = $derived(choice && SCENES[choice.id]);
-
-	const hasShader = $derived(layers?.some(({ kind }) => kind === 'shader') ?? false);
+	let { layers, fps, still, paused, onshot }: Props = $props();
+	const hasShader = $derived(layers.some(({ kind }) => kind === 'shader'));
 
 	const clock = provideClock();
 	$effect.pre(() => void (clock.still = still || paused));
@@ -123,7 +113,7 @@
 		{ autoInvalidate: false }
 	);
 	$effect(() => {
-		JSON.stringify(choice?.params ?? layers);
+		JSON.stringify(layers);
 		void still;
 		void paused;
 		invalidate();
@@ -131,10 +121,4 @@
 </script>
 
 {#if onshot}<SceneShot {onshot} />{/if}
-{#if layers}
-	<Layers {layers} />
-{:else if choice}
-	{#key choice.id}
-		<Scene params={choice.params} />
-	{/key}
-{/if}
+<Layers {layers} />

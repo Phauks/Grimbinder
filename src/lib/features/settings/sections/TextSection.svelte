@@ -19,7 +19,6 @@
 <!-- Two states, so a switch (Trevor, 2026-11-06): on spreads paragraphs to both edges. -->
 <SettingToggle
 	label={t('settings.textAlign')}
-	description={t('settings.textAlignHelp')}
 	checked={preferences.current.textAlign === 'justify'}
 	onChange={(on) => preferences.update({ textAlign: on ? 'justify' : 'left' })}
 />

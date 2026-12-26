@@ -6,7 +6,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 
 - [ ] Change `BRAND` in `src/lib/core/brand.ts`: `name`, `shortName`, `tagline`, `description`, `domain`, `signInEmail`, `supportEmail`, `fileSlug`, `githubRepo` (if the repository is renamed too, step 3).
 - [ ] Run `npm run brand:sync`. It copies the brand into the files that can't import it (listed in `scripts/lib/brand-files.ts`): the web app manifest, the start-up failure screen (`static/boot-failure.js`), the Apple touch icon link and the link preview in `src/app.html`, the sign-in sender in `wrangler.jsonc`, the Room bots workflow's site choice and the Question issue form. `scripts/brand-files.test.ts` fails until they match.
-- [ ] The logo in the app is drawn letters (`src/lib/features/shell/logo-art.ts`), so it can't say a new name by itself: until it is drawn again, the app writes the new name out as text. When it is, set `BRAND.logoSays` to the name it says. Then `npm run moons:sync`, which draws it on the loading screen in `src/app.html` (with another name, that shows the two moons alone), and `npm run brand:pictures`, which draws it at the top of the emails.
+- [ ] The logo in the app is drawn letters (`src/lib/core/logo/logo-art.ts`), so it can't say a new name by itself: until it is drawn again, the app writes the new name out as text. When it is, set `BRAND.logoSays` to the name it says. Then `npm run moons:sync`, which draws it on the loading screen in `src/app.html` (with another name, that shows the two moons alone), and `npm run brand:pictures`, which draws it at the top of the emails.
 - [ ] The app icon is the logo's two moons, drawn by `scripts/lib/brand-pictures.ts`. For a new one, change `appIcon` there, give the files new names in `BRAND.icons` (installed apps and chat apps keep the picture they have for an address they know), then run `npm run brand:sync` and `npm run brand:pictures` and delete the old files.
 - [ ] The privacy page names the sign-in sender from `BRAND`, so its text changes: change `PRIVACY_VERSION` in `src/lib/core/protocol/account/account-protocol.ts` and set `POLICY_CHANGED.privacy` in `policy-dates.ts` beside it to now.
 - [ ] By hand, for developers only: the titles of `README.md` and `CLAUDE.md`, and the "not affiliated" line at the end of the README.
@@ -16,6 +16,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 
 - [ ] Register the new domain and add it to the Cloudflare account.
 - [ ] Attach it to the `grim-games` Worker as a Custom Domain. `wrangler.jsonc` lists no routes on purpose (its comment says why), so this is dashboard only.
+- [ ] Attach `status.` and the new domain to the `grim-games-status` Worker as a Custom Domain too, for the status page.
 - [ ] Onboard the new domain under Email Sending (Cloudflare Email Service) before the release, or sign-in emails from `signInEmail` fail.
 - [ ] Turn on Email Routing for the new domain and forward `supportEmail` to an inbox someone reads, then send it a test: the privacy page and the Terms give it as the contact.
 - [ ] On Discord's developer site, change the bot's name and picture and add the redirect and the Interactions Endpoint URL for the new domain (README, Discord bot), or nobody can add the bot or use its command.

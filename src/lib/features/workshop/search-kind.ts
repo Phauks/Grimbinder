@@ -17,8 +17,17 @@ export function searchKindIn(hash: string): SearchKind {
 	return WORKSHOP_KINDS.find((kind) => kind === named) ?? 'all';
 }
 
-export function searchHref(kind: SearchKind): ResolvedPathname {
-	return `${resolve('/scripts')}${kind === 'all' ? '' : `#kind=${kind}`}` as ResolvedPathname;
+/** The words an address's hash searches for: what was typed on Discover. */
+export const searchTermIn = (hash: string): string =>
+	new URLSearchParams(hash.replace(/^#/, '')).get('find') ?? '';
+
+/** Search's address, on one kind and with `term` typed. */
+export function searchHref(kind: SearchKind, term = ''): ResolvedPathname {
+	const asked = new URLSearchParams({
+		...(kind === 'all' ? {} : { kind }),
+		...(term.trim() ? { find: term.trim() } : {})
+	}).toString();
+	return `${resolve('/scripts')}${asked && `#${asked}`}` as ResolvedPathname;
 }
 
 /** Opens Search on one kind, for this visit only. */

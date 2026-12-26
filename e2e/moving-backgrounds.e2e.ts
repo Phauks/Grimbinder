@@ -1,22 +1,26 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
+import { openTab } from './tabs.ts';
 import { openBoardTheme } from './theme.ts';
 
 // These tests are about animations, so the device starts with Reduce motion off.
-test.use({ reducedMotion: 'no-preference' });
+// Drawn at one dot a pixel: a test machine draws them on its processor.
+test.use({ reducedMotion: 'no-preference', deviceScaleFactor: 1 });
 
 /**
- * Moving backgrounds (M43, Trevor 2026-11-03: "let's implement this"): picked among the
- * background tiles in the game's Theme (Trevor, 2026-11-18: changes show on the real board),
- * customised in their own dialog with a preview, held still while animations are off
- * (Trevor, 2026-11-16).
+ * Moving backgrounds (M43, Trevor 2026-11-03: "let's implement this"), from the Library since the
+ * app has none of its own (Trevor, 2026-12-25): chosen among the background tiles in the game's
+ * Theme (Trevor, 2026-11-18: changes show on the real board), customised in their own dialog with
+ * a preview, held still while animations are off (Trevor, 2026-11-16).
  */
 
 // A new game, then the Theme: longer than a test's usual 30 seconds.
 test.describe.configure({ timeout: 90_000 });
 
 async function startGame(page: Page) {
+	await addBackgrounds(page);
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -35,60 +39,60 @@ test('a moving background is picked, customised and shown on the board', async (
 	await expect(customise).toBeDisabled();
 	await expect(thirty).toBeDisabled();
 
-	await dialog.getByRole('button', { name: 'Rain' }).tap();
-	await expect(preview).toHaveAttribute('data-moving', 'rain');
-	await expect(customise).toHaveAccessibleName('Customise Rain');
+	// A still one can be customised, and has no frame rate to choose.
+	await dialog.getByRole('button', { name: 'Green cloth' }).tap();
+	await expect(preview).toHaveAttribute('data-layers', '1');
+	await expect(customise).toHaveAccessibleName('Customise Green cloth');
+	await expect(thirty).toBeDisabled();
+
+	await dialog.getByRole('button', { name: 'Night snow' }).tap();
+	await expect(preview).toHaveAttribute('data-layers', '2');
+	await expect(customise).toHaveAccessibleName('Customise Night snow');
 	await expect(thirty).toBeEnabled();
 
 	await customise.tap();
-	const editor = page.getByRole('dialog', { name: 'Customise Rain' });
-	await expect(
-		editor.getByTestId('background-preview').getByTestId('preview-background')
-	).toHaveAttribute('data-moving', 'rain');
-	const lightning = editor.getByRole('slider', { name: 'Lightning a minute' });
-	await lightning.fill('0');
-	await expect(lightning).toHaveAttribute('aria-valuetext', 'None');
-	// A setting of the Storyteller's own is no longer a preset.
-	await expect(editor.getByRole('combobox', { name: 'Preset' })).toHaveText(/Your own/);
+	const editor = page.getByRole('dialog', { name: 'Customise Night snow' });
+	const shown = editor.getByTestId('background-preview').getByTestId('preview-background');
+	await expect(shown).toHaveAttribute('data-layers', '2');
+	const count = editor.getByRole('slider', { name: 'How many', exact: true });
+	await count.fill('500');
 	await editor.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(editor).toBeHidden();
 
 	// Kept: opening it again shows the change.
 	await customise.tap();
-	await expect(editor.getByRole('slider', { name: 'Lightning a minute' })).toHaveValue('0');
+	await expect(count).toHaveValue('500');
 	await editor.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(editor).toBeHidden();
+
+	// The Storyteller's own Player view has it too, with no room to load it from.
+	await closePane(page);
+	await page.getByRole('button', { name: 'Script', exact: true }).tap();
+	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	await openTab(script, 'Grim');
+	await expect(script.getByTestId('player-grim').getByTestId('preview-background')).toHaveAttribute(
+		'data-layers',
+		'2'
+	);
 });
 
-test('a still background is customised: Stone made into slate (M72)', async ({ page }) => {
-	await startGame(page);
+test('a board starts plain, and backgrounds come from the Workshop', async ({ page }) => {
+	// The app has none built in (Trevor, 2026-12-25: "Workshop only, like the laurels").
+	await page.goto('/new');
+	await pickScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.getByTestId('board-background')).toHaveCount(0);
 	const dialog = await openBoardTheme(page, 'Background');
-	const preview = page.getByTestId('board-background');
-	// Still and Animated are labelled groups (Trevor, 2026-11-06: option A).
-	const still = dialog.getByRole('group', { name: 'Still', exact: true });
-	await expect(dialog.getByRole('group', { name: 'Animated', exact: true })).toBeVisible();
-	await still.getByRole('button', { name: 'Stone' }).tap();
-	await expect(preview).toHaveAttribute('data-preset', 'stone');
-	const before = await preview.evaluate((el) => getComputedStyle(el).backgroundColor);
-
-	const customise = dialog.getByRole('button', { name: 'Customise Stone' });
-	await customise.tap();
-	const editor = page.getByRole('dialog', { name: 'Customise Stone' });
-	await expect(
-		editor.getByTestId('background-preview').getByTestId('preview-background')
-	).toHaveAttribute('data-preset', 'stone');
-	await editor.getByRole('combobox', { name: 'Preset' }).tap();
-	await page.getByRole('option', { name: 'Slate' }).tap();
-	await editor.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(editor).toBeHidden();
-	await expect
-		.poll(() => preview.evaluate((el) => getComputedStyle(el).backgroundColor))
-		.not.toBe(before);
-
-	// Kept: opening it again shows the preset.
-	await customise.tap();
-	await expect(editor.getByRole('combobox', { name: 'Preset' })).toHaveText(/Slate/);
-	await editor.getByRole('button', { name: 'Cancel' }).tap();
+	const tiles = dialog.getByRole('group', { name: 'Background', exact: true });
+	await expect(tiles.locator('.preset')).toHaveCount(2);
+	await dialog.getByRole('button', { name: 'Find backgrounds in the Workshop' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Leave the game?' })
+		.or(page.getByRole('dialog', { name: 'Leave the game?' }))
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page).toHaveURL(/\/scripts#kind=background/);
 });
 
 test('a moving background holds still while animations are off', async ({ page }) => {
@@ -101,7 +105,7 @@ test('a moving background holds still while animations are off', async ({ page }
 	const thirty = dialog.getByRole('checkbox', {
 		name: 'Animated background at 30 frames a second'
 	});
-	await dialog.getByRole('button', { name: 'Stars' }).tap();
+	await dialog.getByRole('button', { name: 'Night snow' }).tap();
 	await expect(preview).toHaveAttribute('data-still', '');
 	await expect(thirty).toBeDisabled();
 

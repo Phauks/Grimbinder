@@ -160,6 +160,12 @@
 		display: flex;
 		flex: 1;
 		min-height: 0;
+		/* The rail's icons close to under the hamburger's lines (Trevor, 2026-12-26: "a little far
+		   from the left side"): narrower than a pane's and half the menu's inset further out. It
+		   widens with the text size for its longest name, but stops before the places beside it
+		   have less room than they did. */
+		--rail-width: clamp(calc(3.75 * var(--u)), 3.5rem, calc(4.5 * var(--u)));
+		margin-inline-start: calc(-0.5 * var(--menu-inset));
 	}
 	.places {
 		flex: 1;
@@ -197,7 +203,7 @@
 	a[aria-current='page'] {
 		background: var(--surface-selected);
 		color: var(--heading);
-		font-weight: 700;
+		-webkit-text-stroke: var(--chosen-stroke);
 	}
 	@media (hover: hover) and (pointer: fine) {
 		a:not([aria-current='page']):hover {

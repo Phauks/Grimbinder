@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { isLuaFunction, Lua, type LuaValue } from './lua.ts';
+
+const known = {
+	thing: ['getName', 'setPosition', 'call'],
+	person: ['broadcast'],
+	global: ['printToAll', 'getObjectFromGUID'],
+	group: ['Wait.time', 'JSON.encode', 'Player.getPlayers']
+};
+
+/** A Lua with a script open, what its commands were asked, and what they answer. */
+function script(source: string, answers: Record<string, (...args: LuaValue[]) => LuaValue> = {}) {
+	const asked: LuaValue[][] = [];
+	const lua = new Lua(
+		(name, args) => {
+			asked.push([name, ...args]);
+			return answers[name]?.(...args);
+		},
+		known,
+		300
+	);
+	lua.open('-1', source, 'Global');
+	return { lua, asked, call: (name: string, ...args: LuaValue[]) => lua.call('-1', name, args) };
+}
+
+describe("a table's Lua", () => {
+	it('runs a script and calls its functions', () => {
+		const { call } = script('function onLoad(saved) return saved .. 10 / 2 end');
+		expect(call('onLoad', 'x')).toBe('x5');
+		expect(call('notThere')).toBeUndefined();
+	});
+
+	it('hands tables, lists, functions, objects and people over both ways', () => {
+		const { lua, call } = script(
+			'function same(v) return v end function f() return function(n) return n + 1 end end'
+		);
+		for (const value of [[1, 'two', true], { a: 1, b: [2] }, { guid: 'abc123' }, { player: 'Red' }])
+			expect(call('same', value as LuaValue)).toEqual(value);
+		const add = call('f');
+		if (!isLuaFunction(add)) throw new Error('not a function');
+		expect(lua.run(add, [2])).toBe(3);
+	});
+
+	it("calls an object's commands with a dot or a colon, and reads its values", () => {
+		const { asked } = script(
+			`local o = getObjectFromGUID('abc123')
+			o.setPosition({1, 2, 3}) o:setPosition({x = 1}) o.held = true
+			print(o.getName(), o == getObjectFromGUID('abc123'))`,
+			{ getObjectFromGUID: (guid) => ({ guid: String(guid) }), 'thing.getName': () => 'Card' }
+		);
+		expect(asked).toEqual([
+			['getObjectFromGUID', 'abc123'],
+			['thing.setPosition', { guid: 'abc123' }, [1, 2, 3]],
+			['thing.setPosition', { guid: 'abc123' }, { x: 1 }],
+			['thing.set', { guid: 'abc123' }, 'held', true],
+			['thing.getName', { guid: 'abc123' }],
+			['getObjectFromGUID', 'abc123'],
+			['print', 'Card\ttrue']
+		]);
+	});
+
+	it('gives places as vectors, read by letter or number and added up', () => {
+		const { call } = script(
+			'function f(p) local q = p + {0, 1, 0} * Vector(1, 2, 1) return { p.x, p[2], q.y, p:distance(q) } end'
+		);
+		expect(call('f', { x: 1, y: 2, z: 3 })).toEqual([1, 2, 4, 2]);
+	});
+
+	it("keeps each script's globals apart, with the commands in common", () => {
+		const { lua } = script('name = "global"');
+		lua.open(
+			'abc123',
+			'who = tostring(name) .. tostring(self.getName()) function f() return who end',
+			'Card'
+		);
+		lua.open('def456', 'function f() return who end', 'Other');
+		expect(lua.get('-1', 'name')).toBe('global');
+		expect(lua.call('abc123', 'f', [])).toBe('nilnil');
+		expect(lua.call('def456', 'f', [])).toBeUndefined();
+	});
+
+	it('goes on with a routine once a frame', () => {
+		const { lua, asked } = script(
+			`function count() for i = 1, 2 do print(i) coroutine.yield(0) end return 1 end
+			startLuaCoroutine(Global, 'count')`
+		);
+		for (let i = 0; i < 4; i++) lua.resume();
+		expect(asked).toEqual([
+			['print', '1'],
+			['print', '2']
+		]);
+	});
+
+	it('says which line went wrong, and goes on after it', () => {
+		const { call } = script('function f() local a\n return a.b end function g() return 1 end');
+		expect(() => call('f')).toThrow(/^Global:2: attempt to index a nil value/);
+		expect(call('g')).toBe(1);
+	});
+
+	it('stops a script that never ends, in a routine too', () => {
+		const { lua, call } = script(
+			`function f() while true do end end
+			function h() while true do pcall(f) end end
+			startLuaCoroutine(Global, 'f')`
+		);
+		expect(() => call('f')).toThrow(/too long/);
+		expect(() => call('h')).toThrow(/too long/);
+		expect(() => lua.resume()).toThrow(/too long/);
+	});
+
+	it('has no way out of the language', () => {
+		const { call } = script(
+			'function f() return { tostring(io), tostring(require), tostring(package), tostring(debug), tostring(dofile), tostring(js), tostring(os.execute) } end'
+		);
+		expect(call('f')).toEqual(Array(7).fill('nil'));
+	});
+
+	it('reads text as code only when it is Lua text', () => {
+		const { call } = script(
+			'function f() return { load("return 1 + 1")(), load("\\27Lua") == nil } end'
+		);
+		expect(call('f')).toEqual([2, true]);
+	});
+});

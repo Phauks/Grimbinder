@@ -32,10 +32,8 @@ import {
 	MAX_SHADER_SETTINGS,
 	type ShaderSource
 } from '#lib/core/backgrounds/shader-layer.ts';
-import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 import { LEAST_BETWEEN_STRIKES } from '#lib/core/backgrounds/sky.ts';
-import type { BackgroundParam, ParamSet, RangeParam } from '#lib/core/backgrounds/params.ts';
-import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
+import type { BackgroundParam, RangeParam } from '#lib/core/backgrounds/params.ts';
 import {
 	LAUREL_FORMAT,
 	LAUREL_KIND,
@@ -143,32 +141,20 @@ const paramRow = (p: BackgroundParam): GuideField => ({
 	about: `${p.label}. Left out, ${String(p.value)}.`,
 	...(p.type === 'choice' ? { values: Object.keys(p.options) } : {})
 });
-const scene = (kind: BackgroundScene['kind'], [id, set]: [string, ParamSet]) =>
-	one(
-		`scene.params (${id})`,
-		`The settings of ${set.label}, a ${kind === 'moving' ? 'moving' : 'still'} scene.`,
-		set.params.map(paramRow)
-	);
-
 export const BACKGROUND_GUIDE: FileGuide = {
-	about:
-		'What shows behind the board: layers of your own, or one of the app’s own scenes with its settings.',
+	about: 'What shows behind the board, drawn in layers from the bottom up.',
 	notes: [
 		'The app draws every layer from its settings, except a shader, which holds code of your own. A picture layer holds its picture in the file.',
 		'A shader is written in a small part of GLSL: vec4 draw(vec2 p, float t) gives the colour of one dot, from its place and the time in seconds. It can have functions, if, and for loops with their count written as a number. It can’t have while loops, lists or pictures.',
 		`A shader can call ${[...SHADER_CALLS].join(', ')}.`,
 		'However fast a shader changes, the app shows the change slowly enough that it can’t flash.',
-		'A setting outside its limits is moved to the nearest one it allows, and one the scene or layer doesn’t have is left out.',
+		'A setting outside its limits is moved to the nearest one it allows, and one the layer doesn’t have is left out.',
 		`Lightning strikes at least ${LEAST_BETWEEN_STRIKES} seconds apart, whatever the file asks for.`,
 		'Colours are written as #rrggbb.'
 	],
 	limits: [
 		{ name: 'A shader’s code', value: `${MAX_SHADER_CHARS} characters` },
 		{ name: 'Settings of a shader', value: String(MAX_SHADER_SETTINGS) },
-		{
-			name: 'Scenes',
-			value: String(Object.keys({ ...STILL_BACKGROUNDS, ...MOVING_BACKGROUNDS }).length)
-		},
 		{ name: 'Layers', value: String(MAX_LAYERS) },
 		...LAYER_KINDS.map((kind) => ({
 			name: `Layers of ${LAYERS[kind].label.toLowerCase()}`,
@@ -183,38 +169,15 @@ export const BACKGROUND_GUIDE: FileGuide = {
 			rows<BackgroundFile>({
 				id: { type: 'text', about: 'Its own among your backgrounds.' },
 				name: nameRow(MAX_BACKGROUND_NAME),
-				scene: { type: 'object', about: 'The scene and its settings, or the layers.' }
+				scene: { type: 'object', about: 'What it draws: its layers.' }
 			})
 		),
 		one(
 			'scene',
-			'Which scene, and how it is set.',
-			rows<
-				{ kind: BackgroundScene['kind']; layers?: Layer[] } & Partial<
-					Pick<Exclude<BackgroundScene, { kind: 'layers' }>, 'id' | 'params'>
-				>
-			>({
-				kind: {
-					type: 'text',
-					about: 'layers for your own, preset for a still scene, moving for a moving one.',
-					values: ['layers', 'preset', 'moving']
-				},
-				layers: {
-					type: 'list',
-					optional: true,
-					about: 'With layers: each layer, from the bottom up.'
-				},
-				id: {
-					type: 'text',
-					optional: true,
-					about: 'With preset or moving: the scene.',
-					values: [...Object.keys(STILL_BACKGROUNDS), ...Object.keys(MOVING_BACKGROUNDS)]
-				},
-				params: {
-					type: 'object',
-					optional: true,
-					about: 'The scene’s own settings, below. Each may be left out.'
-				}
+			'What it draws.',
+			rows<BackgroundScene>({
+				kind: { type: 'text', about: 'Always layers.', values: ['layers'] },
+				layers: { type: 'list', about: 'Each layer, from the bottom up.' }
 			})
 		),
 		many(
@@ -285,9 +248,7 @@ export const BACKGROUND_GUIDE: FileGuide = {
 				`The settings of a ${LAYERS[kind].label.toLowerCase()} layer.`,
 				LAYERS[kind].params.map(paramRow)
 			)
-		),
-		...Object.entries(STILL_BACKGROUNDS).map((s) => scene('preset', s)),
-		...Object.entries(MOVING_BACKGROUNDS).map((s) => scene('moving', s))
+		)
 	],
 	example: EXAMPLE_BACKGROUND
 };

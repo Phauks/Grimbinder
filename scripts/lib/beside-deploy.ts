@@ -8,7 +8,8 @@ export const BESIDE = [
 	// Before the data Worker, whose binding names it.
 	{ config: 'wrangler.pictures.jsonc', needed: true },
 	{ config: 'wrangler.data.jsonc', needed: true },
-	{ config: 'wrangler.closed.jsonc', needed: false }
+	{ config: 'wrangler.closed.jsonc', needed: false },
+	{ config: 'wrangler.status.jsonc', needed: false }
 ] as const;
 
 /**

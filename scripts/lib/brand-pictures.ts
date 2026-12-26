@@ -5,8 +5,9 @@
  */
 import { createHash } from 'node:crypto';
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
-import { LOGO_ART } from '../../src/lib/features/shell/logo-art.ts';
-import { litPath, standing } from '../../src/lib/features/shell/moons/draw.ts';
+import { LOGO_ART } from '../../src/lib/core/logo/logo-art.ts';
+import { litPath } from '../../src/lib/core/logo/moon-light.ts';
+import { standing } from '../../src/lib/features/shell/moons/draw.ts';
 
 const GOLD = '#f3cf8e';
 const SKY = '#0e1434';

@@ -81,6 +81,7 @@ Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/buil
 - the end of each of those builds puts its app files in the `grim-games-build-files` bucket (`scripts/keep-build-files.ts`), so the old version and the new can hand out each other's while the deploy arrives (`worker/kept-build-files.ts`);
 - the shared data Worker `grim-games-data` deploys at the end of the same build, before the app, and only when its bundled code or its config differs from what is live (`scripts/deploy-beside.ts`); it has no Workers Build of its own. To deploy it by hand: `npx wrangler deploy -c wrangler.data.jsonc`;
 - the backup maintenance page `grim-games-closed` (`wrangler.closed.jsonc`, `worker/closed/`) deploys the same way and has no address until it is needed (Maintenance, below);
+- the public status page `grim-games-status` (`wrangler.status.jsonc`, `worker/status/`) deploys the same way (Status page, below);
 - the picture checker `grim-games-pictures` (`wrangler.pictures.jsonc`, `worker/picture-check/`) deploys the same way. It says how likely a picture is sexual, with [NSFWJS](https://github.com/infinitered/nsfwjs)'s small model in the Worker itself, so no picture goes to another company. The data Worker asks it about the pictures people choose to show others (`worker/pictures/`), so it deploys first. `npm run pictures:model` writes its model;
 - the voice Worker `grim-games-voice` (`wrangler.voice.jsonc`, `worker/voice/`) makes the narrator's lines in Bella's voice in a [Container](https://developers.cloudflare.com/containers/) and keeps each in the `grim-games-voice` bucket, which deletes them after 90 days. It deploys from `main` with `npx wrangler deploy -c wrangler.voice.jsonc`, only when `worker/voice/`, `src/lib/core/voice/` or its config changes, because that build also builds the container's image. The app's own deploy names it in a service binding, so it has to exist first. `npm run preview` runs without it, and the narrator uses the device's own voice. To try the container alone: `docker build -t voice worker/voice/container && docker run -p 8080:8080 voice`, then POST `{"voice":"af_bella","speed":0.95,"text":"Night falls."}` to `/line`;
 - `static/.well-known/assetlinks.json` names the Android apps that may show the site full screen, with no address bar ([Digital Asset Links](https://developer.android.com/training/app-links/verify-android-applinks)). The one there now is a test app for trying calls, on nobody's store; the real app's id and key take its place;
@@ -108,6 +109,12 @@ When the whole server is broken, so that even that does nothing, put the backup 
 1. In Cloudflare's dashboard, open Workers & Pages, then `grim-games-closed`, Settings, Domains & Routes, Add, Route.
 2. Choose the zone `themidnightsaloon.com`, type the route `themidnightsaloon.com/*` and add it. Everyone gets the page, admins too, and an app already on a device opens with its own message.
 3. Delete that route to open the site again.
+
+### Status page
+
+`status.themidnightsaloon.com` shows whether the site works, each part's last 90 days and the history of what went wrong. It is a Worker of its own, `grim-games-status`, so it answers when the app's server doesn't; an outage of all of Cloudflare can still take it down. Its address is a [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) set in Cloudflare (Workers & Pages, `grim-games-status`, Settings, Domains & Routes), not in its config.
+
+Every minute it asks the site from outside for its front page and for `/api/health/accounts`, `/api/health/rooms` and `/api/health/calls` (`worker/health.ts`). What fails is asked again after 5 seconds, and a part counts as down from its first of two failed checks in a row. The problem closes by itself after two good ones (`src/lib/core/status/status.ts`). Time under maintenance, as the app's Maintenance tab sets it, is shown apart and left out of the uptime. The backup page isn't: that is for a server that broke.
 
 ## Payments
 

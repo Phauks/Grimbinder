@@ -109,9 +109,7 @@ export const nominationVote = {
 	'nomination-vote.plan.done.no': 'Didn’t happen',
 	'nomination-vote.plan.remove': 'Remove this plan',
 	'nomination-vote.withTown': 'Open nominations when you call the town',
-	'nomination-vote.withTownHelp':
-		'The day timer calls the town when it ends. When this is off, players can nominate once you press Open nominations.',
+	'nomination-vote.withTownHelp': 'Otherwise, press Open nominations yourself.',
 	'nomination-vote.setting': 'Votes on players’ devices',
-	'nomination-vote.settingHelp':
-		'Each nomination opens a vote, and players raise their hands on their own devices. In some games, players can nominate too. This turns on by itself when the game has a call.'
+	'nomination-vote.settingHelp': 'Players raise their hands on their own devices.'
 } as const;

@@ -3,7 +3,9 @@
 	"productName": "Midnight Saloon",
 	"version": "0.1.0",
 	"identifier": "games.grim.saloon",
-	"build": { "frontendDist": "www" },
+	"build": {
+		"frontendDist": "www"
+	},
 	"app": {
 		"windows": [],
 		"security": {
@@ -13,10 +15,27 @@
 	"plugins": {
 		"deep-link": {
 			"mobile": [
-				{ "scheme": ["https"], "host": "themidnightsaloon.com", "appLink": true },
-				{ "scheme": ["games.grim.saloon"], "appLink": false }
+				{
+					"scheme": ["https"],
+					"host": "themidnightsaloon.com",
+					"appLink": true
+				},
+				{
+					"scheme": ["games.grim.saloon"],
+					"appLink": false
+				}
 			],
-			"desktop": { "schemes": ["games.grim.saloon"] }
+			"desktop": {
+				"schemes": ["games.grim.saloon"]
+			}
+		},
+		"updater": {
+			"endpoints": ["https://themidnightsaloon.com/api/app/update/{{target}}/{{current_version}}"],
+			"pubkey": "",
+			"requireSignedVersion": true,
+			"windows": {
+				"installMode": "quiet"
+			}
 		}
 	},
 	"bundle": {
@@ -29,9 +48,16 @@
 			"icons/icon.icns",
 			"icons/icon.ico"
 		],
-		"macOS": { "signingIdentity": "-", "entitlements": "Entitlements.plist" },
-		"android": { "minSdkVersion": 26 },
-		"iOS": { "minimumSystemVersion": "16.4" },
+		"macOS": {
+			"signingIdentity": "-",
+			"entitlements": "Entitlements.plist"
+		},
+		"android": {
+			"minSdkVersion": 26
+		},
+		"iOS": {
+			"minimumSystemVersion": "16.4"
+		},
 		"category": "Game"
 	}
 }

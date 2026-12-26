@@ -19,20 +19,17 @@
 
 <SettingToggle
 	label={t('settings.tileOrderRandom')}
-	description={t('settings.tileOrderRandomHelp')}
 	checked={values.tileOrderRandom}
 	disabled={face === 'random' || face === 'none'}
 	onChange={(tileOrderRandom) => onChange({ tileOrderRandom })}
 />
 <SettingToggle
 	label={t('settings.requireName')}
-	description={t('settings.requireNameHelp')}
 	checked={values.requireName}
 	onChange={(requireName) => onChange({ requireName })}
 />
 <SettingToggle
 	label={t('settings.holdToReveal')}
-	description={t('settings.holdToRevealHelp')}
 	checked={values.holdToReveal}
 	onChange={(holdToReveal) => onChange({ holdToReveal })}
 />

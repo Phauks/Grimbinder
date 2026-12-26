@@ -39,7 +39,7 @@ export const voice = {
 	'voice.mine.cantStop': 'Couldn’t stop it. Try again.',
 	'voice.closing.title': 'Close the app?',
 	'voice.closing.what':
-		'Your call is running on this computer. If you close the app, everyone’s call pauses for a few seconds while it moves to our servers.',
+		'This computer carries your call. If you close the app, the call pauses while it moves to our servers.',
 	'voice.mine.uploadName': 'Upload',
 	'voice.mine.upload': 'Upload {up} Mbps',
 	'voice.mine.untested': 'Not tested yet',

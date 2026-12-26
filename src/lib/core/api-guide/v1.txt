@@ -1,0 +1,377 @@
+GET /api/v1/open-games needs none
+GET /api/v1/open-games · The answer · @context: text, required
+GET /api/v1/open-games · The answer · @type: text, required
+GET /api/v1/open-games · The answer · name: text, required
+GET /api/v1/open-games · The answer · dateModified: date and time, required
+GET /api/v1/open-games · The answer · numberOfItems: number, required
+GET /api/v1/open-games · The answer · itemListElement: list of games, required
+GET /api/v1/open-games · Each game · @type: text, required
+GET /api/v1/open-games · Each game · name: text, required
+GET /api/v1/open-games · Each game · description: text
+GET /api/v1/open-games · Each game · url: https link, required
+GET /api/v1/open-games · Each game · startDate: date and time
+GET /api/v1/open-games · Each game · eventStatus: https link, required
+GET /api/v1/open-games · Each game · eventAttendanceMode: https link, required
+GET /api/v1/open-games · Each game · location: place, required
+GET /api/v1/open-games · Each game · inLanguage: text, required
+GET /api/v1/open-games · Each game · maximumAttendeeCapacity: number, required
+GET /api/v1/open-games · Each game · remainingAttendeeCapacity: number, required
+GET /api/v1/open-games · Each game · isAccessibleForFree: true, required
+GET /api/v1/open-games · Each game · organizer: person
+GET /api/v1/open-games · Each game · about: game, required
+GET /api/v1/open-games · Each game · keywords: list of text, required
+GET /api/v1/open-games · Each game · additionalProperty: list of facts, required
+GET /api/v1/open-games · Each game’s other facts · script: text
+GET /api/v1/open-games · Each game’s other facts · talk: text, required
+GET /api/v1/open-games · Each game’s other facts · spectators: true or false, required
+GET /api/v1/open-games · Each game’s other facts · begun: true or false, required
+GET /api/v1/workshop/items needs none
+GET /api/v1/workshop/items · The answer · items: list of items, required
+GET /api/v1/workshop/items · Each item · id: item ID, required
+GET /api/v1/workshop/items · Each item · kind: text, required
+GET /api/v1/workshop/items · Each item · name: text, required
+GET /api/v1/workshop/items · Each item · about: text, required
+GET /api/v1/workshop/items · Each item · game: game ID
+GET /api/v1/workshop/items · Each item · players: min and max
+GET /api/v1/workshop/items · Each item · tags: list of text, required
+GET /api/v1/workshop/items · Each item · ai: object
+GET /api/v1/workshop/items · Each item · languages: object
+GET /api/v1/workshop/items · Each item · author: text, required
+GET /api/v1/workshop/items · Each item · version: version, required
+GET /api/v1/workshop/items · Each item · published: time, required
+GET /api/v1/workshop/items · Each item · updated: time, required
+GET /api/v1/workshop/items · Each item · downloads: number, required
+GET /api/v1/workshop/items · Each item · favourites: number, required
+GET /api/v1/workshop/items · Each item · lately: object
+GET /api/v1/workshop/items · Each item · access: text, required
+GET /api/v1/workshop/items · Each item · needs: list of item IDs, required
+GET /api/v1/workshop/items · Each item · logo: picture hash
+GET /api/v1/workshop/items · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/items · Each item · type: text
+GET /api/v1/workshop/items · Each item · count: number
+GET /api/v1/workshop/items · Each item · byApp: true
+GET /api/v1/workshop/items · Each item · picked: time
+GET /api/v1/workshop/items/<id> needs none
+GET /api/v1/workshop/items/<id> · The answer · item: item, required
+GET /api/v1/workshop/items/<id> · The answer · versions: list of versions, required
+GET /api/v1/workshop/items/<id> · The answer · needs: list of items, required
+GET /api/v1/workshop/items/<id> · The answer · favourite: true or false, required
+GET /api/v1/workshop/items/<id> · The answer · role: text
+GET /api/v1/workshop/items/<id> · The answer · people: list, required
+GET /api/v1/workshop/items/<id> · The answer · tester: true or false, required
+GET /api/v1/workshop/items/<id> · The answer · takesCode: true
+GET /api/v1/workshop/items/<id> · The answer · betaCode: object
+GET /api/v1/workshop/items/<id> · The answer · reviews: object, required
+GET /api/v1/workshop/items/<id> · The answer · issues: object, required
+GET /api/v1/workshop/items/<id> · The answer · hidden: true or false, required
+GET /api/v1/workshop/items/<id> · Each version · version: version, required
+GET /api/v1/workshop/items/<id> · Each version · at: time, required
+GET /api/v1/workshop/items/<id> · Each version · notes: text, required
+GET /api/v1/workshop/items/<id> · Each version · kept: true or false, required
+GET /api/v1/workshop/items/<id> · Each version · beta: true
+GET /api/v1/workshop/items/<id> · Each version · by: text
+GET /api/v1/workshop/items/<id> · Each version · checksum: text
+GET /api/v1/workshop/items/<id> · Each item · id: item ID, required
+GET /api/v1/workshop/items/<id> · Each item · kind: text, required
+GET /api/v1/workshop/items/<id> · Each item · name: text, required
+GET /api/v1/workshop/items/<id> · Each item · about: text, required
+GET /api/v1/workshop/items/<id> · Each item · game: game ID
+GET /api/v1/workshop/items/<id> · Each item · players: min and max
+GET /api/v1/workshop/items/<id> · Each item · tags: list of text, required
+GET /api/v1/workshop/items/<id> · Each item · ai: object
+GET /api/v1/workshop/items/<id> · Each item · languages: object
+GET /api/v1/workshop/items/<id> · Each item · author: text, required
+GET /api/v1/workshop/items/<id> · Each item · version: version, required
+GET /api/v1/workshop/items/<id> · Each item · published: time, required
+GET /api/v1/workshop/items/<id> · Each item · updated: time, required
+GET /api/v1/workshop/items/<id> · Each item · downloads: number, required
+GET /api/v1/workshop/items/<id> · Each item · favourites: number, required
+GET /api/v1/workshop/items/<id> · Each item · lately: object
+GET /api/v1/workshop/items/<id> · Each item · access: text, required
+GET /api/v1/workshop/items/<id> · Each item · needs: list of item IDs, required
+GET /api/v1/workshop/items/<id> · Each item · logo: picture hash
+GET /api/v1/workshop/items/<id> · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/items/<id> · Each item · type: text
+GET /api/v1/workshop/items/<id> · Each item · count: number
+GET /api/v1/workshop/items/<id> · Each item · byApp: true
+GET /api/v1/workshop/items/<id> · Each item · picked: time
+GET /api/v1/workshop/items/<id>/file needs none
+GET /api/v1/workshop/items/<id>/versions/<version>/file needs none
+GET /api/v1/workshop/items/<id>/file · The answer · id: item ID, required
+GET /api/v1/workshop/items/<id>/file · The answer · version: version, required
+GET /api/v1/workshop/items/<id>/file · The answer · file: the file, required
+GET /api/v1/workshop/items/<id>/file · The answer · tests: tests file
+GET /api/v1/workshop/items/<id>/file · The answer · languages: object
+GET /api/v1/workshop/items/<id>/file · The answer · limited: true
+GET /api/v1/workshop/items/<id>/file · The answer · checksum: text, required
+GET /api/v1/workshop/items/<id>/picture/<hash> needs none
+GET /api/v1/account/key needs key
+GET /api/v1/account/key · account · id: text, required
+GET /api/v1/account/key · account · username: text or null, required
+GET /api/v1/account/key · key · id: text, required
+GET /api/v1/account/key · key · name: text, required
+GET /api/v1/account/key · key · scopes: list of text, required
+GET /api/v1/account/key · key · items: list of item IDs or null, required
+GET /api/v1/account/key · key · createdAt: time, required
+GET /api/v1/account/key · key · startsAt: time or null, required
+GET /api/v1/account/key · key · expiresAt: time or null, required
+GET /api/v1/account/key · key · addresses: list of text or null, required
+GET /api/v1/account/key · key · lastUsedAt: time or null, required
+GET /api/v1/scheduled needs scheduled:read
+GET /api/v1/scheduled · The answer · games: list of games, required
+GET /api/v1/scheduled · Each game · id: game ID, required
+GET /api/v1/scheduled · Each game · name: text, required
+GET /api/v1/scheduled · Each game · games: list of game IDs, required
+GET /api/v1/scheduled · Each game · at: time, required
+GET /api/v1/scheduled · Each game · seats: number, required
+GET /api/v1/scheduled · Each game · going: number, required
+GET /api/v1/scheduled · Each game · needsHost: true or false, required
+GET /api/v1/scheduled · Each game · open: true or false, required
+GET /api/v1/scheduled · Each game · role: text, required
+GET /api/v1/scheduled · Each game · mine: true or false, required
+GET /api/v1/scheduled · Each game · cancelled: true
+GET /api/v1/scheduled/public needs scheduled:read
+GET /api/v1/scheduled/public · The answer · games: list of games, required
+GET /api/v1/scheduled/public · Each game · id: game ID, required
+GET /api/v1/scheduled/public · Each game · name: text, required
+GET /api/v1/scheduled/public · Each game · games: list of game IDs, required
+GET /api/v1/scheduled/public · Each game · at: time, required
+GET /api/v1/scheduled/public · Each game · seats: number, required
+GET /api/v1/scheduled/public · Each game · going: number, required
+GET /api/v1/scheduled/public · Each game · needsHost: true or false, required
+GET /api/v1/scheduled/public · Each game · open: true or false, required
+GET /api/v1/scheduled/public · Each game · role: text, required
+GET /api/v1/scheduled/public · Each game · mine: true or false, required
+GET /api/v1/scheduled/public · Each game · cancelled: true
+POST /api/v1/scheduled/group needs scheduled:read
+POST /api/v1/scheduled/group · What to send · code: group code, required
+POST /api/v1/scheduled/group · The answer · games: list of games, required
+POST /api/v1/scheduled/group · Each game · id: game ID, required
+POST /api/v1/scheduled/group · Each game · name: text, required
+POST /api/v1/scheduled/group · Each game · games: list of game IDs, required
+POST /api/v1/scheduled/group · Each game · at: time, required
+POST /api/v1/scheduled/group · Each game · seats: number, required
+POST /api/v1/scheduled/group · Each game · going: number, required
+POST /api/v1/scheduled/group · Each game · needsHost: true or false, required
+POST /api/v1/scheduled/group · Each game · open: true or false, required
+POST /api/v1/scheduled/group · Each game · role: text, required
+POST /api/v1/scheduled/group · Each game · mine: true or false, required
+POST /api/v1/scheduled/group · Each game · cancelled: true
+GET /api/v1/scheduled/<id> needs scheduled:read
+GET /api/v1/scheduled/<id> · The answer · id: game ID, required
+GET /api/v1/scheduled/<id> · The answer · name: text, required
+GET /api/v1/scheduled/<id> · The answer · games: list of game IDs, required
+GET /api/v1/scheduled/<id> · The answer · at: time, required
+GET /api/v1/scheduled/<id> · The answer · seats: number, required
+GET /api/v1/scheduled/<id> · The answer · going: number, required
+GET /api/v1/scheduled/<id> · The answer · needsHost: true or false, required
+GET /api/v1/scheduled/<id> · The answer · open: true or false, required
+GET /api/v1/scheduled/<id> · The answer · role: text, required
+GET /api/v1/scheduled/<id> · The answer · mine: true or false, required
+GET /api/v1/scheduled/<id> · The answer · cancelled: true
+GET /api/v1/scheduled/<id> · The answer · about: text, required
+GET /api/v1/scheduled/<id> · The answer · tags: list of text, required
+GET /api/v1/scheduled/<id> · The answer · players: text, required
+GET /api/v1/scheduled/<id> · The answer · repeats: text, required
+GET /api/v1/scheduled/<id> · The answer · location: text, required
+GET /api/v1/scheduled/<id> · The answer · place: text, required
+GET /api/v1/scheduled/<id> · The answer · public: true or false, required
+GET /api/v1/scheduled/<id> · The answer · groups: list of groups, required
+GET /api/v1/scheduled/<id> · The answer · host: text or null, required
+GET /api/v1/scheduled/<id> · The answer · postedBy: text or null, required
+GET /api/v1/scheduled/<id> · The answer · people: list of text, required
+GET /api/v1/scheduled/<id> · The answer · waiting: list of text, required
+GET /api/v1/scheduled/<id> · The answer · waitingPlace: number
+POST /api/v1/scheduled needs scheduled.posted:write
+POST /api/v1/scheduled · What to send · draft: game, required
+POST /api/v1/scheduled · The game · name: text, required
+POST /api/v1/scheduled · The game · games: list of game IDs, required
+POST /api/v1/scheduled · The game · host: text, required
+POST /api/v1/scheduled · The game · about: text, required
+POST /api/v1/scheduled · The game · tags: list of text, required
+POST /api/v1/scheduled · The game · players: text, required
+POST /api/v1/scheduled · The game · at: time, required
+POST /api/v1/scheduled · The game · repeats: text, required
+POST /api/v1/scheduled · The game · seats: number, required
+POST /api/v1/scheduled · The game · location: text, required
+POST /api/v1/scheduled · The game · place: text, required
+POST /api/v1/scheduled · The game · visibility: list of text, required
+POST /api/v1/scheduled · The game · zone: time zone
+POST /api/v1/scheduled · The answer · ok: true, required
+POST /api/v1/scheduled · The answer · id: game ID, required
+POST /api/v1/scheduled/<id>/edit needs scheduled.posted:write
+POST /api/v1/scheduled/<id>/edit · What to send · draft: game, required
+POST /api/v1/scheduled/<id>/edit · The game · name: text, required
+POST /api/v1/scheduled/<id>/edit · The game · games: list of game IDs, required
+POST /api/v1/scheduled/<id>/edit · The game · host: text, required
+POST /api/v1/scheduled/<id>/edit · The game · about: text, required
+POST /api/v1/scheduled/<id>/edit · The game · tags: list of text, required
+POST /api/v1/scheduled/<id>/edit · The game · players: text, required
+POST /api/v1/scheduled/<id>/edit · The game · at: time, required
+POST /api/v1/scheduled/<id>/edit · The game · repeats: text, required
+POST /api/v1/scheduled/<id>/edit · The game · seats: number, required
+POST /api/v1/scheduled/<id>/edit · The game · location: text, required
+POST /api/v1/scheduled/<id>/edit · The game · place: text, required
+POST /api/v1/scheduled/<id>/edit · The game · visibility: list of text, required
+POST /api/v1/scheduled/<id>/edit · The game · zone: time zone
+POST /api/v1/scheduled/<id>/edit · The answer · ok: true, required
+POST /api/v1/scheduled/<id>/edit · The answer · id: game ID, required
+POST /api/v1/scheduled/<id>/cancel needs scheduled.posted:write
+POST /api/v1/scheduled/<id>/cancel · The answer · ok: true, required
+POST /api/v1/scheduled/<id>/cancel · The answer · id: game ID, required
+POST /api/v1/scheduled/<id>/going needs scheduled.going:write
+POST /api/v1/scheduled/<id>/going · What to send · going: true or false, required
+POST /api/v1/scheduled/<id>/going · What to send · wait: true
+POST /api/v1/scheduled/<id>/going · The answer · ok: true, required
+POST /api/v1/scheduled/<id>/going · The answer · id: game ID, required
+GET /api/v1/friends/groups needs friends.groups:read
+GET /api/v1/friends/groups · The answer · groups: list of groups, required
+GET /api/v1/friends/groups · Each group · code: group code, required
+GET /api/v1/friends/groups · Each group · name: text, required
+GET /api/v1/friends/groups · Each group · owner: true or false, required
+GET /api/v1/friends/groups · Each group · members: number, required
+GET /api/v1/account/history needs history.games:read
+GET /api/v1/account/history · The answer · games: list of games, required
+GET /api/v1/account/history · Each game · game: game ID, required
+GET /api/v1/account/history · Each game · script: text
+GET /api/v1/account/history · Each game · endedAt: time, required
+GET /api/v1/account/history · Each game · winner: team ID
+GET /api/v1/account/history · Each game · reason: text
+GET /api/v1/account/history · Each game · day: number
+GET /api/v1/account/history · Each game · team: team ID
+GET /api/v1/account/history · Each game · character: character ID
+GET /api/v1/account/history · Each game · characterName: text
+GET /api/v1/account/docs/<kind> needs library:read
+GET /api/v1/account/docs/<kind> · Kinds · script: Scripts
+GET /api/v1/account/docs/<kind> · Kinds · game-file: Games
+GET /api/v1/account/docs/<kind> · Kinds · collection: Collections
+GET /api/v1/account/docs/<kind> · Kinds · library-labels: Labels
+GET /api/v1/account/docs/<kind> · Kinds · library-item: Other items
+GET /api/v1/account/docs/<kind> · Kinds · media: Pictures
+GET /api/v1/account/docs/<kind> · The answer · docs: list, required
+GET /api/v1/account/docs/<kind> · Each saved thing · id: text, required
+GET /api/v1/account/docs/<kind> · Each saved thing · kind: text, required
+GET /api/v1/account/docs/<kind> · Each saved thing · rev: number, required
+GET /api/v1/account/docs/<kind> · Each saved thing · updatedAt: time, required
+GET /api/v1/account/docs/<kind> · Each saved thing · deleted: true or false, required
+GET /api/v1/account/docs/<kind> · Each saved thing · body: anything
+PUT /api/v1/account/docs/<kind>/<id> needs library:write
+PUT /api/v1/account/docs/<kind>/<id> · What to send · baseRev: number, required
+PUT /api/v1/account/docs/<kind>/<id> · What to send · body: anything
+PUT /api/v1/account/docs/<kind>/<id> · What to send · deleted: true
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · script: Scripts
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · game-file: Games
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · collection: Collections
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · library-labels: Labels
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · library-item: Other items
+PUT /api/v1/account/docs/<kind>/<id> · Kinds · media: Pictures
+PUT /api/v1/account/docs/<kind>/<id> · The answer · id: text, required
+PUT /api/v1/account/docs/<kind>/<id> · The answer · kind: text, required
+PUT /api/v1/account/docs/<kind>/<id> · The answer · rev: number, required
+PUT /api/v1/account/docs/<kind>/<id> · The answer · updatedAt: time, required
+PUT /api/v1/account/docs/<kind>/<id> · The answer · deleted: true or false, required
+PUT /api/v1/account/docs/<kind>/<id> · The answer · body: anything
+GET /api/v1/account/files/<hash> needs library.pictures:read
+PUT /api/v1/account/files/<hash> needs library.pictures:write
+PUT /api/v1/account/files/<hash> · The answer · ok: true, required
+GET /api/v1/workshop/mine needs workshop.items:read
+GET /api/v1/workshop/mine · The answer · published: list of items, required
+GET /api/v1/workshop/mine · The answer · shared: list of items, required
+GET /api/v1/workshop/mine · The answer · given: list of items, required
+GET /api/v1/workshop/mine · The answer · favourites: list of item IDs, required
+GET /api/v1/workshop/mine · The answer · teams: list of text, required
+GET /api/v1/workshop/mine · The answer · invitations: list, required
+GET /api/v1/workshop/mine · The answer · betas: versions by item ID, required
+GET /api/v1/workshop/mine · The answer · collaborators: object, required
+GET /api/v1/workshop/mine · Each item · id: item ID, required
+GET /api/v1/workshop/mine · Each item · kind: text, required
+GET /api/v1/workshop/mine · Each item · name: text, required
+GET /api/v1/workshop/mine · Each item · about: text, required
+GET /api/v1/workshop/mine · Each item · game: game ID
+GET /api/v1/workshop/mine · Each item · players: min and max
+GET /api/v1/workshop/mine · Each item · tags: list of text, required
+GET /api/v1/workshop/mine · Each item · ai: object
+GET /api/v1/workshop/mine · Each item · languages: object
+GET /api/v1/workshop/mine · Each item · author: text, required
+GET /api/v1/workshop/mine · Each item · version: version, required
+GET /api/v1/workshop/mine · Each item · published: time, required
+GET /api/v1/workshop/mine · Each item · updated: time, required
+GET /api/v1/workshop/mine · Each item · downloads: number, required
+GET /api/v1/workshop/mine · Each item · favourites: number, required
+GET /api/v1/workshop/mine · Each item · lately: object
+GET /api/v1/workshop/mine · Each item · access: text, required
+GET /api/v1/workshop/mine · Each item · needs: list of item IDs, required
+GET /api/v1/workshop/mine · Each item · logo: picture hash
+GET /api/v1/workshop/mine · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/mine · Each item · type: text
+GET /api/v1/workshop/mine · Each item · count: number
+GET /api/v1/workshop/mine · Each item · byApp: true
+GET /api/v1/workshop/mine · Each item · picked: time
+GET /api/v1/workshop/numbers needs workshop.items:read
+GET /api/v1/workshop/numbers · The answer · since: date
+GET /api/v1/workshop/numbers · The answer · items: list of items, required
+GET /api/v1/workshop/numbers · Each item · id: item ID, required
+GET /api/v1/workshop/numbers · Each item · kind: text, required
+GET /api/v1/workshop/numbers · Each item · name: text, required
+GET /api/v1/workshop/numbers · Each item · downloads: number, required
+GET /api/v1/workshop/numbers · Each item · days: list of days, required
+GET /api/v1/workshop/numbers · Each day · 1: number, required
+GET /api/v1/workshop/numbers · Each day · 2: version, required
+GET /api/v1/workshop/numbers · Each day · 3: number, required
+GET /api/v1/workshop/numbers · Each day · 4: number, required
+GET /api/v1/workshop/numbers · Each day · 5: number, required
+POST /api/v1/workshop/publish needs workshop.items:write
+POST /api/v1/workshop/publish · What to send · kind: text, required
+POST /api/v1/workshop/publish · What to send · name: text, required
+POST /api/v1/workshop/publish · What to send · about: text, required
+POST /api/v1/workshop/publish · What to send · game: game ID
+POST /api/v1/workshop/publish · What to send · players: min and max
+POST /api/v1/workshop/publish · What to send · tags: list of text, required
+POST /api/v1/workshop/publish · What to send · ai: list of text, required
+POST /api/v1/workshop/publish · What to send · notes: text, required
+POST /api/v1/workshop/publish · What to send · access: text, required
+POST /api/v1/workshop/publish · What to send · update: text, required
+POST /api/v1/workshop/publish · What to send · needs: list of item IDs, required
+POST /api/v1/workshop/publish · What to send · file: the file, required
+POST /api/v1/workshop/publish · What to send · tests: tests file
+POST /api/v1/workshop/publish · What to send · pictures: object
+POST /api/v1/workshop/publish · What to send · languages: object
+POST /api/v1/workshop/publish · What to send · checksum: text, required
+POST /api/v1/workshop/publish · Tags · game: tags
+POST /api/v1/workshop/publish · Tags · game-mode: tags
+POST /api/v1/workshop/publish · Tags · special-rule: tags
+POST /api/v1/workshop/publish · Tags · script: tags
+POST /api/v1/workshop/publish · Tags · character: tags
+POST /api/v1/workshop/publish · Tags · bundle: tags
+POST /api/v1/workshop/publish · Tags · art-pack: tags
+POST /api/v1/workshop/publish · Tags · background: tags
+POST /api/v1/workshop/publish · Tags · theme: tags
+POST /api/v1/workshop/publish · Tags · nomination-clock: tags
+POST /api/v1/workshop/publish · The answer · ok: true or false, required
+POST /api/v1/workshop/publish · The answer · id: item ID
+POST /api/v1/workshop/publish · The answer · version: version
+POST /api/v1/workshop/publish · The answer · reason: text
+POST /api/v1/workshop/publish · Reasons · not-found: reason
+POST /api/v1/workshop/publish · Reasons · not-yours: reason
+POST /api/v1/workshop/publish · Reasons · kind-changed: reason
+POST /api/v1/workshop/publish · Reasons · full: reason
+POST /api/v1/workshop/publish · Reasons · no-room: reason
+POST /api/v1/workshop/publish · Reasons · needs-missing: reason
+POST /api/v1/workshop/publish · Reasons · needs-private: reason
+POST /api/v1/workshop/publish · Reasons · picture: reason
+POST /api/v1/workshop/publish needs workshop.versions:write
+POST /api/v1/workshop/publish · What to send · id: item ID, required
+POST /api/v1/workshop/publish · What to send · beta: true or false
+POST /api/v1/workshop/items/<id>/release needs workshop.versions:write
+POST /api/v1/workshop/items/<id>/release · What to send · version: version, required
+POST /api/v1/workshop/items/<id>/release · The answer · ok: true, required
+POST /api/v1/workshop/items/<id>/share needs workshop.pages:write
+POST /api/v1/workshop/items/<id>/share · What to send · access: text
+POST /api/v1/workshop/items/<id>/share · What to send · code: text
+POST /api/v1/workshop/items/<id>/share · The answer · ok: true or false, required
+POST /api/v1/workshop/items/<id>/share · The answer · access: text
+POST /api/v1/workshop/items/<id>/share · The answer · betaCode: object
+POST /api/v1/workshop/items/<id>/share · The answer · reason: text
+POST /api/v1/workshop/items/<id>/ai needs workshop.pages:write
+POST /api/v1/workshop/items/<id>/ai · What to send · parts: list of text, required
+POST /api/v1/workshop/items/<id>/ai · The answer · ok: true, required

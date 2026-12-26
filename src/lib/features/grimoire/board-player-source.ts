@@ -1,3 +1,4 @@
+import type { Layer } from '#lib/core/backgrounds/layers.ts';
 import type { LoadedScript } from '#lib/core/data/index.ts';
 import type { GameLog } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
@@ -27,8 +28,9 @@ export interface BoardPlayerSource {
 	layout: PublicSeatLayout;
 	corner: PublicCorner;
 	look?: PublicLook;
-	/** The board's own background picture, or the room it comes from. */
+	/** The board's own background picture or layers, or the room they come from. */
 	picture?: Blob;
+	layers?: readonly Layer[];
 	pictureRoom?: string;
 	/** Someone else's board: the table and its end as the room's phones have them. */
 	watched?: WatchedTable;
