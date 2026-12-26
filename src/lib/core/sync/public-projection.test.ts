@@ -394,7 +394,12 @@ describe('publicProjection', () => {
 describe('the shared look', () => {
 	it("carries the board's background, vignette and logo, and nothing else", () => {
 		const { game } = busyGame();
-		const look = { background: 'felt', vignette: 0.55, logo: 0.3, image: 'blob:secret' };
+		const look = {
+			background: 'script' as const,
+			vignette: 0.55,
+			logo: 0.3,
+			image: 'blob:secret'
+		};
 		expect(
 			publicProjection(
 				game,
@@ -407,7 +412,7 @@ describe('the shared look', () => {
 				undefined,
 				look
 			).look
-		).toEqual({ background: 'felt', vignette: 0.55, logo: 0.3 });
+		).toEqual({ background: 'script', vignette: 0.55, logo: 0.3 });
 	});
 
 	it('leaves out a look until the board sends one', () => {

@@ -1,4 +1,4 @@
-import { parseMovingMotion, type MovingMotion } from '#lib/core/backgrounds/moving.ts';
+import { parseMovingMotion, type MovingMotion } from '#lib/core/backgrounds/motion.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 /**

@@ -1,3 +1,4 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution, toDayOne } from './execution.ts';
@@ -2482,6 +2483,7 @@ test('dragging a token out of the pulled-up bank leaves the rest, back in its ro
 test('the board background can be an image from the device, kept after a reload', async ({
 	page
 }) => {
+	await addBackgrounds(page);
 	await startGame(page);
 	// The official script's name and author, in one place only (Trevor, 2026-10-18).
 	await expect(page.getByTestId('script-title')).toContainText('Trouble Brewing');
@@ -2544,12 +2546,12 @@ test('the board background can be an image from the device, kept after a reload'
 	await none.tap();
 	await expect(page.getByTestId('board-background')).toHaveCount(0);
 
-	// Built-in backgrounds, drawn in CSS (Trevor, 2026-10-16), kept after a reload.
+	// One from the Library, over the whole screen.
 	await dialog
 		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Felt', exact: true })
+		.getByRole('button', { name: 'Green cloth', exact: true })
 		.tap();
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
 	// The whole screen, under the toolbar too (Trevor, 2026-10-18), but for the Game pane beside
 	// or under the board, so it is centred on the board (Trevor, 2026-11-17), and a phone's bar
 	// along the bottom (2026-12-17).
@@ -2595,7 +2597,7 @@ test('the board background can be an image from the device, kept after a reload'
 	await expect.poll(nameWidth).toBeLessThan(bigger);
 	await closePane(page);
 	await page.reload();
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
 	await expect(page.getByTestId('vignette')).toHaveCount(0);
 
 	// ⋯ > Settings opens all of Settings over the board, at its root as from the navigation

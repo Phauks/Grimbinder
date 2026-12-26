@@ -463,9 +463,7 @@
 						: look.script
 							? scriptImage
 							: undefined)}
-				preset={look.preset}
-				moving={look.moving}
-				layers={roomBackground.of(pictureRoom, look.layers)}
+				layers={town?.layers ?? roomBackground.of(pictureRoom, look.layers)}
 				vignette={look.vignette}
 			/>
 			{#if look.logo !== undefined}

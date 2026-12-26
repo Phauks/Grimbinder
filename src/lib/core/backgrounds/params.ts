@@ -1,7 +1,6 @@
 /**
- * What a built-in background can be set to, for the still ones (M72) and the animated ones
- * (M43) alike: its settings, its named presets, and the clean-up that keeps a saved or shared
- * choice inside its limits. One Customise dialog edits either kind.
+ * What a background's layer can be set to: a colour, a range, a switch or a choice, and the
+ * clean-up that keeps a saved or shared one inside its limits.
  */
 
 export type ParamValue = string | number | boolean;
@@ -41,14 +40,6 @@ export interface ChoiceParam extends ParamBase {
 }
 export type BackgroundParam = ColourParam | RangeParam | ToggleParam | ChoiceParam;
 
-/** A background's settings and presets. */
-export interface ParamSet {
-	label: string;
-	params: readonly BackgroundParam[];
-	/** Named starting points; the first is the default. Each lists only what it changes. */
-	presets: Readonly<Record<string, Readonly<Params>>>;
-}
-
 export const colour = (id: string, label: string, value: string): ColourParam => ({
 	id,
 	label,
@@ -80,24 +71,6 @@ export const choice = (
 export const paramOff = (param: BackgroundParam, params: Params): boolean =>
 	!!param.when && params[param.when] !== (param.whenIs ?? true);
 
-/** A background's settings at their defaults. */
-export function paramDefaults(set: Pick<ParamSet, 'params'>): Params {
-	return Object.fromEntries(set.params.map((p) => [p.id, p.value]));
-}
-
-/** A preset's settings in full; an unknown preset gives the defaults. */
-export function paramPreset(set: ParamSet, name: string): Params {
-	return { ...paramDefaults(set), ...(set.presets[name] ?? {}) };
-}
-
-/** The preset these settings match exactly, if any. */
-export function matchingPreset(set: ParamSet, params: Params): string | undefined {
-	return Object.keys(set.presets).find((name) => {
-		const preset = paramPreset(set, name);
-		return Object.keys(preset).every((key) => preset[key] === params[key]);
-	});
-}
-
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** One setting kept within its limits, or the default when it can't be used. */
@@ -116,7 +89,7 @@ export function cleanParam(param: BackgroundParam, raw: unknown): ParamValue {
 }
 
 /** Every setting present and inside its limits, nothing else. */
-export function cleanParams(set: Pick<ParamSet, 'params'>, raw: unknown): Params {
+export function cleanParams(set: { params: readonly BackgroundParam[] }, raw: unknown): Params {
 	const given = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	return Object.fromEntries(set.params.map((p) => [p.id, cleanParam(p, given[p.id])]));
 }

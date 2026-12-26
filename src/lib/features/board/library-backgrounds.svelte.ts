@@ -1,8 +1,8 @@
 /**
  * Backgrounds in the Library (Trevor, 2026-12-18): ones downloaded from the Workshop or added as
- * a file, each one of the app's own scenes with its settings or someone's own layers (M201),
- * offered beside the built-in ones wherever a board background is chosen. They follow the
- * signed-in account (library/media-parts.ts).
+ * a file, each someone's own layers (M201), offered wherever a board background is chosen: the
+ * app has none of its own (Trevor, 2026-12-25). They follow the signed-in account
+ * (library/media-parts.ts).
  */
 import type { BackgroundFile, BackgroundScene } from '#lib/core/backgrounds/background-file.ts';
 import { backgroundFiles } from './background-store.ts';
@@ -21,7 +21,7 @@ class LibraryBackgrounds {
 				this.list = files;
 			})
 			.catch(() => {
-				// IndexedDB blocked (some private windows): only the app's own are offered.
+				// IndexedDB blocked (some private windows): none are offered.
 				this.#loading = undefined;
 			});
 		return this.#loading;
@@ -49,17 +49,6 @@ class LibraryBackgrounds {
 
 export const libraryBackgrounds = new LibraryBackgrounds();
 
-/** Whether `scene` is the one `choice` shows, settings, layers and all. */
-export function sameScene(scene: BackgroundScene, choice: BackgroundChoice): boolean {
-	if (scene.kind === 'layers' || choice.kind === 'layers')
-		return (
-			scene.kind === 'layers' &&
-			choice.kind === 'layers' &&
-			JSON.stringify(scene.layers) === JSON.stringify(choice.layers)
-		);
-	return (
-		scene.kind === choice.kind &&
-		scene.id === choice.id &&
-		JSON.stringify(scene.params) === JSON.stringify(choice.params)
-	);
-}
+/** Whether `scene` is the one `choice` shows, layer for layer. */
+export const sameScene = (scene: BackgroundScene, choice: BackgroundChoice): boolean =>
+	choice.kind === 'layers' && JSON.stringify(scene.layers) === JSON.stringify(choice.layers);
