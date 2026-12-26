@@ -321,14 +321,37 @@ test('a sheet of a game in the Library is read as that game and saved with it', 
 	await expect(page.getByText('Citizens', { exact: true }).first()).toBeVisible();
 });
 
-/** The Workshop holding Last Orders, and nothing else. */
-async function workshopWithLastOrders(page: Page) {
-	const id = 'lastorders';
+// Last Orders comes with the app, so a game only the Workshop has is a copy of it whose
+// first characters go by names no game here uses.
+const STRANGE = [
+	'Cooper',
+	'Saddler',
+	'Glazier',
+	'Wheelwright',
+	'Chandler',
+	'Cartwright',
+	'Tinsmith',
+	'Farrier'
+];
+const closingTime = {
+	...lastOrders,
+	id: 'wildheart-closing-time',
+	name: 'Closing Time',
+	characters: lastOrders.characters.map((c) => {
+		const at = round.characters.indexOf(c.id);
+		return STRANGE[at] ? { ...c, name: STRANGE[at] } : c;
+	})
+};
+const strangeRows = STRANGE.map((name, i) => ({ name, ability: roundRows[i].ability }));
+
+/** The Workshop holding Closing Time, and nothing else. */
+async function workshopWithClosingTime(page: Page) {
+	const id = 'closingtime';
 	const version = 1_000_000;
 	const item = {
 		id,
 		kind: 'game',
-		name: 'Last Orders',
+		name: closingTime.name,
 		about: '',
 		tags: [],
 		author: 'Wildheart',
@@ -340,29 +363,29 @@ async function workshopWithLastOrders(page: Page) {
 		access: 'everyone',
 		needs: []
 	};
-	const characters = lastOrders.characters.map((c) => c.name);
+	const characters = closingTime.characters.map((c) => c.name);
 	await page.route('**/api/workshop/game-names', (route) =>
 		route.fulfill({
-			json: { games: [{ item: id, game: lastOrders.id, name: item.name, characters }] }
+			json: { games: [{ item: id, game: closingTime.id, name: item.name, characters }] }
 		})
 	);
 	await page.route(`**/api/workshop/items/${id}`, (route) =>
 		route.fulfill({ json: { item, needs: [], versions: [], people: [] } })
 	);
-	const checksum = await workshopChecksum(lastOrders);
+	const checksum = await workshopChecksum(closingTime);
 	await page.route(`**/api/workshop/items/${id}/download`, (route) =>
-		route.fulfill({ json: { id, version, file: lastOrders, checksum } })
+		route.fulfill({ json: { id, version, file: closingTime, checksum } })
 	);
 }
 
 test('a sheet no game here fits finds its game on the Workshop', async ({ page, browser }) => {
-	await workshopWithLastOrders(page);
-	const dialog = await takePhoto(page, await photo(browser, 'Opening Night', roundRows));
+	await workshopWithClosingTime(page);
+	const dialog = await takePhoto(page, await photo(browser, 'Opening Night', strangeRows));
 	const notice = dialog.getByTestId('scan-game-notice');
-	await expect(notice).toContainText('These are Last Orders characters', { timeout: 90_000 });
+	await expect(notice).toContainText('These are Closing Time characters', { timeout: 90_000 });
 	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
-	await notice.getByRole('button', { name: 'Get Last Orders' }).tap();
-	await expect(dialog.getByTestId('photo-game')).toContainText('Last Orders');
+	await notice.getByRole('button', { name: 'Get Closing Time' }).tap();
+	await expect(dialog.getByTestId('photo-game')).toContainText('Closing Time');
 	await expect(notice).toHaveCount(0);
 	await expect(dialog.locator(`[data-character="${round.characters[0]}"]`)).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
