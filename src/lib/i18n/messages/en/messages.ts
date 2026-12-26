@@ -47,6 +47,7 @@ export const messages = {
 	'messages.push.title': 'New message',
 	'messages.push.body': '{name} sent a message',
 	'messages.push.streaming': 'You have a new notification. Open the app to see it.',
+	'messages.push.staysOn': 'The app now keeps running when you close its window.',
 	'messages.push.someone': 'Someone',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',
