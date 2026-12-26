@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isQuiet, QUIET_AFTER_MS, quietLimits, type OwnVoice } from './quiet-picture.ts';
+import {
+	fastestFramerate,
+	pacedLimits,
+	paceOf,
+	QUIET_AFTER_MS,
+	type OwnVoice
+} from './quiet-picture.ts';
 
 const listening: OwnVoice = {
 	carried: true,
@@ -9,39 +15,48 @@ const listening: OwnVoice = {
 	talkedAgo: undefined
 };
 
-describe('isQuiet', () => {
+describe('paceOf', () => {
 	it('is quiet until someone talks, and again a while after their last word', () => {
-		expect(isQuiet(listening)).toBe(true);
-		expect(isQuiet({ ...listening, talkedAgo: 0 })).toBe(false);
-		expect(isQuiet({ ...listening, talkedAgo: QUIET_AFTER_MS - 1 })).toBe(false);
-		expect(isQuiet({ ...listening, talkedAgo: QUIET_AFTER_MS })).toBe(true);
+		expect(paceOf(listening)).toBe('quiet');
+		expect(paceOf({ ...listening, talkedAgo: 0 })).toBe('talking');
+		expect(paceOf({ ...listening, talkedAgo: QUIET_AFTER_MS - 1 })).toBe('talking');
+		expect(paceOf({ ...listening, talkedAgo: QUIET_AFTER_MS })).toBe('quiet');
 	});
 
 	it('is quiet with the microphone off, even just after talking', () => {
-		expect(isQuiet({ ...listening, micOn: false, talkedAgo: 0 })).toBe(true);
+		expect(paceOf({ ...listening, micOn: false, talkedAgo: 0 })).toBe('quiet');
 	});
 
-	it('keeps the full picture of someone who signs, with the microphone on or off', () => {
-		expect(isQuiet({ ...listening, signing: true })).toBe(false);
-		expect(isQuiet({ ...listening, signing: true, micOn: false })).toBe(false);
+	it('sends someone who signs as talking, with the microphone on or off', () => {
+		expect(paceOf({ ...listening, signing: true })).toBe('talking');
+		expect(paceOf({ ...listening, signing: true, micOn: false })).toBe('talking');
+		expect(paceOf({ ...listening, signing: true, carried: false })).toBe('talking');
 	});
 
-	it('keeps the full picture in a call with no voices, and when it cannot measure the microphone', () => {
-		expect(isQuiet({ ...listening, carried: false, micOn: false })).toBe(false);
-		expect(isQuiet({ ...listening, measured: false })).toBe(false);
+	it('stays steady in a call with no voices, and when it cannot measure the microphone', () => {
+		expect(paceOf({ ...listening, carried: false, micOn: false })).toBe('steady');
+		expect(paceOf({ ...listening, measured: false })).toBe('steady');
 	});
 });
 
-describe('quietLimits', () => {
-	it('cuts the data by two fifths and halves the pictures a second', () => {
-		expect(quietLimits({ maxBitrate: 50_000, maxFramerate: 12 })).toEqual({
-			maxBitrate: 30_000,
-			maxFramerate: 6
-		});
+describe('pacedLimits', () => {
+	const steady = { maxBitrate: 50_000, maxFramerate: 12 };
+
+	it('cuts the data by two fifths and halves the pictures a second while quiet', () => {
+		expect(pacedLimits(steady, 'quiet')).toEqual({ maxBitrate: 30_000, maxFramerate: 6 });
+	});
+
+	it('doubles the pictures a second while talking, with two fifths more data', () => {
+		expect(pacedLimits(steady, 'talking')).toEqual({ maxBitrate: 70_000, maxFramerate: 24 });
+		expect(fastestFramerate(steady.maxFramerate)).toBe(24);
+	});
+
+	it('leaves the steady picture as it is', () => {
+		expect(pacedLimits(steady, 'steady')).toEqual(steady);
 	});
 
 	it('sets no limit where there was none, and never stops the picture', () => {
-		expect(quietLimits({})).toEqual({});
-		expect(quietLimits({ maxFramerate: 1 })).toEqual({ maxFramerate: 1 });
+		expect(pacedLimits({}, 'talking')).toEqual({});
+		expect(pacedLimits({ maxFramerate: 1 }, 'quiet')).toEqual({ maxFramerate: 1 });
 	});
 });

@@ -29,7 +29,7 @@ describe('OwnPicture', () => {
 		expect(sender.sending()).toEqual([{ ...SMALL, maxBitrate: 30_000, maxFramerate: 6 }]);
 		picture.talked(100);
 		await picture.follow(sender, VOICE, 100);
-		expect(sender.sending()).toEqual([SMALL]);
+		expect(sender.sending()).toEqual([{ ...SMALL, maxBitrate: 70_000, maxFramerate: 24 }]);
 		await picture.follow(sender, VOICE, 100 + QUIET_AFTER_MS);
 		expect(sender.sending()[0].maxBitrate).toBe(30_000);
 	});
@@ -49,12 +49,14 @@ describe('OwnPicture', () => {
 		expect(next.sending()[0].maxBitrate).toBe(30_000);
 	});
 
-	it('brings a camera another screen slowed back to full', async () => {
+	it('paces from the steady limits on a camera another screen slowed', async () => {
 		const sender = camera();
 		await new OwnPicture().follow(sender, VOICE, 0);
 		const next = new OwnPicture();
 		next.talked(500);
 		await next.follow(sender, VOICE, 500);
+		expect(sender.sending()[0].maxFramerate).toBe(24);
+		await next.follow(sender, { ...VOICE, measured: false }, 1000);
 		expect(sender.sending()).toEqual([SMALL]);
 	});
 

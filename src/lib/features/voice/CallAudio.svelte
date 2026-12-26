@@ -22,16 +22,16 @@
 	const meter = new SpeakingMeter(
 		(ids) => {
 			call.speaking = ids;
-			slowWhileQuiet();
+			paceOwnPicture();
 		},
 		() => call.stats()
 	);
 
-	// This device's own camera sends less while its owner isn't talking (own-picture.ts),
-	// unless they sign.
+	// This device's own camera sends more while its owner talks or signs, and less while they
+	// listen (own-picture.ts).
 	const picture = new OwnPicture();
 	const FOLLOW_MS = 500;
-	function slowWhileQuiet() {
+	function paceOwnPicture() {
 		const now = Date.now();
 		if (call.speaking.includes(YOU)) picture.talked(now);
 		const { view } = call;
@@ -45,7 +45,7 @@
 		};
 		void picture.follow(call.cameraSender, voice, now);
 	}
-	const following = setInterval(slowWhileQuiet, FOLLOW_MS);
+	const following = setInterval(paceOwnPicture, FOLLOW_MS);
 	onDestroy(() => clearInterval(following));
 
 	$effect(() => {

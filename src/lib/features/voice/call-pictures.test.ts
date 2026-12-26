@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fitPictures, HD, PICTURES, scaleTo } from './call-pictures.ts';
+import { cameraSize, fitPictures, HD, PICTURES, scaleTo } from './call-pictures.ts';
 
 const [small, large] = PICTURES;
+
+describe('what a camera is asked for', () => {
+	it('gives enough pictures a second for a talking face, which the large picture never needs', () => {
+		expect(cameraSize(false)).toEqual({ width: 640, height: 480, fps: 24 });
+		expect(cameraSize(true)).toEqual({ width: 960, height: 720, fps: 30 });
+	});
+});
 
 describe('how much a camera picture is shrunk', () => {
 	it('sends an upright phone the same number of pixels as one lying down', () => {
