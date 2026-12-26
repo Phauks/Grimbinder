@@ -15,7 +15,6 @@
 </script>
 
 <Page title={t('workshop.guide.title')}>
-	{#snippet subtitle()}{t('workshop.guide.about')}{/snippet}
 	{#each GUIDE_GROUPS as group (group.title)}
 		<PageSection title={t(group.title)}>
 			<ul class="cards">

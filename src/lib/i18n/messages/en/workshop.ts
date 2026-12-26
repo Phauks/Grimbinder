@@ -49,7 +49,6 @@ export const workshop = {
 	'workshop.kinds.converter': 'Converters',
 	// The File guide (Trevor, 2026-12-22): how to write a file of each kind, a page per kind.
 	'workshop.guide.title': 'File guide',
-	'workshop.guide.about': 'How to write each kind of file you can publish in the Workshop',
 	'workshop.guide.play': 'To play',
 	'workshop.guide.looks': 'Looks and sounds',
 	'workshop.guide.extras': 'Extras',

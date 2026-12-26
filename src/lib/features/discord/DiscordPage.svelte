@@ -70,7 +70,6 @@
 	{#if DISCORD_BOT_OPEN || account.admin}
 		<div class="front">
 			<div class="intro">
-				<p class="lead">{t('discord.lead')}</p>
 				<Select
 					label={t('discord.group')}
 					value={group?.code}
@@ -126,11 +125,6 @@
 	}
 	p {
 		margin: 0;
-	}
-	.lead {
-		max-width: 24ch;
-		font-size: 1.6rem;
-		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.muted {
 		color: var(--on-surface-muted);

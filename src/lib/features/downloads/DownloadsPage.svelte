@@ -110,7 +110,6 @@
 {/snippet}
 
 <Page title={t('shell.navDownloads')}>
-	{#snippet subtitle()}{t('downloads.sub')}{/snippet}
 	<Panel first>
 		<PageSection title={t(computer ? 'downloads.onComputer' : 'downloads.onDevice')} card>
 			{#if installApp.installed}
