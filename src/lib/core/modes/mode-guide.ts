@@ -18,8 +18,8 @@ import {
 } from './guide-fields.ts';
 
 export const GUIDE_INTRO = [
-	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Game designer. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
-	`The app labels each file from its setup. A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, sets up the whole game, so it is a game mode: a game has one, picked on New game. Any other file only adds to a game, so it is a special rule: a game can have any number.`,
+	'A game mode and a special rule are each one JSON object. Paste it or open its file in Import, which lists every problem and where it is.',
+	`A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, is a game mode. Any other is a special rule.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a mode or rule you’ve added: Inspect shows its whole file.',
 	'Character ids are the official ones, lower case with no spaces or dashes (pithag, bountyhunter). Unknown ids are refused.',
@@ -39,7 +39,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'revision',
 		type: 'whole number',
 		required: false,
-		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is. It goes up only when older files must be converted, so a new optional field doesn’t change it.`
+		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). Files from revision ${KEPT_FROM_REVISION} on are upgraded as they’re read.`
 	},
 	{
 		name: 'id',
@@ -73,14 +73,14 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'list of links',
 		required: true,
 		about:
-			'Where the rules come from, the rules page first: each { "title": "…", "url": "https://…" }. May be [] for a mode of your own that no page describes.'
+			'Where the rules come from, the rules page first: each { "title": "…", "url": "https://…" }. May be [].'
 	},
 	{
 		name: 'authors',
 		type: 'list of links',
 		required: false,
 		about:
-			'Who made the mode: each { "title": name, "url": a page that names them as its author }. Leave it out when no page says who made it. People only thanked are not authors.'
+			'Who made the mode: each { "title": name, "url": a page that names them as its author }. Leave it out when no page does.'
 	},
 	{
 		name: 'unconfirmed',
@@ -107,36 +107,35 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'version',
 		type: 'whole number',
 		required: false,
-		about:
-			'A game of your own only: its version, 1 or more. Raise it with every change, so a mode written for an older version can say so.'
+		about: 'A game of your own only: its version, 1 or more. Raise it with every change.'
 	},
 	{
 		name: 'fitsFrom',
 		type: 'whole number',
 		required: false,
 		about:
-			'A game of your own only: the oldest version whose modes and special rules still play right, up to its own version. New game marks the ones written before it as for older rules. Raise it to the new version when a change could break them. Left out, only those written for this version fit.'
+			'A game of your own only: the oldest version whose modes and special rules still work. Raise it when a change could break them. Left out, only this version’s fit.'
 	},
 	{
 		name: 'categories',
 		type: 'list of text',
 		required: false,
 		about:
-			'A game of your own only: the kinds of game it is, in your own words, such as Execution games. New game lists the game under each one. Changing them needs no new version.'
+			'A game of your own only: the kinds of game it is, such as Execution games. New game lists it under each one.'
 	},
 	{
 		name: 'characters',
 		type: 'list of characters',
 		required: false,
 		about:
-			'A game of your own only: its characters, each written as a script writes one of its own (id, name, team, ability and the rest), its team one of the game’s character types.'
+			'A game of your own only: its characters, each written as in a script. Its team is one of the game’s character types.'
 	},
 	{
 		name: 'scripts',
 		type: 'list of scripts',
 		required: false,
 		about:
-			'A game of your own only: the scripts it comes with, each { "id": …, "name": …, "author": …, "characters": [ids] }, the ids those of the game’s own characters. New game lists them under the game. A game with characters and no scripts plays with all of them.'
+			'A game of your own only: its scripts, each { "id": …, "name": …, "author": …, "characters": [ids] }. A game with no scripts plays with all its characters.'
 	},
 	{
 		name: 'infoTokens',
@@ -150,14 +149,14 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'list of modes and rules',
 		required: false,
 		about:
-			'A game of your own only: the game modes and special rules it comes with, each a file like this one without games, since it belongs to the game. New game lists them under the game.'
+			'A game of your own only: its game modes and special rules, each a file like this one without games.'
 	},
 	{
 		name: 'fonts',
 		type: 'object',
 		required: false,
 		about:
-			'A game of your own only: the fonts it shows in, { "heading": …, "character": …, "ability": … } for titles, character names and rules text, each one of the app’s fonts by its id. Leave a part out for the reader’s own font, which wins wherever they picked one.',
+			'A game of your own only: its fonts, { "heading": …, "character": …, "ability": … }, each one of the app’s by its id. A font the reader picked always wins.',
 		values: FONT_IDS
 	},
 	{
@@ -165,41 +164,41 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'object',
 		required: false,
 		about:
-			'A game of your own only: the background its board shows, { "name": …, "layers": […] }, the layers written as in a background’s own file, 100 KB at most. It shows on boards whose owner hasn’t chosen a background, and to everyone in their room.'
+			'A game of your own only: its board’s background, { "name": …, "layers": […] }, 100 KB at most. It shows unless the board’s owner chose another.'
 	},
 	{
 		name: 'game',
 		type: 'object',
 		required: false,
 		about:
-			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. One that sets election is a game of elections, with parts of its own (A game of elections, at the end). In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
+			'The parts of a game (below). A game of its own must set every required part. In a mode, each part it sets replaces that part of the game.'
 	},
 	{
 		name: 'group',
 		type: 'text',
 		required: false,
 		about:
-			'A special rule only: the rule type of its games it belongs with, such as fabled or loric in Blood on the Clocktower. Every game it names must run that type as a rule. Leave it out for a plain special rule.'
+			'A special rule only: the rule type it belongs with, such as fabled or loric. Every game it names must have that type.'
 	},
 	{
 		name: 'token',
 		type: 'object',
 		required: false,
 		about:
-			'A special rule with a group only: how it shows as a token on the board, in the fields of a script’s own character (ability, flavor, setup, reminders, remindersGlobal, image, imageColour, firstNight, firstNightReminder, otherNight, otherNightReminder, special). Its id, name and type are the file’s.'
+			'A special rule with a group only: its token on the board, with a script character’s fields, such as ability, image and reminders, but the file’s id, name and type.'
 	},
 	{
 		name: 'switches',
 		type: 'list of switches',
 		required: false,
-		about: `A special rule only: choices the Storyteller makes about it, up to ${MAX_SWITCHES}, each a switch under the rule: { "id": …, "name": what the switch says, "default": true to start on, "set": …, "add": … }. set replaces fields and add puts entries at the end of lists, both laid out as the file has them: { "setup": …, "rules": … }. They apply in the order listed, so a later one has the last word, and the rule must still read with any mix of them on.`
+		about: `A special rule only: up to ${MAX_SWITCHES} switches under the rule, { "id": …, "name": …, "default": true, "set": …, "add": … }. The rule must work with any mix of them.`
 	},
 	{
 		name: 'rules',
 		type: 'rules block',
 		required: false,
 		about:
-			'What the file does in play, written as a character’s rules block: the same parts, read the same way, so a mode or rule works like a Fabled or Loric. Count changes are setupModifier, whom the Demon attacks is demonAttack with a target, who keeps an ability when dead is deadKeepAbilities, extra night wakes are nightWakes, and what a nomination sets off is onNominated.'
+			'What the file does in play, written as a character’s rules block, such as setupModifier for count changes or nightWakes for extra wakes.'
 	}
 ];
 

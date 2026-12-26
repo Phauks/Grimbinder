@@ -70,7 +70,7 @@ export const ROOMS_PARTS = {
 					ability: about('What it needs to win, as its player reads it.', STR),
 					dealt: opt(
 						about(
-							'When it is dealt. `rest`: one on each side, for everyone with no other card, as many of each. `odd`: one, when those don’t come out even. Left out, the two who decide the game are always dealt, and any other when the host adds it.',
+							'`rest`: dealt to everyone else. `odd`: one, if those come out uneven. Left out, always for the two who decide the game, or when the host adds it.',
 							oneOf(['rest', 'odd'])
 						)
 					),

@@ -7,7 +7,7 @@
  * early loses the lot. Answers are typed, so it plays the same round a table and online.
  */
 import { bluffingRole, honestRole, type BluffRole, type BluffRules } from './bluff-rules.ts';
-import { ALL_KINDS, QUESTION_KINDS, questionsOf, type Question } from './questions.ts';
+import { ALL_KINDS, QUESTION_KINDS, type Question, type QuestionKind } from './questions.ts';
 import { isBlank, pick, playersProblem, sameWord, type Random } from './table.ts';
 
 /** 2: played from its game's file (Trevor, 2026-12-22, every game in one format). */
@@ -47,6 +47,8 @@ export interface BluffGame {
 	/** Turns finished or in play, from 1. */
 	at: number;
 	kind: string;
+	/** The kinds to ask from as data packs make them, kept for the turns to come. */
+	packs?: readonly QuestionKind[];
 	/** Questions already asked, by their text. */
 	used: string[];
 	points: number[];
@@ -57,6 +59,14 @@ export interface BluffSetup {
 	players: readonly string[];
 	turns: number;
 	kind: string;
+	/** The kinds to ask from as data packs make them, when any adds to them. */
+	packs?: readonly QuestionKind[];
+}
+
+/** The kinds a setup or game asks from: the one chosen, or every one for `all`. */
+function kindsOf({ kind, packs }: Pick<BluffSetup, 'kind' | 'packs'>): readonly QuestionKind[] {
+	const kinds = packs ?? QUESTION_KINDS;
+	return kind === ALL_KINDS ? kinds : kinds.filter((k) => k.id === kind);
 }
 
 /** What keeps the setup from starting, or none. */
@@ -66,7 +76,7 @@ export function bluffProblem(
 ): 'players' | 'names' | 'list' | undefined {
 	const players = playersProblem(setup.players, min, max);
 	if (players) return players;
-	return questionsOf(setup.kind)?.length ? undefined : 'list';
+	return kindsOf(setup).some((k) => k.questions.length) ? undefined : 'list';
 }
 
 function shuffled(seats: number[], random: Random): number[] {
@@ -76,12 +86,10 @@ function shuffled(seats: number[], random: Random): number[] {
 	return order;
 }
 
-/** With every kind in play, each comes up as often, however many questions it holds. */
-const kindToAsk = (kind: string, random: Random): string =>
-	kind === ALL_KINDS ? QUESTION_KINDS[pick(QUESTION_KINDS.length, random)].id : kind;
-
 function newTurn(game: Omit<BluffGame, 'turn'>, guesser: number, random: Random): BluffGame {
-	const all = questionsOf(kindToAsk(game.kind, random)) ?? [];
+	// With every kind in play, each comes up as often, however many questions it holds.
+	const kinds = kindsOf(game);
+	const all = (kinds.length > 1 ? kinds[pick(kinds.length, random)] : kinds[0])?.questions ?? [];
 	const fresh = all.filter((q) => !game.used.includes(q.question));
 	const question = (fresh.length ? fresh : all)[pick(fresh.length || all.length, random)];
 	const others = game.players.flatMap((_, seat) => (seat === guesser ? [] : [seat]));
@@ -117,6 +125,7 @@ export function startBluff(
 		turns: setup.turns,
 		at: 1,
 		kind: setup.kind,
+		...(setup.packs ? { packs: setup.packs } : {}),
 		used: [],
 		points: players.map(() => 0)
 	} as const;

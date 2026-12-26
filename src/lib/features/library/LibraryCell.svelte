@@ -93,6 +93,7 @@
 		theme: 'appearance',
 		clock: 'timer',
 		sound: 'sound',
+		data: 'hide',
 		background: 'boardSettings',
 		connector: 'connector',
 		converter: 'convert'

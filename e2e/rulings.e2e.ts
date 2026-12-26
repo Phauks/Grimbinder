@@ -40,7 +40,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(pane.getByRole('button', { name: 'Ask', exact: true })).toBeDisabled();
 	const people = ann.page.getByRole('dialog', { name: 'Choose people' });
 	await pane.getByTestId('ruling-choose-people').tap();
-	await expect(people).toContainText('There’s nobody you can ask yet.');
+	await expect(people).toContainText('None of your friends or groups are taking questions yet.');
 	await people.getByRole('button', { name: 'Cancel' }).tap();
 
 	// Bob says yes to friends on his own page.
@@ -53,7 +53,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	// He hasn't said which games he knows, so he isn't listed yet, and his page asks him again.
 	await pane.getByTestId('ruling-choose-people').tap();
 	await expect(people).toContainText('Only people who know Blood on the Clocktower are listed.');
-	await expect(people).toContainText('There’s nobody you can ask yet.');
+	await expect(people).toContainText('None of your friends or groups are taking questions yet.');
 	await people.getByRole('button', { name: 'Cancel' }).tap();
 	await bob.page.reload();
 	await expect(who.getByRole('checkbox', { name: 'Friends' })).toBeChecked();
@@ -179,7 +179,7 @@ test('signed out during a game, Rulings signs in and comes back to the board', a
 	await page.goto(board);
 	await paneView(page, 'Rulings', 'More');
 	const pane = page.getByTestId('pane-rulings');
-	await expect(pane).toContainText('Sign in to ask friends, groups and the general public');
+	await expect(pane).toContainText('Sign in to ask how others would rule');
 	await pane.getByRole('button', { name: 'Sign in' }).tap();
 	await expect(page).toHaveURL(/\/sign-in#\/game\//);
 	const email = `rulings-${crypto.randomUUID().slice(0, 12)}@example.com`;

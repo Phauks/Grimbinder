@@ -238,8 +238,12 @@
 		{#if table.source}
 			{@const { wikipedia, wikidata } = sourcesOf(table.source)}
 			<div class="sources" data-testid="{rules.id}-sources">
-				<Button variant="quiet" icon="wiki" href={wikipedia}>{t('word-games.wikipedia')}</Button>
-				<Button variant="quiet" icon="wiki" href={wikidata}>{t('word-games.wikidata')}</Button>
+				{#if wikipedia}
+					<Button variant="quiet" icon="wiki" href={wikipedia}>{t('word-games.wikipedia')}</Button>
+				{/if}
+				{#if wikidata}
+					<Button variant="quiet" icon="wiki" href={wikidata}>{t('word-games.wikidata')}</Button>
+				{/if}
 			</div>
 		{/if}
 		{@render answers()}

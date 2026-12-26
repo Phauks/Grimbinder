@@ -1,4 +1,5 @@
 /** The logo and pictures someone gives a Workshop item, shrunk to what its page shows. */
+import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { logoInScriptJson } from '#lib/core/data/script-logo.ts';
 import { MAX_PICTURE_BYTES, picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
@@ -14,6 +15,8 @@ export interface ChosenPicture {
 	src: string;
 	/** What a publish sends: its hash when the item has it already, else its `data:` URL. */
 	sent: string;
+	/** The SHA-256 of its bytes, which the Workshop names it by. */
+	hash: string;
 	/** It came from the script's own logo link. */
 	scripts?: true;
 	/** It didn't pass the picture check, and an admin is looking at it. */
@@ -21,9 +24,15 @@ export interface ChosenPicture {
 }
 
 /** One others may see, now or once an admin allows it; undefined when it goes. */
-async function settled(picture: ChosenPicture): Promise<ChosenPicture | undefined> {
-	const state = await settlePicture(dataUrlBlob(picture.sent));
+async function settled(url: string): Promise<ChosenPicture | undefined> {
+	const file = dataUrlBlob(url);
+	const state = await settlePicture(file);
 	if (state === 'gone') return undefined;
+	const picture = {
+		src: url,
+		sent: url,
+		hash: await sha256Hex(new Uint8Array(await file.arrayBuffer()))
+	};
 	return state === 'asked' ? { ...picture, asked: true } : picture;
 }
 
@@ -45,7 +54,7 @@ export async function choosePicture(
 			const small = await shrinkImage(file, side, 0.85, type);
 			if (small.size > MAX_PICTURE_BYTES) continue;
 			const url = await dataUrl(small);
-			return settled({ src: url, sent: url });
+			return settled(url);
 		}
 	}
 	throw new Error('Image could not be read');
@@ -53,7 +62,7 @@ export async function choosePicture(
 
 /** The pictures a published item has. */
 export function picturesOf({ id, logo, pictures = [] }: WorkshopItem): ChosenPictures {
-	const chosen = (hash: string) => ({ src: picturePath(id, hash), sent: hash });
+	const chosen = (hash: string) => ({ src: picturePath(id, hash), sent: hash, hash });
 	return { ...(logo ? { logo: chosen(logo) } : {}), pictures: pictures.map(chosen) };
 }
 

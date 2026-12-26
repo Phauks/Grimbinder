@@ -14,6 +14,7 @@
  * A sound is its recording as a `data:` address, so a pack plays with no signal and fetches
  * nothing. It is data only: nothing in a pack is run (Trevor, 2026-12-17).
  */
+import { creditsInFile, type Credit } from '#lib/core/data/credits.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import type { AmbienceScene } from './ambience.ts';
 import { parseSoundTags, type SoundTag } from './sound-tags.ts';
@@ -79,6 +80,8 @@ export interface PackSound {
 	licence?: string;
 	/** Who made or recorded it, and where it is from. */
 	credit?: string;
+	/** The same, a credit each (its Workshop item's credits); shown in place of `credit`. */
+	people?: Credit[];
 }
 
 export interface SoundPack {
@@ -145,6 +148,7 @@ function readSound(value: unknown): PackSound | undefined {
 	const licence = optionalText(value.licence, MAX_SOUND_LICENCE);
 	const credit = optionalText(value.credit, MAX_SOUND_CREDIT);
 	if (licence === false || credit === false) return undefined;
+	const people = creditsInFile(value.people);
 	return {
 		id: value.id,
 		name,
@@ -154,7 +158,8 @@ function readSound(value: unknown): PackSound | undefined {
 		...(value.loop ? { loop: true as const } : {}),
 		...(tags.length ? { tags } : {}),
 		...(licence ? { licence } : {}),
-		...(credit ? { credit } : {})
+		...(credit ? { credit } : {}),
+		...(people.length ? { people } : {})
 	};
 }
 

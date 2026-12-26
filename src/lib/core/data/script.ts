@@ -155,10 +155,7 @@ export function loadScriptText(text: string, data: GameData): ScriptLoadResult {
 		return { script: editionScript(edition.id, data), problems: [], ok: true };
 	}
 	if (/^https?:\/\//i.test(trimmed)) {
-		return failed(
-			'Script',
-			'This is a link, not script JSON. Use “Load from a link”, or open the link and paste what it shows.'
-		);
+		return failed('Script', 'This is a link, not script JSON. Use “Load from a link” instead.');
 	}
 	const fixes: ScriptProblem[] = [];
 	let json: unknown;
@@ -302,7 +299,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		);
 	const missing = missingGame(details);
 	if (missing) {
-		const message = `This script plays ${missing}, which is now a Workshop game. Add ${missing} to your Library from the Workshop, then open the script again.`;
+		const message = `This script plays ${missing}. Add ${missing} to your Library from the Workshop, then try again.`;
 		return { problems: [error('Script', message)], ok: false };
 	}
 	const types = scriptTypes(details);

@@ -203,7 +203,7 @@ test('someone turned away may ask again, and someone blocked may not', async ({
 	await page.getByRole('button', { name: 'More for Bob' }).tap();
 	await page.getByRole('menuitem', { name: 'Turn away' }).tap();
 	await expect(page.getByTestId('waiting-person')).toHaveCount(0);
-	await expect(bob.getByRole('alert')).toHaveText('The Storyteller didn’t let you in this time.');
+	await expect(bob.getByRole('alert')).toHaveText('The Storyteller didn’t let you in.');
 	await bob.getByRole('button', { name: 'Ask again' }).tap();
 	await expect(bob.getByRole('heading', { name: 'Waiting room' })).toBeVisible();
 
@@ -226,7 +226,7 @@ test('during a game people wait too, and the Storyteller sees to them from its P
 	await flip(await sessionSection(page, 'Players’ devices'));
 
 	const bob = await arrives(browser, testInfo, code, 'Bob');
-	await expect(bob.getByTestId('waiting-game')).toHaveText('Trouble Brewing');
+	await expect(bob.getByTestId('waiting-game')).toHaveText('First Round');
 	const players = await openPane(page, 'Players');
 	await expect(players.getByTestId('waiting-person')).toHaveText(/Bob/);
 	await players.getByTestId('waiting-enter').tap();

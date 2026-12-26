@@ -4,7 +4,7 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'stepInfoCards',
 	about:
-		"The info cards `character`'s step offers on the `night`, each filled in: { token, filled? }; with the game when there is a cast, the characters the step `changed` players into, and the game's `prepValues`.",
+		"The info cards `character`'s step offers on the `night`, each { token, filled? }, with the characters it `changed` players into and the game's `prepValues`.",
 	game: false,
 	args: {
 		character: { kind: 'character' },

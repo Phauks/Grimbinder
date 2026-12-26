@@ -24,3 +24,10 @@ export function loadIncludedGame(): Promise<void> {
 	});
 	return loading;
 }
+
+/**
+ * The `load` of a page that opens on this game: its file comes with the page's own code, so the
+ * page never shows another game's words first. A failed read shows nothing here, as the page
+ * reads it again with the official characters.
+ */
+export const loadWithPage = (): Promise<void> => loadIncludedGame().catch(() => undefined);

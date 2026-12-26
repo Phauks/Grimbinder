@@ -408,7 +408,7 @@ test('the Storyteller can close the room from Session, which sends every phone o
 	for (const device of [phone, player]) await expectRoomClosed(device, code);
 	// The room is gone: its code opens nothing, and the menu has no Close room.
 	await phone.goto(`/join/${code}`);
-	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
+	await expect(phone.getByRole('alert')).toHaveText('That room is closed, or the code is wrong.');
 	// The game goes on here without it.
 	menu = await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'End game' })).toBeVisible();
@@ -976,9 +976,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	// The phone ranks them, then votes (Trevor, 2026-10-26: "I chose my choices but can't
 	// vote, change, or review details"); nothing is sent until Vote.
 	const ballot = phone.getByTestId('ballot-screen');
-	await expect(
-		ballot.getByText('Choose the scripts in order, your favourite first.')
-	).toBeVisible();
+	await expect(ballot.getByText('Put the scripts in order, favourite first.')).toBeVisible();
 	await expect(ballot.getByTestId('script-vote-time')).toHaveText(/^Time left: [12]:\d\d$/);
 	const vote = ballot.getByRole('button', { name: 'Vote', exact: true });
 	await expect(vote).toBeDisabled();
@@ -1263,7 +1261,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	const mixedBallot = phone.getByTestId('ballot-screen');
 	await expect(mixedBallot.getByRole('heading', { name: 'Vote on the next game' })).toBeVisible();
-	await expect(mixedBallot.getByText('Pick the game you want to play next.')).toBeVisible();
+	await expect(mixedBallot.getByText('Pick the game to play next.')).toBeVisible();
 	await expect(mixedBallot.getByTestId('script-ballot').getByRole('listitem')).toHaveCount(2);
 	// Only a choice with a script has details.
 	await expect(mixedBallot.getByRole('button', { name: /^Details of/ })).toHaveCount(1);
@@ -1300,9 +1298,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	await expect(sheet.getByText('Vote on special rules', { exact: true })).toBeVisible();
 	const ruleBallot = phone.getByTestId('ballot-screen');
 	await expect(ruleBallot.getByRole('heading', { name: 'Vote on special rules' })).toBeVisible();
-	await expect(
-		ruleBallot.getByText('Pick every special rule you would play with next.')
-	).toBeVisible();
+	await expect(ruleBallot.getByText('Pick every special rule you’d play with.')).toBeVisible();
 	await expect(ruleBallot.getByRole('button', { name: /^Details of/ })).toHaveCount(0);
 	await ruleBallot.locator('[aria-pressed]').filter({ hasText: '+1' }).tap();
 	await ruleBallot.getByRole('button', { name: 'Vote', exact: true }).tap();
@@ -1570,9 +1566,7 @@ test('a scanned code shows its game on a device that last used Public', async ({
 
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await page.goto('/join/12345');
-	await expect(page.getByRole('alert')).toHaveText(
-		'That isn’t a room code. Room codes have six digits.'
-	);
+	await expect(page.getByRole('alert')).toHaveText('Room codes have six digits.');
 	await page.goto('/join');
 	const join = page.getByRole('button', { name: 'Join as player' });
 	await expect(join).toBeDisabled();
@@ -1750,7 +1744,7 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 	});
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText(
-		`This room needs a newer version of ${APP_NAME}. Refresh to update, then try again.`
+		`This room needs a newer version of ${APP_NAME}. Refresh to update.`
 	);
 	await phoneContext.close();
 });

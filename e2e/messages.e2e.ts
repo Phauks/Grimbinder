@@ -216,7 +216,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 			.tap();
 		// The one yes covers every channel, and the question says so.
 		await expect(page.getByTestId('chat-asked')).toContainText(
-			'This includes every channel in the chat'
+			'You’ll be in every channel, now and later.'
 		);
 		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
 		await expect(page.getByTestId('chat-thread')).toBeVisible();

@@ -2,15 +2,12 @@
 export const helper = {
 	'helper.title': 'Helper',
 	'helper.start.character':
-		'The Helper is an AI. Describe who you want in your own words, such as “A villager who can save one person a night”. It drafts the character, then you check it and change what you like.',
+		'The Helper is an AI. Describe who you want, such as “A villager who can save one person a night”.',
 	'helper.start.game':
-		"The Helper is an AI. Describe the game you want in your own words, such as “Aliens hide among a space station's crew, 5 to 10 players”. It drafts the game, then you check it and change what you like.",
-	'helper.pro.character':
-		'Describe who you want in your own words. The Helper drafts the character, then you check it and change what you like.',
-	'helper.pro.game':
-		'Describe the game you want in your own words. The Helper drafts the game, then you check it and change what you like.',
-	'helper.pro':
-		'The Helper is part of Pro. Building by hand is free, and has every rule the app supports.',
+		"The Helper is an AI. Describe the game you want, such as “Aliens hide among a space station's crew”.",
+	'helper.pro.character': 'Describe who you want, and the Helper drafts the character.',
+	'helper.pro.game': 'Describe the game you want, and the Helper drafts it.',
+	'helper.pro': 'The Helper is part of Pro. Building by hand is free.',
 	'helper.pro.plans': 'See the plans',
 	'helper.runs': 'The app runs',
 	'helper.byHand': 'You run this by hand',
