@@ -60,6 +60,7 @@ import { roundTests } from '#lib/i18n/messages/en/round-tests.ts';
 import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
+import { openTable } from '#lib/i18n/messages/en/open-table.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
@@ -161,6 +162,7 @@ export const en = {
 	...dealDesigner,
 	...tableDesigner,
 	...elections,
+	...openTable,
 	...nominationVote,
 	...none,
 	...narrator,

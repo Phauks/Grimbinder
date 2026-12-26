@@ -11,11 +11,10 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
-	import { playerName } from '#lib/features/room/room-memory.svelte.ts';
-	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import ScriptBallot from '#lib/features/room/ScriptBallot.svelte';
 	import ChooseGameDialog from './ChooseGameDialog.svelte';
 	import RoomJoinCode from './RoomJoinCode.svelte';
+	import RoomNaming from './RoomNaming.svelte';
 	import RoomPeople from './RoomPeople.svelte';
 	import RoomSession from './RoomSession.svelte';
 	import RoomSetupRows from './RoomSetupRows.svelte';
@@ -55,7 +54,7 @@
 		if (!code || !joined || room.hosting || !player) return;
 		if (status === 'refused' || status === 'closed') return;
 		const view = player.view;
-		if (!view || (view.lobby?.open && !view.party)) return;
+		if (!view || (view.lobby?.open && !view.party && !view.lobby.table)) return;
 		let moved = false;
 		void roomPlace(view, code).then((to) => {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
@@ -63,15 +62,6 @@
 		});
 		return () => (moved = true);
 	});
-	// Everyone here has a name; a device with none kept is asked for it once.
-	let askedName = false;
-	$effect(() => {
-		const here = room.player?.view ?? room.player?.waiting;
-		if (askedName || !here || here.me.name || playerName.current) return;
-		askedName = true;
-		naming = true;
-	});
-
 	// The game Back dropped is still the room's until everyone is brought back here.
 	let putBack = !page.state.back;
 	$effect(() => {
@@ -169,7 +159,7 @@
 {/if}
 
 <ChooseGameDialog {room} bind:open={choosing} bind:voting />
-<PlayerNameDialog bind:open={naming} player={room.player} askSounds={!room.hosting} />
+<RoomNaming {room} bind:open={naming} />
 <ConfirmDialog
 	bind:open={becoming}
 	title={t('room.lobby.becomeTitle')}

@@ -13,8 +13,9 @@ export async function previewCode(page: Page): Promise<string> {
 /** What a test's new account signs in with, beside a code. */
 export const NEW_PASSWORD = 'correct horse battery';
 
-/** A username no other test has. */
-export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
+/** A username no other test has, whose letters can't spell a word the app refuses ("fa9" did). */
+export const newUsername = () =>
+	`p${Array.from(crypto.getRandomValues(new Uint8Array(14)), (n) => 'hjlmpqrtvwxyz'[n % 13]).join('')}`;
 
 /**
  * After signing in, until the device has joined the account or asks what to add to it. A test

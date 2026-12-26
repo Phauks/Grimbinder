@@ -1,6 +1,6 @@
 /**
- * Where a phone in a room belongs: the Room while its people wait for a game (room-lobby.ts), a
- * party game's own screen (core/party; its entry's in `modes/table-games.ts`), or the player
+ * Where a phone in a room belongs: the Room while its people wait for a game (room-lobby.ts) or
+ * the open table in it, a party game's own screen (core/party; its entry's in `modes/table-games.ts`), or the player
  * screen of a game with a board. The room's code rides in the URL hash where it can, which never
  * reaches the server. The games download when a phone first has one to go to: Home and Join
  * game ask this, and most visits have none.
@@ -22,6 +22,9 @@ export async function partyHref(
 	return page && `${page}#${code}`;
 }
 
+/** The open table standing in room `code` (room-table.ts). */
+const tableHref = (code: string): string => `${resolve('/table')}#${code}`;
+
 /** The Room, for a phone in room `code`. */
 export const roomHref = (code: string): string => `${resolve('/room')}#${code}`;
 
@@ -32,6 +35,7 @@ export const roomHref = (code: string): string => `${resolve('/room')}#${code}`;
 export async function roomPlace(view: PlayerView, code: string): Promise<string> {
 	const party = view.party && (await partyHref(view.party, code));
 	if (party) return party;
-	if (view.lobby?.open && !(view.ended && view.me.seatId)) return roomHref(code);
+	if (view.lobby?.open && !(view.ended && view.me.seatId))
+		return view.lobby.table ? tableHref(code) : roomHref(code);
 	return resolve('/join/[code]', { code });
 }

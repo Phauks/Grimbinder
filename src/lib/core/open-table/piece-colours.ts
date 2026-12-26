@@ -1,0 +1,21 @@
+import { contrastRatio } from '#lib/core/themes/contrast.ts';
+
+/** The ready-made colours of a new piece; any other comes from the device's own picker. */
+export const PIECE_COLOURS = [
+	{ id: 'red', colour: '#c0392b' },
+	{ id: 'orange', colour: '#d9762b' },
+	{ id: 'yellow', colour: '#f0c75e' },
+	{ id: 'green', colour: '#2f7d4f' },
+	{ id: 'teal', colour: '#1f8a8a' },
+	{ id: 'blue', colour: '#2f5d9b' },
+	{ id: 'purple', colour: '#6b4a9e' },
+	{ id: 'white', colour: '#f2ead8' },
+	{ id: 'black', colour: '#26232b' }
+] as const;
+
+/**
+ * A piece's words on its colour: white or black, whichever reads better. On any colour at all
+ * one of the two is past the 4.5 to 1 that small words need, which softer inks can't promise.
+ */
+export const pieceInk = (colour: string): string =>
+	contrastRatio(colour, '#ffffff') >= contrastRatio(colour, '#000000') ? '#ffffff' : '#000000';

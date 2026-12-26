@@ -9,6 +9,7 @@
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { RoomMember, RoomState } from './room.ts';
 import { numberedNames } from './room-names.ts';
+import { readTableId } from './room-table.ts';
 import { betweenGames } from './room-presence.ts';
 import { completeTransfer } from './room-transfer.ts';
 
@@ -27,6 +28,8 @@ export interface RoomLobby {
 	runner?: string;
 	/** The member the room was offered to as its Storyteller, until they answer. */
 	offered?: string;
+	/** The open table its people are at (room-table.ts), by its id; none while there is none. */
+	table?: string;
 }
 
 /** Someone in the room, as everyone there sees them. */
@@ -47,6 +50,8 @@ export interface LobbyView {
 	storyteller?: string;
 	/** Who chooses the game. */
 	runner?: string;
+	/** The open table everyone here is at. */
+	table?: string;
 	/** To its host and the member asked only: who was asked to be the Storyteller. */
 	offered?: string;
 }
@@ -61,7 +66,9 @@ export type LobbyHostMessage =
 	/** This device's own member is the Storyteller now, or with `null` nobody is. */
 	| { type: 'lobby-storyteller'; memberId: unknown }
 	/** Asks a member to be the Storyteller, or with `null` takes the question back. */
-	| { type: 'lobby-offer'; memberId: unknown };
+	| { type: 'lobby-offer'; memberId: unknown }
+	/** Puts an open table in the room under this id, or with `null` puts it away. */
+	| { type: 'lobby-table'; table: unknown };
 
 export type LobbyPlayerMessage =
 	/**
@@ -156,6 +163,12 @@ export function lobbyHostMessage(
 			if (offered && offered === room.lobby.storyteller) return room;
 			return withLobby(room, { offered });
 		}
+		case 'lobby-table': {
+			const table = readTableId(message.table);
+			if (message.table !== null && !table) return room;
+			if (!room.lobby?.open || room.lobby.table === table) return room;
+			return withLobby(room, { table });
+		}
 	}
 }
 
@@ -194,7 +207,9 @@ export function declineStoryteller(room: RoomState, memberId: string): RoomState
 
 /** A game starts: the people go to it, and the Storyteller stays known. */
 export function closeLobby(room: RoomState): RoomState {
-	return room.lobby?.open ? withLobby(room, { open: undefined, offered: undefined }) : room;
+	return room.lobby?.open
+		? withLobby(room, { open: undefined, offered: undefined, table: undefined })
+		: room;
 }
 
 /**
