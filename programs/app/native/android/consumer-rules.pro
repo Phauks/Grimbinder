@@ -1,0 +1,1 @@
+-keep class games.grim.saloon.device.** { *; }

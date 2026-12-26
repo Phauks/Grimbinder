@@ -1,0 +1,33 @@
+[package]
+name = "saloon-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Phones load the app as a library; computers run src/main.rs.
+[lib]
+name = "saloon_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-saloon = { path = "native" }
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[features]
+# For the workflow: once the site is open, prints what this system's web engine can do.
+probe = []

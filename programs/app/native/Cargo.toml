@@ -1,0 +1,12 @@
+[package]
+name = "tauri-plugin-saloon"
+version = "0.1.0"
+edition = "2024"
+publish = false
+links = "tauri-plugin-saloon"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = "2"

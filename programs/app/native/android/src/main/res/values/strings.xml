@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="calls">Calls</string>
+	<string name="in_a_call">In a call</string>
+	<string name="still_heard">Others can still hear you. Press to go back to the game.</string>
+</resources>

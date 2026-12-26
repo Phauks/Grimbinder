@@ -1,0 +1,6 @@
+{
+	"default": "../../static/icons/moons-512.png",
+	"bg_color": "#0e1434",
+	"android_fg": "../../static/icons/moons-maskable-512.png",
+	"android_fg_scale": 100
+}
