@@ -103,6 +103,8 @@ test('a Supporter shows a gold band over their seat, once they turn it on', asyn
 	page,
 	request
 }, testInfo) => {
+	// Three devices and a payment take most of the usual time even on a fast computer.
+	test.slow();
 	const { use } = testInfo.project;
 	const board = await (await browser.newContext(use)).newPage();
 	const code = await demoRoom(board);
@@ -134,6 +136,9 @@ test('a Supporter shows a gold band over their seat, once they turn it on', asyn
 	const own = page.getByTestId('profile-preview').getByTestId('plan-mark-band');
 	const show = page.getByRole('checkbox', { name: 'Show it by my name' });
 	await expect(show).toBeEnabled();
+	// A retry signs in to the same account, where the first try may have turned it on.
+	if (testInfo.retry && (await show.isChecked()))
+		await page.getByText('Show it by my name', { exact: true }).click();
 	await expect(show).not.toBeChecked();
 	await expect(own).toHaveCount(0);
 	await page.getByText('Show it by my name', { exact: true }).click();
