@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PlayerGrim from '#lib/features/player/PlayerGrim.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { tableState } from '#lib/features/room/table-state.svelte.ts';
 	import { townPreview } from '#lib/features/room/town-preview.svelte.ts';
@@ -9,7 +8,8 @@
 	/**
 	 * See as Town (Trevor, 2026-12-18, option A): the town as the room's Public Town displays
 	 * draw it, from the same table the room sends them, in the board's place under the toolbar.
-	 * The board stays where it was behind it; the toolbar's See as Town brings it back.
+	 * The board stays where it was behind it; the toolbar's See as Town brings it back. The
+	 * players' board downloads the first time it's shown, so the Storyteller's opens sooner.
 	 */
 	let { source }: { source: BoardPlayerSource } = $props();
 
@@ -28,19 +28,21 @@
 	>
 		<p class="caption">{t('room.town.previewCaption')}</p>
 		<div class="fit">
-			<PlayerGrim
-				script={source.script}
-				display
-				town={{
-					seats: town.seats,
-					layout: town.layout,
-					storytellerName: town.storytellerName,
-					storyteller: town.storyteller,
-					corner: town.corner,
-					look: source.look,
-					roomCode: roomHost().code
-				}}
-			/>
+			{#await import('#lib/features/player/PlayerGrim.svelte') then { default: PlayerGrim }}
+				<PlayerGrim
+					script={source.script}
+					display
+					town={{
+						seats: town.seats,
+						layout: town.layout,
+						storytellerName: town.storytellerName,
+						storyteller: town.storyteller,
+						corner: town.corner,
+						look: source.look,
+						roomCode: roomHost().code
+					}}
+				/>
+			{/await}
 		</div>
 	</section>{/if}
 
