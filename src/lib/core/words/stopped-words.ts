@@ -183,3 +183,21 @@ export function stoppedIn(value: unknown): string | undefined {
 	}
 	return undefined;
 }
+
+/** Every text in `value`: itself, or those in a list or an object. */
+export function textsIn(value: unknown): string[] {
+	if (typeof value === 'string') return [value];
+	return value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [];
+}
+
+/**
+ * The first stopped word in what a person typed. Unlike `stoppedIn`, it reads a text that looks
+ * like an id or an address too, such as a link on a profile.
+ */
+export function stoppedInTyped(value: unknown): string | undefined {
+	for (const text of textsIn(value)) {
+		const word = stoppedWord(text);
+		if (word) return word;
+	}
+	return undefined;
+}
