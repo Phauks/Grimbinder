@@ -37,6 +37,13 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	// Categories the server doesn't serve yet show, switched off.
 	await expect(dialog.getByRole('checkbox', { name: 'All of Profile, read' })).toBeDisabled();
 	await expect(dialog.getByRole('checkbox', { name: 'All of Game history, write' })).toBeDisabled();
+	// Friends and groups is never granted whole: only its Groups can be read.
+	await expect(
+		dialog.getByRole('checkbox', { name: 'All of Friends and groups, read' })
+	).toBeDisabled();
+	await expect(
+		dialog.getByRole('checkbox', { name: 'All of Scheduled games, write' })
+	).toBeEnabled();
 	await flip(dialog, 'All of Library, read');
 	// A key ends 90 days on unless its Expires is turned off; its date shows either way.
 	await expect(dialog.getByRole('checkbox', { name: 'Expires' })).toBeChecked();

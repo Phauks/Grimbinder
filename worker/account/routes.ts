@@ -393,9 +393,10 @@ async function handleKeyPlayed(request: Request, env: Env): Promise<Response> {
 	const reader = await getRequester(request, env, 'history.games:read');
 	if (!reader) return fail(401, 'This key isn’t valid, or can’t read your game history.');
 	// Workers RPC typing can't express `unknown` bodies, so the documents are restated here.
-	const docs = (await userStub(env, reader.userId).listDocs(
-		'record'
-	)) as unknown as ProfileDoc<{ type?: unknown; item?: unknown }>[];
+	const docs = (await userStub(env, reader.userId).listDocs('record')) as unknown as ProfileDoc<{
+		type?: unknown;
+		item?: unknown;
+	}>[];
 	const played = docs.flatMap(({ body }) => (body?.type === 'played' ? [body.item] : []));
 	return json({
 		games: played
