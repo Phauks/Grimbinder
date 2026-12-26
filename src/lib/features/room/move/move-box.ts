@@ -71,7 +71,8 @@ export interface MoveBox {
 	back: string;
 	/** The page to go on at. */
 	path: string;
-	call: { mic: boolean; camera: boolean };
+	/** Their microphone and camera, on or off, once they set up a call there. */
+	call?: { mic: boolean; camera: boolean };
 	/** They accepted the Terms and privacy policy there, and said they are at least `age`. */
 	terms: boolean;
 	age?: number;
@@ -124,12 +125,12 @@ export async function packMove(
 	back: string,
 	path: string
 ): Promise<string> {
-	const { mic, camera } = callSettings.current;
+	const { mic, camera, ready } = callSettings.current;
 	const box: MoveBox = {
 		format: FORMAT,
 		back,
 		path,
-		call: { mic, camera },
+		...(ready && { call: { mic, camera } }),
 		terms: termsAccepted(),
 		...(deviceAge.said && { age: deviceAge.said }),
 		...(roles.includes('player') && { player: await packPlayer(code) }),
@@ -184,7 +185,8 @@ export async function unpackMove(code: string, text: string): Promise<string | u
 	if (box.host) await unpackHost(box.host);
 	if (box.player) await unpackPlayer(code, box.player, beenHere);
 	movedRooms.keep({ code, back: box.back, ...(box.player && { key: box.player.key }) });
-	if (callSettings.current.ready) callSettings.update(box.call);
+	// In the call as they were in it there, with no set-up between.
+	if (box.call) callSettings.update({ ...box.call, ready: true });
 	// The same person on the same computer, so neither is asked again in the middle of a game.
 	if (box.terms) termsAcceptedBefore();
 	if (box.age) deviceAge.say(box.age);

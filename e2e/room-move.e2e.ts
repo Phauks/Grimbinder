@@ -1,8 +1,10 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { chromiumPath } from '../scripts/lib/chromium-path.ts';
+import { joinCall, withCallService } from './call-service.ts';
 import { chooseScript, nameStoryteller, toBoard } from './new-game.ts';
 import { addNote, expectNotes } from './notes.ts';
-import { sitInSeat, openProfile, setPlayerName } from './player-name.ts';
-import { sessionSection } from './players.ts';
+import { openProfile, setPlayerName, sitInSeat, takeFirstSeat } from './player-name.ts';
+import { openPane, sessionSection } from './players.ts';
 import { openNotes, openTab, playerFrame } from './tabs.ts';
 
 /**
@@ -10,6 +12,11 @@ import { openNotes, openTab, playerFrame } from './tabs.ts';
  * 2026-12-26: "we need support so there is a proper transfer as well if one starts in one and
  * moves to the other"). The app is played by a page of its own, with nothing of the browser's.
  */
+test.use({
+	channel: 'chromium',
+	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
+});
+
 type Role = 'app' | 'browser';
 
 /** A page that is the browser or our app, and keeps the link that opens the other one. */
@@ -32,6 +39,10 @@ async function side(browser: Browser, testInfo: TestInfo, role: Role): Promise<P
 	}, role);
 	return context.newPage();
 }
+
+/** The link `page` last opened the other side with. */
+const opened = (page: Page) =>
+	page.evaluate(() => (window as unknown as { opened?: string }).opened ?? '');
 
 /** Presses `button`, and opens the link it gives on the other side. */
 async function follow(from: Page, button: string, to: Page): Promise<void> {
@@ -161,4 +172,62 @@ test('a link that was used says so, with a way home', async ({ page }) => {
 	await expect(moved(page).getByRole('button', { name: 'Play here instead' })).toBeDisabled();
 	await moved(page).getByRole('button', { name: 'Home' }).tap();
 	await expect(page.getByRole('main').getByRole('link', { name: 'Create room' })).toBeVisible();
+});
+
+test('someone in the call is in it on the other side, muted as they were', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const { board, code } = await host(page);
+	await page.goto(board);
+	const session = await openPane(page, 'Call');
+	await session.getByText('Voice', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
+
+	const web = await side(browser, testInfo, 'browser');
+	const app = await side(browser, testInfo, 'app');
+	for (const one of [web, app]) await one.context().grantPermissions(['microphone', 'camera']);
+	await withCallService(web);
+	const said = await withCallService(app);
+	await web.goto(`/join/${code}`);
+	await takeFirstSeat(web, 'Ada');
+	await joinCall(web);
+	const mic = (one: Page) => one.getByTestId('call-mic');
+	// Pressed is muted.
+	await expect(mic(web)).toHaveAttribute('aria-pressed', 'false');
+	await mic(web).tap();
+	await expect(mic(web)).toHaveAttribute('aria-pressed', 'true');
+
+	await openTab(web, 'Session');
+	await follow(web, 'Open in app', app);
+	await expect.poll(() => said).toContain('room voice-join');
+	await expect(app.getByRole('dialog')).toHaveCount(0);
+	await expect(mic(app)).toBeEnabled();
+	await expect(mic(app)).toHaveAttribute('aria-pressed', 'true');
+	await expect(moved(web)).toBeVisible();
+	// No game goes on behind the screen that says so, listening or filming.
+	await expect(mic(web)).toHaveCount(0);
+	await expect(web).toHaveURL(/\/#moved=/);
+	await web.context().close();
+	await app.context().close();
+});
+
+test('before joining, the other one opens at the room’s own page', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { code } = await host(page);
+	const web = await side(browser, testInfo, 'browser');
+	await web.goto('/join');
+	const there = web.getByTestId('switch-place');
+	await expect(there).toBeDisabled();
+	const field = web.getByRole('textbox', { name: 'Room Code' });
+	await field.tap();
+	await field.pressSequentially(code);
+	await expect(there).toBeEnabled();
+	expect((await there.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+	await there.tap();
+	await expect.poll(() => opened(web)).toMatch(new RegExp(`://open/join.*${code}$`));
+	await web.context().close();
 });

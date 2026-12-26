@@ -13,7 +13,7 @@ export const APP_FILES = {
 } as const;
 export type AppFile = keyof typeof APP_FILES;
 
-/** A computer opens the app with it: `<scheme>://open/join#670214` (programs/app/tauri.conf.json). */
+/** A computer opens the app with it: `<scheme>://open/<page>` (programs/app/tauri.conf.json). */
 export const APP_SCHEME = 'games.grim.saloon';
 
 /** The newest one, or an older `version` of it. */

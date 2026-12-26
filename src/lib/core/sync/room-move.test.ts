@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	isMoveId,
 	lockBox,
+	movedLink,
 	moveLink,
 	movePath,
 	openBox,
+	parseMovedHash,
 	parseMoveHash,
 	parseMovePath,
 	ticketOf
@@ -53,6 +55,8 @@ describe('the box', () => {
 
 it('reads back its own paths', () => {
 	const id = crypto.randomUUID();
+	expect(parseMovedHash(new URL(movedLink('670214'), 'https://a.example').hash)).toBe('670214');
+	expect(parseMovedHash('#moved=1/../x')).toBeUndefined();
 	expect(parseMovePath(movePath('670214'))).toEqual({ code: '670214' });
 	expect(parseMovePath(movePath('670214', id))).toEqual({ code: '670214', id });
 	expect(parseMovePath('/api/room/670214/moves')).toBeUndefined();

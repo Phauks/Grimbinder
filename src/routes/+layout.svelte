@@ -166,7 +166,9 @@
 	// A link that brings someone's game here from our app or their browser (features/room/move).
 	$effect(() => {
 		const { url } = page;
-		if (url.hash.startsWith('#move=')) untrack(() => void moving.take(new URL(url.href)));
+		const { hash, href } = url;
+		if (hash.startsWith('#move=')) untrack(() => void moving.take(new URL(href)));
+		else if (hash.startsWith('#moved=')) untrack(() => moving.left(new URL(href)));
 	});
 
 	$effect(() => followAppClosing(() => (closing.open = true)));

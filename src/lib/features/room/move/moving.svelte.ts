@@ -7,10 +7,12 @@ import { randomHex } from '#lib/core/codes/random-hex.ts';
 import {
 	lockBox,
 	MAX_BOX_BYTES,
+	movedLink,
 	moveLink,
 	movePath,
 	OFFER_MS,
 	openBox,
+	parseMovedHash,
 	parseMoveHash,
 	ticketOf,
 	type MoveAsked,
@@ -21,6 +23,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { offersApp, openInApp } from '#lib/ui/app-here.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
+import { roomJoinPath } from '../join-link.ts';
 import { movedRooms, thisPlace } from './moved-rooms.ts';
 
 /** A socket of this device as someone in a room. */
@@ -38,8 +41,6 @@ export type MoveStage = 'away' | 'closed' | 'taking' | 'failed';
 
 let stage = $state<MoveStage>();
 let room = $state<string>();
-/** The page they left it on here. */
-let leftAt = '/';
 /** The link this page just opened. */
 let offer: { code: string; ticket: string; secret: string; until: number } | undefined;
 // Not shown anywhere, so not reactive.
@@ -76,6 +77,23 @@ async function handOver(code: string, asked: MoveAsked): Promise<void> {
 	if (!put?.ok && before) movedRooms.keep({ code, back: before });
 }
 
+/** The page this tab left a game on, for coming back to. */
+const LEFT = 'grim-games:moved-from';
+function keepLeft(path: string): void {
+	try {
+		sessionStorage.setItem(LEFT, path);
+	} catch {
+		// Back to Join game with the room's code, then.
+	}
+}
+function leftAt(): string | undefined {
+	try {
+		return sessionStorage.getItem(LEFT) ?? undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /** Loads a page afresh, so every screen starts from what was just brought here. */
 function goTo(path: string): void {
 	// Not the browser's "Leave site?": nothing here is lost.
@@ -83,6 +101,13 @@ function goTo(path: string): void {
 	// Going to a page this one is already on, but for its hash, wouldn't load it.
 	history.replaceState(null, '', path);
 	location.reload();
+}
+
+/** Opens a page of the site in the other one. */
+function openThere(path: string): void {
+	// Our app opens a new window's page in the person's own browser.
+	if (ownApp()) window.open(location.origin + path, '_blank', 'noopener');
+	else openInApp(path);
 }
 
 /** Asks the room for their place: the answer, or undefined without a connection. */
@@ -132,9 +157,11 @@ export const moving = {
 	/** What the room says of moving; false for its other messages. */
 	hear(side: RoomSide, message: ServerMessage): boolean {
 		if (message.type === 'refused' && message.reason === 'moved') {
-			if (stage === undefined) leftAt = pageNow();
-			room = side.code;
+			if (stage !== undefined) return false;
 			stage = 'away';
+			// Loaded afresh with no game behind it, so its call, camera and sounds stop.
+			keepLeft(pageNow());
+			goTo(movedLink(side.code));
 			return false;
 		}
 		if (message.type !== 'move-asked') return false;
@@ -147,10 +174,18 @@ export const moving = {
 		const secret = randomHex(32);
 		offer = { code, secret, ticket: await ticketOf(secret), until: Date.now() + OFFER_MS };
 		for (const side of sidesOf(code)) this.opened(side);
-		const link = moveLink(code, secret);
-		// Our app opens a new window's page in the person's own browser.
-		if (ownApp()) window.open(location.origin + link, '_blank', 'noopener');
-		else openInApp(link);
+		openThere(moveLink(code, secret));
+	},
+
+	/** Opens room `code` in the other one, for someone not in it here. */
+	join: (code: string): void => openThere(roomJoinPath(code)),
+
+	/** The page that says they went on in the other one, by its address. */
+	left(url: URL): void {
+		const code = parseMovedHash(url.hash);
+		if (!code || stage !== undefined) return;
+		room = code;
+		stage = 'away';
 	},
 
 	/** The page opened with a link from the other one: takes their place, and goes on there. */
@@ -192,7 +227,7 @@ export const moving = {
 		try {
 			const path =
 				answer.status === 200 && back ? await unpack(code, answer, back, nonce) : undefined;
-			goTo(path ?? leftAt);
+			goTo(path ?? leftAt() ?? `/join/${code}`);
 		} catch (e) {
 			void reportError(e, { area: 'room', notify: false });
 			stage = 'failed';

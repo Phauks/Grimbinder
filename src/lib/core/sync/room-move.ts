@@ -68,6 +68,12 @@ export function parseMoveHash(hash: string): { code: string; secret: string } | 
 	return match ? { code: match[1], secret: match[2] } : undefined;
 }
 
+/** The page that says the game in room `code` went on in the other one. */
+export const movedLink = (code: string): string => `/#moved=${code}`;
+
+export const parseMovedHash = (hash: string): string | undefined =>
+	hash.match(/^#moved=(\d{6})$/)?.[1];
+
 const NONCE_BYTES = 12;
 
 async function boxKey(secret: string, nonce: string): Promise<CryptoKey> {
