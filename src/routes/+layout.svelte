@@ -400,7 +400,10 @@
 			/>{/await}
 	{/if}
 	<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
-	<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
+	<LaunchScreen
+		gamePage={!showsAppShell(page.data) || page.route.id === '/vote'}
+		signingIn={!!signIn || page.route.id === '/sign-in'}
+	/>
 {/if}
 
 <style>
