@@ -38,6 +38,8 @@ const allowed = [
 	'src/lib/core/profile/flag-art.ts',
 	// The ready-made name colours are saved with a Profile and sent to the room.
 	'src/lib/core/profile/name-colour.ts',
+	// So are an open table's pieces', which look the same on every device at it.
+	'src/lib/core/open-table/piece-colours.ts',
 	'src/lib/core/profile/name-colour.test.ts',
 	'src/lib/core/data/image-colour.ts'
 ];

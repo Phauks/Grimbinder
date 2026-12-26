@@ -1,0 +1,287 @@
+<script lang="ts">
+	import {
+		drawnOrder,
+		onTable,
+		PIECE_SIZE,
+		pileUnder,
+		TABLE_SIZE,
+		type ShownPiece
+	} from '#lib/core/open-table/pieces.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PieceFace from './PieceFace.svelte';
+	import { pieceName } from './piece-words.ts';
+	import type { SurfaceView } from './surface-view.svelte.ts';
+	import type { TableLink } from './table-link.svelte.ts';
+
+	/**
+	 * The table itself: a piece is dragged to move it and pressed to choose it, and the table
+	 * between them is dragged, pinched or scrolled to look around. A piece let go over one of its
+	 * shape joins it as a pile. With a keyboard, Enter chooses a piece and the arrows move it.
+	 */
+	interface Props {
+		table: TableLink;
+		view: SurfaceView;
+		/** The chosen piece's id. */
+		chosen: string | undefined;
+		/** A piece was chosen, or with none the table between them pressed. */
+		onchoose: (id: string | undefined) => void;
+		/** Cut off from the room, so nothing can be moved. */
+		offline: boolean;
+	}
+	let { table, view, chosen, onchoose, offline }: Props = $props();
+
+	/** How far a finger moves, in CSS pixels, before it drags rather than presses. */
+	const SLIP = 6;
+	/** How wide a piece is on the screen, in CSS pixels, for its count to be full size. */
+	const NEAR = 48;
+	/** What an arrow key moves a piece, in the table's units. */
+	const STEP = 2;
+
+	let surface = $state<HTMLElement>();
+	/** The fingers or the mouse down on the table now, where each was last. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing is drawn from it
+	const down = new Map<number, { x: number; y: number }>();
+	/** The press under way: on a piece or between them, and whether it has become a drag. */
+	let press:
+		| { pointer: number; id?: string; x: number; y: number; dx: number; dy: number; moved: boolean }
+		| undefined;
+	/** What was pressed without a drag, until the click that comes of it. */
+	let pressed: { id?: string } | undefined;
+	let dragged = $state.raw<{ id: string; x: number; y: number }>();
+
+	const pieces = $derived([...(table.pieces?.values() ?? [])].sort(drawnOrder));
+	/** The pile the dragged piece would join if it were let go now. */
+	const onto = $derived.by(() => {
+		const piece = dragged && table.pieces?.get(dragged.id);
+		return piece && dragged ? pileUnder(piece, dragged, pieces)?.id : undefined;
+	});
+	const placeOf = (piece: ShownPiece) =>
+		dragged?.id === piece.id ? dragged : (table.held[piece.id] ?? piece);
+
+	const point = (event: { clientX: number; clientY: number }) => {
+		const box = surface!.getBoundingClientRect();
+		return { x: event.clientX - box.left, y: event.clientY - box.top };
+	};
+
+	function pointerdown(event: PointerEvent) {
+		if (event.pointerType === 'mouse' && event.button !== 0) return;
+		pressed = undefined;
+		const at = point(event);
+		down.set(event.pointerId, at);
+		surface!.setPointerCapture(event.pointerId);
+		if (down.size > 1) {
+			// A second finger zooms, so what the first one held goes back where it was.
+			press = dragged = undefined;
+			return;
+		}
+		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
+		const piece = id === undefined ? undefined : table.pieces?.get(id);
+		const under = view.at(at.x, at.y);
+		press = {
+			pointer: event.pointerId,
+			id: piece?.id,
+			...at,
+			dx: piece ? piece.x - under.x : 0,
+			dy: piece ? piece.y - under.y : 0,
+			moved: false
+		};
+	}
+
+	function pointermove(event: PointerEvent) {
+		const before = down.get(event.pointerId);
+		if (!before) return;
+		const at = point(event);
+		if (down.size === 2) {
+			const other = [...down].find(([id]) => id !== event.pointerId)![1];
+			const apart = (p: { x: number; y: number }) => Math.hypot(p.x - other.x, p.y - other.y);
+			view.pan((at.x - before.x) / 2, (at.y - before.y) / 2);
+			view.zoom(apart(at) / Math.max(apart(before), 1), (at.x + other.x) / 2, (at.y + other.y) / 2);
+		} else if (press?.pointer === event.pointerId) {
+			if (!press.moved && Math.hypot(at.x - press.x, at.y - press.y) < SLIP) return;
+			press.moved = true;
+			const piece = press.id === undefined ? undefined : table.pieces?.get(press.id);
+			if (piece && !piece.locked && !offline) {
+				const under = view.at(at.x, at.y);
+				dragged = { id: piece.id, ...onTable(under.x + press.dx, under.y + press.dy) };
+				table.hold(dragged.id, dragged.x, dragged.y);
+			} else view.pan(at.x - before.x, at.y - before.y);
+		}
+		down.set(event.pointerId, at);
+	}
+
+	function pointerup(event: PointerEvent) {
+		if (!down.delete(event.pointerId) || press?.pointer !== event.pointerId) return;
+		if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
+		else if (!press.moved) pressed = { id: press.id };
+		press = dragged = undefined;
+	}
+
+	function pointercancel(event: PointerEvent) {
+		down.delete(event.pointerId);
+		if (press?.pointer === event.pointerId) press = dragged = undefined;
+	}
+
+	function wheel(event: WheelEvent) {
+		event.preventDefault();
+		const at = point(event);
+		view.zoom(Math.exp(-event.deltaY / 500), at.x, at.y);
+	}
+
+	const ARROWS: Record<string, [number, number]> = {
+		ArrowLeft: [-STEP, 0],
+		ArrowRight: [STEP, 0],
+		ArrowUp: [0, -STEP],
+		ArrowDown: [0, STEP]
+	};
+	function keydown(event: KeyboardEvent, piece: ShownPiece) {
+		const by = ARROWS[event.key];
+		if (!by || piece.locked || offline) return;
+		event.preventDefault();
+		table.act({ do: 'move', id: piece.id, ...onTable(piece.x + by[0], piece.y + by[1]) });
+	}
+	/**
+	 * Chooses on the click, not as the finger lifts: a phone's sheet would open under it, and the
+	 * click land on one of its buttons. A screen reader's or the keyboard's has no press before it.
+	 */
+	function click(event: MouseEvent) {
+		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
+		if (pressed) onchoose(pressed.id);
+		else if (event.detail === 0 && id !== undefined) onchoose(id);
+		pressed = undefined;
+	}
+</script>
+
+<div
+	class="surface"
+	role="presentation"
+	bind:this={surface}
+	bind:clientWidth={view.width}
+	bind:clientHeight={view.height}
+	onpointerdown={pointerdown}
+	onpointermove={pointermove}
+	onpointerup={pointerup}
+	onpointercancel={pointercancel}
+	onwheel={wheel}
+	onclick={click}
+	data-testid="open-table-surface"
+>
+	<div
+		class="felt"
+		role="group"
+		aria-label={t('open-table.surface')}
+		style:--unit="{view.scale}px"
+		style:left="{view.left}px"
+		style:top="{view.top}px"
+		style:width="{TABLE_SIZE.width * view.scale}px"
+		style:height="{TABLE_SIZE.height * view.scale}px"
+	>
+		{#each pieces as piece (piece.id)}
+			{@const place = placeOf(piece)}
+			{@const size = PIECE_SIZE[piece.shape]}
+			<button
+				type="button"
+				class="piece"
+				style:left="calc({place.x} * var(--unit))"
+				style:top="calc({place.y} * var(--unit))"
+				style:--piece-width="calc({size.width} * var(--unit))"
+				style:height="calc({size.height} * var(--unit))"
+				style:rotate="{piece.turn * 90}deg"
+				data-piece={piece.id}
+				data-shape={piece.shape}
+				data-moving={(!dragged && !!table.held[piece.id]) || undefined}
+				data-dragged={dragged?.id === piece.id || undefined}
+				data-onto={onto === piece.id || undefined}
+				data-locked={piece.locked || undefined}
+				aria-pressed={chosen === piece.id}
+				aria-label={pieceName(piece)}
+				onkeydown={(event) => keydown(event, piece)}
+				data-testid="open-table-piece"
+			>
+				<PieceFace {piece} />
+				{#if piece.count > 1}<span
+						class="count"
+						style:rotate="{piece.turn * -90}deg"
+						style:--near={Math.min(1, (size.width * view.scale) / NEAR)}
+						><CountBadge count={piece.count} times /></span
+					>{/if}
+			</button>
+		{/each}
+	</div>
+	{#if table.pieces && !pieces.length}<div class="none">
+			<NoneState icon="deal" text={t('open-table.empty')} fill />
+		</div>{/if}
+</div>
+
+<style>
+	.surface {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+		/* The table owns every touch: a finger moves a piece or the table, never the page. */
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+	}
+	.felt {
+		position: absolute;
+		border-radius: calc(2 * var(--unit));
+		background: var(--open-table);
+		box-shadow: var(--button-ring);
+	}
+	.piece {
+		position: absolute;
+		width: var(--piece-width);
+		/* As big as it is on the table, however small that is from here. */
+		min-width: 0;
+		min-height: 0;
+		translate: -50% -50%;
+		padding: 0;
+		border: 0;
+		border-radius: calc(var(--piece-width) * 0.08);
+		background: none;
+		font: inherit;
+		cursor: grab;
+	}
+	.piece[data-shape='token'] {
+		border-radius: 50%;
+	}
+	.piece[data-locked] {
+		cursor: pointer;
+	}
+	/* Someone else has it in hand: it follows their finger between the places the room sends. */
+	.piece[data-moving] {
+		z-index: var(--z-above);
+		transition:
+			left var(--duration-fast) linear,
+			top var(--duration-fast) linear;
+	}
+	.piece[data-dragged] {
+		z-index: var(--z-above);
+		cursor: grabbing;
+		opacity: 0.85;
+	}
+	.piece[aria-pressed='true'],
+	.piece[data-onto] {
+		outline: calc(0.2 * var(--u)) solid var(--accent);
+		outline-offset: calc(0.2 * var(--u));
+	}
+	.piece[data-onto] {
+		outline-style: dashed;
+	}
+	/* Smaller on a piece seen from far off, so it never hides it. */
+	.count {
+		position: absolute;
+		right: -0.4rem;
+		bottom: -0.4rem;
+		scale: max(var(--near), 0.5);
+	}
+	.none {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		pointer-events: none;
+	}
+</style>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -86,6 +88,19 @@
 		>
 	</div>
 	{#if room.runs}
+		<!-- Cards and tokens moved by hand, for a game the app doesn't play (M204). -->
+		<div class="row">
+			<span class="what">{t('open-table.title')}</span>
+			<span class="value"
+				>{#if room.host.lobby?.table}{t('open-table.isOut')}{:else}<NoneState inline />{/if}</span
+			>
+			<Button
+				variant="quiet"
+				disabled={!room.hosting || room.playing || room.place === 'person'}
+				onclick={() => goto(resolve('/table'))}
+				data-testid="room-open-table">{t('open-table.go')}</Button
+			>
+		</div>
 		<Select
 			label={t('room.lobby.place')}
 			value={room.place}

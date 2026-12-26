@@ -27,6 +27,7 @@ const WRITTEN: Record<string, Field> = {
 	feedback: (m) => m.feedback,
 	'night-info': (m) => m.info,
 	'party-act': (m) => m.action,
+	'table-act': (m) => m.act,
 	'waiting-voice': (m) => ({ word: stoppedInMessage(m.message) })
 };
 

@@ -1,0 +1,70 @@
+<script lang="ts">
+	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
+	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
+
+	/**
+	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
+	 * its words on its colour, or a card's plain back. A pile shows an edge under it.
+	 */
+	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face' | 'count'> } = $props();
+	const { colour, words } = $derived(piece.face);
+
+	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
+	const SIZE = { card: 0.19, token: 0.19, board: 0.05 } as const;
+	const ROOM = { card: 0.88, token: 0.74, board: 0.88 } as const;
+	const LETTER = 0.62;
+	/** Small enough that the longest word stays on one line, down to a size still worth reading. */
+	const size = $derived.by(() => {
+		const longest = Math.max(1, ...(words ?? '').split(/\s+/).map((word) => word.length));
+		const usual = SIZE[piece.shape];
+		return Math.max(usual / 2, Math.min(usual, ROOM[piece.shape] / (longest * LETTER)));
+	});
+</script>
+
+<span
+	class="face"
+	data-shape={piece.shape}
+	data-pile={piece.count > 1 || undefined}
+	data-back={!colour || undefined}
+	style:background-color={colour}
+	style:color={colour && pieceInk(colour)}
+	style:--words={size}
+	>{#if words}<span class="words">{words}</span>{/if}</span
+>
+
+<style>
+	.face {
+		box-sizing: border-box;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		padding: calc(var(--piece-width) * 0.06);
+		border-radius: calc(var(--piece-width) * 0.08);
+		box-shadow: var(--piece-shadow);
+		font-size: calc(var(--piece-width) * var(--words));
+		font-weight: 600;
+		line-height: 1.15;
+		text-align: center;
+	}
+	[data-shape='token'] {
+		border-radius: 50%;
+		padding: calc(var(--piece-width) * 0.1);
+	}
+	[data-shape='board'] {
+		place-items: start center;
+		border-radius: calc(var(--piece-width) * 0.02);
+	}
+	/* A card's back: the app's own pattern, the same for every card. */
+	[data-back] {
+		background: var(--piece-back);
+	}
+	[data-pile] {
+		box-shadow: var(--piece-pile-shadow);
+	}
+	.words {
+		max-width: 100%;
+		overflow-wrap: anywhere;
+	}
+</style>
