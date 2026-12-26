@@ -3,6 +3,7 @@
  * their keys in the room and everything about its game that only this device has. Sign-ins and
  * settings stay: each of the two has its own.
  */
+import { summariseSavedGame } from '#lib/core/engine/persistence.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { match } from '$app/paths';
 import { AGES } from '#lib/core/ages.ts';
@@ -11,7 +12,12 @@ import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 import { termsAccepted, termsAcceptedBefore } from '#lib/features/account/guest-terms.svelte.ts';
 import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
-import { fromBody, toBody, type GameBody } from '#lib/features/game/sync/game-docs.ts';
+import {
+	fromBody,
+	toBody,
+	type DeviceGame,
+	type GameBody
+} from '#lib/features/game/sync/game-docs.ts';
 import { gamesOnDevice } from '#lib/features/game/sync/games-on-device.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { mergeNotebooks, readNotebook } from '#lib/features/player/notebook.ts';
@@ -193,6 +199,10 @@ async function unpackHost(code: string, { room, gameId, game, slow }: HostPart):
 		const read = await fromBody(game, gameId as GameId);
 		// Another build's: better to stay where the game still opens.
 		if (!read) throw new Error('This build can’t read the game');
+		// An older copy of the same game gives way (the account keeps both sides'); no other game does.
+		const here = await gamesOnDevice.read(read.saved.gameId);
+		const madeAt = (one: DeviceGame) => summariseSavedGame(one.saved).createdAt;
+		if (here && madeAt(here) !== madeAt(read)) throw new Error('Another game has this id');
 		await gamesOnDevice.write(read);
 		savedGameChanges.changed(gameId as GameId);
 	}
