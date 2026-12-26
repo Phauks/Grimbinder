@@ -231,6 +231,7 @@ import ph_printer_fill from '~icons/ph/printer-fill';
 import ph_prohibit_fill from '~icons/ph/prohibit-fill';
 import ph_prohibit_inset_fill from '~icons/ph/prohibit-inset-fill';
 import ph_projector_screen_fill from '~icons/ph/projector-screen-fill';
+import ph_pulse_fill from '~icons/ph/pulse-fill';
 import ph_push_pin_fill from '~icons/ph/push-pin-fill';
 import ph_push_pin_slash_fill from '~icons/ph/push-pin-slash-fill';
 import ph_puzzle_piece_fill from '~icons/ph/puzzle-piece-fill';
@@ -561,6 +562,7 @@ const icons: IconMap = {
 	'ph:prohibit-fill': ph_prohibit_fill,
 	'ph:prohibit-inset-fill': ph_prohibit_inset_fill,
 	'ph:projector-screen-fill': ph_projector_screen_fill,
+	'ph:pulse-fill': ph_pulse_fill,
 	'ph:push-pin-fill': ph_push_pin_fill,
 	'ph:push-pin-slash-fill': ph_push_pin_slash_fill,
 	'ph:puzzle-piece-fill': ph_puzzle_piece_fill,
