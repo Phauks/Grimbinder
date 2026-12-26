@@ -5,7 +5,7 @@ import {
 	type AccountRecord,
 	type AdminAccount,
 	type AdminAccountList
-} from './admin-accounts-protocol.ts';
+} from '#lib/core/protocol/account/admin-accounts-protocol.ts';
 
 /** Not an admin account (or signed out): the Worker answers 404. */
 export class NotAdminError extends Error {}

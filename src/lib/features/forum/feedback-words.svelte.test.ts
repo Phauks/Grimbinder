@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { account } from '#lib/features/account/account.svelte.ts';
-import type { AccountUser, SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { AccountUser, SessionInfo } from '#lib/core/protocol/account/account-protocol.ts';
 import { keepWords, keptWords } from './feedback-words.ts';
 
 /** Feedback being written, on a device several people use (the privacy review, 2026-12-25). */

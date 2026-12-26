@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PING_EVERY_MS, PONG_WITHIN_MS, ROOM_PING, ROOM_PONG } from '#lib/core/sync/room-ping.ts';
-import type { SessionInfo } from '#lib/features/account/account-protocol.ts';
+import type { SessionInfo } from '#lib/core/protocol/account/account-protocol.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
 

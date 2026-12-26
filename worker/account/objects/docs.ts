@@ -10,7 +10,7 @@ import {
 	type ProfileDoc,
 	type SyncRequest,
 	type SyncResponse
-} from '../../../src/lib/features/account/account-protocol.ts';
+} from '../../../src/lib/core/protocol/account/account-protocol.ts';
 
 /** Names one document. */
 export type DocKey = { kind: string; id: string };
@@ -33,6 +33,53 @@ export function toDoc(row: DocRow): ProfileDoc {
 		deleted: row.deleted === 1,
 		...(row.body === null ? {} : { body: JSON.parse(row.body) as unknown })
 	};
+}
+
+export function readDoc(sql: SqlStorage, kind: string, id: string): DocRow | undefined {
+	return sql
+		.exec<DocRow>(
+			'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? AND id = ?',
+			kind,
+			id
+		)
+		.toArray()[0];
+}
+
+/** Every document of a kind, deleted ones too, newest change first. */
+export function docsOfKind(sql: SqlStorage, kind: DocKind): ProfileDoc[] {
+	return sql
+		.exec<DocRow>(
+			'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? ORDER BY updated_at DESC',
+			kind
+		)
+		.toArray()
+		.map(toDoc);
+}
+
+/** Stores a document over the one it replaces, and marks it as the newest change to sync. */
+export function writeDoc(sql: SqlStorage, row: DocRow): void {
+	sql.exec(
+		`INSERT INTO doc (kind, id, rev, updated_at, deleted, body) VALUES (?, ?, ?, ?, ?, ?)
+		 ON CONFLICT (kind, id) DO UPDATE SET rev = excluded.rev, updated_at = excluded.updated_at,
+		   deleted = excluded.deleted, body = excluded.body`,
+		row.kind,
+		row.id,
+		row.rev,
+		row.updated_at,
+		row.deleted,
+		row.body
+	);
+	const seq = sql
+		.exec<{ value: number }>(
+			'UPDATE sync_counter SET value = value + 1 WHERE id = 1 RETURNING value'
+		)
+		.one().value;
+	sql.exec(
+		'INSERT OR REPLACE INTO doc_seq (kind, id, seq) VALUES (?, ?, ?)',
+		row.kind,
+		row.id,
+		seq
+	);
 }
 
 /**
@@ -108,13 +155,7 @@ export function withFeedback(
 	gameId: string,
 	incoming: unknown[]
 ): { rev: number; body: unknown } | undefined {
-	const existing = sql
-		.exec<DocRow>(
-			'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? AND id = ?',
-			'feedback',
-			gameId
-		)
-		.toArray()[0];
+	const existing = readDoc(sql, 'feedback', gameId);
 	const before =
 		existing?.body && !existing.deleted ? parseSavedFeedback(JSON.parse(existing.body)) : [];
 	const after = mergeFeedback(before, incoming);

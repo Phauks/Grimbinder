@@ -10,7 +10,7 @@ import { untrack } from 'svelte';
 import { AGES } from '#lib/core/ages.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import { account } from './account.svelte.ts';
-import { PRIVACY_VERSION } from './account-protocol.ts';
+import { PRIVACY_VERSION } from '#lib/core/protocol/account/account-protocol.ts';
 import { deviceAge } from './device-age.svelte.ts';
 import { askPolicies } from './privacy-consent.svelte.ts';
 

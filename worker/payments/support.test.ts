@@ -22,8 +22,8 @@ import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend
 import {
 	ADMIN_ACCOUNTS_LIST,
 	type AdminAccountList
-} from '../../src/lib/features/account/admin-accounts-protocol.ts';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+} from '../../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';

@@ -3,7 +3,7 @@ import {
 	ADMIN_COPIES_LIST,
 	ADMIN_COPIES_TAKE,
 	type ServerCopy
-} from '../src/lib/features/account/admin-copies-protocol.ts';
+} from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { goTo } from './shell.ts';
 import { openFilter } from './tables.ts';

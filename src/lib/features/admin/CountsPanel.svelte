@@ -6,7 +6,7 @@
 		type CountPeriod,
 		type ErrorCount,
 		type VersionCounts
-	} from '#lib/features/errors/counts-protocol.ts';
+	} from '#lib/core/protocol/errors/counts-protocol.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';

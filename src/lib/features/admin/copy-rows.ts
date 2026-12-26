@@ -2,7 +2,7 @@ import type {
 	CopyContents,
 	CopyState,
 	RestoreRequest
-} from '#lib/features/account/admin-copies-protocol.ts';
+} from '#lib/core/protocol/account/admin-copies-protocol.ts';
 
 /** One thing a copy holds, as a row to tick. */
 export interface CopyRow {

@@ -9,8 +9,11 @@ import {
 	type RestoreRequest,
 	type RestoreResult,
 	type ServerCopy
-} from '../../src/lib/features/account/admin-copies-protocol.ts';
-import type { ProfileDoc, SyncResponse } from '../../src/lib/features/account/account-protocol.ts';
+} from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import type {
+	ProfileDoc,
+	SyncResponse
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { itemPath, type WorkshopPage } from '../../src/lib/core/workshop/workshop.ts';
 import {
 	issuePath,

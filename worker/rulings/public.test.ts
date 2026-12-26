@@ -1,6 +1,6 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import {
 	MAX_PUBLIC,
 	PUBLIC_PER_DAY_NEW,

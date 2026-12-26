@@ -1,6 +1,6 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import type { Report } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import {
 	MESSAGES_LIVE_API,

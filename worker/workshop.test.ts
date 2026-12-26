@@ -1,6 +1,6 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COPY_KEPT_MS } from '../src/lib/features/account/admin-copies-protocol.ts';
+import { COPY_KEPT_MS } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import {
 	fileBytes,
 	itemPath,

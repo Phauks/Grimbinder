@@ -6,7 +6,7 @@ import {
 	usernameKey,
 	type AccountUser as AccountUserProfile,
 	type UserResponse
-} from '../../src/lib/features/account/account-protocol.ts';
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { refuseWords } from '../stopped-words.ts';
 import { withGiverNames } from './gift-names.ts';
 import { nameStub, userStub, type AccountEnv, type Authenticated } from './objects.ts';

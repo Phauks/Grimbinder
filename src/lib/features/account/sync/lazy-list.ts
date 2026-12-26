@@ -3,7 +3,7 @@
  * so the account sends it and the first sign-in sheet counts it, and the list's own stores
  * and readers come after (opening speed, Trevor 2026-12-22).
  */
-import type { DocKind } from '../account-protocol.ts';
+import type { DocKind } from '#lib/core/protocol/account/account-protocol.ts';
 import { firstSignIn } from '../first-sign-in.svelte.ts';
 import { account } from '../account.svelte.ts';
 import type { ConflictRules } from './outbox.ts';

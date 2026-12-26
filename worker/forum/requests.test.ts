@@ -12,7 +12,7 @@ import {
 	type ForumListRequest,
 	type ForumThread
 } from '../../src/lib/core/forum/forum.ts';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import {
 	REPORTS_API,
 	reportScriptPath,

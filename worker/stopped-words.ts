@@ -3,7 +3,7 @@
  * Trevor, 2026-12-25). Each route asks once it knows who is posting, before it keeps anything.
  */
 import { stoppedIn } from '../src/lib/core/words/stopped-words.ts';
-import type { WordRefusal } from '../src/lib/features/account/account-protocol.ts';
+import type { WordRefusal } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { noStore } from './http.ts';
 
 /** The refusal for the first of `written` with a stopped word; undefined when all may be posted. */

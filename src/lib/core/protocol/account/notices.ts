@@ -4,7 +4,7 @@
  * press Done, but for the suspension itself, which stays as long as it lasts. Two about a free trial
  * come from no admin.
  */
-import type { PlanOffer } from '../../core/payments/payment-provider.ts';
+import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
 import type { ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 
 /** While it lasts, the account sends no messages, joins no calls and no public games. */

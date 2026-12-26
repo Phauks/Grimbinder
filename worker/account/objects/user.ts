@@ -15,13 +15,19 @@ import {
 	type SyncResponse,
 	type SyncResult,
 	isDocId
-} from '../../../src/lib/features/account/account-protocol.ts';
-import type { AccountKey, KeyRequest } from '../../../src/lib/features/account/account-keys.ts';
+} from '../../../src/lib/core/protocol/account/account-protocol.ts';
+import type {
+	AccountKey,
+	KeyRequest
+} from '../../../src/lib/core/protocol/account/account-keys.ts';
 import type { KeptGift } from '../../../src/lib/core/payments/gifts.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import type { TrialYes } from '../../../src/lib/core/payments/trials.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
-import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
+import {
+	isFileHash,
+	type FileRefusal
+} from '../../../src/lib/core/protocol/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
 import {
 	putBackDocs,
@@ -33,11 +39,13 @@ import {
 } from '../../copies/account.ts';
 import {
 	changedDocs,
+	docsOfKind,
 	exportedDocs,
+	readDoc,
 	toDoc,
 	withFeedback,
-	type DocKey,
-	type DocRow
+	writeDoc,
+	type DocKey
 } from './docs.ts';
 import { SITE_URL } from '../../../src/lib/core/brand.ts';
 import { AccountFiles } from './files.ts';
@@ -70,7 +78,7 @@ import {
 	type SecondStepState
 } from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
-import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
+import type { AccountUse } from '../../../src/lib/core/protocol/account/unused-accounts.ts';
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -511,13 +519,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	async listDocs(kind: DocKind): Promise<ProfileDoc[]> {
-		return this.sql
-			.exec<DocRow>(
-				'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? ORDER BY updated_at DESC',
-				kind
-			)
-			.toArray()
-			.map(toDoc);
+		return docsOfKind(this.sql, kind);
 	}
 
 	/**
@@ -535,13 +537,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	): Promise<PutResult> {
 		const text = deleted ? null : JSON.stringify(body ?? null);
 		if (text && text.length > MAX_DOC_BYTES) return { ok: false, reason: 'too-large' };
-		const existing = this.sql
-			.exec<DocRow>(
-				'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE kind = ? AND id = ?',
-				kind,
-				id
-			)
-			.toArray()[0];
+		const existing = readDoc(this.sql, kind, id);
 		const storedRev = existing?.rev ?? 0;
 		if (baseRev !== storedRev) {
 			if (existing) return { ok: false, reason: 'conflict', doc: toDoc(existing) };
@@ -558,23 +554,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			if (count >= maxDocs(kind)) return { ok: false, reason: 'too-many' };
 		}
 		const rev = storedRev + 1;
-		this.sql.exec(
-			`INSERT INTO doc (kind, id, rev, updated_at, deleted, body) VALUES (?, ?, ?, ?, ?, ?)
-			 ON CONFLICT (kind, id) DO UPDATE SET rev = excluded.rev, updated_at = excluded.updated_at,
-			   deleted = excluded.deleted, body = excluded.body`,
-			kind,
-			id,
-			rev,
-			now,
-			deleted ? 1 : 0,
-			text
-		);
-		const seq = this.sql
-			.exec<{ value: number }>(
-				'UPDATE sync_counter SET value = value + 1 WHERE id = 1 RETURNING value'
-			)
-			.one().value;
-		this.sql.exec('INSERT OR REPLACE INTO doc_seq (kind, id, seq) VALUES (?, ?, ?)', kind, id, seq);
+		writeDoc(this.sql, { kind, id, rev, updated_at: now, deleted: deleted ? 1 : 0, body: text });
 		if (kind === 'media' && existing?.body) {
 			const { file } = JSON.parse(existing.body) as { file?: unknown };
 			// A file it can't delete now is left for a later upload to clear.

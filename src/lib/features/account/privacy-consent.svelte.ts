@@ -6,7 +6,7 @@
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { AccountApiError } from './account-api.ts';
-import { isPrivacyRequired } from './account-protocol.ts';
+import { isPrivacyRequired } from '#lib/core/protocol/account/account-protocol.ts';
 
 /** Who is asked: someone making an account, signing in to theirs, or joining a room without one. */
 export type PolicyAsk = 'creating' | 'signIn' | 'guest';

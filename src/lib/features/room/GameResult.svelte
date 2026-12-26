@@ -4,7 +4,7 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { recapPagePath, type SharedRecap } from '#lib/features/history/recap-share-api.ts';
+	import { recapPagePath, type SharedRecap } from '#lib/core/protocol/history/recap-share-api.ts';
 	import { fetchSharedRecap } from '#lib/features/history/recap-share.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
