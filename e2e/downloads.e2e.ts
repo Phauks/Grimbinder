@@ -1,9 +1,13 @@
-import { expect, test, type Locator, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { goTo } from './shell.ts';
 
-// Trevor (2026-12-26): "front and center on downloads the real tangible benefits maybe with
-// visuals, and then just easy to download sections. If we have historic releases, we should
-// include those." A card for everyone and a card for hosts, one button each, then All files.
+// Trevor (2026-12-26): "we do not properly delineate the difference in features between the PWA
+// and the installed app", and "No popup modal for versions, should be built into the page". The
+// web app and the desktop app side by side, then every version and checksum.
+
+/** What a row of the comparison says, its name first. */
+const row = (page: Page, name: string) =>
+	page.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
 
 const AGENT = (system: string) =>
 	`Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36`;
@@ -19,15 +23,15 @@ test.describe('on an iPhone', () => {
 		await goTo(page, 'App', 'Downloads');
 		await expect(page.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
 		const main = page.getByRole('main');
-		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-			'On your Home Screen',
-			'Free HD calls'
-		]);
-		await expect(main.getByText('Notifications')).toBeVisible();
-		await expect(main.getByText('Open this page on a computer to download it.')).toBeVisible();
+		await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Web app', 'Desktop app']);
+		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText(['Included', 'No']);
+		await expect(row(page, 'Keeps your saved games')).toBeVisible();
+		// A Home Screen app there leaves links to Safari.
+		await expect(row(page, 'Opens room links')).toHaveCount(0);
+		await expect(main.getByText('On a computer')).toBeVisible();
 		await expect(main.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
 
-		await main.getByRole('button', { name: 'Install app' }).tap();
+		await main.getByRole('button', { name: 'Install', exact: true }).tap();
 		const steps = page.getByRole('dialog', { name: 'Install app' });
 		await expect(steps.getByRole('listitem').filter({ hasText: 'Tap Share' })).toBeVisible();
 		await page.keyboard.press('Escape');
@@ -86,13 +90,21 @@ test.describe('on a computer', () => {
 		const main = page.getByRole('main');
 		// Trevor (2026-12-26) picked "Browser install first, app for hosts".
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
-			'Its own window',
-			'Free HD calls'
+			'Web app',
+			'Desktop app',
+			'Versions',
+			'Checksums'
 		]);
+		await expect(row(page, 'Free HD in calls you host').getByRole('cell')).toHaveText([
+			'No',
+			/With fast internet/
+		]);
+		await expect(row(page, 'Opens room links').getByRole('cell')).toHaveText(['Included', 'No']);
+		await expect(main.getByText('a call of 13 needs about 19 Mbps upload')).toBeVisible();
 		await expect(main.getByText('Version 1.0.7 · 11.4 MB · .exe')).toBeVisible();
 
 		// No browser prompt has come yet, so the button says where the browser keeps it.
-		await main.getByRole('button', { name: 'Install app' }).click();
+		await main.getByRole('button', { name: 'Install', exact: true }).click();
 		const byHand = page.getByRole('dialog', { name: 'Install app' });
 		await expect(byHand.getByText('address bar')).toBeVisible();
 		await page.keyboard.press('Escape');
@@ -111,27 +123,18 @@ test.describe('on a computer', () => {
 		await downloads(page.getByTestId('download-app-windows'), '/api/app/file/windows');
 		await downloads(page.getByTestId('download-app-windows-zip'), '/api/app/file/windows-zip');
 
-		await main.getByRole('button', { name: 'All files' }).click();
-		const files = page.getByRole('dialog', { name: 'All files' });
-		await expect(files.getByTestId('downloads-newest').getByRole('listitem')).toHaveText([
-			/^\s*Windows/,
-			/Windows zip, nothing to install/,
-			/Mac/,
-			/Windows Version \d+\.\d+\.\d+ · 9\.8 MB · \.exe/,
-			/Mac/,
-			/Linux: Ubuntu, Debian and Mint/
+		const [app, host] = await main.getByTestId('downloads-versions').all();
+		await expect(app.getByRole('listitem')).toHaveText([
+			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac/s,
+			/^1\.0\.6 Dec 30, 2026.*Windows\s*11\.3 MB · \.exe/s
 		]);
-		await files.getByRole('tab', { name: 'Checksums' }).click();
-		await expect(files.getByText(HASH)).toHaveCount(3);
-		await expect(files.getByText('Get-FileHash *')).toBeVisible();
-		await files.getByRole('tab', { name: 'Older' }).click();
-		await expect(
-			files.getByRole('heading', { name: 'Version 1.0.6 · Dec 30, 2026' })
-		).toBeVisible();
+		await expect(host.getByRole('listitem')).toHaveText([/Windows\s*9\.8 MB · \.exe.*Mac.*Linux/s]);
 		await downloads(
-			files.getByRole('button', { name: 'Download Windows' }),
+			app.getByRole('listitem').nth(1).getByRole('button', { name: 'Download Windows' }),
 			'/api/app/file/windows/1.0.6'
 		);
+		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(3);
+		await expect(main.getByText('Get-FileHash *')).toBeVisible();
 	});
 });
 
@@ -143,5 +146,9 @@ test.describe('on a Linux computer', () => {
 		await page.goto('/downloads');
 		await expect(page.getByTestId('download-linux')).toBeEnabled();
 		await expect(page.getByTestId('download-app-windows')).toHaveCount(0);
+		await expect(row(page, 'Voice and video calls').getByRole('cell')).toHaveText([
+			'Included',
+			'No'
+		]);
 	});
 });

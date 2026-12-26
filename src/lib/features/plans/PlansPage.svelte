@@ -16,11 +16,11 @@
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import ComparisonTable, { type ComparisonRow } from '#lib/ui/table/ComparisonTable.svelte';
 	import { payments, wholeMoney } from './payments-client.ts';
 	import SubscribeSheet from './SubscribeSheet.svelte';
 
@@ -61,17 +61,12 @@
 	 * reaches everyone in it while one Pro member plays (Trevor, 2026-12-22); what it adds to an
 	 * account, its asks of the AI Helper, its files and its mark, stays with whoever pays.
 	 */
-	type Row = readonly [label: string, free: string | true, pro: string | true];
-	const adds = $derived<Row[]>([
+	const adds = $derived<ComparisonRow[]>([
 		[t('plans.video'), t('plans.video.free'), t('plans.video.pro')],
-		[t('plans.record'), t('plans.no'), t('plans.record.pro')],
-		[
-			t('plans.helper', { age: AGES.helper }),
-			t('plans.no'),
-			t('plans.helper.pro', { count: HELPER_ASKS })
-		],
+		[t('plans.record'), false, t('plans.record.pro')],
+		[t('plans.helper', { age: AGES.helper }), false, t('plans.helper.pro', { count: HELPER_ASKS })],
 		[t('plans.files'), formatBytes(FILE_ROOM.free), formatBytes(FILE_ROOM.pro)],
-		[t('plans.mark'), t('plans.no'), t('plans.mark.pro')]
+		[t('plans.mark'), false, t('plans.mark.pro')]
 	]);
 	const both = $derived(
 		[
@@ -82,60 +77,43 @@
 			t('plans.workshop'),
 			t('plans.groups'),
 			t('plans.devices')
-		].map((label): Row => [label, true, true])
+		].map((label): ComparisonRow => [label, true, true])
 	);
 </script>
 
-{#snippet has(what: string | true)}
-	{#if what === true}
-		<Icon name="check" /><span class="visually-hidden">{t('plans.included')}</span>
-	{:else}{what}{/if}
+{#snippet free()}
+	<span class="name">{t('plans.free')}</span>
+	<span class="price">{price(0)}</span>
+	<span class="per">{t('plans.free.per')}</span>
 {/snippet}
 
-{#snippet group(title: string, rows: readonly Row[])}
-	<tbody>
-		<tr class="group"><th scope="rowgroup" colspan="3">{title}</th></tr>
-		{#each rows as [label, free, pro] (label)}
-			<tr>
-				<th scope="row">{label}</th>
-				<td>{@render has(free)}</td>
-				<td class="pro">{@render has(pro)}</td>
-			</tr>
-		{/each}
-	</tbody>
+{#snippet pro()}
+	<span class="name">{t('plans.pro')}</span>
+	<span class="price">{price(PRO_MONTH.amount)}</span>
+	<span class="per">{t('plans.pro.per')}</span>
+	<span class="per"
+		>{t('plans.pro.shared', {
+			price: price(SHARED_MONTH.amount),
+			count: SHARED_MONTH.people
+		})}</span
+	>
 {/snippet}
 
 <Page title={t('plans.title')}>
 	{#if PLANS_OPEN || account.admin}
 		<div class="plans">
 			<p>{t('plans.intro')}</p>
-			<table>
-				<caption class="visually-hidden">{t('plans.compare')}</caption>
-				<thead>
-					<tr>
-						<th scope="col"><span class="visually-hidden">{t('plans.feature')}</span></th>
-						<th scope="col">
-							<span class="name">{t('plans.free')}</span>
-							<span class="price">{price(0)}</span>
-							<span class="per">{t('plans.free.per')}</span>
-						</th>
-						<th scope="col" class="pro">
-							<span class="name">{t('plans.pro')}</span>
-							<span class="price">{price(PRO_MONTH.amount)}</span>
-							<span class="per">{t('plans.pro.per')}</span>
-							<span class="per"
-								>{t('plans.pro.shared', {
-									price: price(SHARED_MONTH.amount),
-									count: SHARED_MONTH.people
-								})}</span
-							>
-						</th>
-					</tr>
-				</thead>
-				<!-- What differs first; the rest is the same in both. -->
-				{@render group(t('plans.adds'), adds)}
-				{@render group(t('plans.both'), both)}
-			</table>
+			<!-- What differs first; the rest is the same in both. -->
+			<ComparisonTable
+				strong
+				caption={t('plans.compare')}
+				first={free}
+				second={pro}
+				groups={[
+					{ title: t('plans.adds'), rows: adds },
+					{ title: t('plans.both'), rows: both }
+				]}
+			/>
 			<!-- Always in place, and disabled while nothing is on sale. -->
 			<div class="get">
 				{#if account.status === 'signed-in'}
@@ -186,39 +164,6 @@
 	p {
 		margin: 0;
 	}
-	table {
-		width: 100%;
-		table-layout: fixed;
-		border-collapse: separate;
-		border-spacing: 0;
-	}
-	th,
-	td {
-		padding: calc(0.7 * var(--u)) var(--space-2);
-		line-height: calc(1.3 * var(--line-spacing));
-		text-align: center;
-		overflow-wrap: break-word;
-	}
-	thead th:first-child {
-		width: 38%;
-	}
-	/* The shared table's thin lines (DataTable), none under a group's name. */
-	thead th {
-		border-bottom: 1px solid var(--head-line);
-	}
-	tbody tr:not(.group, .group + tr) > * {
-		border-top: 1px solid var(--row-line);
-	}
-	tbody th {
-		padding-inline-start: 0;
-		font-weight: var(--text-weight);
-		text-align: start;
-	}
-	.group th {
-		padding-block: var(--space-4) var(--space-1);
-		font-weight: 700;
-		color: var(--heading);
-	}
 	.name,
 	.price,
 	.per {
@@ -233,13 +178,6 @@
 		font-size: 0.85rem;
 		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
-	}
-	td {
-		color: var(--on-surface-muted);
-	}
-	td.pro {
-		color: var(--on-surface);
-		font-weight: 700;
 	}
 	.get {
 		display: grid;
