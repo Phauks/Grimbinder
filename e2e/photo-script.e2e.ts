@@ -1,7 +1,7 @@
 import { libraryItem, openImport } from './library-actions.ts';
 import { addGameFiles } from './game-files.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
-import lastOrders from '../src/lib/core/testing/games/last-orders.game.json' with { type: 'json' };
+import lastOrders from '../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
