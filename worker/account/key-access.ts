@@ -12,7 +12,11 @@ import {
 	type DocKind,
 	type ProfileDoc
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
-import { keyedProfileBody, PLAYER_DOC } from '../../src/lib/core/protocol/account/keyed-profile.ts';
+import {
+	keyedProfileBody,
+	PLAYER_DOC,
+	profileWords
+} from '../../src/lib/core/protocol/account/keyed-profile.ts';
 import {
 	FEEDBACK_API,
 	keyedFeedback,
@@ -24,6 +28,7 @@ import {
 	PLAYED_API,
 	type KeyedPlayedGames
 } from '../../src/lib/core/protocol/history/played-game.ts';
+import { refuseWords } from '../stopped-words.ts';
 import { roomForFiles } from '../storage-room.ts';
 import { handleFile } from './file-routes.ts';
 import { userStub, type AccountUser } from './objects.ts';
@@ -121,7 +126,10 @@ async function handleKeyDocs(
 				return json(kept ?? none, 409);
 			}
 			const body = keyedProfileBody(id, change.body, kept?.body);
-			return body === undefined ? fail(400, 'Bad document.') : { ...change, body };
+			if (body === undefined) return fail(400, 'Bad document.');
+			// The app checks these where they are typed, which a key's never are.
+			const { flavour, details, links } = id === PLAYER_DOC ? profileWords(body) : {};
+			return refuseWords(flavour, details, links) ?? { ...change, body };
 		});
 	}
 	// Write includes read, so a writer may have the server's copy back after a clash.

@@ -91,7 +91,7 @@ export const apiKeys = {
 	'api-keys.part.library.labels': 'Labels',
 	'api-keys.part.library.items': 'Other items',
 	'api-keys.part.library.pictures': 'Pictures',
-	'api-keys.part.profile.details': 'Details',
+	'api-keys.part.profile.details': 'Details, pronouns and flags',
 
 	'api-keys.part.profile.achievements': 'Achievements',
 	'api-keys.part.settings.app': 'App settings',

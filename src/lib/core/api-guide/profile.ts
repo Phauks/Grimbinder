@@ -12,9 +12,10 @@ export const PROFILE_IDS: CallFields = {
 	fields: [
 		{
 			name: 'player',
-			type: 'Profile: Details',
+			type: 'Profile: Details, pronouns and flags',
 			required: false,
-			about: 'Tag-line, details, links, laurel, name colour, and how your sheets look and print.'
+			about:
+				'Tag-line, details, pronouns, flags, links, laurel, name colour, and how your sheets look and print.'
 		},
 		{
 			name: 'achievements',

@@ -38,3 +38,9 @@ export function keyedProfileBody(id: string, sent: unknown, kept: unknown): unkn
 	}
 	return { store: id, item: next };
 }
+
+/** What others can read in a `player` body that a key may write: its tag-line, details and links. */
+export function profileWords(body: unknown): Record<'flavour' | 'details' | 'links', unknown> {
+	const { flavour, details, links } = record(record(body)?.item) ?? {};
+	return { flavour, details, links };
+}

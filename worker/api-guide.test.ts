@@ -501,6 +501,16 @@ describe('a key and the rest of an account', () => {
 		const early = { baseRev: 1, body: { store: 'achievements', item: [] } };
 		expect((await put('achievements', early)).status).toBe(409);
 		expect((await put('player', { baseRev: 2, deleted: true })).status).toBe(403);
+		// What others would read is checked as the app checks it where it is typed.
+		const BAD = 'porn';
+		for (const words of [
+			{ flavour: BAD },
+			{ details: [{ label: 'Home group', text: BAD }] },
+			{ links: [`https://example.com/${BAD}`] }
+		]) {
+			const refused = await put('player', { baseRev: 2, body: { store: 'player', item: words } });
+			expect(`${Object.keys(words)[0]} ${refused.status}`).toBe(`${Object.keys(words)[0]} 422`);
+		}
 		// Devices go by the store a body names, so another one can't bring the Profile with it.
 		const smuggled = { baseRev: 0, body: { store: 'player', item: own } };
 		expect((await put('achievements', smuggled)).status).toBe(400);

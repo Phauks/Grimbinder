@@ -399,7 +399,7 @@ GET /api/v1/account/history/feedback · Each player’s feedback · storyteller:
 GET /api/v1/account/history/feedback · Each player’s feedback · accolades: list of text, required
 GET /api/v1/account/history/feedback · Each player’s feedback · comment: text
 GET /api/v1/account/docs/profile needs profile:read
-GET /api/v1/account/docs/profile · What <id> can be · player: Profile: Details
+GET /api/v1/account/docs/profile · What <id> can be · player: Profile: Details, pronouns and flags
 GET /api/v1/account/docs/profile · What <id> can be · achievements: Profile: Achievements
 GET /api/v1/account/docs/profile · What <id> can be · revealed: Profile: Achievements
 GET /api/v1/account/docs/profile · What <id> can be · language: Settings: Language
@@ -416,7 +416,7 @@ PUT /api/v1/account/docs/profile/<id> needs profile:write
 PUT /api/v1/account/docs/profile/<id> · What to send · baseRev: number, required
 PUT /api/v1/account/docs/profile/<id> · What to send · body: anything
 PUT /api/v1/account/docs/profile/<id> · What to send · deleted: true
-PUT /api/v1/account/docs/profile/<id> · What <id> can be · player: Profile: Details
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · player: Profile: Details, pronouns and flags
 PUT /api/v1/account/docs/profile/<id> · What <id> can be · achievements: Profile: Achievements
 PUT /api/v1/account/docs/profile/<id> · What <id> can be · revealed: Profile: Achievements
 PUT /api/v1/account/docs/profile/<id> · What <id> can be · language: Settings: Language
