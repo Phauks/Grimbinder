@@ -8,6 +8,7 @@ import {
 	MINUTE,
 	partReports,
 	STATUS_PARTS,
+	type DayState,
 	type StatusCheck,
 	type StatusPart,
 	type StatusRecord
@@ -122,35 +123,40 @@ describe('the report', () => {
 	const days = (count: number) => Array.from({ length: count }, (_, n) => START + n * DAY);
 	const of = (record: StatusRecord, part: StatusPart, count = 1) =>
 		partReports(record, days(count)).find((each) => each.part === part)!;
+	const states = (...each: DayState[]) => each.map((state) => ({ state }));
 
 	it('counts the time each part was down', () => {
 		const record = run(run(run(undefined, 101), 10, ['rooms']), 90);
-		expect(of(record, 'site')).toMatchObject({ down: false, days: ['ok'], uptime: 1 });
-		expect(of(record, 'rooms')).toMatchObject({ down: false, days: ['some'], uptime: 0.95 });
+		expect(of(record, 'site')).toMatchObject({ down: false, days: states('ok'), uptime: 1 });
+		expect(of(record, 'rooms')).toMatchObject({
+			down: false,
+			days: [{ state: 'some', lost: 10 * MINUTE, uptime: 0.95 }],
+			uptime: 0.95
+		});
 		expect(partReports(record, days(1)).map(({ part }) => part)).toEqual([...STATUS_PARTS]);
 	});
 
 	it('marks a day with an hour down', () => {
 		expect(of(run(run(undefined, 5), 61, ['calls']), 'calls')).toMatchObject({
 			down: true,
-			days: ['bad']
+			days: states('bad')
 		});
 	});
 
 	it('leaves planned work out of the uptime', () => {
 		const record = run(run(run(undefined, 5), 60, ['site'], {}), 60);
-		expect(of(record, 'site')).toMatchObject({ days: ['planned'], uptime: 1 });
+		expect(of(record, 'site')).toMatchObject({ days: states('planned'), uptime: 1 });
 	});
 
 	it("says a day wasn't checked before the first check, or when none ran", () => {
 		const record = run(undefined, 5);
 		const before = partReports(record, [START - DAY, START])[0];
-		expect(before.days).toEqual(['none', 'ok']);
+		expect(before.days).toMatchObject(states('none', 'ok'));
 
 		const silent = afterCheck(record, { at: START + 3 * DAY + HOUR, failed: [] });
 		expect(silent.unknown).toEqual([{ from: at(4), to: START + 3 * DAY + HOUR }]);
 		expect(of(silent, 'site', 4)).toMatchObject({
-			days: ['none', 'none', 'none', 'none'],
+			days: states('none', 'none', 'none', 'none'),
 			uptime: 1
 		});
 	});
