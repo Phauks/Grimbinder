@@ -4,7 +4,7 @@
  * kept: a friend is their account id, and gift-names.ts reads the name when it is shown.
  */
 import type { GivenPlan, WaitingGift } from '../../../src/lib/core/payments/given-plan.ts';
-import type { KeptGift, NewGift } from '../../../src/lib/core/payments/gifts.ts';
+import { OWN_SUPPORT, type KeptGift, type NewGift } from '../../../src/lib/core/payments/gifts.ts';
 import { monthsAfter } from '../../../src/lib/core/payments/refunds.ts';
 import type { NewNotice } from '../../../src/lib/features/account/notices.ts';
 
@@ -14,7 +14,7 @@ export const GIFT_TABLES = `
 	-- What it was given. A row stays once it has ended, so a notice sent again starts nothing.
 	CREATE TABLE IF NOT EXISTS gift (
 		id TEXT PRIMARY KEY,
-		-- Who bought it; '' once their account is gone.
+		-- Who bought it; '' once their account is gone, '@support' for supporting the app.
 		giver_id TEXT NOT NULL,
 		months INTEGER NOT NULL,
 		at INTEGER NOT NULL,
@@ -66,6 +66,10 @@ const rows = (sql: SqlStorage, where: string, ...values: SqlStorageValue[]) =>
 		.exec<GiftRow>(`SELECT id, giver_id, months, at, until FROM gift WHERE ${where}`, ...values)
 		.toArray();
 
+/** Who a gift is from, as it is sent out. */
+const giver = ({ giver_id: from }: GiftRow): { from: string; support?: true } =>
+	from === OWN_SUPPORT ? { from: '', support: true } : { from };
+
 /** The gift that runs now, as Pro given to the account, and the next one waiting. */
 export function giftsOf(
 	sql: SqlStorage,
@@ -75,9 +79,9 @@ export function giftsOf(
 	const [waiting] = rows(sql, 'until IS NULL ORDER BY at, id');
 	return {
 		...(running && {
-			running: { until: running.until, reason: '', at: running.at, from: running.giver_id }
+			running: { until: running.until, reason: '', at: running.at, ...giver(running) }
 		}),
-		...(waiting && { waiting: { from: waiting.giver_id, months: waiting.months } })
+		...(waiting && { waiting: { ...giver(waiting), months: waiting.months } })
 	};
 }
 
@@ -105,13 +109,19 @@ export function changeGift(
 		const [ending] = rows(sql, 'id = ? AND (until IS NULL OR until > ?)', change.end, change.now);
 		if (!ending) return;
 		sql.exec('UPDATE gift SET until = ? WHERE id = ?', change.now, ending.id);
-		tell({ at: change.now, action: 'take-pro', from: ending.giver_id });
+		tell({ at: change.now, action: 'take-pro', ...giver(ending) });
 	} else if ('tell' in change) {
 		const [gift] = rows(sql, 'id = ? AND told = 0', change.tell);
 		if (!gift) return;
 		sql.exec('UPDATE gift SET told = 1 WHERE id = ?', gift.id);
-		const { giver_id: from, months, until } = gift;
-		tell({ at: change.now, action: 'give-pro', from, months, ...(until !== null && { until }) });
+		const { months, until } = gift;
+		tell({
+			at: change.now,
+			action: 'give-pro',
+			...giver(gift),
+			months,
+			...(until !== null && { until })
+		});
 	} else if ('order' in change && 'now' in change) {
 		sql.exec('DELETE FROM gift_order WHERE at < ?', change.now - 30 * DAY_MS);
 		const { id, toId } = change.order;
@@ -178,10 +188,10 @@ export function giftsGiven(sql: SqlStorage): KeptGift[] {
 /** What it was given, for "Download my data". */
 export const giftsReceived = (
 	sql: SqlStorage
-): (Omit<GiftRow, 'id' | 'giver_id'> & { from: string })[] =>
-	rows(sql, 'TRUE ORDER BY at').map(({ giver_id, months, at, until }) => ({
-		from: giver_id,
-		months,
-		at,
-		until
+): (Omit<GiftRow, 'id' | 'giver_id'> & { from: string; support?: true })[] =>
+	rows(sql, 'TRUE ORDER BY at').map((gift) => ({
+		...giver(gift),
+		months: gift.months,
+		at: gift.at,
+		until: gift.until
 	}));

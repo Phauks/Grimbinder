@@ -8,9 +8,8 @@
  * that later, only bought that way (docs.stripe.com/payments/managed-payments/update-checkout).
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
-import { peopleOn } from '../../../src/lib/core/payments/shared-plan.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
-import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
+import { canGive, type FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
@@ -306,8 +305,7 @@ export class StripePayments implements PaymentProvider {
 
 	async giftOffers(): Promise<PlanOffer[]> {
 		const fees = this.#settings.giftFees;
-		// A gift is for one person.
-		const single = [...this.#settings.prices].filter(([plan]) => peopleOn(plan) === 1);
+		const single = [...this.#settings.prices].filter(([plan]) => canGive(plan));
 		return Promise.all(
 			single.map(async ([plan, { plain }]): Promise<PlanOffer> => {
 				const price = await this.#price(plain);
@@ -323,11 +321,13 @@ export class StripePayments implements PaymentProvider {
 	}
 
 	async checkoutGift(order: GiftOrder): Promise<string> {
-		const { giverId, order: orderId, plan, coversFees, paidTo, returnTo } = order;
+		const { giverId, order: orderId, plan, coversFees, own, paidTo, returnTo } = order;
 		const price = await this.#price(this.#settings.prices.get(plan)?.plain ?? '');
 		const fees = coversFees ? this.#settings.giftFees : undefined;
 		if (coversFees && !fees) throw new Error('stripe: no fees to cover on a gift');
-		const amount = fees ? coverFees(price.unit_amount, fees).total : price.unit_amount;
+		const plain = own?.amount ?? price.unit_amount;
+		const amount = fees ? coverFees(plain, fees).total : plain;
+		const months = own?.months ?? (everyOf(price) === 'year' ? 12 : 1);
 		const taxed = price.tax_behavior && price.tax_behavior !== 'unspecified';
 		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
 			mode: 'payment',
@@ -340,7 +340,7 @@ export class StripePayments implements PaymentProvider {
 			'line_items[0][quantity]': '1',
 			[`payment_intent_data[metadata][${GIFT_FROM}]`]: giverId,
 			[`payment_intent_data[metadata][${GIFT_ORDER}]`]: orderId,
-			[`payment_intent_data[metadata][${GIFT_MONTHS}]`]: String(everyOf(price) === 'year' ? 12 : 1),
+			[`payment_intent_data[metadata][${GIFT_MONTHS}]`]: String(months),
 			success_url: paidTo,
 			cancel_url: returnTo,
 			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })

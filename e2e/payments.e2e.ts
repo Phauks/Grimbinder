@@ -58,7 +58,10 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 			{ plan: 'monthly', amount: 500, covering: { fee: 70, total: 570 } },
 			{ plan: 'yearly', amount: 5000, covering: { fee: 414, total: 5414 } },
 			{ plan: 'monthly-4', amount: 1400, covering: { fee: 139, total: 1539 } },
-			{ plan: 'yearly-4', amount: 14_000, covering: { fee: 1102, total: 15_102 } }
+			{ plan: 'yearly-4', amount: 14_000, covering: { fee: 1102, total: 15_102 } },
+			{ plan: 'support-10', amount: 1000 },
+			{ plan: 'support-25', amount: 2500 },
+			{ plan: 'support-50', amount: 5000 }
 		],
 		subscription: null
 	});

@@ -510,6 +510,24 @@ describe('Stripe', () => {
 		});
 	});
 
+	it('takes an amount of one’s own once, for so many months', async () => {
+		const { calls, send } = fakeStripe();
+		await stripe(send, true).checkoutGift({
+			giverId: 'a',
+			order: 'b',
+			plan: 'monthly',
+			coversFees: false,
+			own: { amount: 8000, months: 12 },
+			paidTo: 'https://app.test/account#thanks',
+			returnTo: 'https://app.test/sponsor'
+		});
+		expect(Object.fromEntries(calls.at(-1)!.fields)).toMatchObject({
+			mode: 'payment',
+			'line_items[0][price_data][unit_amount]': '8000',
+			'payment_intent_data[metadata][gift_months]': '12'
+		});
+	});
+
 	it('knows a gift by its payment, and counts one in dispute as paid back', async () => {
 		const now = Date.now();
 		const read = async (type: string, object: object) => {
