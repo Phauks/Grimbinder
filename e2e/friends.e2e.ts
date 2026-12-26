@@ -663,9 +663,7 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	await bob.page.goto('/profile');
 	await bob.page.getByRole('button', { name: 'Edit pronouns' }).tap();
 	const dialog = bob.page.getByRole('dialog', { name: 'Pronouns', exact: true });
-	await expect(dialog).toContainText(
-		'People in your games can see this, including in public games.'
-	);
+	await expect(dialog).toContainText('People in your games can see this, public games included.');
 	await dialog.getByRole('button', { name: 'they/them' }).tap();
 	await expect(dialog.getByLabel('Your pronouns')).toHaveValue('they/them');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
@@ -726,6 +724,13 @@ test('links show to friends, and to everyone from someone 18 or over', async ({ 
 	await field.fill('twitch.tv/bob?ref=me');
 	await dialog.getByRole('button', { name: 'Add' }).tap();
 	await expect(dialog.getByRole('listitem')).toHaveText(/^\s*Twitch\s*twitch\.tv\/bob\s*$/);
+	// A stopped word is found in an address too.
+	await field.fill('https://bob.example/f4ggot');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	const stopped = bob.page.getByRole('dialog', { name: "You can't send that" });
+	await expect(stopped.getByTestId('stopped-word')).toContainText('“f4ggot”');
+	await stopped.getByRole('button', { name: 'Close' }).last().tap();
+	await dialog.getByRole('button', { name: 'Remove bob.example/f4ggot' }).tap();
 	// One still in the field is saved too.
 	await field.fill('https://bob.example');
 	await dialog.getByRole('button', { name: 'Save' }).tap();

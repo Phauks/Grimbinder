@@ -139,7 +139,7 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'The app runs eight kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, a secret word game of clues, which sets game.clues, one of questions, which sets game.ending, one of places, which sets game.places, a game of made-up answers, which sets game.answers, a quick guessing game, which sets game.words, and a game of two rooms, which sets game.rooms. Parts marked (elections), (one night), (secret word), (questions), (places), (made-up answers), (quick guessing) or (two rooms) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
+		'The app runs a game itself when it sets game.election, night.cards, night.dice, game.clues, game.ending, game.places, game.answers, game.words or game.rooms. These have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
 		SECTION_NOTE,
 		KEPT

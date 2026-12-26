@@ -250,7 +250,7 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	// A list that doesn't come isn't a refusal.
 	list = 'fail';
 	await page.reload();
-	await expect(page.getByRole('alert').getByText("This page didn't load.")).toBeVisible();
+	await expect(page.getByRole('alert').getByText("Couldn't load this page.")).toBeVisible();
 	await expect(page.getByText('Only admins can see live games.')).toHaveCount(0);
 	list = 'answer';
 	await page.getByRole('button', { name: 'Try again' }).tap();

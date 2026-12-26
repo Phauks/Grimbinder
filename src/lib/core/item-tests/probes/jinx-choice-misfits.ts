@@ -4,7 +4,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'jinxChoiceMisfits',
 	about:
-		"The seats that don't fit the night choice of `chooser` (a character choosing by a jinx) tonight: the dead, those chosen before and, choosing good players, the evil; null when it doesn't choose.",
+		"The seats that don't fit the night choice of `chooser`, who chooses by a jinx, such as the dead and those chosen before; null when it doesn't choose.",
 	game: true,
 	args: { chooser: { kind: 'character' } },
 	run: (input, { chooser }) => {

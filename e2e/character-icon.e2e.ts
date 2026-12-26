@@ -105,11 +105,11 @@ test('a linked picture is copied once coloured, where its site allows it', async
 	const looks = window.getByTestId('icon-looks');
 
 	await link.fill('https://pictures.example.test/closed.png');
-	await expect(window.getByText('This site doesn’t let other apps')).toBeVisible();
+	await expect(window.getByText('This site blocks changes to its pictures')).toBeVisible();
 	await expect(looks.getByRole('radio', { name: 'Blue' })).toBeDisabled();
 
 	await link.fill('https://pictures.example.test/open.png');
-	await expect(window.getByText('This site doesn’t let other apps')).toBeHidden();
+	await expect(window.getByText('This site blocks changes to its pictures')).toBeHidden();
 	await expect(looks.getByRole('radio', { name: 'Blue' })).toBeEnabled();
 	await looks.getByText('Blue').tap();
 	await window.getByRole('button', { name: 'Confirm' }).tap();

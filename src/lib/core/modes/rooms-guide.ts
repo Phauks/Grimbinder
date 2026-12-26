@@ -9,11 +9,11 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const ROOMS_GUIDE_INTRO = [
-	'In a game of two rooms, everyone has a card, each round the rooms’ leaders send players to the other room, and where two of the cards end decides which side wins. The app deals and keeps the clock, so nobody hosts it.',
+	'Everyone has a card, and each round the leaders send players to the other room. Where two of the cards end decides who wins. Nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the four parts below: alignments, types, setup and rooms.',
 	'types are the cards. The two that rooms.meet names are always dealt. One card on each side is for everyone with no other card, and one more is dealt when those don’t come out even. The host may add any of the rest, one of each.',
 	'A card on one of the two sides wins with its side. Any other card says how it wins by itself, in wins.',
-	'Everyone plays on their own device. The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.'
+	'Everyone plays on their own device. The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.'
 ];
 
 /** Every object of a game of two rooms, outermost first, in the order a file is written. */

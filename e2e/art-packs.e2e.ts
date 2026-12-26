@@ -181,7 +181,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	await own.getByRole('button', { name: 'Inspect Inked Own' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Inked Own' });
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
-		'The same as when the Storyteller offered it'
+		'Unchanged since the Storyteller offered it'
 	);
 	await expect(inspect.getByTestId('own-file-text')).toContainText('"name": "Inked Own"');
 	await page.keyboard.press('Escape');

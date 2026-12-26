@@ -6,20 +6,19 @@ export const converters = {
 	'converters.gamesBoth': '{from} and {to}',
 	'converters.pairs': 'Characters',
 	'converters.how':
-		'Open a script in your Library and choose Convert. You’ll get the same script for {game}, and the one you started from stays as it is.',
+		'Open a script in your Library and choose Convert. You’ll get a copy for {game}.',
 	'converters.howBoth':
-		'Open a {from} or {game} script in your Library and choose Convert. You’ll get the same script for the other game, and the one you started from stays as it is.',
+		'Open a {from} or {game} script in your Library and choose Convert. You’ll get a copy for the other game.',
 	'converters.action': 'Convert',
 	'converters.title': 'Convert {name}',
 	'converters.with': 'Converter',
-	'converters.needsGame':
-		'Add {game} to your Library first. It holds the characters this script will use.',
+	'converters.needsGame': 'Add {game} to your Library first.',
 	'converters.changed': 'Changes',
 	'converters.kept': 'Stays the same',
 	'converters.keptWhy':
 		'{game} has no match for these, so they come along as the script’s own characters.',
 	'converters.leftOut': 'Left out',
-	'converters.leftOutWhy': '{game} has no character for these. You can add others in their place.',
+	'converters.leftOutWhy': '{game} has nothing like these. You can add others.',
 	/** Between a character and the one it becomes, for a screen reader. */
 	'converters.becomes': 'becomes',
 	'converters.bothWays': 'matches',

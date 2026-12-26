@@ -13,7 +13,7 @@ export const TYPE_FIELDS = {
 	alignment: opt(about('The alignment its characters start with.', STR)),
 	about: opt(
 		about(
-			'What its characters are for, in a sentence or two, shown to someone making one. Left out, the rulebook’s entry with the type’s id says it.',
+			'What its characters are for, shown to someone making one. Left out, the rulebook’s entry for the type says it.',
 			STR
 		)
 	)
@@ -42,7 +42,7 @@ export const TYPES = gamePart(
 				...TYPE_FIELDS,
 				role: opt(
 					about(
-						'How its characters come in: dealt from the bag, joins, for players who arrive late or past the largest table (`latePlayers` says how they are treated), or a rule beside the game that no player has.',
+						'How its characters come in: dealt from the bag, joins, for late or extra players (see `latePlayers`), or a rule that no player has.',
 						oneOf(TYPE_ROLES)
 					)
 				),
