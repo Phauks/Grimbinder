@@ -10,32 +10,29 @@
 </script>
 
 <!-- Over the whole page the first time our own app opens (first-open.svelte.ts). -->
-<main
-	class="screen"
-	aria-label={t('account.firstOpen.title')}
-	data-testid="first-open"
-	{@attach moreGlow}
->
-	<div class="column">
-		<div class="brand">
-			<AppName />
-			<p>{BRAND.tagline}</p>
-		</div>
-		<div class="ways">
-			<div class="way">
-				<Button
-					variant="accent"
-					icon="account"
-					aria-describedby="{id}-account"
-					onclick={() => void firstOpen.signIn()}>{t('account.signIn.orUp')}</Button
-				>
-				<p id="{id}-account">{t('account.firstOpen.account')}</p>
+<main class="screen" aria-label={t('account.firstOpen.title')} data-testid="first-open">
+	<div class="scroll" {@attach moreGlow}>
+		<div class="column">
+			<div class="brand">
+				<AppName />
+				<p>{BRAND.tagline}</p>
 			</div>
-			<div class="way">
-				<Button aria-describedby="{id}-guest" data-way-back onclick={() => firstOpen.asGuest()}
-					>{t('account.firstOpen.guest')}</Button
-				>
-				<p id="{id}-guest">{t('account.firstOpen.guestCan')}</p>
+			<div class="ways">
+				<div class="way">
+					<Button
+						variant="accent"
+						icon="account"
+						aria-describedby="{id}-account"
+						onclick={() => void firstOpen.signIn()}>{t('account.signIn.orUp')}</Button
+					>
+					<p id="{id}-account">{t('account.firstOpen.account')}</p>
+				</div>
+				<div class="way">
+					<Button aria-describedby="{id}-guest" data-way-back onclick={() => firstOpen.asGuest()}
+						>{t('account.firstOpen.guest')}</Button
+					>
+					<p id="{id}-guest">{t('account.firstOpen.guestCan')}</p>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -46,13 +43,16 @@
 		position: fixed;
 		inset: 0;
 		z-index: var(--z-popover);
+		background: radial-gradient(circle at 50% 35%, var(--surface-raised), var(--surface) 70%);
+		color: var(--on-surface);
+	}
+	.scroll {
 		display: grid;
 		justify-items: center;
 		overflow-y: auto;
+		height: 100%;
 		padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-5)
 			max(var(--space-6), env(safe-area-inset-bottom));
-		background: radial-gradient(circle at 50% 35%, var(--surface-raised), var(--surface) 70%);
-		color: var(--on-surface);
 	}
 	/* The name in the middle of what is left, the choices at the foot, where a thumb reaches. */
 	.column {
