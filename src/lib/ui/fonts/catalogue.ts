@@ -251,8 +251,7 @@ export const FONT_ROLE_INFO: Record<FontRole, FontRoleInfo> = {
 	reminder: {
 		id: 'reminder',
 		label: 'Reminder tokens',
-		description:
-			'The words on reminder tokens, such as Poisoned or Is the Drunk, wherever they show: the grimoire, reference cards and night steps.',
+		description: 'The words on reminder tokens, such as Poisoned.',
 		sample: 'Poisoned · Is the Drunk',
 		length: 'running'
 	},

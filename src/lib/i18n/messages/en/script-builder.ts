@@ -14,7 +14,7 @@ export const scriptBuilder = {
 	'script-builder.game': 'Game',
 	'script-builder.gameChangeTitle': 'Build a {game} script?',
 	'script-builder.gameChangeBody':
-		'This removes the characters from the script, because each game has its own. The name, author, version and description will stay.',
+		'This removes the characters from the script, because each game has its own. Its details stay.',
 	'script-builder.expected': 'Expected counts',
 	'script-builder.expectedReset': 'Back to the usual counts',
 	'script-builder.selectedOnly': 'Show only selected',
@@ -25,11 +25,10 @@ export const scriptBuilder = {
 	'script-builder.openTitle': 'Open a saved script',
 	'script-builder.openPicked': 'Open in the Script builder',
 	'script-builder.openReplace': 'Open {name}?',
-	'script-builder.openReplaceBody': 'This replaces the characters and details in the builder.',
+	'script-builder.openReplaceBody': 'This replaces what’s in the builder.',
 	'script-builder.clear': 'Clear the script',
 	'script-builder.clearTitle': 'Clear the script?',
-	'script-builder.clearBody':
-		'This clears the characters, name, author and version from the builder.',
+	'script-builder.clearBody': 'This clears the characters and details from the builder.',
 	'script-builder.counts': 'Characters by type',
 	'script-builder.check': 'Script check',
 	'script-builder.jinxes': '{Overrides}',

@@ -117,7 +117,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	// Leaving the draw before every tile is drawn asks first (Trevor, 2026-10-16).
 	const leave = page.getByRole('alertdialog', { name: 'Leave the draw?' });
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('5 of 5 tiles haven’t been drawn yet.');
+	await expect(leave).toContainText('5 of 5 tiles haven’t been drawn.');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(`${board}/setup`);
 	await bar.getByRole('button', { name: 'Continue draw' }).tap();
@@ -129,7 +129,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await expect(page.getByTestId('reveal')).toBeHidden();
 	await expect(page.getByText(/\d+ left|Enter draws/)).toHaveCount(0);
 	await bar.getByRole('link', { name: 'Characters' }).tap();
-	await expect(leave).toContainText('4 of 5 tiles haven’t been drawn yet.');
+	await expect(leave).toContainText('4 of 5 tiles haven’t been drawn.');
 	await leave.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(`${board}/draw`);
 	await page.goBack();
@@ -1233,9 +1233,7 @@ test(
 		await expect(partners('choirboy').locator('[data-partner]')).toHaveCount(0);
 		// No Djinn line: jinxes are enough (Trevor, 2026-10-17).
 		await expect(check).not.toContainText('Djinn');
-		await expect(check).toContainText(
-			'Choirboy needs the King in play, but the King isn’t on the script.'
-		);
+		await expect(check).toContainText('Choirboy needs the King in play. It isn’t on the script.');
 		// The Warnings list says it once, without the swap advice it gives when the King is there.
 		await expect(check.locator('.warn li').filter({ hasText: 'swap a Townsfolk' })).toHaveCount(0);
 	}
@@ -1411,7 +1409,7 @@ test('the Bluffs step fills the Demon’s set from the good characters not in pl
 	await choice(page, 'Soldier').tap();
 	await expect(choice(page, 'Soldier')).toHaveAccessibleDescription('Demon bluff, in play');
 	await expect(page.getByTestId('setup-check')).toContainText(
-		/Soldier\s*is a Demon bluff and is also chosen to be in play/
+		/Soldier\s*is a Demon bluff and in play/
 	);
 	await openStep(page, 'Bluffs');
 	await expect(demon.locator('[data-in-play]')).toContainText('Soldier');

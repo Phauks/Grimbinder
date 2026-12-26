@@ -41,7 +41,7 @@ export function trialStartedEmail(to: string, first: FirstPayment): Email {
 		heading: 'Your free trial has started',
 		blocks: [
 			{
-				text: `You have Pro free for ${TRIAL_DAYS} days. After that, it becomes a paid plan and renews every ${first.every} until you cancel.`
+				text: `Pro is free for ${TRIAL_DAYS} days, then renews every ${first.every} until you cancel.`
 			},
 			...terms(first),
 			{ note: `We’ll remind you ${TRIAL_REMIND_DAYS} days before the first payment.` }

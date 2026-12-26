@@ -21,6 +21,7 @@ import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { soundAt, soundItems } from './sound-items.ts';
+import { dataAt, dataItems } from './data-items.ts';
 import { themeAt, themeItems, themeJson } from './theme-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
@@ -37,6 +38,7 @@ export {
 	modeAt,
 	motionAt,
 	soundAt,
+	dataAt,
 	themeAt
 };
 
@@ -52,6 +54,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		themeAt(key) ||
 		clockAt(key) ||
 		soundAt(key) ||
+		dataAt(key) ||
 		backgroundAt(key) ||
 		connectorAt(key) ||
 		converterAt(key) ||
@@ -60,7 +63,7 @@ export const storeItemAt = (key: string | undefined): boolean =>
 
 /**
  * The games, game modes, special rules, art packs, achievements sets, laurels, info token sets,
- * themes, nomination clocks, sound packs, backgrounds, connectors and collections on this device, as Library items.
+ * themes, nomination clocks, sound packs, data packs, backgrounds, connectors and collections on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
@@ -72,6 +75,7 @@ export const storeItems = () => [
 	...themeItems(),
 	...clockItems(),
 	...soundItems(),
+	...dataItems(),
 	...backgroundItems(),
 	...connectorItems(),
 	...converterItems(),
@@ -100,7 +104,8 @@ export function itemJson(key: string): unknown {
 	if (theme) return themeJson(theme);
 	const clock = clockAt(key);
 	if (clock) return clockJson(clock);
-	const other = soundAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
+	const other =
+		soundAt(key) ?? dataAt(key) ?? backgroundAt(key) ?? connectorAt(key)?.file ?? converterAt(key);
 	if (other) return other;
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);

@@ -73,6 +73,10 @@ export const customGames = {
 		const own = this.list;
 		return included && !own.some((g) => g.id === included?.id) ? [included, ...own] : own;
 	},
+	/** The game that comes with the app, whatever the Library has; none before its file loads. */
+	get included(): GameFile | undefined {
+		return included;
+	},
 	/** Brings in the game that comes with the app: never stored, listed in the Library or synced. */
 	include(game: GameFile): void {
 		included = game;

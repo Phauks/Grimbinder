@@ -9,7 +9,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'onDeathApplies',
 	about:
-		'Whether a death by `cause` ("demon", "execution", a character; none counts too) sets off `character`\'s ability on death (its `onDeathTrigger`), or a `trigger` ({ by, night? }) given as is; null when the character has none.',
+		'Whether a death by `cause` ("demon", "execution", a character) sets off `character`\'s ability on death, or a `trigger` given as is; null when it has none.',
 	game: true,
 	args: {
 		character: { kind: 'character', optional: true },

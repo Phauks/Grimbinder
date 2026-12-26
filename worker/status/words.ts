@@ -44,6 +44,9 @@ export const DAY_WORDS: Record<DayState, string> = {
 	none: 'Not checked'
 };
 
+export const PLANNED = 'Planned maintenance';
+export const SILENCE = "Our checks didn't run";
+
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
 /** How long, in its two largest units: "1 hour 8 minutes". */

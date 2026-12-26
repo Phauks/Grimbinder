@@ -24,6 +24,7 @@ export const ITEM_KINDS = [
 	'theme',
 	'clock',
 	'sound',
+	'data',
 	'background',
 	'connector',
 	'converter'
@@ -60,6 +61,8 @@ export const themeKey = (id: string) => `theme:${id}`;
 export const clockKey = (id: string) => `clock:${id}`;
 /** A sound pack made or added on this device (Trevor, 2026-12-18), by its id. */
 export const soundKey = (id: string) => `sound:${id}`;
+/** A data pack made or added on this device (Trevor, 2026-12-26), by its id. */
+export const dataKey = (id: string) => `data:${id}`;
 /** A board background added on this device (Trevor, 2026-12-18), by its id. */
 export const backgroundKey = (id: string) => `background:${id}`;
 /** A connector added from the Workshop (Trevor, 2026-12-18), by the item it came from. */

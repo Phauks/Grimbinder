@@ -13,13 +13,15 @@
 	import UpdateChanges from './UpdateChanges.svelte';
 
 	interface Props {
-		/** The app opened at a game or a room (shell.ts `showsAppShell`). */
+		/** A game or a room is on screen (shell.ts `showsAppShell`). */
 		gamePage: boolean;
+		/** The sign-in page is up. */
+		signingIn: boolean;
 	}
 
-	let { gamePage }: Props = $props();
+	let { gamePage, signingIn }: Props = $props();
 
-	onMount(() => launchUpdate.start(gamePage));
+	onMount(() => launchUpdate.start({ gamePage: () => gamePage, signingIn: () => signingIn }));
 	$effect(() => launchUpdate.follow(updateCheck.result, updateCheck.ready));
 
 	const percent = $derived(

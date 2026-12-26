@@ -1,5 +1,8 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // Trevor (2026-12-18): info tokens become Workshop items, an "info token set" for one game;
 // "botc has default cards, but you can also add custom ones" (several sets in play at once).

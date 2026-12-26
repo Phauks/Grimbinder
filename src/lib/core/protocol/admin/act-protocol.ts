@@ -126,7 +126,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction;
+	action: AdminAction | SiteAction | KeyAction | PictureAction | 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
