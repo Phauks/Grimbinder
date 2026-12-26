@@ -16,6 +16,7 @@
 	} from '#lib/ui/themes/colors.ts';
 	import { allThemes, themeById } from '#lib/ui/themes/library-themes.svelte.ts';
 	import SaveThemeDialog from '#lib/features/themes/SaveThemeDialog.svelte';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import AnimationsSetting from '../AnimationsSetting.svelte';
@@ -94,6 +95,11 @@
 		</span>
 	{/snippet}
 </SettingChoice>
+<SettingRow label={t('themes.more')}>
+	{#snippet control()}
+		<Button icon="search" onclick={() => openSearch('theme')}>{t('themes.find')}</Button>
+	{/snippet}
+</SettingRow>
 <!-- What is changed below, kept as a theme in the Library, from where it can be shared
      (Trevor, 2026-12-22). In place but disabled until one is changed. -->
 <SettingRow label={t('themes.yours')}>
