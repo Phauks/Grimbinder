@@ -183,7 +183,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	});
 	await told.getByRole('button', { name: 'Done' }).tap();
 	const back = writer.page.getByRole('dialog', { name: 'What you wrote in the forum is back' });
-	await expect(back).toContainText('An admin looked at it');
+	await expect(back).toContainText('found nothing against our rules');
 	await back.getByRole('button', { name: 'Done' }).tap();
 
 	// Deleted by an admin, it takes a reason.

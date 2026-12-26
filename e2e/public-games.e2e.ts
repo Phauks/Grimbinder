@@ -479,5 +479,5 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	const late = await signedIn(browser, 'latecomer');
 	await adult(late.page);
 	await late.page.goto(`/join/${code}`);
-	await expect(late.page.getByRole('alert')).toContainText('This game doesn’t allow spectators');
+	await expect(late.page.getByRole('alert')).toContainText('doesn’t allow spectators');
 });

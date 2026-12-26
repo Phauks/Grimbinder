@@ -663,9 +663,7 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	await bob.page.goto('/profile');
 	await bob.page.getByRole('button', { name: 'Edit pronouns' }).tap();
 	const dialog = bob.page.getByRole('dialog', { name: 'Pronouns', exact: true });
-	await expect(dialog).toContainText(
-		'People in your games can see this, including in public games.'
-	);
+	await expect(dialog).toContainText('People in your games can see this, public games included.');
 	await dialog.getByRole('button', { name: 'they/them' }).tap();
 	await expect(dialog.getByLabel('Your pronouns')).toHaveValue('they/them');
 	await dialog.getByRole('button', { name: 'Save' }).tap();

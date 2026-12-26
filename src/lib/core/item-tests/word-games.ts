@@ -247,7 +247,7 @@ const setupOf = (
 const WORD_PROBES = {
 	'word.deal': {
 		about:
-			'How many of each role a table of this size is dealt, with these counts ({ role: how many }) and maybe a player who writes the word; null for one that can’t start.',
+			'How many of each role a table of this size is dealt, with these counts ({ role: how many }); null when it can’t start.',
 		game: false,
 		args: {
 			players: { kind: 'players' },

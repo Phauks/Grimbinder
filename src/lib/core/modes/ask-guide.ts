@@ -9,13 +9,13 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const ASK_GUIDE_INTRO = [
-	'In a secret word game of questions, one player, known to all, knows the word and answers the table’s questions on a clock, others know it in secret, and then one of those is looked for. The app deals the word, so nobody hosts it.',
+	'One player knows the word and answers the table’s questions. Others know it in secret, and the table then looks for one of them. Nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the six parts below: alignments, types, setup, word, questions and ending.',
 	'One role is the rest, everyone not dealt another, and its players don’t know the word. The others’ cards may show it.',
 	'A free setup deals one of every other role. For more of one, or other counts at other table sizes, write a table.',
 	'ending.found says who is looked for once the word is found, and ending.missed who is when it isn’t. Name a role in by for its players to show themselves and choose, or leave it out for everyone to point.',
 	'The words come from the app’s own lists, or the ones the host types at setup. The file only says which list setup starts with.',
-	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.',
 	'Import checks that a table can always finish: for example, that whoever is looked for is dealt at every table size.'
 ];
 

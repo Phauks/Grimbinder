@@ -10,10 +10,10 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const ELECTION_GUIDE_INTRO = [
-	'In a game of elections, a leader nominates, everyone votes at once, and the chosen players play secret cards. The app deals the roles and runs the game, so nobody hosts it.',
-	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the four parts below: alignments, types, setup and election. The election part is what makes it a game of elections.',
+	'A leader nominates, everyone votes at once, and the chosen players play secret cards. Nobody hosts it.',
+	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with alignments, types, setup and election.',
 	'Set policies for cards enacted from a deck, or quests for teams sent on quests, and never both.',
-	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.',
 	'Import checks that a table can always finish: for example, that the deck can’t run out and that somebody can always be nominated.'
 ];
 
