@@ -332,7 +332,7 @@ export async function keyRequester(
 
 /**
  * What a key may do under `/api/account`: read the Library's documents (`library.<part>:read`),
- * or change them (`library.<part>:write`).
+ * or change them (`library.<part>:write`), and the same for the files its pictures name.
  */
 async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	const url = new URL(request.url);
@@ -347,6 +347,17 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 			account: { id: keyed.requester.userId, username: keyed.requester.user.username },
 			key
 		} satisfies KeySelfResponse);
+	}
+	// What a picture's document names is a file of its own, so the same permission covers it.
+	const file = fileOfPath(url.pathname);
+	if (file) {
+		const need = partScope('library', 'pictures', request.method === 'GET' ? 'read' : 'write');
+		const reader = await getRequester(request, env, need);
+		return reader
+			? handleFile(request, userStub(env, reader.userId), file, () =>
+					roomForFiles(env, url, reader.userId)
+				)
+			: fail(401, 'This key isn’t valid, or can’t do this with pictures.');
 	}
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
 	const kind = docs?.[1] ?? '';

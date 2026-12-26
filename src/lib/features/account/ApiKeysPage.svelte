@@ -78,7 +78,10 @@
 			{t('api-keys.title')}</span
 		>
 	{/snippet}
-	{#snippet actions()}{#if !account.admin}{@render newKey()}{/if}{/snippet}
+	{#snippet actions()}
+		<IconButton icon="api" label={t('developers.title')} href={resolve('/developers')} inApp />
+		{#if !account.admin}{@render newKey()}{/if}
+	{/snippet}
 	{#if account.status === 'signed-out'}<SignInNeeded reason={t('api-keys.signedOut')} />{/if}
 	<div class="page" hidden={account.status === 'signed-out'}>
 		<PageSection

@@ -16,7 +16,8 @@ import {
 	WORKSHOP_MINE_API,
 	WORKSHOP_PUBLISH_API,
 	type WorkshopList,
-	type WorkshopMine
+	type WorkshopMine,
+	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
@@ -133,6 +134,7 @@ export async function handleWorkshop(
 	const target = parseItemPath(path);
 	const issue = parseIssuePath(path);
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	const keyed = isKeyRequest(request);
 	// The beta code they entered for the item, which opens it and its beta versions. A wrong one
 	// counts against the caller's tries, so nobody finds one by trying.
 	const code = readBetaCode(request.headers.get(BETA_CODE_HEADER));
@@ -141,12 +143,18 @@ export async function handleWorkshop(
 	const asReader = async <T>(read: (reader: Reader) => Promise<T | undefined>) => {
 		const found = await read({ code });
 		if (found !== undefined) return found;
-		const account = (await getUser(request, env))?.userId;
+		// A key reads its own hidden items and betas with Versions, Read.
+		const account =
+			target && (await readerAccount(request, env, target.id, 'workshop.versions:read'));
 		return account && (await read({ account, code }));
 	};
 
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
+		if (keyed) {
+			const page = await keyedPage(request, env, store, target.id, code);
+			return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
+		}
 		const auth = await getUser(request, env);
 		const reader = { account: auth?.userId, code };
 		// A hidden item's page is its author's and the admins'; admin is only asked when it matters.
@@ -225,7 +233,6 @@ export async function handleWorkshop(
 	if (issue) return handleIssue(request, env, url, store, issue);
 
 	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
-	const keyed = isKeyRequest(request);
 	const noAccess = () =>
 		keyed ? fail(403, 'This key can’t do that.') : fail(401, 'Sign in first.');
 
@@ -429,6 +436,45 @@ export async function handleWorkshop(
 }
 
 /** One of an item's pictures; a hidden item's only for who works on it and admins. */
+/**
+ * The account reading item `id`: the signed-in one, or an API key's when it may do `need` and
+ * reaches the item.
+ */
+async function readerAccount(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	id: string,
+	need: KeyScope
+): Promise<string | undefined> {
+	const reader = await getRequester(request, env, need);
+	return reader && requesterMayItem(reader, id) ? reader.userId : undefined;
+}
+
+/**
+ * An item's page for an API key: as anyone sees it, or as its account does with Item pages, Read.
+ * Betas also need Versions, Read, and the favourite Favourites, Read. Who was invited or added
+ * stays with a signed-in session.
+ */
+async function keyedPage(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	store: WorkshopApi,
+	id: string,
+	code: string | undefined
+): Promise<WorkshopPage | undefined> {
+	const account = await readerAccount(request, env, id, 'workshop.pages:read');
+	const page = await store.page(id, { account, code });
+	if (!page || !account) return page;
+	const versions = await readerAccount(request, env, id, 'workshop.versions:read');
+	const favourites = await readerAccount(request, env, id, 'workshop.favourites:read');
+	return {
+		...page,
+		versions: versions ? page.versions : page.versions.filter(({ beta }) => !beta),
+		favourite: favourites !== undefined && page.favourite,
+		people: page.people.filter(({ accepted, role }) => accepted && role === 'collaborator')
+	};
+}
+
 async function picture(
 	request: Request,
 	env: WorkshopRoutesEnv,
@@ -443,17 +489,15 @@ async function picture(
 	if (found && held) await tellOwner(env, hash, found.owner, state);
 	if (state === 'removed') found = undefined;
 	else if (held) {
-		const auth = await getUser(request, env);
-		const theirs = auth && (await store.picture(id, hash, { account: auth.userId }));
+		const account = await readerAccount(request, env, id, 'workshop.pages:read');
+		const theirs = account ? await store.picture(id, hash, { account }) : undefined;
 		found = theirs?.theirs ? theirs : undefined;
 	} else if (!found) {
-		const auth = await getUser(request, env);
-		if (auth) {
-			found =
-				(await store.picture(id, hash, { account: auth.userId })) ??
-				((await isAdmin(env, url, auth))
-					? await store.picture(id, hash, { admin: true })
-					: undefined);
+		const account = await readerAccount(request, env, id, 'workshop.pages:read');
+		if (account) found = await store.picture(id, hash, { account });
+		const auth = found || isKeyRequest(request) ? undefined : await getUser(request, env);
+		if (auth && (await isAdmin(env, url, auth))) {
+			found = await store.picture(id, hash, { admin: true });
 		}
 	}
 	if (!found) return fail(404, 'This picture is no longer in the Workshop.');

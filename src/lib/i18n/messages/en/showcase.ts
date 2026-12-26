@@ -404,5 +404,7 @@ export const showcase = {
 		'Put the app on your Home Screen or computer, and get the program that hosts a call from your own computer.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine':
-		'Let apps, scripts and AI agents work with your Workshop items and Library.'
+		'Let apps, scripts and AI agents work with your Workshop items and Library.',
+	'showcase.api': 'API for developers',
+	'showcase.apiLine': 'Every call your app, script or site can make, each with an example.'
 } as const;

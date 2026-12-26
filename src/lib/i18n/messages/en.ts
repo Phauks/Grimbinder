@@ -42,6 +42,7 @@ import { support } from '#lib/i18n/messages/en/support.ts';
 import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
+import { developers } from '#lib/i18n/messages/en/developers.ts';
 import { downloads } from '#lib/i18n/messages/en/downloads.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
@@ -146,6 +147,7 @@ export const en = {
 	...plans,
 	...support,
 	...showcase,
+	...developers,
 	...downloads,
 	...publicGames,
 	...schedule,

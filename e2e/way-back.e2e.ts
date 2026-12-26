@@ -27,6 +27,7 @@ test.afterEach(() => expect(missed).toEqual([]));
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',
+	'/developers/[call]': '/developers/open-games',
 	'/forum/[n]': '/forum/1',
 	'/forum/request/[id]': '/forum/request/1',
 	'/groups/[code]': '/groups/ABCD2345',

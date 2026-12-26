@@ -171,6 +171,7 @@ import ph_sun from '~icons/ph/sun';
 import ph_sun_dim from '~icons/ph/sun-dim';
 import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
+import ph_terminal_window from '~icons/ph/terminal-window';
 import ph_text_aa from '~icons/ph/text-aa';
 import ph_text_t from '~icons/ph/text-t';
 import ph_thumbs_down from '~icons/ph/thumbs-down';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:sun-dim': ph_sun_dim,
 	'ph:swap': ph_swap,
 	'ph:tag': ph_tag,
+	'ph:terminal-window': ph_terminal_window,
 	'ph:text-aa': ph_text_aa,
 	'ph:text-t': ph_text_t,
 	'ph:thumbs-down': ph_thumbs_down,
