@@ -5,6 +5,10 @@ import { openSettingsDialog } from './shell.ts';
 // custom backgrounds and graphics"): layers added, set, hidden, moved and deleted, then saved in
 // the Library and opened from it again.
 
+// Without a graphics card, drawing a background at a phone's or tablet's full sharpness takes
+// seconds and slows every test beside it. Nothing here depends on how sharp it is.
+test.use({ deviceScaleFactor: 1 });
+
 const layers = (page: Page) => page.getByTestId('background-layers').getByRole('listitem');
 const settings = (page: Page) => page.getByTestId('layer-settings');
 
@@ -165,7 +169,9 @@ test('a shader is written, its mistakes are named, and Settings leaves it out of
 test.describe('with animations on', () => {
 	test.use({ reducedMotion: 'no-preference' });
 
-	test('a shader that goes black and white five times a second never flashes', async ({ page }) => {
+	test('a shader that goes black and white five times a second never flashes @rule-check', async ({
+		page
+	}) => {
 		await open(page);
 		await addLayer(page, 'Shader');
 		await page
