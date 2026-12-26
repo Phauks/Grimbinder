@@ -1,3 +1,4 @@
+import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import {
@@ -17,7 +18,16 @@ import {
 	newCallHostKey,
 	programAsked
 } from './call-host.ts';
-import { Device, newKey, openRoom, RoomPhone, type FromRoom } from './testing/client.ts';
+import { endReportedStream, reportedStream } from './stream-report.ts';
+import {
+	Device,
+	memberId,
+	newKey,
+	openRoom,
+	RoomPhone,
+	testEnv,
+	type FromRoom
+} from './testing/client.ts';
 
 /** The program on the Storyteller's computer: it answers as our call service would. */
 class Program {
@@ -38,13 +48,24 @@ class Program {
 			this.heard.push(message);
 			if (message.type !== 'ask') return;
 			this.asked.push(message.path);
-			this.say({ type: 'answer', id: message.id, status: 201, body: this.answer(message.path) });
+			this.say({
+				type: 'answer',
+				id: message.id,
+				status: 201,
+				body: this.answer(message.path, message.body as object)
+			});
 		});
 	}
 
-	answer(path: string): unknown {
+	answer(path: string, body: { tracks?: { mid?: string; location?: string }[] }): unknown {
 		if (path === '/sessions/new') return { sessionId: `on-host-${++this.#sessions}` };
-		return { sessionDescription: { type: 'answer', sdp: 'from the program' }, tracks: [] };
+		const tracks = (body.tracks ?? []).map((track, i) => ({
+			...track,
+			mid: track.mid ?? `out-${i}`
+		}));
+		// It offers what it sends a device, and answers what a device sends.
+		const type = tracks.some((track) => track.location === 'remote') ? 'offer' : 'answer';
+		return { sessionDescription: { type, sdp: 'from the program' }, tracks };
 	}
 
 	say(message: unknown): void {
@@ -223,28 +244,176 @@ describe('the call on the Storyteller’s own computer', () => {
 	});
 });
 
+/** Gives the room at `code` our relay, as the live site has. */
+async function withRelay(code: string): Promise<void> {
+	const servers = [
+		{ urls: ['turn:relay.test:3478?transport=udp'], username: 'u', credential: 'c' }
+	];
+	vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+		if (!String(url).endsWith('/generate-ice-servers')) throw new Error(`asked ${url}`);
+		return Response.json({ iceServers: servers });
+	});
+	const object = testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code));
+	await runInDurableObject(object, (room) => {
+		const { parts } = room as unknown as { parts: { env: object } };
+		parts.env = { ...parts.env, TURN_KEY_ID: 'id', TURN_KEY_SECRET: 'secret' };
+	});
+}
+
 describe('a game streamed while the program carries the call', () => {
-	it('tells the stream’s page there is no call, until our servers carry it again', async () => {
-		const { code, host, player, say, move } = await call();
+	afterEach(() => void vi.restoreAllMocks());
+
+	/** The game a player streams, with its page open and the call moved to the program. */
+	async function streamed({ relay = true } = {}) {
+		const parts = await call();
+		const { code, host, player, say, move } = parts;
+		if (relay) await withRelay(code);
 		const seats = [{ seatId: 's1', seatNumber: 1, dead: false }];
-		say(host, { type: 'publish', gameId: 'g1', state: { seats } });
+		say(host, { type: 'publish', gameId: 'g1', state: { seats, now: { kind: 'day', number: 1 } } });
 		say(host, { type: 'stream-allow', on: true });
 		await player.until(() => player.last('stream-status')?.on, 'streaming allowed');
-		const secret = newKey() + newKey();
-		const hash = await sha256Hex(secret);
-		say(player, { type: 'stream-start', hash, agreed: true, adult: true, layout: 'table' });
-		await host.until(() => host.last('stream-status')?.live, 'the stream');
-		const page = await RoomPhone.connect(code, 'stream', secret);
+		const open = async () => {
+			const secret = newKey() + newKey();
+			const hash = await sha256Hex(secret);
+			const at = player.messages.length;
+			say(player, { type: 'stream-start', hash, agreed: true, adult: true, layout: 'table' });
+			await player.until(() => since(player, at, 'stream-status'), 'the stream');
+			return RoomPhone.connect(code, 'stream', secret);
+		};
+		const page = await open();
 		await page.until(() => page.last('stream-view')?.call === true, 'the call');
-
+		const from = page.messages.length;
 		const program = await move();
-		await page.until(() => page.last('stream-view')?.call === false, 'no call for the page');
+		await page.until(
+			() => page.messages.slice(from).some((m) => m.type === 'stream-view' && m.call === false),
+			'the page leaving our servers'
+		);
+		await page.until(() => page.last('stream-view')?.call === true, 'the call in its new place');
+		return { ...parts, open, page, program };
+	}
+
+	type Key = { id: number; key: string };
+	type Keys = Record<string, { audio?: Key; video?: Key; screen?: Key }>;
+	const keysOf = (phone: RoomPhone) =>
+		(phone.last('voice-keys') as unknown as { from: Keys } | undefined)?.from ?? {};
+	const ownKey = (phone: RoomPhone) =>
+		(phone.last('voice-keys') as unknown as { own: { audio: Key; video: Key } }).own;
+
+	/** The Storyteller is in the call and streams what `yes` says; the page is connected. */
+	async function onAir(yes = { voice: true, camera: true }) {
+		const room = await streamed();
+		const { host, page, program, say } = room;
+		const tracks = ['mic', 'cam', 'screen'].map((name, i) => {
+			const kind = i ? 'video' : 'audio';
+			return { mid: String(i), name, kind };
+		});
+		say(host, { type: 'voice-join', sdp: 'offer', tracks, locked: true });
+		await host.until(() => host.last('voice-joined'), 'joining');
+		say(host, { type: 'voice-connected' });
+		say(page, { type: 'voice-join', locked: true });
+		await page.until(() => page.last('voice-joined'), 'the page joining');
+		say(host, { type: 'stream-me', ...yes, adult: true });
+		await page.until(() => page.last('voice-offer'), 'their voice and camera');
+		say(page, { type: 'voice-answer', sdp: 'answer' });
+		say(page, { type: 'voice-connected' });
+		const [speaker] = Object.keys(keysOf(page));
+		/** Every key the page ever had. */
+		const had = () =>
+			JSON.stringify(page.messages.filter((message) => message.type === 'voice-keys'));
+		/** `change` stops both at the program, and the page can open nothing said after it. */
+		const stops = async (change: () => void) => {
+			const from = host.messages.length;
+			const closed = () => program.asked.filter((path) => path.endsWith('/tracks/close')).length;
+			const before = closed();
+			change();
+			await host.until(() => since(host, from, 'voice-keys'), 'new keys');
+			await vi.waitFor(() => expect(closed()).toBeGreaterThan(before));
+			for (const { key } of Object.values(ownKey(host))) expect(had()).not.toContain(key);
+		};
+		return { ...room, speaker, had, stops };
+	}
+
+	it('sends its page who said yes, locked, through our relay, and nobody else', async () => {
+		const { host, page, program, speaker } = await onAir();
+		expect(page.last('voice-ice')).toMatchObject({ locked: true });
+		expect(JSON.stringify(page.last('voice-ice'))).toContain('turn:relay.test');
+		// Their voice and camera, with the keys they lock them with, and never a shared screen.
+		expect(keysOf(page)).toEqual({
+			[speaker]: { audio: ownKey(host).audio, video: ownKey(host).video }
+		});
+		expect(
+			(page.last('voice-offer')?.tracks as { track: string }[]).map((t) => t.track).sort()
+		).toEqual(['cam', 'mic']);
+		// The program is told that a page is there, not whose, and none of the keys.
+		await vi.waitFor(() => {
+			const told = program.heard.findLast((m) => m.type === 'people') as unknown as {
+				people: Record<string, string>;
+			};
+			expect(Object.values(told.people)).toContain('Stream view');
+		});
+		expect(JSON.stringify(program.heard)).not.toContain(ownKey(host).audio.key);
+	});
+
+	it('gives the key to only what they said yes to', async () => {
+		const { page, speaker } = await onAir({ voice: true, camera: false });
+		expect(Object.keys(keysOf(page)[speaker])).toEqual(['audio']);
+	});
+
+	it('stops with new keys when a yes is taken back', async () => {
+		const { host, say, stops, page } = await onAir();
+		await stops(() => say(host, { type: 'stream-me', voice: false, camera: false, adult: false }));
+		expect(keysOf(page)).toEqual({});
+	});
+
+	it('stops with new keys at night, and in a private talk', async () => {
+		const night = await onAir();
+		await night.stops(() => night.say(night.host, { type: 'voice-phase', phase: 'night' }));
+		const apart = await onAir();
+		const member = await memberId(apart.player.key);
+		apart.say(apart.player, { type: 'request', name: 'Ann' });
+		apart.say(apart.host, { type: 'seat', memberId: member, seatId: 's1' });
+		await apart.stops(() => apart.say(apart.host, { type: 'voice-call', members: [member] }));
+	});
+
+	it('stops with new keys when the stream ends, has a new link, or its page goes', async () => {
+		const ended = await onAir();
+		await ended.stops(() => ended.say(ended.player, { type: 'stream-end' }));
+		const linked = await onAir();
+		await linked.stops(() => void linked.open());
+		await linked.page.until(() => linked.page.last('stream-over'), 'the old link stopping');
+		const gone = await onAir();
+		await gone.stops(() => gone.page.close());
+	});
+
+	it('stops with new keys when an admin ends the stream over a report', async () => {
+		const { code, page, stops } = await onAir();
+		const { line } = (await reportedStream(testEnv, code))!;
+		await stops(() => void endReportedStream(testEnv, line));
+		await page.until(() => page.last('stream-over'), 'the page stopping');
+	});
+
+	it('goes back to our servers with the call, on a new connection', async () => {
+		const { page, program } = await onAir();
+		const from = page.messages.length;
+		program.close();
+		await page.until(
+			() => page.messages.slice(from).some((m) => m.type === 'stream-view' && m.call === false),
+			'the page leaving that computer'
+		);
+		await page.until(() => page.last('stream-view')?.call === true, 'the call again');
+	});
+
+	it('is not sent to a page that can’t open it, or without our relay', async () => {
+		const { page, program, say } = await streamed({ relay: false });
 		say(page, { type: 'voice-join' });
 		await page.until(() => page.last('voice-unavailable'), 'the page being turned away');
+		expect(page.last('voice-unavailable')).toMatchObject({ reason: 'no-lock' });
+		const from = page.messages.length;
+		say(page, { type: 'voice-join', locked: true });
+		await page.until(() => since(page, from, 'voice-unavailable'), 'no relay');
+		expect(page.last('voice-unavailable')).toMatchObject({ reason: 'not-set-up' });
+		expect(page.last('voice-ice')).toBeUndefined();
 		expect(program.asked).toEqual([]);
-
-		program.close();
-		await page.until(() => page.last('stream-view')?.call === true, 'the call again');
 	});
 });
 
