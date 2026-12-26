@@ -1,0 +1,32 @@
+// What the web engine here can do for a call, said in the program's output (`--features probe`).
+if (window === window.top && location.origin === window.saloonApp?.site)
+	addEventListener('load', async () => {
+		await new Promise((done) => setTimeout(done, 8000));
+		const said = {
+			system: window.saloonApp.system,
+			agent: navigator.userAgent,
+			title: document.title
+		};
+		said.buttons = document.querySelectorAll('button, a').length;
+		said.peer = 'RTCPeerConnection' in window;
+		said.lock = 'RTCRtpScriptTransform' in window;
+		said.vp9 = !!window.RTCRtpReceiver?.getCapabilities('video')?.codecs.some(
+			(c) => c.mimeType === 'video/VP9'
+		);
+		said.screen = !!navigator.mediaDevices?.getDisplayMedia;
+		said.worker =
+			'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration());
+		said.push = 'PushManager' in window;
+		console.info('probe', JSON.stringify(said));
+		// GitHub's Android emulator has no real ones, and closed when this first opened them.
+		const kinds = said.system === 'android' ? [] : ['audio', 'video'];
+		for (const kind of kinds)
+			said[kind] = await Promise.race([
+				navigator.mediaDevices?.getUserMedia({ [kind]: true }) ?? Promise.reject(new Error('none')),
+				new Promise((_, late) => setTimeout(() => late(new Error('no answer')), 10_000))
+			]).then(
+				(stream) => stream.getTracks()[0].label || 'yes',
+				(e) => (e.name === 'Error' ? e.message : e.name)
+			);
+		location.href = `saloon-probe://said/${encodeURIComponent(JSON.stringify(said))}`;
+	});
