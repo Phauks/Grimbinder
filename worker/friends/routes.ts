@@ -41,9 +41,10 @@ import type { Room } from '../room.ts';
 import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
-import { handleGroups, handleKeyGroups, leaveGroups, requestsToAnswer } from './groups.ts';
+import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
+import { handleKeyFriends } from './keys.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
@@ -205,8 +206,12 @@ async function recentPlayers(
 	return found.filter((player) => player !== undefined);
 }
 
+/** Whether the account may look someone up by name again this minute; it counts as one. */
+export const lookupsLeft = async (env: FriendsEnv, accountId: string): Promise<boolean> =>
+	!env.FRIEND_LOOKUPS || (await env.FRIEND_LOOKUPS.limit({ key: accountId })).success;
+
 /** Asks the account holding `username`; refusals read the same whether or not it exists. */
-async function sendRequest(
+export async function sendRequest(
 	env: FriendsEnv,
 	accountId: string,
 	hasUsername: boolean,
@@ -391,7 +396,7 @@ export async function handleFriends(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (path !== FRIENDS_API && !path.startsWith(`${FRIENDS_API}/`)) return undefined;
-	if (isKeyRequest(request)) return handleKeyGroups(request, env, path);
+	if (isKeyRequest(request)) return handleKeyFriends(request, env, url);
 	const method = request.method;
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');
@@ -403,7 +408,7 @@ export async function handleFriends(
 	if (path === FRIENDS_API && method === 'GET') return json(await contents(env, accountId, url));
 
 	if (path === FRIEND_REQUESTS_API && method === 'POST') {
-		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
+		if (!(await lookupsLeft(env, accountId))) {
 			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const username = normaliseUsername((await readBody(request))?.username);
@@ -413,11 +418,7 @@ export async function handleFriends(
 
 	if ((path === FRIEND_SEAT_API || path === FRIEND_RECENT_API) && method === 'POST') {
 		const body = await readBody(request);
-		if (
-			(body?.send === true || body?.block === true) &&
-			env.FRIEND_LOOKUPS &&
-			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
-		) {
+		if ((body?.send === true || body?.block === true) && !(await lookupsLeft(env, accountId))) {
 			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		const answer = path === FRIEND_SEAT_API ? seatFriend : recentFriend;
@@ -426,11 +427,7 @@ export async function handleFriends(
 
 	if (path === FRIEND_ROOM_BLOCKS_API && method === 'POST') {
 		const body = await readBody(request);
-		if (
-			body?.speaker !== undefined &&
-			env.FRIEND_LOOKUPS &&
-			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
-		) {
+		if (body?.speaker !== undefined && !(await lookupsLeft(env, accountId))) {
 			return fail(429, 'Too many attempts. Wait a minute, then try again.');
 		}
 		return json(await roomBlocks(env, accountId, body));
@@ -472,7 +469,7 @@ export async function handleFriends(
 	if (method === 'POST' && isFriendAction(action) && path === friendActionApi(action)) {
 		const body = await readBody(request);
 		if (action === 'block' && body?.username !== undefined) {
-			if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
+			if (!(await lookupsLeft(env, accountId))) {
 				return fail(429, 'Too many attempts. Wait a minute, then try again.');
 			}
 			const username = normaliseUsername(body.username);
