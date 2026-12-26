@@ -285,6 +285,7 @@ import ph_sun_horizon_fill from '~icons/ph/sun-horizon-fill';
 import ph_swap_fill from '~icons/ph/swap-fill';
 import ph_tag_fill from '~icons/ph/tag-fill';
 import ph_tag_simple_fill from '~icons/ph/tag-simple-fill';
+import ph_terminal_window_fill from '~icons/ph/terminal-window-fill';
 import ph_text_aa_fill from '~icons/ph/text-aa-fill';
 import ph_text_align_left_fill from '~icons/ph/text-align-left-fill';
 import ph_text_t_fill from '~icons/ph/text-t-fill';
@@ -615,6 +616,7 @@ const icons: IconMap = {
 	'ph:swap-fill': ph_swap_fill,
 	'ph:tag-fill': ph_tag_fill,
 	'ph:tag-simple-fill': ph_tag_simple_fill,
+	'ph:terminal-window-fill': ph_terminal_window_fill,
 	'ph:text-aa-fill': ph_text_aa_fill,
 	'ph:text-align-left-fill': ph_text_align_left_fill,
 	'ph:text-t-fill': ph_text_t_fill,

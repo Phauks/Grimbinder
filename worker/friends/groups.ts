@@ -33,13 +33,15 @@ import {
 	type GroupMembersResponse,
 	type GroupPreviewResponse,
 	type GroupRoomResponse,
-	type GroupSummary
+	type GroupSummary,
+	type KeyedGroup,
+	type KeyedGroups
 } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import { MAX_INVITE_TITLE } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
 import { isSuspended } from '../account/objects.ts';
-import { readBody } from '../account/routes.ts';
+import { getRequester, readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
@@ -165,6 +167,33 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 		})
 	]);
 	return groups.filter((group) => group !== undefined);
+}
+
+/**
+ * `GET /api/friends/groups` with an API key, the only thing a key reaches under `/api/friends`:
+ * the account's groups, which a scheduled game names by code. Nobody in them, and no rooms.
+ */
+export async function handleKeyGroups(
+	request: Request,
+	env: FriendsEnv,
+	path: string
+): Promise<Response> {
+	if (path !== GROUPS_API || request.method !== 'GET')
+		return fail(403, 'An API key can’t do this.');
+	const reader = await getRequester(request, env, 'friends.groups:read');
+	if (!reader) return fail(401, 'This key isn’t valid, or can’t read your groups.');
+	const codes = await friendBook(env, reader.userId).groups();
+	const groups = await Promise.all(
+		codes.map(async (code): Promise<KeyedGroup | undefined> => {
+			const group = friendGroup(env, code);
+			const info = await group.info();
+			if (!info || !(await group.isMember(reader.userId))) return undefined;
+			return { code, name: info.name, owner: info.owner === reader.userId, members: info.members };
+		})
+	);
+	return json({
+		groups: groups.filter((group) => group !== undefined)
+	} satisfies KeyedGroups);
 }
 
 /** Requests to join waiting in the groups this account owns. */

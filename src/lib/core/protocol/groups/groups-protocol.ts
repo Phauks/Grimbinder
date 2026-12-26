@@ -165,6 +165,12 @@ export interface GroupsResponse {
 	groups: GroupSummary[];
 }
 
+/** `GET /api/friends/groups` with an API key: what a script needs to schedule games in them. */
+export type KeyedGroup = Pick<GroupSummary, 'code' | 'name' | 'owner' | 'members'>;
+export interface KeyedGroups {
+	groups: KeyedGroup[];
+}
+
 /**
  * Why asking to join or starting a group didn't happen. `rules`: the group's rules aren't the
  * ones the asker accepted (they changed, or weren't read), so they are shown again.

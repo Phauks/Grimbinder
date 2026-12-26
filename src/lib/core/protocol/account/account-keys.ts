@@ -31,12 +31,17 @@ export type KeyAccess = 'read' | 'write';
 
 /**
  * `<category>:<access>` for the whole category, or `<category>.<part>:<access>` for one part:
- * - workshop.items: list your items, hidden ones too (read); publish a new one (write);
+ * - workshop.items: list your items, hidden ones too, and their numbers (read); publish a new one (write);
  * - workshop.versions: an item's versions (read); publish a new version, release a beta (write);
  * - workshop.pages: an item's page (read); change who it is shared with and its AI statement
  *   (write);
  * - workshop.favourites: your favourites (read); adding and removing them stays with a session
  *   (`UNSERVED_SCOPES`);
+ * - scheduled.posted: the scheduled games you posted (read); post, change and cancel them (write);
+ * - scheduled.going: those you're going to (read); say you're going or not (write). Either one's
+ *   Read opens a game, a group's games and the public ones (worker/schedule-keys.ts);
+ * - friends.groups: your groups' names and codes (read);
+ * - history.games: the games you played in, without anyone's name (read);
  * - library.*: the Library documents kept with the account (`LIBRARY_PARTS`);
  * - admin.*: what an admin key reaches (`isAdminKey`, worker/admin-keys.ts).
  */
@@ -45,7 +50,14 @@ export type KeyScope = {
 }[KeyArea];
 
 /** Categories the server serves today; the dialog shows the others switched off. */
-export const SERVED_AREAS: readonly KeyArea[] = ['workshop', 'library', 'admin'];
+export const SERVED_AREAS: readonly KeyArea[] = [
+	'workshop',
+	'library',
+	'scheduled',
+	'friends',
+	'history',
+	'admin'
+];
 /** Categories that can only be read. */
 export const READ_ONLY_AREAS: readonly KeyArea[] = ['history'];
 
@@ -171,6 +183,17 @@ export function partScope<A extends KeyArea>(
 /** Scopes of a served category that no key may have; their switches show off. */
 export const UNSERVED_SCOPES: readonly KeyScope[] = [
 	'workshop.favourites:write',
+	// Only the account's groups and the games it played are served. The whole category isn't
+	// granted, or a key made now would reach friends and feedback the day they open.
+	'friends:read',
+	'friends:write',
+	'friends.friends:read',
+	'friends.friends:write',
+	'friends.requests:read',
+	'friends.requests:write',
+	'friends.groups:write',
+	'history:read',
+	'history.feedback:read',
 	// Each part is granted by name, so a part added later never opens to a key made before it.
 	'admin:read',
 	'admin:write',

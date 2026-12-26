@@ -1,4 +1,5 @@
 import { SITE_URL } from '#lib/core/brand.ts';
+import { versioned } from '#lib/core/api-guide/version.ts';
 import { OPEN_GAMES_API } from '#lib/core/sync/open-games-feed.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -12,7 +13,7 @@ export interface Question {
 	question: string;
 	answer: string;
 	/** A page with more, as a button under the answer. */
-	more?: { label: string; icon: IconSlot; path: '/stream-setup' };
+	more?: { label: string; icon: IconSlot; path: '/stream-setup' | '/developers' };
 }
 
 export interface QuestionGroup {
@@ -48,10 +49,11 @@ export function faqGroups(): readonly QuestionGroup[] {
 				{
 					question: t('faq.otherSites'),
 					answer: t('faq.otherSites.answer', {
-						address: `${SITE_URL}${OPEN_GAMES_API}`,
+						address: `${SITE_URL}${versioned(OPEN_GAMES_API)}`,
 						join: t('shell.navJoinGame'),
 						public: t('room.tabPublic')
-					})
+					}),
+					more: { label: t('developers.title'), icon: 'api', path: '/developers' }
 				}
 			]
 		},

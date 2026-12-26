@@ -285,6 +285,7 @@ import ph_sun_horizon_bold from '~icons/ph/sun-horizon-bold';
 import ph_swap_bold from '~icons/ph/swap-bold';
 import ph_tag_bold from '~icons/ph/tag-bold';
 import ph_tag_simple_bold from '~icons/ph/tag-simple-bold';
+import ph_terminal_window_bold from '~icons/ph/terminal-window-bold';
 import ph_text_aa_bold from '~icons/ph/text-aa-bold';
 import ph_text_align_left_bold from '~icons/ph/text-align-left-bold';
 import ph_text_t_bold from '~icons/ph/text-t-bold';
@@ -615,6 +616,7 @@ const icons: IconMap = {
 	'ph:swap-bold': ph_swap_bold,
 	'ph:tag-bold': ph_tag_bold,
 	'ph:tag-simple-bold': ph_tag_simple_bold,
+	'ph:terminal-window-bold': ph_terminal_window_bold,
 	'ph:text-aa-bold': ph_text_aa_bold,
 	'ph:text-align-left-bold': ph_text_align_left_bold,
 	'ph:text-t-bold': ph_text_t_bold,

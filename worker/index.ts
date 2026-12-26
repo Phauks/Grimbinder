@@ -1,5 +1,6 @@
-import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
+import { handleAccount, isKeyRequest, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAct } from './admin-act.ts';
+import { versionedRequest, type ApiVersionEnv } from './api-version.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
@@ -21,6 +22,7 @@ import { handleForum } from './forum/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDiscord } from './discord/routes.ts';
+import { handleKeySchedule } from './schedule-keys.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleCallProgram } from './call-host.ts';
@@ -75,7 +77,8 @@ export interface Env
 		MessagesRoutesEnv,
 		VoiceRoutesEnv,
 		SiteStatusEnv,
-		SpeedEnv {
+		SpeedEnv,
+		ApiVersionEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -166,7 +169,8 @@ async function route(
 	if (shop) return shop;
 	const forum = await handleForum(request, env, url);
 	if (forum) return forum;
-	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
+	const schedule = isKeyRequest(request) ? handleKeySchedule : handleSchedule;
+	const scheduled = await schedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const discord = await handleDiscord(request, env, url);
 	if (discord) return discord;
@@ -191,7 +195,13 @@ async function route(
 }
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(asked, env, ctx): Promise<Response> {
+		const inVersion = await versionedRequest(asked, env, new URL(asked.url));
+		if (inVersion instanceof Response) {
+			logRefusal(asked, new URL(asked.url).pathname, inVersion.status);
+			return withAnswerHeaders(inVersion);
+		}
+		const request = inVersion ?? asked;
 		const url = new URL(request.url);
 		if (foreignSocket(request, url)) {
 			logRefusal(request, url.pathname, 403);

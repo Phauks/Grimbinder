@@ -261,6 +261,7 @@ export const ACCOUNTS_ITEM: NavItem = {
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
 	path:
 		| '/downloads'
+		| '/developers'
 		| '/diagnostics'
 		| '/server'
 		| '/plans'
@@ -343,6 +344,9 @@ export const APP_ITEMS: readonly MenuItem[] = [
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },
+	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
+	// page for it here as well").
+	{ id: 'developers', path: '/developers', label: 'developers.title', icon: 'api' },
 	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
 	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
