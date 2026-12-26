@@ -70,6 +70,7 @@ export const settings = {
 	'settings.soundPack.deleteBody':
 		'Moments that use its sounds will be silent until you choose others.',
 	'settings.soundPack.add': 'Add sound pack',
+	'settings.soundPack.find': 'Find in Workshop',
 	'settings.soundPack.addTitle': 'Add sound pack',
 	'settings.soundPack.choose': 'Choose files',
 	'settings.soundPack.chooseHelp':
