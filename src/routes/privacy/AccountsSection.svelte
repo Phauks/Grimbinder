@@ -1,5 +1,6 @@
 <!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
 <script lang="ts">
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
 	import { SWEEP_DAYS } from '#lib/core/protocol/account/unused-accounts.ts';
 	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
@@ -164,11 +165,14 @@
 			add and what they may do are kept with the item, as are its beta code and how often it was
 			entered, but not who entered it. Each version names who published it. People you invite to
 			work on an item, or to publish as your account, are kept with it, and an item's page names
-			those who accepted. Your favourites are kept on your account and only their count is shown.
-			The creators you follow are kept too, and nobody else sees them, the creators included. A
-			review, issue or reply you write there is public too, with your username and its date; you can
-			delete what you wrote at any time. Taking an item down, or deleting your account, removes it
-			and every version of it from the Workshop straight away, and its files within 30 days.
+			those who accepted. The people you credit on an item, and any links you add for them, are
+			public too. Credits on a character or a sound are also in the file people download. If someone
+			credited you and you want your name taken off, report the item or write to <SupportEmail />,
+			with or without an account. Your favourites are kept on your account and only their count is
+			shown. The creators you follow are kept too, and nobody else sees them, the creators included.
+			A review, issue or reply you write there is public too, with your username and its date; you
+			can delete what you wrote at any time. Taking an item down, or deleting your account, removes
+			it and every version of it from the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
 			If you turn on Count my achievements, when you did and which achievements you have in each

@@ -229,7 +229,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'no key: how a link starts that opens the program carrying a call'
 	},
-	'grim-games:call-on-host:v1': {
+	'grim-games:call-on-host:v2': {
 		home: 'device',
 		why: "whether a call through the Storyteller's computer may show it this device's address"
 	},

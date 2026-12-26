@@ -3,6 +3,7 @@
  * it. Neither is in TPI's schema (which allows extra keys), so both are app extensions. They are
  * plain text, shown as written and never read as HTML.
  */
+import { creditsInFile } from './credits.ts';
 import type { CharacterAlmanac, CharacterCredit } from './types.ts';
 import { isObject } from './validate.ts';
 
@@ -48,5 +49,7 @@ export function readCredit(raw: unknown): CharacterCredit | undefined {
 	if (by) out.by = by;
 	if (art) out.art = art;
 	if (from) out.page = from;
+	const people = creditsInFile(raw.people);
+	if (people.length) out.people = people;
 	return Object.keys(out).length ? out : undefined;
 }

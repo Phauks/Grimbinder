@@ -78,6 +78,7 @@ import {
 	share,
 	stateAi
 } from './workshop-share.ts';
+import { creditsAt, creditsTakenOff, takeOff } from './workshop-credits.ts';
 import { fileKey } from './workshop-tables.ts';
 import { FIRST_VERSION, nextVersion } from '../src/lib/core/workshop/workshop-version.ts';
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
@@ -273,8 +274,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		version?: number,
 		reader: Reader = {}
 	): Promise<WorkshopDownload | undefined> {
-		const may = this.open(this.row(id), reader);
-		if (!may) return undefined;
+		const row = this.row(id);
+		const may = this.open(row, reader);
+		if (!row || !may) return undefined;
 		const found = keptVersion(this.sql, id, version, may.tester);
 		if (!found) return undefined;
 		const stored = await this.files.get(fileKey(id, found.version));
@@ -290,6 +292,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			file,
 			...(tests === undefined ? {} : { tests }),
 			...(languages ? { languages } : {}),
+			...creditsAt(this.sql, row, found.version),
 			...(found.limited ? { limited: true as const } : {}),
 			checksum: found.checksum
 		};
@@ -367,9 +370,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (bytesHeld(this.sql, owner) + body.length + added > room) {
 			return { ok: false, reason: 'no-room' };
 		}
+		if (row && creditsTakenOff(row, item.credits)) return { ok: false, reason: 'taken-off' };
 		const details = detailsOf(
 			item,
-			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null)
+			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null),
+			item.credits ? JSON.stringify(item.credits) : (row?.credits ?? null)
 		);
 
 		let id = item.id;
@@ -381,9 +386,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			while (this.row(id));
 			this.sql.exec(
 				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
-					languages, pictures, author_name, listed, people_only, author, version, published,
+					languages, pictures, credits, author_name, listed, people_only, author, version, published,
 					updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				id,
 				item.kind,
 				...details,
@@ -457,6 +462,12 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row || (!admin && !this.role(row, account))) return false;
 		return stateAi(this.sql, id, parts, admin);
+	}
+
+	/** An admin takes everyone called `name` off an item's credits; false when nobody is. */
+	async uncredit(id: string, name: string): Promise<boolean> {
+		const row = this.row(id);
+		return row !== undefined && takeOff(this.sql, row, name);
 	}
 
 	/** Someone entered an item's beta code; false when it isn't the one. */

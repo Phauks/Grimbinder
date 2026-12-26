@@ -110,10 +110,10 @@ const ENTRY = rows<Entry>({
 		about: `What its maker wrote about it, shown with its details. Each section is plain text of up to ${ALMANAC_SECTION_MAX} characters, a new line for each paragraph, and may be left out.`
 	},
 	credit: {
-		type: '{ by, art, page }',
+		type: '{ by, art, page, people }',
 		optional: true,
 		about:
-			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details.'
+			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details. A download also has everyone its Workshop item credits for it (people), which Publish takes from Credits and never from the file.'
 	}
 });
 
