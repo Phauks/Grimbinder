@@ -29,7 +29,8 @@ case $on in
 		xcrun simctl bootstatus "$phone" -b
 		xcrun simctl install "$phone" "$app"
 		for each in camera microphone; do xcrun simctl privacy "$phone" grant "$each" "$id" || true; done
-		xcrun simctl launch --console-pty "$phone" "$id" > "$said" 2>&1 &
+		# Added to the end, as what the app found is below.
+		xcrun simctl launch --console-pty "$phone" "$id" >> "$said" 2>&1 &
 		picture() {
 			xcrun simctl io "$phone" screenshot "$out/window.png"
 			xcrun simctl spawn "$phone" log show --last 5m --predicate 'process == "Midnight Saloon"' \

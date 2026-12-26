@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Behind the clock and the bottom bar: the site's own theme-color. -->
+	<color name="saloon_bars">#140b0b</color>
+</resources>
