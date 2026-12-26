@@ -56,3 +56,12 @@ function closesNext(text: string, from: number): boolean {
 	}
 	return false;
 }
+
+/** What hand-edited JSON holds, or undefined when it isn't JSON even relaxed. */
+export function parseRelaxed(text: string): unknown {
+	try {
+		return JSON.parse(relaxJson(text.replace(/^\uFEFF/, '').trim()));
+	} catch {
+		return undefined;
+	}
+}

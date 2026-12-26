@@ -129,8 +129,8 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	expect((await itemsKey.get('/api/account/docs/script')).status()).toBe(401);
 	await itemsKey.dispose();
 
-	// Outside the Library, and anything that manages the account, a key can't do.
-	expect((await agent.get('/api/account/docs/settings')).status()).toBe(403);
+	// Settings needs a permission of its own; anything that manages the account, a key can't do.
+	expect((await agent.get('/api/account/docs/settings')).status()).toBe(401);
 	expect((await agent.get('/api/account/keys')).status()).toBe(403);
 	expect(
 		(
