@@ -24,6 +24,7 @@ import {
 	type WorkshopGameNamesList
 } from '../src/lib/core/workshop/workshop-game-names.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
+import { readUncredit } from '../src/lib/core/workshop/item-credits.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
@@ -303,8 +304,8 @@ export async function handleWorkshop(
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
 		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
 		if (problem) return fail(400, `This can’t be published: ${problem}`);
-		const { name, about, notes, file, languages } = item;
-		const words = refuseWords(name, about, notes, file, languages);
+		const { name, about, notes, file, languages, credits } = item;
+		const words = refuseWords(name, about, notes, file, languages, credits);
 		if (words) return words;
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
@@ -436,6 +437,15 @@ export async function handleWorkshop(
 		return (await store.hide(target.id, hidden))
 			? json({ hidden })
 			: fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'uncredit' && method === 'POST') {
+		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
+		const name = readUncredit(await readBody(request));
+		if (!name) return fail(400, 'Bad request.');
+		return (await store.uncredit(target.id, name))
+			? json({ ok: true })
+			: fail(404, 'Nobody with that name is credited here.');
 	}
 
 	if (target?.action === 'pick' && method === 'POST') {

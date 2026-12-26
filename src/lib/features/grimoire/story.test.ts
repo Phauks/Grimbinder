@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, dispatch, systemContext, type GameSession } from '#lib/core/engine/index.ts';
-import { editionScript, type Script } from '#lib/core/data/index.ts';
-import { DEMO_EDITION, DEMO_SEATS, demoGameSteps } from '#lib/core/demo/demo-game.ts';
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import type { GameFile } from '#lib/core/modes/index.ts';
+import { DEMO_SEATS, demoGameSteps, demoScript } from '#lib/core/demo/demo-game.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import type { StageStarts } from '#lib/features/board/device-notes.ts';
@@ -9,11 +10,7 @@ import type { HistoryItem } from './history.ts';
 import { gameStory, hasStory, type StoryStage } from './story.ts';
 
 const data = committedGameData();
-const loaded = editionScript(DEMO_EDITION, data)!;
-const script: Script = {
-	meta: loaded.meta,
-	entries: loaded.characters.map((c) => ({ kind: 'official', id: c.id }))
-};
+const script = demoScript(lastOrders as unknown as GameFile, data);
 const characters = characterLookup(data, script);
 
 /** The finished demo game, a step a second, with when each night began. */
@@ -28,7 +25,7 @@ function played(): { session: GameSession; starts: StageStarts } {
 	demoGameSteps(seating, 'over').forEach((step, i) => {
 		now = i + 1;
 		const command = typeof step === 'function' ? step(session.game) : step;
-		// The first night opens with the Poisoner's reminder.
+		// The first night opens with the Apothecary's reminder.
 		if (command.type === 'AddReminder' && command.reminder.label === 'Poisoned')
 			starts.game ??= now;
 		if (command.type === 'Dusk') starts.nights[session.game.pastDays.length + 1] = now;

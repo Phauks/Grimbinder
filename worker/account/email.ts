@@ -90,7 +90,7 @@ export function signUpEmail(to: string, code: string): Email {
 		blocks: [
 			{ text: `Type this code in to finish making your account at ${APP_NAME}.` },
 			{ code },
-			{ note: 'The code works for 10 minutes. If you did not ask for this, ignore this email.' }
+			{ note: 'The code works for 10 minutes. If you didn’t ask for this, ignore this email.' }
 		]
 	});
 }
@@ -104,7 +104,7 @@ export function signInEmail(to: string, code: string, link: string): Email {
 		blocks: [
 			{ code },
 			{
-				text: 'Type it in on the device you’re using to sign in, or open this email there and press Sign in.'
+				text: 'Type it in where you’re signing in, or press Sign in there.'
 			},
 			{ button: 'Sign in', url: link, lead: 'Sign in:' },
 			{
@@ -136,7 +136,7 @@ export function confirmCode(to: string, code: string): Email {
 		heading: 'Confirm it’s you',
 		blocks: [
 			{
-				text: `Someone signed in to your account at ${APP_NAME} wants to change its email address, password or API keys, or delete it. If that’s you, type in this code.`
+				text: `Type this in to change how you sign in to ${APP_NAME}, or delete your account.`
 			},
 			{ code },
 			{ text: 'The code works for 10 minutes.' },
@@ -155,7 +155,7 @@ export function emailChangedNotice(to: string, newEmail: string): Email {
 		heading: 'Your email address was changed',
 		blocks: [
 			{
-				text: `Your account at ${APP_NAME} now uses a new address. You can no longer sign in with this one.`
+				text: `You can’t sign in to ${APP_NAME} with this address any more.`
 			},
 			{ facts: [['New address', newEmail]] },
 			{ text: `If you didn’t do this, write to us at ${BRAND.supportEmail}.` }
@@ -214,7 +214,7 @@ export function adminKeyEmail(
 
 /** Whether a report led to a decision (never whose), and how to have it looked at again. */
 const lookAgain = (reported: boolean): EmailBlock => ({
-	text: `${reported ? 'Someone reported this.' : 'We found this ourselves.'} A person decided this, not a program. If you think we got it wrong, write to us at ${BRAND.supportEmail} and we will look at it again.`
+	text: `${reported ? 'Someone reported this.' : 'We found this ourselves.'} A person decided this. If you think it’s wrong, write to ${BRAND.supportEmail} and we’ll look again.`
 });
 const ruleText = (rule: ReportRule) => reports[`reports.rule.${rule}`];
 
@@ -237,7 +237,10 @@ export function suspendedEmail(
 				]
 			},
 			{
-				text: "While it lasts you can't send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game's chat, post in the forum or the Workshop, or put pictures online for Tabletop Simulator. You can still play on your own device, and download or delete your account."
+				text: 'No messages, rulings, calls, public games, posts or uploads until then.'
+			},
+			{
+				text: 'You can still play on your own device, and download or delete your account.'
 			},
 			lookAgain(reported)
 		]
@@ -284,10 +287,10 @@ export function unusedAccountEmail(to: string): Email {
 		heading: `Your account will be deleted in ${SWEEP_DAYS} days`,
 		blocks: [
 			{
-				text: `Nobody has used it for ${UNUSED_YEARS} years, so it will be deleted with everything saved to it. To keep it, sign in once.`
+				text: `Nobody has used it for ${UNUSED_YEARS} years. Sign in once to keep it and everything in it.`
 			},
 			{ button: 'Keep my account', url: `${SITE_URL}/account`, lead: 'Keep my account:' },
-			{ note: 'If you no longer want it, you don’t need to do anything.' }
+			{ note: 'If you don’t want it, do nothing.' }
 		]
 	});
 }

@@ -283,7 +283,7 @@ test('a download that does not match its checksum is never added', async ({ brow
 		await route.fulfill({ response, json: { ...body, file: { ...body.file, name: 'Changed' } } });
 	});
 	await page.getByRole('button', { name: 'Add to Library' }).tap();
-	await expect(page.getByText('didn’t match its checksum', { exact: false })).toBeVisible();
+	await expect(page.getByText('The download was damaged', { exact: false })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 
 	await page.unroute('**/download');
@@ -856,7 +856,7 @@ test('a background is tried on its page, then used on the board from the Library
 
 	await page.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game you haven’t chosen another for')
+		page.getByText('This is now the background of every game you haven’t set one for')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
@@ -2048,7 +2048,7 @@ test('people review an item, and change or delete their review', async ({ browse
 	// button is unusable").
 	await author.page.goto(`/workshop/${id}`);
 	await author.page.getByRole('button', { name: 'Review', exact: true }).tap();
-	const why = 'You made it, and reviews come from other people.';
+	const why = 'You can’t review your own item.';
 	await expect(author.page.getByRole('status').getByText(why)).toBeVisible();
 	await expect(author.page.getByRole('dialog', { name: `Your review of ${name}` })).toHaveCount(0);
 	await openTab(author.page, 'Reviews');
@@ -2417,9 +2417,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await owner.page.goto(`/workshop/${id}`);
 	const share = await openShare(owner.page, name);
 	await addPerson(share, 'nobody-has-this-name', 'Collaborator');
-	await expect(
-		owner.page.getByText('There’s nobody with that username you can invite.')
-	).toBeVisible();
+	await expect(owner.page.getByText('You can’t invite anyone with that username.')).toBeVisible();
 	await addPerson(share, helper.username, 'Collaborator');
 	await expect(share.getByRole('listitem').filter({ hasText: helper.username })).toContainText(
 		'Invited'
@@ -2505,7 +2503,7 @@ test('a private item opens for the people added, and its beta only for testers',
 
 	const { page } = tester;
 	await page.goto(`/workshop/${id}`);
-	await expect(page.getByText('its author hasn’t shared it with you')).toBeVisible();
+	await expect(page.getByText('or it’s private')).toBeVisible();
 
 	await owner.page.goto(`/workshop/${id}`);
 	await expect(owner.page.getByTestId('workshop-access')).toHaveText('Only people I add');
@@ -2625,7 +2623,7 @@ test('a beta code opens a private item and its beta, typed or by its link', asyn
 		.tap();
 	await expect(share.getByRole('button', { name: 'Stop code' })).toBeDisabled();
 	await linked.reload();
-	await expect(linked.getByText('its author hasn’t shared it with you')).toBeVisible();
+	await expect(linked.getByText('or it’s private')).toBeVisible();
 });
 
 /** Picks an option that has a line under its name, which `pickOption` can't match. */

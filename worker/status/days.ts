@@ -1,15 +1,4 @@
-/** Days and times where the reader is. Cloudflare says which time zone that is; nothing keeps it. */
-
-export function zoneOf(request: Request): string {
-	const zone = request.cf?.timezone;
-	if (typeof zone !== 'string') return 'UTC';
-	try {
-		new Intl.DateTimeFormat('en-US', { timeZone: zone });
-		return zone;
-	} catch {
-		return 'UTC';
-	}
-}
+/** Days where the reader is. */
 
 /** When each of the last `count` days began in `zone`, oldest first, today's last. */
 export function dayStarts(now: number, zone: string, count: number): number[] {

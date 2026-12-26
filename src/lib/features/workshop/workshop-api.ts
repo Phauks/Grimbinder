@@ -57,6 +57,7 @@ import {
 } from '#lib/core/connectors/script-ask.ts';
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { readItemCredits, withCredits } from '#lib/core/workshop/item-credits.ts';
 import { WORKSHOP_NUMBERS_API, type WorkshopNumbers } from '#lib/core/workshop/workshop-numbers.ts';
 import { betaCodes, downloads } from './workshop-downloads.svelte.ts';
 import { forgetItem, rememberItems } from './known-items.ts';
@@ -92,14 +93,16 @@ export async function fetchItemPage(id: string): Promise<WorkshopPage | undefine
 
 /**
  * `download` once its file, tests and languages match the checksum taken when it was published (Trevor,
- * 2026-12-18: "all downloads should have a checksum"); nothing that fails reaches the app.
+ * 2026-12-18: "all downloads should have a checksum"); nothing that fails reaches the app. Its
+ * credits then go on the characters and sounds they are for.
  */
 async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
 	const { file, tests, languages } = download;
 	if ((await workshopChecksum(file, tests, languages)) !== download.checksum) {
 		throw new Error(t('workshop.checksumFailed'));
 	}
-	return download;
+	const credits = readItemCredits(download.credits);
+	return credits ? { ...download, file: withCredits(file, credits) } : download;
 }
 
 /** The newest version's file, or a kept older one's, not counted: a script's details in Search. */
@@ -254,6 +257,11 @@ export async function takeDown(id: string): Promise<void> {
 /** An admin hides an item after a report, or shows it again. */
 export async function setHidden(id: string, hidden: boolean): Promise<void> {
 	await callItem(id, itemPath(id, 'hide'), 'POST', { hidden });
+}
+
+/** An admin takes everyone called `name` off an item's credits, for good. */
+export async function takeOffCredits(id: string, name: string): Promise<void> {
+	await callItem(id, itemPath(id, 'uncredit'), 'POST', { name });
 }
 
 /** An admin puts an item at the top of Discover, or takes it off. */

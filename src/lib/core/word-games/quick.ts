@@ -17,6 +17,7 @@ import {
 	playersProblem,
 	sourceName,
 	sourceWords,
+	type PackList,
 	type Random,
 	type RoundClock
 } from './table.ts';
@@ -56,6 +57,8 @@ export interface QuickGame {
 	/** A list's id, or `own` for the host's typed words. */
 	list: string;
 	ownWords: string[];
+	/** The list as data packs make it, kept for the rounds to come. */
+	pack?: PackList;
 	used: string[];
 	points: number[];
 	/** What each seat got this round. */
@@ -68,6 +71,8 @@ export interface QuickSetup {
 	seconds: number;
 	list: string;
 	ownWords?: readonly string[];
+	/** The list as data packs make it, when any adds to it. */
+	pack?: PackList;
 }
 
 /** What keeps the setup from starting, or none. */
@@ -77,7 +82,7 @@ export function quickProblem(
 ): 'players' | 'names' | 'words' | 'list' | 'clock' | undefined {
 	const players = playersProblem(setup.players, rules.setup.min, rules.setup.max);
 	if (players) return players;
-	const words = sourceWords(setup.list, setup.ownWords);
+	const words = sourceWords(setup.list, setup.ownWords, setup.pack);
 	if (!words) return 'list';
 	if (!words.length) return 'words';
 	return setup.seconds > 0 ? undefined : 'clock';
@@ -103,6 +108,7 @@ export function startQuick(rules: QuickRules, setup: QuickSetup): QuickGame {
 		seconds: setup.seconds,
 		list: setup.list,
 		ownWords: setup.list === OWN_WORDS ? cleanWords(setup.ownWords ?? []) : [],
+		...(setup.pack ? { pack: setup.pack } : {}),
 		used: [],
 		points: players.map(() => 0),
 		added: players.map(() => 0),
@@ -116,7 +122,7 @@ const withTurn = (game: QuickGame, turn: Partial<QuickTurn>): QuickGame => ({
 });
 
 /** The list the words come from, which everyone sees; none for the host's own words. */
-export const category = (game: QuickGame): string | undefined => sourceName(game.list);
+export const category = (game: QuickGame): string | undefined => sourceName(game.list, game.pack);
 
 /** How many of the turn's words were got, or passed. */
 export const countOf = (words: readonly QuickWord[], got: boolean): number =>
@@ -129,7 +135,7 @@ const review = (game: QuickGame, words: QuickWord[]): QuickGame =>
 /** Shows the next word not yet seen this turn; with none left, the turn is over. */
 function nextWord(game: QuickGame, words: QuickWord[], random: Random): QuickGame {
 	const seen = new Set(words.map((w) => w.word));
-	const left = (sourceWords(game.list, game.ownWords) ?? []).filter((w) => !seen.has(w));
+	const left = (sourceWords(game.list, game.ownWords, game.pack) ?? []).filter((w) => !seen.has(w));
 	if (!left.length) return review(game, words);
 	const drawn = drawWords(left, game.used, 1, random);
 	return withTurn({ ...game, used: drawn.used }, { words, word: drawn.words[0] });

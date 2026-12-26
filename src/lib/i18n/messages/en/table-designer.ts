@@ -8,16 +8,16 @@ export const tableDesigner = {
 	'table-designer.played.boardAbout': 'A host runs it on the board, like Werewolf',
 	'table-designer.played.election': 'Elections',
 	'table-designer.played.electionAbout':
-		'The app runs it: nominate, vote and play cards, like Crooked Council and Dry County',
+		'The app runs it: nominate, vote and play cards, like Crooked Council',
 	'table-designer.played.oneNight': 'One night',
 	'table-designer.played.oneNightAbout':
-		'The app runs it: one night, then one vote, like Before Sunup and The Pie Thief',
+		'The app runs it: one night, then one vote, like Before Sunup',
 	'table-designer.played.word': 'Secret word',
 	'table-designer.played.wordAbout':
-		'The app runs it: someone doesn’t know the word, like Imposter and Crossed Wires',
+		'The app runs it: someone doesn’t know the word, like Imposter',
 	'table-designer.played.ask': 'Questions',
 	'table-designer.played.askAbout':
-		'The app runs it: ask about a word, then find who knew it, like Leading Question and Moonword',
+		'The app runs it: ask about a word, then find who knew it, like Moonword',
 	'table-designer.played.place': 'Places',
 	'table-designer.played.placeAbout':
 		'The app runs it: one player doesn’t know where everyone is, like Out of Place',

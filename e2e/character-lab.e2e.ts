@@ -386,9 +386,7 @@ test("the lab's game stays on this device and never opens a room", async ({ page
 	// Share opens no room at all (Trevor, 2026-12-17: "same with character analyzer, should
 	// not open actual room?"), so nobody can join the lab's game.
 	await board.getByRole('button', { name: 'Share' }).tap();
-	await expect(
-		board.getByText(/This game stays on this device, so it has no room/).first()
-	).toBeVisible();
+	await expect(board.getByText(/This game has no room/).first()).toBeVisible();
 	await expect(board.getByTestId('board-room-code')).not.toContainText(/[0-9]{3} [0-9]{3}/);
 	expect(opened).toEqual([]);
 });

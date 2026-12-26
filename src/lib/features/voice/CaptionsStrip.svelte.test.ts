@@ -143,7 +143,7 @@ describe('captions, each person for themselves', () => {
 		start(['me']);
 		await expect
 			.element(screen.getByTestId('call-captions'))
-			.toHaveTextContent('Nobody else has turned on captions for their voice yet');
+			.toHaveTextContent('Nobody else has captions on for their voice');
 	});
 
 	it('keeps to the newest line, unless scrolled back to read', async () => {

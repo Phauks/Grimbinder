@@ -6,10 +6,8 @@ export const setup = {
 	'setup.pageTitle.draw': `Draw · ${APP_NAME}`,
 	'setup.grimoire': '{Board}',
 	'setup.newGame': 'New game',
-	'setup.dealt.draft':
-		"{mode}: each player drafts their own character, so there's no bag to build here.",
-	'setup.dealt.choose':
-		"{mode}: each player chooses their own character, so there's no bag to build here.",
+	'setup.dealt.draft': "{mode}: players draft their own characters, so there's no bag.",
+	'setup.dealt.choose': "{mode}: players choose their own characters, so there's no bag.",
 	'setup.gameSettings': 'Game settings',
 	'setup.characterSelection': 'Character selection',
 	'setup.steps': 'Setup steps',
@@ -49,7 +47,7 @@ export const setup = {
 	'setup.countInfo.chosen': 'Chosen',
 	'setup.lockFor': 'Lock {name}',
 	'setup.bluffsFull': { one: '{count} bluff chosen', other: '{count} bluffs chosen' },
-	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and is also chosen to be in play.',
+	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and in play.',
 	'setup.locked': 'Locked',
 	'setup.lockedHelp': 'Unlock this character to remove it.',
 	'setup.clearSelection': 'Clear selection',
@@ -88,14 +86,13 @@ export const setup = {
 	'setup.replace.title': 'Replace the bag?',
 	'setup.leave.title': 'Leave the draw?',
 	'setup.leave.body': {
-		one: '{count} of {total} tiles hasn’t been drawn yet. We’ll keep the bag, so you can come back to the draw.',
-		other:
-			'{count} of {total} tiles haven’t been drawn yet. We’ll keep the bag, so you can come back to the draw.'
+		one: '{count} of {total} tiles hasn’t been drawn. You can come back to the draw.',
+		other: '{count} of {total} tiles haven’t been drawn. You can come back to the draw.'
 	},
 	'setup.replace.body': {
-		one: '{count} of {total} tiles has been drawn. This makes a new bag of {tiles} tiles and starts the draw again. It clears the character that was dealt and its reminders. Names will stay.',
+		one: '{count} of {total} tiles has been drawn. This clears it and starts again with {tiles} tiles.',
 		other:
-			'{count} of {total} tiles have been drawn. This makes a new bag of {tiles} tiles and starts the draw again. It clears the characters that were dealt and their reminders. Names will stay.'
+			'{count} of {total} tiles have been drawn. This clears them and starts again with {tiles} tiles.'
 	},
 	'setup.replace.keep': 'Keep',
 	'setup.replace.confirm': 'Replace',
@@ -112,15 +109,14 @@ export const setup = {
 	'setup.check.jinxes': '{Overrides}',
 	'setup.check.and': 'and',
 	'setup.check.choose': 'Choose',
-	'setup.check.notOnScript':
-		'{name} needs the {required} in play, but the {required} isn’t on the script.',
+	'setup.check.notOnScript': '{name} needs the {required} in play. It isn’t on the script.',
 	'setup.selectedOnly': 'Show only selected',
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
 	'setup.addOfType': 'Add a {type}',
 	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
-	'setup.notInBagLong': 'It’s in play, but its token doesn’t go in the bag.',
+	'setup.notInBagLong': 'In play, but its token doesn’t go in the bag.',
 	'setup.bluffShort': 'Bluff',
 	'setup.bluffInPlay': '{demon_one} bluff, in play',
 	'setup.characterInfo': 'About the {name}',
@@ -147,7 +143,7 @@ export const setup = {
 	'setup.ownCheck.guessed': 'Guessed from its ability',
 	'setup.ownCheck.unknown': 'Unknown',
 	'setup.ownCheck.checked': 'Checked',
-	'setup.ownCheck.cantRead': 'Couldn’t read the changed character, so the script hasn’t changed.',
+	'setup.ownCheck.cantRead': 'Couldn’t read the changed character. The script hasn’t changed.',
 
 	'setup.tileSymbol.star': 'Star',
 	'setup.tileSymbol.moon': 'Moon',
@@ -252,14 +248,13 @@ export const setup = {
 	'setup.dealCheck.swap': 'Swap',
 	'setup.dealCheck.again': 'Deal again',
 	'setup.dealCheck.leave': 'Close without showing characters?',
-	'setup.dealCheck.leaveBody': "You haven't shown anyone the characters you just dealt.",
+	'setup.dealCheck.leaveBody': 'Nobody has seen the characters you just dealt.',
 	'setup.deal.title': 'Deal at random?',
 	'setup.deal.body': {
-		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a device.',
-		other:
-			'The {count} tiles left in the bag go to the empty seats at random, whether or not those players have a device.'
+		one: 'The tile left in the bag goes to an empty seat.',
+		other: 'The {count} tiles left in the bag go to the empty seats at random.'
 	},
-	'setup.draw.noBag': 'No bag. Select characters and build the bag first.',
+	'setup.draw.noBag': 'Choose characters and build the bag first.',
 	'setup.draw.bag': 'Bag',
 	'setup.draw.held': 'Held',
 	'setup.draw.tile': 'Tile {number}',
@@ -291,8 +286,7 @@ export const setup = {
 	'setup.lock.lock': 'Lock the draw',
 	'setup.lock.unlock': 'Unlock the draw',
 	'setup.lock.setTitle': 'Lock the draw',
-	'setup.lock.setBody':
-		'Players can draw without this PIN, but need it to leave the draw. It will be the PIN for the whole game.',
+	'setup.lock.setBody': 'You’ll need this PIN to leave the draw. It’s the PIN for the whole game.',
 	'setup.lock.pin': 'PIN',
 	'setup.lock.again': 'PIN again',
 	'setup.lock.mismatch': 'The PINs don’t match.',
@@ -309,14 +303,14 @@ export const setup = {
 		other: 'Unlocking in {count} seconds.'
 	},
 	'setup.lock.keepLocked': 'Keep locked',
-	'setup.lock.handBack': 'All the tiles have been drawn. Hand the device back to the {Host}.',
+	'setup.lock.handBack': 'All the tiles are drawn. Hand the device back to the {Host}.',
 	'setup.lock.clear': 'Clear PIN',
 	'setup.lock.boardTitle': 'The grimoire is locked',
 	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the grimoire.',
 	'setup.lock.backToDraw': 'Back to the draw',
 	'setup.lock.coverSetTitle': 'Set the {Host} PIN',
 	'setup.lock.coverSetBody':
-		'You’ll need this PIN to uncover the grimoire. It will be the PIN for the whole game, including the locked draw.',
+		'You’ll need this PIN to uncover the grimoire. It’s the PIN for the whole game.',
 	'setup.lock.uncovering': {
 		one: 'Uncovering in {count} second.',
 		other: 'Uncovering in {count} seconds.'

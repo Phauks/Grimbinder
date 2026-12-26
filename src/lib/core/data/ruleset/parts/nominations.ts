@@ -18,7 +18,7 @@ export const NOMINATIONS = gamePart(
 			nominatedOnce: opt(about('Each player may be nominated only once a day.', B)),
 			by: opt(
 				about(
-					'Who makes a nomination in a game on the players’ own devices: `players`, each from their own, or `host`, who records it for them (left out, `host`). The host may always record one.',
+					'Who nominates in a game on the players’ own devices: `players`, or `host` (the default), who records it for them.',
 					oneOf(['host', 'players'])
 				)
 			),
