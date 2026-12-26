@@ -47,5 +47,6 @@ export const common = {
 	'common.gameTooNew': `This game was saved by a newer version of ${APP_NAME}. Refresh to update, then open it again.`,
 	'common.players': { one: '{count} player', other: '{count} players' },
 	'common.back': 'Back',
+	'common.notSaved': 'Couldn’t save {file}',
 	'common.undo': 'Undo'
 } as const;

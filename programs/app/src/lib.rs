@@ -11,6 +11,13 @@ use tauri_plugin_opener::OpenerExt;
 const SITE: &str = "https://themidnightsaloon.com"; // brand: site
 const NAME: &str = "Midnight Saloon"; // brand: name
 
+/// What the site may ask `../native` for here, so a site newer than the app knows what it can use.
+const CAN: &[&str] = if cfg!(target_os = "android") {
+    &["call", "save", "share"]
+} else {
+    &[]
+};
+
 /// What runs in the page before its own code: it says which system this is, and tells `../native`
 /// when a call starts and stops.
 const BRIDGE: &str = include_str!("bridge.js");
@@ -35,9 +42,14 @@ fn bridge() -> String {
         "system": std::env::consts::OS,
         "version": env!("CARGO_PKG_VERSION"),
         "site": SITE,
+        "can": CAN,
     });
     let bridge = BRIDGE.replace("__SYSTEM__", &system.to_string());
-    if cfg!(feature = "probe") { bridge + include_str!("probe.js") } else { bridge }
+    if cfg!(feature = "probe") {
+        bridge + include_str!("probe.js")
+    } else {
+        bridge
+    }
 }
 
 /// What `probe.js` found, for the workflow to read.
@@ -74,29 +86,32 @@ pub fn run() {
                     }
                 }
             };
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .initialization_script(bridge())
-                .on_permission_request(|_, kind| allowed(&kind))
-                .on_navigation({
-                    let outside = outside.clone();
-                    move |url| {
-                        let stay = stays(url);
-                        if !stay && !is_probe(url) {
-                            outside(url);
+            let window =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .initialization_script(bridge())
+                    .on_permission_request(|_, kind| allowed(&kind))
+                    .on_navigation({
+                        let outside = outside.clone();
+                        move |url| {
+                            let stay = stays(url);
+                            if !stay && !is_probe(url) {
+                                outside(url);
+                            }
+                            stay
                         }
-                        stay
-                    }
-                })
-                .on_new_window(move |url, _| {
-                    outside(&url);
-                    NewWindowResponse::Deny
-                });
+                    })
+                    .on_new_window(move |url, _| {
+                        outside(&url);
+                        NewWindowResponse::Deny
+                    });
             #[cfg(desktop)]
             let window = window
                 .title(NAME)
                 .inner_size(1280.0, 832.0)
                 .min_inner_size(380.0, 560.0)
                 .background_color(tauri::window::Color(20, 11, 11, 255))
+                // Into the Downloads folder, under the name the site gives.
+                .on_download(|_, _| true)
                 // The site has its own places to drop a file on.
                 .disable_drag_drop_handler();
             // iPhones keep the site for when there's no internet only for the app's own sites
