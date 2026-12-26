@@ -170,7 +170,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 }
 
 /**
- * `GET /api/friends/groups` with an API key, the only thing a key reaches under `/api/friends`:
+ * `GET /api/friends/groups` with an API key (keys.ts):
  * the account's groups, which a scheduled game names by code. Nobody in them, and no rooms.
  */
 export async function handleKeyGroups(
