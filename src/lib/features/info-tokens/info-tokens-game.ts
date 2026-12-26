@@ -4,15 +4,16 @@
  */
 // The Library's games, which what is read here may name.
 import '#lib/features/modes/custom-games.svelte.ts';
-import { DEFAULT_GAME, knownGame } from '#lib/core/data/game-characters.ts';
+import { knownGame } from '#lib/core/data/game-characters.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 
 const GAME_KEY = 'grim-games:info-tokens:game:v1';
 
 export function storedInfoTokensGame(): string {
-	return knownGame(readStoredText(GAME_KEY)) ?? DEFAULT_GAME;
+	return knownGame(readStoredText(GAME_KEY)) ?? FIRST_GAME.id;
 }
 
 export function keepInfoTokensGame(game: string): void {
-	writeStoredText(GAME_KEY, game === DEFAULT_GAME ? undefined : game);
+	writeStoredText(GAME_KEY, game);
 }

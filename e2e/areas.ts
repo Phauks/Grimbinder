@@ -342,6 +342,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
 			'maintenance.e2e.ts',
+			'status-page.e2e.ts',
 			'streamer-mode.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
@@ -438,6 +439,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'workshop-discover.e2e.ts',
 			'workshop-loading.e2e.ts',
 			'workshop-numbers.e2e.ts',
+			'workshop-credits.e2e.ts',
 			'workshop-pictures.e2e.ts'
 		],
 		features: [

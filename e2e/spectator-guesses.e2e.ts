@@ -30,13 +30,13 @@ test('someone watching guesses who is evil, and everyone sees it once the game i
 	await pick('Dev').tap();
 	await pick('Fay').tap();
 	await expect(pick('Fay')).toHaveAttribute('aria-pressed', 'true');
-	await guess.getByRole('combobox', { name: 'Which is the Demon?' }).tap();
+	await guess.getByRole('combobox', { name: 'Which is the Beast?' }).tap();
 	await mina.getByRole('option', { name: 'Gus' }).tap();
 	// The room keeps it.
 	await mina.reload();
 	await openTab(mina, 'Guesses');
 	await expect(pick('Fay')).toHaveAttribute('aria-pressed', 'true');
-	await expect(guess.getByRole('combobox', { name: 'Which is the Demon?' })).toHaveText('Gus');
+	await expect(guess.getByRole('combobox', { name: 'Which is the Beast?' })).toHaveText('Gus');
 
 	// Another spectator sees only their own.
 	await openTab(theo, 'Guesses');
@@ -55,7 +55,7 @@ test('someone watching guesses who is evil, and everyone sees it once the game i
 	const session = await openPane(page, 'Session');
 	const best = session.getByTestId('spectator-guesses').getByTestId('guess-best');
 	await expect(best.getByRole('listitem')).toHaveText([
-		/^Mina\s*2 of 2 and the Demon, since Day 2$/,
+		/^Mina\s*2 of 2 and the Beast, since Day 2$/,
 		/^Theo\s*1 of 2, since Day 2$/
 	]);
 
@@ -73,14 +73,14 @@ test('someone watching guesses who is evil, and everyone sees it once the game i
 		.getByRole('alertdialog', { name: 'Share the grimoire?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
-	const final = theo.getByRole('dialog', { name: 'Final grimoire' });
+	const final = theo.getByRole('dialog', { name: 'Final binder' });
 	await final.getByRole('button', { name: 'Close' }).first().tap();
 	await openTab(theo, 'Guesses');
 	await expect(results.getByTestId('guess-best').getByRole('listitem')).toHaveText([
-		/^Mina\s*2 of 2 and the Demon/,
+		/^Mina\s*2 of 2 and the Beast/,
 		/^You\s*1 of 2/
 	]);
-	await expect(results.getByTestId('guess-share').first()).toContainText('Imp');
+	await expect(results.getByTestId('guess-share').first()).toContainText('Outlaw');
 });
 
 test('someone watching who takes a seat stops guessing, and their other tabs still open', async ({

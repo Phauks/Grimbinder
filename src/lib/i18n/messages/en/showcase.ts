@@ -227,6 +227,9 @@ export const showcase = {
 	'showcase.itemPictures': 'Logos and pictures on items',
 	'showcase.itemPicturesLine':
 		'Publish a Workshop item with a logo beside its name and up to eight pictures on its page.',
+	'showcase.itemCredits': 'Credits for every part',
+	'showcase.itemCreditsLine':
+		'Name everyone who made a Workshop item, down to one picture or one character’s flavour text.',
 	'showcase.versionNumbers': 'Version numbers that say who updates',
 	'showcase.versionNumbersLine':
 		'Publishing asks who needs the update: everyone in the game, only the {Host}, or nobody for a fix.',
@@ -334,11 +337,12 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.status': 'Status page',
 	'showcase.diagnostics': 'Diagnostics',
+	'showcase.statusLine': 'Whether the site is working, with 90 days of history.',
 	'showcase.diagnosticsLine': "What to send when something's wrong, ready to copy or download.",
 	'showcase.appUpdates': 'App updates',
-	'showcase.appUpdatesLine':
-		'The app updates itself as it opens and shows you what’s new while you wait. You can also open it right away, or update from the menu any time.',
+	'showcase.appUpdatesLine': 'It updates as it opens, or after. You choose.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine':

@@ -10,6 +10,7 @@ export const maintenance = {
 	'maintenance.offline': 'Continue offline',
 	'maintenance.offlineHelp':
 		'Offline, you can still run games and read scripts saved on this device.',
+	'maintenance.status': 'Status page',
 	'maintenance.admin': 'Admin sign-in',
 	'maintenance.adminReason': 'Only admins can use the whole site during maintenance.',
 	'maintenance.ok': 'OK',

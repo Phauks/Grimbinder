@@ -13,6 +13,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import AiChange from './AiChange.svelte';
+	import TakeOffCredit from './TakeOffCredit.svelte';
 	import ItemPeople from './ItemPeople.svelte';
 	import { setHidden, setPicked, takeDown } from './workshop-api.ts';
 	import { aiText } from './workshop-text.ts';
@@ -106,6 +107,7 @@
 		{/snippet}
 	</SettingRow>
 	{#if account.admin}
+		<TakeOffCredit {item} {onChanged} />
 		<SettingRow
 			label={t('workshop.admin.pick')}
 			description={t(pickable ? 'workshop.admin.pickNote' : 'workshop.admin.pickHidden')}
