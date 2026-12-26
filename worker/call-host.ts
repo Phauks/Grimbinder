@@ -199,7 +199,9 @@ export function callSfu({ ctx, env }: CallParts) {
 export async function tellCallHost(
 	ctx: DurableObjectState,
 	room: RoomState,
-	pubs: Record<string, { sessionId: string }>
+	pubs: Record<string, { sessionId: string }>,
+	/** The pages the game is streamed through (room-stream.ts): not who streams. */
+	pages: Record<string, { sessionId: string }>
 ): Promise<void> {
 	const program = callHostId(ctx) && connected(ctx);
 	if (!program) return;
@@ -207,12 +209,14 @@ export async function tellCallHost(
 	const script = room.party ? undefined : await ctx.storage.get<ScriptView>('script');
 	const link = await linkGame(ctx.storage, room);
 	const names = namesOf(room);
+	const streams = Object.values(pages).map(({ sessionId }) => [sessionId, 'Stream view']);
 	const people: CallHostPeople = {
 		type: 'people',
 		game: script?.script.meta?.name || link?.name || (link?.id && gameName(link.id)),
-		people: Object.fromEntries(
-			Object.entries(pubs).map(([speaker, { sessionId }]) => [sessionId, names[speaker] ?? ''])
-		)
+		people: Object.fromEntries([
+			...Object.entries(pubs).map(([speaker, { sessionId }]) => [sessionId, names[speaker] ?? '']),
+			...streams
+		])
 	};
 	const said = JSON.stringify(people);
 	if (said === program.people) return;

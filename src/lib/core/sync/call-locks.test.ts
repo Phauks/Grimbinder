@@ -68,6 +68,23 @@ describe('the keys to a call on the Storyteller’s computer', () => {
 		expect(changed).toEqual(new Set(['ann', 'bob', 'cat']));
 	});
 
+	it('go to a stream’s page for what it may show, which sends nothing itself', () => {
+		const { locks } = start();
+		const may = (listener: string, speaker: string, kind: string) =>
+			listener !== 'page' || (speaker === 'ann' && kind === 'audio');
+		const shown = nextLocks(locks, sessions, may, newKey, ['page']);
+		expect(shown.changed).toEqual(new Set(['ann', 'bob', 'cat', 'page']));
+		expect(shown.locks.page).toBeUndefined();
+		expect(keysFor(shown.locks, 'page')).toEqual({
+			from: { ann: { audio: { id: 1, key: shown.locks.ann.audio.key } } }
+		});
+		expect(shown.locks.bob).toEqual(locks.bob);
+		// Gone: a new key without it.
+		const gone = nextLocks(shown.locks, sessions, may, newKey);
+		expect(gone.locks.ann.audio).toMatchObject({ id: 2, for: ['bob', 'cat'] });
+		expect(keysFor(gone.locks, 'page')).toEqual({ from: {} });
+	});
+
 	it('count from 0 again after 255', () => {
 		const { locks } = start();
 		locks.ann.audio.id = 255;
