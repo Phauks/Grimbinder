@@ -757,9 +757,10 @@
 				come with the app.
 			</li>
 			<li>
-				<strong>Pictures of a Tabletop Simulator table.</strong> When you import a table, its cards load
-				from the sites the table names, often Steam's, without telling them which page asked. Those sites
-				see your request like any page visit. The table's file stays on your device.
+				<strong>Tables from Tabletop Simulator.</strong> When you import a table, its cards load straight
+				from the sites the table names, often Steam's, so those sites see your request like any page visit.
+				We don't get the table's file. The draft you make from it, with small copies of its pictures,
+				is saved like your other drafts.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of

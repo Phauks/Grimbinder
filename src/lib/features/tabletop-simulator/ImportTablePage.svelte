@@ -100,10 +100,11 @@
 			tableImport.made();
 			const missing = wanted.length - images.size;
 			await goto(resolve('/build-game'));
-			toast(
-				t('table-import.made'),
-				missing ? t('table-import.noPictures', { count: missing }) : t('table-import.madeLine')
-			);
+			const next = missing
+				? t('table-import.noPictures', { count: missing })
+				: t('table-import.madeLine');
+			// Publishing the game would share the copies its characters now carry.
+			toast(t('table-import.made'), images.size ? `${next} ${t('table-import.rights')}` : next);
 		} finally {
 			making = false;
 		}

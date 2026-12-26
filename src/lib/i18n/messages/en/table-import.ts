@@ -49,6 +49,8 @@ export const tableImport = {
 		one: 'Couldn’t copy {count} picture, so that character has the usual icon.',
 		other: 'Couldn’t copy {count} pictures, so those characters have the usual icon.'
 	},
+	'table-import.rights':
+		'The pictures belong to whoever made them, so check you may use them before you publish.',
 	'table-import.replace': 'Sort {name} instead?',
 	'table-import.replaceLine': 'You’ll lose the sorting you’ve done on {name}.'
 } as const;
