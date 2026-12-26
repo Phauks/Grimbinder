@@ -215,7 +215,7 @@ test('an admin has the Helper translate what is missing', async ({ page }, testI
 	await pickOption(page, page.getByTestId('languages-language'), 'Español');
 	await line(page, name).first().getByRole('textbox').fill('Guardián');
 	const note = page.getByTestId('languages-helper');
-	await expect(note).toContainText('uses 1 of the 74');
+	await expect(note).toContainText('uses 1 of your 74');
 	await button.tap();
 
 	// Only what was empty, and nothing it wrote counts as checked.
