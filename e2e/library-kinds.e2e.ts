@@ -71,7 +71,7 @@ test('a sound pack is a Library item: added from its file, played, used and dele
 	await expect(opened.getByTestId('sound-pack-sounds')).toContainText('Dusk bell');
 	await opened.getByRole('button', { name: 'Use for game moments' }).tap();
 	await expect(
-		page.getByText('Its sounds will now play at the game moments they’re named after')
+		page.getByText('Its sounds now play at the moments they’re named after')
 	).toBeVisible();
 	await deleteOpen(page, 'Harbour');
 });
@@ -88,7 +88,7 @@ test('a background is a Library item: added from its file, put on the board and 
 	await expect(opened.getByTestId('library-background-preview')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game you haven’t chosen another for')
+		page.getByText('This is now the background of every game you haven’t set one for')
 	).toBeVisible();
 	await deleteOpen(page, 'Ember Hearth');
 });
@@ -104,7 +104,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 	await expect(opened.locator('canvas')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game you haven’t chosen another for')
+		page.getByText('This is now the background of every game you haven’t set one for')
 	).toBeVisible();
 
 	// Kept on this device, offered with a picture of itself, and on the board.

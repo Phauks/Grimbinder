@@ -30,10 +30,10 @@ export const gameFlow = {
 	'game-flow.bagLine': 'Only the ones chosen go in',
 	'game-flow.draw': 'Draw',
 	'game-flow.drawLine': 'Each player draws, or gets their {role} on their device',
-	'game-flow.drafted': 'Each player is offered a few in turn, and keeps one',
-	'game-flow.chosen': 'The bag deals a type, and each player chooses a {role} of it',
+	'game-flow.drafted': 'Each player is offered a few, and keeps one',
+	'game-flow.chosen': 'The bag deals a type, and each player chooses a {role}',
 	'game-flow.check': 'Check the deal',
-	'game-flow.checkLine': '{host} may swap two players, or deal again',
+	'game-flow.checkLine': '{host} may swap two players or deal again',
 	'game-flow.reminders': 'Place setup reminders',
 
 	'game-flow.wake': 'Players wake',
@@ -68,8 +68,7 @@ export const gameFlow = {
 	'game-flow.needed': 'Needed, {count} alive',
 	'game-flow.votes': { one: '{count} vote', other: '{count} votes' },
 	'game-flow.block': 'On the block',
-	'game-flow.blockLine':
-		'The most votes so far. The next player needs more, and a tie takes both off the block.',
+	'game-flow.blockLine': 'The most votes so far. A tie takes both off the block.',
 	'game-flow.another': 'Another nomination?',
 	'game-flow.enough': 'Enough votes?',
 	'game-flow.perDay': 'A day',
@@ -83,7 +82,7 @@ export const gameFlow = {
 	'game-flow.mayTalk': 'They may still talk',
 	'game-flow.silent': 'They stay silent',
 	'game-flow.voting': 'Voting',
-	'game-flow.lastVote': 'One vote left for the rest of the game',
+	'game-flow.lastVote': 'One vote left',
 
 	'game-flow.enders': 'Can change how it ends'
 } as const;

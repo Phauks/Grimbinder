@@ -19,9 +19,33 @@ export interface Downtime extends Span {
 	part: StatusPart;
 }
 
-/** One stretch of trouble, whichever parts it reached. */
+/** What an admin wrote about a problem, for everyone to read. */
+export interface StatusNote {
+	at: number;
+	text: string;
+}
+
+/** One stretch of trouble, whichever parts it reached. When it began tells it from the others. */
 export interface Problem extends Span {
 	down: Downtime[];
+	/** An admin's name for it, in place of which parts were down. */
+	title?: string;
+	/** Newest first. */
+	notes?: StatusNote[];
+}
+
+export const MAX_STATUS_TITLE = 80;
+export const MAX_STATUS_NOTE = 500;
+
+/** What an admin changes about the problem that began at `problem`. */
+export interface ProblemChange {
+	problem: number;
+	/** Its title from now on; empty goes back to which parts were down. */
+	title?: string;
+	/** One more note. */
+	note?: string;
+	/** When the note to take away was written. */
+	remove?: number;
 }
 
 export interface PlannedWork extends Span {
@@ -120,6 +144,22 @@ export function afterCheck(before: StatusRecord | undefined, check: StatusCheck)
 	return record;
 }
 
+/** The record with `change` made at `now`; undefined when that problem isn't kept. */
+export function changeProblem(
+	before: StatusRecord,
+	{ problem: from, title, note, remove }: ProblemChange,
+	now: number
+): StatusRecord | undefined {
+	const record = structuredClone(before);
+	const problem = record.problems.find((each) => each.from === from);
+	if (!problem) return undefined;
+	if (title) problem.title = title;
+	else if (title === '') delete problem.title;
+	const notes = (problem.notes ?? []).filter(({ at }) => at !== remove);
+	problem.notes = note ? [{ at: now, text: note }, ...notes] : notes;
+	return record;
+}
+
 function goesDown(record: StatusRecord, part: StatusPart, from: number): void {
 	const last = record.problems[0];
 	if (last && (last.to === undefined || from - last.to <= SAME_PROBLEM)) {
@@ -167,11 +207,19 @@ function lasted(spans: readonly Span[], window: Stretch, except: readonly Span[]
 /** How a day went for one part; `none` when it wasn't checked for most of it. */
 export type DayState = 'ok' | 'some' | 'bad' | 'planned' | 'none';
 
+export interface DayReport {
+	state: DayState;
+	/** How long it was down, planned work left out. */
+	lost: number;
+	/** As a part's `uptime`, for this day. */
+	uptime?: number;
+}
+
 export interface PartReport {
 	part: StatusPart;
 	down: boolean;
 	/** One a day, oldest first. */
-	days: DayState[];
+	days: DayReport[];
 	/** The part of the checked time it worked, out of 1, planned work left out; none checked yet. */
 	uptime?: number;
 }
@@ -184,25 +232,35 @@ export function partReports(record: StatusRecord, dayStarts: readonly number[]):
 	const down = downNow(record);
 	return STATUS_PARTS.map((part) => {
 		const downs = record.problems.flatMap((p) => p.down.filter((each) => each.part === part));
-		const days = dayStarts.map((start, index): DayState => {
+		const uptimeIn = (window: Stretch): Pick<PartReport, 'uptime'> => {
+			const total = lasted([checked], window, leftOut);
+			return total > 0 ? { uptime: 1 - lasted(downs, window, leftOut) / total } : {};
+		};
+		const days = dayStarts.map((start, index): DayReport => {
 			const day: Stretch = [
 				Math.max(start, since),
 				Math.min(dayStarts[index + 1] ?? checkedAt, checkedAt)
 			];
 			// Today, before its first check.
-			if (day[1] <= day[0]) return start > since ? 'ok' : 'none';
+			if (day[1] <= day[0]) return { state: start > since ? 'ok' : 'none', lost: 0 };
 			const lost = lasted(downs, day, leftOut);
-			if (lost) return lost >= HOUR ? 'bad' : 'some';
-			if (within(maintenance, day).length) return 'planned';
-			return lengthOf(within(unknown, day)) * 2 > day[1] - day[0] ? 'none' : 'ok';
+			const mostlyUnknown = lengthOf(within(unknown, day)) * 2 > day[1] - day[0];
+			const state = lost
+				? lost >= HOUR
+					? 'bad'
+					: 'some'
+				: within(maintenance, day).length
+					? 'planned'
+					: mostlyUnknown
+						? 'none'
+						: 'ok';
+			return { state, lost, ...uptimeIn(day) };
 		});
-		const window: Stretch = [Math.max(dayStarts[0], since), checkedAt];
-		const total = lasted([checked], window, leftOut);
 		return {
 			part,
 			down: down.includes(part),
 			days,
-			...(total > 0 && { uptime: 1 - lasted(downs, window, leftOut) / total })
+			...uptimeIn([Math.max(dayStarts[0], since), checkedAt])
 		};
 	});
 }

@@ -69,20 +69,18 @@ export const schedule = {
 	'schedule.edit': 'Edit',
 	'schedule.cancelGame': 'Cancel this game',
 	'schedule.cancelAsk': 'Cancel this game?',
-	'schedule.cancelBody':
-		'We’ll tell everyone who’s going or waiting for a seat that it’s cancelled.',
+	'schedule.cancelBody': 'We’ll tell everyone who’s going or waiting.',
 	'schedule.gone': 'This game is no longer scheduled.',
-	'schedule.loadFailed': 'Couldn’t load this game. Check your connection and try again.',
+	'schedule.loadFailed': 'Couldn’t load this game. Check your connection.',
 	// A list row.
 	'schedule.rowHost': '{host} · {going} of {seats} going',
 	'schedule.rowNeeded': 'Needs a host · {going} of {seats} going',
 	'schedule.open': 'Open',
 	'schedule.noUsername': 'No username',
-	'schedule.signInBody':
-		'You need an account to schedule a game or say you’re going, so that everyone can see who’s coming.',
+	'schedule.signInBody': 'You need an account to schedule a game or say you’re going.',
 	// Why a change was turned down.
 	'schedule.refused.invalid': 'Check the date and every field, then try again.',
-	'schedule.refused.limit': 'You already have as many upcoming games as one account can post.',
+	'schedule.refused.limit': 'You’ve posted as many upcoming games as you can.',
 	'schedule.refused.full': 'Every seat is taken.',
 	'schedule.refused.not-found': 'This game is no longer scheduled.',
 	'schedule.refused.taken': 'Someone else is hosting it now.',
@@ -91,7 +89,7 @@ export const schedule = {
 	'schedule.refused.not-member': 'You’re not in one of those groups.',
 	// The notification when the host opens it.
 	'schedule.push.title': '{name} is open',
-	'schedule.push.body': 'The host opened the game. Open this to join.',
+	'schedule.push.body': 'Open this to join.',
 	// The reminder, a cancelled game, and a seat for someone waiting; {when} is its start.
 	'schedule.push.soon.title': '{name} is coming up',
 	'schedule.push.soon.body': 'Starts {when}',

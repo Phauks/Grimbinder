@@ -146,7 +146,7 @@ export const day = {
 	'day.useAnswerAny': 'Any player: the ability is drunk or poisoned',
 	'day.useAnswerDead': 'Nothing: the dead may not guess',
 	'day.useAnswerWhen': 'When',
-	'day.useAnswerTomorrow': 'Tomorrow, as it is now; drunk or poisoned then may make it false',
+	'day.useAnswerTomorrow': 'Tomorrow, as things are now',
 	'day.useDies': 'Dies',
 	'day.useDiesLabel': '{name} dies',
 	'day.useOnNone': 'None',
@@ -213,11 +213,9 @@ export const day = {
 	'day.slow.dayMore': '1 day more',
 	'day.slow.endNow': 'End it now',
 	'day.slow.endDay': 'End the day’s time now?',
-	'day.slow.endDayHelp':
-		'Votes close for everyone, including players who haven’t voted yet. You can give the day more time later.',
+	'day.slow.endDayHelp': 'Closes votes for everyone. You can add more time later.',
 	'day.slow.endNight': 'End the night’s time now?',
-	'day.slow.endNightHelp':
-		'Players who haven’t answered yet see that the time is up. You can give the night more time later.',
+	'day.slow.endNightHelp': 'Players who haven’t answered see that time is up.',
 	'day.quiet.veterans': 'Veterans quiet {clock}',
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Picture before the game starts',
@@ -275,8 +273,7 @@ export const day = {
 	'day.announce.died': '{name}, in seat {seat}, died in the night.',
 	'day.announce.diedUnnamed': 'The player in seat {seat} died in the night.',
 	'day.announce.revealed': 'They were the {character}.',
-	'day.announce.custom':
-		'This game has custom characters, so some announcements may be missing here.',
+	'day.announce.custom': 'This game has custom characters, so some announcements may be missing.',
 	'day.announce.revived': '{name}, in seat {seat}, is alive.',
 	'day.announce.revivedUnnamed': 'The player in seat {seat} is alive.',
 	'day.announce.backToLife': 'brought back to life',
@@ -367,7 +364,7 @@ export const day = {
 	'day.wishEffect.none': 'None',
 	'day.wishEffect.good-drunk': 'Every good player is drunk',
 	'day.wishSave': 'Save',
-	'day.wishDeclinedNote': 'If you decline a wish, they can make another one.',
+	'day.wishDeclinedNote': 'They can make another wish if you decline.',
 	'day.wishAgain': 'One of their wishes has already been granted.',
 	// Tonight's checklist, the pane's Night tab.
 	'day.nightChecklist': 'All steps',

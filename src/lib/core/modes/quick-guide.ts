@@ -9,11 +9,11 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const QUICK_GUIDE_INTRO = [
-	'In a quick guessing game, each player in turn guesses as many words as they can from the clues the others shout, before the clock runs out. The app picks the words, so nobody hosts it.',
+	'Each player in turn guesses as many words as they can from the others’ clues, before the clock runs out. Nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the three parts below: setup, words and turns.',
 	'Everyone plays for themselves, so there are no alignments or types. setup is free and says how many can play.',
 	'The words come from the app’s own lists, or the ones the host types at setup. The file only says which list setup starts with.',
-	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.'
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.'
 ];
 
 /** Every object of a quick guessing game, outermost first, in the order a file is written. */

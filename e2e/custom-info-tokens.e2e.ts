@@ -1,5 +1,8 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 /** Selects `word` inside the card editor, as a Storyteller's drag would. */
 async function select(page: Page, word: string) {

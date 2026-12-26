@@ -16,8 +16,8 @@ export const messages = {
 	'messages.askedYou': 'Asked by {name}',
 	'messages.asked': '{name} asked you to join',
 	'messages.ask.about':
-		'This includes every channel in the chat, and any added later. New members can read earlier messages. You can leave the chat and stay in the group.',
-	'messages.asked.about': 'You can read messages after you join, and leave at any time.',
+		'You’ll be in every channel, now and later. New members can read earlier messages.',
+	'messages.asked.about': 'You can read messages after you join, and leave any time.',
 	'messages.join': 'Join',
 	'messages.decline': 'No thanks',
 	'messages.closed.not-friends': "You're no longer friends",
@@ -33,20 +33,20 @@ export const messages = {
 	'messages.leave.title': 'Leave {name}?',
 	'messages.leave.text': 'Your messages will stay. A friend in the chat can add you again.',
 	'messages.leave.groupText':
-		"Your messages will stay, and you'll still be in the group. You can join its chat again.",
+		"Your messages will stay, and you'll still be in the group. You can come back.",
 	'messages.card.invite': 'Invite to your game',
 	'messages.card.script': 'A script',
 	'messages.card.workshop': 'A Workshop item',
 	'messages.card.pickWorkshop': 'Workshop items',
 	'messages.card.findWorkshop': 'Find an item',
 	'messages.card.game': 'My game',
-	'messages.card.noGame': 'Open Share in your game first, so people can join it.',
+	'messages.card.noGame': 'Open Share in your game first.',
 	'messages.card.over': 'This game has ended.',
 	'messages.notify': 'Notify me of new messages',
 	// The service worker words the notification with these.
 	'messages.push.title': 'New message',
 	'messages.push.body': '{name} sent a message',
-	'messages.push.streaming': 'You have a new notification. Open the app to see it.',
+	'messages.push.streaming': 'You have a new notification.',
 	'messages.push.someone': 'Someone',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',
@@ -55,8 +55,7 @@ export const messages = {
 	'messages.channels': 'Channels',
 	'messages.channels.in': 'Channels in {name}',
 	'messages.channels.new': '{name} now has channels',
-	'messages.channels.newText':
-		"You joined this chat before it had channels. You're now in all of them, and any added later. You can mute any channel, or leave the chat and stay in the group.",
+	'messages.channels.newText': "You're in every channel, now and later. You can mute any of them.",
 	'messages.channels.gotIt': 'Got it',
 	'messages.channel.first': 'general',
 	'messages.channel.unnamed': 'unnamed',
@@ -76,5 +75,5 @@ export const messages = {
 	'messages.delete.title': 'Delete this message?',
 	'messages.delete.text': 'This deletes it for everyone.',
 	'messages.block.text':
-		"You won't see each other's private chats, and you won't see their messages in shared chats. They won't be told, and you'll stop being friends."
+		"You'll stop being friends and won't see each other's private chats. We won't tell them."
 } as const;
