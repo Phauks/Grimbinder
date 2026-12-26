@@ -30,6 +30,8 @@ export interface SignInAsk {
 }
 
 const PATH = '/sign-in';
+/** The sign-in page is the page itself: loaded at its own address, not over another. */
+export const atSignIn = (): boolean => page.route.id === PATH;
 const here = () => location.pathname + location.search + location.hash;
 const hrefFrom = (from: string) => `${resolve(PATH)}#${from}`;
 

@@ -1,7 +1,7 @@
 import { itemAction, libraryItem, openImport } from './library-actions.ts';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard, openCustomSheet } from './new-game.ts';
+import { chooseClocktower, toBoard, openCustomSheet } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import {
@@ -696,6 +696,7 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 
 	// Still offered after a reload, and never saved.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await expect(collection).toHaveText('Starter');
 	await expect(field).toHaveText('Trouble Brewing');
 	await openCustomSheet(page);

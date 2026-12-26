@@ -1,7 +1,7 @@
 import { libraryAdd, libraryItem, newFolder, openImport, rowAction } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { saveTheme } from './theme.ts';
-import { openModesAndRules } from './new-game.ts';
+import { chooseClocktower, openModesAndRules } from './new-game.ts';
 import { BOTC_VERSION } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -146,6 +146,7 @@ test('a script removed from the Library on one device leaves the other too', asy
 /** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -167,6 +168,7 @@ async function addMode(page: Page, id: string, name: string) {
 async function modeOffered(page: Page, name: string) {
 	await expect(async () => {
 		await page.goto('/new');
+		await chooseClocktower(page);
 		const picks = await openModesAndRules(page);
 		await expect(
 			picks.getByTestId('game-modes').getByText(`${name} (Beta)`, { exact: true })

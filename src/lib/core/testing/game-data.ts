@@ -8,7 +8,7 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import type { Character, CharacterId, Jinx } from '#lib/core/data/types.ts';
 import { gameNightSheet } from '#lib/core/rules/night/game-sheet.ts';
-import lastOrders from './games/last-orders.game.json' with { type: 'json' };
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { committedGameData } from './committed-data.ts';
 
 /** The game's scripts that stand where the app's editions do. */

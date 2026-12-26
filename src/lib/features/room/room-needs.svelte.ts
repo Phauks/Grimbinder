@@ -4,6 +4,7 @@
  * is asked about once per room session: Add to Library downloads it at the version the game
  * uses; Add for this Session keeps nothing, since the room sends a phone what its game needs.
  */
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/index.ts';
@@ -26,9 +27,13 @@ import {
 	libraryVersion
 } from '#lib/features/workshop/workshop-library.svelte.ts';
 
+/** The version of an item this device has: the Library's, else the one that comes with the app. */
+export const versionHere = (id: string): number | undefined =>
+	libraryVersion(id) ?? (id === FIRST_GAME.item ? FIRST_GAME.version : undefined);
+
 /** What the player of room `code` (or of a game they are about to join) is still asked about. */
 export function unanswered(code: string, needs: readonly RoomNeed[] | undefined): RoomNeed[] {
-	return (needs ?? []).filter((n) => asksFor(n, libraryVersion(n.id)) && !answeredNeed(code, n.id));
+	return (needs ?? []).filter((n) => asksFor(n, versionHere(n.id)) && !answeredNeed(code, n.id));
 }
 
 /**

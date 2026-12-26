@@ -55,6 +55,15 @@ const PUSH_HOSTS = [
 	/^([a-z0-9-]+\.)*notify\.windows\.com$/
 ];
 
+/**
+ * At the end of our own app's addresses (plan M205), which never reaches the push service: it is
+ * sent what to show, having no service worker to work it out (worker/push.ts).
+ */
+export const APP_PUSH_MARK = '#app';
+
+export const isAppPush = (address: PushAddress): boolean =>
+	address.endpoint.endsWith(APP_PUSH_MARK);
+
 /** A push address a phone sent, checked; undefined when it isn't one. */
 export function parsePushAddress(value: unknown): PushAddress | undefined {
 	if (!value || typeof value !== 'object') return undefined;

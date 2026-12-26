@@ -20,6 +20,11 @@
 	interface Props {
 		/** Called with the script the photo was read as, once its review is confirmed. */
 		onconfirm: (script: LoadedScript, source: ScriptSource) => void;
+		/**
+		 * Called with the hash of the script link in a sheet's QR code: the caller adds that
+		 * exact script its own way, so there is no review.
+		 */
+		onlink: (hash: string) => void;
 		/** Called as the photo's review opens, so a dialog the button sits in can close. */
 		onopen?: () => void;
 		disabled?: boolean;
@@ -31,7 +36,14 @@
 		button?: boolean;
 	}
 
-	let { onconfirm, onopen, disabled = false, variant = 'solid', button = true }: Props = $props();
+	let {
+		onconfirm,
+		onlink,
+		onopen,
+		disabled = false,
+		variant = 'solid',
+		button = true
+	}: Props = $props();
 
 	let camera: HTMLInputElement | undefined = $state();
 	let library: HTMLInputElement | undefined = $state();
@@ -47,6 +59,8 @@
 	let scanning = $state(false);
 	/** What looked wrong with the last scan's picture, each a reason to scan again. */
 	let issues = $state.raw<string[]>([]);
+	/** The review is of a live scan's picture. */
+	let live = $state(false);
 
 	/**
 	 * Opens the live scan (Trevor, 2026-11-18: out of its spike), which takes the picture once
@@ -64,6 +78,7 @@
 		if (!dialog) return;
 		dialog.reset();
 		issues = scan.issues;
+		live = true;
 		open = true;
 		await dialog.addLines(scan.lines, scan.picture, scan.notes);
 	}
@@ -84,6 +99,7 @@
 		const dialog = await review();
 		if (!dialog) return;
 		issues = [];
+		live = false;
 		dialog.reset();
 		open = true;
 		await dialog.addPhoto(file);
@@ -130,6 +146,7 @@
 	load={() => import('./live-scan/LiveScan.svelte')}
 	bind:open={scanning}
 	onscanned={(scan: Scanned) => void scanned(scan)}
+	{onlink}
 	onfallback={() => {
 		scanning = false;
 		camera?.click();
@@ -139,6 +156,8 @@
 		bind:this={dialog}
 		bind:open
 		{issues}
+		{live}
+		{onlink}
 		onrescan={rescan}
 		onconfirm={(script) => onconfirm(script, { kind: 'photo' })}
 	/>{/if}
