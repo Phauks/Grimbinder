@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
+import { LAUNCHED_KEY } from '../src/lib/features/about/launched.ts';
 import { expectWayBack, menuButton, theMenu } from './shell.ts';
 
 // These tests need a service worker to fake, which the config blocks for every other test.
@@ -20,14 +21,17 @@ interface FakeWindow {
 
 /**
  * A service worker the test drives: `swFound` starts a new build's download, as the browser's
- * check on opening does (`found` starts it before the app is up), `swProgress` moves it on, and
+ * check on opening does (`found` starts it before the app is up, `onAsk` when the app asks), `swProgress` moves it on, and
  * `swInstalled` or `swFailed` ends it. `swProgress` from 'running' is a report of the build in charge
  * of the page, which a first install's last ones are. SKIP_WAITING makes the build take over, after which
  * nothing waits. `savedGame` is the saved-game format the new build says it reads.
  */
-async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_VERSION } = {}) {
+async function fakeUpdates(
+	page: Page,
+	{ found = false, onAsk = false, savedGame = SAVED_GAME_VERSION } = {}
+) {
 	await page.addInitScript(
-		({ found, savedGame }) => {
+		({ found, onAsk, savedGame }) => {
 			const on: Record<string, ((event: unknown) => void)[]> = {};
 			const stateListeners: (() => void)[] = [];
 			const foundListeners: (() => void)[] = [];
@@ -52,7 +56,14 @@ async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_V
 				installing: (found && !done ? next : null) as unknown,
 				active,
 				addEventListener: (_: string, listener: () => void) => foundListeners.push(listener),
-				update: () => Promise.resolve()
+				// `onAsk`: the browser leaves its own check for later, so only asking finds the build.
+				update: () => {
+					if (onAsk && !done && !registration.installing && !registration.waiting) {
+						registration.installing = next;
+						foundListeners.forEach((listener) => listener());
+					}
+					return Promise.resolve();
+				}
 			};
 			Object.defineProperty(navigator, 'serviceWorker', {
 				value: {
@@ -88,7 +99,7 @@ async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_V
 				swFailed: () => end('redundant')
 			});
 		},
-		{ found, savedGame }
+		{ found, onAsk, savedGame }
 	);
 	const running = await (await page.request.get('/build-notes.json')).json();
 	await page.route('**/build-notes.json', (route) =>
@@ -187,6 +198,58 @@ test('a slow update holds the app until the person opens it @data-check', async 
 	await sw(page, 'swInstalled');
 	await expect(page.getByTestId('update-banner')).toBeVisible();
 	expect(await takenOver(page)).toBeNull();
+});
+
+test('opening the app asks for a newer build instead of waiting for the browser', async ({
+	page
+}) => {
+	await fakeUpdates(page, { onAsk: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+});
+
+const away = async (page: Page, ms: number) => {
+	const show = (state: 'hidden' | 'visible') =>
+		page.evaluate((state) => {
+			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, state);
+	await show('hidden');
+	await page.clock.runFor(ms);
+	await show('visible');
+};
+
+test('coming back after a while in the background is an opening too @data-check', async ({
+	page
+}) => {
+	await page.clock.install();
+	await fakeUpdates(page);
+	await page.goto('/about');
+	await page.getByRole('heading', { name: 'About', level: 1 }).tap();
+	// A short trip away isn't one.
+	await away(page, 5_000);
+	await sw(page, 'swFound');
+	await (await theMenu(page)).getByRole('button', { name: 'Updating' }).waitFor();
+	await expect(screenOf(page)).toHaveCount(0);
+	await sw(page, 'swFailed');
+
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
+	await away(page, 31_000);
+	await sw(page, 'swFound');
+	await expect(screenOf(page)).toBeVisible();
+});
+
+test('a page restored after a while in the background is an opening @data-check', async ({
+	page
+}) => {
+	await page.addInitScript(
+		(key) => sessionStorage.setItem(key, String(Date.now() - 60_000)),
+		LAUNCHED_KEY
+	);
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
 });
 
 test('an update that fails to download opens the app @data-check', async ({ page }) => {

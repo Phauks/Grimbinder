@@ -11,10 +11,17 @@
  * screen). Someone who scrolls or presses the list is reading it, so the app then doesn't
  * restart under them: "Update now" does that, once the build is in.
  *
+ * Opening the app is also coming back to it after `AWAY_MS` in the background (Trevor,
+ * 2026-12-26: "I am opening the PWA and don't get the update screen"): a phone keeps the
+ * installed app in memory, or restores it, so no new page loads. And the launch asks for a newer
+ * build itself, because the browser's own check can come minutes later.
+ *
  * It never waits for the check itself, only for a build the check found, so opening with no
- * signal or nothing new is as quick as before. A game, a room and a bag draw never wait.
+ * signal or nothing new is as quick as before. A game, a room and a bag draw never wait, nor
+ * does coming back to a dialog, a text field or signing in.
  */
-import { isGuarded } from '#lib/features/shell/shell.ts';
+import { guardBlocksReload, isGuarded } from '#lib/features/shell/shell.ts';
+import { AWAY_MS } from './auto-update.svelte.ts';
 import { LAUNCHED_KEY } from './launched.ts';
 import { fetchChanges, updateCheck, type UpdateCheck } from './update-check.svelte.ts';
 import type { Changes } from './update-notes.ts';
@@ -32,16 +39,43 @@ export function launchStep(result: UpdateCheck, ready: boolean, showing: boolean
 	return showing ? 'open' : 'wait';
 }
 
-/** Whether this is the tab's first opening of the app, noting that it has happened. */
-function firstOpening(): boolean {
+/**
+ * The tab's note of the app (sessionStorage, which outlives a reload and a restore): '1' while it
+ * is in front, else when it went to the background.
+ */
+function note(value: string): string | null {
 	try {
-		if (sessionStorage.getItem(LAUNCHED_KEY)) return false;
-		sessionStorage.setItem(LAUNCHED_KEY, '1');
-		return true;
+		const last = sessionStorage.getItem(LAUNCHED_KEY);
+		sessionStorage.setItem(LAUNCHED_KEY, value);
+		return last;
 	} catch {
 		// Storage blocked: a reload couldn't be told from a launch, so it never waits.
-		return false;
+		return '1';
 	}
+}
+
+/** Whether a load is an opening: the tab's first, or a restore after a while in the background. */
+export function isOpening(last: string | null, now: number): boolean {
+	if (last === null) return true;
+	const hiddenAt = Number(last);
+	return hiddenAt > 1 && now - hiddenAt >= AWAY_MS;
+}
+
+/** Coming back would lose something to a reload: a dialog, or a field being written in. */
+function midTask(): boolean {
+	return (
+		guardBlocksReload() ||
+		!!document.querySelector('[role="dialog"], [role="alertdialog"]') ||
+		!!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')
+	);
+}
+
+/** Where the app is, asked each time it opens. */
+export interface LaunchPlace {
+	/** A game or a room is on screen (shell.ts `showsAppShell`). */
+	gamePage: () => boolean;
+	/** Signing in, which may mean a trip to the mail app and back. */
+	signingIn: () => boolean;
 }
 
 export class LaunchUpdate {
@@ -57,24 +91,55 @@ export class LaunchUpdate {
 	#over = true;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 
-	/** Begins watching as the app opens; `gamePage` says it opened at a game or a room. */
-	start(gamePage: boolean): () => void {
-		const first = firstOpening();
+	/** Begins watching as the app opens, and as it comes back; returns the cleanup. */
+	start(place: LaunchPlace): () => void {
 		// The app inside a frame of itself (app-frame.ts) is not a launch.
-		if (!first || gamePage || window.top !== window) return () => {};
-		this.#over = false;
-		this.#timer = setTimeout(() => this.open(), LAUNCH_MS);
+		if (window.top !== window) return () => {};
+		let hiddenAt: number | undefined;
+		if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+		else if (isOpening(note('1'), Date.now()) && !place.gamePage()) this.#begin();
+		const onVisibility = () => {
+			if (document.visibilityState === 'hidden') {
+				hiddenAt = Date.now();
+				note(String(hiddenAt));
+				return;
+			}
+			note('1');
+			const away = hiddenAt === undefined ? 0 : Date.now() - hiddenAt;
+			hiddenAt = undefined;
+			if (away < AWAY_MS || this.showing || this.taking) return;
+			// A build already stored takes over by itself on return (auto-update.svelte.ts).
+			if (updateCheck.ready || place.gamePage() || place.signingIn() || midTask()) return;
+			this.#begin();
+		};
 		// Someone already using the page is never covered.
 		const onTouch = () => {
 			if (!this.showing) this.open();
 		};
+		document.addEventListener('visibilitychange', onVisibility);
 		window.addEventListener('pointerdown', onTouch, true);
 		window.addEventListener('keydown', onTouch, true);
 		return () => {
 			this.open();
+			document.removeEventListener('visibilitychange', onVisibility);
 			window.removeEventListener('pointerdown', onTouch, true);
 			window.removeEventListener('keydown', onTouch, true);
 		};
+	}
+
+	/** An opening: asks for a newer build, and watches a moment for one. */
+	#begin(): void {
+		clearTimeout(this.#timer);
+		this.#over = false;
+		this.#reading = false;
+		this.news = undefined;
+		this.#timer = setTimeout(() => this.open(), LAUNCH_MS);
+		void navigator.serviceWorker
+			?.getRegistration?.()
+			.then((registration) => registration?.update())
+			.catch(() => {});
+		// A download already under way reports nothing new to `follow`.
+		if (updateCheck.result === 'downloading') this.follow('downloading', updateCheck.ready);
 	}
 
 	/** The update check got further. */
