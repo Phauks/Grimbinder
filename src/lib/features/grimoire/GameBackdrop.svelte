@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicLook } from '#lib/core/sync/public-projection.ts';
 	import { roomBackgroundText } from '#lib/core/sync/room-background.ts';
@@ -6,6 +7,7 @@
 	import {
 		backgroundFor,
 		drawnScene,
+		shownChoice,
 		type BackgroundChoice
 	} from '#lib/features/board/backgrounds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
@@ -13,10 +15,11 @@
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import { roomBackground } from '#lib/features/board/room-background.svelte.ts';
 	import { drawnLook, lookOf } from '#lib/features/board/shared-look.ts';
+	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 
 	/**
 	 * The game's background on the board: the choice kept on this device for this game (or all
-	 * games), the script's own image, or a preset, and the Board and tokens setting that changes it.
+	 * games), the script's own image, or the one the game brings, and the Board and tokens setting that changes it.
 	 */
 	interface Props {
 		game: Game;
@@ -39,7 +42,7 @@
 	let { game, logo, watched, onlook, cover = false }: Props = $props();
 
 	// ── Background: an image of the Storyteller's own, kept on this device ──
-	let background = $state<BackgroundChoice>({ kind: 'none' });
+	let chosen = $state.raw<BackgroundChoice>({ kind: 'none' });
 	let backgroundRead = $state(0);
 	/**
 	 * Read again only when the game or the choice changes. Every command replaces `game`, so
@@ -52,10 +55,14 @@
 		const gameId = backgroundGameId;
 		backgroundFor(gameId)
 			.then((choice) => {
-				if (backgroundGameId === gameId) background = choice;
+				if (backgroundGameId === gameId) chosen = choice;
 			})
-			.catch(() => (background = { kind: 'none' }));
+			.catch(() => (chosen = { kind: 'none' }));
 	});
+	/** The one the game brings, from its file in the Library. */
+	const rulesetId = $derived(rulesetOf(game.script).id);
+	const gameOwn = $derived(customGames.list.find((g) => g.id === rulesetId)?.background);
+	const background = $derived(shownChoice(chosen, gameOwn));
 	/** The script's own background, only when it is a web link. */
 	const scriptBackground = $derived(
 		/^https:\/\//.test(game.script.meta?.background ?? '')
@@ -78,8 +85,11 @@
 			get scriptName() {
 				return game.script.meta?.name;
 			},
+			get gameOwn() {
+				return gameOwn;
+			},
 			get current() {
-				return background;
+				return chosen;
 			},
 			onChange: () => (backgroundRead += 1)
 		});

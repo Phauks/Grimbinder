@@ -67,3 +67,36 @@ export function readBackgroundFile(
 	const read = readScene(raw.scene);
 	return read.ok ? { ok: true, file: { id: raw.id, name, scene: read.scene } } : read;
 }
+
+/** The background a board game brings with it, in its own file (`GameFile.background`). */
+export interface GameBackground {
+	name: string;
+	layers: Layer[];
+}
+
+/** As much as a game's file may give its background, as JSON: games are kept with small files. */
+export const MAX_GAME_BACKGROUND = 100_000;
+
+/**
+ * A game's own background, cleaned up, or what is wrong with it. Only layers: the app's own scenes
+ * may leave it, and a game reads in every later build.
+ */
+export function readGameBackground(
+	raw: unknown
+): { ok: true; background: GameBackground } | { ok: false; where: string; problem: string } {
+	if (!isObject(raw))
+		return { ok: false, where: '', problem: 'must be { "name": …, "layers": … }' };
+	const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+	if (!name || name.length > MAX_BACKGROUND_NAME)
+		return { ok: false, where: '.name', problem: `must be 1 to ${MAX_BACKGROUND_NAME} characters` };
+	const read = readLayers(raw.layers);
+	if (!read.ok) return { ...read, where: `.${read.where}` };
+	const background = { name, layers: read.layers };
+	return JSON.stringify(background).length > MAX_GAME_BACKGROUND
+		? {
+				ok: false,
+				where: '',
+				problem: `may take ${MAX_GAME_BACKGROUND / 1000} KB at most: use smaller pictures, or fewer`
+			}
+		: { ok: true, background };
+}

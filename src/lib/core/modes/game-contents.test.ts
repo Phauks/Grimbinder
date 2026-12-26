@@ -110,6 +110,57 @@ describe('a game file’s contents', () => {
 	});
 });
 
+// M201: a game brings a background, made of layers.
+describe('a game’s background', () => {
+	const layers = [
+		{ kind: 'colour', name: 'Sky', params: {} },
+		{ kind: 'glow', name: 'Lamp', params: { strength: 900 } }
+	];
+
+	it('is kept with its layers cleaned up', () => {
+		const { background } = game({ ...full, background: { name: ' Dusk ', layers } });
+		expect(background?.name).toBe('Dusk');
+		expect(background?.layers.map((l) => l.kind)).toEqual(['colour', 'glow']);
+		expect(background?.layers[1].params.strength).toBeLessThan(900);
+		// Saved and read again, it is the same.
+		expect(game({ ...full, background }).background).toEqual(background);
+	});
+
+	it('says what is wrong with one that doesn’t read', () => {
+		expect(issues({ ...full, background: 'dusk' })[0]).toMatch(/^background: /);
+		expect(issues({ ...full, background: { layers } })[0]).toMatch(/^background\.name: /);
+		expect(issues({ ...full, background: { name: 'Dusk', layers: [] } })[0]).toMatch(
+			/^background\.layers/
+		);
+	});
+
+	it('takes 100 KB at most', () => {
+		// A picture of one dot with a long tail.
+		const dot = atob(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+		);
+		const picture = `data:image/png;base64,${btoa(dot + '\0'.repeat(80_000))}`;
+		expect(
+			issues({
+				...full,
+				background: { name: 'Big', layers: [{ kind: 'picture', name: 'P', params: {}, picture }] }
+			})[0]
+		).toMatch(/^background: may take 100 KB/);
+	});
+
+	it('is a whole game’s alone', () => {
+		const read = parseModeOrRule({
+			...header,
+			kind: 'game-mode',
+			games: [{ id: full.id, version: 1 }],
+			background: { name: 'Dusk', layers }
+		});
+		expect(read.ok ? [] : read.issues).toContain(
+			'background: only a game of its own has a background'
+		);
+	});
+});
+
 // Trevor (2026-12-22): creators choose fonts for what they make.
 describe('a game’s fonts', () => {
 	const fonted = { ...full, fonts: { heading: 'creepster', ability: 'lexend' } };

@@ -5,6 +5,7 @@
 		movingDefaults,
 		type MovingId
 	} from '#lib/core/backgrounds/moving.ts';
+	import type { GameBackground } from '#lib/core/backgrounds/background-file.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import fire from '#lib/assets/backgrounds/thumb-fire.jpg';
 	import rain from '#lib/assets/backgrounds/thumb-rain.jpg';
@@ -22,24 +23,26 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { choiceOf, type BackgroundChoice } from './backgrounds.ts';
-	import { layersFallback } from '#lib/core/backgrounds/layers.ts';
+	import { layersFallback, type Layer } from '#lib/core/backgrounds/layers.ts';
 	import { layerThumb } from './moving/layer-thumbs.svelte.ts';
 	import LayerThumbs from './moving/LayerThumbs.svelte';
 	import { libraryBackgrounds, sameScene } from './library-backgrounds.svelte.ts';
 
 	/**
 	 * The background tiles, in the open board's Background row and the default's in Settings:
-	 * None first (Trevor, 2026-10-18), then two labelled groups, Still (M72) and Animated
+	 * None first (Trevor, 2026-10-18) with the one the game brings (M201), then two labelled groups, Still (M72) and Animated
 	 * (M43) (Trevor, 2026-11-06: option A). A tile keeps its own settings when it is already
 	 * the one chosen.
 	 */
 	interface Props {
-		/** The choice in use; undefined reads as None. */
+		/** The choice in use; undefined reads as the game's own. */
 		current: BackgroundChoice | undefined;
+		/** The background the open board's game brings. */
+		gameOwn?: GameBackground;
 		labelledBy: string;
 		onChoose: (choice: BackgroundChoice) => void;
 	}
-	let { current, labelledBy, onChoose }: Props = $props();
+	let { current, gameOwn, labelledBy, onChoose }: Props = $props();
 
 	/** Still pictures of each moving background at its first preset, drawn by its own scene. */
 	const THUMBS: Record<MovingId, string> = { vortex, fire, rain, stars, yinyang };
@@ -49,9 +52,12 @@
 		current && libraryBackgrounds.list.find((b) => sameScene(b.scene, current))
 	);
 	$effect(() => void libraryBackgrounds.load());
-	const layered = $derived(
-		libraryBackgrounds.list.flatMap(({ scene }) => (scene.kind === 'layers' ? [scene.layers] : []))
-	);
+	const layered = $derived([
+		...(gameOwn ? [gameOwn.layers] : []),
+		...libraryBackgrounds.list.flatMap(({ scene }) =>
+			scene.kind === 'layers' ? [scene.layers] : []
+		)
+	]);
 	const stillId = $derived(current?.kind === 'preset' && !fromLibrary ? current.id : undefined);
 	const stillTiles = STILL_IDS.map((id) => ({
 		id,
@@ -73,16 +79,37 @@
 	}
 </script>
 
+{#snippet drawn(layers: readonly Layer[])}
+	{@const thumb = layerThumb(layers)}
+	<!-- Its own two colours until it is drawn, and on a device that can't. -->
+	<span
+		class="swatch drawn"
+		style:background-image={thumb
+			? `url(${thumb})`
+			: `linear-gradient(${layersFallback(layers).join(', ')})`}
+	></span>
+{/snippet}
+
 <div class="groups" role="group" aria-labelledby={labelledBy}>
 	<div class="presets">
 		<button
 			type="button"
 			class="preset"
-			aria-pressed={!current || current.kind === 'none'}
+			aria-pressed={current?.kind === 'none'}
 			onclick={() => onChoose({ kind: 'none' })}
 		>
 			<span class="swatch none"></span>
 			<span>{t('settings.backgroundNone')}</span>
+		</button>
+		<button
+			type="button"
+			class="preset"
+			data-testid="background-game-own"
+			aria-pressed={!current || current.kind === 'game'}
+			onclick={() => onChoose({ kind: 'game' })}
+		>
+			{#if gameOwn}{@render drawn(gameOwn.layers)}{:else}<span class="swatch none"></span>{/if}
+			<span>{t('settings.backgroundGameOwn')}</span>
 		</button>
 	</div>
 	<div class="group" role="group" aria-labelledby="{labelledBy}-still">
@@ -134,14 +161,7 @@
 					{#if scene.kind === 'moving'}
 						<img class="swatch" src={THUMBS[scene.id]} alt="" />
 					{:else if scene.kind === 'layers'}
-						{@const thumb = layerThumb(scene.layers)}
-						<!-- Its own two colours until it is drawn, and on a device that can't. -->
-						<span
-							class="swatch drawn"
-							style:background-image={thumb
-								? `url(${thumb})`
-								: `linear-gradient(${layersFallback(scene.layers).join(', ')})`}
-						></span>
+						{@render drawn(scene.layers)}
 					{:else}
 						<span class="swatch" style:background={stillCss(scene)}></span>
 					{/if}

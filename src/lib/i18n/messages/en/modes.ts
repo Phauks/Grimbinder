@@ -342,6 +342,10 @@ export const modes = {
 	'modes.builder.newGame': 'None, a new game',
 	'modes.builder.newGameAbout': 'You set every part of the game',
 	'modes.builder.gameVersion': 'Version {version}',
+	'modes.builder.background': 'Background',
+	'modes.builder.backgroundNone': 'Everyone sees the background they chose',
+	'modes.builder.backgroundHeld': 'In this game',
+	'modes.builder.backgroundMake': 'Make a background',
 	'modes.builder.changed': 'Changed',
 	// Trevor, 2026-11-01: one format, labelled by the app from the parts a file sets.
 	'modes.builder.labelMode': 'Game mode, because it sets {parts}',

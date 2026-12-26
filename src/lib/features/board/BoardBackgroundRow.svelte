@@ -7,6 +7,7 @@
 		clearBackground,
 		readBackground,
 		saveBackground,
+		shownChoice,
 		shrinkImage,
 		type BackgroundChoice
 	} from './backgrounds.ts';
@@ -36,7 +37,7 @@
 		void readBackground({ gameId }).then((own) => (ownChoice = own !== undefined));
 	});
 
-	const current = $derived(board.current);
+	const current = $derived(shownChoice(board.current, board.gameOwn));
 	const where = $derived(scope === 'game' ? { gameId: board.gameId } : ('default' as const));
 	const nowText = $derived(
 		current.kind === 'image'
@@ -46,7 +47,9 @@
 				: current.kind === 'moving'
 					? MOVING_BACKGROUNDS[current.id].label
 					: current.kind === 'layers'
-						? current.name
+						? board.current.kind === 'game'
+							? t('settings.backgroundFromGame', { name: current.name })
+							: current.name
 						: current.kind === 'script'
 							? "The script's background"
 							: 'None (plain board)'
@@ -87,7 +90,9 @@
 	{#snippet control(labelId)}
 		<dl class="change">
 			<dt>Now</dt>
-			<dd data-testid="background-now">{nowText}{ownChoice ? ', for this game' : ''}</dd>
+			<dd data-testid="background-now">
+				{nowText}{ownChoice && board.current.kind !== 'game' ? ', for this game' : ''}
+			</dd>
 		</dl>
 		<Select
 			label="Use for"
@@ -99,7 +104,12 @@
 			onChange={(s) => (scope = s)}
 		/>
 		<div class="tiles">
-			<BackgroundTiles {current} labelledBy={labelId} onChoose={choose} />
+			<BackgroundTiles
+				current={board.current}
+				gameOwn={board.gameOwn}
+				labelledBy={labelId}
+				onChoose={choose}
+			/>
 		</div>
 		<div class="choices">
 			<BackgroundCustomise {current} onSave={choose} />

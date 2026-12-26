@@ -1,6 +1,7 @@
 <script lang="ts">
 	import DefaultBackgroundRow from './DefaultBackgroundRow.svelte';
 	import BoardBackgroundRow from '#lib/features/board/BoardBackgroundRow.svelte';
+	import { shownChoice } from '#lib/features/board/backgrounds.ts';
 	import { boardBackground } from '#lib/features/board/board-background.svelte.ts';
 	import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
 	import { layersMove } from '#lib/core/backgrounds/layers.ts';
@@ -12,13 +13,14 @@
 	 * pane and the player's Theme sheet. With a board open, its own background too (the board thread, Trevor
 	 * 2026-10-18); otherwise the default for new games.
 	 */
-	const shown = $derived(boardBackground.context?.current ?? defaultBackground.current);
+	const board = $derived(boardBackground.context);
+	const shown = $derived(
+		board ? shownChoice(board.current, board.gameOwn) : defaultBackground.current
+	);
 	const moves = $derived(
 		shown?.kind === 'moving' || (shown?.kind === 'layers' && layersMove(shown.layers))
 	);
 </script>
 
-{#if boardBackground.context}<BoardBackgroundRow
-		board={boardBackground.context}
-	/>{:else}<DefaultBackgroundRow />{/if}
+{#if board}<BoardBackgroundRow {board} />{:else}<DefaultBackgroundRow />{/if}
 <MovingMotionRows enabled={moves && animationsOn()} />

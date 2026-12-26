@@ -8,7 +8,7 @@
  * A script may name a background image (`_meta.background`, a link). It is only offered, and
  * only fetched once the Storyteller chooses it.
  */
-import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+import type { BackgroundFile, GameBackground } from '#lib/core/backgrounds/background-file.ts';
 import { readLayers, type Layer } from '#lib/core/backgrounds/layers.ts';
 import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
 import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
@@ -18,6 +18,8 @@ import { unpackPicture } from '#lib/ui/picked-picture.ts';
 
 export type BackgroundChoice =
 	| { kind: 'none' }
+	/** The one the game brings (M201), or a plain board: what a board shows until someone chooses. */
+	| { kind: 'game' }
 	| { kind: 'image'; image: Blob }
 	| { kind: 'script' }
 	/** A still background and its settings (M72, core/backgrounds/still.ts). */
@@ -40,6 +42,13 @@ export const drawnScene = (shown: BackgroundChoice | BackgroundFile['scene'] | u
 	layers: shown?.kind === 'layers' ? shown.layers : undefined
 });
 
+/** What a choice shows on the board of a game that brings `own`, or no background. */
+export const shownChoice = (
+	choice: BackgroundChoice,
+	own: GameBackground | undefined
+): BackgroundChoice =>
+	choice.kind !== 'game' ? choice : own ? { kind: 'layers', ...own } : { kind: 'none' };
+
 /** Where a choice applies: one game, or every game without its own. */
 export type BackgroundScope = { gameId: string } | 'default';
 
@@ -57,7 +66,8 @@ const choices = idbStore(DB_NAME, STORE);
 export function parseBackground(raw: unknown): BackgroundChoice | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
 	const value = raw as { kind?: unknown; image?: unknown; name?: unknown; layers?: unknown };
-	if (value.kind === 'none' || value.kind === 'script') return { kind: value.kind };
+	if (value.kind === 'none' || value.kind === 'script' || value.kind === 'game')
+		return { kind: value.kind };
 	if (value.kind === 'preset') {
 		const still = parseStill(value);
 		return still && { kind: 'preset', ...still };
@@ -84,10 +94,10 @@ export async function readBackground(
 	return parseBackground(await choices.run('readonly', (store) => store.get(keyOf(scope))));
 }
 
-/** A game's background: its own choice, else the default, else none. */
+/** A game's background: the choice for it, else the default, else the one it brings. */
 export async function backgroundFor(gameId: string): Promise<BackgroundChoice> {
 	return (
-		(await readBackground({ gameId })) ?? (await readBackground('default')) ?? { kind: 'none' }
+		(await readBackground({ gameId })) ?? (await readBackground('default')) ?? { kind: 'game' }
 	);
 }
 
