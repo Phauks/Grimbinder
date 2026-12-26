@@ -68,7 +68,8 @@ case $on in
 		;;
 esac
 
-for i in $(seq 120); do
+# The app asks Google for a push address for a few minutes (probe.js).
+for i in $(seq 420); do
 	# In case the emulator closes before it has said anything.
 	[ "$on-$i" = android-15 ] && { picture || true; }
 	[ "$on" = iphone ] &&
@@ -77,6 +78,7 @@ for i in $(seq 120); do
 	sleep 1
 done
 picture || echo 'No picture could be taken'
+[ "$on" = android ] && adb logcat -d > "$out/log.txt" || true
 [ "$on" = android ] && adb shell dumpsys activity services "$id" | grep -A8 CallService || true
 kill %1 2> /dev/null || true
 
