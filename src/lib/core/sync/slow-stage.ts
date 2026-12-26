@@ -73,7 +73,8 @@ export function followStage(room: RoomState, now: number): RoomState {
 }
 
 /** When a day's last quarter starts. */
-const lateAt = ({ startedAt, endsAt }: SlowStage) => endsAt - (endsAt - startedAt) / 4;
+export const lateAt = ({ startedAt, endsAt }: Pick<SlowStage, 'startedAt' | 'endsAt'>) =>
+	endsAt - (endsAt - startedAt) / 4;
 
 /** The stage as it is at `now`. */
 function stageAt(was: SlowStage, now: number): SlowStage {
@@ -86,12 +87,13 @@ function stageAt(was: SlowStage, now: number): SlowStage {
 	};
 }
 
-/** The Storyteller has it end at `endsAt`: later, sooner, or now. */
+/** The Storyteller has it end at `endsAt`: later, sooner, or now. `passStageMoment` says what that means. */
 export function moveStageEnd(room: RoomState, endsAt: unknown, now: number): RoomState {
 	const { stage } = room;
 	if (!stage || typeof endsAt !== 'number' || !Number.isFinite(endsAt)) return room;
 	const end = Math.min(Math.max(endsAt, now), stage.startedAt + MAX_STAGE_MS);
-	return withStage(room, stageAt({ ...stage, endsAt: end }, now));
+	const { gameId, kind, number, startedAt } = stage;
+	return withStage(room, { gameId, kind, number, startedAt, endsAt: end });
 }
 
 /** When the room next has something of its own to do, if ever. */

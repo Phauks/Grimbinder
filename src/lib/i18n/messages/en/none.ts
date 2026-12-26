@@ -49,6 +49,7 @@ export const none = {
 	'none.modes': 'No modes',
 	'none.needs': 'No dependencies',
 	'none.nominations': 'No nominations',
+	'none.plans': 'No plans',
 	'none.notes': 'No notes',
 	'none.open': 'Nothing open',
 	'none.packs': 'No sound packs',
