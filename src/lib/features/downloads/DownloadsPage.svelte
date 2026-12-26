@@ -11,6 +11,7 @@
 	import { thisPlatform } from '#lib/features/voice/call-media.ts';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -70,6 +71,19 @@
 	const systems = computer
 		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
 		: PROGRAM_SYSTEMS;
+
+	/** What each way of getting the app gives over the website, and the program for hosts. */
+	const APP_GIVES: Record<Device | 'own', MessageKey[]> = {
+		own: ['downloads.gives.hd', 'downloads.gives.links', 'downloads.gives.updates'],
+		ios: ['downloads.gives.notify', 'downloads.gives.fullScreen', 'downloads.gives.home'],
+		android: ['downloads.gives.fullScreen', 'downloads.gives.home'],
+		computer: ['downloads.gives.window']
+	};
+	const HOST_GIVES: MessageKey[] = [
+		'downloads.gives.hd',
+		'downloads.gives.players',
+		'downloads.gives.browser'
+	];
 
 	/** A file on this page, and what our server says of it. */
 	interface Kept {
@@ -151,6 +165,12 @@
 	</ul>
 {/snippet}
 
+{#snippet gives(lines: MessageKey[])}
+	<ul class="gives" aria-label={t('downloads.gives')}>
+		{#each lines as line (line)}<li><Icon name="check" />{words(line)}</li>{/each}
+	</ul>
+{/snippet}
+
 {#snippet fileRow(each: Kept, icon: 'installApp' | 'download', version?: string)}
 	<ItemRow {icon} name={each.name} line={fileLine(each, version)} wrap>
 		{#snippet end()}
@@ -193,12 +213,12 @@
 					/>
 				</ul>
 			{/if}
+			{#if !inOwn}{@render gives(APP_GIVES[own ? 'own' : device])}{/if}
 			{#if own}
 				<ul data-testid="downloads-app">
 					{#each appFiles as each (each.path)}{@render fileRow(each, 'installApp')}{/each}
 				</ul>
 				<p>{t(`voice.mine.first.${own}`)}</p>
-				<p class="note">{t('downloads.appDoes')}</p>
 				{@render checksums(appFiles)}
 			{:else if inOwn}
 				<!-- Phones and Linux get theirs from a store or the browser. -->
@@ -209,11 +229,11 @@
 			{:else if device === 'ios' || inApp}
 				<InstallSteps route={installApp.route} />
 			{:else if device === 'android'}
-				{@render installRow('downloads.homeScreen')}
+				{@render installRow('downloads.fromBrowser')}
 				<p class="note">{t('downloads.orMenu')}</p>
 				<InstallSteps route="android-menu" />
 			{:else}
-				{@render installRow('downloads.ownWindow')}
+				{@render installRow('downloads.fromBrowser')}
 				<p class="note">{t('downloads.byHand')}</p>
 			{/if}
 		</PageSection>
@@ -235,7 +255,8 @@
 		{#snippet second()}
 			<PageSection title={t('downloads.host', { program: `${BRAND.shortName} Host` })} card>
 				<p>{t('downloads.hostWhat')}</p>
-				{#if own}<p>{t('downloads.hostOr')}</p>{/if}
+				{@render gives(HOST_GIVES)}
+				{#if own}<p class="note">{t('downloads.hostOr')}</p>{/if}
 				{#if !computer}<p><strong>{t('downloads.onlyComputer')}</strong></p>{/if}
 				<ul data-testid="downloads-programs">
 					{#each programs as each (each.path)}
@@ -285,7 +306,20 @@
 	.checksums {
 		margin-block: var(--space-3);
 	}
-	li {
+	.gives {
+		display: grid;
+		gap: var(--space-1);
+	}
+	.gives li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.gives :global(.icon) {
+		flex: none;
+		color: var(--heading);
+	}
+	.checksums li {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
@@ -293,7 +327,7 @@
 		padding-block: var(--space-2);
 		border-bottom: var(--card-border);
 	}
-	li div {
+	.checksums div {
 		display: grid;
 		gap: var(--space-1);
 	}

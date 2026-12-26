@@ -19,6 +19,9 @@ test.describe('on an iPhone', () => {
 		await goTo(page, 'App', 'Downloads');
 		await expect(page.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
 		await expect(page.getByRole('listitem').filter({ hasText: 'Tap Share' })).toBeVisible();
+		// Trevor (2026-12-26): "Downloads page should identify benefits of a download".
+		await expect(page.getByRole('list', { name: 'What you get' })).toHaveCount(2);
+		await expect(page.getByText('Notifications, which Safari')).toBeVisible();
 		await expect(page.getByText('Open this page on a computer to download it.')).toBeVisible();
 		await expect(page.getByTestId('downloads-programs').getByRole('listitem')).toHaveCount(3);
 		await expect(page.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
