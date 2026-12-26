@@ -8,7 +8,7 @@
 		SHARED_MONTH
 	} from '#lib/core/payments/plans.ts';
 	import { peopleOn } from '#lib/core/payments/shared-plan.ts';
-	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { isSupport, SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { TRIAL_DAYS } from '#lib/core/payments/trials.ts';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -38,7 +38,9 @@
 		else buying = true;
 	}
 	/** Nothing for someone who has Pro already. */
-	const offers = $derived(status && !status.subscribed ? status.plans : []);
+	const offers = $derived(
+		status && !status.subscribed ? status.plans.filter(({ plan }) => !isSupport(plan)) : []
+	);
 	const trialOf = $derived(
 		status?.trial === 'open'
 			? offers.find(({ plan, every }) => every === 'month' && peopleOn(plan) === 1)

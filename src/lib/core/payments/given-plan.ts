@@ -17,6 +17,8 @@ export interface GivenPlan {
 	 * kept, their username once sent out (worker/account/gift-names.ts), '' once they are gone.
 	 */
 	from?: string;
+	/** With `from` '': they supported the app once (support.ts), so nobody gave it to them. */
+	support?: true;
 	/** It is theirs while they are on `from`'s plan (shared-plan.ts), rather than a gift. */
 	shared?: true;
 }
@@ -24,6 +26,8 @@ export interface GivenPlan {
 /** A friend's gift that starts once the account has no other Pro (gifts.ts). */
 export interface WaitingGift {
 	from: string;
+	/** As in `GivenPlan`. */
+	support?: true;
 	months: number;
 }
 

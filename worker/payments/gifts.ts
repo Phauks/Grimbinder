@@ -1,5 +1,5 @@
 /**
- * `/api/payments/gifts`: buying Pro for a friend, what the account bought, and having one back
+ * `/api/payments/gifts`: buying Pro for a friend, supporting the app once, what the account bought, and having one back
  * (src/lib/core/payments/gifts.ts). Off, with the rest of payments, until a provider is set up.
  */
 import { AGES } from '../../src/lib/core/ages.ts';
@@ -10,11 +10,18 @@ import {
 	type GiftStore,
 	type KeptGift
 } from '../../src/lib/core/payments/gifts.ts';
-import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
+import type {
+	GiftOrder,
+	PaymentProvider,
+	PlanOffer
+} from '../../src/lib/core/payments/payment-provider.ts';
+import { canSupportWith, isSupport, supportMonths } from '../../src/lib/core/payments/support.ts';
 import {
 	GAVE_HASH,
 	GIFT_REFUND_API,
 	GIFTS_API,
+	SUPPORT_API,
+	THANKS_HASH,
 	type GiftsStatus,
 	type PaymentsPage
 } from '../../src/lib/core/payments/payments-api.ts';
@@ -90,7 +97,11 @@ export async function handleGifts(
 		);
 		const answer: GiftsStatus = {
 			plans,
-			given: shown.map((gift) => shownGift(gift, names.get(gift.toId)!, now))
+			given: shown.map((gift) =>
+				gift.toId === accountId
+					? { ...shownGift(gift, '', now), support: true as const }
+					: shownGift(gift, names.get(gift.toId)!, now)
+			)
 		};
 		return Response.json(answer, { headers: noStore });
 	};
@@ -108,12 +119,45 @@ export async function handleGifts(
 		}
 		return status();
 	}
+	const me = await mine.profile();
+	/** Starts one payment, for `toId`. */
+	const pay = async (
+		toId: string,
+		what: Pick<GiftOrder, 'plan' | 'coversFees' | 'own'>,
+		paid: string,
+		from: string
+	): Promise<Response> => {
+		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: accountId })).success) {
+			return text('Too many attempts. Wait a minute, then try again.', 429);
+		}
+		const order = crypto.randomUUID();
+		await mine.gift({ order: { id: order, toId }, now });
+		const page = await selling!.checkoutGift({
+			giverId: accountId,
+			order,
+			...what,
+			// Fixed, so a link can't send anyone who has just paid to another site.
+			paidTo: `${url.origin}/account${paid}`,
+			returnTo: `${url.origin}${from}`
+		});
+		return Response.json({ url: page } satisfies PaymentsPage, { headers: noStore });
+	};
+
+	if (path === SUPPORT_API) {
+		// Sold as the plans that support the app monthly are, so only where those are set up.
+		const plan = selling?.plans.find(isSupport);
+		const amount = body?.amount;
+		if (!plan) return text('You can’t support the app here yet.', 400);
+		if (!canSupportWith(amount)) return text('Choose another amount.', 400);
+		if (!me?.adult) return text(`Pro is for people ${AGES.pro} or over.`, 403);
+		const own = { amount, months: supportMonths(amount) };
+		return pay(accountId, { plan, coversFees: false, own }, THANKS_HASH, '/sponsor');
+	}
 	if (path !== GIFTS_API) return text('Not found', 404);
 
 	const plan = body?.plan;
 	const offer = (await offers()).find((each) => each.plan === plan);
 	if (!selling || !offer) return text('This plan isn’t on sale.', 400);
-	const me = await mine.profile();
 	if (!me?.adult) return text(`Pro is for people ${AGES.pro} or over.`, 403);
 	if (me.suspended) return text('Your account is suspended, so you can’t give Pro.', 403);
 	const toId = body?.to;
@@ -123,21 +167,7 @@ export async function handleGifts(
 	// Only ever from a clear yes: anything else buys the plain price.
 	const coversFees = body?.coversFees === true;
 	if (coversFees && !offer.covering) return text('You can’t cover the fees on this plan.', 400);
-	if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: accountId })).success) {
-		return text('Too many attempts. Wait a minute, then try again.', 429);
-	}
-	const order = crypto.randomUUID();
-	await mine.gift({ order: { id: order, toId }, now });
-	const page = await selling.checkoutGift({
-		giverId: accountId,
-		order,
-		plan: offer.plan,
-		coversFees,
-		// Fixed, so a link can't send anyone who has just paid to another site.
-		paidTo: `${url.origin}/account${GAVE_HASH}`,
-		returnTo: `${url.origin}/plans`
-	});
-	return Response.json({ url: page } satisfies PaymentsPage, { headers: noStore });
+	return pay(toId, { plan: offer.plan, coversFees }, GAVE_HASH, '/plans');
 }
 
 function shownGift(gift: KeptGift, to: string, now: number): GiftsStatus['given'][number] {

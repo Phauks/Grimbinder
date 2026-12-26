@@ -156,6 +156,8 @@ export const account = {
 		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
 	'account.adult.publicRulings':
 		"Questions to and from the general public are between people who don't know each other, so they're for adults only.",
+	'account.adult.helper':
+		"The Helper's AI comes from other companies, and they ask for extra safeguards for anyone younger.",
 	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
 	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
 	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",
@@ -397,6 +399,8 @@ export const account = {
 	'account.notice.take-proShared': 'You’re not on {name}’s Pro plan any more',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
+	'account.notice.give-proSupport': 'Thank you for supporting us',
+	'account.notice.take-proSupport': 'The Pro you got for supporting us has ended',
 	'account.notice.giftUntil': '{length}, until {date}',
 	'account.notice.giftWaits': '{length}, starting when the Pro you have now ends',
 	'account.notice.thanks': 'Thank you for',

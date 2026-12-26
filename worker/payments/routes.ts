@@ -22,6 +22,7 @@ import type {
 import { AGES } from '../../src/lib/core/ages.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
+import { canGive } from '../../src/lib/core/payments/gifts.ts';
 import { peopleOn } from '../../src/lib/core/payments/shared-plan.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
 import { TRIAL_DAYS, trialEnds, type TrialOffer } from '../../src/lib/core/payments/trials.ts';
@@ -205,7 +206,7 @@ async function handleAccountPayments(
 			const offer = await trialOffer(env, url, auth.userId, mine, now);
 			if (offer !== 'open') return text(NO_TRIAL[offer ?? 'full'], 409);
 			const sold = (await selling.offers()).find((each) => each.plan === plan);
-			if (sold?.every !== 'month' || peopleOn(plan) > 1)
+			if (sold?.every !== 'month' || !canGive(plan))
 				return text('The free trial is of the monthly plan.', 400);
 			const { amount, currency, covering } = sold;
 			await user.trialAgreed({

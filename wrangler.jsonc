@@ -152,6 +152,9 @@
 	// Sign-in emails (worker/account/email.ts) through Cloudflare Email Service; the sender's domain
 	// must be onboarded under Email Sending first. Previews don't inherit this binding, so
 	// they keep showing the code on screen instead of sending email.
+	// The AI Helper's models (worker/helper/adapters/), which can't answer without it. The captions
+	// once used it too, and took it with them when they left (scripts/helper-models.test.ts).
+	"ai": { "binding": "AI" },
 	"send_email": [{ "name": "EMAIL" }],
 	// STREAM_VIEW: streaming a game (worker/room-stream.ts).
 	"vars": {
@@ -189,6 +192,7 @@
 			"EMAIL_FROM": "sign-in@themidnightsaloon.com",
 			"STREAM_VIEW": "on"
 		},
+		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
 			{ "binding": "DATA", "service": "grim-games-data" },

@@ -6,8 +6,19 @@
  */
 import type { PaymentProvider } from './payment-provider.ts';
 import { FULL_REFUND_DAYS } from './refunds.ts';
+import { peopleOn } from './shared-plan.ts';
+import { isSupport } from './support.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Stands for the account itself as the giver of a gift: it supported the app once (support.ts),
+ * which gives it Pro in the same way. No account id has a `@`.
+ */
+export const OWN_SUPPORT = '@support';
+
+/** Whether a plan can be bought for a friend: one for one person, and not to support the app. */
+export const canGive = (plan: string): boolean => peopleOn(plan) === 1 && !isSupport(plan);
 
 /** A gift as its provider has it now. */
 export interface FoundGift {
@@ -92,9 +103,10 @@ export async function settleGift(
 		return undefined;
 	}
 	const gift: KeptGift = { ...payment, toId, provider: provider.id };
+	const from = toId === giverId ? OWN_SUPPORT : giverId;
 	if (paidBack(gift)) {
 		await storeOf(toId).endGift(id);
-	} else if (!(await storeOf(toId).receiveGift({ id, giverId, months: gift.months }))) {
+	} else if (!(await storeOf(toId).receiveGift({ id, giverId: from, months: gift.months }))) {
 		if ((await giver.giftsGiven()).some((each) => each.id === id)) return gift;
 		// Paid for after the friend's account was deleted: nobody could ever use it.
 		await provider.refund(found, found.paid - found.refunded);

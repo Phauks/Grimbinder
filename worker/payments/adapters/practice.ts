@@ -5,9 +5,9 @@
  * deployed site.
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
-import { peopleOn } from '../../../src/lib/core/payments/shared-plan.ts';
+import { isSupport, SUPPORT_AMOUNTS, supportPlan } from '../../../src/lib/core/payments/support.ts';
 import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
-import type { FoundGift } from '../../../src/lib/core/payments/gifts.ts';
+import { canGive, type FoundGift } from '../../../src/lib/core/payments/gifts.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
@@ -27,7 +27,13 @@ const GIFT_FEES = { rate: 0.064, fixed: 30 };
 
 export class PracticePayments implements PaymentProvider {
 	readonly id = 'practice-test';
-	readonly plans = ['monthly', 'yearly', 'monthly-4', 'yearly-4'];
+	readonly plans = [
+		'monthly',
+		'yearly',
+		'monthly-4',
+		'yearly-4',
+		...SUPPORT_AMOUNTS.map(supportPlan)
+	];
 	readonly #sold = new Map<string, FoundSubscription>();
 	/** By subscription: each is paid for once, and never renews. */
 	readonly #paid = new Map<string, LastPayment>();
@@ -36,14 +42,24 @@ export class PracticePayments implements PaymentProvider {
 	readonly #cards = new Map<string, string>();
 
 	offers = async () => this.#offers(FEES);
-	giftOffers = async () => this.#offers(GIFT_FEES).filter(({ plan }) => peopleOn(plan) === 1);
+	giftOffers = async () => this.#offers(GIFT_FEES).filter(({ plan }) => canGive(plan));
 	#offers(fees: PaymentFees): PlanOffer[] {
 		return [
 			{ plan: 'monthly', amount: 500, currency: 'USD', every: 'month' as const },
 			{ plan: 'yearly', amount: 5000, currency: 'USD', every: 'year' as const },
 			{ plan: 'monthly-4', amount: 1400, currency: 'USD', every: 'month' as const },
-			{ plan: 'yearly-4', amount: 14_000, currency: 'USD', every: 'year' as const }
-		].map((offer) => ({ ...offer, covering: coverFees(offer.amount, fees) }));
+			{ plan: 'yearly-4', amount: 14_000, currency: 'USD', every: 'year' as const },
+			...SUPPORT_AMOUNTS.map((amount) => ({
+				plan: supportPlan(amount),
+				amount,
+				currency: 'USD',
+				every: 'month' as const
+			}))
+		].map((offer) => ({
+			...offer,
+			// Whoever gives more than Pro costs isn't asked for the fees too.
+			...(!isSupport(offer.plan) && { covering: coverFees(offer.amount, fees) })
+		}));
 	}
 
 	/** Paid as soon as it is asked for: the page to pay on is the way back, naming the purchase. */
@@ -73,18 +89,16 @@ export class PracticePayments implements PaymentProvider {
 	}
 
 	async checkoutGift(asked: GiftOrder): Promise<string> {
-		const { giverId, order, plan, coversFees, paidTo } = asked;
+		const { giverId, order, plan, coversFees, own, paidTo } = asked;
 		const id = crypto.randomUUID();
-		const { amount, currency, covering } = (await this.giftOffers()).find(
-			(it) => it.plan === plan
-		)!;
+		const { amount, currency, covering } = this.#offers(GIFT_FEES).find((it) => it.plan === plan)!;
 		this.#gifts.set(id, {
 			id,
 			giverId,
 			order,
-			months: plan === 'yearly' ? 12 : 1,
+			months: own?.months ?? (plan === 'yearly' ? 12 : 1),
 			paidAt: Date.now(),
-			paid: coversFees ? covering!.total : amount,
+			paid: own?.amount ?? (coversFees ? covering!.total : amount),
 			currency,
 			refunded: 0
 		});

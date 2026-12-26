@@ -56,6 +56,7 @@ function saying(...answers: unknown[]) {
 
 const asking = (text: string) => ({
 	kind: 'character' as const,
+	model: 'gpt' as const,
 	turns: [{ by: 'person' as const, text }]
 });
 
@@ -182,6 +183,7 @@ describe('asking', () => {
 			model,
 			{
 				kind: 'character',
+				model: 'gpt',
 				turns: [
 					{ by: 'person', text: 'A lamplighter' },
 					{ by: 'helper', text: 'Here.' },
@@ -239,6 +241,15 @@ describe('reading an ask', () => {
 		expect(readAsk({ kind: 'poem', turns })).toBeUndefined();
 		const draft = { about: 'x'.repeat(HELPER_LIMITS.draft) };
 		expect(readAsk({ kind: 'game', turns, draft })).toBeUndefined();
+	});
+});
+
+describe('choosing who writes', () => {
+	it('takes a model the app offers, and the first one for anything else', () => {
+		const turns = [{ by: 'person', text: 'A lamplighter' }];
+		const chosen = (model?: unknown) => readAsk({ kind: 'character', turns, model })?.model;
+		expect(chosen('haiku')).toBe('haiku');
+		for (const other of [undefined, 'openai/gpt-6-sol', 1]) expect(chosen(other)).toBe('gpt');
 	});
 });
 

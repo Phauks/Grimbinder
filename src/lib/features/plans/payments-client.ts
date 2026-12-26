@@ -10,6 +10,7 @@ import {
 	REFUND_API,
 	SHARED_API,
 	SHARED_LEAVE_API,
+	SUPPORT_API,
 	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
@@ -48,6 +49,8 @@ export const payments = {
 	/** Starts the payment for a friend's gift. */
 	give: (to: string, plan: string, coversFees: boolean) =>
 		call<PaymentsPage>(GIFTS_API, 'POST', { to, plan, coversFees }),
+	/** Starts a payment that supports the app once, in cents. */
+	support: (amount: number) => call<PaymentsPage>(SUPPORT_API, 'POST', { amount }),
 	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
 	/** Puts a friend on the plan the account shares, or takes them off it. */
 	share: (id: string, on: boolean) => call<PaymentsStatus>(SHARED_API, 'POST', { id, on }),
