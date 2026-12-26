@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STATUS_URL } from '#lib/core/brand.ts';
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -14,6 +15,7 @@
 	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
@@ -127,6 +129,20 @@
 									{#if here && here.count > 0}<CountBadge {...here} />{/if}
 								</a>
 							</li>
+							{#if item.id === 'faq'}
+								<!-- Its own site (worker/status/), so it opens beside the app. -->
+								<li>
+									<a
+										href={STATUS_URL}
+										target="_blank"
+										rel="external noopener"
+										onclick={() => onChoose?.()}
+									>
+										<span>{t('shell.status')}</span>
+										<span class="away"><Icon name="openInNewTab" label={t('shell.newTab')} /></span>
+									</a>
+								</li>
+							{/if}
 						{/each}
 					</ul>
 					{#if id === 'app'}
@@ -198,6 +214,10 @@
 		color: var(--on-surface-muted);
 		font-family: var(--font-control);
 		text-decoration: none;
+	}
+	.away {
+		display: grid;
+		--icon-size: 1.1em;
 	}
 	/* As the rail marks its chosen tile. */
 	a[aria-current='page'] {

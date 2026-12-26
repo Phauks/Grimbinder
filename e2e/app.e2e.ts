@@ -59,7 +59,8 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 	await page.goto('/');
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	const places = {
-		Help: ['Features', 'FAQ', 'Diagnostics'],
+		// Status opens its own site, with a new-tab mark.
+		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules'],
 		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
 	} as const;

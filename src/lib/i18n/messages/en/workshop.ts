@@ -19,6 +19,9 @@ export const workshop = {
 	'workshop.kind.nomination-clock': 'Nomination clock',
 	'workshop.kind.background': 'Background',
 	'workshop.kind.sound-pack': 'Sound pack',
+	'workshop.kind.data-pack': 'Data pack',
+	'workshop.fact.entries': 'Words and questions',
+	'workshop.entryCount': { one: '{count} entry', other: '{count} entries' },
 	'workshop.fact.sounds': 'Sounds',
 	'workshop.soundCount': { one: '{count} sound', other: '{count} sounds' },
 	'workshop.achievementCount': { one: '{count} achievement', other: '{count} achievements' },
@@ -73,6 +76,7 @@ export const workshop = {
 	'workshop.pictures.scripts': 'The script’s own',
 	'workshop.pictures.unread': 'Couldn’t read this picture',
 	'workshop.kinds.sound-pack': 'Sound packs',
+	'workshop.kinds.data-pack': 'Data packs',
 	'workshop.reaches': 'What it reaches',
 	'workshop.reaches.site':
 		'Only this site. The app’s server asks it for you, because most sites don’t allow browsers to.',
@@ -340,6 +344,8 @@ export const workshop = {
 		'There isn’t enough space left for it in the owner’s account.',
 	'workshop.publish.refused.picture':
 		'One of its pictures couldn’t be read. Remove it, then add it again.',
+	'workshop.publish.refused.taken-off':
+		'Someone you credit was taken off this item. Remove them from its credits.',
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
 	'workshop.publish.refused.needs-private':
 		'It needs something that only people its author added can see. Change who can see that first.',

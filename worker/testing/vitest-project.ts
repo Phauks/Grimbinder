@@ -57,6 +57,7 @@ export const workerTests: TestProjectConfiguration = {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
 					PICTURES: { name: SAME_WORKER, entrypoint: 'PictureChecker' },
 					VOICE: { name: SAME_WORKER, entrypoint: 'VoiceService' },
+					STATUS: { name: SAME_WORKER, entrypoint: 'StatusDesk' },
 					// The app's own data files, which a published file is checked against.
 					ASSETS: (request) => {
 						const file = new URL(`../../static${new URL(request.url).pathname}`, import.meta.url);

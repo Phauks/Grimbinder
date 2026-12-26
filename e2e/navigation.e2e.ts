@@ -51,7 +51,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		// its own there (Trevor, 2026-12-24).
 		You: ['Profile', 'Achievements', 'History'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
-		Help: ['Features', 'FAQ', 'Diagnostics'],
+		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
 		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules']
 	};

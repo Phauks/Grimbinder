@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, type Script } from '#lib/core/data/index.ts';
-import { DEMO_EDITION, DEMO_SEATS, demoGameSteps } from '#lib/core/demo/demo-game.ts';
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import type { GameFile } from '#lib/core/modes/index.ts';
+import { DEMO_SEATS, demoGameSteps, demoScript } from '#lib/core/demo/demo-game.ts';
 import {
 	createGame,
 	dispatch,
@@ -19,11 +20,7 @@ import { questionBoard } from './question-board.ts';
 // The board sent with a question (plan M159): what the people asked may see of a live game.
 
 const data = committedGameData();
-const loaded = editionScript(DEMO_EDITION, data)!;
-const script: Script = {
-	meta: loaded.meta,
-	entries: loaded.characters.map((c) => ({ kind: 'official', id: c.id }))
-};
+const script = demoScript(lastOrders as unknown as GameFile, data);
 const ctx = systemContext(characterLookup(data, script));
 const SECRET = 'sssh-only-the-storyteller';
 
@@ -44,7 +41,7 @@ function liveGame() {
 	const note = { title: SECRET, text: SECRET, hidden: false };
 	run({ type: 'SetGameNote', ...note });
 	run({ type: 'SetSeatNote', seatId: first, ...note });
-	run({ type: 'SetBluffs', set: 0, characterIds: ['mayor', 'saint', 'soldier'] });
+	run({ type: 'SetBluffs', set: 0, characterIds: ['saloonowner', 'loner', 'sheriff'] });
 	run({ type: 'GiveAbility', seatId: second, ability: { text: SECRET } });
 	run({
 		type: 'SetOverride',

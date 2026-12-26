@@ -8,6 +8,7 @@ import AchievementsSection from './AchievementsSection.svelte';
 import CardsSection from './CardsSection.svelte';
 import ConnectorSection from './ConnectorSection.svelte';
 import ConverterSection from './ConverterSection.svelte';
+import DataSection from './DataSection.svelte';
 import BackgroundSection from './BackgroundSection.svelte';
 import { BackgroundView } from './background-view.svelte.ts';
 import { bundleFacts } from './bundle-facts.ts';
@@ -36,6 +37,7 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	'art-pack': {},
 	background: { view: () => new BackgroundView(), above: BackgroundSection },
 	'sound-pack': { view: () => new SoundView(), above: SoundsSection },
+	'data-pack': { below: DataSection },
 	achievements: { below: AchievementsSection },
 	laurel: { view: () => new LaurelView(), above: LaurelSection },
 	'laurel-motion': { view: () => new MotionView(), above: MotionSection },

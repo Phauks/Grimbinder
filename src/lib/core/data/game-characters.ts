@@ -5,6 +5,7 @@
  * the Library holds, as a script's own characters, so they keep their game's words and rules.
  */
 import type { GameData } from './game-data.ts';
+import { FIRST_GAME } from './games/first-game.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { rulesetById } from './ruleset/index.ts';
 import { libraryGame } from './ruleset/moved-games.ts';
@@ -13,7 +14,10 @@ import type { Ruleset } from './ruleset/types.ts';
 import { loadScript } from './script.ts';
 import type { Character, CharacterId } from './types.ts';
 
-/** The game a builder makes things for when none is chosen, or the chosen one is unknown. */
+/**
+ * The game of a script, character or card that names none, or an unknown one. A builder with
+ * nothing on it yet starts on `FIRST_GAME` instead.
+ */
 export const DEFAULT_GAME = MAIN_GAME.id;
 
 /** The game with this id, or the main game when the app doesn't play it. */
@@ -21,8 +25,12 @@ export function builderRuleset(game: string | undefined): Ruleset {
 	return (game && rulesetById(game)) || MAIN_GAME;
 }
 
-/** The id of a game this device has, else `undefined` (a stored draft from another build, say). */
+/**
+ * The id of a game this device has, else `undefined` (a stored draft from another build, say).
+ * Every device has the game that comes with the app, though its file may still be loading.
+ */
 export function knownGame(raw: unknown): string | undefined {
+	if (raw === FIRST_GAME.id) return FIRST_GAME.id;
 	return typeof raw === 'string' ? rulesetById(raw)?.id : undefined;
 }
 

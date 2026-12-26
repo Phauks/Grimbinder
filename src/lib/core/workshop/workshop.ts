@@ -8,6 +8,7 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
+import { readDataPack } from '#lib/core/word-games/data-pack.ts';
 import { MAX_SOUND_PACK_CHARS, readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
@@ -19,6 +20,12 @@ import { MAX_CLOCK_CHARS, readClockFile } from '#lib/core/nomination-clock/clock
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { readConverterFile } from '#lib/core/converters/converter-file.ts';
 import { readUpdate, type VersionUpdate } from './workshop-version.ts';
+import {
+	holdsCredits,
+	MAX_CREDITS_CHARS,
+	readItemCredits,
+	type PartCredits
+} from './item-credits.ts';
 import { type ItemPictures, MAX_PICTURES_CHARS, readPictures } from './workshop-pictures.ts';
 import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
 import { isObject } from '#lib/core/data/validate.ts';
@@ -82,6 +89,7 @@ export const WORKSHOP_TAGS = {
 	'art-pack': ['Pixel art', 'Painted', 'Simple'],
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
+	'data-pack': [],
 	achievements: [],
 	laurel: [],
 	'laurel-motion': [],
@@ -128,6 +136,7 @@ export const maxPublish = (): number =>
 	MAX_ABOUT +
 	MAX_NOTES +
 	MAX_PICTURES_CHARS +
+	MAX_CREDITS_CHARS +
 	10_000;
 /**
  * The most items one account may have published. 200, not 100, since what leaves the app is
@@ -181,6 +190,11 @@ export interface WorkshopPublish {
 	/** Its logo and pictures; left out, a new version keeps the item's own. */
 	pictures?: ItemPictures;
 	/**
+	 * Who made it and its parts, kept beside the item as its pictures are and never in its file;
+	 * left out, a new version keeps the item's own.
+	 */
+	credits?: PartCredits[];
+	/**
 	 * The language it is written in and its words in others, kept beside the file as its tests
 	 * are. Left out, the item doesn't say.
 	 */
@@ -224,6 +238,8 @@ export interface WorkshopItem {
 	logo?: string;
 	/** Its other pictures' hashes; not in Search's list, and left out when it never had any said. */
 	pictures?: string[];
+	/** Who made it and its parts; not in Search's list, and left out when it never had any said. */
+	credits?: PartCredits[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
@@ -297,6 +313,8 @@ export interface WorkshopDownload {
 	tests?: unknown;
 	/** Its words in other languages, when its author added any. */
 	languages?: ItemLanguages;
+	/** Who made it and its parts, which the app writes into the characters and sounds. */
+	credits?: PartCredits[];
 	/** Only some people may get it: a private item, or a beta version. */
 	limited?: true;
 	/**
@@ -338,7 +356,9 @@ export type WorkshopPublishResult =
 				| 'needs-missing'
 				| 'needs-private'
 				/** A picture the Workshop couldn't read, or no longer has. */
-				| 'picture';
+				| 'picture'
+				/** It credits someone whose name was taken off it. */
+				| 'taken-off';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
@@ -367,6 +387,8 @@ export type WorkshopAction =
 	| 'release'
 	| 'code'
 	| 'ai'
+	/** An admin takes someone's name off its credits. */
+	| 'uncredit'
 	| 'remove'
 	| 'hide'
 	/** An admin puts it at the top of Discover (Trevor, 2026-12-26). */
@@ -394,7 +416,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|remove|hide|pick|numbers))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|uncredit|remove|hide|pick|numbers))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -507,6 +529,20 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		maxBytes: MAX_SOUND_PACK_CHARS,
 		anyGame: true
 	},
+	'data-pack': {
+		fits: (file) => readDataPack(file).ok,
+		// Its words and questions together.
+		facets: (file) => {
+			const read = readDataPack(file);
+			if (!read.ok) return {};
+			const { words = [], questions = [] } = read.pack;
+			const count =
+				words.reduce((sum, list) => sum + list.words.length, 0) +
+				questions.reduce((sum, kind) => sum + kind.questions.length, 0);
+			return { count };
+		},
+		anyGame: true
+	},
 	achievements: {
 		fits: (file) => readAchievementSet(file).ok,
 		facets: (file) => listed(file.achievements)
@@ -605,6 +641,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 	const pictures = body.pictures === undefined ? undefined : readPictures(body.pictures);
 	if (body.pictures !== undefined && !pictures) return undefined;
+	const credits = body.credits === undefined ? undefined : readItemCredits(body.credits);
+	if ((body.credits !== undefined && !credits) || holdsCredits(body.file)) return undefined;
 	const languages = body.languages === undefined ? undefined : readItemLanguages(body.languages);
 	if (body.languages !== undefined && !languages) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
@@ -629,6 +667,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
 		...(pictures ? { pictures } : {}),
+		...(credits ? { credits } : {}),
 		...(languages ? { languages } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})

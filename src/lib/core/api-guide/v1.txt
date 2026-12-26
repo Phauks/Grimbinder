@@ -47,6 +47,7 @@ GET /api/v1/workshop/items · Each item · access: text, required
 GET /api/v1/workshop/items · Each item · needs: list of item IDs, required
 GET /api/v1/workshop/items · Each item · logo: picture hash
 GET /api/v1/workshop/items · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/items · Each item · credits: list of objects
 GET /api/v1/workshop/items · Each item · type: text
 GET /api/v1/workshop/items · Each item · count: number
 GET /api/v1/workshop/items · Each item · byApp: true
@@ -91,6 +92,7 @@ GET /api/v1/workshop/items/<id> · Each item · access: text, required
 GET /api/v1/workshop/items/<id> · Each item · needs: list of item IDs, required
 GET /api/v1/workshop/items/<id> · Each item · logo: picture hash
 GET /api/v1/workshop/items/<id> · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/items/<id> · Each item · credits: list of objects
 GET /api/v1/workshop/items/<id> · Each item · type: text
 GET /api/v1/workshop/items/<id> · Each item · count: number
 GET /api/v1/workshop/items/<id> · Each item · byApp: true
@@ -102,6 +104,7 @@ GET /api/v1/workshop/items/<id>/file · The answer · version: version, required
 GET /api/v1/workshop/items/<id>/file · The answer · file: the file, required
 GET /api/v1/workshop/items/<id>/file · The answer · tests: tests file
 GET /api/v1/workshop/items/<id>/file · The answer · languages: object
+GET /api/v1/workshop/items/<id>/file · The answer · credits: list of objects
 GET /api/v1/workshop/items/<id>/file · The answer · limited: true
 GET /api/v1/workshop/items/<id>/file · The answer · checksum: text, required
 GET /api/v1/workshop/items/<id>/picture/<hash> needs none
@@ -303,6 +306,7 @@ GET /api/v1/workshop/mine · Each item · access: text, required
 GET /api/v1/workshop/mine · Each item · needs: list of item IDs, required
 GET /api/v1/workshop/mine · Each item · logo: picture hash
 GET /api/v1/workshop/mine · Each item · pictures: list of picture hashes
+GET /api/v1/workshop/mine · Each item · credits: list of objects
 GET /api/v1/workshop/mine · Each item · type: text
 GET /api/v1/workshop/mine · Each item · count: number
 GET /api/v1/workshop/mine · Each item · byApp: true
@@ -335,6 +339,7 @@ POST /api/v1/workshop/publish · What to send · needs: list of item IDs, requir
 POST /api/v1/workshop/publish · What to send · file: the file, required
 POST /api/v1/workshop/publish · What to send · tests: tests file
 POST /api/v1/workshop/publish · What to send · pictures: object
+POST /api/v1/workshop/publish · What to send · credits: list of objects
 POST /api/v1/workshop/publish · What to send · languages: object
 POST /api/v1/workshop/publish · What to send · checksum: text, required
 POST /api/v1/workshop/publish · Tags · game: tags
@@ -359,6 +364,7 @@ POST /api/v1/workshop/publish · Reasons · no-room: reason
 POST /api/v1/workshop/publish · Reasons · needs-missing: reason
 POST /api/v1/workshop/publish · Reasons · needs-private: reason
 POST /api/v1/workshop/publish · Reasons · picture: reason
+POST /api/v1/workshop/publish · Reasons · taken-off: reason
 POST /api/v1/workshop/publish needs workshop.versions:write
 POST /api/v1/workshop/publish · What to send · id: item ID, required
 POST /api/v1/workshop/publish · What to send · beta: true or false

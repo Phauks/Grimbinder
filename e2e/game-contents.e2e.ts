@@ -212,7 +212,7 @@ test('characters load from a file, and one that holds none says so', async ({ pa
 test('a Library script brings its characters into the game', async ({ page }) => {
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Two of them');
-	for (const name of ['Chef', 'Imp'])
+	for (const name of ['Barkeep', 'Outlaw'])
 		await page.getByTestId('character-picker').getByRole('button', { name, exact: true }).tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
