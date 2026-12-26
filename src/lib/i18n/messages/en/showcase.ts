@@ -327,6 +327,8 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.diagnostics': 'Diagnostics',
+	'showcase.diagnosticsLine': "What to send when something's wrong, ready to copy or download.",
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
 		'The app updates itself as it opens and shows you what’s new while you wait. You can also open it right away, or update from the menu any time.',

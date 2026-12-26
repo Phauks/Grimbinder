@@ -63,6 +63,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'Downloads',
 		'FAQ',
 		'About',
+		'Diagnostics',
 		'Credits',
 		'Changelog',
 		'Roadmap',
@@ -255,21 +256,13 @@ test('Credits and the privacy policy carry no affiliation notice', async ({ page
 });
 
 // About is its own page in the menu, not a Settings section, since it holds no settings
-// (2026-10-23). Diagnostics stays its Advanced part, closed until opened (Trevor, 2026-10-18).
-test('About is a page in the menu with Diagnostics closed under it; /diagnostics opens it', async ({
-	page
-}) => {
+// (2026-10-23). Diagnostics is its own page under App too (Trevor, 2026-12-26).
+test('About and Diagnostics are pages in the menu, neither in Settings', async ({ page }) => {
 	await page.goto('/');
 	await goTo(page, 'App', 'About');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
-	const main = page.getByRole('main');
-	const advanced = main.getByRole('button', { name: 'Details for a problem report' });
-	await expect(advanced).toHaveAttribute('aria-expanded', 'false');
-	await expect(main.getByTestId('diagnostics')).toBeHidden();
-	await advanced.tap();
-	await expect(main.getByTestId('diagnostics')).toBeVisible();
-	await advanced.tap();
+	await expect(page.getByRole('main').getByTestId('diagnostics')).toHaveCount(0);
 
 	// Settings no longer lists About.
 	const settings = await openSettingsDialog(page);
@@ -279,11 +272,11 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 			.getByRole('button', { name: 'About' })
 	).toHaveCount(0);
 
-	// The old page address opens About with the diagnostics open.
-	await page.goto('/diagnostics');
-	await expect(page).toHaveURL(/\/about$/);
-	await expect(main.getByTestId('diagnostics')).toBeVisible();
-	await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+	await page.goto('/');
+	await goTo(page, 'App', 'Diagnostics');
+	await expect(page).toHaveURL(/\/diagnostics$/);
+	await expect(page.getByRole('heading', { name: 'Diagnostics', level: 1 })).toBeVisible();
+	await expect(page.getByRole('main').getByTestId('diagnostics')).toBeVisible();
 });
 
 // Turned on by the board's +layout.ts ({ chrome: 'game' }); the board's toolbar opens the

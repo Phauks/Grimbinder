@@ -273,6 +273,7 @@ import ph_stack_light from '~icons/ph/stack-light';
 import ph_stamp_light from '~icons/ph/stamp-light';
 import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
+import ph_stethoscope_light from '~icons/ph/stethoscope-light';
 import ph_stop_light from '~icons/ph/stop-light';
 import ph_stop_circle_light from '~icons/ph/stop-circle-light';
 import ph_storefront_light from '~icons/ph/storefront-light';
@@ -601,6 +602,7 @@ const icons: IconMap = {
 	'ph:stamp-light': ph_stamp_light,
 	'ph:star-light': ph_star_light,
 	'ph:star-half-light': ph_star_half_light,
+	'ph:stethoscope-light': ph_stethoscope_light,
 	'ph:stop-light': ph_stop_light,
 	'ph:stop-circle-light': ph_stop_circle_light,
 	'ph:storefront-light': ph_storefront_light,

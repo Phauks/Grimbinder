@@ -273,6 +273,7 @@ import ph_stack_duotone from '~icons/ph/stack-duotone';
 import ph_stamp_duotone from '~icons/ph/stamp-duotone';
 import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
+import ph_stethoscope_duotone from '~icons/ph/stethoscope-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
 import ph_storefront_duotone from '~icons/ph/storefront-duotone';
@@ -601,6 +602,7 @@ const icons: IconMap = {
 	'ph:stamp-duotone': ph_stamp_duotone,
 	'ph:star-duotone': ph_star_duotone,
 	'ph:star-half-duotone': ph_star_half_duotone,
+	'ph:stethoscope-duotone': ph_stethoscope_duotone,
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
 	'ph:storefront-duotone': ph_storefront_duotone,
