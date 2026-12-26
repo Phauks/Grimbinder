@@ -1,6 +1,6 @@
 /** What the secret word games share: names, word sources and the draw. */
 import { describe, expect, it } from 'vitest';
-import { QUESTION_KINDS } from './questions.ts';
+import { listed, QUESTION_KINDS } from '#lib/core/testing/word-games/lists.ts';
 import {
 	cleanWords,
 	drawWords,
@@ -25,9 +25,10 @@ describe('word game table', () => {
 
 	it('reads the words and name of a list or the host’s own words', () => {
 		expect(sourceWords(OWN_WORDS, [' Sun', 'sun'])).toEqual(['Sun']);
-		expect(sourceWords('places', undefined)?.length).toBe(20);
+		const { pack } = listed('places');
+		expect(sourceWords('places', undefined, pack)?.length).toBe(20);
 		expect(sourceWords('nope', undefined)).toBeUndefined();
-		expect(sourceName('places')).toBe('Places');
+		expect(sourceName('places', pack)).toBe('Places');
 		expect(sourceName(OWN_WORDS)).toBeUndefined();
 	});
 

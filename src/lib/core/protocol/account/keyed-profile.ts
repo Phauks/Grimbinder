@@ -1,3 +1,5 @@
+import { textsIn } from '../../words/stopped-words.ts';
+
 /**
  * What a key may save in a `profile` document (Trevor, 2026-12-26). Who sees someone's flags,
  * pronouns, profile page, rating and Pro mark is a yes that counts because the person pressed it,
@@ -39,11 +41,6 @@ export function keyedProfileBody(id: string, sent: unknown, kept: unknown): unkn
 	return { store: id, item: next };
 }
 
-const texts = (value: unknown): string[] => {
-	if (typeof value === 'string') return [value];
-	return value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [];
-};
-
 /**
  * What others can read in a `player` body that a key may write: its tag-line, details and links.
  * Each text is on its own, because the check of stopped words skips what looks like an id or an
@@ -51,5 +48,5 @@ const texts = (value: unknown): string[] => {
  */
 export function profileWords(body: unknown): string[] {
 	const { flavour, details, links } = record(record(body)?.item) ?? {};
-	return texts([flavour, details, links]);
+	return textsIn([flavour, details, links]);
 }

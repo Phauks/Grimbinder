@@ -1,3 +1,4 @@
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
 import { electionRules, wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
@@ -23,7 +24,7 @@ describe('games played without a board, still going on this device', () => {
 	it('stamps a game as it moves on, newest first, and drops it when it ends', () => {
 		const game = startClues(
 			wordRules('imposter'),
-			{ players, rounds: 1, counts: {}, list: 'places' },
+			{ players, rounds: 1, counts: {}, ...listed('places') },
 			first
 		);
 		stampTablePlay('wildheart-imposter', game, clueResult, 100);

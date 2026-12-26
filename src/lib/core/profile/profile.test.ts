@@ -11,6 +11,7 @@ import {
 	sameAchievements,
 	sameDetails
 } from './index.ts';
+import { readSharedLook } from './look.ts';
 
 describe('profile words', () => {
 	it('keeps a tag-line on one line, trimmed and capped', () => {
@@ -42,6 +43,16 @@ describe('profile words', () => {
 	it('leaves out the parts a player wrote nothing for', () => {
 		expect(parseProfileWords({})).toEqual({});
 		expect(parseProfileWords({ tagline: 'Hi', details: [] })).toEqual({ tagline: 'Hi' });
+	});
+
+	it('leaves out a part with a stopped word, even in a text that looks like an address', () => {
+		const bad = ['f4gg', 'ot'].join('');
+		const page = 'https://example.com/table-42';
+		expect(readSharedLook({ links: [page] }).links).toEqual([page]);
+		expect(readSharedLook({ links: [page, `https://example.com/${bad}`] }).links).toBeUndefined();
+		const details = [{ label: 'Home group', text: `the-${bad}-table` }];
+		expect(readSharedLook({ details }).look.details).toBeUndefined();
+		expect(parseProfileWords({ tagline: 'Hi', details })).toEqual({ tagline: 'Hi' });
 	});
 
 	it('compares details in order', () => {

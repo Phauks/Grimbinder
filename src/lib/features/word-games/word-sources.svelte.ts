@@ -1,11 +1,12 @@
 /**
- * What the word games draw from: the app's lists and questions with every data pack's added. A
- * setup carries what a pack adds, as a room's server can't see this device's Library.
+ * What the word games draw from: every data pack's lists and questions. A setup carries what it
+ * draws from, as a room's server can't see this device's Library.
  */
 import type { BluffSetup } from '#lib/core/word-games/bluff.ts';
-import { QUESTION_KINDS, type QuestionKind } from '#lib/core/word-games/questions.ts';
+import type { QuestionKind } from '#lib/core/word-games/questions.ts';
 import type { PackList } from '#lib/core/word-games/table.ts';
-import { mergeLists, WORD_LISTS, type WordList } from '#lib/core/word-games/word-lists.ts';
+import { mergeLists, type WordList } from '#lib/core/word-games/word-lists.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import { dataPacks } from './data-packs.svelte.ts';
 
 /** The most questions of one kind a game takes with it, drawn at random: more than it asks. */
@@ -36,13 +37,13 @@ class WordSources {
 	#lists = $derived(
 		dataPacks.list.reduce<readonly WordList[]>(
 			(lists, pack) => mergeLists(lists, pack.words ?? []),
-			WORD_LISTS
+			[]
 		)
 	);
 	#kinds = $derived(
 		dataPacks.list.reduce<readonly QuestionKind[]>(
 			(kinds, pack) => mergeKinds(kinds, pack.questions ?? []),
-			QUESTION_KINDS
+			[]
 		)
 	);
 
@@ -61,14 +62,42 @@ class WordSources {
 		return this.#lists.some((l) => l.id === list);
 	}
 
-	/** The list as packs make it; none for one the app has as it is, or none at all. */
+	/**
+	 * The list a preview draws with: the one asked for, or the first; a few sample words on a
+	 * device with no data pack.
+	 */
+	shownList(id: string | undefined): WordList {
+		return (
+			this.#lists.find((l) => l.id === id) ??
+			this.#lists[0] ?? {
+				id: 'sample',
+				name: t('word-games.sampleList'),
+				words: t('word-games.sampleWords').split(', ')
+			}
+		);
+	}
+
+	/** The same for a kind of question. */
+	shownKind(id: string | undefined): QuestionKind {
+		return (
+			this.#kinds.find((k) => k.id === id) ??
+			this.#kinds[0] ?? {
+				id: 'sample',
+				name: t('word-games.sampleList'),
+				questions: [
+					{ question: t('word-games.sampleQuestion'), answer: t('word-games.sampleAnswer') }
+				]
+			}
+		);
+	}
+
+	/** The list's name and words, as a setup carries them; none when no pack has it. */
 	pack(list: string): PackList | undefined {
-		if (!dataPacks.list.some((p) => p.words?.some((l) => l.id === list))) return undefined;
 		const found = this.#lists.find((l) => l.id === list);
 		return found && { name: found.name, words: found.words };
 	}
 
-	/** A word game's setup with what packs add to its list. */
+	/** A word game's setup with its list's words. */
 	withList<S extends { list: string; pack?: PackList }>(setup: S): S {
 		const rest = { ...setup };
 		delete rest.pack;
@@ -76,11 +105,11 @@ class WordSources {
 		return pack ? { ...rest, pack } : rest;
 	}
 
-	/** A game of made-up answers' setup with what packs add to its questions. */
+	/** A game of made-up answers' setup with the questions it asks from. */
 	withQuestions<S extends Pick<BluffSetup, 'kind' | 'packs'>>(setup: S): S {
 		const rest = { ...setup };
 		delete rest.packs;
-		if (!dataPacks.list.some((p) => p.questions?.length)) return rest;
+		if (!this.#kinds.length) return rest;
 		const wanted = this.#kinds.filter((k) => k.id === setup.kind);
 		const packs = (wanted.length ? wanted : this.#kinds).map((kind) => ({
 			...kind,

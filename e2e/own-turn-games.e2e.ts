@@ -1,3 +1,4 @@
+import { addDataPacks } from './game-files.ts';
 import { expect, test, type Page } from '@playwright/test';
 import underYourHat from '../src/lib/core/testing/games/under-your-hat.game.json' with { type: 'json' };
 import foolsGoldFile from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
@@ -36,6 +37,7 @@ const TALL_TALES = whole('tall-tales', 'Tall Tales', {
 });
 
 async function addToLibrary(page: Page, file: typeof QUICK_QUICK): Promise<void> {
+	await addDataPacks(page);
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: `${file.id}.json`,

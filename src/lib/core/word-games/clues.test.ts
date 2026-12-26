@@ -31,7 +31,7 @@ import {
 	type ClueSetup
 } from './clues.ts';
 import { OWN_WORDS } from './table.ts';
-import { WORD_LISTS } from './word-lists.ts';
+import { listed, WORD_LISTS } from '#lib/core/testing/word-games/lists.ts';
 
 /** A fixed sequence of random numbers, repeating. */
 const sequence = (...values: number[]) => {
@@ -70,7 +70,7 @@ function turns(g: ClueGame, give = clueGiven): string[] {
 describe('Imposter', () => {
 	const RULES = wordRules('imposter');
 	const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
-	const SETUP: ClueSetup = { players: PLAYERS, rounds: 2, counts: {}, list: 'places' };
+	const SETUP: ClueSetup = { players: PLAYERS, rounds: 2, counts: {}, ...listed('places') };
 
 	/** Places, word 0, Imposter Cal (seat 2), Bea (seat 1) first. */
 	const game = () => startClues(RULES, SETUP, sequence(0, 0.5, 0.25));
@@ -150,7 +150,7 @@ describe('Imposter', () => {
 		expect(problem({ players: ['A', 'b', 'B'] })).toBe('names');
 		expect(problem({ players: ['A', ' ', 'C'] })).toBe('names');
 		expect(problem({ list: OWN_WORDS, ownWords: [' '] })).toBe('words');
-		expect(problem({ list: 'nope' })).toBe('list');
+		expect(problem({ list: 'nope', pack: undefined })).toBe('list');
 		// No one writes the word in Imposter.
 		expect(problem({ list: MASTER })).toBe('list');
 		const own = Array.from({ length: 15 }, (_, i) => `Word ${i}`);
@@ -250,7 +250,7 @@ describe('Crossed Wires', () => {
 
 	it('needs more Operators than the rest, two at least, and two words to draw', () => {
 		const problem = (changes: Partial<ClueSetup>) =>
-			setupProblem(RULES, { ...SETUP, list: 'animals', ...changes });
+			setupProblem(RULES, { ...SETUP, ...listed('animals'), ...changes });
 		const four = PLAYERS.slice(0, 4);
 		expect(problem({ players: four })).toBe('roles');
 		expect(problem({ players: four, counts: NO_DEAD_LINE })).toBeUndefined();
@@ -268,7 +268,7 @@ describe('Crossed Wires', () => {
 describe('Sketchy Character', () => {
 	const RULES = wordRules('sketchy-character');
 	const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
-	const SETUP: ClueSetup = { players: PLAYERS, rounds: 2, counts: {}, list: 'animals' };
+	const SETUP: ClueSetup = { players: PLAYERS, rounds: 2, counts: {}, ...listed('animals') };
 
 	/** Animals: Phony Cal (seat 2), Bea (seat 1) draws first. */
 	const game = () => startClues(RULES, SETUP, sequence(0, 0.5, 0.25));
