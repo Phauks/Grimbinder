@@ -6,6 +6,12 @@ export const account = {
 	'account.title': 'Account',
 	'account.card.signedOut': 'Not signed in',
 
+	// The first time our own app opens (Trevor, 2026-12-26).
+	'account.firstOpen.title': 'Sign in, or continue as a guest',
+	'account.firstOpen.account':
+		'For public games, friends and groups, with your games and scripts on all your devices.',
+	'account.firstOpen.guest': 'Continue as a guest',
+	'account.firstOpen.guestCan': 'Run a game, or join one with its code. You can sign in later.',
 	'account.signIn.title': 'Sign in',
 	'account.signIn.pageTitle': `Sign in · ${APP_NAME}`,
 	'account.signIn.orUp': 'Sign in or sign up',
@@ -222,7 +228,7 @@ export const account = {
 	'account.data.import': 'Import data',
 	'account.data.downloadLine': 'Everything in your account, in one file.',
 	'account.data.downloadButton': 'Download',
-	'account.data.importLine': "Adds what's in a “Download my data” file. Nothing is replaced.",
+	'account.data.importLine': 'From a “Download my data” file. Nothing is replaced.',
 	'account.data.importButton': 'Import',
 	'account.import.title': 'Import data',
 	'account.import.text': 'From {file}. Nothing in your account will be replaced.',

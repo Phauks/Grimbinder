@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { soundPackText, type SoundPack } from '#lib/core/sound/sound-pack.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -82,7 +83,12 @@
 			{/each}
 		</ul>
 	{/if}
-	<Button icon="add" onclick={() => (adding = true)}>{t('settings.soundPack.add')}</Button>
+	<div class="more">
+		<Button icon="add" onclick={() => (adding = true)}>{t('settings.soundPack.add')}</Button>
+		<Button icon="search" onclick={() => openSearch('sound-pack')}>
+			{t('settings.soundPack.find')}
+		</Button>
+	</div>
 </div>
 
 <AddSoundPackDialog bind:open={adding} />
@@ -115,6 +121,11 @@
 		gap: var(--space-2);
 		justify-items: start;
 		padding-block: var(--space-2);
+	}
+	.more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 	.rows {
 		display: grid;

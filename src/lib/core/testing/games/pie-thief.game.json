@@ -54,7 +54,7 @@
 				"many": "Pie Thieves",
 				"alignment": "thief",
 				"ability": "Take the pie when you wake. Win if you don’t get the most votes.",
-				"image": "/data/icons/pie-thief/thief.svg"
+				"image": "/data/icons/emoji/pie.svg"
 			},
 			{
 				"id": "farmhand",
@@ -62,7 +62,7 @@
 				"many": "Farmhands",
 				"alignment": "farmhands",
 				"ability": "Awake alone, you may peek at one die. Find the Pie Thief.",
-				"image": "/data/icons/pie-thief/farmhand.svg"
+				"image": "/data/icons/emoji/farmer.svg"
 			},
 			{
 				"id": "patsy",
@@ -81,7 +81,7 @@
 						}
 					]
 				],
-				"image": "/data/icons/pie-thief/patsy.svg"
+				"image": "/data/icons/emoji/clown-face.svg"
 			}
 		],
 		"setup": {

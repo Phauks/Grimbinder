@@ -168,7 +168,7 @@
 				}
 			],
 			"rules": {},
-			"image": "/data/icons/bar-the-doors/settler.svg",
+			"image": "/data/icons/emoji/house-with-garden.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -228,7 +228,7 @@
 					"Two Kills": "dawn"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/werewolf.svg",
+			"image": "/data/icons/emoji/wolf.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -263,7 +263,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/seer.svg",
+			"image": "/data/icons/emoji/crystal-ball.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -301,7 +301,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/seerspupil.svg",
+			"image": "/data/icons/emoji/eye.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -345,7 +345,7 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/bar-the-doors/priest.svg",
+			"image": "/data/icons/emoji/folded-hands.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -391,7 +391,7 @@
 					"other": ["Protected"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/bodyguard.svg",
+			"image": "/data/icons/emoji/shield.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -446,7 +446,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/townwitch.svg",
+			"image": "/data/icons/emoji/alembic.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -503,7 +503,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/hedgewizard.svg",
+			"image": "/data/icons/emoji/mage.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -539,7 +539,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/hunter.svg",
+			"image": "/data/icons/emoji/bow-and-arrow.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -581,7 +581,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/dowser.svg",
+			"image": "/data/icons/emoji/wood.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -619,7 +619,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/palmreader.svg",
+			"image": "/data/icons/emoji/raised-hand.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -689,7 +689,7 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/bar-the-doors/schoolteacher.svg",
+			"image": "/data/icons/emoji/school.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -754,7 +754,7 @@
 					"other": ["Out Of Town"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/coachdriver.svg",
+			"image": "/data/icons/emoji/horse.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -815,7 +815,7 @@
 					]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/rabblerouser.svg",
+			"image": "/data/icons/emoji/megaphone.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -845,7 +845,7 @@
 					]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/loyalfriend.svg",
+			"image": "/data/icons/emoji/handshake.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -896,7 +896,7 @@
 					]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/ghost.svg",
+			"image": "/data/icons/emoji/ghost.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -932,7 +932,7 @@
 					"first": ["Lover", "Lover"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/matchmaker.svg",
+			"image": "/data/icons/emoji/heart-with-arrow.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -966,7 +966,7 @@
 					"first": ["Benefactor"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/heir.svg",
+			"image": "/data/icons/emoji/crown.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -985,7 +985,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/confidant.svg",
+			"image": "/data/icons/emoji/eyes.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1021,7 +1021,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/mindreader.svg",
+			"image": "/data/icons/emoji/brain.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1050,7 +1050,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/nightowl.svg",
+			"image": "/data/icons/emoji/owl.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1069,7 +1069,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/censustaker.svg",
+			"image": "/data/icons/emoji/abacus.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1108,7 +1108,7 @@
 					"other": ["Tapped"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/sleepwalker.svg",
+			"image": "/data/icons/emoji/footprints.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1143,7 +1143,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/keyholekid.svg",
+			"image": "/data/icons/emoji/key.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1180,7 +1180,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/vengefulspirit.svg",
+			"image": "/data/icons/emoji/mirror.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1221,7 +1221,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/trapper.svg",
+			"image": "/data/icons/emoji/mouse-trap.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1245,7 +1245,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/lamplighter.svg",
+			"image": "/data/icons/emoji/red-paper-lantern.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1291,7 +1291,7 @@
 					"first": ["Guardian"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/foundling.svg",
+			"image": "/data/icons/emoji/baby.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1325,7 +1325,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/mountainman.svg",
+			"image": "/data/icons/emoji/mountain.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1370,7 +1370,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/bookmaker.svg",
+			"image": "/data/icons/emoji/coin.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1386,7 +1386,7 @@
 					"weight": 2
 				}
 			},
-			"image": "/data/icons/bar-the-doors/magistrate.svg",
+			"image": "/data/icons/emoji/balance-scale.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1402,7 +1402,7 @@
 					"from": "execution"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/governorsnephew.svg",
+			"image": "/data/icons/emoji/top-hat.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1420,7 +1420,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/furtrader.svg",
+			"image": "/data/icons/emoji/scarf.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1444,7 +1444,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/oldpartner.svg",
+			"image": "/data/icons/emoji/pick.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1472,7 +1472,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/moonstruck.svg",
+			"image": "/data/icons/emoji/full-moon.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1501,7 +1501,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/feverpatient.svg",
+			"image": "/data/icons/emoji/face-with-thermometer.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1523,7 +1523,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/runt.svg",
+			"image": "/data/icons/emoji/paw-prints.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1545,7 +1545,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/stray.svg",
+			"image": "/data/icons/emoji/new-moon.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1566,7 +1566,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/sheepskin.svg",
+			"image": "/data/icons/emoji/ewe.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1590,7 +1590,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/lateriser.svg",
+			"image": "/data/icons/emoji/zzz.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1638,7 +1638,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/glutton.svg",
+			"image": "/data/icons/emoji/poultry-leg.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1683,7 +1683,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/turncoat.svg",
+			"image": "/data/icons/emoji/coat.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1719,7 +1719,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/tagalong.svg",
+			"image": "/data/icons/emoji/tooth.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1792,7 +1792,7 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/bar-the-doors/muzzler.svg",
+			"image": "/data/icons/emoji/zipper-mouth-face.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1832,7 +1832,7 @@
 					"first": ["Beloved"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/devotedwolf.svg",
+			"image": "/data/icons/emoji/two-hearts.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1873,7 +1873,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/blacksmith.svg",
+			"image": "/data/icons/emoji/hammer-and-pick.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1901,7 +1901,7 @@
 					"Dead": "markDead"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/oldtimer.svg",
+			"image": "/data/icons/emoji/old-man.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1958,7 +1958,7 @@
 					"notes": ["Put a Settler in the bag instead of the Late Bloomer."]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/latebloomer.svg",
+			"image": "/data/icons/emoji/seedling.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -1994,7 +1994,7 @@
 					]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/accomplice.svg",
+			"image": "/data/icons/emoji/goblin.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2044,7 +2044,7 @@
 				},
 				"marksChoice": ["Seen"]
 			},
-			"image": "/data/icons/bar-the-doors/rivalseer.svg",
+			"image": "/data/icons/emoji/woman-mage.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2103,7 +2103,7 @@
 					"kind": "kills"
 				}
 			},
-			"image": "/data/icons/bar-the-doors/vampire.svg",
+			"image": "/data/icons/emoji/vampire.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2114,7 +2114,7 @@
 			"team": "villager",
 			"ability": "Whoever is up for execution, you vote yes.",
 			"rules": {},
-			"image": "/data/icons/bar-the-doors/hothead.svg",
+			"image": "/data/icons/emoji/fire.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2125,7 +2125,7 @@
 			"team": "villager",
 			"ability": "Whoever is up for execution, you vote no.",
 			"rules": {},
-			"image": "/data/icons/bar-the-doors/softtouch.svg",
+			"image": "/data/icons/emoji/dove.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2157,7 +2157,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/gloryhound.svg",
+			"image": "/data/icons/emoji/trophy.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2208,7 +2208,7 @@
 					"first": ["Target", "Target"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/grudgeholder.svg",
+			"image": "/data/icons/emoji/angry-face.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2266,7 +2266,7 @@
 					"other": ["Member"]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/recruiter.svg",
+			"image": "/data/icons/emoji/scroll.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2310,7 +2310,7 @@
 					}
 				}
 			},
-			"image": "/data/icons/bar-the-doors/midnightcaller.svg",
+			"image": "/data/icons/emoji/door.svg",
 			"imageColour": {
 				"colour": "team"
 			}
@@ -2353,7 +2353,7 @@
 					]
 				}
 			},
-			"image": "/data/icons/bar-the-doors/luckyhorseshoe.svg",
+			"image": "/data/icons/emoji/magnet.svg",
 			"imageColour": {
 				"colour": "team"
 			}

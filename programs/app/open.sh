@@ -19,7 +19,10 @@ case $on in
 		done
 		adb logcat -c
 		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
-		adb shell am start -W -n "$id/.MainActivity"
+		# A link to one of our pages opens the app, and the app goes to that page.
+		wanted=downloads
+		site=$(node -p "require('./tauri.conf.json').plugins['deep-link'].mobile[0].host")
+		adb shell am start -W -n "$id/.MainActivity" -a android.intent.action.VIEW -d "https://$site/$wanted"
 		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
 		;;
 	iphone)
@@ -65,7 +68,8 @@ case $on in
 		;;
 esac
 
-for i in $(seq 120); do
+# The app asks Google for a push address for a few minutes (probe.js).
+for i in $(seq 420); do
 	# In case the emulator closes before it has said anything.
 	[ "$on-$i" = android-15 ] && { picture || true; }
 	[ "$on" = iphone ] &&
@@ -74,14 +78,31 @@ for i in $(seq 120); do
 	sleep 1
 done
 picture || echo 'No picture could be taken'
+[ "$on" = android ] && adb logcat -d > "$out/log.txt" || true
 [ "$on" = android ] && adb shell dumpsys activity services "$id" | grep -A8 CallService || true
 kill %1 2> /dev/null || true
 
+# The page goes in with no slash in front: Git's shell on Windows would make a folder of it.
 node -e '
 	const said = fs.readFileSync(process.argv[1], "utf8").match(/PROBE \/(\S+)/)?.[1];
 	if (!said) throw new Error("The site did not open. It said:\n" + fs.readFileSync(process.argv[1], "utf8").slice(-4000));
 	const probe = JSON.parse(decodeURIComponent(said));
 	fs.writeFileSync(process.argv[2], JSON.stringify(probe, null, "\t"));
 	console.log(probe);
+	const wanted = `/${process.argv[3]}`;
+	if (probe.page !== wanted) throw new Error(`It opened ${probe.page}, not ${wanted}`);
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
-' "$said" "$out/probe.json"
+' "$said" "$out/probe.json" "${wanted:-}"
+
+# A real notification, sent through Google the way the site's Worker sends one.
+if [ -n "${PROBE_PUSH_KEYS:-}" ]; then
+	node push-probe.ts send "$PROBE_PUSH_KEYS" "$out/probe.json"
+	for _ in $(seq 30); do
+		adb shell dumpsys notification --noredact | grep -A40 "pkg=$id" > "$out/news.txt" && break
+		sleep 1
+	done
+	adb shell cmd statusbar expand-notifications
+	sleep 2
+	adb exec-out screencap -p > "$out/news.png"
+	grep 'Fog night' "$out/news.txt" || { echo 'The notification did not show' && exit 1; }
+fi

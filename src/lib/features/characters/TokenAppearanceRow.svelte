@@ -29,7 +29,7 @@
 {#if typeof current === 'boolean'}
 	<SettingToggle
 		label={t(row.label)}
-		description={t(row.help)}
+		description={'help' in row ? t(row.help) : undefined}
 		checked={current}
 		{disabled}
 		onChange={(checked) => onChange({ ...value, [key]: checked })}
@@ -37,7 +37,7 @@
 {:else if 'range' in row}
 	<SettingSlider
 		label={t(row.label)}
-		description={t(row.help)}
+		description={'help' in row ? t(row.help) : undefined}
 		value={current}
 		{...row.range}
 		defaultValue={DEFAULT_TOKEN_APPEARANCE[key] as number}

@@ -59,7 +59,7 @@
 		or block whoever wrote a question or an answer. A report goes with its words, the script's name
 		and its own characters, and who wrote them, and an admin can delete them. A question or answer
 		someone reported stays with the report. If you turn on Notify me on this device, our server
-		keeps your browser's push address, as for game invites, and sends it who asked and the script's
+		keeps your device's push address, as for game invites, and sends it who asked and the script's
 		name, never the question. For a question from the general public it sends neither.
 	</p>
 </PageSection>

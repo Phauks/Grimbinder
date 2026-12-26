@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { noStore } from './http.ts';
 import {
+	isAppPush,
 	makePushKeys,
 	parsePushAddress,
 	publicPushKey,
@@ -16,6 +17,7 @@ import {
 	type PushAddresses,
 	type PushMessage
 } from '../src/lib/core/sync/room-push.ts';
+import { appPush } from '../src/lib/core/protocol/push/shown.ts';
 
 export interface PushEnv {
 	PUSH_KEYS: DurableObjectNamespace<PushKeyStore>;
@@ -76,7 +78,8 @@ export async function pushToPhones(
 	const gone = await Promise.all(
 		to.map(async ([id, address, account]) => {
 			try {
-				const body = JSON.stringify({ ...message, ...(account && { to: account }) });
+				const about = isAppPush(address) ? appPush(message) : message;
+				const body = JSON.stringify({ ...about, ...(account && { to: account }) });
 				const { url, init } = await pushRequest(address, body, keys, Date.now(), ttl);
 				const response = await fetch(url, init);
 				return pushAddressGone(response.status) ? id : undefined;
