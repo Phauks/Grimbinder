@@ -43,6 +43,7 @@
 	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+	import { isTableFile, readTableFile } from '#lib/core/tabletop-simulator/table-file.ts';
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
@@ -209,6 +210,7 @@
 			if (isConverterFile(json)) return addConverter(json);
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
 			if (isBackgroundFile(json)) return addBackground(json);
+			if (isTableFile(json)) return sortTable(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -367,6 +369,19 @@
 		await libraryBackgrounds.add(read.file);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: backgroundKey(read.file.id) });
+	}
+
+	/**
+	 * A Tabletop Simulator table is no game yet: its cards are sorted into one on a page of their
+	 * own (Trevor, 2026-12-26).
+	 */
+	async function sortTable(json: unknown) {
+		const table = readTableFile(json);
+		if (!table?.groups.length) return fail([t('table-import.nothing')]);
+		const { tableImport } = await import('#lib/features/tabletop-simulator/table-import.svelte.ts');
+		tableImport.offer(table);
+		addOpen = false;
+		await goto(resolve('/import-table'));
 	}
 
 	/** A collection of Workshop items goes into this device's own and opens in the Library. */

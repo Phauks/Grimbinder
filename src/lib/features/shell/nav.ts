@@ -428,8 +428,11 @@ export function sectionOf(groups: readonly NavSection[][], pathname: string): Na
 	const section = groups
 		.flat()
 		.find((each) => each.items.some((item) => isCurrent(item, pathname)));
+	if (section) return section.id;
 	// An item's own page is no row of the menu, but it is the Workshop's.
-	return section?.id ?? (pathname.startsWith('/workshop/') ? 'workshop' : 'games');
+	if (pathname.startsWith('/workshop/')) return 'workshop';
+	// Nor is a table being sorted into a game, which the Game designer opens next.
+	return pathname === '/import-table' ? 'build' : 'games';
 }
 
 /** The item a page belongs to: its own path or anything under it. */
