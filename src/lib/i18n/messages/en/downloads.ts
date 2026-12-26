@@ -27,11 +27,6 @@ export const downloads = {
 		'HD depends on the host’s internet: a call of {people} needs about {up} Mbps upload.',
 	'downloads.adults': 'You need to be 18 or over to host.',
 	'downloads.onlyComputer': 'On a computer',
-	'downloads.onComputer': 'The app on this computer',
-	'downloads.onDevice': 'The app on this device',
-	'downloads.installed': 'Installed on this device',
-	'downloads.ownWindow': 'Opens in its own window',
-	'downloads.homeScreen': 'Opens from your Home Screen',
 	'downloads.byHand': 'In Chrome or Edge, choose Install app in the address bar or the menu.',
 	'downloads.byHandMac':
 		'In Chrome or Edge, choose Install app in the address bar. In Safari, choose File, then Add to Dock.',
