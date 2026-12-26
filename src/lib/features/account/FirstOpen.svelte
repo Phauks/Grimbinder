@@ -2,6 +2,7 @@
 	import { BRAND } from '#lib/core/brand.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { firstOpen } from './first-open.svelte.ts';
 
@@ -9,7 +10,12 @@
 </script>
 
 <!-- Over the whole page the first time our own app opens (first-open.svelte.ts). -->
-<main class="screen" aria-label={t('account.firstOpen.title')} data-testid="first-open">
+<main
+	class="screen"
+	aria-label={t('account.firstOpen.title')}
+	data-testid="first-open"
+	{@attach moreGlow}
+>
 	<div class="column">
 		<div class="brand">
 			<AppName />
