@@ -235,6 +235,9 @@ export const showcase = {
 	'showcase.collections': 'Collections',
 	'showcase.collectionsLine':
 		'Workshop items grouped together. Subscribe to a collection to get everything in it.',
+	'showcase.addFromLists': 'Add from the list',
+	'showcase.addFromListsLine':
+		'Press + on any item in Search to add it to your Library. Press the check to remove it.',
 	'showcase.collectionNotes': 'Notes in collections',
 	'showcase.collectionNotesLine':
 		"Say what you like about each item in your collection, or keep a note that's only for you.",

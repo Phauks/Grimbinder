@@ -24,6 +24,9 @@
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LibrarySwitch from './LibrarySwitch.svelte';
+	import { libraryVersion } from './workshop-library.svelte.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { gameName } from './workshop-names.ts';
 	import { countText, kindIcon, playersText, sinceText } from './workshop-text.ts';
@@ -31,8 +34,9 @@
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A; 2026-12-23, open lines): one lead
 	 * column, the name over what it is and who made it, then its game and short numbers, so no
-	 * cell wraps. A phone's row is the lead and Downloads. The search
-	 * box and the Kind, Game and Tags drop-downs above it narrow it; a row opens the item's own
+	 * cell wraps. A phone's row is the lead and Downloads. Its last cell is a +, a check once the
+	 * Library has the item, which takes it out again (Trevor, 2026-12-25: "Just a + button"). The
+	 * search box and the Kind, Game and Tags drop-downs above it narrow it; a row opens the item's own
 	 * page.
 	 */
 	interface Props {
@@ -78,7 +82,9 @@
 			: t('workshop.column.lineCount', { kind, author, count: countText(item.kind, item.count) });
 	}
 
-	const columns = $derived<DataColumn<WorkshopSortColumn, WorkshopItem>[]>([
+	let library = $state<LibrarySwitch>();
+
+	const columns = $derived<DataColumn<WorkshopSortColumn | 'library', WorkshopItem>[]>([
 		{
 			id: 'name',
 			width: 'minmax(8rem, 2fr)',
@@ -113,7 +119,8 @@
 			sortable: true,
 			flush: true,
 			align: 'end',
-			width: '6rem',
+			// On a phone, only as wide as its figure, so the names keep their room beside the +.
+			width: 'clamp(3.25rem, 40vw - 6.5rem, 6rem)',
 			value: (i) => i.downloads
 		},
 		{
@@ -135,6 +142,17 @@
 			width: '6rem',
 			wider: true,
 			value: (i) => i.updated
+		},
+		{
+			id: 'library',
+			label: t('workshop.inLibrary'),
+			hideLabel: true,
+			flush: true,
+			fixed: true,
+			alwaysShown: true,
+			underTools: true,
+			width: 'var(--tap-target)',
+			noFilter: 'the row’s own button'
 		}
 	]);
 
@@ -153,6 +171,7 @@
 	);
 </script>
 
+<LibrarySwitch bind:this={library} />
 <div class="workshop">
 	<DataTable
 		label={t('workshop.table')}
@@ -160,8 +179,9 @@
 		{rows}
 		key={(i) => i.id}
 		sort={tableSort}
-		onSort={(column) => (picked = nextWorkshopSort(sort, column))}
+		onSort={(column) => column !== 'library' && (picked = nextWorkshopSort(sort, column))}
 		narrow="hide"
+		narrowHeader="sort"
 		fit="container"
 		hideKey="workshop"
 		pageSize={50}
@@ -180,48 +200,60 @@
 						><Placeholder width="{NAME_WIDTHS[(row + 2) % NAME_WIDTHS.length] + 14}%" /></span
 					>
 				</span>
-			{:else}
+			{:else if column.id !== 'library'}
 				<Placeholder width={column.id === 'game' ? '65%' : '2.5rem'} />
 			{/if}
 		{/snippet}
 		{#snippet cell(item, column)}
-			<!-- Every cell opens the item's page, so a tap anywhere on the row does; only the
+			{#if column.id === 'library'}
+				{@const has = libraryVersion(item.id) !== undefined}
+				<IconButton
+					icon={has ? 'check' : 'add'}
+					label={t('workshop.hasItem', { name: item.name })}
+					title={t(has ? 'workshop.removeItem' : 'workshop.download')}
+					aria-pressed={has}
+					disabled={library?.busy(item.id)}
+					onclick={() => library?.toggle(item)}
+				/>
+			{:else}
+				<!-- Every cell opens the item's page, so a tap anywhere on the row does; only the
 			     name is in the tab order. -->
-			<a
-				class="open"
-				class:end={column.align === 'end'}
-				href={resolve('/workshop/[id]', { id: item.id })}
-				tabindex={column.id === 'name' ? undefined : -1}
-			>
-				{#if column.id === 'name'}
-					<span class="lead">
-						<!-- One box for every row, so names line up with or without a logo. -->
-						<span class="icon" class:logo={item.logo}
-							>{#if item.logo}<img
-									src={picturePath(item.id, item.logo)}
-									alt=""
-									loading="lazy"
-									decoding="async"
-									draggable="false"
-								/>{:else}<Icon name={kindIcon(item.kind)} />{/if}</span
-						>
-						<span class="name">{item.name}</span>
-						<span class="line">{line(item)}</span>
-					</span>
-				{:else if column.id === 'game'}
-					<span class="cut">{forGame(item)}</span>
-				{:else if column.id === 'players'}
-					<span class={[!item.players && 'any']}>{playersText(item)}</span>
-				{:else if column.id === 'downloads'}
-					<span class="num">{intl.number(item.downloads)}</span>
-					<!-- A phone's row has this one figure and no headers over it. -->
-					<span class="download"><Icon name="download" /></span>
-				{:else if column.id === 'favourites'}
-					<span class="num">{intl.number(item.favourites)}</span>
-				{:else}
-					{sinceText(item.updated)}
-				{/if}
-			</a>
+				<a
+					class="open"
+					class:end={column.align === 'end'}
+					href={resolve('/workshop/[id]', { id: item.id })}
+					tabindex={column.id === 'name' ? undefined : -1}
+				>
+					{#if column.id === 'name'}
+						<span class="lead">
+							<!-- One box for every row, so names line up with or without a logo. -->
+							<span class="icon" class:logo={item.logo}
+								>{#if item.logo}<img
+										src={picturePath(item.id, item.logo)}
+										alt=""
+										loading="lazy"
+										decoding="async"
+										draggable="false"
+									/>{:else}<Icon name={kindIcon(item.kind)} />{/if}</span
+							>
+							<span class="name">{item.name}</span>
+							<span class="line">{line(item)}</span>
+						</span>
+					{:else if column.id === 'game'}
+						<span class="cut">{forGame(item)}</span>
+					{:else if column.id === 'players'}
+						<span class={[!item.players && 'any']}>{playersText(item)}</span>
+					{:else if column.id === 'downloads'}
+						<span class="num">{intl.number(item.downloads)}</span>
+						<!-- A phone's row has this one figure and no headers over it. -->
+						<span class="download"><Icon name="download" /></span>
+					{:else if column.id === 'favourites'}
+						<span class="num">{intl.number(item.favourites)}</span>
+					{:else}
+						{sinceText(item.updated)}
+					{/if}
+				</a>
+			{/if}
 		{/snippet}
 	</DataTable>
 </div>

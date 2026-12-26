@@ -75,6 +75,7 @@ import {
 	downloads,
 	forgetLanguages,
 	itemLanguages,
+	leaving,
 	published,
 	type Downloaded
 } from './workshop-downloads.svelte.ts';
@@ -363,7 +364,13 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 /** The version of item `id` in the Library, or undefined when it isn't there. */
 export function libraryVersion(id: string): number | undefined {
 	const entry = downloads.get(id);
-	return entry && present(entry) ? entry.version : undefined;
+	return entry && present(entry) && !leaving.has(id) ? entry.version : undefined;
+}
+
+/** The Library's own key for what item `id` was downloaded as, while the Library holds it. */
+export function downloadKey(id: string): string | undefined {
+	const entry = downloads.get(id);
+	return entry && present(entry) ? LIBRARY_KINDS[entry.kind].key(entry.ref) : undefined;
 }
 
 /**
@@ -547,4 +554,6 @@ export async function addDownload(
 		beta: earlier?.beta,
 		limited: download.limited
 	});
+	// Taken out a moment ago, and here again: it stays.
+	leaving.delete(download.id);
 }

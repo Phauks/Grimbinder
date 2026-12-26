@@ -30,15 +30,16 @@ export interface UpdateRow {
 /** Downloads an item into the Library, after what it needs that isn't there yet. */
 export async function addWithNeeds(
 	{ id, kind }: Pick<WorkshopItem, 'id' | 'kind'>,
-	version?: number
+	version?: number,
+	replace = false
 ): Promise<void> {
 	const page = await fetchItemPage(id);
 	for (const need of page?.needs ?? []) {
 		if (libraryVersion(need.id) === undefined) {
-			await addDownload(need.kind, await downloadItem(need.id));
+			await addDownload(need.kind, await downloadItem(need.id), replace);
 		}
 	}
-	await addDownload(kind, await downloadItem(id, version));
+	await addDownload(kind, await downloadItem(id, version), replace);
 }
 
 class Updates {
