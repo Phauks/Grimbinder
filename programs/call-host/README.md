@@ -9,7 +9,9 @@ votes stay on our server. Players install nothing.
   says what the two say to each other; `worker/call-host.ts` is the room's side.
 - `window/` (Svelte, from the app's own components): the page in its window.
 - `app/` (Rust, on [Tauri](https://v2.tauri.app)): the window itself. It opens from the link
-  `grim-games-host://call/<room code>#<key>`, only for our own site, and runs the engine.
+  `grim-games-host://call/<room code>#<key>`, only for our own site.
+- `carrier/` (Rust): starts the engine and starts it again if it stops, for this program and for our
+  own app (`programs/app`), which hosts on Windows and Mac without this one.
 
 What it passes on is locked by each device with keys the room gives out and the program never sees
 (`src/lib/core/sync/call-locks.ts`). When it stops, falls silent for 6 seconds or loses its
@@ -37,8 +39,8 @@ cargo run -- 'grim-games-host://call/<room code>?site=http://localhost:8787#<key
 ```
 
 A developer's build takes `site`; a released one only knows ours. Open it gets the key with
-`POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` in
-`app/`, and `host-state.test.ts` for the page.
+`POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` and
+`cargo test -p call-carrier` in `app/`, and `host-state.test.ts` for the page.
 
 ## The installers
 

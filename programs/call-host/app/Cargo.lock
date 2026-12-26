@@ -337,9 +337,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "call-carrier"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tauri",
+ "tauri-plugin-shell",
+]
+
+[[package]]
 name = "call-host"
 version = "0.1.0"
 dependencies = [
+ "call-carrier",
  "serde_json",
  "tauri",
  "tauri-build",

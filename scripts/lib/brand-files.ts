@@ -82,6 +82,9 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 	'programs/app/capabilities/site.json': [
 		{ place: /"urls": \["(?<value>[^"]*)"\]/, value: `${SITE_URL}/*` }
 	],
+	'programs/app/capabilities/site-computer.json': [
+		{ place: /"urls": \["(?<value>[^"]*)"\]/, value: `${SITE_URL}/*` }
+	],
 	'programs/app/Info.ios.plist': [
 		{
 			place: /<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>(?<value>[^<]*)<\/string>/,

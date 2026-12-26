@@ -57,7 +57,8 @@
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
-	import { followAppLinks } from '#lib/ui/own-app.ts';
+	import { followAppClosing, followAppLinks } from '#lib/ui/own-app.ts';
+	import { closing } from '#lib/features/call-host/closing.svelte.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
@@ -157,6 +158,8 @@
 			await deviceAccounts.switchTo(whose).catch(() => {});
 		})
 	);
+
+	$effect(() => followAppClosing(() => (closing.open = true)));
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
@@ -392,6 +395,10 @@
 	<LazyDialog
 		load={() => import('#lib/features/pictures/HeldPictureDialog.svelte')}
 		bind:open={heldPicture.open}
+	/>
+	<LazyDialog
+		load={() => import('#lib/features/call-host/ClosingDialog.svelte')}
+		bind:open={closing.open}
 	/>
 	<LazyDialog
 		load={() => import('#lib/features/words/StoppedWordsDialog.svelte')}

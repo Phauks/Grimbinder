@@ -5,6 +5,7 @@
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { programPath, type CallProgram, type ProgramSystem } from '#lib/core/sync/call-host.ts';
 import type { ServerMessage } from '#lib/core/sync/room-protocol.ts';
+import { appCan, askApp } from '#lib/ui/own-app.ts';
 import { ownHostKey } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -38,6 +39,9 @@ export const programHere = {
 	}
 };
 
+/** This page is in our own app, which carries a call itself: nothing to download or open. */
+export const appCarries = (): boolean => appCan('carry');
+
 /** Follows a link as if it was pressed, which leaves this page where it is. */
 function follow(href: string, download = false): void {
 	const link = document.createElement('a');
@@ -48,7 +52,10 @@ function follow(href: string, download = false): void {
 	link.remove();
 }
 
-/** Opens the program on this computer for room `code`, with a new key; whether it could ask. */
+/**
+ * Opens the program on this computer for room `code`, with a new key; whether it could ask. Our
+ * own app says whether it reached the room.
+ */
 export async function openProgram(code: string): Promise<boolean> {
 	const { host } = ownHostKey(code);
 	if (!host) return false;
@@ -58,6 +65,7 @@ export async function openProgram(code: string): Promise<boolean> {
 	}).catch(() => undefined);
 	if (!answer?.ok) return false;
 	const { key } = (await answer.json()) as { key: string };
+	if (appCarries()) return (await askApp('carry_start', { code, key })) === true;
 	follow(`${SCHEME}://call/${code}#${key}`);
 	return true;
 }
@@ -65,6 +73,11 @@ export async function openProgram(code: string): Promise<boolean> {
 /** Brings the open program's window to the front. */
 export function showProgram(): void {
 	follow(`${SCHEME}://show`);
+}
+
+/** Our own app carries no call any more; the room's servers take over one it had. */
+export async function stopCarrying(): Promise<void> {
+	if (appCarries()) await askApp('carry_stop');
 }
 
 /** Downloads the program for `system`; false when our server has none to give. */
