@@ -32,7 +32,7 @@ import {
 export const SOUND_PACK_GUIDE: FileGuide = {
 	about: 'Recordings that play at a game’s moments, as music, or from the Sounds list.',
 	notes: [
-		'A pack belongs to no game: its sounds can be picked for any moment in any game. A sound that names a moment is chosen for it by Use for game moments.',
+		'A pack works in any game. Use for game moments picks each sound for the moment it names.',
 		'Every recording is held in the file, so a pack plays with no signal and never loads from another site.',
 		'Several sounds may name the same moment. A different one plays each time.'
 	],
@@ -93,6 +93,12 @@ export const SOUND_PACK_GUIDE: FileGuide = {
 					type: 'text',
 					optional: true,
 					about: `Who made it and where it is from, ${MAX_SOUND_CREDIT} characters at most.`
+				},
+				people: {
+					type: 'list of credits',
+					optional: true,
+					about:
+						'Everyone its Workshop item credits for it. Publish takes them from Credits, never from the file.'
 				}
 			})
 		)

@@ -6,7 +6,7 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'nightOrder',
 	about:
-		'The night order on the `night` for `inPlay` (else the characters cast) and `players` (else the size of the cast), from the night sheet, with the official characters to place a homebrew one: { night, steps: [{ id, notes, ... }], omitted }.',
+		'The night order on the `night` for `inPlay` (else the cast) and `players`, homebrew characters included: { night, steps: [{ id, notes, ... }], omitted }.',
 	game: false,
 	args: {
 		night: { kind: 'choice', of: ['first', 'other'] },

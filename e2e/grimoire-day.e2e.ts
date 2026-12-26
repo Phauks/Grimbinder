@@ -651,7 +651,7 @@ test('the day view names a homebrew character by its script name', async ({ page
 	await expect(announcements).toContainText('Spartacus');
 	// A custom character is in play, so some announcements may be missing (Trevor, L28).
 	await expect(day.getByTestId('custom-announcements')).toHaveText(
-		'This game has custom characters, so some announcements may be missing here.'
+		'This game has custom characters, so some announcements may be missing.'
 	);
 	// The words are italic; the character's name stays upright (Trevor, 2026-10-19).
 	await expect(announcements.getByTestId('storyteller-only').locator('.badge')).toHaveCSS(

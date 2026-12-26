@@ -90,6 +90,7 @@ export interface WorkshopApi {
 	bytesOf(account: string): Promise<number>;
 	whoseRoom(change: TakesRoom): Promise<string | undefined>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
+	uncredit(id: string, name: string): Promise<boolean>;
 	share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined>;
 	stateAi(account: string, id: string, parts: AiPart[], admin?: boolean): Promise<boolean>;
 	enterCode(id: string, code: string): Promise<boolean>;

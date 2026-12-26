@@ -12,6 +12,7 @@ import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
 import { bundles, type Bundle } from '#lib/features/workshop/bundles.svelte.ts';
 import { unsubscribe } from '#lib/features/workshop/workshop-library.svelte.ts';
 import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
@@ -28,6 +29,7 @@ import {
 	motionAt,
 	modeAt,
 	soundAt,
+	dataAt,
 	themeAt
 } from './item-files.ts';
 import { characterCollections } from './library-collections.svelte.ts';
@@ -77,6 +79,8 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	if (art) return characterArt.remove(art.id);
 	const clock = clockAt(key);
 	if (clock) return void (await nominationClocks.remove(clock.id));
+	const data = dataAt(key);
+	if (data) return dataPacks.remove(data.id);
 	const sounds = soundAt(key);
 	if (sounds) return void (await soundPacks.remove(sounds.id));
 	const achievements = achievementsAt(key);

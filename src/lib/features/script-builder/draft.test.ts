@@ -11,6 +11,7 @@ import {
 } from './draft.ts';
 import { STANDARD } from '#lib/core/modes/registry.ts';
 import { TEENSYVILLE } from '#lib/core/testing/game-modes/index.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
@@ -51,6 +52,10 @@ describe('script builder draft', () => {
 		expect(parseDraft({ version: 3, ids: [], game: 'chess' })).not.toHaveProperty('game');
 		expect(emptyDraft(BAR_THE_DOORS.id).game).toBe(BAR_THE_DOORS.id);
 		expect(emptyDraft()).not.toHaveProperty('game');
+	});
+
+	it("keeps the first game before that game's file has loaded", () => {
+		expect(parseDraft(emptyDraft(FIRST_GAME.id)).game).toBe(FIRST_GAME.id);
 	});
 
 	it('keeps a game mode only when one is named', () => {
@@ -107,10 +112,11 @@ describe('script builder draft', () => {
 		});
 	});
 
-	it('starts empty when the draft is missing, damaged or from a newer build', () => {
-		expect(parseDraft(null)).toEqual(emptyDraft());
-		expect(parseDraft('nonsense')).toEqual(emptyDraft());
-		expect(parseDraft({ version: 4, name: 'Later', ids: ['cardcounter'] })).toEqual(emptyDraft());
+	it('starts empty on the first game when the draft is missing, damaged or from a newer build', () => {
+		const empty = emptyDraft(FIRST_GAME.id);
+		expect(parseDraft(null)).toEqual(empty);
+		expect(parseDraft('nonsense')).toEqual(empty);
+		expect(parseDraft({ version: 4, name: 'Later', ids: ['cardcounter'] })).toEqual(empty);
 	});
 
 	it('drops ids that are not text, repeats, and homebrew that is not an object', () => {

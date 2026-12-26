@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BRAND } from '#lib/core/brand.ts';
+	import { BRAND, STATUS_URL } from '#lib/core/brand.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -65,6 +65,9 @@
 					>{t('maintenance.offline')}</Button
 				>
 				<p class="hint">{t('maintenance.offlineHelp')}</p>
+				<a class="status" href={STATUS_URL} target="_blank" rel="external noopener"
+					>{t('maintenance.status')}</a
+				>
 			</div>
 		</div>
 		<Button variant="quiet" onclick={signIn}>{t('maintenance.admin')}</Button>
@@ -124,6 +127,13 @@
 	}
 	.back {
 		font-size: 1.1rem;
+	}
+	.status {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		color: var(--heading);
+		font-size: 0.9rem;
 	}
 	.note,
 	.hint,

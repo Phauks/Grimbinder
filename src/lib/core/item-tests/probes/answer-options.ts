@@ -5,7 +5,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'answerOptions',
 	about:
-		'The answers the Storyteller may give `seat` waking as `character` tonight (or on `night`), or for the answer `a` given as is, each { reason, value }; null when it gets no answer.',
+		'The answers the Storyteller may give `seat` waking as `character` tonight (or on `night`), or for the answer `a`: { reason, value } each, or null.',
 	game: true,
 	args: {
 		seat: { kind: 'seat', optional: true },

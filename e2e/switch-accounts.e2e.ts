@@ -180,7 +180,7 @@ test('switching from a game asks first, then leaves it', async ({ page }) => {
 	let accounts = await openAccounts(page, bob);
 	await accounts.getByRole('button', { name: ann }).first().tap();
 	const asks = page.getByRole('alertdialog', { name: `Switch to ${ann}?` });
-	await expect(asks).toContainText(`${bob} will leave this game and its call first.`);
+	await expect(asks).toContainText(`${bob} will leave this game and its call.`);
 	await asks.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 

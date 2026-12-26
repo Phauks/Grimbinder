@@ -10,6 +10,9 @@ import {
 import { HEALTH_API, healthPath } from '../../src/lib/core/status/health.ts';
 import {
 	afterCheck,
+	changeProblem,
+	DAY,
+	HOUR,
 	MINUTE,
 	STATUS_PARTS,
 	type StatusPart,
@@ -122,17 +125,82 @@ describe('the page', () => {
 		);
 	});
 
+	it('tells what an admin wrote, in its title and among the steps', () => {
+		const over = record([...minutes(5), ...minutes(5, ['calls']), ...minutes(5)]);
+		const problem = over.problems[0].from;
+		const told = changeProblem(over, { problem, title: 'No <b>sound', note: 'Our fault.' }, START)!;
+		expect(page(told)).toContain('<h3>No &#60;b&#62;sound</h3>');
+		expect(page(told)).toContain('<p>Our fault.</p>');
+	});
+
 	it('never lets a message in as code', () => {
 		const html = page(record(minutes(3), { message: '<script>alert(1)</script>' }));
 		expect(html).toContain("<h1>We're down for maintenance</h1>");
 		expect(html).toContain('&#60;script&#62;');
 	});
 
+	describe('a day of one part', () => {
+		/** What its bar opens. */
+		const day = (html: string, part: StatusPart, name: string) => {
+			const bar = html.match(
+				new RegExp(`id="${part}-\\d+"[^>]*title="(${name}: [^"]*)"[^>]*data-about="([^"]+)"`)
+			)!;
+			const about = html.split(`<template id="${bar[2]}">`)[1].split('</template>')[0];
+			return { name: bar[1], about: about.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ') };
+		};
+
+		it('says how long that part was down, and only what happened to it', () => {
+			const html = page(
+				record([
+					...minutes(5),
+					...minutes(5, ['calls', 'rooms']),
+					...minutes(37, ['calls']),
+					...minutes(53)
+				])
+			);
+			const calls = day(html, 'calls', 'December 20');
+			expect(calls.name).toBe('December 20: Down for 42 minutes');
+			expect(calls.about).toMatch(/57\.\d\d%/);
+			expect(calls.about).toContain('Voice and video calls were down');
+			expect(calls.about).toContain('We started checking at 12:00 PM.');
+			expect(calls.about).not.toContain('nline games');
+			const site = day(html, 'site', 'December 20');
+			expect(site.name).toBe('December 20: Working as of 1:39 PM');
+			expect(site.about).not.toContain('down');
+		});
+
+		it('says when nothing went wrong, and when nobody was checking', () => {
+			const html = page({ ...record(minutes(5)), checkedAt: START + 2 * DAY }, START + 2 * DAY);
+			expect(day(html, 'site', 'December 21')).toEqual({
+				name: 'December 21: Working all day',
+				about: expect.stringContaining('Nothing went wrong.')
+			});
+			expect(day(html, 'site', 'December 19')).toEqual({
+				name: 'December 19: Not checked',
+				about: expect.stringContaining("We weren't checking yet.")
+			});
+		});
+
+		it('tells a problem past midnight on both days', () => {
+			const night = record(minutes(3));
+			const from = START + 11 * HOUR;
+			const down = [{ part: 'rooms' as const, from, to: from + 2 * HOUR }];
+			const html = page(
+				{ ...night, checkedAt: START + DAY, problems: [{ from, to: from + 2 * HOUR, down }] },
+				START + DAY
+			);
+			for (const date of ['December 20', 'December 21']) {
+				expect(day(html, 'rooms', date).name).toBe(`${date}: Down for 1 hour`);
+				expect(day(html, 'rooms', date).about).toContain('Online games were down');
+			}
+		});
+	});
+
 	it("doesn't call it working when the checks have stopped", () => {
 		const old = record(minutes(10));
 		const html = page(old, old.checkedAt + 6 * MINUTE);
 		expect(html).toContain("<h1>We can't tell right now</h1>");
-		expect(html).not.toContain('</svg>Working');
+		expect(html).not.toContain('</svg>Working<');
 		expect(page(undefined)).toContain("Our checks haven't started yet.");
 	});
 });

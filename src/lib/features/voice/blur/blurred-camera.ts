@@ -5,8 +5,8 @@
  * picture is blurred rather than shown.
  */
 import { blur } from './blur-state.svelte.ts';
-import { BlurPainter } from './blur-painter.ts';
 import { lookGap, modelFor, STALE_MS } from './pace.ts';
+import { makePainter } from './painter.ts';
 import SegmentWorker from './segment.worker.ts?worker';
 import type { SegmentAnswer, SegmentJob } from './segment.worker.ts';
 import TickWorker from './tick.worker.ts?worker';
@@ -27,7 +27,7 @@ export async function blurredCamera(camera: MediaStreamTrack): Promise<MediaStre
 		new Promise((resolve) => setTimeout(resolve, FIRST_PICTURE_MS))
 	]);
 
-	const painter = new BlurPainter();
+	const painter = makePainter();
 	const settings = camera.getSettings();
 	const size = () => ({
 		width: video.videoWidth || settings.width || 640,
@@ -54,7 +54,7 @@ export async function blurredCamera(camera: MediaStreamTrack): Promise<MediaStre
 		}
 		blur.failed = false;
 		foundAt = performance.now();
-		nextLook = foundAt + lookGap(data.cost);
+		nextLook = foundAt + lookGap(data.cost, data.chip);
 		painter.mask(data.mask);
 	};
 	finder.onerror = lost;
@@ -97,6 +97,7 @@ export async function blurredCamera(camera: MediaStreamTrack): Promise<MediaStre
 	return standIn(track, camera, () => {
 		ticker.terminate();
 		finder.terminate();
+		painter.close();
 		video.srcObject = null;
 		blur.failed = false;
 	});

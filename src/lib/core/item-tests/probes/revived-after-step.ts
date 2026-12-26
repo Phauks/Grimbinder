@@ -8,7 +8,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'revivedAfterStep',
 	about:
-		"Whether `seat`, revived since dawn, was revived by an ability whose step comes after `stepId` in the `night`'s order (its game's night sheet with each character's own place), so they do not wake for it.",
+		"Whether an ability whose step comes after `stepId` in the `night`'s order revived `seat` since dawn, so they don't wake for it.",
 	game: true,
 	args: {
 		seat: { kind: 'seat' },

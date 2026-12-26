@@ -1,7 +1,10 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openPane } from './players.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // The info-token sheet the grimoire board opens from its header (Trevor, 2026-10-16).
 

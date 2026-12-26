@@ -1,10 +1,10 @@
-import { editionScript, type GameData, type Script } from '#lib/core/data/index.ts';
+import type { GameData, Script } from '#lib/core/data/index.ts';
 import {
-	DEMO_EDITION,
 	DEMO_END,
 	DEMO_SEATS,
 	demoGameSteps,
-	demoGuesses
+	demoGuesses,
+	demoScript
 } from '#lib/core/demo/demo-game.ts';
 import { systemContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type GameId } from '#lib/core/model/index.ts';
@@ -13,6 +13,8 @@ import { endedGames, gameStarts, nightStarts } from '#lib/features/board/device-
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { spectatorGuesses } from '#lib/features/room/spectator-guesses.svelte.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
+import { loadIncludedGame } from '#lib/features/modes/included-game.ts';
 import { demoGameIds, keepDemoGames, type DemoGames } from './demo-game-ids.ts';
 
 const MINUTE = 60_000;
@@ -61,12 +63,8 @@ async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'):
 /** Builds both demo games, saved like any other, and deletes the ones before. */
 export async function loadDemoGames(data: GameData): Promise<DemoGames> {
 	const previous = demoGameIds();
-	const loaded = editionScript(DEMO_EDITION, data);
-	if (!loaded) throw new Error(`no edition ${DEMO_EDITION}`);
-	const script: Script = {
-		meta: loaded.meta,
-		entries: loaded.characters.map((c) => ({ kind: 'official', id: c.id }))
-	};
+	await loadIncludedGame();
+	const script = demoScript(customGames.included!, data);
 	const games: DemoGames = {
 		day: await buildGame(data, script, 'day2'),
 		over: await buildGame(data, script, 'over')

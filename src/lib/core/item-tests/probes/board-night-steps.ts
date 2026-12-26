@@ -6,7 +6,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'boardNightSteps',
 	about:
-		"The board's night steps on the `first` or `other` nights, in full (id, character, info, notes, gained, storytellerAbility...), with today's changes, deaths and revivals from the log, as the board passes them.",
+		"The board's night steps on the `first` or `other` nights, in full, with today's changes, deaths and revivals from the log.",
 	game: true,
 	args: { night: { kind: 'choice', of: ['first', 'other'] } },
 	run: (input, { night }) => {

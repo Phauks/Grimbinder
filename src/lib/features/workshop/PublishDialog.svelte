@@ -19,6 +19,7 @@
 		type WorkshopKind,
 		type WorkshopTag
 	} from '#lib/core/workshop/workshop.ts';
+	import type { PartCredits } from '#lib/core/workshop/item-credits.ts';
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import {
 		currentLanguages,
@@ -28,6 +29,8 @@
 	} from '#lib/core/workshop/languages/item-languages.ts';
 	import { itemTexts } from '#lib/core/workshop/languages/item-texts.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { creditRows, creditsOf, type CreditRow } from '#lib/features/credits/credit-rows.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { languageName } from '#lib/i18n/language-name.ts';
@@ -47,6 +50,7 @@
 	import AiUseField from './AiUseField.svelte';
 	import { type ChosenPictures, picturesOf, scriptsLogo } from './item-pictures.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
+	import PublishCredits from './PublishCredits.svelte';
 	import PublishPictures from './PublishPictures.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
@@ -123,6 +127,15 @@
 	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
 	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
 	let reading = $state(false);
+	/** Who is credited on each part, as last published until changed here (plan M210). */
+	let credits = $state.raw<PartCredits[]>([]);
+	let officialName = $state.raw<(id: string) => string | undefined>(() => undefined);
+	const credited = $derived(
+		creditRows({ kind, file, name: title.trim() || name, pictures: chosen }, credits, officialName)
+	);
+	/** Each row as it is now, the ones left with nobody too, so the file's own don't come back. */
+	const everyPart = (rows: readonly CreditRow[]): PartCredits[] =>
+		rows.map(({ place, people }) => ({ place, people }));
 
 	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
 	const from = $derived(downloadedAs ?? workshopItemAt(kind, itemKey));
@@ -139,6 +152,9 @@
 	onMount(() => {
 		title = name;
 		description = about;
+		if (kind === 'art-pack') {
+			void loadOfficialData().then(({ byId }) => (officialName = (id) => byId.get(id)?.name));
+		}
 		// The test runner loads only for a kind that has tests.
 		const testing = hasTests
 			? import('./publish-tests.ts')
@@ -165,6 +181,7 @@
 				use = 'used';
 				if (!made.includes('words')) made = [...made, 'words'];
 			}
+			if (last?.credits) credits = last.credits;
 			if (last?.pictures) chosen = picturesOf(last);
 			else if (kind === 'script') void bringLogo();
 			ready = true;
@@ -263,7 +280,8 @@
 					pictures: {
 						...(chosen.logo ? { logo: chosen.logo.sent } : {}),
 						pictures: chosen.pictures.map((picture) => picture.sent)
-					}
+					},
+					credits: creditsOf(credited)
 				},
 				earlier ? undefined : as
 			);
@@ -321,6 +339,11 @@
 			maxlength={MAX_ABOUT}
 		/>
 		<PublishPictures bind:chosen bind:reading />
+		<PublishCredits
+			rows={credited}
+			disabled={!ready || reading}
+			onChange={(rows) => (credits = everyPart(rows))}
+		/>
 		<fieldset class="tags">
 			<legend>{t('workshop.fact.tags')}</legend>
 			<div class="chips">

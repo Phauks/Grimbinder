@@ -231,6 +231,7 @@ import ph_printer_light from '~icons/ph/printer-light';
 import ph_prohibit_light from '~icons/ph/prohibit-light';
 import ph_prohibit_inset_light from '~icons/ph/prohibit-inset-light';
 import ph_projector_screen_light from '~icons/ph/projector-screen-light';
+import ph_pulse_light from '~icons/ph/pulse-light';
 import ph_push_pin_light from '~icons/ph/push-pin-light';
 import ph_push_pin_slash_light from '~icons/ph/push-pin-slash-light';
 import ph_puzzle_piece_light from '~icons/ph/puzzle-piece-light';
@@ -561,6 +562,7 @@ const icons: IconMap = {
 	'ph:prohibit-light': ph_prohibit_light,
 	'ph:prohibit-inset-light': ph_prohibit_inset_light,
 	'ph:projector-screen-light': ph_projector_screen_light,
+	'ph:pulse-light': ph_pulse_light,
 	'ph:push-pin-light': ph_push_pin_light,
 	'ph:push-pin-slash-light': ph_push_pin_slash_light,
 	'ph:puzzle-piece-light': ph_puzzle_piece_light,
