@@ -60,5 +60,8 @@ export const APP_NAME: string = BRAND.name;
 /** Production's address, such as `https://themidnightsaloon.com`. */
 export const SITE_URL = `https://${BRAND.domain}`;
 
+/** The public status page (worker/status/), on an address of its own so it answers when the site doesn't. */
+export const STATUS_URL = `https://status.${BRAND.domain}`;
+
 /** The repository on GitHub, for links to commits, pull requests and new issues. */
 export const REPOSITORY_URL = `https://github.com/${BRAND.githubRepo}`;

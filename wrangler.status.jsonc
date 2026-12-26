@@ -1,0 +1,25 @@
+// The public status page (worker/status/): it checks the site every minute and shows how it is
+// going, apart from everything it checks. Its address, status.<the app's domain>, is a Custom
+// Domain set in Cloudflare's dashboard, as the app's own is (README, Status page). The app's build
+// deploys it when it changes (scripts/deploy-beside.ts).
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "grim-games-status",
+	"main": "worker/status/index.ts",
+	"compatibility_date": "2026-10-01",
+	// Its checks go in by the site's front door, past the routes and rules everyone else meets
+	// (developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public).
+	"compatibility_flags": ["global_fetch_strictly_public"],
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		// A line a minute saying only that it ran would bury the ones that say what failed.
+		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false, "persist": true }
+	},
+	"rules": [{ "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }],
+	"triggers": { "crons": ["* * * * *"] },
+	"durable_objects": { "bindings": [{ "name": "STATUS_BOOK", "class_name": "StatusBook" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["StatusBook"] }]
+}
