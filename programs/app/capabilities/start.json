@@ -1,0 +1,7 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "start",
+	"description": "The start page in www asks the app for nothing.",
+	"windows": ["main"],
+	"permissions": []
+}
