@@ -13,7 +13,6 @@
 </script>
 
 <script lang="ts">
-	import type { Character } from '#lib/core/data/index.ts';
 	import {
 		glareRects,
 		grayOf,
@@ -22,9 +21,7 @@
 		type Point,
 		type Rect
 	} from '#lib/core/photo/frame-checks.ts';
-	import { readScriptLines } from '#lib/core/photo/script-photo.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -81,7 +78,6 @@
 		let stopped = false;
 		let stream: MediaStream | undefined;
 		let reader: TextReader | undefined;
-		let pool: Character[] = [];
 		let busy = false;
 		let frozen: HTMLCanvasElement | undefined;
 		let frozenQuad: Point[] | undefined;
@@ -118,8 +114,6 @@
 				return;
 			}
 			try {
-				const data = await loadOfficialData();
-				pool = data.characters.filter((c) => c.edition);
 				reader = await openTextReader();
 				if (stopped) void reader.close();
 			} catch (error) {
@@ -172,7 +166,7 @@
 				}
 				const lines = await reader!.read(page);
 				if (stopped) return;
-				onscanned({ lines, picture: page, issues: issuesOf(lines, glareOnSheet, !flat), notes });
+				onscanned({ lines, picture: page, issues: issuesOf(glareOnSheet, !flat), notes });
 				open = false;
 			})()
 				.catch((error: unknown) => {
@@ -183,22 +177,15 @@
 				.finally(() => (busy = false));
 		};
 
-		/** What looked wrong with the picture, each a reason to scan again. */
-		const issuesOf = (lines: PlacedLine[], glareOnSheet: boolean, noCorners: boolean) => {
-			const read = readScriptLines(lines, pool);
-			const types = new Set(read.found.map((f) => f.character.type));
-			const count = read.found.length;
-			return [
+		/**
+		 * What looked wrong with the picture itself; the review adds what the reading lacks, once
+		 * it knows the sheet's game.
+		 */
+		const issuesOf = (glareOnSheet: boolean, noCorners: boolean) =>
+			[
 				glareOnSheet && t('scripts.scan.issue.glare'),
-				noCorners && t('scripts.scan.issue.corners'),
-				count < 5 && t('scripts.scan.issue.few', { count }),
-				count >= 5 && !types.has('demon') && t('scripts.scan.issue.demon'),
-				count >= 5 && !types.has('townsfolk') && t('scripts.scan.issue.townsfolk'),
-				read.unmatched.length > 0 &&
-					t('scripts.scan.issue.unmatched', { count: read.unmatched.length }),
-				!read.title && t('scripts.scan.issue.title')
+				noCorners && t('scripts.scan.issue.corners')
 			].filter((i): i is string => !!i);
-		};
 
 		const tick = (now: number) => {
 			if (stopped) return;

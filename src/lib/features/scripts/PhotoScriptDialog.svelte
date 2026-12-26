@@ -11,11 +11,25 @@
 	import {
 		photoScriptJson,
 		readScriptLines,
+		sheetWords,
 		type PhotoLine,
 		type PhotoLineTrace
 	} from '#lib/core/photo/script-photo.ts';
+	import { chooseScanGame, namedCast, scanFit } from '#lib/core/photo/scan-games.ts';
+	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+	import { untrack } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { gameTypeTone, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		gameTypeTone,
+		typePlural,
+		useGameWords
+	} from '#lib/features/reference/game-words.svelte.ts';
+	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { deviceGames, workshopNames } from './scan-game.svelte.ts';
+	import ScanGameNotice from './ScanGameNotice.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -51,11 +65,20 @@
 		onlink: (hash: string) => void;
 		/** What looked wrong with a live scan's picture, each a reason to scan again. */
 		issues?: readonly string[];
+		/** A live scan's picture, so what was read of it is checked for gaps too. */
+		live?: boolean;
 		/** Scans again, offered beside `issues`. */
 		onrescan?: () => void;
 	}
 
-	let { open = $bindable(false), onconfirm, onlink, issues = [], onrescan }: Props = $props();
+	let {
+		open = $bindable(false),
+		onconfirm,
+		onlink,
+		issues = [],
+		live = false,
+		onrescan
+	}: Props = $props();
 
 	let lines = $state.raw<PhotoLine[]>([]);
 	let reading = $state(false);
@@ -103,19 +126,70 @@
 			.filter((s): s is LoadedScript => !!s);
 	});
 
-	/** Characters a line may name: every official one, and the custom ones on the user's scripts. */
-	const pool = $derived.by((): Character[] => {
-		if (!data) return [];
-		const all = [...data.characters.filter((c) => c.edition), ...own.flatMap((s) => s.characters)];
-		return all.filter((c, i) => all.findIndex((o) => o.id === c.id) === i);
+	/** The games on this device, and how the names read fit each (Trevor, 2026-12-26). */
+	const games = $derived(data ? deviceGames(data, own) : []);
+	const fits = $derived(games.map((g) => ({ id: g.id, fit: scanFit(lines, g.characters) })));
+	const shelf = workshopNames();
+	/** The Workshop's games this device doesn't have, and how each fits. */
+	const elsewhere = $derived(
+		shelf.games
+			?.filter((w) => !games.some((g) => g.id === w.game))
+			.map((w) => ({ id: w.item, name: w.name, fit: scanFit(lines, namedCast(w.characters)) }))
+	);
+	const choice = $derived(chooseScanGame(fits, elsewhere));
+	/** The game picked in the Game drop-down, over the one the names point to. */
+	let chosenGame = $state<string>();
+	const game = $derived(
+		games.find((g) => g.id === (chosenGame ?? (choice.kind === 'device' ? choice.id : undefined)))
+	);
+	const looking = $derived(lines.length > 0 && !chosenGame && choice.kind === 'ask');
+	/** Read, and no game settled: nothing to add until one is. */
+	const unsettled = $derived(lines.length > 0 && !game);
+	const found = $derived(
+		choice.kind === 'workshop' ? elsewhere?.find((w) => w.id === choice.id) : undefined
+	);
+	// The Workshop is only asked once a sheet fits no game here.
+	$effect(() => {
+		if (open && !reading && looking) untrack(() => void shelf.look());
 	});
+	// The review names types and reads its messages in the game's words.
+	useGameWords(() => (open ? game?.ruleset : undefined));
+
+	/** The game the lines are read as: the usual one while none is settled, for the title. */
+	const readAs = $derived(game ?? games[0]);
+	const pool = $derived(readAs?.characters ?? []);
+	const words = $derived(readAs && sheetWords(readAs.ruleset, readAs.characters));
 
 	const traces = $derived.by(() => {
 		const all: PhotoLineTrace[] = [];
-		readScriptLines(lines, pool, (t) => all.push(t));
+		readScriptLines(lines, pool, (t) => all.push(t), words);
 		return all;
 	});
-	const result = $derived(readScriptLines(lines, pool));
+	const result = $derived(readScriptLines(lines, pool, undefined, words));
+
+	/** The types every script of a game lists: its usual one and its night killer. */
+	function mustList(ruleset: Ruleset): string[] {
+		const killer = ruleset.types.find((type) => type.nightKill)?.id;
+		return [...new Set([killer, ruleset.types[0]?.id])].filter((id): id is string => !!id);
+	}
+	/** What a live scan's reading lacks, each a reason to scan again. */
+	const gaps = $derived.by((): string[] => {
+		if (!live || !game || lines.length === 0) return [];
+		const count = result.found.length;
+		const types = new Set<string>(result.found.map((f) => f.character.type));
+		return [
+			count < 5 && t('scripts.scan.issue.few', { count }),
+			...(count >= 5
+				? mustList(game.ruleset)
+						.filter((id) => !types.has(id))
+						.map((id) => t('scripts.scan.issue.type', { type: typeWord(game.ruleset, id).one }))
+				: []),
+			result.unmatched.length > 0 &&
+				t('scripts.scan.issue.unmatched', { count: result.unmatched.length }),
+			!result.title && t('scripts.scan.issue.title')
+		].filter((i): i is string => !!i);
+	});
+	const allIssues = $derived([...issues, ...gaps]);
 	/** The pictures with each line read marked by how it was used. */
 	const pictures = $derived(
 		read.map(({ from, count, ...picture }) => ({
@@ -265,8 +339,17 @@
 
 	/** Logs how every line read so far was matched. */
 	function logReading(): void {
-		importLog.add(`Matching ${lines.length} lines against ${pool.length} characters`);
-		const reading = readScriptLines(lines, pool, (l) => logLine(l, lines[l.index]?.confidence));
+		const scores = games.map((g, i) => `${g.ruleset.name} ${fits[i].fit.score}`).join(', ');
+		importLog.add(`Names that fit each game: ${scores}`);
+		importLog.add(
+			`Matching ${lines.length} lines against ${pool.length} characters of ${readAs?.ruleset.name}`
+		);
+		const reading = readScriptLines(
+			lines,
+			pool,
+			(l) => logLine(l, lines[l.index]?.confidence),
+			words
+		);
 		const close = reading.found.filter((f) => f.kind === 'close').length;
 		importLog.add(
 			`Found ${reading.found.length} (${close} close), ${reading.unmatched.length} not matched, title "${reading.title}", author "${reading.author}"`
@@ -292,6 +375,29 @@
 		typed = {};
 		customOn = false;
 		failed = false;
+		chosenGame = undefined;
+	}
+
+	function chooseGame(id: string) {
+		chosenGame = id;
+		picks = {};
+	}
+
+	/** The Workshop's game is on its way to the Library. */
+	let getting = $state(false);
+	/** Adds the Workshop's game that fits, which the review then reads the sheet as. */
+	async function get(item: string) {
+		getting = true;
+		try {
+			const { addWithNeeds } = await import('#lib/features/workshop/workshop-updates.svelte.ts');
+			await addWithNeeds({ id: item, kind: 'game' });
+			importLog.add('Added the sheet’s game from the Workshop');
+			logReading();
+		} catch (e) {
+			toast(t('workshop.downloadFailed'), errorMessage(e));
+		} finally {
+			getting = false;
+		}
 	}
 
 	function toggle(id: CharacterId) {
@@ -314,7 +420,8 @@
 			chosen,
 			author.trim(),
 			version.trim(),
-			customOn ? result.night : undefined
+			customOn ? result.night : undefined,
+			game?.library
 		);
 		const loaded = loadScript(json, data);
 		importLog.add(
@@ -331,14 +438,18 @@
 			? t('scripts.photo.reading', { percent: Math.round(progress * 100) })
 			: failed
 				? t('scripts.photo.failed')
-				: customOn
-					? t('scripts.photo.summaryCustom', {
-							found: result.found.length,
-							check: closeCount,
-							custom: customs.length,
-							night: result.night ? t('scripts.photo.nightRead') : ''
-						})
-					: t('scripts.photo.summary', { found: result.found.length, check: closeCount })
+				: looking
+					? t('scripts.photo.looking')
+					: unsettled
+						? t('scripts.photo.noGame')
+						: customOn
+							? t('scripts.photo.summaryCustom', {
+									found: result.found.length,
+									check: closeCount,
+									custom: customs.length,
+									night: result.night ? t('scripts.photo.nightRead') : ''
+								})
+							: t('scripts.photo.summary', { found: result.found.length, check: closeCount })
 	);
 </script>
 
@@ -370,15 +481,29 @@
 			onclick={() => (logOpen = true)}
 		/>
 	</div>
-	{#if issues.length}
+	{#if allIssues.length}
 		<div class="issues" role="alert" data-testid="live-scan-issues">
 			<ul>
-				{#each issues as issue (issue)}<li>{issue}</li>{/each}
+				{#each allIssues as issue (issue)}<li>{issue}</li>{/each}
 			</ul>
 			{#if onrescan}<Button onclick={onrescan}>{t('scripts.photo.rescan')}</Button>{/if}
 		</div>
 	{/if}
 	<div class="details">
+		<Select
+			label={t('scripts.photo.game')}
+			value={game?.id}
+			placeholder={t('scripts.photo.chooseGame')}
+			attention={unsettled && !looking}
+			disabled={reading || games.length === 0}
+			options={games.map((g, i) => ({
+				value: g.id,
+				label: g.ruleset.name,
+				description: t('scripts.photo.gameNames', { count: fits[i].fit.names })
+			}))}
+			onChange={(id: string) => chooseGame(id)}
+			testid="photo-game"
+		/>
 		<ScriptNameFields
 			{name}
 			{author}
@@ -395,7 +520,16 @@
 			onChange={(on) => (customOn = on)}
 		/>
 	</div>
-	{#each groups as group (group.type)}
+	{#if unsettled && !reading && !looking}
+		<ScanGameNotice
+			found={found && { name: found.name, names: found.fit.names }}
+			failed={shelf.failed}
+			busy={getting}
+			onget={() => found && void get(found.id)}
+			onretry={() => void shelf.look()}
+		/>
+	{/if}
+	{#each unsettled ? [] : groups as group (group.type)}
 		<section>
 			<h3 data-type-band={gameTypeTone(group.type)}>{typePlural(group.type)}</h3>
 			<ul>
@@ -427,7 +561,7 @@
 			</ul>
 		</section>
 	{/each}
-	<section>
+	<section hidden={unsettled}>
 		<h3 data-type-band="outline">{t('scripts.photo.unmatched')}</h3>
 		{#if unmatched.length}
 			<ul class="unmatched">
@@ -451,7 +585,7 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={confirm}
-			disabled={reading || chosen.length === 0}
+			disabled={reading || unsettled || chosen.length === 0}
 			confirmLabel={t('scripts.import.title')}
 		>
 			{#snippet start()}

@@ -36,6 +36,8 @@ import {
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
+import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
+import type { WorkshopGameNames } from '../src/lib/core/workshop/workshop-game-names.ts';
 import { madeBy, writtenBy } from './workshop-written.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { forgetFollows, isFollowing, newFromFollowed, setFollow } from './workshop-follows.ts';
@@ -162,6 +164,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (row.author === account) return 'owner';
 		if (worksAt(this.sql, teamPlace(row.author), account)) return 'member';
 		return worksAt(this.sql, itemPlace(row.id), account) ? 'collaborator' : undefined;
+	}
+
+	/** Read once per version while the object is awake. */
+	private readonly namesRead: NamesRead = new Map();
+
+	async gameNames(): Promise<WorkshopGameNames[]> {
+		return listedGameNames(this.sql, this.files, this.namesRead);
 	}
 
 	async list(): Promise<WorkshopItem[]> {

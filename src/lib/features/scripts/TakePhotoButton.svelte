@@ -59,6 +59,8 @@
 	let scanning = $state(false);
 	/** What looked wrong with the last scan's picture, each a reason to scan again. */
 	let issues = $state.raw<string[]>([]);
+	/** The review is of a live scan's picture. */
+	let live = $state(false);
 
 	/**
 	 * Opens the live scan (Trevor, 2026-11-18: out of its spike), which takes the picture once
@@ -76,6 +78,7 @@
 		if (!dialog) return;
 		dialog.reset();
 		issues = scan.issues;
+		live = true;
 		open = true;
 		await dialog.addLines(scan.lines, scan.picture, scan.notes);
 	}
@@ -96,6 +99,7 @@
 		const dialog = await review();
 		if (!dialog) return;
 		issues = [];
+		live = false;
 		dialog.reset();
 		open = true;
 		await dialog.addPhoto(file);
@@ -152,6 +156,7 @@
 		bind:this={dialog}
 		bind:open
 		{issues}
+		{live}
 		{onlink}
 		onrescan={rescan}
 		onconfirm={(script) => onconfirm(script, { kind: 'photo' })}
