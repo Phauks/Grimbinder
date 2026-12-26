@@ -71,7 +71,7 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 		.getByRole('navigation', { name: 'Settings sections' })
 		.getByRole('button', { name: 'Text', exact: true })
 		.tap();
-	const label = 'Underline rules terms with glossary definitions';
+	const label = 'Underline rules terms';
 	const explain = settings.getByRole('checkbox', { name: label, includeHidden: true });
 	await expect(explain).toBeChecked();
 	await settings.getByText(label, { exact: true }).tap();

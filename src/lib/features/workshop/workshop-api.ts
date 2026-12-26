@@ -13,6 +13,11 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import {
+	WORKSHOP_GAME_NAMES_API,
+	type WorkshopGameNames,
+	type WorkshopGameNamesList
+} from '#lib/core/workshop/workshop-game-names.ts';
 import { type BlockedWork, WORKSHOP_BLOCKED_API } from '#lib/core/workshop/workshop-blocked.ts';
 import type { AiPart } from '#lib/core/workshop/workshop-ai.ts';
 import {
@@ -65,6 +70,11 @@ function callItem<T>(id: string, path: string, method?: string, body?: unknown):
 /** Every item listed in Search, most downloaded first. */
 export async function fetchItems(): Promise<WorkshopItem[]> {
 	return rememberItems((await call<WorkshopList>(WORKSHOP_LIST_API)).items);
+}
+
+/** Every listed game's character names, for a scanned sheet none of the device's games fits. */
+export async function fetchGameNames(): Promise<WorkshopGameNames[]> {
+	return (await call<WorkshopGameNamesList>(WORKSHOP_GAME_NAMES_API)).games;
 }
 
 /** An item's page; undefined when it was taken down. */

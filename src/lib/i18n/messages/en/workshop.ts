@@ -132,18 +132,16 @@ export const workshop = {
 	'workshop.hide': 'Hide',
 	'workshop.unhide': 'Show again',
 	'workshop.admin': 'Admin',
-	'workshop.admin.people': 'See who works on it, or stop working on it yourself.',
+	'workshop.admin.people': 'See who works on it, or leave.',
 	'workshop.admin.hide': 'Hide from the Workshop',
-	'workshop.admin.hideNote':
-		'Only its author and admins can see it, and nobody can download it, until you show it again.',
+	'workshop.admin.hideNote': 'Only its author and admins can see it.',
 	'workshop.admin.pick': 'Our pick on Discover',
-	'workshop.admin.pickNote':
-		'Your newest pick gets the big card at the top of Discover, with the two before it beside it.',
-	'workshop.admin.pickHidden': 'Only an item that everyone can find in the Workshop can be picked.',
+	'workshop.admin.pickNote': 'Your newest pick leads Discover.',
+	'workshop.admin.pickHidden': 'Only items everyone can find can be picked.',
 	'workshop.pick': 'Pick it',
 	'workshop.unpick': 'Remove pick',
 	'workshop.admin.takeDown': 'Take it down',
-	'workshop.admin.takeDownNote': 'It leaves the Workshop for good, with everything on this page.',
+	'workshop.admin.takeDownNote': 'Removes it and this page for good.',
 	'workshop.hiddenNote':
 		'This is hidden after a report. Only its author and admins can see this page, and nobody can download it.',
 	'workshop.shareTitle': 'Share {name}',
@@ -477,7 +475,7 @@ export const workshop = {
 	'workshop.given.leaveText': 'You won’t be able to open it unless its author adds you again.',
 	'workshop.team.title': 'Team',
 	'workshop.team.members': 'Members',
-	'workshop.team.line': 'People who can publish as this account from their own',
+	'workshop.team.line': 'People who can publish as you',
 	'workshop.team.dialog': '{name}’s team',
 	'workshop.team.note':
 		'Members can publish as {name} from their own accounts, and manage everything it has published. Only {name} can invite people or change how it signs in.',

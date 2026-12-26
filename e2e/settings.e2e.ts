@@ -142,7 +142,7 @@ test('letter spacing, line spacing and bolder text change the text and stay afte
 }) => {
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Text');
-	const hint = dialog.getByText('Changes the size of text only', { exact: false });
+	const hint = dialog.getByText('Games and scripts can use their own fonts.');
 	const look = () =>
 		hint.evaluate((el) => {
 			const { letterSpacing, lineHeight, fontSize, fontWeight } = getComputedStyle(el);
@@ -326,7 +326,7 @@ test("the rules term switch is with theme and text, not a game's settings", asyn
 	const terms = await openSettings(page, 'Text');
 	await expect(
 		terms.getByRole('checkbox', {
-			name: 'Underline rules terms with glossary definitions',
+			name: 'Underline rules terms',
 			includeHidden: true
 		})
 	).toBeChecked();

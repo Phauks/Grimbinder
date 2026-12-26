@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { AGES } from '#lib/core/ages.ts';
 	import { RATING_NEEDS, type RatingProgress } from '#lib/core/feedback/index.ts';
 	import { accountApi } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -33,7 +32,7 @@
 
 <SettingToggle
 	label={t('player.shareRating')}
-	description={`${t('player.shareRating.who', { age: AGES['storyteller-rating'], ...RATING_NEEDS })} ${t('player.shareRating.soFar', { count })}`}
+	description={`${t('player.shareRating.who', RATING_NEEDS)} ${t('player.shareRating.soFar', { count })}`}
 	checked={playerSettings.current.shareRating && account.user?.adult === true}
 	testid="share-rating"
 	onChange={change}

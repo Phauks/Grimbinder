@@ -196,10 +196,10 @@ export const player = {
 	'player.publicProfile': 'Show my profile to everyone',
 	'player.signInToShare': 'Sign in to show this on your profile.',
 	'player.publicProfile.who':
-		'Anyone who opens your profile page can see your picture, laurel, tag-line, details and links. If it’s off, only your friends can.',
+		'Your picture, laurel, tag-line, details and links. Otherwise, only friends.',
 	'player.shareRating': 'Show my {Host} rating',
 	'player.shareRating.who':
-		'Anyone can see how players rate you, on your profile and your public games, once {players} players have given you {ratings} ratings over {games} games. Comments are never shown. For people {age} or over.',
+		'Shows after {ratings} ratings from {players} players over {games} games.',
 	'player.shareRating.soFar': 'Ratings so far: {count}.',
 	'player.seenBy':
 		'People in your games can see this, including in public games, and so can your friends.',
@@ -275,8 +275,7 @@ export const player = {
 	'player.pictureError': 'Couldn’t read or save that picture.',
 	'player.hideGuesses': 'Hide guesses and notes on the Grim tab',
 	'player.matchShape': "Grim tab in the {Host}'s board shape",
-	'player.matchShapeDetail':
-		'Draws the town in the same shape as the {Host}’s board, so there may be empty space at the edges. If it’s off, the town fills your screen. Seats keep the same places around the table either way.',
+	'player.matchShapeDetail': 'Otherwise, the town fills your screen.',
 	'player.townMatchShape': "Public Town in the {Host}'s board shape",
 	'player.grim.matchShape': "{Host}'s board shape",
 	'player.density.normal': 'Normal',
