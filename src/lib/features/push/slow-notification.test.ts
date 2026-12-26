@@ -4,10 +4,10 @@ import { slowNotification } from './slow-notification.ts';
 
 it('has words for every kind of news, and opens the game it is about', () => {
 	for (const news of SLOW_NEWS) {
-		const { title, options } = slowNotification({ type: 'slow-game', news, code: '123456' })!;
+		const { title, body, open } = slowNotification({ type: 'slow-game', news, code: '123456' })!;
 		expect(title).toBeTruthy();
-		expect(options.body).toBeTruthy();
-		expect(options.data).toEqual({ open: '/join/123456' });
+		expect(body).toBeTruthy();
+		expect(open).toBe('/join/123456');
 	}
 });
 

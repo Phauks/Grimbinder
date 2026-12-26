@@ -61,31 +61,19 @@ import {
 } from '#lib/features/about/waiting-build.ts';
 import { BUILD_NOTES_PATH, parseBuildNotes } from '#lib/features/about/update-notes.ts';
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
-import { isPublicGamePagePath, publicGamePagePath } from '#lib/core/sync/game-alerts.ts';
+import { isPublicGamePagePath } from '#lib/core/sync/game-alerts.ts';
 import type { PushMessage } from '#lib/core/sync/room-push.ts';
 import {
 	APP_NOTIFIED,
 	GROUP_PUSH_PATH,
-	groupGameNotification,
 	INVITE_PUSH_PATH,
-	inviteNotification,
 	RULING_PUSH_PATH
 } from '#lib/core/sync/invite-push.ts';
-import { chatPath, isChatPath, messageNotification } from '#lib/core/sync/message-push.ts';
-import {
-	isSchedulePagePath,
-	schedulePagePath,
-	scheduleOpenNotification
-} from '#lib/core/schedule/schedule-push.ts';
-import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
-import { schedule } from '#lib/i18n/messages/en/schedule.ts';
+import { isChatPath } from '#lib/core/sync/message-push.ts';
+import { isSchedulePagePath } from '#lib/core/schedule/schedule-push.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
-import { groups } from '#lib/i18n/messages/en/groups.ts';
-import { rulings } from '#lib/i18n/messages/en/rulings.ts';
-import { messages } from '#lib/i18n/messages/en/messages.ts';
-import { room } from '#lib/i18n/messages/en/room.ts';
 import { couldNotOpen } from '#lib/features/shell/could-not-open.ts';
-import { slowNotification } from '#lib/features/push/slow-notification.ts';
+import { CALL_TOWN_TAG, shownPush, STREAMING_PUSH } from '#lib/features/push/shown.ts';
 import { isSlowNewsPath } from '#lib/core/sync/slow-news.ts';
 
 const CACHE = `${BUILD_CACHE_PREFIX}${version}`;
@@ -480,8 +468,8 @@ async function showFor(
 	options: NotificationOptions & { body: string }
 ): Promise<void> {
 	if (await streamerModeMarked(caches)) {
-		const body = messages['messages.push.streaming'];
-		return sw.registration.showNotification(BRAND.name, { ...options, body });
+		const { title, body } = STREAMING_PUSH;
+		return sw.registration.showNotification(title, { ...options, body });
 	}
 	let { body } = options;
 	try {
@@ -528,155 +516,28 @@ sw.addEventListener('push', (event) => {
 	} catch {
 		// Unreadable: shown as a Back to town call, without its room.
 	}
-	if (message?.type === 'friend-invite') {
-		const { title, body } = inviteNotification(message, {
-			title: friends['friends.invitePush.title'],
-			body: friends['friends.invitePush.body'],
-			bodyWithScript: friends['friends.invitePush.bodyWithScript'],
-			someone: friends['friends.invitePush.someone']
-		});
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				// One per sender and script: an invite sent again replaces the first.
-				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
-				icon: BRAND.icons.small,
-				data: { open: INVITE_PUSH_PATH, to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'group-game') {
-		const { title, body } = groupGameNotification(message, {
-			body: groups['groups.push.body'],
-			bodyWithScript: groups['groups.push.bodyWithScript'],
-			someone: groups['groups.push.someone']
-		});
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				// One per group, Storyteller and script: the same game shown again replaces it.
-				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
-				icon: BRAND.icons.small,
-				data: { open: GROUP_PUSH_PATH, to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'ruling') {
-		const { title, body } = inviteNotification(message, {
-			title: rulings['rulings.push.title'],
-			body: rulings['rulings.push.body'],
-			bodyWithScript: rulings['rulings.push.bodyWithScript'],
-			someone: rulings['rulings.push.someone']
-		});
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				// One per Storyteller: their next question replaces the last, which it closed.
-				tag: `ruling:${message.from ?? ''}`,
-				icon: BRAND.icons.small,
-				data: { open: RULING_PUSH_PATH, to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'scheduled-open') {
-		const { title, body } = scheduleOpenNotification(message, {
-			title: schedule['schedule.push.title'],
-			body: schedule['schedule.push.body']
-		});
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				tag: `scheduled-open:${message.id}`,
-				icon: BRAND.icons.small,
-				data: { open: schedulePagePath(message.id), to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'scheduled-notice') {
-		// The start in this device's own time zone, which the server doesn't know.
-		const when = new Intl.DateTimeFormat(undefined, {
+	const at = (time: number) =>
+		new Intl.DateTimeFormat(undefined, {
 			weekday: 'short',
 			day: 'numeric',
 			month: 'short',
 			hour: 'numeric',
 			minute: '2-digit'
-		}).format(message.at);
-		const { title, body } = scheduleOpenNotification(
-			message,
-			{
-				title: schedule[`schedule.push.${message.notice}.title`],
-				body: schedule[`schedule.push.${message.notice}.body`]
-			},
-			when
-		);
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				tag: `scheduled-${message.notice}:${message.id}`,
-				icon: BRAND.icons.small,
-				data: { open: schedulePagePath(message.id), to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'public-game') {
-		event.waitUntil(
-			showFor(
-				message.to,
-				publicGames['public-games.push.title'].replace('{name}', () => message.name),
-				{
-					body: message.game,
-					tag: `public-game:${message.code}`,
-					icon: BRAND.icons.small,
-					data: { open: publicGamePagePath(message.code), to: message.to }
-				}
-			)
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	if (message?.type === 'account-message') {
-		const { title, body } = messageNotification(message, {
-			title: messages['messages.push.title'],
-			body: messages['messages.push.body'],
-			channel: messages['messages.channel.inGroup'],
-			someone: messages['messages.push.someone']
-		});
-		event.waitUntil(
-			showFor(message.to, title, {
-				body,
-				// One per chat or channel: the next message there replaces it.
-				tag: `account-message:${message.chat}`,
-				icon: BRAND.icons.small,
-				data: { open: chatPath(message.chat), to: message.to }
-			})
-		);
-		event.waitUntil(tellNotified());
-		return;
-	}
-	const slow = message?.type === 'slow-game' && slowNotification(message);
-	if (slow) {
-		event.waitUntil(sw.registration.showNotification(slow.title, slow.options));
-		event.waitUntil(tellNotified());
-		return;
-	}
-	const options: NotificationOptions & { renotify: boolean } = {
-		tag: 'call-town',
+		}).format(time);
+	const { title, body, tag, open } = shownPush(message, at);
+	const options = { body, tag, icon: BRAND.icons.small, data: { open, to: message?.to } };
+	if (tag === CALL_TOWN_TAG) {
 		// A second call rings again rather than only replacing the first.
-		renotify: true,
-		icon: BRAND.icons.small,
-		data: message?.type === 'call-town' ? { code: message.code } : {}
-	};
-	event.waitUntil(sw.registration.showNotification(room['room.callTownHeard'], options));
+		const again: NotificationOptions & { renotify: boolean } = { ...options, renotify: true };
+		event.waitUntil(sw.registration.showNotification(title, again));
+		return;
+	}
+	event.waitUntil(
+		message?.type === 'slow-game'
+			? sw.registration.showNotification(title, options)
+			: showFor(message?.to, title, options)
+	);
+	event.waitUntil(tellNotified());
 });
 
 /**

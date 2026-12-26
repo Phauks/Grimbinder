@@ -12,7 +12,10 @@
 	},
 	"plugins": {
 		"deep-link": {
-			"mobile": [{ "scheme": ["https"], "host": "themidnightsaloon.com", "appLink": true }],
+			"mobile": [
+				{ "scheme": ["https"], "host": "themidnightsaloon.com", "appLink": true },
+				{ "scheme": ["games.grim.saloon"], "appLink": false }
+			],
 			"desktop": { "schemes": ["games.grim.saloon"] }
 		}
 	},

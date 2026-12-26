@@ -19,7 +19,7 @@ const SCHEME: &str = "games.grim.saloon";
 
 /// What the site may ask `../native` for here, so a site newer than the app knows what it can use.
 const CAN: &[&str] = if cfg!(target_os = "android") {
-    &["call", "save", "share"]
+    &["call", "save", "share", "push"]
 } else {
     &[]
 };
@@ -39,21 +39,29 @@ fn on_site(url: &Url) -> bool {
     url.origin() == Url::parse(SITE).unwrap().origin()
 }
 
-/// The page of our site a link opened in this app asks for.
-fn page_of(link: &Url) -> Option<Url> {
+/// The page of our site a link or a notification opened in this app asks for, and for whom.
+#[derive(serde::Serialize, Debug, PartialEq)]
+struct Page {
+    url: Url,
+    account: Option<String>,
+}
+
+/// `open` in our own links stands for whoever is signed in; a notification names its account.
+fn page_of(link: &Url) -> Option<Page> {
     if link.scheme() != SCHEME {
-        return on_site(link).then(|| link.clone());
+        return on_site(link).then(|| Page { url: link.clone(), account: None });
     }
-    let mut page = Url::parse(SITE).unwrap();
-    page.set_path(link.path());
-    page.set_query(link.query());
-    page.set_fragment(link.fragment());
-    Some(page)
+    let mut url = Url::parse(SITE).unwrap();
+    url.set_path(link.path());
+    url.set_query(link.query());
+    url.set_fragment(link.fragment());
+    let account = link.host_str().filter(|host| *host != "open").map(String::from);
+    Some(Page { url, account })
 }
 
 /// A link that opened the app, until the site is there to follow it.
 #[derive(Default)]
-struct Wanted(Mutex<Option<Url>>);
+struct Wanted(Mutex<Option<Page>>);
 
 /// Goes to the page the last link asked for. The site follows it itself, so a game can ask before
 /// it's left and a call goes on; a site that doesn't answer is sent there.
@@ -67,9 +75,9 @@ fn follow(app: &AppHandle) {
     let Some(page) = app.state::<Wanted>().0.lock().unwrap().take() else {
         return;
     };
-    let page = serde_json::json!(page.as_str());
+    let link = serde_json::json!(page);
     let _ = window.eval(format!(
-        "if (dispatchEvent(new CustomEvent('saloon-open', {{ detail: {page}, cancelable: true }}))) location.href = {page};"
+        "{{ const link = {link}; if (dispatchEvent(new CustomEvent('saloon-open', {{ detail: link, cancelable: true }}))) location.href = link.url; }}"
     ));
 }
 
@@ -215,16 +223,17 @@ mod tests {
 
     #[test]
     fn follows_links_to_our_own_site_only() {
-        let page = |link: &str| page_of(&Url::parse(link).unwrap()).map(String::from);
+        let page = |link: &str| {
+            page_of(&Url::parse(link).unwrap()).map(|page| (String::from(page.url), page.account))
+        };
         let room = format!("{SITE}/join/670214?as=player#k=1");
-        assert_eq!(page(&room), Some(room.clone()));
-        assert_eq!(
-            page(&format!("{SCHEME}://open/join/670214?as=player#k=1")),
-            Some(room)
-        );
+        let to_room = |host: &str| page(&format!("{SCHEME}://{host}/join/670214?as=player#k=1"));
+        assert_eq!(page(&room), Some((room.clone(), None)));
+        assert_eq!(to_room("open"), Some((room.clone(), None)));
+        assert_eq!(to_room("aB3-x"), Some((room, Some("aB3-x".into()))));
         assert_eq!(
             page(&format!("{SCHEME}://open//example.com/")),
-            Some(format!("{SITE}//example.com/"))
+            Some((format!("{SITE}//example.com/"), None))
         );
         assert_eq!(page("https://example.com/join/670214"), None);
         assert_eq!(page("javascript:alert(1)"), None);
