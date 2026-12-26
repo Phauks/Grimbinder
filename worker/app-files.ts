@@ -19,6 +19,7 @@ import { BRAND } from '../src/lib/core/brand.ts';
 import { publicSigningKey, signFile } from './app-signing.ts';
 import { fromWorkflow } from './github-proof.ts';
 import { noStore, text } from './http.ts';
+import { giveFile, keepFile } from './kept-files.ts';
 import type { PushEnv } from './push.ts';
 
 export interface AppFilesEnv extends Pick<PushEnv, 'PUSH_KEYS'> {
@@ -36,7 +37,7 @@ async function put(request: Request, env: AppFilesEnv, url: URL, file: AppFile):
 	if (!env.BUILD_FILES || !isAppVersion(version)) return text('Nothing to keep', 400);
 	const bytes = await request.arrayBuffer();
 	const signature = await signFile(await keyOf(env), bytes, version);
-	await env.BUILD_FILES.put(stored(file), bytes, { customMetadata: { version, signature } });
+	await keepFile(env.BUILD_FILES, stored(file), bytes, { version, signature });
 	return new Response(null, { status: 204 });
 }
 
@@ -64,19 +65,15 @@ export async function handleAppFiles(
 	const asked = url.pathname === APP_KEY_PATH || url.pathname.startsWith(APP_UPDATE_PATH);
 	if (!file && !asked) return undefined;
 	if (file && request.method === 'PUT') return put(request, env, url, file);
-	if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
-	if (url.pathname === APP_KEY_PATH)
-		return new Response(await publicSigningKey(await keyOf(env)), { headers: noStore });
-	if (!file) return update(env, url);
-	const kept = await env.BUILD_FILES?.get(stored(file));
-	if (!kept) return text('Not found', 404);
-	return new Response(kept.body, {
-		headers: {
-			...noStore,
-			'Content-Type': 'application/octet-stream',
-			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}.${APP_FILES[file]}"`,
-			'Content-Length': String(kept.size),
-			[APP_VERSION_HEADER]: kept.customMetadata?.version ?? ''
-		}
-	});
+	if (file)
+		return giveFile(
+			request,
+			env.BUILD_FILES,
+			stored(file),
+			`${BRAND.fileSlug}.${APP_FILES[file]}`,
+			({ version = '' }) => ({ [APP_VERSION_HEADER]: version })
+		);
+	if (request.method !== 'GET') return text('Method not allowed', 405);
+	if (url.pathname !== APP_KEY_PATH) return update(env, url);
+	return new Response(await publicSigningKey(await keyOf(env)), { headers: noStore });
 }
