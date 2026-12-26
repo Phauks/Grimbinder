@@ -19,7 +19,7 @@ import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { setAdminWatching } from './admin-watching.svelte.ts';
-import { thisPlace } from './move/moved-rooms.ts';
+import { movedRooms } from './move/moved-rooms.ts';
 import { moving, type RoomSide } from './move/moving.svelte.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
@@ -94,7 +94,8 @@ export class RoomSocket {
 		const as = hello.type === 'hello' ? hello.role : undefined;
 		this.#hello = hello;
 		if (as === 'host' || as === 'player') {
-			this.#hello = { ...hello, place: thisPlace() } as ClientMessage;
+			const place = movedRooms.of(code)?.place;
+			this.#hello = { ...hello, ...(place && { place }) } as ClientMessage;
 			this.#side = { code, role: as, send: (message) => this.send(message) };
 			this.#leaveSide = moving.joined(this.#side);
 		}

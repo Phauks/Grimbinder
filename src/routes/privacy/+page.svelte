@@ -103,8 +103,8 @@
 				>.
 			</li>
 			<li>
-				For a live room, its code, your device's key for it and the name you joined with
-				(localStorage).
+				For a live room, its code, your device's key for it, the name you joined with, and what's
+				needed to move between our app and your browser (localStorage).
 			</li>
 			<li>
 				The last room where you agreed to a call on the host's computer, and whether you hid your
@@ -311,6 +311,11 @@
 				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
 			</li>
 			<li>Each device proves who it is with a random key, which the room keeps only as a hash.</li>
+			<li>
+				If you go on with a game in our app or your browser, your notes and your key for the room
+				pass through our server locked, so it can't read them. The room keeps a random number for
+				which of the two you are in.
+			</li>
 			<li>
 				A room is deleted when the Storyteller closes it, or 24 hours after it was last used. A slow
 				game's room is deleted 14 days after it was last used.

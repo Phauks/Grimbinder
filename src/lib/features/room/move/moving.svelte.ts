@@ -16,7 +16,8 @@ import {
 	parseMoveHash,
 	ticketOf,
 	type MoveAsked,
-	type MoveClaim
+	type MoveClaim,
+	type MoveOffered
 } from '#lib/core/sync/room-move.ts';
 import type { ClientMessage, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -24,7 +25,7 @@ import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { offersApp, openInApp } from '#lib/ui/app-here.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
 import { roomJoinPath } from '../join-link.ts';
-import { movedRooms, thisPlace } from './moved-rooms.ts';
+import { movedRooms } from './moved-rooms.ts';
 
 /** A socket of this device as someone in a room. */
 export interface RoomSide {
@@ -35,12 +36,17 @@ export interface RoomSide {
 
 /**
  * What covers the page: they went on in the other one (`away`), which doesn't answer (`closed`),
- * or this one is taking their place (`taking`), or couldn't (`failed`).
+ * or a link asks to bring their game here (`asks`), or this one is taking their place (`taking`),
+ * or the link had run out (`expired`), or there was no connection (`failed`).
  */
-export type MoveStage = 'away' | 'closed' | 'taking' | 'failed';
+export type MoveStage = 'away' | 'closed' | 'asks' | 'taking' | 'expired' | 'failed';
 
 let stage = $state<MoveStage>();
 let room = $state<string>();
+/** The link that asks, and what the question says of it. */
+let asked = $state.raw<MoveOffered & { replaces?: string }>();
+/** What the question came over. */
+let before: { stage?: MoveStage; room?: string } = {};
 /** The link this page just opened. */
 let offer: { code: string; ticket: string; secret: string; until: number } | undefined;
 // Not shown anywhere, so not reactive.
@@ -119,11 +125,16 @@ const ask = (code: string, claim: MoveClaim): Promise<Response | undefined> =>
 		timeoutMs: SLOW_FETCH_TIMEOUT_MS
 	}).catch(() => undefined);
 
-/** Puts what `answer` holds in place here; where to go on, or undefined when it can't be read. */
-async function unpack(code: string, answer: Response, secret: string, nonce?: string) {
+/** Puts what `answer` holds in place here; where to go on. */
+async function unpack(
+	{ code, secret, bringing }: Pick<MoveOffered, 'code' | 'secret'> & Partial<MoveOffered>,
+	answer: Response,
+	place: string,
+	nonce?: string
+): Promise<string> {
 	const text = await openBox(await answer.arrayBuffer(), secret, nonce);
-	if (text === undefined) return undefined;
-	return (await import('./move-box.ts')).unpackMove(code, text);
+	if (text === undefined) throw new Error('Locked with another secret');
+	return (await import('./move-box.ts')).unpackMove(code, text, place, bringing);
 }
 
 export const moving = {
@@ -174,7 +185,8 @@ export const moving = {
 		const secret = randomHex(32);
 		offer = { code, secret, ticket: await ticketOf(secret), until: Date.now() + OFFER_MS };
 		for (const side of sidesOf(code)) this.opened(side);
-		openThere(moveLink(code, secret));
+		const { bringing } = await import('./move-box.ts');
+		openThere(moveLink(code, secret, bringing(sidesOf(code).map((side) => side.role))));
 	},
 
 	/** Opens room `code` in the other one, for someone not in it here. */
@@ -188,19 +200,43 @@ export const moving = {
 		stage = 'away';
 	},
 
-	/** The page opened with a link from the other one: takes their place, and goes on there. */
+	/** What the question asks about, while it shows. */
+	get asked(): (MoveOffered & { replaces?: string }) | undefined {
+		return stage === 'asks' ? asked : undefined;
+	},
+
+	/**
+	 * The page opened with a link from the other one: asks first, and nothing on this device
+	 * changes before the answer.
+	 */
 	async take(url: URL): Promise<void> {
 		const link = parseMoveHash(url.hash);
 		if (!link || stage === 'taking') return;
-		stage = 'taking';
-		room = undefined;
-		const { code, secret } = link;
 		// Out of the address bar and the history: it is used once.
 		if (location.hash === url.hash) history.replaceState(history.state, '', '/');
-		const answer = await ask(code, { place: thisPlace(), ticket: await ticketOf(secret) });
+		const { otherRoomHere } = await import('./move-box.ts');
+		if (stage !== 'asks') before = { stage, room };
+		asked = { ...link, ...(link.bringing.runs && { replaces: otherRoomHere(link.code) }) };
+		stage = 'asks';
+	},
+
+	/** "Not now": everything here is as it was, and their game goes on where it is. */
+	notNow(): void {
+		({ stage, room } = before);
+		asked = undefined;
+	},
+
+	/** "Play here", to the question: takes their place, and goes on here. */
+	async yes(): Promise<void> {
+		const link = asked;
+		if (!link || stage !== 'asks') return;
+		stage = 'taking';
+		room = undefined;
+		const place = randomHex(16);
+		const answer = await ask(link.code, { place, ticket: await ticketOf(link.secret) });
+		if (answer && !answer.ok) return void (stage = 'expired');
 		try {
-			const path = answer?.ok ? await unpack(code, answer, secret) : undefined;
-			if (path) return goTo(path);
+			if (answer) return goTo(await unpack(link, answer, place));
 		} catch (e) {
 			void reportError(e, { area: 'room', notify: false });
 		}
@@ -215,18 +251,22 @@ export const moving = {
 		stage = 'taking';
 		const { keysIn } = await import('./move-box.ts');
 		const nonce = randomHex(16);
+		const place = randomHex(16);
 		const answer = await ask(code, {
-			place: thisPlace(),
+			place,
 			keys: keysIn(code),
 			nonce,
 			...(anyway && { anyway })
 		});
 		if (answer?.status === 409) return void (stage = 'closed');
 		if (!answer?.ok) return void (stage = 'failed');
-		const back = movedRooms.of(code)?.back;
+		const secret = movedRooms.of(code)?.back;
 		try {
 			const path =
-				answer.status === 200 && back ? await unpack(code, answer, back, nonce) : undefined;
+				answer.status === 200 && secret
+					? await unpack({ code, secret }, answer, place, nonce)
+					: undefined;
+			if (!path) movedRooms.keep({ code, back: secret ?? randomHex(32), place });
 			goTo(path ?? leftAt() ?? `/join/${code}`);
 		} catch (e) {
 			void reportError(e, { area: 'room', notify: false });

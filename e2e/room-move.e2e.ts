@@ -44,16 +44,24 @@ async function side(browser: Browser, testInfo: TestInfo, role: Role): Promise<P
 const opened = (page: Page) =>
 	page.evaluate(() => (window as unknown as { opened?: string }).opened ?? '');
 
-/** Presses `button`, and opens the link it gives on the other side. */
-async function follow(from: Page, button: string, to: Page): Promise<void> {
+const moved = (page: Page) => page.getByTestId('moved');
+const playHere = (page: Page) =>
+	moved(page).getByRole('button', { name: 'Play here', exact: true });
+
+/** Presses `button`, and gives the end of the link it opens the other side with. */
+async function moveHash(from: Page, button: string): Promise<string> {
 	await from.getByTestId('switch-place').filter({ hasText: button }).tap();
-	const opened = () => from.evaluate(() => (window as unknown as { opened?: string }).opened ?? '');
-	await expect.poll(opened).toContain('#move=');
-	const hash = (await opened()).split('#')[1];
-	await to.goto(`/#${hash}`);
+	await expect.poll(() => opened(from)).toContain('#move=');
+	return `#${(await opened(from)).split('#')[1]}`;
 }
 
-const moved = (page: Page) => page.getByTestId('moved');
+/** Presses `button`, and says yes to the question on the other side, which says `note`. */
+async function follow(from: Page, button: string, to: Page, note = ''): Promise<void> {
+	await to.goto(`/${await moveHash(from, button)}`);
+	await expect(moved(to)).toContainText('Go on with your game here?');
+	await expect(moved(to)).toContainText(note);
+	await playHere(to).tap();
+}
 
 async function host(page: Page): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
@@ -100,7 +108,7 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 
 	await openTab(web, 'Session');
 	await follow(web, 'Open in app', app);
-	// No question, no name asked: straight into the game, in the same seat.
+	// No name asked: into the game, in the same seat.
 	await expect(app.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
 	await expect(app).toHaveURL(new RegExp(`/join/${code}|/play`));
 	await expect(app.getByTestId('first-open')).toHaveCount(0);
@@ -160,21 +168,58 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await moved(app).getByRole('button', { name: 'Play here instead' }).tap();
 	await expect(moved(app)).toContainText('Your browser isn’t open.');
 	await moved(app).getByRole('button', { name: 'Go on here' }).tap();
-	await app.goto(board);
+	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 2, 'Bea')).toBeVisible();
 	await expect(seatOf(app, 3, 'Cy')).toHaveCount(0);
 	await app.context().close();
 });
 
+/** Everything a page's device keeps. */
+const kept = (page: Page) =>
+	page.evaluate(() => Object.entries(localStorage).sort(([a], [b]) => a.localeCompare(b)));
+
+test('a link from someone else’s room changes nothing until the answer', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const theirs = await side(browser, testInfo, 'browser');
+	const { board } = await host(theirs);
+	const mine = await host(page);
+	await theirs.goto(board);
+	await sessionSection(theirs, 'Online room');
+	const hash = await moveHash(theirs, 'Open in app');
+
+	await page.goto('/faq');
+	const before = await kept(page);
+	const asked: string[] = [];
+	page.on('request', (request) => {
+		if (/\/move$/.test(new URL(request.url()).pathname)) asked.push(request.url());
+	});
+	await page.goto(`/${hash}`);
+	await expect(moved(page)).toContainText('Go on with your game here?');
+	const shown = `${mine.code.slice(0, 3)} ${mine.code.slice(3)}`;
+	await expect(moved(page)).toContainText(`It takes the place of room ${shown}`);
+	await moved(page).getByRole('button', { name: 'Not now' }).tap();
+	await expect(moved(page)).toHaveCount(0);
+	expect(asked).toEqual([]);
+	expect(await kept(page)).toEqual(before);
+	await expect(moved(theirs)).toHaveCount(0);
+	await page.goto(`${mine.board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(shown);
+	await theirs.context().close();
+});
+
 test('a link that was used says so, with a way home', async ({ page }) => {
 	await page.goto(`/#move=123456.${'ab'.repeat(32)}`);
-	await expect(moved(page)).toContainText('Couldn’t bring your game here.');
+	await playHere(page).tap();
+	await expect(moved(page)).toContainText('That link has run out.');
 	await expect(moved(page).getByRole('button', { name: 'Play here instead' })).toBeDisabled();
 	await moved(page).getByRole('button', { name: 'Home' }).tap();
 	await expect(page.getByRole('main').getByRole('link', { name: 'Create room' })).toBeVisible();
 });
 
-test('someone in the call is in it on the other side, muted as they were', async ({
+test('someone in the call is in it on the other side, as they were', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -196,19 +241,24 @@ test('someone in the call is in it on the other side, muted as they were', async
 	const mic = (one: Page) => one.getByTestId('call-mic');
 	// Pressed is muted.
 	await expect(mic(web)).toHaveAttribute('aria-pressed', 'false');
-	await mic(web).tap();
-	await expect(mic(web)).toHaveAttribute('aria-pressed', 'true');
 
 	await openTab(web, 'Session');
-	await follow(web, 'Open in app', app);
+	await follow(web, 'Open in app', app, 'In the call, your microphone will be on.');
 	await expect.poll(() => said).toContain('room voice-join');
 	await expect(app.getByRole('dialog')).toHaveCount(0);
 	await expect(mic(app)).toBeEnabled();
-	await expect(mic(app)).toHaveAttribute('aria-pressed', 'true');
+	await expect(mic(app)).toHaveAttribute('aria-pressed', 'false');
 	await expect(moved(web)).toBeVisible();
 	// No game goes on behind the screen that says so, listening or filming.
 	await expect(mic(web)).toHaveCount(0);
 	await expect(web).toHaveURL(/\/#moved=/);
+
+	// Muted there, so muted on the way back.
+	await mic(app).tap();
+	await expect(mic(app)).toHaveAttribute('aria-pressed', 'true');
+	await moved(web).getByRole('button', { name: 'Play here instead' }).tap();
+	await expect(mic(web)).toBeEnabled();
+	await expect(mic(web)).toHaveAttribute('aria-pressed', 'true');
 	await web.context().close();
 	await app.context().close();
 });

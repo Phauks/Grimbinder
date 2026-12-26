@@ -4,6 +4,9 @@
  * settings stay: each of the two has its own.
  */
 import type { GameId } from '#lib/core/model/index.ts';
+import { match } from '$app/paths';
+import { AGES } from '#lib/core/ages.ts';
+import type { Bringing } from '#lib/core/sync/room-move.ts';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 import { termsAccepted, termsAcceptedBefore } from '#lib/features/account/guest-terms.svelte.ts';
@@ -15,9 +18,10 @@ import { mergeNotebooks, readNotebook } from '#lib/features/player/notebook.ts';
 import { notebooks } from '#lib/features/player/notebook-store.svelte.ts';
 import { callSettings } from '#lib/features/voice/call-settings.svelte.ts';
 import { packPads, unpackPads } from '#lib/ui/scratch/scratch-store.svelte.ts';
-import { readStored, readStoredText, writeStoredText } from '#lib/ui/stored.ts';
+import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 import { hostRoom, ownHostKey, type StoredRoom } from '../host-storage.ts';
 import { roomHost } from '../host.svelte.ts';
+import { roomInJoinHash, roomJoinPath } from '../join-link.ts';
 import { rememberRoom } from '../recent-rooms.ts';
 import {
 	deviceKey,
@@ -42,13 +46,11 @@ const played = (game: string): string[] => [
 	`grim-games:play:tokens:${game}`,
 	`grim-games:play:town:${game}`
 ];
-/** Kept for one room at a time, with its code inside: what they agreed to about its call. */
-const OF_ROOM = ['grim-games:call-on-host:v1'];
 
 interface PlayerPart {
 	key: string;
 	name?: string;
-	/** `keptOfRoom`, `played` and `OF_ROOM`, as stored. */
+	/** `keptOfRoom` and `played`, as stored. */
 	kept: Record<string, string>;
 	/** The end of the `played` keys. */
 	game: string;
@@ -83,13 +85,31 @@ export interface MoveBox {
 const notebookKey = (game: string) => `game:${game}`;
 const padsBase = (game: string) => `player:${notebookKey(game)}`;
 
-function ofRoom(code: string): string[] {
-	return OF_ROOM.filter((key) => readStored<{ code?: unknown }>(key)?.code === code);
+/** `game` is what this room's games are kept by (`gameKey`), not another room's. */
+const isGameOf = (code: string, game: unknown): game is string =>
+	game === code ||
+	(typeof game === 'string' && game.startsWith(`${code}:`) && /^\d{6}:[\w-]{1,64}$/.test(game));
+
+const isHex = (value: unknown): value is string =>
+	typeof value === 'string' && /^[0-9a-f]{32,128}$/.test(value);
+
+/** A name fits the field it is typed in (PlayerNameDialog). */
+const MAX_NAME = 40;
+
+/** A page of ours, to go on at: no other site's, and nothing in its hash but this room's code. */
+async function pageToOpen(code: string, path: unknown): Promise<string> {
+	if (typeof path === 'string' && /^\/(?!\/)/.test(path)) {
+		const url = new URL(path, location.origin);
+		const ours = url.origin === location.origin && (await match(url));
+		const hash = roomInJoinHash(url.hash) === code ? url.hash : '';
+		if (ours) return url.pathname + url.search + hash;
+	}
+	return roomJoinPath(code);
 }
 
 async function packPlayer(code: string): Promise<PlayerPart> {
 	const game = gameKey(code);
-	const keys = [...(lastRoom() === code ? keptOfRoom() : []), ...played(game), ...ofRoom(code)];
+	const keys = [...(lastRoom() === code ? keptOfRoom() : []), ...played(game)];
 	const kept = keys.flatMap((key) => {
 		const text = readStoredText(key);
 		return text === undefined ? [] : [[key, text] as const];
@@ -101,7 +121,8 @@ async function packPlayer(code: string): Promise<PlayerPart> {
 		...(name && { name }),
 		kept: Object.fromEntries(kept),
 		game,
-		...(rules && { rules }),
+		// Never their yes to being recorded: this side asks for its own.
+		...(rules && { rules: { ...rules, recorded: undefined } }),
 		notebook: await notebooks.of(notebookKey(game)),
 		pads: await packPads(padsBase(game))
 	};
@@ -147,12 +168,13 @@ export function keysIn(code: string): string[] {
 
 async function unpackPlayer(code: string, part: PlayerPart, beenHere: boolean): Promise<void> {
 	const { game, kept } = part;
+	if (!isHex(part.key) || !isGameOf(code, game)) throw new Error('Not this room’s');
 	// What was taken away over there goes here too.
 	for (const key of played(game)) writeStoredText(key, undefined);
-	for (const key of [...keptOfRoom(), ...played(game), ...OF_ROOM]) {
+	for (const key of [...keptOfRoom(), ...played(game)]) {
 		if (typeof kept[key] === 'string') writeStoredText(key, kept[key]);
 	}
-	if (part.name && !savedPlayerName()) playerName.set(part.name);
+	if (part.name && !savedPlayerName()) playerName.set(String(part.name).slice(0, MAX_NAME));
 	if (part.rules) acceptRoomRules(code, part.rules);
 	rememberRoom(code);
 	const theirs = readNotebook(part.notebook);
@@ -165,7 +187,8 @@ async function unpackPlayer(code: string, part: PlayerPart, beenHere: boolean): 
 	await unpackPads(padsBase(game), part.pads);
 }
 
-async function unpackHost({ room, gameId, game, slow }: HostPart): Promise<void> {
+async function unpackHost(code: string, { room, gameId, game, slow }: HostPart): Promise<void> {
+	if (room.code !== code || !isHex(room.key)) throw new Error('Not this room’s');
 	if (gameId && game) {
 		const read = await fromBody(game, gameId as GameId);
 		// Another build's: better to stay where the game still opens.
@@ -177,19 +200,45 @@ async function unpackHost({ room, gameId, game, slow }: HostPart): Promise<void>
 	hostRoom.write(room);
 }
 
-/** Puts what `packMove` packed in place on this device: the page to go on at. */
-export async function unpackMove(code: string, text: string): Promise<string | undefined> {
+/** What going on elsewhere brings, for the question there (Moved.svelte). */
+export function bringing(roles: readonly ('host' | 'player')[]): Bringing {
+	const { mic, camera, ready } = callSettings.current;
+	return { mic: ready && mic, camera: ready && camera, runs: roles.includes('host') };
+}
+
+/** The room this device runs, if it is another than `code`: running one here takes its place. */
+export function otherRoomHere(code: string): string | undefined {
+	const here = hostRoom.read()?.code;
+	return here === code ? undefined : here;
+}
+
+/**
+ * Puts what `packMove` packed in place on this device: the page to go on at. Only what its person
+ * said yes to is taken, `agreed` being what the question said; coming back, all of it.
+ */
+export async function unpackMove(
+	code: string,
+	text: string,
+	place: string,
+	agreed: Bringing = { mic: true, camera: true, runs: true }
+): Promise<string> {
 	const box = JSON.parse(text) as MoveBox;
-	if (box.format !== FORMAT) return undefined;
+	if (box.format !== FORMAT || !isHex(box.back)) throw new Error('This build can’t read it');
+	const path = await pageToOpen(code, box.path);
 	const beenHere = !!movedRooms.of(code);
-	if (box.host) await unpackHost(box.host);
+	if (box.host && agreed.runs) await unpackHost(code, box.host);
 	if (box.player) await unpackPlayer(code, box.player, beenHere);
-	movedRooms.keep({ code, back: box.back, ...(box.player && { key: box.player.key }) });
+	movedRooms.keep({ code, back: box.back, place, ...(box.player && { key: box.player.key }) });
 	// In the call as they were in it there, with no set-up between.
-	if (box.call) callSettings.update({ ...box.call, ready: true });
+	if (box.call) {
+		const mic = box.call.mic === true && !!agreed.mic;
+		const camera = box.call.camera === true && !!agreed.camera;
+		callSettings.update({ mic, camera, ready: true });
+	}
 	// The same person on the same computer, so neither is asked again in the middle of a game.
-	if (box.terms) termsAcceptedBefore();
-	if (box.age) deviceAge.say(box.age);
+	if (box.terms === true) termsAcceptedBefore();
+	const age = Object.values(AGES).find((one) => one === box.age);
+	if (age) deviceAge.say(age);
 	firstOpen.later();
-	return box.path;
+	return path;
 }

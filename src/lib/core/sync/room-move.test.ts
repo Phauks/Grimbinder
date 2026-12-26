@@ -20,7 +20,14 @@ describe('the link that moves someone', () => {
 		const link = new URL(moveLink('670214', SECRET), 'https://saloon.test');
 		expect(link.search).toBe('');
 		expect(link.pathname).toBe('/');
-		expect(parseMoveHash(link.hash)).toEqual({ code: '670214', secret: SECRET });
+		const nothing = { mic: false, camera: false, runs: false };
+		expect(parseMoveHash(link.hash)).toEqual({ code: '670214', secret: SECRET, bringing: nothing });
+	});
+
+	it('says what it brings, for the question on the other side', () => {
+		const bringing = { mic: true, camera: false, runs: true };
+		const { hash } = new URL(moveLink('670214', SECRET, bringing), 'https://saloon.test');
+		expect(parseMoveHash(hash)?.bringing).toEqual(bringing);
 	});
 
 	it.each(['', '#room=670214', '#move=670214', `#move=670214.${SECRET}00`, '#move=670214.zz'])(

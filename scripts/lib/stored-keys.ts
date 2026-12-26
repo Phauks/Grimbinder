@@ -241,10 +241,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'rooms this device went on with in our own app or the browser, to come back from'
 	},
-	'grim-games:place:v1': {
-		home: 'device',
-		why: 'which of the two this is to a room: the browser or our own app'
-	},
 	'grim-games:own-app:v1': {
 		home: 'device',
 		why: 'that this computer downloaded our own app, so a room offers to open in it'
