@@ -20,6 +20,7 @@
 	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
+	import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -314,7 +315,11 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed}>
+<div
+	class="app-body"
+	class:bare={!shell}
+	inert={launchUpdate.showing || closed || (firstOpen.asking && !signIn)}
+>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main" class:covered={signIn}>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
@@ -325,6 +330,12 @@
 		{/if}
 	</div>
 </div>
+
+<!-- Our own app, opened for the first time: sign in or go on as a guest, before anything else. -->
+{#if firstOpen.asking && !signIn}
+	{#await import('#lib/features/account/FirstOpen.svelte') then { default: FirstOpen }}<FirstOpen
+		/>{/await}
+{/if}
 
 <!-- None of the app's own dialogs, messages and prompts over what viewers of a stream see. -->
 {#if !isBroadcast(page.data)}
