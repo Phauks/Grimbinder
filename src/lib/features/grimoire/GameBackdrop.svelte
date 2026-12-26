@@ -61,7 +61,7 @@
 	});
 	/** The one the game brings, from its file in the Library. */
 	const rulesetId = $derived(rulesetOf(game.script).id);
-	const gameOwn = $derived(customGames.list.find((g) => g.id === rulesetId)?.background);
+	const gameOwn = $derived(customGames.playable.find((g) => g.id === rulesetId)?.background);
 	const background = $derived(shownChoice(chosen, gameOwn));
 	/** The script's own background, only when it is a web link. */
 	const scriptBackground = $derived(

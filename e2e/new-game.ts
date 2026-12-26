@@ -31,7 +31,10 @@ export async function chooseScript(
 	name: string,
 	scope: Page | Locator = page
 ): Promise<void> {
-	if (BASE_THREE.includes(name)) await chooseCollection(page, 'Starter', scope);
+	if (BASE_THREE.includes(name)) {
+		await chooseClocktower(page);
+		await chooseCollection(page, 'Starter', scope);
+	}
 	const list = scope.getByTestId('script-list').filter({ visible: true }).first();
 	if (await list.count()) {
 		const line = list.getByText(name, { exact: true });
@@ -56,12 +59,25 @@ export async function chooseScript(
 export async function chooseGame(page: Page, name: string): Promise<void> {
 	const chosen = page.getByTestId('new-game-game');
 	if ((await chosen.textContent())?.trim() === name) return;
-	await chooseGameCategory(page, 'All games');
 	const line = page.getByTestId('new-game-games').getByText(name, { exact: true });
+	if (!(await line.isVisible())) await chooseGameCategory(page, 'All games');
 	// A tap on touch screens, a click in a computer window.
 	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
 	else await line.click();
 	await expect(chosen).toHaveText(name);
+}
+
+/**
+ * New game opens on Last Orders (Trevor, 2026-12-26), so a test that plays Blood on the
+ * Clocktower's scripts picks it first. It is in the list New game opens on. Nothing to do where
+ * no game is picked.
+ */
+export async function chooseClocktower(page: Page): Promise<void> {
+	const chosen = page.getByTestId('new-game-game');
+	const script = page.getByTestId('script-collection').or(page.getByTestId('script-list'));
+	await expect(chosen.or(script).first()).toBeVisible();
+	if ((await chosen.count()) === 0) return;
+	await chooseGame(page, 'Blood on the Clocktower');
 }
 
 /** Sets New game's Category drop-down, which loads the list of its games. */
