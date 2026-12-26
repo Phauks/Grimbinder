@@ -1,22 +1,25 @@
 <script lang="ts">
 	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 
 	/**
 	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
 	 * its words on its colour, or a card's plain back. A pile shows an edge under it.
 	 */
-	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face' | 'count'> } = $props();
-	const { colour, words } = $derived(piece.face);
+	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face'> & { count?: number } } = $props();
+	const { colour, words, ink } = $derived(piece.face);
+	const bag = $derived(piece.shape === 'bag');
 
 	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
-	const SIZE = { card: 0.19, token: 0.19, board: 0.05 } as const;
-	const ROOM = { card: 0.88, token: 0.74, board: 0.88 } as const;
-	const LETTER = 0.62;
+	const SIZE = { card: 0.19, token: 0.19, board: 0.05, bag: 0.16 } as const;
+	const ROOM = { card: 0.88, token: 0.74, board: 0.88, bag: 0.88 } as const;
+	const LETTER = 0.68;
 	/** Small enough that the longest word stays on one line, down to a size still worth reading. */
 	const size = $derived.by(() => {
 		const longest = Math.max(1, ...(words ?? '').split(/\s+/).map((word) => word.length));
-		const usual = SIZE[piece.shape];
+		// A playing card's rank and suit fill it.
+		const usual = piece.shape === 'card' && (words?.length ?? 9) < 4 ? 0.38 : SIZE[piece.shape];
 		return Math.max(usual / 2, Math.min(usual, ROOM[piece.shape] / (longest * LETTER)));
 	});
 </script>
@@ -24,12 +27,14 @@
 <span
 	class="face"
 	data-shape={piece.shape}
-	data-pile={piece.count > 1 || undefined}
+	data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
 	data-back={!colour || undefined}
 	style:background-color={colour}
-	style:color={colour && pieceInk(colour)}
+	style:color={ink ?? (colour && pieceInk(colour))}
 	style:--words={size}
-	>{#if words}<span class="words">{words}</span>{/if}</span
+	>{#if bag}<span class="bag"><Icon name="bag" /></span>{/if}{#if words}<span class="words"
+			>{words}</span
+		>{/if}</span
 >
 
 <style>
@@ -55,6 +60,14 @@
 	[data-shape='board'] {
 		place-items: start center;
 		border-radius: calc(var(--piece-width) * 0.02);
+	}
+	[data-shape='bag'] {
+		place-content: center;
+		border-radius: calc(var(--piece-width) * 0.3);
+	}
+	.bag {
+		font-size: calc(var(--piece-width) * 0.5);
+		line-height: 1;
 	}
 	/* A card's back: the app's own pattern, the same for every card. */
 	[data-back] {
