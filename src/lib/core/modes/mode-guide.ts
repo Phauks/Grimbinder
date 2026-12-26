@@ -161,6 +161,13 @@ export const GUIDE_TOP: GuideField[] = [
 		values: FONT_IDS
 	},
 	{
+		name: 'background',
+		type: 'object',
+		required: false,
+		about:
+			'A game of your own only: the background its board shows, { "name": …, "layers": […] }, the layers written as in a background’s own file, 100 KB at most. It shows on boards whose owner hasn’t chosen a background, and to everyone in their room.'
+	},
+	{
 		name: 'game',
 		type: 'object',
 		required: false,

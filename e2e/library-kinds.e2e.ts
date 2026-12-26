@@ -87,7 +87,7 @@ test('a background is a Library item: added from its file, put on the board and 
 	await expect(opened.getByTestId('library-background-preview')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game that doesn’t have its own')
+		page.getByText('This is now the background of every game you haven’t chosen another for')
 	).toBeVisible();
 	await deleteOpen(page, 'Ember Hearth');
 });
@@ -113,7 +113,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 	await expect(opened.locator('canvas')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game that doesn’t have its own')
+		page.getByText('This is now the background of every game you haven’t chosen another for')
 	).toBeVisible();
 
 	// Kept on this device, offered beside the app's own with a picture of itself, and on the board.

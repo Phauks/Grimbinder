@@ -17,6 +17,8 @@ import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link
 
 /** Scripts are a few KB; a 201-character homebrew script is still far below this. */
 const MAX_SCRIPT_BYTES = 1_000_000;
+/** Every piece of a table is in its file, scripts and all: the largest mod tried was 11 MB. */
+const MAX_TABLE_BYTES = 64_000_000;
 
 export interface FetchedScript {
 	text: string;
@@ -32,8 +34,12 @@ export async function readScriptFile(file: File): Promise<FetchedScript> {
 	if (NOT_TEXT.test(file.type)) {
 		throw new ScriptFetchError(t('scripts.error.notScript', { name: file.name }));
 	}
-	if (file.size > MAX_SCRIPT_BYTES) throw tooLarge();
-	return { text: await file.text(), source: { kind: 'file', fileName: file.name } };
+	const read = { source: { kind: 'file', fileName: file.name } as const };
+	if (file.size <= MAX_SCRIPT_BYTES) return { ...read, text: await file.text() };
+	// Only a Tabletop Simulator table is ever this large.
+	const text = file.size <= MAX_TABLE_BYTES ? await file.text() : '';
+	if (!text.includes('"ObjectStates"')) throw tooLarge();
+	return { ...read, text };
 }
 
 async function fetchLink(url: string, shownUrl: string): Promise<FetchedScript> {

@@ -261,6 +261,8 @@ export const settings = {
 	'settings.backgroundImage': 'Choose an image',
 	'settings.backgroundYourImage': 'Your image',
 	'settings.backgroundNone': 'None',
+	'settings.backgroundGameOwn': 'The game’s own',
+	'settings.backgroundFromGame': '{name}, from the game',
 	'settings.backgroundLibrary': 'From your Library',
 	'settings.backgroundFind': 'Find backgrounds in the Workshop',
 	'settings.backgroundFile': 'Background image file',

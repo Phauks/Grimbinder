@@ -421,6 +421,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-rating.e2e.ts',
 			'storyteller-rating.e2e.ts',
 			'table-export.e2e.ts',
+			'table-import.e2e.ts',
 			'server.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',

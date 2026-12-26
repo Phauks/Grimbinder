@@ -66,6 +66,7 @@ describe('navigation', () => {
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
 		expect(sectionOf(groups, '/history')).toBe('you');
 		expect(sectionOf(groups, '/privacy')).toBe('app');
+		expect(sectionOf(groups, '/import-table')).toBe('build');
 		// Pages the menu doesn't list open it on Play.
 		expect(sectionOf(groups, '/sheet/tb/chef')).toBe('games');
 		expect(sectionOf(groups, '/reports')).toBe('games');

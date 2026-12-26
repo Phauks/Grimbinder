@@ -80,6 +80,8 @@ export interface PlayerSettings {
 	 * same as everyone else's.
 	 */
 	nameColour?: string;
+	/** Shows that the player supports the app or has Pro by their name (Trevor, 2026-12-25). */
+	showMark?: true;
 	/**
 	 * What this player puts on their seat token (plan R6), sent with their frame: always their
 	 * initials (Trevor, 2026-10-25: "always on", no setting).
@@ -319,6 +321,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		links: parseLinks(raw.links),
 		flags: parseFlagChoice(raw.flags),
 		nameColour: parseNameColour(raw.nameColour),
+		showMark: raw.showMark === true ? true : undefined,
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
 		hideGuesses: raw.hideGuesses === true,
 		matchShape: raw.matchShape === true,

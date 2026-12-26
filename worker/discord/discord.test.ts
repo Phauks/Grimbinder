@@ -331,7 +331,8 @@ describe('the posts of open games', () => {
 			await ring(code);
 			expect(discord.said).toEqual(['Dry County: **Over**']);
 		});
-		expect(JSON.stringify([...discord.messages.values()])).not.toContain(room);
+		// The whole code: its digits can also turn up inside a time.
+		expect(JSON.stringify([...discord.messages.values()])).not.toMatch(new RegExp(`\\b${room}\\b`));
 	});
 
 	it('carry the group’s new name once it is renamed', async () => {

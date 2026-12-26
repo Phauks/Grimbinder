@@ -11,12 +11,14 @@ import {
 	SUPPORT_API,
 	REFUND_API,
 	type CreditsNames,
+	type CreditsNameStatus,
 	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
+import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import {
 	ADMIN_ACCOUNTS_LIST,
 	type AdminAccountList
@@ -117,6 +119,72 @@ describe('supporting the app', () => {
 	});
 });
 
+describe('the mark by a name', () => {
+	const markOf = async (person: Device) =>
+		((await (await person.get(CREDITS_NAME_API)).json()) as CreditsNameStatus).mark;
+
+	it('says Supporter to who supports the app, Pro to who has Pro, and nothing else', async () => {
+		const free = await adult();
+		expect(await markOf(free)).toBeUndefined();
+		const pro = await adult();
+		await goPro(pro);
+		expect(await markOf(pro)).toBe('pro');
+		const once = await adult();
+		const id = await giveOnce(once, 500);
+		expect(await markOf(once)).toBe('supporter');
+		await once.post(GIFT_REFUND_API, { id, back: 500 });
+		expect(await markOf(once)).toBeUndefined();
+	});
+
+	it('reaches friends, and everyone on an open profile page, only once it is shown', async () => {
+		const once = await adult();
+		await giveOnce(once, 500);
+		const { username } = (await once.session()).user!;
+		const seen = async () =>
+			((await (await new Device().get(`/api/profiles/${username}`)).json()) as ProfileResponse).look
+				?.mark;
+		const keep = (item: object, baseRev: number) =>
+			once.put('/api/account/docs/profile/player', { baseRev, body: { store: 'player', item } });
+		await keep({ publicProfile: true }, 0);
+		expect(await seen()).toBeUndefined();
+		await keep({ publicProfile: true, showMark: true }, 1);
+		expect(await seen()).toBe('supporter');
+	});
+
+	it('only reads: someone who looks starts no waiting gift and asks no payment company', async () => {
+		const person = await adult();
+		const plan = await goPro(person);
+		await giveOnce(person, 500);
+		await person.put('/api/account/docs/profile/player', {
+			baseRev: 0,
+			body: { store: 'player', item: { publicProfile: true, showMark: true } }
+		});
+		const { username } = (await person.session()).user!;
+		const seen = async () =>
+			((await (await new Device().get(`/api/profiles/${username}`)).json()) as ProfileResponse)
+				.look!;
+		expect((await seen()).mark).toBe('supporter');
+
+		// Paid until a moment ago, so its own device would ask the payment company again.
+		const account = userStub(testEnv, person.id);
+		const [kept] = await account.subscriptions();
+		await account.keepSubscription({ ...kept, paidUntil: Date.now() - 1000 }, Date.now() + 1000);
+		const find = vi.spyOn(PracticePayments.prototype, 'find');
+		await seen();
+		expect(find).not.toHaveBeenCalled();
+		find.mockRestore();
+
+		await told(person, { id: plan, state: 'ended' });
+		await account.keepSubscription({ ...kept, state: 'ended' }, Date.now() + 2000);
+		expect((await account.profile())!.gift).toMatchObject({ support: true });
+		expect((await seen()).mark).toBeUndefined();
+		expect((await account.profile())!.gift).toMatchObject({ support: true });
+		// Back on their own device, it starts.
+		expect(await person.session()).toMatchObject({ pro: true });
+		expect((await seen()).mark).toBe('supporter');
+	});
+});
+
 describe('names on the Credits page', () => {
 	const shown = async () => {
 		// Nobody signs in to read it.
@@ -137,7 +205,8 @@ describe('names on the Credits page', () => {
 		await giveOnce(person, 500);
 		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
 			name: null,
-			supports: true
+			supports: true,
+			mark: 'supporter'
 		});
 		expect((await name(person, '   ')).status).toBe(400);
 		expect((await name(person, 'pornhub')).status).toBe(422);

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
+	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { profileHref } from './friend-links.ts';
 	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
@@ -23,6 +24,7 @@
 			<span>{t('friends.noUsername')}</span>
 		{/if}
 		<NameFlags flags={look?.flags} />
+		<PlanMarkPill mark={look?.mark} />
 		{#if pronouns}<span class="muted" data-testid="friend-pronouns">{pronouns}</span>{/if}
 	</span>
 	{#if line}<span class="line">{@render line()}</span>{/if}

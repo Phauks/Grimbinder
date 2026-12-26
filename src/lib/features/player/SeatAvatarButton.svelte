@@ -4,6 +4,7 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { FrameId } from '#lib/core/frames/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
+	import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
@@ -19,6 +20,7 @@
 		picture?: string;
 		frame?: FrameId;
 		flags?: ShownFlags;
+		mark?: PlanMark;
 		/** Their tag-line and details, as their phone shared them. */
 		words?: ProfileWords;
 		/** The live room and seat, for Add friend (plan F2). */
@@ -35,6 +37,7 @@
 		picture,
 		frame,
 		flags,
+		mark,
 		words,
 		friend,
 		state: says,
@@ -62,6 +65,7 @@
 	{picture}
 	{frame}
 	{flags}
+	{mark}
 	{words}
 	{friend}
 />

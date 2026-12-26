@@ -25,6 +25,8 @@ type Look =
 	| 'picture'
 	| 'flags'
 	| 'nameColour'
+	| 'showMark'
+	| 'mark'
 	| 'pronouns'
 	| 'tagline'
 	| 'details'
@@ -37,6 +39,8 @@ export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 		...(m.picture === undefined ? {} : { picture: m.picture }),
 		...(m.flags === undefined ? {} : { flags: m.flags }),
 		...(m.nameColour === undefined ? {} : { nameColour: m.nameColour }),
+		...(m.showMark === undefined ? {} : { showMark: m.showMark }),
+		...(m.mark === undefined ? {} : { mark: m.mark }),
 		...wordsOf(m)
 	};
 }
@@ -86,6 +90,7 @@ export function setLook(
 		picture?: unknown;
 		flags?: unknown;
 		nameColour?: unknown;
+		showMark?: unknown;
 		pronouns?: unknown;
 		tagline?: unknown;
 		details?: unknown;
@@ -101,12 +106,14 @@ export function setLook(
 	const picture = ok && mayShowPicture(room, memberId) ? uploaded : undefined;
 	const flags = parseShownFlags(raw.flags);
 	const nameColour = parseNameColour(raw.nameColour);
+	const showMark = raw.showMark === true ? true : undefined;
 	const words = parseProfileWords(raw);
 	const same =
 		avatar === member.avatar &&
 		frame === member.frame &&
 		sameFlags(flags, member.flags) &&
 		nameColour === member.nameColour &&
+		showMark === member.showMark &&
 		words.pronouns === member.pronouns &&
 		words.tagline === member.tagline &&
 		sameDetails(words.details, member.details) &&
@@ -118,16 +125,20 @@ export function setLook(
 		picture: _p,
 		flags: _g,
 		nameColour: _c,
+		showMark: _s,
+		mark: known,
 		pronouns: _n,
 		tagline: _t,
 		details: _d,
 		achievements: _h,
 		...rest
 	} = member;
-	void [_a, _f, _p, _g, _c, _n, _t, _d, _h];
+	void [_a, _f, _p, _g, _c, _s, _n, _t, _d, _h];
+	// What the server said of them before stays until it is asked again; turned off, it goes at once.
+	const mark = showMark && known;
 	const updated: RoomMember = {
 		...rest,
-		...lookOf({ avatar, frame, picture, flags, nameColour, ...words })
+		...lookOf({ avatar, frame, picture, flags, nameColour, showMark, mark, ...words })
 	};
 	return { ...room, members: room.members.map((m) => (m.memberId === memberId ? updated : m)) };
 }
