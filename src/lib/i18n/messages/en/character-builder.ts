@@ -31,7 +31,7 @@ export const characterBuilder = {
 	'character-builder.icon.unread': 'Couldn’t read that picture. Try another one.',
 	'character-builder.icon.address': 'Picture’s web address',
 	'character-builder.icon.uncolourable':
-		'This site doesn’t let other apps change its pictures. To add colour, save the picture and upload it.',
+		'This site blocks changes to its pictures. Save the picture and upload it to add colour.',
 	'character-builder.icon.colour': 'Colour',
 	'character-builder.icon.colourFor': 'Colour for',
 	'character-builder.icon.allTeams': 'All teams',
@@ -146,10 +146,10 @@ export const characterBuilder = {
 	'character-builder.problem.name-missing': 'Give it a name.',
 	'character-builder.problem.ability-missing': 'Give it an ability.',
 	'character-builder.problem.setup-unread':
-		"The app doesn't understand the setup text “{clause}”. Use “Add a setup change” instead.",
+		"We don't understand the setup text “{clause}”. Use “Add a setup change” instead.",
 	'character-builder.problem.id-invalid': 'Its ID needs at least one letter or digit.',
 	'character-builder.problem.id-official':
-		'Its ID belongs to an official character, so scripts with that character will use this one instead.',
+		'An official character has this ID. Scripts with that character will use this one instead.',
 	'character-builder.download': 'Download character JSON',
 	'character-builder.open': 'Open a saved character',
 	'character-builder.openTitle': 'Open a saved character',
@@ -157,19 +157,17 @@ export const characterBuilder = {
 	'character-builder.openReplaceBody': "This replaces the character you're working on.",
 	'character-builder.clear': 'Clear the character',
 	'character-builder.clearTitle': 'Clear the character?',
-	'character-builder.clearBody':
-		"This clears everything in the builder. Saved characters aren't affected.",
+	'character-builder.clearBody': 'This clears the builder. Saved characters stay.',
 	'character-builder.addToScript': 'Add to Script builder',
 	'character-builder.onScript': 'In Script builder',
 	'character-builder.collections': 'Character collections',
 	'character-builder.newTitle': 'New character',
 	'character-builder.editTitle': 'Edit character',
 	'character-builder.discardTitle': 'Discard changes?',
-	'character-builder.discardBody': "Your changes to this character haven't been saved.",
+	'character-builder.discardBody': "You haven't saved your changes to this character.",
 	'character-builder.newCharacter': 'New character',
 	'character-builder.editCharacter': 'Edit {name}',
 	'character-builder.delete': 'Delete saved character',
 	'character-builder.deleteTitle': 'Delete {name}?',
-	'character-builder.deleteBody':
-		'This deletes it from this device. Scripts that already include it will keep it.'
+	'character-builder.deleteBody': 'Scripts that already include it will keep it.'
 } as const;

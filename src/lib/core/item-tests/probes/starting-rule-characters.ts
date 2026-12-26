@@ -6,7 +6,7 @@ import type { Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'startingRuleCharacters',
 	about:
-		"The rule characters (Fabled, Loric) a game on the script starts with, by id; `script`, a script's JSON as a script file holds it (homebrew characters and _meta included), in place of the tests' script.",
+		"The rule characters (Fabled, Loric) a game on the script starts with, by id. `script` is a script's JSON to use in place of the tests' script.",
 	game: false,
 	args: { script: { kind: 'any', optional: true } },
 	run: (input, { script }) => {

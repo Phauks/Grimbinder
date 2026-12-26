@@ -1,5 +1,8 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // Trevor (2026-12-22): creators choose fonts for what they make (he picked a style that fills
 // each part, then any part changed), and a player's own font always wins.

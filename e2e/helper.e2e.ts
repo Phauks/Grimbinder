@@ -127,7 +127,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	// The Helper is for people 18 or over (Trevor, 2026-12-25): asked once, before the first ask.
 	await send.tap();
 	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
-	await expect(adult).toContainText('extra safeguards for anyone younger');
+	await expect(adult).toContainText("The companies behind the Helper's AI ask for this");
 	await adult.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(field).toHaveValue('A villager who saves someone each night');
 	expect(asked).toHaveLength(0);

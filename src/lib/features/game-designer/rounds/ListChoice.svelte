@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
+	import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 
@@ -14,7 +14,7 @@
 <Select
 	label={t('round-designer.list')}
 	{value}
-	options={WORD_LISTS.map(({ id, name }) => ({ value: id, label: name }))}
+	options={wordSources.wordLists.map(({ id, name }) => ({ value: id, label: name }))}
 	placeholder={t('common.none')}
 	{onChange}
 	onClear={() => onChange(undefined)}

@@ -166,7 +166,7 @@ export function bloodstarScript(save: Json): BloodstarScript {
 			problems.push(
 				warning(
 					name,
-					`Bloodstar doesn’t say who ${name}’s jinx is with, so the app won’t apply it. You can read it under How to run.`
+					`Bloodstar doesn’t say who ${name}’s jinx is with, so the app won’t apply it.`
 				)
 			);
 		}

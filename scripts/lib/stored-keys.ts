@@ -51,6 +51,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:characters': { home: 'synced', why: 'characters made (kind library-item)' },
 	'grim-games:info-tokens': { home: 'synced', why: 'info tokens made (kind library-item)' },
 	'grim-games:info-token-sets:v1': { home: 'synced', why: 'card sets (kind library-item)' },
+	'grim-games:data-packs:v1': {
+		home: 'synced',
+		why: 'data packs made or added (kind library-item)'
+	},
 	'grim-games:achievement-sets:v1': {
 		home: 'synced',
 		why: 'achievement sets added (kind library-item)'
@@ -225,7 +229,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'no key: how a link starts that opens the program carrying a call'
 	},
-	'grim-games:call-on-host:v1': {
+	'grim-games:call-on-host:v2': {
 		home: 'device',
 		why: "whether a call through the Storyteller's computer may show it this device's address"
 	},
@@ -261,7 +265,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:launched': {
 		home: 'device',
-		why: 'this tab has opened the app, so a reload is not a launch'
+		why: 'this tab has opened the app (so a reload is not a launch), and when it was last left'
 	},
 	'grim-games:maintenance-seen': {
 		home: 'device',

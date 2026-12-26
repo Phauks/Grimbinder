@@ -36,8 +36,7 @@ export const modes = {
 	'modes.pace.day': 'A day lasts',
 	'modes.pace.night': 'A night lasts, at most',
 	'modes.pace.days': { one: '1 day', other: '{count} days' },
-	'modes.pace.standInHelp':
-		'The room keeps a copy of your grimoire, with your notes. If you’re away for 3 days, the players can choose someone watching to run the game, who then gets it.',
+	'modes.pace.standInHelp': 'After 3 days away. They get your grimoire and notes.',
 	'modes.newGame.ask': 'Start a new game?',
 	'modes.newGame.askText': 'The room and its players stay.',
 	'modes.newGame.keepSeats': 'Keep seats',
@@ -95,13 +94,13 @@ export const modes = {
 	'modes.guide.open': 'File guide',
 	'modes.guide.title': 'File guide',
 	'modes.guide.version':
-		'Format {format}, revision {revision}. The revision goes up only when older files must be converted, and the app converts them as it reads them.',
+		'Format {format}, revision {revision}. The app converts older files as it reads them.',
 	'modes.guide.example': 'The smallest file',
 	'modes.guide.wholeExample': 'A whole game to start from',
 	'modes.guide.top': 'The file',
 	'modes.guide.parts': 'Setup',
 	'modes.guide.cite':
-		'Every setup section may also have "cite": a link to the page it comes from, when that isn’t the mode’s first source. A section the app doesn’t run (Inspect shows it as run by the {Host}) must have "instructions": what the {Host} does for it, so the file alone says what the game needs. Rule text and setup count changes need none.',
+		'Any setup section may have "cite", a link to its source. A section the {Host} runs must have "instructions".',
 	'modes.guide.list': 'A list of these.',
 	'modes.guide.object': 'One object.',
 	'modes.guide.lists': 'A list of lists of these.',
@@ -120,7 +119,7 @@ export const modes = {
 	'modes.guide.quick': 'A quick guessing game',
 	'modes.guide.rooms': 'A game of two rooms',
 	'modes.guide.ruleTokenAbout':
-		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
+		'A special rule with a group and a token shows on the board as a Fabled or Loric.',
 	'modes.guide.colField': 'Field',
 	'modes.guide.colType': 'Type',
 	'modes.guide.colRequired': 'Required',
@@ -139,7 +138,7 @@ export const modes = {
 	'modes.townsUneven': 'The towns’ player counts differ by more than {count}.',
 	'modes.start': 'Create game',
 	'modes.towns.pageTitle': `Towns · ${APP_NAME}`,
-	'modes.towns.missing': 'Some of these towns are no longer saved on this device.',
+	'modes.towns.missing': 'Some of these towns aren’t on this device any more.',
 	'modes.towns.town': 'Town {number}',
 	'modes.towns.players': '{count} players',
 	'modes.towns.day': 'Day {day}',
@@ -165,9 +164,8 @@ export const modes = {
 	'modes.towns.move': 'Move a player',
 	'modes.towns.moveConfirm': 'Move {player} to town {number}?',
 	'modes.campaign.pageTitle': `Campaign · ${APP_NAME}`,
-	'modes.campaign.missing': 'This campaign is no longer saved on this device.',
-	'modes.campaign.modeMissing':
-		'This campaign’s game mode isn’t on this device. Add it from the Workshop to carry on.',
+	'modes.campaign.missing': 'This campaign isn’t on this device any more.',
+	'modes.campaign.modeMissing': 'Add this campaign’s game mode from the Workshop to carry on.',
 	'modes.campaign.games': 'Games',
 	'modes.campaign.game': 'Game {number}',
 	'modes.campaign.gone': 'No longer saved',
@@ -253,8 +251,7 @@ export const modes = {
 	'modes.deal.hiddenChoice':
 		'Is this player as drafted, or really this character, thinking they are the one drafted? ',
 	'modes.deal.asDrafted': 'As drafted',
-	'modes.deal.abilityPrompt':
-		'Which ability does this player have? Only abilities that change setup are listed.',
+	'modes.deal.abilityPrompt': 'Which ability does this player have?',
 	'modes.deal.abilityTake': 'Has this',
 	'modes.deal.abilityLater': 'Later',
 	'modes.deal.convertSeat': 'Which player does this character make a {type}?',
@@ -300,7 +297,7 @@ export const modes = {
 	'modes.deleteRuleConfirm': 'Delete {name}?',
 	'modes.conflicts': 'Conflicts',
 	'modes.conflict':
-		'Both change “{part}” in different ways, so only one can apply. Turn one off, or keep both and decide yourself.',
+		'Both change “{part}” in different ways. Turn one off, or keep both and decide yourself.',
 	'modes.conflictListed':
 		'{second} isn’t meant to be played with {first}. Turn one off, or keep both and decide yourself.',
 	'modes.conflictMode': 'Game mode: {name}',
@@ -444,8 +441,7 @@ export const modes = {
 	'modes.designer.removeCard': 'Remove {part}',
 	'modes.designer.side': 'Side',
 	'modes.designer.sides': 'Sides',
-	'modes.designer.sidesAbout':
-		'Their names and colours, and whether their players know each other.',
+	'modes.designer.sidesAbout': 'Names, colours, and whether their players know each other.',
 	'modes.designer.wins': 'How each side wins',
 	'modes.designer.winsAbout': 'What each side needs to win.',
 	'modes.designer.advanced': 'Advanced',
@@ -530,11 +526,11 @@ export const modes = {
 	'modes.contents.newCharacter': 'New character',
 	'modes.contents.loadFile': 'Load a file',
 	'modes.contents.file': 'Character or script file',
-	'modes.contents.badFile': 'This file has no characters the app can read.',
+	'modes.contents.badFile': 'We can’t read any characters in this file.',
 	'modes.contents.edit': 'Edit {name}',
 	'modes.contents.remove': 'Remove {name}',
 	'modes.contents.removeTitle': 'Remove {name} from this game?',
-	'modes.contents.removeCharacter': 'It will be removed from the game’s scripts too.',
+	'modes.contents.removeCharacter': 'This also removes it from the game’s scripts.',
 	'modes.contents.removeOther': 'This can’t be undone.',
 	'modes.contents.scriptSize': { one: '{count} character', other: '{count} characters' },
 	'modes.contents.newScript': 'New script',
@@ -989,8 +985,7 @@ export const modes = {
 	'modes.oneTypePerOfferHint': 'Each offer is all one character type.',
 	'modes.ivoryDraftHint': 'At most one character that can add an evil player.',
 	'modes.settings': 'Game mode settings',
-	'modes.restrictedHint':
-		'Characters kept out of this game. You can lift any of the mode’s own restrictions listed here.',
+	'modes.restrictedHint': 'Characters kept out of this game.',
 	'modes.field.oneTypePerOffer': 'One type per offer',
 	'modes.field.when': 'When',
 	'modes.field.reconsider': '{Host} may ask to choose again',

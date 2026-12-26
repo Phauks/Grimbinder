@@ -21,6 +21,7 @@ import {
 	type WorkshopPublishResult,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import { withoutCredits } from '#lib/core/workshop/item-credits.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
@@ -122,7 +123,8 @@ export async function publishItem(
 	item: WorkshopPublish,
 	as?: string
 ): Promise<{ id: string; version: number }> {
-	const file = await sharedFile(item);
+	// Its credits go beside the file, where a name can still be taken off every version.
+	const file = withoutCredits(await sharedFile(item));
 	const checksum = await workshopChecksum(file, item.tests, item.languages);
 	// Its file and pictures may be several megabytes.
 	const result = await call<WorkshopPublishResult>(

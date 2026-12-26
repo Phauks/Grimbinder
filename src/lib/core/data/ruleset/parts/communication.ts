@@ -38,7 +38,7 @@ const phase = (when: string) =>
 
 const talks = (when: string) =>
 	about(
-		`Private talks ${when}, where players invite each other to talk apart in the call: \`shown\`, everyone sees who is talking; \`hidden\`, only the Storyteller does; or \`off\`, the same as leaving it out. What they say is private either way.`,
+		`Private talks ${when}, where players talk apart in the call: \`shown\`, everyone sees who is talking; \`hidden\`, only the Storyteller does; or \`off\` (the default).`,
 		worded(
 			{ names: { shown: 'Everyone sees who is talking', hidden: 'Hidden', off: 'Off' } },
 			oneOf(['shown', 'hidden', 'off'])
@@ -55,7 +55,7 @@ export const COMMUNICATION = gamePart(
 			talksNight: opt(talks('at night')),
 			nightChoices: opt(
 				about(
-					'What the Storyteller may change about talking at night, from what `night` and `talksNight` say: any of `voice`, `video`, `chat`, `private` (private messages) and `talks` (private talks). Left out, all of them; an empty list keeps the night as the game has it. Something the game has neither by day nor at night can never be turned on.',
+					'What the Storyteller may change about talking at night: any of `voice`, `video`, `chat`, `private` and `talks` the game has. Left out, all; an empty list, none.',
 					worded(
 						{
 							names: {
@@ -84,7 +84,7 @@ export const COMMUNICATION = gamePart(
 				B
 			),
 			storyteller: about(
-				"Players' messages to the Storyteller, at a table (`inPerson`) and online: `one-way`, the Storyteller reads and nothing comes back, not even the player's own message; or `two-way`, a chat both can write in.",
+				"Players' messages to the Storyteller, at a table (`inPerson`) and online: `one-way`, which only the Storyteller reads; or `two-way`, a chat.",
 				obj({
 					inPerson: oneOf(['one-way', 'two-way']),
 					online: oneOf(['one-way', 'two-way'])

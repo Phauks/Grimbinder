@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
+import { WEREWOLF, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
+import { setLibraryGames } from './ruleset/moved-games.ts';
 import {
 	builtInInfoTokens,
 	infoTokenSetFile,
@@ -27,6 +31,8 @@ const set = {
 		}
 	]
 };
+
+afterEach(() => setLibraryGames(() => []));
 
 describe('info token sets', () => {
 	it('reads a set and writes the same file back', () => {
@@ -96,9 +102,20 @@ describe('info token sets', () => {
 		]);
 	});
 
-	it("gives Blood on the Clocktower's built-in cards only to that game", () => {
+	it("gives the app's own cards to the main game, and to a game whose characters show them", () => {
+		const file = lastOrders as unknown as GameFile;
+		setLibraryGames(() => [
+			{ ruleset: gameFileRuleset(file), characters: file.characters ?? [], scripts: [] },
+			{ ruleset: WEREWOLF, characters: WEREWOLF_FILE.characters ?? [], scripts: [] }
+		]);
 		expect(builtInInfoTokens('botc')).toBe(STANDARD_INFO_TOKENS);
-		expect(builtInInfoTokens('werewolf')).toEqual([]);
+		const own = builtInInfoTokens(file.id);
+		// In its own words, without the cards of characters it doesn't have.
+		expect(own.map((card) => card.text)).toContain('This is the Beast');
+		expect(own.filter((card) => card.characterId)).toEqual([]);
+		expect(own.map((card) => card.id)).toContain('you-are');
+		expect(builtInInfoTokens(WEREWOLF.id)).toEqual([]);
+		expect(builtInInfoTokens('no-such-game')).toEqual([]);
 	});
 
 	it("makes a Storyteller's own cards a set, listing a card with no section under Info", () => {

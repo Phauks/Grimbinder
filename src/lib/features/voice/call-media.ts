@@ -188,9 +188,9 @@ function allowSteps(platform: CallPlatform, what: string): string {
 		case 'ios-safari':
 			return `In Safari, tap the page menu beside the address, then Website Settings, and set the ${what} to Allow.`;
 		case 'ios-app':
-			return `Open the Settings app, then Apps, Safari, and set the ${what} to Ask or Allow. Close this app fully and open it again.`;
+			return `In the Settings app, open Apps, then Safari, and allow the ${what}. Then reopen this app.`;
 		case 'android':
-			return `Tap the icon at the left of the address bar, then Permissions, and allow the ${what}. In the installed app, open Chrome's Settings, then Site settings.`;
+			return `Tap the icon left of the address, then Permissions, and allow the ${what}.`;
 		case 'desktop':
 			return `Click the icon at the left of the address bar and allow the ${what}.`;
 	}
@@ -208,7 +208,7 @@ export function problemText(
 			return `The ${what} is blocked for this site. ${allowSteps(platform, what)} Then join again.`;
 		case 'system-denied':
 			return platform === 'android'
-				? `Android blocks Chrome from the ${what}. Open the Settings app, then Apps, Chrome, Permissions, and allow it. Then join again.`
+				? `In the Settings app, open Apps, Chrome, then Permissions, and allow the ${what}.`
 				: `This computer blocks the browser from the ${what}. Allow it in the system's privacy settings, then join again.`;
 		case 'no-device':
 			return `No ${what} was found. You can still listen.`;

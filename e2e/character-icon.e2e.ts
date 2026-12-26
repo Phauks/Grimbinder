@@ -105,11 +105,11 @@ test('a linked picture is copied once coloured, where its site allows it', async
 	const looks = window.getByTestId('icon-looks');
 
 	await link.fill('https://pictures.example.test/closed.png');
-	await expect(window.getByText('This site doesn’t let other apps')).toBeVisible();
+	await expect(window.getByText('This site blocks changes to its pictures')).toBeVisible();
 	await expect(looks.getByRole('radio', { name: 'Blue' })).toBeDisabled();
 
 	await link.fill('https://pictures.example.test/open.png');
-	await expect(window.getByText('This site doesn’t let other apps')).toBeHidden();
+	await expect(window.getByText('This site blocks changes to its pictures')).toBeHidden();
 	await expect(looks.getByRole('radio', { name: 'Blue' })).toBeEnabled();
 	await looks.getByText('Blue').tap();
 	await window.getByRole('button', { name: 'Confirm' }).tap();
@@ -121,7 +121,7 @@ test('a linked picture is copied once coloured, where its site allows it', async
 
 test('each team has its own colour, and so does having no team', async ({ page }) => {
 	await page.goto('/build-character');
-	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Traveller');
+	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Stranger');
 	const window = await openIcon(page);
 	const teams = window.getByRole('radiogroup', { name: 'Colour for' });
 	const looks = window.getByTestId('icon-looks');

@@ -6,6 +6,8 @@
  */
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import type { DataPack } from '#lib/core/word-games/data-pack.ts';
+import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
 import { readAchievementSet } from '#lib/core/achievements/index.ts';
 import { readLaurelFile, readMotionFile } from '#lib/core/frames/index.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
@@ -41,6 +43,7 @@ import {
 	backgroundKey,
 	bundleKey,
 	cardSetKey,
+	dataKey,
 	characterKey,
 	clockKey,
 	collectionKey,
@@ -286,6 +289,16 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			await libraryBackgrounds.add({ ...(file as BackgroundFile), id });
 			return id;
 		}
+	},
+	'data-pack': {
+		has: (ref) => dataPacks.get(ref) !== undefined,
+		key: dataKey,
+		save: (file) => {
+			const pack = file as DataPack;
+			dataPacks.add(pack);
+			return pack.id;
+		},
+		keptBy: () => dataPacks.list
 	},
 	'sound-pack': {
 		has: (ref) => soundPacks.pack(ref) !== undefined,

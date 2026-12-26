@@ -101,15 +101,27 @@ const DETAILS = [
 	'facets',
 	'ai',
 	'languages',
-	'pictures'
+	'pictures',
+	'credits'
 ] as const;
 
 /** One of a version's details; null when it has none. */
 export const detailOf = (details: Details, name: (typeof DETAILS)[number]): string | null =>
 	details[DETAILS.indexOf(name)] ?? null;
 
-/** The details `item` is published with and its `pictures`, in the order of `DETAILS`. */
-export const detailsOf = (item: WorkshopPublish, pictures: string | null): Details => [
+/** `details` with `value` as one of them. */
+export const withDetail = (
+	details: Details,
+	name: (typeof DETAILS)[number],
+	value: string | null
+): Details => DETAILS.map((other, i) => (other === name ? value : (details[i] ?? null)));
+
+/** The details `item` is published with and its `pictures` and `credits`, in the order of `DETAILS`. */
+export const detailsOf = (
+	item: WorkshopPublish,
+	pictures: string | null,
+	credits: string | null
+): Details => [
 	item.name,
 	item.about,
 	item.game ?? null,
@@ -119,7 +131,8 @@ export const detailsOf = (item: WorkshopPublish, pictures: string | null): Detai
 	JSON.stringify(itemFacets(item.kind, item.file)),
 	JSON.stringify({ parts: item.ai } satisfies AiStatement),
 	item.languages ? JSON.stringify(listedLanguages(item.languages, item)) : null,
-	pictures
+	pictures,
+	credits
 ];
 
 /** An admin's correction of what an item says about AI stays until an admin changes it. */

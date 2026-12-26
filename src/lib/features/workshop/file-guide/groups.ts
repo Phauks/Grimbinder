@@ -19,6 +19,7 @@ const GROUP_OF: Readonly<Record<SharedKind, 'play' | 'looks' | 'extras'>> = {
 	'nomination-clock': 'looks',
 	'sound-pack': 'looks',
 	'info-tokens': 'extras',
+	'data-pack': 'extras',
 	achievements: 'extras',
 	connector: 'extras',
 	converter: 'extras',

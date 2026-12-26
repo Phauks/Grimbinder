@@ -97,7 +97,7 @@ export function withSetupAlignmentStep<T extends NightStep>(
 		kind: 'custom',
 		title: 'Starting alignment',
 		reminder:
-			'Wake each player below, one at a time. Show them the You are info token, then a thumbs down for evil or a thumbs up for good.',
+			'Wake each player below in turn. Show You are, then a thumbs down for evil or up for good.',
 		afterDawn: false,
 		placement: 'marker',
 		notes: [],

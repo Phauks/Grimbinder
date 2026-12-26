@@ -8,7 +8,7 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'withChosen',
 	about:
-		"The info token `tokenId` as `character`'s rules fill it in for `count` characters (`filledInfoToken`), or the `filled` token given as is, with the `chosen` player's character put in its place (a blank card when `mustBeFalse`).",
+		"The info token `tokenId`, or the `filled` one given, with the `chosen` player's character put in its place; a blank card when `mustBeFalse`.",
 	game: false,
 	args: {
 		character: { kind: 'character', optional: true },

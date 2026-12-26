@@ -11,6 +11,7 @@
 	} from '#lib/core/modes/game-copy.ts';
 	import { gameScriptJson } from '#lib/core/modes/index.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
+	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -108,8 +109,10 @@
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file || !designer.data) return;
+		if (!file) return;
 		problem = '';
+		// A file can be chosen before the official characters have loaded.
+		const data = designer.data ?? (await loadOfficialData());
 		let json: unknown;
 		try {
 			json = JSON.parse(await file.text());
@@ -117,8 +120,7 @@
 			// Not JSON: said the same way as JSON with no characters in it.
 			json = undefined;
 		}
-		const read =
-			json === undefined ? undefined : readSource(json, designer.data, designer.ownRuleset);
+		const read = json === undefined ? undefined : readSource(json, data, designer.ownRuleset);
 		if (!read) {
 			problem = t('modes.contents.badFile');
 			return;
