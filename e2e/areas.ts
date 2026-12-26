@@ -230,6 +230,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'room-own-script.e2e.ts',
 			'room-remove.e2e.ts',
 			'room-seating.e2e.ts',
+			'room-move.e2e.ts',
 			'room-transfer.e2e.ts',
 			'slow-chat.e2e.ts',
 			'slow-games.e2e.ts',

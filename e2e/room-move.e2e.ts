@@ -1,0 +1,164 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { chooseScript, nameStoryteller, toBoard } from './new-game.ts';
+import { addNote, expectNotes } from './notes.ts';
+import { sitInSeat, openProfile, setPlayerName } from './player-name.ts';
+import { sessionSection } from './players.ts';
+import { openNotes, openTab, playerFrame } from './tabs.ts';
+
+/**
+ * Moving between a browser and our own app on one computer, in the middle of a game (Trevor,
+ * 2026-12-26: "we need support so there is a proper transfer as well if one starts in one and
+ * moves to the other"). The app is played by a page of its own, with nothing of the browser's.
+ */
+type Role = 'app' | 'browser';
+
+/** A page that is the browser or our app, and keeps the link that opens the other one. */
+async function side(browser: Browser, testInfo: TestInfo, role: Role): Promise<Page> {
+	const context = await browser.newContext({ ...testInfo.project.use });
+	await context.addInitScript((role) => {
+		const links = window as unknown as { opened?: string };
+		if (role === 'app') {
+			Object.assign(window, { saloonApp: { system: 'windows', version: '1.0.0', can: [] } });
+			window.open = (url) => ((links.opened = String(url)), null);
+			return;
+		}
+		// It downloaded the app once.
+		localStorage.setItem('grim-games:own-app:v1', 'true');
+		const click = HTMLAnchorElement.prototype.click;
+		HTMLAnchorElement.prototype.click = function () {
+			if (!/^https?:/.test(this.protocol) && this.protocol !== 'blob:') links.opened = this.href;
+			else click.call(this);
+		};
+	}, role);
+	return context.newPage();
+}
+
+/** Presses `button`, and opens the link it gives on the other side. */
+async function follow(from: Page, button: string, to: Page): Promise<void> {
+	await from.getByTestId('switch-place').filter({ hasText: button }).tap();
+	const opened = () => from.evaluate(() => (window as unknown as { opened?: string }).opened ?? '');
+	await expect.poll(opened).toContain('#move=');
+	const hash = (await opened()).split('#')[1];
+	await to.goto(`/#${hash}`);
+}
+
+const moved = (page: Page) => page.getByTestId('moved');
+
+async function host(page: Page): Promise<{ board: string; code: string }> {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await nameStoryteller(page, 'Trevor');
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	return { board, code };
+}
+
+async function nameSeat(page: Page, seat: number, name: string): Promise<void> {
+	await page.getByRole('button', { name: new RegExp(`^Seat ${seat}:`) }).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Edit player name' }).tap();
+	await sheet.getByRole('textbox', { name: 'Player name' }).fill(name);
+	await sheet.getByRole('textbox', { name: 'Player name' }).press('Enter');
+	await page.keyboard.press('Escape');
+}
+const seatOf = (page: Page, seat: number, name: string) =>
+	page.locator(`[data-testid="seat"][aria-label^="Seat ${seat}: ${name}"]`);
+
+test('a guest goes on in the app with their seat, name and notes, and comes back', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const { code } = await host(page);
+	const web = await side(browser, testInfo, 'browser');
+	const app = await side(browser, testInfo, 'app');
+
+	await web.goto(`/join/${code}`);
+	await expect(playerFrame(web).first()).toBeVisible();
+	await openProfile(web);
+	await setPlayerName(web, 'Ada');
+	await web.keyboard.press('Escape');
+	await openTab(web, 'Grim');
+	await sitInSeat(web, 1);
+	await openNotes(web);
+	await addNote(web, web, { title: 'Quiet all day' });
+
+	await openTab(web, 'Session');
+	await follow(web, 'Open in app', app);
+	// No question, no name asked: straight into the game, in the same seat.
+	await expect(app.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await expect(app).toHaveURL(new RegExp(`/join/${code}|/play`));
+	await expect(app.getByTestId('first-open')).toHaveCount(0);
+	await openNotes(app);
+	await expectNotes(app, ['Quiet all day']);
+	await addNote(app, app, { title: 'Written in the app' });
+	await expect(moved(web)).toContainText('You’re playing in the app now');
+	await expect(page.getByTestId('status-players')).toHaveText('1 player');
+
+	// Back, with what was written there.
+	await moved(web).getByRole('button', { name: 'Play here instead' }).tap();
+	await expect(web.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await openNotes(web);
+	await expect(web.locator('[data-note]')).toHaveCount(2);
+	await expect(moved(app)).toContainText('You’re playing in your browser now');
+	await expect(page.getByTestId('status-players')).toHaveText('1 player');
+
+	// The app's own button works the same way.
+	await moved(app).getByRole('button', { name: 'Play here instead' }).tap();
+	await expect(moved(web)).toBeVisible();
+	await openTab(app, 'Session');
+	await follow(app, 'Open in browser', web);
+	await expect(web.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await expect(moved(app)).toBeVisible();
+	await web.context().close();
+	await app.context().close();
+});
+
+test('a Storyteller’s whole game moves, both ways', async ({ browser }, testInfo) => {
+	test.slow();
+	const web = await side(browser, testInfo, 'browser');
+	const app = await side(browser, testInfo, 'app');
+	const { board, code } = await host(web);
+	await web.goto(board);
+	await nameSeat(web, 1, 'Ada');
+
+	await sessionSection(web, 'Online room');
+	await follow(web, 'Open in app', app);
+	await expect(app).toHaveURL(new RegExp(`${board}$`));
+	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
+	await expect(moved(web)).toContainText('You’re playing in the app now');
+	await nameSeat(app, 2, 'Bea');
+	// The same room, with its Storyteller in it.
+	await app.goto(`${board}/room`);
+	await expect(app.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	await expect(app.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
+	await app.goto(board);
+	await expect(seatOf(app, 2, 'Bea')).toBeVisible();
+
+	await moved(web).getByRole('button', { name: 'Play here instead' }).tap();
+	await expect(seatOf(web, 2, 'Bea')).toBeVisible();
+	await expect(moved(app)).toBeVisible();
+
+	// With the browser closed, its newest game can't come: the app says so before it goes back.
+	await nameSeat(web, 3, 'Cy');
+	await web.context().close();
+	await moved(app).getByRole('button', { name: 'Play here instead' }).tap();
+	await expect(moved(app)).toContainText('Your browser isn’t open.');
+	await moved(app).getByRole('button', { name: 'Go on here' }).tap();
+	await app.goto(board);
+	await expect(seatOf(app, 2, 'Bea')).toBeVisible();
+	await expect(seatOf(app, 3, 'Cy')).toHaveCount(0);
+	await app.context().close();
+});
+
+test('a link that was used says so, with a way home', async ({ page }) => {
+	await page.goto(`/#move=123456.${'ab'.repeat(32)}`);
+	await expect(moved(page)).toContainText('Couldn’t bring your game here.');
+	await expect(moved(page).getByRole('button', { name: 'Play here instead' })).toBeDisabled();
+	await moved(page).getByRole('button', { name: 'Home' }).tap();
+	await expect(page.getByRole('main').getByRole('link', { name: 'Create room' })).toBeVisible();
+});
