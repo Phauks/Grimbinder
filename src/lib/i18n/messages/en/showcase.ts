@@ -36,7 +36,7 @@ export const showcase = {
 		'Some game modes split a big group into two or more towns that play side by side.',
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
-		'Put cards, tokens and boards on one table that everyone in the room can move, turn over and pile up.',
+		'Put cards, tokens and boards on one table that everyone in the room can move, turn over and pile up, and deal into hands only their owners see.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes from their own device on what to play next.',
 	'showcase.ownScreen': 'Your own screen',

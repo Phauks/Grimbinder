@@ -2,12 +2,19 @@
  * What part of the open table is in view, and how big: dragged and pinched on a touchscreen,
  * dragged and scrolled with a mouse.
  */
-import { PIECE_SIZE, TABLE_SIZE } from '#lib/core/open-table/pieces.ts';
+import { MediaQuery } from 'svelte/reactivity';
+import { PIECE_SIZE, TABLE_SIZE, type Size } from '#lib/core/open-table/pieces.ts';
+
+const touch = new MediaQuery('(pointer: coarse)', false);
 
 /** How far past the whole table's own size it can be zoomed. */
 const CLOSEST = 8;
 
 export class SurfaceView {
+	/** Where the table is drawn, for a piece dragged onto it from outside. */
+	element = $state.raw<HTMLElement>();
+	/** How big the table is, in its own units. */
+	table = $state.raw<Size>(TABLE_SIZE);
 	/** The room there is, in CSS pixels. */
 	width = $state(0);
 	height = $state(0);
@@ -16,19 +23,24 @@ export class SurfaceView {
 
 	/** CSS pixels a unit at which the whole table shows. */
 	readonly #whole = $derived(
-		Math.min(this.width / TABLE_SIZE.width, this.height / TABLE_SIZE.height) || 0.01
+		Math.min(this.width / this.table.width, this.height / this.table.height) || 0.01
 	);
-	/** Where it starts: all of it, or on a phone near enough that a token is big enough to press. */
+	/** Where it starts: all of it, or on a touchscreen near enough to press a token. */
 	readonly #start = $derived.by(() => {
-		const cover = Math.max(this.width / TABLE_SIZE.width, this.height / TABLE_SIZE.height);
+		if (!touch.current) return this.#whole;
+		const cover = Math.max(this.width / this.table.width, this.height / this.table.height);
 		return Math.max(this.#whole, Math.min(cover, this.#tap / PIECE_SIZE.token.width));
 	});
 	/** A tap target, in CSS pixels. */
 	readonly #tap = 48;
 
+	/** Near enough to read a card, however big the table is. */
+	readonly #closest = $derived(
+		CLOSEST * Math.min(this.width / TABLE_SIZE.width, this.height / TABLE_SIZE.height)
+	);
 	/** CSS pixels a unit. */
 	readonly scale = $derived(this.#own?.scale ?? this.#start);
-	readonly #middle = $derived(this.#own ?? { x: TABLE_SIZE.width / 2, y: TABLE_SIZE.height / 2 });
+	readonly #middle = $derived(this.#own ?? { x: this.table.width / 2, y: this.table.height / 2 });
 	/** Where the table's top left corner is in the room. */
 	readonly left = $derived(this.width / 2 - this.#middle.x * this.scale);
 	readonly top = $derived(this.height / 2 - this.#middle.y * this.scale);
@@ -36,6 +48,14 @@ export class SurfaceView {
 	/** The place on the table under a point in the room. */
 	at(x: number, y: number): { x: number; y: number } {
 		return { x: (x - this.left) / this.scale, y: (y - this.top) / this.scale };
+	}
+
+	/** The place under a point of the screen, or none past the edge of the table's room. */
+	under(clientX: number, clientY: number): { x: number; y: number } | undefined {
+		const box = this.element?.getBoundingClientRect();
+		if (!box || clientX < box.left || clientX > box.right) return undefined;
+		if (clientY < box.top || clientY > box.bottom) return undefined;
+		return this.at(clientX - box.left, clientY - box.top);
 	}
 
 	/** Moves the table by this much of the room. */
@@ -46,7 +66,7 @@ export class SurfaceView {
 
 	/** Zooms by `by`, the place under this point staying under it. */
 	zoom(by: number, x: number, y: number): void {
-		const scale = Math.min(Math.max(this.scale * by, this.#whole), this.#whole * CLOSEST);
+		const scale = Math.min(Math.max(this.scale * by, this.#whole), this.#closest);
 		const under = this.at(x, y);
 		this.#place(
 			under.x - (x - this.width / 2) / scale,
@@ -57,15 +77,15 @@ export class SurfaceView {
 
 	/** The whole table, as big as fits. */
 	fit(): void {
-		this.#place(TABLE_SIZE.width / 2, TABLE_SIZE.height / 2, this.#whole);
+		this.#place(this.table.width / 2, this.table.height / 2, this.#whole);
 	}
 
 	/** The middle of the room is always on the table, so it can't be lost. */
 	#place(x: number, y: number, scale: number): void {
 		const within = (value: number, max: number) => Math.min(Math.max(value, 0), max);
 		this.#own = {
-			x: within(x, TABLE_SIZE.width),
-			y: within(y, TABLE_SIZE.height),
+			x: within(x, this.table.width),
+			y: within(y, this.table.height),
 			scale
 		};
 	}
