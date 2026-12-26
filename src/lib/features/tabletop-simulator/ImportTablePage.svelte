@@ -149,6 +149,14 @@
 		<Button variant="quiet" icon="warning" disabled={!unfinished.length} onclick={nextUnfinished}
 			>{t('table-import.unfinished', { count: unfinished.length })}</Button
 		>
+		<Button
+			icon="deal"
+			disabled={!tableImport.layout}
+			onclick={() => {
+				tableImport.toTable();
+				void goto(resolve('/table'));
+			}}>{t('table-import.toTable')}</Button
+		>
 		<Button variant="accent" icon="buildMode" disabled={!characters.length} onclick={make}
 			>{t('table-import.make')}</Button
 		>
@@ -214,6 +222,8 @@
 							{/each}
 						</div>
 					</section>
+				{:else}
+					<NoneState icon="uploadFile" text={t('table-import.noCards')} fill />
 				{/each}
 			</div>
 		</Columns>

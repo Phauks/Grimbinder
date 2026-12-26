@@ -129,8 +129,11 @@ export const maxPublish = (): number =>
 	MAX_NOTES +
 	MAX_PICTURES_CHARS +
 	10_000;
-/** The most items one account may have published. */
-export const MAX_ITEMS_PER_AUTHOR = 100;
+/**
+ * The most items one account may have published. 200, not 100, since what leaves the app is
+ * published by one account (Trevor, 2026-12-26: "Move all").
+ */
+export const MAX_ITEMS_PER_AUTHOR = 200;
 /** Versions whose files are kept; older ones keep their notes only. */
 export const KEPT_FILES = 10;
 
@@ -230,6 +233,8 @@ export interface WorkshopItem {
 	count?: number;
 	/** A game the app always runs, so it has no Storyteller. */
 	byApp?: true;
+	/** When an admin picked it for the top of Discover; left out while it isn't picked. */
+	picked?: number;
 }
 
 /** What Search filters a kind by beyond its game and tags, read from the newest file. */
@@ -364,6 +369,8 @@ export type WorkshopAction =
 	| 'ai'
 	| 'remove'
 	| 'hide'
+	/** An admin puts it at the top of Discover (Trevor, 2026-12-26). */
+	| 'pick'
 	/** A creator's numbers, for who works on the item. */
 	| 'numbers';
 
@@ -387,7 +394,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|remove|hide|numbers))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,9})\/(download|file|connector|linked)|(?:\/(download|file|connector|linked|favourite|review|remove-review|people|share|release|code|ai|remove|hide|pick|numbers))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;

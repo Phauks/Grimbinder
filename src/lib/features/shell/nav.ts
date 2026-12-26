@@ -16,7 +16,7 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
-		| '/workshop/categories'
+		| '/workshop/discover'
 		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
@@ -108,13 +108,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		icon: 'publish',
 		items: [
+			// Suggestions for anyone who doesn't know what to look for, in Categories' place (Trevor,
+			// 2026-12-26, picked "A: Front page"); Categories opens from there.
+			{ id: 'discover', path: '/workshop/discover', label: 'shell.navDiscover', icon: 'discover' },
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
-			{
-				id: 'categories',
-				path: '/workshop/categories',
-				label: 'shell.navCategories',
-				icon: 'categories'
-			},
 			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },
@@ -257,12 +254,21 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Downloads, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The Downloads, Diagnostics, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/downloads' | '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
+	path:
+		| '/downloads'
+		| '/developers'
+		| '/diagnostics'
+		| '/server'
+		| '/plans'
+		| '/sponsor'
+		| '/forum'
+		| '/achievements'
+		| '/discord';
 }
 
 /** Any place in the menu. */
@@ -338,9 +344,15 @@ export const APP_ITEMS: readonly MenuItem[] = [
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },
+	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
+	// page for it here as well").
+	{ id: 'developers', path: '/developers', label: 'developers.title', icon: 'api' },
 	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
 	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
+	// The details for a problem report, their own page out of About (Trevor, 2026-12-26: "under app
+	// as a new page").
+	{ id: 'diagnostics', path: '/diagnostics', label: 'errors.diag.title', icon: 'diagnostics' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },

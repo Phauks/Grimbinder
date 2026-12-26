@@ -34,7 +34,9 @@ export function grantable(area: KeyArea, access: KeyAccess, part?: KeyPart): boo
 	return (
 		SERVED_AREAS.includes(area) &&
 		!(access === 'write' && READ_ONLY_AREAS.includes(area)) &&
-		!(part !== undefined && UNSERVED_SCOPES.includes(partScope(area, part, access)))
+		!UNSERVED_SCOPES.includes(
+			part === undefined ? areaScope(area, access) : partScope(area, part, access)
+		)
 	);
 }
 
@@ -93,8 +95,7 @@ export function scopesOf(grants: Grants): KeyScope[] {
 	const scopes: KeyScope[] = [];
 	for (const access of ACCESSES) {
 		for (const area of AREAS) {
-			if (!grantable(area, access)) continue;
-			if (grants[area].all[access]) {
+			if (grants[area].all[access] && grantable(area, access)) {
 				if (!switchHeld(grants, area, undefined, access)) scopes.push(areaScope(area, access));
 				continue;
 			}

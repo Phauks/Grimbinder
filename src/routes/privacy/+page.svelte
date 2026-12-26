@@ -230,6 +230,17 @@
 			room.
 		</p>
 		<p>
+			When a table is out in the room, our server keeps its pieces, what people wrote on them, the
+			cards in each person's hand and the last 40 things people did, with their names, so everyone
+			sees the same table and can undo. Other people see how many cards you hold, not which ones,
+			unless a card lay face up when you took it. If the host switches on an imported table's own
+			scripts, the host's device is sent every hidden card, the ones in your hand, in a deck and
+			face down on the table, until they are switched off or the table is put away. They can't start
+			while someone who holds cards is away. The host could look at them there with a browser's
+			tools. Everyone at the table is told, and the top of the table says so for as long as they
+			run. All of it is deleted when the table is put away, and with the room.
+		</p>
+		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
 			show. Everyone in the room can open it from their seat, and it is deleted with the room. A
@@ -719,7 +730,15 @@
 				<strong>Tables from Tabletop Simulator.</strong> When you import a table, its cards load straight
 				from the sites the table names, often Steam's, so those sites see your request like any page visit.
 				We don't get the table's file. The draft you make from it, with small copies of its pictures,
-				is saved like your other drafts.
+				is saved like your other drafts. If you choose "Open on table", your device copies the table's
+				pieces and pictures to your room, so everyone there loads them from our server and not from those
+				sites. If the table has scripts and you let them run, they run on your device only. While they
+				run, your device is sent every card, the ones in other people's hands too, because scripts work
+				on every piece, and everyone at the table is told so. The buttons and messages they make go to
+				your room, but the scripts themselves aren't sent. What people press, or write in the scripts'
+				boxes, goes to your device, and the scripts can show it to everyone. Your device keeps the file
+				of the last table with scripts you imported, and what its scripts save, so they can run again.
+				The copies are deleted when you put the table away or open another one, and with the room.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of

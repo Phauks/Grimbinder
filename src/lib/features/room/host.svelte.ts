@@ -10,6 +10,7 @@
  * player's name, avatar and frame (plan R6) go on their seat as they change them, also as
  * ordinary commands.
  */
+import type { ScriptFeed, ScriptsWait } from '#lib/core/open-table/script-change.ts';
 import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import { buildInfo } from '#lib/build-info.ts';
@@ -95,6 +96,8 @@ export class RoomHost {
 	travellerPick = $state.raw<TravellerPickHostView>(); // Travellers choosing on their phones.
 	transfer = $state.raw<TransferStatus>(); // The open Room transfer (room-transfer.svelte.ts).
 	onMessage: ((message: ServerMessage) => void) | undefined; // Hears the room first (transfer).
+	/** The open table's scripts, while they run on this device (features/open-table/table-scripts). */
+	scripts: { hear(feed: ScriptFeed | ScriptsWait): void; opened(): void; left(): void } | undefined;
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.send(m));
 	readonly nightInfo = new HostNightInfo((m) => this.send(m));
@@ -380,6 +383,8 @@ export class RoomHost {
 				grantSit(this.table.game, this.members, message, boardPlaces(this.table.game));
 		} else if (message.type === 'watchers') {
 			this.grimoire.watchers = message.count;
+		} else if (message.type === 'table-script') {
+			this.scripts?.hear(message.feed);
 		} else if (message.type === 'towns') {
 			this.towns = message.towns;
 		} else if (message.type === 'grimoire-wanted') {
@@ -408,6 +413,7 @@ export class RoomHost {
 		this.listing.resend();
 		this.spectators.resend();
 		this.grimoire.send();
+		this.scripts?.opened();
 	}
 
 	#forget(): void {
@@ -418,6 +424,7 @@ export class RoomHost {
 
 	/** Lets go of the room, which stays open and kept on this device. */
 	#leave(): void {
+		this.scripts?.left();
 		this.#socket?.stop();
 		this.#linked.viewed = false;
 		this.#socket = undefined;

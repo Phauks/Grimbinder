@@ -266,7 +266,8 @@ async function grimLayout(screen: Locator) {
 			return [
 				e.tagName,
 				s.backgroundColor,
-				s.backgroundImage,
+				// Each copy has its own link to the one picture.
+				s.backgroundImage.replace(/blob:[^")]+/, 'blob:'),
 				s.outlineStyle,
 				s.filter,
 				s.backdropFilter,
@@ -289,12 +290,16 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	// Over a background, where the toolbar's buttons get a backing that the cover, a dialog
 	// inside the toolbar, passed on to every seat (Trevor, 2026-10-31).
 	const settings = await openBoardTheme(page, 'Background');
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Felt', exact: true })
-		.tap();
+	await settings.getByLabel('Background image file').setInputFiles({
+		name: 'table.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUFAAIgYIBQAWjgMBwmTFJwAAAABJRU5ErkJggg==',
+			'base64'
+		)
+	});
 	await closePane(page);
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('style', /blob:/);
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });

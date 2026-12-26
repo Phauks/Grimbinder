@@ -181,7 +181,7 @@ export const day = {
 	'day.timerPerPlayer': 'Time per player',
 	'day.timerSeconds': '{count} seconds',
 	'day.timerShowTime': 'Show the time to players',
-	'day.timerShowTimeWhere': 'On their devices and the Public Town, next to the sun.',
+	'day.timerShowTimeWhere': 'On their devices and the Public Town.',
 	'day.timerVibrate': 'Vibrate',
 	'day.timerLength': 'Day timer length',
 	'day.timerLengthShort': 'Length',
@@ -222,8 +222,7 @@ export const day = {
 	'day.quietLabel.veterans': 'Veterans may not talk for {clock} more',
 	'day.setupForPlayers': 'Picture before the game starts',
 	'day.dayForPlayers': 'Show History to players',
-	'day.dayForPlayersHelp':
-		'Nominations, votes, executions and deaths, as the town saw them, in each player’s own History tab.',
+	'day.dayForPlayersHelp': 'Nominations, votes and deaths.',
 	'day.setupForPlayers.candles': 'Candles',
 	'day.setupForPlayers.town': 'Town',
 	'day.setupForPlayers.dusk': 'Dusk',

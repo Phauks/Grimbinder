@@ -93,6 +93,14 @@ export function playersText(item: WorkshopItem): string {
 		: t('workshop.players', { min: item.players.min, max: item.players.max });
 }
 
+/** What a card says under an item's name: how many can play a game, how many it holds, or its kind. */
+export function cardLine(item: WorkshopItem): string {
+	if (item.players) return t('workshop.discover.count', { n: playersText(item) });
+	return item.count === undefined
+		? t(`workshop.kind.${item.kind}`)
+		: countText(item.kind, item.count);
+}
+
 /** What an item's count counts: an info token set's cards, a sound pack's sounds, else characters. */
 export function countLabel(kind: WorkshopKind): string {
 	return KIND_TEXT[kind].countLabel?.() ?? t('library.characters');

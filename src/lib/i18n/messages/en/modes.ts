@@ -975,25 +975,20 @@ export const modes = {
 	'modes.field.offers': 'Offer sizes',
 	'modes.field.recycleUnchosen': 'Role Recycling',
 	'modes.roleRecycling': 'Role Recycling',
-	'modes.roleRecyclingHint':
-		'Characters a player turns down go back in the pool for later players.',
+	'modes.roleRecyclingHint': 'Characters players turn down go back in the pool.',
 	'modes.jinxedPairs': 'Pairs with {overrides}',
 	'modes.jinxedPairs.block': 'Block',
 	'modes.jinxedPairs.reduce': 'Less likely',
 	'modes.jinxedPairs.allow': 'Allow',
 	'modes.ivoryDraft': 'Ivory draft',
 	'modes.marionette': 'Marionette',
-	'modes.marionetteHint':
-		'One Minion seat is kept for the Marionette, and one extra Townsfolk is drafted. At the end, pick which of the Demon’s good neighbours is really the Marionette.',
+	'modes.marionetteHint': 'Holds back a Minion seat. You pick the Marionette last.',
 	'modes.oneTypePerOffer': 'Don’t mix types',
 	'modes.dealsRequired': 'Deal needed characters',
-	'modes.dealsRequiredHint':
-		'If a drafted character needs another one in play, the next player is offered only that one.',
-	'modes.oneTypePerOfferHint': 'All the characters in an offer are the same character type.',
-	'modes.ivoryDraftHint':
-		'No more than one character that can add an extra evil player is drafted.',
+	'modes.dealsRequiredHint': 'Offers a character next if another one needs it.',
+	'modes.oneTypePerOfferHint': 'Each offer is all one character type.',
+	'modes.ivoryDraftHint': 'At most one character that can add an evil player.',
 	'modes.settings': 'Game mode settings',
-	'modes.campaign.chooseHint': 'Start a new campaign, or continue one you’ve played before.',
 	'modes.restrictedHint':
 		'Characters kept out of this game. You can lift any of the mode’s own restrictions listed here.',
 	'modes.field.oneTypePerOffer': 'One type per offer',

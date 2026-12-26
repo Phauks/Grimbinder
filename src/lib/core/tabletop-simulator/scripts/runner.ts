@@ -1,0 +1,424 @@
+/**
+ * Runs a table's scripts: opens each, tells them what people do at the table, keeps their timers,
+ * and sends on what they change, say and put out. It knows nothing of where it runs; the sealed
+ * place it does is features/open-table/script-sandbox.
+ */
+import {
+	buttonChange,
+	MAX_BUTTONS,
+	MAX_SAID,
+	type ButtonChange,
+	type ScriptButton
+} from '../../open-table/script-buttons.ts';
+import type { ScriptChange, ScriptFeed } from '../../open-table/script-change.ts';
+import { shownButtons, type ThingButton } from './buttons.ts';
+import { KNOWN, runCommand } from './commands.ts';
+import type { CommandHost, Waiting } from './thing-commands.ts';
+import { GLOBAL, isThing, Lua, type LuaValue } from './lua.ts';
+import { words } from './values.ts';
+import { text as plain } from '../save-json.ts';
+import type { ScriptSource } from './source.ts';
+import { World, type Happening, type Seat, type Thing } from './world.ts';
+
+/** What the room says of the table, who is at it, and that time passed. */
+export type ScriptInput =
+	ScriptFeed | { type: 'people'; people: ScriptPerson[] } | { type: 'tick' };
+
+export interface ScriptPerson {
+	member: string;
+	name: string;
+	/** The one whose device runs the room. */
+	host: boolean;
+}
+
+export type ScriptOutput =
+	| { type: 'change'; turn: number; n: number; change: ScriptChange }
+	/** `loud` is for everyone to see at once; the rest is only in the log. */
+	| { type: 'say'; words: string; loud: boolean; to?: string }
+	| ({ type: 'buttons' } & ButtonChange)
+	/** A script went wrong: which, and what Lua said. */
+	| { type: 'problem'; script: string; problem: string }
+	/** A command that does nothing here, told once. */
+	| { type: 'missing'; name: string }
+	/** What the scripts keep for the next time they start, by GUID. */
+	| { type: 'saved'; saved: Record<string, string> };
+
+export interface RunnerOptions {
+	source: ScriptSource;
+	/** What they kept the last time (`saved`). */
+	saved?: Record<string, string>;
+	send: (output: ScriptOutput) => void;
+	now: () => number;
+	id: () => string;
+	random: () => number;
+}
+
+const MAX_WAITING = 2000;
+/** Problems shown of one run; after these a script that fails each time is only in the way. */
+const MAX_PROBLEMS = 50;
+const SAVE_EVERY_MS = 20_000;
+
+export class ScriptRunner implements CommandHost {
+	readonly world: World;
+	readonly lua: Lua;
+	readonly buttons = new Map<string, ThingButton[]>();
+	readonly #options: RunnerOptions;
+	readonly #start: number;
+	readonly #missing = new Set<string>();
+	readonly #saved: Record<string, string>;
+	#waiting: Waiting[] = [];
+	#nextId = 1;
+	/** Things whose scripts are to open once the command that made them is over. */
+	#toStart: Thing[] = [];
+	/** The scripts that are open, by the GUID of what they are on. */
+	readonly #open = new Set<string>();
+	#began = false;
+	#turn = 0;
+	#sent = 0;
+	/** The script's own last change to each piece that the room hasn't said it made. */
+	#pending = new Map<string, number>();
+	/** The buttons the room has now; none known when it started afresh. */
+	#shown: ScriptButton[] | undefined;
+	/**
+	 * What each thing with buttons is called to everyone, never its GUID, which whoever has the
+	 * file could look a hidden card up by. Another once its piece is another, after a shuffle say.
+	 */
+	readonly #names = new Map<string, { name: string; piece: string | undefined }>();
+	#kept = '';
+	#savedAt = 0;
+	#problems = 0;
+
+	constructor(options: RunnerOptions) {
+		this.#options = options;
+		this.#start = options.now();
+		this.#saved = options.saved ?? {};
+		this.world = new World(options.source, options.id, options.random);
+		this.lua = new Lua((name, args) => runCommand(this, name, args), KNOWN);
+	}
+
+	get now(): number {
+		return this.#options.now() - this.#start;
+	}
+
+	/** Whether time passing matters: something waits, or a script wants to be told. */
+	get waits(): boolean {
+		return this.#waiting.length > 0 || this.lua.busy || this.#ticking().length > 0;
+	}
+
+	receive(input: ScriptInput): void {
+		switch (input.type) {
+			case 'people':
+				this.#seat(input.people);
+				break;
+			case 'all': {
+				this.#turn = input.turn;
+				this.#shown = undefined;
+				this.#pending.clear();
+				const happened = this.world.reset(input.pieces);
+				if (this.#began) this.#tell(happened);
+				else this.#begin();
+				break;
+			}
+			case 'change': {
+				// The script has changed these since, and the room makes that change after this one.
+				const free = (id: string) => !this.#pending.has(id);
+				this.#tell(
+					this.world.follow(
+						input.set.filter(({ id }) => free(id)),
+						input.gone.filter(free),
+						input.by
+					)
+				);
+				break;
+			}
+			case 'done':
+				for (const [id, n] of this.#pending) if (n === input.n) this.#pending.delete(id);
+				break;
+			case 'press':
+				this.#press(input.by, input.id, input.text);
+				break;
+			case 'tick':
+				this.#tick();
+		}
+		this.#flush();
+	}
+
+	/* What the commands use (commands.ts). */
+
+	say(said: string, loud: boolean, to?: Seat): void {
+		const text = plain(said);
+		if (!text) return;
+		this.#options.send({
+			type: 'say',
+			words: text.slice(0, MAX_SAID),
+			loud,
+			...(to ? { to: to.member } : {})
+		});
+	}
+	missing(name: string): void {
+		if (this.#missing.has(name)) return;
+		this.#missing.add(name);
+		this.#options.send({ type: 'missing', name });
+	}
+	started(thing: Thing): void {
+		this.#open.delete(thing.guid);
+		this.#toStart.push(thing);
+	}
+	wait(waiting: Omit<Waiting, 'id'>): number {
+		if (this.#waiting.length >= MAX_WAITING) throw new Error('Too many timers at once');
+		const id = this.#nextId++;
+		this.#waiting.push({ ...waiting, id });
+		return id;
+	}
+	stopWaiting(which: (waiting: Waiting) => boolean): boolean {
+		const left = this.#waiting.filter((waiting) => !which(waiting));
+		const stopped = left.length < this.#waiting.length;
+		this.#waiting = left;
+		return stopped;
+	}
+
+	/* Starting. */
+
+	#begin(): void {
+		this.#began = true;
+		const { json } = this.#options.source;
+		const text = typeof json.LuaScript === 'string' ? json.LuaScript : '';
+		this.#openScript(GLOBAL, text, 'Global');
+		const all = [...this.world.things.values()];
+		for (const thing of all) this.#openOf(thing);
+		// Each object is ready before the table itself, whose script asks things of them.
+		for (const { guid } of all) this.#load(guid);
+		this.#load(GLOBAL);
+		this.world.zoneChanges();
+		this.#flush();
+	}
+
+	#openOf(thing: Thing): void {
+		if (this.#open.has(thing.guid)) return;
+		const text = words(thing.save.LuaScript as LuaValue);
+		if (!text.trim()) return;
+		this.#open.add(thing.guid);
+		this.#openScript(thing.guid, text, plain(thing.save.Nickname) || thing.guid);
+	}
+
+	#openScript(owner: string, text: string, name: string): void {
+		if (owner === GLOBAL) this.#open.add(GLOBAL);
+		this.#guard(owner, () => this.lua.open(owner, text, name.replace(/\s+/g, ' ').slice(0, 40)));
+	}
+
+	#load(owner: string): void {
+		if (!this.#open.has(owner)) return;
+		const { json } = this.#options.source;
+		const own = owner === GLOBAL ? json : this.world.things.get(owner)?.save;
+		const kept = this.#saved[owner] ?? words(own?.LuaScriptState as LuaValue);
+		for (const name of ['onLoad', 'onload']) this.#call(owner, name, [kept]);
+	}
+
+	/* What people do. */
+
+	#seat(people: ScriptPerson[]): void {
+		// Everyone keeps the colour they have, and the device's own person gets the first.
+		const had = new Map(this.world.seats.map((seat) => [seat.member, seat.color]));
+		const here = new Set(people.map(({ member }) => member));
+		const taken = new Set([...had].filter(([member]) => here.has(member)).map(([, c]) => c));
+		const free = this.world.colors.filter((name) => !taken.has(name));
+		const seats = people
+			.toSorted((a, b) => Number(b.host) - Number(a.host))
+			.flatMap((person): Seat[] => {
+				const color = had.get(person.member) ?? free.shift();
+				return color ? [{ ...person, color }] : [];
+			});
+		const before = this.world.seats;
+		this.world.seats = seats;
+		if (!this.#began) return;
+		for (const { color, member } of seats) {
+			if (before.some((seat) => seat.member === member)) continue;
+			this.#everyone('onPlayerConnect', [{ player: color }]);
+			this.#everyone('onPlayerChangeColor', [color]);
+		}
+		for (const { color, member } of before)
+			if (!seats.some((seat) => seat.member === member))
+				this.#everyone('onPlayerDisconnect', [{ player: color }]);
+	}
+
+	#name(thing: Thing): string {
+		const piece = this.world.pieceOf(thing)?.id;
+		const known = this.#names.get(thing.guid);
+		if (known && known.piece === piece) return known.name;
+		const name = this.#options.id();
+		this.#names.set(thing.guid, { name, piece });
+		return name;
+	}
+	#press(by: string, id: string, text: string | undefined): void {
+		const [name, kind, at] = id.split(':');
+		const guid = [...this.#names].find(([, own]) => own.name === name)?.[0] ?? '';
+		const thing = this.world.things.get(guid);
+		const seat = this.world.seats.find(({ member }) => member === by);
+		const button = this.buttons.get(guid)?.[Number(at)];
+		if (!thing || button?.kind !== kind) return;
+		const { given } = button;
+		const owner = isThing(given.function_owner) ? given.function_owner.guid : GLOBAL;
+		const color = seat?.color ?? 'Grey';
+		if (kind === 'input') {
+			const typed = (text ?? '').slice(0, 200);
+			button.given = { ...given, value: typed };
+			this.#call(owner, words(given.input_function), [{ guid }, color, typed, false]);
+		} else this.#call(owner, words(given.click_function), [{ guid }, color, false]);
+	}
+
+	#tell(happened: Happening[]): void {
+		for (const it of happened) {
+			const thing = { guid: it.thing.guid };
+			const own = it.thing.guid;
+			switch (it.what) {
+				case 'spawn':
+					this.started(it.thing);
+					this.#everyone('onObjectSpawn', [thing]);
+					break;
+				case 'destroy':
+					this.#everyone('onObjectDestroy', [thing]);
+					this.#call(own, 'onDestroy', []);
+					this.#forget(it.thing);
+					break;
+				case 'move':
+					this.#everyone('onObjectPickUp', [it.by, thing]);
+					this.#call(own, 'onPickUp', [it.by]);
+					this.#everyone('onObjectDrop', [it.by, thing]);
+					for (const name of ['onDrop', 'onDropped']) this.#call(own, name, [it.by]);
+					break;
+				case 'turn': {
+					const { y, z } = it.thing.turned;
+					this.#everyone('onObjectRotate', [thing, y, z, it.by, y, z]);
+					break;
+				}
+				case 'leave':
+				case 'enter': {
+					const name = it.what === 'leave' ? 'Leave' : 'Enter';
+					const box = { guid: it.container.guid };
+					if (it.what === 'leave') this.started(it.thing);
+					this.#everyone(`onObject${name}Container`, [box, thing]);
+					if (it.what === 'enter') this.#forget(it.thing);
+				}
+			}
+		}
+	}
+
+	#forget(thing: Thing): void {
+		const { guid } = thing;
+		this.world.forget(thing);
+		this.#open.delete(guid);
+		this.buttons.delete(guid);
+		this.#names.delete(guid);
+		this.lua.forget(guid);
+	}
+
+	/* Time. */
+
+	#ticking = () =>
+		[...this.#open].flatMap((owner) =>
+			['onUpdate', 'onFixedUpdate', 'update']
+				.filter((name) => this.lua.has(owner, name))
+				.map((name) => ({ owner, name }))
+		);
+
+	#tick(): void {
+		const { now } = this;
+		for (const waiting of this.#waiting.slice()) {
+			// An earlier one may have stopped it.
+			if (!this.#waiting.includes(waiting)) continue;
+			const due = waiting.at !== undefined && now >= waiting.at;
+			let run = due ? waiting.run : undefined;
+			if (waiting.when) {
+				let holds = false;
+				this.#guard(GLOBAL, () => void (holds = waiting.when!()));
+				run = holds ? waiting.run : due ? (waiting.otherwise ?? (() => undefined)) : undefined;
+			}
+			if (!run) continue;
+			const times = waiting.when ? 0 : (waiting.times ?? 1) - 1;
+			if (times === 0 || waiting.when) this.stopWaiting(({ id }) => id === waiting.id);
+			else {
+				waiting.times = times;
+				waiting.at = now + (waiting.every ?? 0);
+			}
+			this.#guard(GLOBAL, run);
+		}
+		this.#guard(GLOBAL, () => this.lua.resume());
+		for (const { owner, name } of this.#ticking()) this.#call(owner, name, []);
+	}
+
+	/* Calling them, and what comes of it. */
+
+	#everyone(name: string, args: LuaValue[]): void {
+		for (const owner of [...this.#open]) this.#call(owner, name, args);
+	}
+	#call(owner: string, name: string, args: LuaValue[]): LuaValue {
+		if (!name || !this.#open.has(owner)) return undefined;
+		let answer: LuaValue;
+		this.#guard(owner, () => void (answer = this.lua.call(owner, name, args)));
+		return answer;
+	}
+	#guard(owner: string, run: () => void): void {
+		try {
+			run();
+		} catch (error) {
+			if (++this.#problems > MAX_PROBLEMS) return;
+			const save = this.world.things.get(owner)?.save;
+			this.#options.send({
+				type: 'problem',
+				script: owner === GLOBAL ? 'Global' : plain(save?.Nickname) || owner,
+				problem: (error instanceof Error ? error.message : String(error)).slice(0, 300)
+			});
+		}
+	}
+
+	#flush(): void {
+		// Opening one may bring out more, but not for ever.
+		for (let round = 0; round < 20 && this.#toStart.length; round++)
+			for (const thing of this.#toStart.splice(0)) {
+				if (!this.world.things.has(thing.guid)) continue;
+				this.#openOf(thing);
+				this.#load(thing.guid);
+			}
+		if (!this.#began) return;
+		for (const it of this.world.zoneChanges()) {
+			if (it.what !== 'zone-in' && it.what !== 'zone-out') continue;
+			const name = it.what === 'zone-in' ? 'Enter' : 'Leave';
+			const args = [{ guid: it.zone.guid }, { guid: it.thing.guid }];
+			this.#everyone(`onObject${name}ScriptingZone`, args);
+			this.#everyone(`onObject${name}Zone`, args);
+		}
+		const change = this.world.takeChange();
+		if (change) {
+			const n = ++this.#sent;
+			for (const { piece } of change.set) this.#pending.set(piece.id, n);
+			for (const { id } of change.gone) this.#pending.set(id, n);
+			this.#options.send({ type: 'change', turn: this.#turn, n, change });
+		}
+		const buttons = [...this.buttons]
+			.flatMap(([guid, own]) => {
+				const thing = this.world.things.get(guid);
+				return thing ? shownButtons(this.world, thing, own, this.#name(thing)) : [];
+			})
+			.slice(0, MAX_BUTTONS);
+		const changed = buttonChange(this.#shown, buttons);
+		this.#shown = buttons;
+		if (changed) this.#options.send({ type: 'buttons', ...changed });
+		this.#keep();
+	}
+
+	/** Asks each script what it wants kept, now and then. */
+	#keep(): void {
+		if (this.now - this.#savedAt < SAVE_EVERY_MS) return;
+		this.#savedAt = this.now;
+		const saved: Record<string, string> = {};
+		for (const owner of this.#open) {
+			const kept = this.#call(owner, 'onSave', []);
+			const text = typeof kept === 'string' ? kept : this.#saved[owner];
+			if (text) saved[owner] = text;
+		}
+		const all = JSON.stringify(saved);
+		if (all === this.#kept) return;
+		this.#kept = all;
+		this.#options.send({ type: 'saved', saved });
+	}
+}

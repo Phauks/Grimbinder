@@ -116,36 +116,49 @@
 	]);
 </script>
 
-<div class="actions">
-	{#each actions as action (action.id)}
-		<button
-			type="button"
-			class:accent={action.accent}
-			aria-label={action.label}
-			aria-pressed={action.pressed}
-			disabled={action.disabled}
-			data-testid="nav-action-{action.id}"
-			onclick={() => {
-				if (!action.staysOpen) onChoose?.();
-				action.run();
-			}}
-		>
-			<span class="icon"><Icon name={action.icon} /></span>
-			<span>{action.word}</span>
-		</button>
-	{/each}
+<div class="bottom">
+	<div class="actions">
+		{#each actions as action (action.id)}
+			<button
+				type="button"
+				class:accent={action.accent}
+				aria-label={action.label}
+				aria-pressed={action.pressed}
+				disabled={action.disabled}
+				data-testid="nav-action-{action.id}"
+				onclick={() => {
+					if (!action.staysOpen) onChoose?.();
+					action.run();
+				}}
+			>
+				<span class="icon"><Icon name={action.icon} /></span>
+				<span>{action.word}</span>
+			</button>
+		{/each}
+	</div>
 </div>
 
 <style>
 	/* The line over the row runs from one edge of the menu to the other. */
-	.actions {
-		display: grid;
+	.bottom {
+		container-type: inline-size;
 		flex: none;
-		grid-auto-columns: minmax(0, 1fr);
-		grid-auto-flow: column;
 		margin-inline: calc(-1 * var(--menu-inset));
 		padding-top: var(--space-1);
 		border-top: 1px solid var(--border);
+	}
+	.actions {
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+	}
+	/* Four names don't fit side by side once the text is large for the menu's width, so they go
+	   two by two. In rem, so it follows the text size. Three still fit in one row. */
+	@container (max-width: 13.5rem) {
+		.actions:has(> :nth-child(4)) {
+			grid-auto-flow: row;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	/* As the rail draws its tiles (RailTabs). */
 	button {

@@ -84,9 +84,10 @@
 			played without a board and of games you joined as a player: the script, the Storyteller's
 			name, who won, your character and team, and what achievements ask about: how many people
 			played, which characters were in the game, and whether it came down to the last three players.
-			Only you can open them. Every device you sign in on keeps them in step; the first time, you
-			choose whether the games already there are added. Deleting a game removes it from your
-			account; you can stop a device syncing them in Settings, Data.
+			Only you can open them, and an app you give an API key for Game history can read a short list
+			of the games you joined, without other people's names. Every device you sign in on keeps them
+			in step; the first time, you choose whether the games already there are added. Deleting a game
+			removes it from your account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
 			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,
@@ -179,7 +180,9 @@
 		<li>
 			API keys you make, which let another app use your account: each key's name, what it may do,
 			any Workshop items and network addresses you limit it to, when it was made, starts and ends,
-			and when it was last used. The key itself is stored only as a hash. Revoking a key deletes it.
+			and when it was last used. An app with your key gets what the key covers. For a scheduled
+			game, that includes the usernames of the people going and waiting. The key itself is stored
+			only as a hash. Revoking a key deletes it.
 		</li>
 	</ul>
 	<p>

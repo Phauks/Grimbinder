@@ -29,9 +29,7 @@ test.describe('in the Google app', () => {
 		page
 	}) => {
 		const dialog = await openInstall(page);
-		await expect(dialog).toContainText(
-			"The Google app opens pages in its own window, which can't install"
-		);
+		await expect(dialog).toContainText("The Google app can't install");
 		await expect(dialog.getByRole('button', { name: 'Open in Safari' })).toBeVisible();
 		await dialog.getByRole('button', { name: 'Copy link' }).tap();
 		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());

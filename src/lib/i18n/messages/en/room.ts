@@ -351,8 +351,7 @@ export const room = {
 	// Changing what's shared after Share grim (Trevor, 2026-11-16, option B)
 	'room.shareGrim.shared': 'Shared grim',
 	'room.shareGrim.withRoom': 'Shared with the room',
-	'room.shareGrim.withRoomHint':
-		'Turn this off to stop showing the grimoire. You can’t take back what players have already seen.',
+	'room.shareGrim.withRoomHint': 'Players keep what they’ve already seen.',
 	'room.shareGrim.live': 'Players see your changes straight away.',
 	'room.shareGrim.failed': 'Couldn’t share the grimoire. Check that the room is connected.',
 	// Room transfer (Trevor, 2026-10-28).

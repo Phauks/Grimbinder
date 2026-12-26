@@ -273,6 +273,7 @@ import ph_stack_light from '~icons/ph/stack-light';
 import ph_stamp_light from '~icons/ph/stamp-light';
 import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
+import ph_stethoscope_light from '~icons/ph/stethoscope-light';
 import ph_stop_light from '~icons/ph/stop-light';
 import ph_stop_circle_light from '~icons/ph/stop-circle-light';
 import ph_storefront_light from '~icons/ph/storefront-light';
@@ -283,6 +284,7 @@ import ph_sun_horizon_light from '~icons/ph/sun-horizon-light';
 import ph_swap_light from '~icons/ph/swap-light';
 import ph_tag_light from '~icons/ph/tag-light';
 import ph_tag_simple_light from '~icons/ph/tag-simple-light';
+import ph_terminal_window_light from '~icons/ph/terminal-window-light';
 import ph_text_aa_light from '~icons/ph/text-aa-light';
 import ph_text_align_left_light from '~icons/ph/text-align-left-light';
 import ph_text_t_light from '~icons/ph/text-t-light';
@@ -601,6 +603,7 @@ const icons: IconMap = {
 	'ph:stamp-light': ph_stamp_light,
 	'ph:star-light': ph_star_light,
 	'ph:star-half-light': ph_star_half_light,
+	'ph:stethoscope-light': ph_stethoscope_light,
 	'ph:stop-light': ph_stop_light,
 	'ph:stop-circle-light': ph_stop_circle_light,
 	'ph:storefront-light': ph_storefront_light,
@@ -611,6 +614,7 @@ const icons: IconMap = {
 	'ph:swap-light': ph_swap_light,
 	'ph:tag-light': ph_tag_light,
 	'ph:tag-simple-light': ph_tag_simple_light,
+	'ph:terminal-window-light': ph_terminal_window_light,
 	'ph:text-aa-light': ph_text_aa_light,
 	'ph:text-align-left-light': ph_text_align_left_light,
 	'ph:text-t-light': ph_text_t_light,
