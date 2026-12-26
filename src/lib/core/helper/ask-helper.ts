@@ -9,6 +9,7 @@ import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import {
 	HELPER_LIMITS,
+	helperChoice,
 	type HelperAnswer,
 	type HelperAsk,
 	type HelperModel,
@@ -46,6 +47,7 @@ export function readAsk(raw: unknown): HelperAsk | undefined {
 		return undefined;
 	return {
 		kind: raw.kind,
+		model: helperChoice(raw.model),
 		// `gameOfAsk` reads it.
 		...(game ? { game: game as string | Ruleset } : {}),
 		turns: turns.slice(-HELPER_LIMITS.turns),

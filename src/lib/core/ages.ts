@@ -3,7 +3,7 @@
  * 2026-12-22: "a consolidated space to identify age requirements"). Every screen and message
  * that names an age reads it here, and the Age requirements page (/ages) lists them. His picks,
  * the same day: 13 for an account and for calls, 18 for public games, being recorded and paying;
- * 2026-12-23: 18 to show your links to everyone, and your flags.
+ * 2026-12-23: 18 to show your links to everyone, and your flags; 2026-12-25: 18 for the Helper.
  */
 export const AGES = {
 	account: 13,
@@ -29,6 +29,8 @@ export const AGES = {
 	forum: 18,
 	/** Asking the general public how to rule, and answering them: both are strangers. */
 	'public-rulings': 18,
+	/** Asking the AI Helper: the makers of its models want extra safeguards for anyone younger. */
+	helper: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18
 } as const;
@@ -44,6 +46,7 @@ export type AdultFeature =
 	| 'call-host'
 	| 'forum'
 	| 'public-rulings'
+	| 'helper'
 	| 'pro';
 
 /** The age that yes is about. */
