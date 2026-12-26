@@ -295,7 +295,7 @@ export const showcase = {
 	'showcase.statusLine': 'Whether the site is working, with 90 days of history.',
 	'showcase.diagnosticsLine': "What to send when something's wrong.",
 	'showcase.appUpdates': 'App updates',
-	'showcase.appUpdatesLine': 'The app updates itself as it opens, and shows what’s new.',
+	'showcase.appUpdatesLine': 'It updates as it opens, or after. You choose.',
 	'showcase.messages': 'Messages',
 	'showcase.rulings': 'Ask for a ruling',
 	'showcase.rulingsLine': 'Ask friends, groups or the general public how they’d rule.',

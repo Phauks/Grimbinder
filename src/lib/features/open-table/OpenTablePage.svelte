@@ -42,6 +42,7 @@
 	import { TableLink } from './table-link.svelte.ts';
 	import TableHand from './TableHand.svelte';
 	import TableLog from './TableLog.svelte';
+	import { TableStanding } from './table-standing.ts';
 	import TableStrip from './TableStrip.svelte';
 	import TableSurface from './TableSurface.svelte';
 
@@ -86,19 +87,16 @@
 
 	// The device that runs the room puts the table in it, or with no room at all opens one.
 	if (untrack(() => !joined && room.place === 'person')) room.setPlace('phones');
-	let put = false;
+	const standing = new TableStanding();
 	const lobby = $derived(room.host.lobby);
 	$effect(() => {
 		if (joined && !room.hosting) return;
-		if (room.host.status !== 'open') return;
+		if (room.host.status !== 'open') return standing.away();
 		if (room.playing) return void goto(resolve('/room'), { replaceState: true });
 		if (!lobby?.open) return;
-		if (lobby.table) put = true;
-		else if (put) void goto(resolve('/room'), { replaceState: true });
-		else {
-			put = true;
-			room.host.send({ type: 'lobby-table', table: crypto.randomUUID() });
-		}
+		const next = standing.next(lobby.table);
+		if (next === 'leave') void goto(resolve('/room'), { replaceState: true });
+		else if (next === 'ask') room.host.send({ type: 'lobby-table', table: crypto.randomUUID() });
 	});
 	// Everyone else goes where the room is, once the table is put away or a game starts.
 	$effect(() => {
