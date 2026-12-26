@@ -6,16 +6,17 @@ import { makePainter, type Painter } from './painter.ts';
 const WIDTH = 64;
 const HEIGHT = 48;
 
-/** A camera's picture: black and white squares, red above and blue below. */
+/** A camera's picture: a checkerboard, red on black above and blue on black below. */
 function picture(): HTMLVideoElement {
-	const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
-	const context = canvas.getContext('2d')!;
-	for (let x = 0; x < WIDTH; x += 4)
-		for (let y = 0; y < HEIGHT; y += 4) {
-			const top = y < HEIGHT / 2;
-			context.fillStyle = (x + y) % 8 ? '#000' : top ? '#f00' : '#00f';
-			context.fillRect(x, y, 4, 4);
+	const pixels = new ImageData(WIDTH, HEIGHT);
+	for (let y = 0; y < HEIGHT; y++)
+		for (let x = 0; x < WIDTH; x++) {
+			const dark = (Math.floor(x / 4) + Math.floor(y / 4)) % 2;
+			const [red, blue] = y < HEIGHT / 2 ? [255, 0] : [0, 255];
+			pixels.data.set(dark ? [0, 0, 0, 255] : [red, 0, blue, 255], (y * WIDTH + x) * 4);
 		}
+	const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
+	canvas.getContext('2d')!.putImageData(pixels, 0, 0);
 	// The painters only draw from it, which a canvas does as well as a video.
 	return canvas as unknown as HTMLVideoElement;
 }
