@@ -196,6 +196,9 @@ export const showcase = {
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong with it.",
 	'showcase.itemPictures': 'Logos and pictures on items',
 	'showcase.itemPicturesLine': 'Give your Workshop item a logo and up to eight pictures.',
+	'showcase.itemCredits': 'Credits for every part',
+	'showcase.itemCreditsLine':
+		'Name everyone who made a Workshop item, down to one picture or one character’s flavour text.',
 	'showcase.versionNumbers': 'Version numbers that say who updates',
 	'showcase.versionNumbersLine':
 		'Say who needs an update: everyone in the game, only the {Host}, or nobody.',

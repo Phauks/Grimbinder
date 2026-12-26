@@ -333,6 +333,8 @@ export const workshop = {
 	'workshop.publish.refused.no-room': 'The owner’s account doesn’t have enough space left.',
 	'workshop.publish.refused.picture':
 		'Couldn’t read one of its pictures. Remove it, then add it again.',
+	'workshop.publish.refused.taken-off':
+		'Someone you credit was taken off this item. Remove them from its credits.',
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
 	'workshop.publish.refused.needs-private':
 		'It needs something private. Change who can see that first.',
