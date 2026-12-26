@@ -49,13 +49,19 @@ struct Page {
 /// `open` in our own links stands for whoever is signed in; a notification names its account.
 fn page_of(link: &Url) -> Option<Page> {
     if link.scheme() != SCHEME {
-        return on_site(link).then(|| Page { url: link.clone(), account: None });
+        return on_site(link).then(|| Page {
+            url: link.clone(),
+            account: None,
+        });
     }
     let mut url = Url::parse(SITE).unwrap();
     url.set_path(link.path());
     url.set_query(link.query());
     url.set_fragment(link.fragment());
-    let account = link.host_str().filter(|host| *host != "open").map(String::from);
+    let account = link
+        .host_str()
+        .filter(|host| *host != "open")
+        .map(String::from);
     Some(Page { url, account })
 }
 
@@ -105,7 +111,9 @@ fn bridge() -> String {
     });
     let bridge = BRIDGE.replace("__SYSTEM__", &system.to_string());
     if cfg!(feature = "probe") {
-        bridge + include_str!("probe.js")
+        bridge
+            + &include_str!("probe.js")
+                .replace("__PUSH_KEY__", option_env!("PROBE_PUSH_KEY").unwrap_or(""))
     } else {
         bridge
     }
@@ -116,6 +124,11 @@ fn is_probe(url: &Url) -> bool {
     let probe = cfg!(feature = "probe") && url.scheme() == "saloon-probe";
     if probe {
         println!("PROBE {}", url.path());
+        // An iPhone app's output goes to the system's log instead.
+        if cfg!(target_os = "ios") {
+            let file = std::env::temp_dir().join("probe.txt");
+            std::fs::write(file, format!("PROBE {}\n", url.path())).unwrap();
+        }
     }
     probe
 }

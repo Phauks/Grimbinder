@@ -20,6 +20,7 @@ import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { PlanDoes } from '#lib/core/sync/slow-plans.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
+import type { TableServerMessage } from '#lib/core/sync/room-table.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
 import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
@@ -108,6 +109,8 @@ export class RoomPlayer {
 	transferOffers = $state(0);
 	/** Hears the room first (room-lobby.svelte.ts: this phone becomes the Storyteller). */
 	onMessage: ((message: ServerMessage) => void) | undefined;
+	/** Hears the room's open table (features/open-table), while this phone is at it. */
+	onTable: ((message: TableServerMessage) => void) | undefined;
 	/** Pictures this phone reported, by hash, so its menu says so (no success popup). */
 	reported = $state.raw<readonly string[]>([]);
 	/** The game last checked against History, and whether it had ended, so each is told once. */
@@ -187,6 +190,8 @@ export class RoomPlayer {
 			},
 			(m) => {
 				this.onMessage?.(m);
+				if (m.type === 'table-all' || m.type === 'table-change' || m.type === 'table-hold')
+					return this.onTable?.(m);
 				if (m.type === 'refused' || m.type === 'closed') {
 					this.waiting = undefined;
 					heardLines.leave(code);

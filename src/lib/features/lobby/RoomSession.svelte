@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -13,7 +14,14 @@
 	 * for everyone. The device that runs the room closes it, as nobody else could start a game
 	 * there; making someone else the Storyteller first keeps it open.
 	 */
-	let { room, onVote }: { room: RoomBefore; onVote: () => void } = $props();
+	interface Props {
+		room: RoomBefore;
+		/** Opens the room's vote; none at the open table, where nobody is choosing a game. */
+		onVote?: () => void;
+		/** What else whoever runs the room can do here. */
+		children?: Snippet;
+	}
+	let { room, onVote, children }: Props = $props();
 	let leaving = $state(false);
 
 	async function leave() {
@@ -24,9 +32,13 @@
 </script>
 
 {#if room.runs}
-	<Button variant="quiet" icon="vote" disabled={room.place === 'person'} onclick={onVote}
-		>{t('room.scriptVote.button')}</Button
-	>
+	{@render children?.()}
+	{#if onVote}<Button
+			variant="quiet"
+			icon="vote"
+			disabled={room.place === 'person'}
+			onclick={onVote}>{t('room.scriptVote.button')}</Button
+		>{/if}
 	<CloseRoom text={t('room.lobby.closeText')} />
 {:else}
 	<Button disabled={!room.code} onclick={() => (leaving = true)}>{t('room.lobby.leave')}</Button>

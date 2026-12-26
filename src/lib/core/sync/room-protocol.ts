@@ -56,6 +56,7 @@ import type {
 	VoteWorths
 } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
+import type { TableMessage, TableServerMessage } from './room-table.ts';
 import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
 import type { WaitingHostMessage, WaitingHostView, WaitingView } from './room-waiting.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -197,6 +198,8 @@ export type ClientMessage =
 	| PlanMessage
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
+	/** The open table (room-table.ts), from anyone at it. */
+	| TableMessage
 	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
 	| LobbyHostMessage
 	| LobbyPlayerMessage
@@ -633,6 +636,8 @@ export type ServerMessage =
 	| { type: 'handed-over'; lobby?: true }
 	/** To the phone that asked to become the Storyteller: the room is its now, or it is not. */
 	| { type: 'lobby-yours'; yours: boolean }
+	/** To the people in the room: its open table, and each change to it (room-table.ts). */
+	| TableServerMessage
 	/**
 	 * To a friend's phone in the room: the Storyteller handed it the room (plan F14), so it
 	 * opens Room transfer with no code to type. Older apps ignore it.

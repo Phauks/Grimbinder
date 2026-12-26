@@ -122,6 +122,10 @@ jobs:
             programs/app/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
           retention-days: 14
+      - name: Keys to send it a notification with
+        run: |
+          echo "PROBE_PUSH_KEY=$(node push-probe.ts keys "$RUNNER_TEMP/keys.json")" >> "$GITHUB_ENV"
+          echo "PROBE_PUSH_KEYS=$RUNNER_TEMP/keys.json" >> "$GITHUB_ENV"
       - run: npx tauri android build --debug --apk --ci --target x86_64 --features probe
       - name: Open it
         uses: reactivecircus/android-emulator-runner@v2
@@ -129,6 +133,7 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
+          ram-size: 4096M
           working-directory: programs/app
           script: ./open.sh "$RUNNER_TEMP/opened" android
       - uses: actions/upload-artifact@v6

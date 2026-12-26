@@ -72,6 +72,17 @@ describe('the room before a game', () => {
 		expect(hostView(state).lobby!.people.map((p) => p.name)).toEqual(['Ana', 'Ana 2']);
 	});
 
+	it('has one open table while it is open, which everyone sees, and a game puts it away', () => {
+		const put = (state: RoomState, table: unknown) =>
+			lobbyHostMessage(state, { type: 'lobby-table', table });
+		const state = put(lobby('Ana', 'Ben'), 'table-one');
+		expect(playerView(state, 'ben').lobby?.table).toBe('table-one');
+		expect(put(state, '../x')).toBe(state);
+		expect(put(room('Ana'), 'table-one').lobby).toBeUndefined();
+		expect(put(state, null).lobby).toEqual({ open: true, place: 'online' });
+		expect(openParty(state, DRY_COUNTY).lobby?.table).toBeUndefined();
+	});
+
 	it('closes when a game starts, and the Storyteller stays known', () => {
 		let state = lobby('Ana', 'Ben');
 		state = lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: 'ana' });
