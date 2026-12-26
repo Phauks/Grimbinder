@@ -39,7 +39,7 @@
 		</div>
 	</PageSection>
 	<PageSection title={t('developers.version', { version: API_VERSION })} card>
-		<p>{t('developers.versionPromise', { version: API_VERSION })}</p>
+		<p>{t('developers.versionNote', { version: API_VERSION })}</p>
 	</PageSection>
 </Panel>
 

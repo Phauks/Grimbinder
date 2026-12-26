@@ -12,7 +12,7 @@ test('the API page lists every call and shows one at a time', async ({ page }) =
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('API');
 	const calls = main.getByTestId('api-calls');
-	await expect(calls.getByRole('link')).toHaveCount(17);
+	await expect(calls.getByRole('link')).toHaveCount(28);
 
 	await calls.getByRole('link', { name: 'Open public games' }).tap();
 	await expect(page).toHaveURL(/\/developers\/open-games$/);

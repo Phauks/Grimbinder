@@ -46,8 +46,7 @@ const KINDS: CallFields = {
 	]
 };
 
-const BODY =
-	'What the app keeps for it. Its shape depends on the kind, so read one the app saved first and send the same shape back.';
+const BODY = 'What the app keeps for it. Each kind has its own shape, so copy one the app saved.';
 
 /** Version 1 says how a document is read and saved, not what the app keeps inside it. */
 const BODY_NOTE = 'What’s inside body belongs to the app and can change in any version of it.';
@@ -115,7 +114,7 @@ export const LIBRARY_WRITE_CALL: ApiCall = {
 	needs: 'library:write',
 	notes: [
 		'<id> is up to 64 letters, numbers, hyphens and underscores. Choose a new one for something new.',
-		'If a device or another script changed it first, you get 409 with the newest copy. Make your change to that one, then send it with its rev.',
+		'If it changed since you read it, you get 409 with the newest copy. Change that one instead.',
 		BODY_NOTE
 	],
 	fields: [
@@ -129,7 +128,7 @@ export const LIBRARY_WRITE_CALL: ApiCall = {
 				body: {
 					type: 'anything',
 					optional: true,
-					about: `${BODY} Up to ${MAX_DOC_BYTES / 1_000_000} MB of JSON. Leave it out only to delete.`
+					about: `What to save, up to ${MAX_DOC_BYTES / 1_000_000} MB of JSON. Leave it out only to delete.`
 				},
 				deleted: { type: 'true', optional: true, about: 'Deletes it.' }
 			})
@@ -155,7 +154,8 @@ export const FILE_READ_CALL: ApiCall = {
 	about: 'The file that a saved picture or sound names.',
 	needs: 'library.pictures:read',
 	notes: [
-		`${HASH_NOTE} “Read the Library” gives it as file, inside the body of each media.`,
+		HASH_NOTE,
+		'“Read the Library” gives it as file, in the body of each media.',
 		'The answer is the file itself, not JSON.'
 	],
 	fields: [],
@@ -170,8 +170,9 @@ export const FILE_WRITE_CALL: ApiCall = {
 	about: 'Uploads the file for a picture or sound you’re about to save.',
 	needs: 'library.pictures:write',
 	notes: [
-		`${HASH_NOTE} Send the file itself, up to ${MAX_FILE_BYTES / 1_000_000} MB.`,
-		'Then save a media that names it with “Save or delete”. A file that nothing names is deleted after a day.'
+		HASH_NOTE,
+		`Send the file itself, up to ${MAX_FILE_BYTES / 1_000_000} MB.`,
+		'Then save a media that names it. A file that nothing names is deleted after a day.'
 	],
 	fields: [
 		{

@@ -4,6 +4,7 @@
  * people's scripts gets an entry here; `api-guide.test.ts` fails for a permission no call uses. The calls of an admin key are in docs/api-keys.md alone.
  */
 import type { ApiCall, ApiCallGroup } from './guide.ts';
+import { HISTORY_CALL } from './history.ts';
 import {
 	FILE_READ_CALL,
 	FILE_WRITE_CALL,
@@ -12,11 +13,23 @@ import {
 } from './library.ts';
 import { KEY_CALL, OPEN_GAMES_CALL } from './open.ts';
 import {
+	CANCEL_GAME_CALL,
+	CHANGE_GAME_CALL,
+	GOING_CALL,
+	GROUP_SCHEDULE_CALL,
+	GROUPS_CALL,
+	PUBLIC_SCHEDULE_CALL,
+	SCHEDULE_CALL,
+	SCHEDULED_CALL,
+	YOUR_GAMES_CALL
+} from './scheduled.ts';
+import {
 	AI_CALL,
 	FILE_CALL,
 	ITEM_CALL,
 	LIST_CALL,
 	MINE_CALL,
+	NUMBERS_CALL,
 	PICTURE_CALL,
 	PUBLISH_CALL,
 	RELEASE_CALL,
@@ -28,12 +41,27 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 	{ id: 'open', calls: [OPEN_GAMES_CALL, LIST_CALL, ITEM_CALL, FILE_CALL, PICTURE_CALL] },
 	{ id: 'key', calls: [KEY_CALL] },
 	{
+		id: 'scheduled',
+		calls: [
+			YOUR_GAMES_CALL,
+			PUBLIC_SCHEDULE_CALL,
+			GROUP_SCHEDULE_CALL,
+			SCHEDULED_CALL,
+			SCHEDULE_CALL,
+			CHANGE_GAME_CALL,
+			CANCEL_GAME_CALL,
+			GOING_CALL
+		]
+	},
+	{ id: 'friends', calls: [GROUPS_CALL] },
+	{ id: 'history', calls: [HISTORY_CALL] },
+	{
 		id: 'library',
 		calls: [LIBRARY_READ_CALL, LIBRARY_WRITE_CALL, FILE_READ_CALL, FILE_WRITE_CALL]
 	},
 	{
 		id: 'workshop',
-		calls: [MINE_CALL, PUBLISH_CALL, VERSION_CALL, RELEASE_CALL, SHARE_CALL, AI_CALL]
+		calls: [MINE_CALL, NUMBERS_CALL, PUBLISH_CALL, VERSION_CALL, RELEASE_CALL, SHARE_CALL, AI_CALL]
 	}
 ];
 
@@ -47,12 +75,12 @@ export const KEY_HEADER = 'Authorization: Bearer key.<account id>.<key id>.<secr
 export const API_STATUSES: readonly (readonly [status: number, means: string])[] = [
 	[400, 'Something in the call is wrong.'],
 	[401, 'The key doesn’t work, or isn’t allowed to do this.'],
-	[403, 'The key isn’t allowed to do this, or the account is suspended.'],
+	[403, 'The key, or its account, isn’t allowed to do this.'],
 	[404, 'It isn’t there, or it isn’t yours.'],
-	[409, 'It changed since you read it, or the account has no username yet.'],
+	[409, 'It can’t be done as things are now: it changed, or it’s full.'],
 	[413, 'It’s too large, or there’s no room left for it.'],
 	[422, 'It has words that aren’t allowed in public.'],
-	[429, 'Too many calls: more than 60 in a minute from one address, or 10 publishes.'],
+	[429, 'More than 60 calls in a minute from one address, or 10 publishes.'],
 	[507, 'The account is full.']
 ];
 

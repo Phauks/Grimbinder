@@ -29,6 +29,7 @@ import {
 	type ApiError,
 	type DocKind,
 	type PrivacyRequired,
+	type ProfileDoc,
 	type PutDocRequest,
 	type LookupResponse,
 	type SessionInfo,
@@ -48,6 +49,12 @@ import {
 	type KeyScope,
 	type KeySelfResponse
 } from '../../src/lib/core/protocol/account/account-keys.ts';
+import {
+	isPlayedGame,
+	keyedPlayed,
+	PLAYED_API,
+	type KeyedPlayedGames
+} from '../../src/lib/core/protocol/history/played-game.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
@@ -332,7 +339,8 @@ export async function keyRequester(
 
 /**
  * What a key may do under `/api/account`: read the Library's documents (`library.<part>:read`),
- * or change them (`library.<part>:write`), and the same for the files its pictures name.
+ * or change them (`library.<part>:write`), the same for the files its pictures name, and read
+ * the games it played in (`history.games:read`).
  */
 async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	const url = new URL(request.url);
@@ -359,6 +367,7 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 				)
 			: fail(401, 'This key isn’t valid, or can’t do this with pictures.');
 	}
+	if (url.pathname === PLAYED_API) return handleKeyPlayed(request, env);
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
 	const kind = docs?.[1] ?? '';
 	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
@@ -376,6 +385,24 @@ async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	}
 	// Write includes read, so a writer may have the server's copy back after a clash.
 	return handleDocs(request, userStub(env, requester.userId), kind, docs[2]);
+}
+
+/** `GET /api/account/history` with a key: the games its account played in, newest first. */
+async function handleKeyPlayed(request: Request, env: Env): Promise<Response> {
+	if (request.method !== 'GET') return fail(405, 'Method not allowed');
+	const reader = await getRequester(request, env, 'history.games:read');
+	if (!reader) return fail(401, 'This key isn’t valid, or can’t read your game history.');
+	// Workers RPC typing can't express `unknown` bodies, so the documents are restated here.
+	const docs = (await userStub(env, reader.userId).listDocs(
+		'record'
+	)) as unknown as ProfileDoc<{ type?: unknown; item?: unknown }>[];
+	const played = docs.flatMap(({ body }) => (body?.type === 'played' ? [body.item] : []));
+	return json({
+		games: played
+			.filter(isPlayedGame)
+			.sort((a, b) => b.endedAt - a.endedAt)
+			.map(keyedPlayed)
+	} satisfies KeyedPlayedGames);
 }
 
 /** `GET /api/account/docs/<kind>` and `PUT /api/account/docs/<kind>/<id>`. */
@@ -621,7 +648,7 @@ export async function handleAccount(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (!path.startsWith('/api/auth/') && !path.startsWith('/api/account')) return undefined;
-	// A key reaches the Library's documents and nothing else here: never sign-in, keys, the
+	// A key reaches the Library's documents and the games played, and nothing else here: never sign-in, keys, the
 	// email, username or password, or deleting the account.
 	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;

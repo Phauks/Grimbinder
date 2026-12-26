@@ -26,6 +26,11 @@ and no others, 60 a minute from one address. The app's own addresses, without th
 take a key, but may change with any deploy. `src/lib/core/api-guide/version.ts` says what a version
 promises.
 
+A key reads less than its account sees where other people are named: scheduled games have
+usernames on a game's own page alone, without account ids, the room's code or who is online
+(`worker/schedule-keys.ts`), groups name nobody, and played games leave out the Storyteller. Friends,
+requests, feedback, Profile and Settings aren't served.
+
 ## Admin keys
 
 An admin makes these under Admin keys on the same page. They reach the calls below and no others, which the API page leaves out,

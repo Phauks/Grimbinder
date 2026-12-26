@@ -166,9 +166,15 @@ export async function handleWorkshop(
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
 
-	// A creator's numbers stay with a signed-in session, as who works on what does.
+	// A key reads every item's numbers at once, of those it reaches; one item's stay with a session.
 	if (target?.action === 'numbers' || path === WORKSHOP_NUMBERS_API) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
+		if (keyed) {
+			const reader = !target && (await getRequester(request, env, 'workshop.items:read'));
+			if (!reader) return fail(401, 'This key isn’t valid, or can’t read your items’ numbers.');
+			const all = await store.numbers(reader.userId);
+			return json({ ...all, items: all.items.filter(({ id }) => requesterMayItem(reader, id)) });
+		}
 		const auth = await getUser(request, env);
 		if (!auth) return fail(401, 'Sign in first.');
 		if (!target) return json(await store.numbers(auth.userId));

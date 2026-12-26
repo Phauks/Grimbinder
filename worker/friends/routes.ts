@@ -30,7 +30,7 @@ import {
 	type ApiError
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
-import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
+import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
 import type { DiscordEnv } from '../discord/group-posts.ts';
 import type { ScheduleRinger } from '../schedule-ringer.ts';
@@ -41,7 +41,7 @@ import type { Room } from '../room.ts';
 import type { GamePlayer } from '../../src/lib/core/protocol/friends/friend-rules.ts';
 import type { BookEntry, FriendBook, RecentEntry } from './book.ts';
 import type { FriendGroup } from './group.ts';
-import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
+import { handleGroups, handleKeyGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
@@ -391,6 +391,7 @@ export async function handleFriends(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (path !== FRIENDS_API && !path.startsWith(`${FRIENDS_API}/`)) return undefined;
+	if (isKeyRequest(request)) return handleKeyGroups(request, env, path);
 	const method = request.method;
 	if (method !== 'GET' && !sameOriginJson(request, url)) {
 		return fail(403, 'This request must come from the app.');

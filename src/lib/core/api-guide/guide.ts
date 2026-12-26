@@ -49,6 +49,6 @@ export interface ApiCall {
 }
 
 export interface ApiCallGroup {
-	id: 'open' | 'key' | 'library' | 'workshop';
+	id: 'open' | 'key' | 'scheduled' | 'friends' | 'history' | 'library' | 'workshop';
 	calls: readonly ApiCall[];
 }

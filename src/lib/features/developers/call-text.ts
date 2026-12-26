@@ -49,7 +49,7 @@ export function apiGuideText(format: GuideFormat): string {
 	const { heading, code, block, fields, line, text } = guideWriter(format);
 	const version = API_VERSION;
 	heading(1, `${t('developers.title')}: ${t('developers.version', { version })}`);
-	line(t('developers.versionPromise', { version }));
+	line(t('developers.versionNote', { version }));
 	heading(2, t('developers.makeKey'));
 	line(t('developers.makeKey.text'));
 	heading(2, t('developers.sendKey'));

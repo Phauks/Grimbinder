@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
 	GRANTABLE_SCOPES,
 	LIBRARY_PARTS,
-	scopesAllow,
 	type KeyScope
 } from '#lib/core/protocol/account/account-keys.ts';
 import { readPublish, workshopChecksum } from '#lib/core/workshop/workshop.ts';
@@ -22,11 +21,13 @@ describe('the API guide', () => {
 	it('has a call for every permission a key can be given', () => {
 		const used = calls.flatMap(({ needs, also = [] }) => [needs, ...also.map((a) => a.scope)]);
 		const scopes = used.filter((need): need is KeyScope => need.includes(':'));
-		// A whole category is its parts together; the Library's parts are kinds of one call.
+		// A whole category is its parts together. A call that needs one (the Library's kinds) uses
+		// each part of it.
 		const unused = GRANTABLE_SCOPES.filter((scope) => {
 			const area = scope.split(/[.:]/)[0];
-			if (area === 'admin' || scope === `${area}:read` || scope === `${area}:write`) return false;
-			return !scopes.includes(scope) && !(area === 'library' && scopesAllow(scopes, scope));
+			const whole = `${area}:${scope.split(':')[1]}` as KeyScope;
+			if (area === 'admin' || scope === whole) return false;
+			return !scopes.includes(scope) && !scopes.includes(whole);
 		});
 		expect(unused, 'a permission that does nothing').toEqual([]);
 	});
@@ -36,7 +37,7 @@ describe('the API guide', () => {
 		expect(kinds?.toSorted()).toEqual(Object.keys(LIBRARY_PARTS).toSorted());
 	});
 
-	it('keeps every promise of its version', () => {
+	it('changes nothing in its version by accident', () => {
 		const file = new URL('v1.txt', import.meta.url);
 		const promised = readFileSync(file, 'utf8').trim().split('\n');
 		const now = calls.flatMap(({ method, path, orAt, needs, fields }) => [
@@ -52,7 +53,7 @@ describe('the API guide', () => {
 		const lines = [...new Set(now)];
 		expect(
 			promised.filter((line) => !lines.includes(line)),
-			'changed or removed: that breaks scripts, so it is a new version (version.ts)'
+			'changed or removed: that breaks scripts. If you mean to, update v1.txt (version.ts)'
 		).toEqual([]);
 		expect(
 			lines.filter((line) => !promised.includes(line)),

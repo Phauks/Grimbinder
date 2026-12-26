@@ -25,6 +25,11 @@ import {
 	type WorkshopVersion
 } from '#lib/core/workshop/workshop.ts';
 import { rows } from '#lib/core/workshop/file-guide/guide.ts';
+import {
+	WORKSHOP_NUMBERS_API,
+	type ItemNumbers,
+	type WorkshopNumbers
+} from '#lib/core/workshop/workshop-numbers.ts';
 import { AI_ADDED, AI_PARTS, type AiPart } from '#lib/core/workshop/workshop-ai.ts';
 import {
 	MAX_PICTURE_BYTES,
@@ -63,7 +68,7 @@ const ITEM_NOTE = '<id> is the item’s ID, the last part of its Workshop page�
 const VERSION = 'as one whole number: 2.4.1 is 2004001';
 const VERSION_NOTE = `A version is written ${VERSION}. Times are in milliseconds since the start of 1970.`;
 const AI_VALUES = [...AI_PARTS, AI_ADDED];
-const AI_ABOUT = `What AI helped make. Send an empty list for none, or only ${AI_ADDED} if AI did no more than add it to the app.`;
+const AI_ABOUT = `What AI helped make, or an empty list. ${AI_ADDED} alone means it only added the item to the app.`;
 const DONE: CallFields = {
 	title: 'The answer',
 	fields: [{ name: 'ok', type: 'true', required: true, about: 'It’s done.' }]
@@ -252,7 +257,8 @@ export const FILE_CALL: ApiCall = {
 	],
 	notes: [
 		ITEM_NOTE,
-		`The first address gives the newest version. The second gives one you name, ${VERSION}, while its file is kept.`
+		'The first address gives the newest version. The second gives the one you name, while its file is kept.',
+		VERSION_NOTE
 	],
 	fields: [
 		{
@@ -288,7 +294,8 @@ export const PICTURE_CALL: ApiCall = {
 	needs: 'none',
 	also: [{ scope: 'workshop.pages:read', adds: 'your own items that not everyone can see' }],
 	notes: [
-		`${ITEM_NOTE} <hash> is in the item’s logo or pictures.`,
+		ITEM_NOTE,
+		'<hash> is in the item’s logo or pictures.',
 		'The answer is the picture itself, not JSON.'
 	],
 	fields: [],
@@ -329,6 +336,66 @@ export const MINE_CALL: ApiCall = {
 	example: { path: versioned(WORKSHOP_MINE_API), answer: mineAnswer }
 };
 
+export const NUMBERS_CALL: ApiCall = {
+	id: 'item-numbers',
+	name: 'Your items’ numbers',
+	method: 'GET',
+	path: versioned(WORKSHOP_NUMBERS_API),
+	about: 'What each of your items gained each day.',
+	needs: 'workshop.items:read',
+	notes: ['They’re counts, with nobody behind them.', VERSION_NOTE],
+	fields: [
+		{
+			title: 'The answer',
+			fields: rows<WorkshopNumbers>({
+				since: { type: 'date', optional: true, about: 'The first day anything was counted.' },
+				items: { type: 'list of items', about: 'Those you published or work on.' }
+			})
+		},
+		{
+			title: 'Each item',
+			fields: rows<ItemNumbers>({
+				id: { type: 'item ID', about: 'The item.' },
+				kind: { type: 'text', about: 'What it is.', values: WORKSHOP_KINDS },
+				name: { type: 'text', about: 'Its name.' },
+				downloads: { type: 'number', about: 'How many times it was downloaded, ever.' },
+				days: { type: 'list of days', about: 'Each day it gained anything, by version.' }
+			})
+		},
+		{
+			title: 'Each day',
+			about: 'A list of five numbers, in this order.',
+			fields: [
+				{
+					name: '1',
+					type: 'number',
+					required: true,
+					about: 'The day, counted from 1 January 1970.'
+				},
+				{ name: '2', type: 'version', required: true, about: 'The version, or 0 for favourites.' },
+				{ name: '3', type: 'number', required: true, about: 'Downloads by new people.' },
+				{ name: '4', type: 'number', required: true, about: 'Downloads by people who had it.' },
+				{ name: '5', type: 'number', required: true, about: 'Favourites gained, less those lost.' }
+			]
+		}
+	],
+	example: {
+		path: versioned(WORKSHOP_NUMBERS_API),
+		answer: {
+			since: '2026-12-26',
+			items: [
+				{
+					id: ITEM,
+					kind: MOTION_KIND,
+					name: item.name,
+					downloads: 12,
+					days: [[20813, FIRST_VERSION, 12, 0, 0]]
+				}
+			]
+		} satisfies WorkshopNumbers
+	}
+};
+
 const PUBLISH_FIELDS: CallFields = {
 	title: 'What to send',
 	fields: rows<Omit<WorkshopPublishRequest, 'as' | 'id' | 'beta'>>({
@@ -341,7 +408,7 @@ const PUBLISH_FIELDS: CallFields = {
 		game: {
 			type: 'game ID',
 			optional: true,
-			about: `The game it’s for: the game’s ID, or the item ID of a Workshop game. Every kind needs one except game and those that fit any game: ${WORKSHOP_KINDS.filter(fitsAnyGame).join(', ')}.`
+			about: 'The game it’s for: its ID, or its item ID if it’s from the Workshop.'
 		},
 		players: {
 			type: 'min and max',
@@ -362,7 +429,7 @@ const PUBLISH_FIELDS: CallFields = {
 		update: {
 			type: 'text',
 			about:
-				'Who needs the new version. It decides the number: everyone takes 2.4 to 3.0, storyteller to 2.5 and fix to 2.4.1. A new item is always 1.0.',
+				'Who needs the new version. From 2.4, everyone makes it 3.0, storyteller 2.5 and fix 2.4.1.',
 			values: VERSION_UPDATES
 		},
 		needs: {
@@ -371,13 +438,13 @@ const PUBLISH_FIELDS: CallFields = {
 		},
 		file: {
 			type: 'the file',
-			about: `The item itself, as the File guide describes its kind. Up to ${MAX_FILE / 1000} kB, more for packs of pictures or sounds.`
+			about: `The item itself, up to ${MAX_FILE / 1000} kB. Packs of pictures or sounds can be larger.`
 		},
 		tests: { type: 'tests file', optional: true, about: 'Its tests, if it has any.' },
 		pictures: {
 			type: 'object',
 			optional: true,
-			about: `A logo and pictures, a list of up to ${MAX_PICTURES}. Each is a data: URL of up to ${MAX_PICTURE_BYTES / 1000} kB, or the hash of one the item already has. If you leave this out, a new version keeps the pictures it had.`
+			about: `logo, and pictures, a list of up to ${MAX_PICTURES}. Each is a data: URL up to ${MAX_PICTURE_BYTES / 1000} kB, or a hash it has.`
 		},
 		languages: {
 			type: 'object',
@@ -442,7 +509,7 @@ const PUBLISH_ANSWER: readonly CallFields[] = [
 ];
 
 const publishNotes = [
-	'The server checks the file just as the app does. When it can’t be published, error says what’s wrong with it.',
+	'If the file has a problem, error says what it is.',
 	'The account needs a username. To publish as a team, make the key on the team’s own account.',
 	'You can publish up to 10 times a minute.'
 ];
@@ -468,7 +535,11 @@ export const PUBLISH_CALL: ApiCall = {
 	path: versioned(WORKSHOP_PUBLISH_API),
 	about: 'Puts something new in the Workshop.',
 	needs: 'workshop.items:write',
-	notes: ['The key has to reach all your items, not only some.', ...publishNotes],
+	notes: [
+		'The key has to reach all your items, not only some.',
+		`Every kind needs a game but these: ${['game', ...WORKSHOP_KINDS.filter(fitsAnyGame)].join(', ')}.`,
+		...publishNotes
+	],
 	fields: [PUBLISH_FIELDS, TAG_FIELDS, ...PUBLISH_ANSWER],
 	example: {
 		path: versioned(WORKSHOP_PUBLISH_API),
@@ -487,7 +558,7 @@ export const VERSION_CALL: ApiCall = {
 	about: 'Updates an item that’s already in the Workshop, for everyone or for beta testers first.',
 	needs: 'workshop.versions:write',
 	notes: [
-		'Send everything again, not only what changed: the name, description and tags become the item’s own.',
+		'Send everything again, not only what changed. Without pictures, it keeps those it had.',
 		...publishNotes
 	],
 	fields: [
