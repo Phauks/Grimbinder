@@ -183,6 +183,10 @@ pub fn run() {
                 .on_download(|_, _| true)
                 // The site has its own places to drop a file on.
                 .disable_drag_drop_handler();
+            // Apple's engine sleeps in a hidden window, and a call would sleep with it.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            let window = window
+                .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
             // iPhones keep the site for when there's no internet only for the app's own sites
             // (Info.ios.plist lists them).
             #[cfg(target_os = "ios")]
