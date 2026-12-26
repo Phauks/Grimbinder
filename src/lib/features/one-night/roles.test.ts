@@ -13,7 +13,8 @@ describe('a one night role drawn as a character', () => {
 			const game = nightRules(id);
 			for (const role of game.types) {
 				const character = roleCharacter(game, role.id);
-				expect(iconUrl(character)).toBe(`${ICONS_PATH}/${id}/${role.id}.svg`);
+				expect(role.image).toContain(`${ICONS_PATH}/emoji/`);
+				expect(iconUrl(character)).toBe(role.image);
 				expect(isCustomCharacter(character)).toBe(false);
 			}
 		}
