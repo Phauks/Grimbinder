@@ -108,8 +108,11 @@ export interface GiftOrder {
 export type Notice =
 	/** Not signed by the provider: refused. */
 	| { genuine: false }
-	/** Signed; both are missing when it is about something else. */
-	| { genuine: true; subscriptionId?: string; giftId?: string };
+	/**
+	 * Signed; all are missing when it is about something else. `moneyBackId` is a payment that went
+	 * back or is in dispute, a gift or not.
+	 */
+	| { genuine: true; subscriptionId?: string; giftId?: string; moneyBackId?: string };
 
 export interface PaymentProvider {
 	/**
@@ -141,6 +144,8 @@ export interface PaymentProvider {
 	cardOf(subscriptionId: string): Promise<string | undefined>;
 	/** The newest payment that took any money; undefined when none has. */
 	lastPayment(subscriptionId: string): Promise<LastPayment | undefined>;
+	/** The subscription a payment was for; undefined for any other payment. */
+	subscriptionOf(paymentId: string): Promise<string | undefined>;
 	/**
 	 * Sends `amount` of a payment back to where it came from. Asked again with the same
 	 * `payment`, it gives nothing back a second time. The subscription goes on.

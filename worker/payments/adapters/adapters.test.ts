@@ -104,6 +104,12 @@ function fakeStripe() {
 				]
 			});
 		}
+		if (path.startsWith('/invoice_payments?')) {
+			const query = new URLSearchParams(path.split('?')[1]);
+			if (query.get('payment[payment_intent]') !== 'pi_1') return Response.json({ data: [] });
+			const parent = { subscription_details: { subscription: 'sub_1' } };
+			return Response.json({ data: [{ invoice: { parent } }] });
+		}
 		if (path === '/payment_intents/pi_1?expand[]=latest_charge')
 			return Response.json({ latest_charge: charge });
 		if (path === '/refunds') {
@@ -357,6 +363,8 @@ describe('Stripe', () => {
 		// The bank decides a dispute, so nothing more is ours to give back.
 		charge.disputed = true;
 		expect((await provider.lastPayment('sub_1'))!.refunded).toBe(5000);
+		expect(await provider.subscriptionOf('pi_1')).toBe('sub_1');
+		expect(await provider.subscriptionOf('pi_gift_1')).toBeUndefined();
 	});
 
 	it('never offers a covering price that is not the sum people would see', async () => {
@@ -544,8 +552,9 @@ describe('Stripe', () => {
 			genuine: true
 		});
 		const of = { id: 'ch_1', payment_intent: 'pi_9' };
-		expect(await read('charge.refunded', of)).toEqual(gift);
-		expect(await read('charge.dispute.created', { ...of, id: 'dp_1' })).toEqual(gift);
+		const back = { ...gift, moneyBackId: 'pi_9' };
+		expect(await read('charge.refunded', of)).toEqual(back);
+		expect(await read('charge.dispute.created', { ...of, id: 'dp_1' })).toEqual(back);
 
 		const { intents, send } = fakeStripe();
 		const intent = {

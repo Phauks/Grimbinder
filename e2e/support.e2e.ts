@@ -14,13 +14,16 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	page,
 	request
 }, testInfo) => {
+	// It opens nine pages, too many for the usual limit on a slow runner.
+	test.setTimeout(60_000);
 	await page.goto('/sponsor');
 	await expect(page.getByText("You can't support the app here yet.")).toBeVisible();
 	await expect((await menuAt(page, 'App')).getByRole('link', { name: 'Support us' })).toHaveCount(
 		0
 	);
 
-	await signIn(page, listedAdmin(testInfo, 21));
+	// Its own account on a retry: the first one may hold a thank-you that covers the menu.
+	await signIn(page, listedAdmin(testInfo, testInfo.retry ? 26 : 21));
 	await goTo(page, 'Admin', 'Support us');
 	await expect(page).toHaveURL(/\/sponsor$/);
 	const other = page.getByRole('textbox', { name: 'Another amount, one time only' });
@@ -60,7 +63,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	await page.getByRole('button', { name: 'Edit your Credits page name' }).click();
 	const naming = page.getByRole('dialog', { name: 'Name on the Credits page' });
 	await expect(naming.getByLabel('Name', { exact: true })).toHaveValue('');
-	const shown = `Table ${testInfo.project.name}`;
+	const shown = `Table ${testInfo.project.name} ${testInfo.retry}`;
 	await naming.getByLabel('Name', { exact: true }).fill(shown);
 	await naming.getByRole('button', { name: 'Show this name' }).click();
 	await expect(page.getByTestId('credits-name')).toHaveText(shown);

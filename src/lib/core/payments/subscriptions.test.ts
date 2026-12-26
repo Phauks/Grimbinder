@@ -45,6 +45,7 @@ function provider(found: Partial<FoundSubscription> | undefined, id = 'one') {
 		findGift: vi.fn(),
 		cardOf: vi.fn(),
 		lastPayment: vi.fn(),
+		subscriptionOf: vi.fn(),
 		refund: vi.fn(),
 		find: vi.fn(async () => now && { ...now }),
 		cancel: vi.fn(async (_id: string, when: string) => {
