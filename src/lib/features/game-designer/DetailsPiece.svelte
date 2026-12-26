@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import BackgroundRow from './BackgroundRow.svelte';
 	import BuilderField from './BuilderField.svelte';
 	import BuilderRow from './BuilderRow.svelte';
 	import BuilderTable from './BuilderTable.svelte';
@@ -62,4 +63,5 @@
 					: designer.set([field.name], v)}
 		/>
 	{/each}
+	{#if designer.kind === 'game' && !designer.tableKind}<BackgroundRow {designer} />{/if}
 </BuilderTable>

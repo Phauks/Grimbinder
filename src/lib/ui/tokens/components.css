@@ -242,6 +242,9 @@
 	--call-slow: rgb(
 		255 176 46
 	); /* colour-ok: the slow connection mark looks the same on every theme */
+	/* The Supporter and Pro label (PlanMarkBand, PlanMarkPill): one gold, so it is known anywhere. */
+	--plan-mark: rgb(226 189 98); /* colour-ok: the label looks the same on every theme */
+	--on-plan-mark: rgb(43 26 8); /* colour-ok: dark on that gold */
 	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
 	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
 	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));

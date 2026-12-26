@@ -3,6 +3,7 @@ import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
 import { addRule } from './table-designer.ts';
+import { openBoardTheme } from './theme.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { addGameModes } from './game-mode-files.ts';
 
@@ -109,6 +110,58 @@ test('a game made with its own characters, script and info token plays with them
 			.getByRole('dialog', { name: 'Info tokens' })
 			.getByRole('button', { name: 'The village sleeps', exact: true })
 	).toBeVisible();
+});
+
+test('a game brings its own background, until someone chooses another', async ({ page }) => {
+	test.setTimeout(90_000);
+	// One in the Library, as the Background builder saves it.
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'dusk.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(
+			JSON.stringify({
+				id: 'dusk',
+				name: 'Village dusk',
+				scene: {
+					kind: 'layers',
+					layers: [
+						{ kind: 'colour', name: 'Sky', params: { top: '#1c2a44', bottom: '#0a1020' } },
+						{ kind: 'glow', name: 'Lamp', params: {} }
+					]
+				}
+			})
+		)
+	});
+	await expect(page.getByTestId('library-background-preview')).toBeVisible();
+
+	await openDesigner(page, { characters: [WOLF, FARMER] });
+	const row = page.locator('[data-path="background"]');
+	await expect(row.getByRole('link', { name: 'Make a background' })).toBeVisible();
+	await row.getByRole('combobox', { name: 'Background' }).tap();
+	await page.getByRole('option', { name: /^Village dusk/ }).tap();
+	await expect(row.getByRole('combobox', { name: 'Background' })).toContainText('Village dusk');
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+	await page.goto('/new');
+	await chooseGame(page, 'Village Wolves (Custom)');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = page.getByTestId('board-background');
+	await expect(board).toHaveAttribute('data-layers', '2');
+
+	// Someone's own choice wins, None too, and the game's own is there to go back to.
+	const theme = await openBoardTheme(page, 'Background');
+	const now = theme.getByTestId('background-now');
+	const own = theme.getByTestId('background-game-own');
+	await expect(now).toHaveText('Village dusk, from the game');
+	await expect(own).toHaveAttribute('aria-pressed', 'true');
+	await theme.getByRole('button', { name: 'None', exact: true }).tap();
+	await expect(now).toHaveText('None (plain board), for this game');
+	await expect(board).toHaveCount(0);
+	await own.tap();
+	await expect(board).toHaveAttribute('data-layers', '2');
 });
 
 test('a character taken out of a game leaves its scripts too', async ({ page }) => {

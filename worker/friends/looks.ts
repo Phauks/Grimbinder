@@ -16,6 +16,7 @@ import { nameStub, userStub } from '../account/objects.ts';
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';
 import type { AccountLook } from '../account/objects/look.ts';
+import { markSeen } from '../payments/plan-mark.ts';
 import { pictureState } from '../pictures/state.ts';
 import { tellOwner } from '../pictures/tell-owner.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
@@ -35,21 +36,33 @@ export function lookOf(
 	};
 }
 
+/** `look` with its Supporter or Pro mark, when it asks for that to be shown. */
+async function marked(
+	env: FriendsEnv,
+	url: URL | undefined,
+	accountId: string,
+	own: AccountLook,
+	look: ProfileLook
+): Promise<ProfileLook> {
+	if (!url || !own.showMark) return look;
+	const mark = await markSeen(env, url, accountId).catch(() => undefined);
+	return mark ? { ...look, mark } : look;
+}
+
 /** Each friend's look, by id; empty while the shared data Worker is older than this app. */
 export async function friendLooks(
 	env: FriendsEnv,
-	friends: BookEntry[]
+	friends: BookEntry[],
+	url?: URL
 ): Promise<Record<string, ProfileLook>> {
 	try {
 		const looks = await Promise.all(
 			friends.map(async ({ id }) => {
 				const own = await userStub(env, id).look();
-				return [
-					id,
-					lookOf(own, { showLinks: true, showFlags: !!own.flags?.friends }, (rev) =>
-						friendPictureApi(id, rev)
-					)
-				] as const;
+				const look = lookOf(own, { showLinks: true, showFlags: !!own.flags?.friends }, (rev) =>
+					friendPictureApi(id, rev)
+				);
+				return [id, await marked(env, url, id, own, look)] as const;
 			})
 		);
 		return Object.fromEntries(looks);
@@ -58,20 +71,22 @@ export async function friendLooks(
 	}
 }
 
+const publicLookOf = (own: AccountLook, username: string): ProfileLook =>
+	lookOf(own, { showLinks: own.adult, showFlags: own.adult && !!own.flags?.everyone }, (rev) =>
+		profilePictureApi(username, rev)
+	);
+
 /** The look on the profile page of `username`, held by `accountId`, once it is open to everyone. */
 export async function publicLook(
 	env: FriendsEnv,
 	accountId: string,
-	username: string
+	username: string,
+	url: URL
 ): Promise<ProfileLook | undefined> {
 	const own = await userStub(env, accountId)
 		.look()
 		.catch(() => undefined);
-	return own?.everyone
-		? lookOf(own, { showLinks: own.adult, showFlags: own.adult && !!own.flags?.everyone }, (rev) =>
-				profilePictureApi(username, rev)
-			)
-		: undefined;
+	return own?.everyone ? marked(env, url, accountId, own, publicLookOf(own, username)) : undefined;
 }
 
 /** The links `username` shows everyone, for a page other than its profile's (Public games). */
@@ -81,7 +96,8 @@ export async function publicLinks(
 ): Promise<ProfileLink[] | undefined> {
 	try {
 		const holder = await nameStub(env, usernameKey(username)).holder();
-		return holder ? (await publicLook(env, holder, username))?.links : undefined;
+		const own = holder ? await userStub(env, holder).look() : undefined;
+		return own?.everyone ? publicLookOf(own, username).links : undefined;
 	} catch {
 		return undefined;
 	}

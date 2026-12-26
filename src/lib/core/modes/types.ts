@@ -8,6 +8,7 @@
 import type { HeldFile } from './held-files.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import type { GameBackground } from '#lib/core/backgrounds/background-file.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
@@ -279,6 +280,8 @@ interface GameFileHeader {
 export interface GameFile extends GameFileHeader, GameContents {
 	/** The fonts it shows in, by part (`data/fonts.ts`); a script's own win. */
 	fonts?: MadeFonts;
+	/** The background its board shows where nobody has chosen one (M201). */
+	background?: GameBackground;
 	unconfirmed?: FileSection[];
 	game: GameParts;
 	setup: ModeSetup;

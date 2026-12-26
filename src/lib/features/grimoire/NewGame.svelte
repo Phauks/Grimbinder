@@ -65,6 +65,8 @@
 	import type { Room } from '#lib/ui/seating/rooms.ts';
 	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
 	import { openSearch } from '#lib/features/workshop/search-kind.ts';
+	import NewGamePace from '#lib/features/game-settings/NewGamePace.svelte';
+	import { findMode } from '#lib/features/modes/custom-modes.svelte.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -315,6 +317,7 @@
 	useGameWords(() => chosenGame);
 	/** New game's Public games section (not over a game's board, whose room is already open). */
 	let publicSection = $state<NewGamePublic>();
+	let pace = $state<NewGamePace>();
 
 	/**
 	 * Keep seats (Trevor, 2026-12-13: "allow storytellers to retain user seats in case ppl don't
@@ -396,6 +399,12 @@
 	const publicOff = $derived.by(() => {
 		if (table) return t('modes.newGame.notYet');
 		return host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+	});
+
+	const paceOff = $derived.by(() => {
+		if (table) return t('modes.newGame.notYet');
+		if (host === 'local') return t('modes.newGame.oneDevice');
+		return findMode(modeId)?.setup.towns ? t('modes.pace.towns') : undefined;
 	});
 
 	async function findLastSeats() {
@@ -503,6 +512,7 @@
 				});
 				saveDraft({ gameIds: [open.game.gameId] });
 				await restoreChoices([open]);
+				await pace?.start(open.game.gameId);
 				await goto(setupHref(open.game.gameId));
 				return;
 			}
@@ -519,6 +529,7 @@
 			await restoreChoices([open]);
 			// The app runs it: its board is the narrator, never the grimoire.
 			if (host === 'app') gameSettings.set(open.game.gameId, { narrated: true });
+			else await pace?.start(open.game.gameId);
 			// On to Character selection, where Game settings opens (Trevor, 2026-10-29).
 			await goto(setupHref(open.game.gameId));
 		} catch (e) {
@@ -611,6 +622,7 @@
 		/>
 		<RoomPick rooms={roomOptions} value={room || null} disabled={!canRoom} onChange={pickRoom} />
 	</PageSection>
+	{#if !compact}<NewGamePace bind:this={pace} ruleset={chosenGame} off={paceOff} />{/if}
 	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
@@ -674,6 +686,7 @@
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			{ownGame}
 			beforeStart={mayStart}
+			oncreated={async (gameId) => pace?.start(gameId)}
 			{room}
 			inRoom={!!gathered}
 			onimported={imported}

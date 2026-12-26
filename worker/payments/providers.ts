@@ -16,6 +16,7 @@ import {
 	endAll,
 	ofProviders,
 	pays,
+	type KeptSubscription,
 	type SubscriptionStore
 } from '../../src/lib/core/payments/subscriptions.ts';
 import { PracticePayments } from './adapters/practice.ts';
@@ -121,6 +122,20 @@ export async function planOf(env: PaymentEnv, url: URL, account: PlanStore): Pro
 export const hasPlan = async (env: PaymentEnv, url: URL, account: PlanStore): Promise<boolean> =>
 	(await planOf(env, url, account)) !== 'free';
 
+/**
+ * The plan by what is kept with the account, for when someone else looks at it: nothing is asked
+ * of a payment company, and a gift that waits goes on waiting until its owner is here.
+ */
+export async function keptPlan(
+	env: PaymentEnv,
+	url: URL,
+	account: Pick<PlanStore, 'profile' | 'subscriptions'>
+): Promise<AccountPlan> {
+	const now = Date.now();
+	if (givenNow((await account.profile())?.given, now)) return 'pro';
+	return planBy(ofProviders(await account.subscriptions(), paymentProviders(env, url)), now);
+}
+
 /** What the account's subscriptions make its plan; `free` while payments are switched off. */
 async function paidPlan(
 	env: PaymentEnv,
@@ -134,7 +149,11 @@ async function paidPlan(
 	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
 		ofProviders(await account.subscriptions(), providers)
 	);
-	const paying = mine.filter((each) => pays(each, now));
+	return planBy(mine, now);
+}
+
+function planBy(subscriptions: readonly KeptSubscription[], now: number): AccountPlan {
+	const paying = subscriptions.filter((each) => pays(each, now));
 	if (!paying.length) return 'free';
 	return paying.every(({ trial }) => trial) ? 'trial' : 'pro';
 }

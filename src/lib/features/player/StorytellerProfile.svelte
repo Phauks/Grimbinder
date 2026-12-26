@@ -23,9 +23,7 @@
 
 	let { open = $bindable(false), name, look, roomCode }: Props = $props();
 	// Sent to seated players alone, so apart from the look every screen has (room-flags.ts).
-	const flags = $derived(
-		joinedRoom.player?.code === roomCode ? joinedRoom.player.view?.flags?.storyteller : undefined
-	);
+	const view = $derived(joinedRoom.player?.code === roomCode ? joinedRoom.player.view : undefined);
 	const picture = $derived(
 		isImageHash(look?.picture) ? roomImagePath(roomCode, look.picture) : undefined
 	);
@@ -39,6 +37,7 @@
 	frame={parseFrameId(look?.frame)}
 	words={parseProfileWords(look ?? {})}
 	{picture}
-	{flags}
+	flags={view?.flags?.storyteller}
+	mark={view?.marks?.storyteller}
 	friend={{ code: roomCode, storyteller: true }}
 />

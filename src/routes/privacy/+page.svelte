@@ -13,9 +13,11 @@
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
 	import ForumSection from './ForumSection.svelte';
+	import MessagesSection from './MessagesSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
+	import SlowGamesSection from './SlowGamesSection.svelte';
 </script>
 
 <svelte:head>
@@ -30,17 +32,18 @@
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
 			and settings stay on your device unless you sign in. Our server stores a custom script only when
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
-			its view-only link is on or an admin watches), a short record of each game played in a live room
-			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups, the questions you ask about rulings and what
-			you write in the forum. Voice and video in online play are passed on, and not stored, unless you
-			agree to be recorded (below). Room chat is passed on too, and only what is written to everyone in
-			Town is kept, until the game ends, for people who lost their connection (below). Your voice or camera
-			goes on a live stream of a game only if you turn that on yourself (below). If you turn on Caption
-			my voice, the devices of people who hear you can write what you say as text, and neither the sound
-			nor the text goes to our server for it (below). If you turn on Record my voice or Record my camera
-			in a game, what is recorded of you is kept for 30 days (below). The app also counts games and errors
-			without saying who or which device they came from (below).
+			its view-only link is on, an admin watches, or a slow game may be handed to someone else), a short
+			record of each game played in a live room with no names in it (below), a report only when you send
+			one, and your account only if you sign in, with the messages you write to friends and groups, the
+			questions you ask about rulings and what you write in the forum. Voice and video in online play
+			are passed on, and not stored, unless you agree to be recorded (below). Room chat is passed on too,
+			and only what is written to everyone in Town is kept, until the game ends, for people who lost their
+			connection (below). A slow game, played by text over days, keeps its chat until a week after the
+			game (below). Your voice or camera goes on a live stream of a game only if you turn that on yourself
+			(below). If you turn on Caption my voice, the devices of people who hear you can write what you
+			say as text, and neither the sound nor the text goes to our server for it (below). If you turn on
+			Record my voice or Record my camera in a game, what is recorded of you is kept for 30 days (below).
+			The app also counts games and errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -201,7 +204,8 @@
 			The room holds what everyone at the table can already see: each seat's number and player name,
 			who looks dead, today's nominations and executions, and the script. It never holds characters,
 			reminders, notes or anything else in the grimoire, unless the Storyteller turns on its
-			view-only grimoire link or one of the site's admins watches (below).
+			view-only grimoire link, lets someone else take over a slow game, or one of the site's admins
+			watches (below).
 		</p>
 		<p>
 			The room also holds the board's background, so every device and table display shows the same
@@ -274,6 +278,11 @@
 			shows it. The push service sees only that a message was sent. Turning the alert off stops the
 			address working, and the room deletes it with the room.
 		</p>
+		<p>
+			A slow game can tell you when a new day starts, a vote is about to end or something is waiting
+			for you, if you turn that on. It works the same way, with your device's push address, and you
+			don't need an account. A notification can say who wrote to you, never what they wrote.
+		</p>
 		<ul>
 			<li>
 				Devices join with a name, and only the Storyteller sees it until they seat that device.
@@ -283,7 +292,10 @@
 				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
 			</li>
 			<li>Each device proves who it is with a random key, which the room keeps only as a hash.</li>
-			<li>A room is deleted when the Storyteller closes it, or 24 hours after it was last used.</li>
+			<li>
+				A room is deleted when the Storyteller closes it, or 24 hours after it was last used. A slow
+				game's room is deleted 14 days after it was last used.
+			</li>
 			<li>The room code appears in our request logs; the room's contents don't.</li>
 			<li>
 				Our server limits how many rooms one IP address can open or join each minute, using
@@ -335,12 +347,12 @@
 			Town, with who wrote each, when, its reactions and who it was for, so people who lose their
 			connection or close the app get the ones they missed. They are deleted when the game ends or a
 			new one starts, when the Storyteller turns Chat off or closes the room, and after a day with
-			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Our server
-			keeps no other room chat. Your device keeps the messages only while you stay where they were
-			said, and forgets them when you move to another room, join or leave the Storyteller's call, or
-			close the app. While you write, the people who would get your message see that you are typing,
-			not what. We don't keep that. The same goes for a quick emoji you send in a call: it shows for
-			a few seconds and we don't keep it.
+			nobody in it, and leave Cloudflare's own history of our storage within 30 days. Except in a
+			slow game (below), our server keeps no other room chat, and your device keeps the messages
+			only while you stay where they were said, and forgets them when you move to another room, join
+			or leave the Storyteller's call, or close the app. While you write, the people who would get
+			your message see that you are typing, not what. We don't keep that. The same goes for a quick
+			emoji you send in a call: it shows for a few seconds and we don't keep it.
 		</p>
 		<ul>
 			<li>
@@ -413,6 +425,7 @@
 			not your consent to the app recording or streaming you, which it asks for separately.
 		</p>
 	</PageSection>
+	<SlowGamesSection />
 	<PageSection title="Live streams">
 		<p>
 			Whoever runs a room can allow streaming. Someone in the game can then stream it to a site such
@@ -594,62 +607,7 @@
 			</li>
 		</ul>
 	</PageSection>
-	<PageSection title="Messages">
-		<p>
-			With an account you can write to a friend, to several friends together, and in the chat of a
-			group you are in. This is apart from room chat. Our server keeps:
-		</p>
-		<ul>
-			<li>
-				Each message: who wrote it, its words, when, what it said before each edit, who reacted to
-				it, and whether it is pinned. We don't keep who pinned it. Messages are deleted a year after
-				they were sent. Deleting your own message deletes it for everyone at once, and from
-				Cloudflare's own history of our storage within 30 days.
-			</li>
-			<li>
-				Who is in each chat, who asked them, the name you gave it, and when you last opened it, to
-				count what is new to you. Nobody else is shown when you read something.
-			</li>
-			<li>
-				The channels in a group's chat, their names, and which ones you mute. Nobody else is shown
-				what you mute.
-			</li>
-			<li>
-				What you send with the + button: a script, a Workshop item, or an invite to your live game.
-				The message keeps the item's name and its link or the room's code, and people in the chat
-				open it from there. An invite stops working when the game closes or after 12 hours.
-			</li>
-			<li>
-				If you turn on "Notify me of new messages" in a chat's details, that choice, until you turn
-				it off or leave the chat. Your account also keeps that device's push address (up to 5
-				devices, apart from game invites and groups) until you turn off the last chat's
-				notifications there. Signing out on that device stops its address working. Your browser's
-				push service (Google, Apple, Mozilla or Microsoft) carries the notification, encrypted so it
-				can't read it. It says who wrote and in which chat, never what they wrote.
-			</li>
-		</ul>
-		<p>
-			Only the people in a chat can read it. You join a chat with several people, or a group's chat,
-			only if you say yes, and you can leave it. Someone asked in later sees only what is sent from
-			then on; someone who joins a group's chat also sees its earlier messages. A group's chat can
-			have several channels: saying yes to the chat covers all of them, and any added later, and
-			leaving it leaves them all. A group's owner can delete any message in its chat, add, rename
-			and delete channels, and turn the chat off. Deleting a channel deletes its messages the same
-			way as deleting your own, and a message someone reported stays with the report. You can block
-			whoever wrote a message, and then you don't see what they write. While you write, the people
-			who would get your message see that you are typing, not what. We don't keep that.
-		</p>
-		<p>
-			The app gives its admins no way to open a chat. They read a message only when someone reports
-			it, and can delete that message. If someone reports a channel's name, an admin can read that
-			name and remove it. Messages are encrypted on their way to and from our server and in its
-			storage, but not end to end.
-		</p>
-		<p>
-			"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote. Deleting
-			your account deletes everything you wrote, in every chat, and your chats with one friend.
-		</p>
-	</PageSection>
+	<MessagesSection />
 	<RulingsSection />
 	<ForumSection />
 	<PicturesSection />
@@ -755,6 +713,12 @@
 				script's logo or background, load from the sites the script names (logos without telling that
 				site which page asked), which see your request like any page visit. The three base editions' logos
 				come with the app.
+			</li>
+			<li>
+				<strong>Tables from Tabletop Simulator.</strong> When you import a table, its cards load straight
+				from the sites the table names, often Steam's, so those sites see your request like any page visit.
+				We don't get the table's file. The draft you make from it, with small copies of its pictures,
+				is saved like your other drafts.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of

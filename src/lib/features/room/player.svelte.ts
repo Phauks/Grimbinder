@@ -319,7 +319,7 @@ export class RoomPlayer {
 		const { avatar, frame, pronouns, flavour: tagline, details } = playerSettings.current;
 		const flags = shownFlags(playerSettings.current.flags);
 		const achievements = achievementSets.profile;
-		const { nameColour } = playerSettings.current;
+		const { nameColour, showMark } = playerSettings.current;
 		const picture = await this.#picture();
 		const { me } = this.view ?? this.waiting ?? {};
 		if (
@@ -329,6 +329,7 @@ export class RoomPlayer {
 			me.picture === picture &&
 			sameFlags(me.flags, flags) &&
 			me.nameColour === nameColour &&
+			me.showMark === showMark &&
 			me.pronouns === pronouns &&
 			me.tagline === tagline &&
 			sameDetails(me.details, details) &&
@@ -342,6 +343,7 @@ export class RoomPlayer {
 			picture,
 			flags,
 			nameColour,
+			showMark,
 			pronouns,
 			tagline,
 			details,
@@ -355,6 +357,7 @@ export class RoomPlayer {
 			...(picture ? { picture } : {}),
 			...(flags ? { flags } : {}),
 			...(nameColour ? { nameColour } : {}),
+			...(showMark ? { showMark } : {}),
 			...(pronouns ? { pronouns } : {}),
 			...(tagline ? { tagline } : {}),
 			...(details?.length ? { details } : {}),

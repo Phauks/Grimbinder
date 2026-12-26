@@ -145,7 +145,11 @@ class SyncedSettings {
 				// A picture or someone's own layers follow with the account's others (library/media-sync.svelte.ts); until it
 				// is here, the board is plain.
 				const choice: BackgroundChoice | undefined =
-					background.kind === 'none' || apart ? undefined : background;
+					background.kind === 'none' || apart
+						? undefined
+						: background.kind === 'plain'
+							? { kind: 'none' }
+							: background;
 				await mediaQuietly(backgroundRef('default'), () =>
 					choice ? saveBackground('default', choice) : clearBackground('default')
 				);

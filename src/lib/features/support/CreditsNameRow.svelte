@@ -1,7 +1,5 @@
 <script lang="ts">
-	import type { CreditsNameStatus } from '#lib/core/payments/payments-api.ts';
 	import { MAX_CREDITS_NAME } from '#lib/core/payments/support.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { payments } from '#lib/features/plans/payments-client.ts';
 	import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -11,25 +9,18 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { supportStatus } from './support-status.svelte.ts';
 
 	/**
 	 * The name a Supporter shows on the Credits page (plan M196): none until they type one, never
 	 * their username by itself, and gone as soon as they clear it.
 	 */
-	let status = $state.raw<CreditsNameStatus>();
+	const status = $derived(supportStatus.current);
 	let open = $state(false);
 	let text = $state('');
 	let busy = $state(false);
 	const saved = $derived(status?.name ?? '');
 
-	$effect(() => {
-		if (account.status !== 'signed-in') return;
-		// Left off when payments can't be reached.
-		payments.creditsName().then(
-			(now) => (status = now),
-			() => {}
-		);
-	});
 	$effect(() => {
 		if (open) text = saved;
 	});
@@ -40,7 +31,7 @@
 		if (busy || name === saved || !stoppedWords.allow(name)) return;
 		busy = true;
 		try {
-			status = await payments.setCreditsName(name || null);
+			supportStatus.current = await payments.setCreditsName(name || null);
 			open = false;
 		} catch (e) {
 			toast(t('support.name.failed'), e instanceof Error ? e.message : String(e));

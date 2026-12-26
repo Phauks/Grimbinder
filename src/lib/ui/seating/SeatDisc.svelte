@@ -8,6 +8,8 @@
 	import AvatarFace from './AvatarFace.svelte';
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
+	import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
+	import PlanMarkBand from './PlanMarkBand.svelte';
 	import PlayerNameMark from '#lib/ui/token/PlayerNameMark.svelte';
 
 	/**
@@ -48,6 +50,8 @@
 		 * chose. Only where the people playing see the seat: never a Public Town or a spectator's.
 		 */
 		flags?: ShownFlags;
+		/** That they support the app or have Pro, in a band over the token; to the same people. */
+		mark?: PlanMark;
 		/** Their connection is slow in the call (Trevor, 2026-12-24, picked "Small signal bars by the name"). */
 		slow?: boolean;
 		/**
@@ -101,6 +105,7 @@
 		avatar,
 		picture,
 		flags,
+		mark,
 		slow,
 		notInPlay,
 		role,
@@ -166,6 +171,7 @@
 		{#if camera}{@render camera(!face)}{/if}
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
+		{#if mark}<PlanMarkBand {mark} />{/if}
 		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} {slow} />{/if}
 		<SeatStats {stats} press={pressStats} />
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}

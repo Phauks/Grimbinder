@@ -292,7 +292,7 @@ export const workshop = {
 	'workshop.useAsTheme': 'Use as your theme',
 	'workshop.usedAsTheme': 'Now your theme',
 	'workshop.usedAsClock': 'This is now the clock for every nomination vote you run',
-	'workshop.usedOnBoard': 'This is now the background of every game that doesn’t have its own',
+	'workshop.usedOnBoard': 'This is now the background of every game you haven’t chosen another for',
 	'workshop.checksumFailed':
 		'The download didn’t match its checksum, so nothing was added. Try again.',
 	'workshop.notAScript': 'The app can’t read this script.',

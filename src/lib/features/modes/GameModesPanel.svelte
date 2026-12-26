@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { GameId } from '#lib/core/model/index.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
@@ -123,6 +124,8 @@
 		 * Public games listing, until the Storyteller signs in or names it). `go` tries again.
 		 */
 		beforeStart?: (players: number, go: () => void) => boolean;
+		/** The game was made, before its screens open; not told of several towns at once. */
+		oncreated?: (gameId: GameId) => Promise<void>;
 		/** The room the game starts in: a room's id, or false for None (New game's Room). */
 		room?: string | false;
 		/** New game is open over the Room, where Back from the game's setup returns. */
@@ -142,6 +145,7 @@
 		local,
 		ownGame,
 		beforeStart,
+		oncreated,
 		room,
 		inRoom = false
 	}: Props = $props();
@@ -464,6 +468,7 @@
 					},
 					(name, number) => t('modes.campaign.scriptName', { name, number })
 				);
+				await oncreated?.(open.game.gameId);
 				await goto(setupHref(open.game.gameId));
 				return;
 			}
@@ -508,6 +513,7 @@
 			});
 			saveDraft({ gameIds: [open.game.gameId] });
 			await restoreChoices([open]);
+			await oncreated?.(open.game.gameId);
 			await goto(setupHref(open.game.gameId));
 		} catch (e) {
 			reportError(e, { area: 'grimoire' });

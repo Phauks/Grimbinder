@@ -124,8 +124,10 @@
 		gap: var(--space-4);
 		width: min(100%, calc(34 * var(--u)));
 	}
+	/* Its height too, so the list below doesn't move when the picture arrives. */
 	img {
 		width: calc(4.5 * var(--u));
+		height: calc(4.5 * var(--u));
 	}
 	.name {
 		margin: 0;

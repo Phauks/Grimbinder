@@ -134,7 +134,7 @@ export async function handleProfiles(
 	if (pictured) return publicPicture(env, holder, pictured.rev);
 	const [games, look, rating] = await Promise.all([
 		book.gamesPlayed().catch(() => undefined),
-		publicLook(env, holder, user.username),
+		publicLook(env, holder, user.username, new URL(request.url)),
 		userStub(env, holder)
 			.storytellerRating(Date.now())
 			.catch(() => undefined)

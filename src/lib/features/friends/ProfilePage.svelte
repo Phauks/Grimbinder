@@ -15,6 +15,7 @@
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
 	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
+	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -143,6 +144,8 @@
 	{#snippet subtitle()}<span data-testid="profile-games"
 			>{#if !loading && nameFlags(look?.flags).length}<span class="flags"
 					><NameFlags flags={look?.flags} /></span
+				>{/if}{#if !loading && look?.mark}<span class="flags"
+					><PlanMarkPill mark={look.mark} /></span
 				>{/if}{[
 				loading ? undefined : look?.pronouns,
 				profile?.games === undefined
@@ -178,6 +181,7 @@
 						picture={look.picture}
 						frame={look.frame}
 						flags={look.flags}
+						mark={look.mark}
 						words={look}
 					>
 						{#snippet links()}{#if look.links?.length}<ProfileLinks

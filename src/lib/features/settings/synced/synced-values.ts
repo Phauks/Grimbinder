@@ -63,7 +63,10 @@ type DeviceBoard = (typeof DEVICE_BOARD_LOOKS)[number];
  * someone's own layers, which may hold some (library/media-parts.ts keeps both).
  */
 export type BackgroundRef =
+	/** Nothing chosen: each game's own shows. */
 	| { kind: 'none' }
+	/** None, chosen: a plain board, whatever a game brings. */
+	| { kind: 'plain' }
 	| { kind: 'script' }
 	| { kind: 'image' }
 	| { kind: 'layers' }
@@ -94,7 +97,8 @@ function without<T extends object, K extends keyof T>(value: T, keys: readonly K
 }
 
 export function backgroundRef(choice: BackgroundChoice | undefined): BackgroundRef {
-	if (!choice || choice.kind === 'none') return { kind: 'none' };
+	if (!choice || choice.kind === 'game') return { kind: 'none' };
+	if (choice.kind === 'none') return { kind: 'plain' };
 	if (choice.kind === 'preset') return { kind: 'preset', id: choice.id, params: choice.params };
 	if (choice.kind === 'moving') return { kind: 'moving', id: choice.id, params: choice.params };
 	return { kind: choice.kind };
@@ -102,8 +106,13 @@ export function backgroundRef(choice: BackgroundChoice | undefined): BackgroundR
 
 function parseBackgroundRef(raw: unknown): BackgroundRef {
 	const value = record(raw);
-	if (value.kind === 'script' || value.kind === 'image' || value.kind === 'layers')
-		return { kind: value.kind };
+	switch (value.kind) {
+		case 'plain':
+		case 'script':
+		case 'image':
+		case 'layers':
+			return { kind: value.kind };
+	}
 	const still = value.kind === 'preset' ? parseStill(value) : undefined;
 	if (still) return { kind: 'preset', ...still };
 	const moving = value.kind === 'moving' ? parseMoving(value) : undefined;

@@ -187,6 +187,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// A Tabletop Simulator table's cards sorted into a game (2026-12-26).
+				id: 'table-import',
+				icon: 'uploadFile',
+				title: 'showcase.tableImport',
+				line: 'showcase.tableImportLine',
+				target: { page: '/import-table' }
+			},
+			{
 				// Collections or Custom, and one Import box (2026-12-22).
 				id: 'import',
 				icon: 'uploadFile',

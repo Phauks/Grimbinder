@@ -2,7 +2,7 @@
 	import type { GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import ModeInspectDialog from './ModeInspectDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { shownAbout } from './shown-about.ts';
 
 	/**
@@ -41,7 +41,11 @@
 	</ul>
 {/if}
 {#if inspecting}
-	<ModeInspectDialog bind:open={inspectOpen} mode={inspecting} />
+	<LazyDialog
+		load={() => import('./ModeInspectDialog.svelte')}
+		bind:open={inspectOpen}
+		mode={inspecting}
+	/>
 {/if}
 
 <style>

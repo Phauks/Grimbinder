@@ -4,6 +4,8 @@
  * the table (`PublicGameState.slow`), and the room keeps such a game far longer than one played
  * in an evening.
  */
+import { hasNights } from '../data/ruleset/round-names.ts';
+import type { Ruleset } from '../data/ruleset/types.ts';
 import type { RoomState } from './room.ts';
 
 /** How many days one day or night of the game may last. */
@@ -19,6 +21,16 @@ export interface SlowGame {
 	 */
 	standIn?: true;
 }
+
+/** What New game's switch starts at. */
+export const NEW_SLOW_GAME: SlowGame = { days: 2, nights: 1 };
+
+/**
+ * Whether a game can be played slowly: a person runs it, by nights and by days with a vote. The
+ * rest of a slow game (the day's clock, votes left open, planned actions) is made of those.
+ */
+export const canBeSlow = (ruleset: Ruleset): boolean =>
+	ruleset.host.by !== 'app' && ruleset.day.kind !== 'none' && hasNights(ruleset);
 
 /** A stored or sent slow game, or undefined for one played at the usual pace. */
 export function parseSlowGame(raw: unknown): SlowGame | undefined {

@@ -182,6 +182,9 @@ export const showcase = {
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their own devices with the room code, or find a public game to join.',
+	'showcase.slowGames': 'Slow games',
+	'showcase.slowGamesLine':
+		'Play by text over weeks. A day lasts up to three days, votes stay open until it ends, and players can plan theirs ahead.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a day and time for a game and see who’s going. A full game has a waiting list, and you can get a reminder before it starts.',
@@ -252,6 +255,9 @@ export const showcase = {
 	'showcase.tableExport': 'Download for Tabletop Simulator',
 	'showcase.tableExportLine':
 		'In the menu of a game in your Library: its cards, tokens and night order as a table to open there.',
+	'showcase.tableImport': 'Import from Tabletop Simulator',
+	'showcase.tableImportLine':
+		'Import a table you saved there, choose which cards are characters and which are tokens, and finish the game in the Game designer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
@@ -278,7 +284,7 @@ export const showcase = {
 	'showcase.cardSetsLine': 'Sets of info token cards for any game. You can use several at once.',
 	'showcase.buildBackground': 'Background builder',
 	'showcase.buildBackgroundLine':
-		'Make a board background out of clouds, light, particles, your own pictures or a shader you write, then share it on the Workshop.',
+		'Make a board background out of clouds, light, particles, your own pictures or a shader you write. Share it on the Workshop, or give it to a game you make.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make your own game, or change one with a mode or rule, and open each step to see how it plays.',
