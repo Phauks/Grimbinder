@@ -140,7 +140,7 @@
 									onclick={() => onChoose?.()}
 								>
 									<span>{t('shell.status')}</span>
-									<span class="away"><Icon name="openInNewTab" /></span>
+									<span class="away"><Icon name="openInNewTab" label={t('shell.newTab')} /></span>
 								</a>
 							</li>
 						{/if}

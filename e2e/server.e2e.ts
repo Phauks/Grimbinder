@@ -130,7 +130,9 @@ test('an admin writes on the status page, which the menu links to', async ({ pag
 	});
 	await page.goto('/');
 	const menu = await menuAt(page, 'App');
-	await expect(menu.getByRole('link', { name: 'Status' })).toHaveAttribute('href', STATUS_URL);
+	const link = menu.getByRole('link', { name: 'Status Opens in a new tab' });
+	await expect(link).toHaveAttribute('href', STATUS_URL);
+	await expect(link).toHaveAttribute('target', '_blank');
 	await signIn(page, listedAdmin(testInfo, 26));
 	await page.goto('/server');
 
