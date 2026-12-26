@@ -18,6 +18,7 @@ import {
 	runningClock,
 	sourceName,
 	sourceWords,
+	type PackList,
 	stoppedClock,
 	type Random,
 	type RoundClock
@@ -79,6 +80,8 @@ export interface AskGame {
 	players: string[];
 	list: string;
 	ownWords: string[];
+	/** The list as data packs make it, kept for the rounds to come. */
+	pack?: PackList;
 	/** The clock, in seconds: any length the host likes (Trevor, 2026-12-18). */
 	seconds: number;
 	/** Words already played this game, so a list repeats only once it runs out. */
@@ -90,6 +93,8 @@ export interface AskSetup {
 	players: readonly string[];
 	list: string;
 	ownWords?: readonly string[];
+	/** The list as data packs make it, when any adds to it. */
+	pack?: PackList;
 	seconds: number;
 }
 
@@ -102,7 +107,7 @@ export type AskProblem = 'players' | 'names' | 'words' | 'list' | 'clock';
 export function askProblem(rules: AskRules, setup: AskSetup): AskProblem | undefined {
 	const players = playersProblem(setup.players, rules.setup.min, rules.setup.max);
 	if (players) return players;
-	const words = sourceWords(setup.list, setup.ownWords);
+	const words = sourceWords(setup.list, setup.ownWords, setup.pack);
 	if (!words) return 'list';
 	if (!words.length) return 'words';
 	return setup.seconds > 0 ? undefined : 'clock';
@@ -139,8 +144,13 @@ function dealRoles(
 
 function newRound(table: Omit<AskGame, 'round'>, answerer: number, random: Random): AskGame {
 	const rules = table.rules;
-	const drawn = drawWords(sourceWords(table.list, table.ownWords) ?? [], table.used, 1, random);
-	const category = sourceName(table.list);
+	const drawn = drawWords(
+		sourceWords(table.list, table.ownWords, table.pack) ?? [],
+		table.used,
+		1,
+		random
+	);
+	const category = sourceName(table.list, table.pack);
 	const { answers } = rules.questions;
 	return {
 		...table,
@@ -171,6 +181,7 @@ export function startAsk(rules: AskRules, setup: AskSetup, random: Random = Math
 			players,
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? cleanWords(setup.ownWords ?? []) : [],
+			...(setup.pack ? { pack: setup.pack } : {}),
 			seconds: setup.seconds,
 			used: []
 		},

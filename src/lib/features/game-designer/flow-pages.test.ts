@@ -120,7 +120,7 @@ describe('the pages of How it plays', () => {
 		expect(pagesOf(partsOf('botc')).ids('deal')).toEqual(['bag', 'draw', 'check']);
 		expect(pagesOf(partsOf('botc'), { assignment: 'draft' }).ids('deal')).toEqual(['draw']);
 		expect(pagesOf(partsOf('botc'), { assignment: 'choose-own' }).step('deal', 'draw').line).toBe(
-			'The bag deals a type, and each player chooses a character of it'
+			'The bag deals a type, and each player chooses a character'
 		);
 	});
 
@@ -197,7 +197,7 @@ describe('the pages of How it plays', () => {
 		expect(clocktower.page('death').steps.map((s) => s.line)).toEqual([
 			'Only that they died',
 			'They may still talk',
-			'One vote left for the rest of the game'
+			'One vote left'
 		]);
 		expect(clocktower.ids('over')).toEqual(['good', 'evil', 'enders']);
 		expect(clocktower.step('over', 'enders').faces?.cast.map((c) => c.id)).toEqual([

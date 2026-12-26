@@ -301,7 +301,7 @@ export class Room extends DurableObject<RoomEnv> {
 	async callHostKey(hostKeyHash: string): Promise<{ key: string } | undefined> {
 		const room = await this.load();
 		if (room?.hostKeyHash !== hostKeyHash) return undefined;
-		return newCallHostKey(this.ctx, this.callMoved);
+		return newCallHostKey(this.ctx, hostKeyHash, this.callMoved);
 	}
 
 	/** Someone goes on from their browser in our app, or back (room-move.ts). */

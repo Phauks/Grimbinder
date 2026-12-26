@@ -6,6 +6,7 @@
  * alignment (good/evil) is the team (04-architecture.md §3).
  */
 import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
+import type { Credit } from './credits.ts';
 import type { MadeFonts } from './fonts.ts';
 import type { ImageColour } from './image-colour.ts';
 import type { CharacterRules } from './character-rules.ts';
@@ -165,6 +166,8 @@ export interface CharacterCredit {
 	by?: string;
 	art?: string;
 	page?: string;
+	/** Everyone who worked on it, with what each did (its Workshop item's credits). */
+	people?: Credit[];
 }
 
 export interface Character {

@@ -26,6 +26,7 @@ import {
 	type BluffPhase,
 	type BluffSetup
 } from './bluff.ts';
+import { readQuestionKinds } from './data-pack.ts';
 import type { BluffRules } from './bluff-rules.ts';
 import { anyPlayers } from './party-setup.ts';
 import type { Random } from './table.ts';
@@ -198,9 +199,11 @@ export function parseBluffSetup(
 	seats: number
 ): BluffTableSetup | null {
 	if (typeof raw !== 'object' || raw === null) return null;
-	const { turns, kind } = raw as Record<string, unknown>;
+	const { turns, kind, packs } = raw as Record<string, unknown>;
 	if (typeof kind !== 'string' || !Number.isInteger(turns)) return null;
-	const setup = { turns: turns as number, kind };
+	const sent = packs === undefined ? undefined : readQuestionKinds(packs);
+	if (packs !== undefined && !sent) return null;
+	const setup = { turns: turns as number, kind, ...(sent ? { packs: sent } : {}) };
 	if (setup.turns < 1 || setup.turns > rules.turns.most) return null;
 	return bluffProblem(rules, { ...setup, players: anyPlayers(seats) }) ? null : setup;
 }

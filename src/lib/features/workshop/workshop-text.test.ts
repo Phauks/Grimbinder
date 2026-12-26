@@ -19,13 +19,9 @@ describe('how each Workshop kind reads', () => {
 
 it('someone who works on an item hears why they can’t review it', () => {
 	expect(cantReview({ hidden: false })).toBeUndefined();
-	expect(cantReview({ role: 'owner', hidden: false })).toBe(
-		'You made it, and reviews come from other people.'
-	);
+	expect(cantReview({ role: 'owner', hidden: false })).toBe('You can’t review your own item.');
 	for (const role of ['member', 'collaborator'] as const) {
-		expect(cantReview({ role, hidden: false })).toBe(
-			'You work on it, and reviews come from other people.'
-		);
+		expect(cantReview({ role, hidden: false })).toBe('You can’t review an item you work on.');
 	}
 	expect(cantReview({ hidden: true })).toBe('It’s hidden from the Workshop.');
 });

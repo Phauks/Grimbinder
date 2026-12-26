@@ -65,8 +65,7 @@ export const settings = {
 	'settings.soundPack.publish': 'Publish {name} to the Workshop',
 	'settings.soundPack.delete': 'Delete {name}',
 	'settings.soundPack.deleteTitle': 'Delete {name}?',
-	'settings.soundPack.deleteBody':
-		'Moments that use its sounds will be silent until you choose others.',
+	'settings.soundPack.deleteBody': 'Moments that use its sounds will be silent.',
 	'settings.soundPack.add': 'Add sound pack',
 	'settings.soundPack.find': 'Find in Workshop',
 	'settings.soundPack.addTitle': 'Add sound pack',

@@ -263,11 +263,9 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 
 test('Public Town with a wrong or closed code says so', async ({ page }) => {
 	await page.goto('/town/12345');
-	await expect(page.getByRole('alert')).toHaveText(
-		'That isn’t a room code. Room codes have six digits.'
-	);
+	await expect(page.getByRole('alert')).toHaveText('Room codes have six digits.');
 	await page.goto('/town/000001');
-	await expect(page.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
+	await expect(page.getByRole('alert')).toHaveText('That room is closed, or the code is wrong.');
 	await expect(page.getByTestId('player-grim')).toHaveCount(0);
 });
 

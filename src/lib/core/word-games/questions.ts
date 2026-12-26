@@ -9,10 +9,10 @@ import data from './questions.json' with { type: 'json' };
 export interface Question {
 	question: string;
 	answer: string;
-	/** Its Wikidata item, such as Q42. */
-	item: string;
+	/** Its Wikidata item, such as Q42; a data pack's question may have none. */
+	item?: string;
 	/** Its English Wikipedia article's title. */
-	article: string;
+	article?: string;
 }
 
 export interface QuestionKind {
@@ -25,15 +25,12 @@ export const QUESTION_KINDS: readonly QuestionKind[] = data;
 /** Every kind together, New game's first choice. */
 export const ALL_KINDS = 'all';
 
-/** The questions of one kind, or of every kind; none for a kind this build doesn't have. */
-export function questionsOf(kind: string): readonly Question[] | undefined {
-	if (kind === ALL_KINDS) return QUESTION_KINDS.flatMap((k) => k.questions);
-	return QUESTION_KINDS.find((k) => k.id === kind)?.questions;
-}
-
-/** Where a question's answer can be read. */
+/** Where a question's answer can be read, for what it names. */
 export const sourcesOf = ({ item, article }: Question) => ({
-	wikipedia:
-		`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(' ', '_'))}` as const,
-	wikidata: `https://www.wikidata.org/wiki/${encodeURIComponent(item)}` as const
+	wikipedia: article
+		? (`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(' ', '_'))}` as const)
+		: undefined,
+	wikidata: item
+		? (`https://www.wikidata.org/wiki/${encodeURIComponent(item)}` as const)
+		: undefined
 });

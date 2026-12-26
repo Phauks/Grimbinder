@@ -22,6 +22,7 @@ import {
 	playersProblem,
 	sourceName,
 	sourceWords,
+	type PackList,
 	type Random
 } from './table.ts';
 
@@ -80,6 +81,8 @@ export interface ClueGame {
 	/** A list's id, `own` for the host's typed words, or `master` for a player who writes it. */
 	list: string;
 	ownWords: string[];
+	/** The list as data packs make it, kept for the rounds to come. */
+	pack?: PackList;
 	/** Each round shows the table a word grid. */
 	grid: boolean;
 	/** Words already played this game, so a list repeats only once it runs out. */
@@ -95,6 +98,8 @@ export interface ClueSetup {
 	counts: Readonly<Record<string, number>>;
 	list: string;
 	ownWords?: readonly string[];
+	/** The list as data packs make it, when any adds to it. */
+	pack?: PackList;
 	grid?: boolean;
 }
 
@@ -124,7 +129,7 @@ export function setupProblem(rules: WordParts, setup: ClueSetup): ClueProblem | 
 	if (players) return players;
 	const master = list === MASTER && !!rules.word.master;
 	if (!master) {
-		const words = sourceWords(list, setup.ownWords);
+		const words = sourceWords(list, setup.ownWords, setup.pack);
 		if (!words) return 'list';
 		if (!words.length) return 'words';
 		if (needsNear(rules, counts) && words.length < 2) return 'pair';
@@ -158,11 +163,11 @@ function wordsOf(table: Table, master: number | undefined, random: Random) {
 	if (master !== undefined)
 		return { used: table.used, round: { word: '', phase: 'word' as const } };
 	const rules = table.rules;
-	const words = sourceWords(table.list, table.ownWords) ?? [];
+	const words = sourceWords(table.list, table.ownWords, table.pack) ?? [];
 	const count = needsNear(rules, table.counts) ? 2 : 1;
 	const drawn = drawWords(words, table.used, count, random);
 	const [word, near] = drawn.words;
-	const category = sourceName(table.list);
+	const category = sourceName(table.list, table.pack);
 	const size = table.grid ? rules.word.grid : undefined;
 	return {
 		used: drawn.used,
@@ -225,6 +230,7 @@ export function startClues(
 			counts: Object.fromEntries(counted.map((role) => [role.id, countOf(role, setup.counts)])),
 			list: setup.list,
 			ownWords: setup.list === OWN_WORDS ? cleanWords(setup.ownWords ?? []) : [],
+			...(setup.pack ? { pack: setup.pack } : {}),
 			grid: !!setup.grid && !!rules.word.grid && setup.list !== MASTER,
 			used: [],
 			points: players.map(() => 0)

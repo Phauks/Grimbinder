@@ -110,7 +110,7 @@ test('a designer hears a step in the narrator’s voice, and a game with a host 
 	const host = page.locator('[data-path="game.host"]').getByRole('combobox');
 	await host.tap();
 	await page.getByRole('option').first().tap();
-	await expect(lines).toContainText('No one hears these lines');
+	await expect(lines).toContainText('The app doesn’t read these');
 	await expect(night).toBeDisabled();
 	await expect(lines.getByRole('listitem')).toHaveCount(0);
 });

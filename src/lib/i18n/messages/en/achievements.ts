@@ -10,7 +10,7 @@ export const achievements = {
 	'achievements.shown': 'Shown on your profile',
 	'achievements.locked': 'Not earned yet',
 	'achievements.hidden': 'Hidden achievement',
-	'achievements.hiddenHow': 'Earn it to find out what it is, or reveal it now.',
+	'achievements.hiddenHow': 'Earn it to find out, or reveal it now.',
 	'achievements.reveal': 'Reveal',
 	'achievements.sets': 'Sets',
 	'achievements.allSets': 'All sets',
@@ -28,8 +28,7 @@ export const achievements = {
 	'achievements.share.under': 'Under {percent}%',
 	'achievements.share.over': 'Over {percent}%',
 	'achievements.share.of': 'of people',
-	'achievements.share.note':
-		'Percentages are of people who share theirs. They show once {count} people do, and update once a day.',
+	'achievements.share.note': 'Only counts people who share theirs. Shows once {count} people do.',
 	'achievements.unlocked': 'Achievement unlocked',
 	'achievements.unlockedMore': {
 		one: 'and {count} more',
@@ -47,8 +46,7 @@ export const achievements = {
 	'achievements.motion.brand': 'Branding iron',
 	'achievements.motion.sparks': 'Fireworks',
 	'achievements.count.on': 'Count my achievements',
-	'achievements.count.about':
-		'Counts your achievements in the percentages everyone sees. Nobody can tell which ones are yours.',
+	'achievements.count.about': 'Counts yours in the percentages, without your name.',
 	'achievements.count.signIn': 'Sign in to have your achievements counted.',
 	'achievements.count.failed': "Couldn't change whether you're counted",
 	'achievements.find': 'Find sets in the Workshop',

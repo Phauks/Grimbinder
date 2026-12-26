@@ -1,5 +1,6 @@
 import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { addGameFiles } from './game-files.ts';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -13,7 +14,9 @@ import { expectPageAction, pageAction } from './page-actions.ts';
 const GIVEN_NAME = /^[A-Z][a-z]+$/;
 
 test('makes a character, saves it, and puts it on a script', async ({ page }) => {
+	await leaveBuildersOnClocktower(page);
 	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Blood on the Clocktower');
 	await expect(page.getByRole('heading', { name: 'Character builder', level: 1 })).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	await expect(save).toBeDisabled();
@@ -29,7 +32,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 		.getByTestId('character-ability')
 		.fill('Each night, learn something. [Swap two players]');
 	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText(
-		"The app doesn't understand the setup text “Swap two players”. Use “Add a setup change” instead."
+		"We don't understand the setup text “Swap two players”. Use “Add a setup change” instead."
 	);
 	await expect(save).toBeDisabled();
 	await page.getByTestId('character-ability').fill('Each night, learn something. [+1 Outsider]');
@@ -86,6 +89,7 @@ test('the Script builder lists saved characters under My characters', async ({ p
 // changes built clause by clause, including a linked character as the Choirboy needs the King.
 test('an ability is built from its opening and setup changes', async ({ page }) => {
 	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Blood on the Clocktower');
 	await page.getByTestId('character-name').fill('Herald');
 	const ability = page.getByTestId('character-ability');
 	await ability.fill('choose a player: they learn something.');
@@ -491,6 +495,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 
 test('a jinx is built with its partner and effects as fields (M79)', async ({ page }) => {
 	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Blood on the Clocktower');
 	await page.getByTestId('character-name').fill('Lamplighter');
 	await page.getByTestId('character-ability').fill('Each night*, choose a player: they can’t die.');
 
@@ -523,6 +528,7 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 	page
 }) => {
 	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Blood on the Clocktower');
 	await page.getByTestId('character-name').fill('Lamplighter');
 	await page.getByTestId('character-ability').fill('You might register as the Drunk.');
 	await page.getByTestId('reminders').getByRole('button', { name: 'Add a reminder' }).tap();
@@ -595,12 +601,12 @@ test("shows what the chosen type is, from its game's file", async ({ page }) => 
 	const height = async () => (await about.boundingBox())?.height;
 	await expect(about).toContainText('How many');
 
-	await pickOption(page, type, 'Minion');
+	await pickOption(page, type, 'Henchman');
 	const shown = (text: string) => about.getByText(text, { exact: true }).filter({ visible: true });
 	await expect(shown('Evil')).toBeVisible();
 	await expect(shown('1 to 3, with 5 to 15 players')).toBeVisible();
 	const before = await height();
-	await pickOption(page, type, 'Traveller');
+	await pickOption(page, type, 'Stranger');
 	await expect(shown('The Storyteller picks')).toBeVisible();
 	await expect(shown('Evil')).toHaveCount(0);
 	expect(await height()).toBe(before);

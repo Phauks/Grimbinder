@@ -23,9 +23,10 @@ import {
 	type MadeCard,
 	type SetCard
 } from './info-token-cards.ts';
-import { standardInfoTokens, type StandardInfoToken } from './info-tokens.ts';
+import { STANDARD_INFO_TOKENS, standardInfoTokens, type StandardInfoToken } from './info-tokens.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { MAIN_GAME } from './ruleset/main-game.ts';
+import { libraryGame } from './ruleset/moved-games.ts';
 
 export { MAX_SET_CARDS, type SetCard };
 
@@ -139,13 +140,23 @@ export function infoTokenSetFile(set: InfoTokenSet): Record<string, unknown> {
 	};
 }
 
+/** Whether a character's rules show one of the app's own cards, such as "You are". */
+function showsBuiltIn({ rules }: Readonly<Record<string, unknown>>): boolean {
+	const cards = isObject(rules) ? rules.infoTokenCharacters : undefined;
+	return isObject(cards) && STANDARD_INFO_TOKENS.some(({ id }) => id in cards);
+}
+
 /**
- * The cards a game has built in: the app's own are Blood on the Clocktower's and the main
- * game's, as their night text names them (`info-tokens.ts`). Every other game's cards come from sets.
+ * The cards a game has built in, in its own words: the app's own (`info-tokens.ts`), for Blood
+ * on the Clocktower, the main game and a Library game whose characters show any of them. That
+ * game brings its characters' own cards itself. Every other game's cards come from sets.
  */
 export function builtInInfoTokens(game: string): readonly StandardInfoToken[] {
-	const ruleset = [BOTC, MAIN_GAME].find((r) => r.id === game);
-	return ruleset ? standardInfoTokens(ruleset) : [];
+	const bundled = [BOTC, MAIN_GAME].find((r) => r.id === game);
+	if (bundled) return standardInfoTokens(bundled);
+	const library = libraryGame(game);
+	if (!library?.characters.some(showsBuiltIn)) return [];
+	return standardInfoTokens(library.ruleset).filter((card) => !card.characterId);
 }
 
 /**

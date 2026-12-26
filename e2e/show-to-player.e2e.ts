@@ -1,7 +1,10 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openBand, openTheme } from './theme.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 test('an info token is shown full screen and only the close button hides it', async ({ page }) => {
 	await page.goto('/info-tokens');
