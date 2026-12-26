@@ -52,6 +52,9 @@ export const voice = {
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
 		'The {Host} can see your internet address, which shows roughly where you are. You can hide it below.',
+	'voice.host.lentTitle': 'This call runs on the last {Host}’s computer',
+	'voice.host.lentWhat':
+		'They can see your internet address, which shows roughly where you are. They can’t hear or see the call.',
 	'voice.host.hide': 'Hide my internet address',
 	'voice.host.hideHint': 'Can add a short delay.',
 	'voice.host.cantHide': 'This isn’t available right now.',
