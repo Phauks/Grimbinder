@@ -120,7 +120,7 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 
 	// Back in the Room, the game on is named; changing it brings everyone back.
 	await bob.goto('/room');
-	await expect(bob.getByTestId('room-game')).toHaveText('Trouble Brewing');
+	await expect(bob.getByTestId('room-game')).toHaveText('First Round');
 	await bob.getByRole('button', { name: 'Change game' }).tap();
 	await dialog(bob, /Stop the game/)
 		.getByRole('button', { name: 'Confirm' })

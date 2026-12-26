@@ -16,7 +16,7 @@ import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 /** A file that names no id for its first game was made for the app's own characters. */
 const isOwn = (id: string | undefined): boolean => id === undefined || id === BOTC.id;
 const fileOf = (id: string | undefined, read: readonly GameFile[]): GameFile | undefined =>
-	customGames.list.find((g) => g.id === id) ?? read.find((g) => g.id === id);
+	customGames.playable.find((g) => g.id === id) ?? read.find((g) => g.id === id);
 
 /** A game's characters by id; empty when this device doesn't have it. */
 export function charactersOf(

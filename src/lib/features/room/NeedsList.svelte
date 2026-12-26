@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
-	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
+	import { versionHere } from './room-needs.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -21,7 +21,7 @@
 {:else}
 	<ul class="rows" data-testid="room-needs">
 		{#each needs as need (need.id)}
-			{@const have = libraryVersion(need.id)}
+			{@const have = versionHere(need.id)}
 			{@const old = have !== undefined && !playsWith(have, need.version)}
 			<ItemRow
 				icon={kindIcon(need.kind)}

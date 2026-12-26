@@ -1,7 +1,13 @@
 import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { chooseCollection, chooseCustom, chooseScript, openModesAndRules } from './new-game.ts';
+import {
+	chooseClocktower,
+	chooseCollection,
+	chooseCustom,
+	chooseScript,
+	openModesAndRules
+} from './new-game.ts';
 import { partsOf } from './shell.ts';
 
 /**
@@ -123,6 +129,7 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 }) => {
 	await page.route('https://scripts.example/rule.json', (route) => route.fulfill({ json: rule }));
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const text = box(page).getByTestId('import-text');
@@ -147,6 +154,7 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 
 test('a rule pasted in Custom is turned on, and the script stays', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(rule));
 	await expect(page.getByTestId('modes-and-rules')).toContainText('High Noon');
