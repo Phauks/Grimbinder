@@ -33,9 +33,9 @@
 			If you turn on "Notify me of new messages" in a chat's details, that choice, until you turn it
 			off or leave the chat. Your account also keeps that device's push address (up to 5 devices,
 			apart from game invites and groups) until you turn off the last chat's notifications there.
-			Signing out on that device stops its address working. Your browser's push service (Google,
-			Apple, Mozilla or Microsoft) carries the notification, encrypted so it can't read it. It says
-			who wrote and in which chat, never what they wrote.
+			Signing out on that device stops its address working. The push service of your browser or our
+			app (Google, Apple, Mozilla or Microsoft) carries the notification, encrypted so it can't read
+			it. It says who wrote and in which chat, never what they wrote.
 		</li>
 	</ul>
 	<p>
