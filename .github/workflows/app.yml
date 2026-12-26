@@ -11,6 +11,8 @@ on:
       - 'programs/call-host/engine/**'
       - '.github/workflows/app.yml'
       - 'static/icons/**'
+      - 'scripts/put-app.ts'
+      - 'scripts/lib/put-installers.ts'
   push:
     branches: [main]
     paths:
@@ -19,10 +21,16 @@ on:
       - 'programs/call-host/engine/**'
       - '.github/workflows/app.yml'
       - 'static/icons/**'
+      - 'scripts/put-app.ts'
+      - 'scripts/lib/put-installers.ts'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # Each build of `main` is a newer version, which is how an app knows to update.
+  APP_VERSION: 1.0.${{ github.run_number }}
 
 concurrency:
   group: app-${{ github.ref }}
@@ -50,7 +58,7 @@ jobs:
               bundles: 'appimage,deb'
             }
           - { name: Windows, os: windows-latest, target: x86_64-pc-windows-msvc, bundles: nsis }
-          - { name: Mac, os: macos-latest, target: universal-apple-darwin, bundles: dmg }
+          - { name: Mac, os: macos-latest, target: universal-apple-darwin, bundles: 'app,dmg' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -82,7 +90,32 @@ jobs:
         run: ../call-host/engine.sh ${{ matrix.target }}
       - run: cargo test
       - name: Build the installers
-        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
+      # The same app to unzip and run. portable.txt is how it knows (src/lib.rs).
+      - name: Pack the zip for Windows, and run it
+        if: runner.os == 'Windows'
+        run: |
+          built="target/${{ matrix.target }}/release"
+          name=$(node -p "require('./tauri.conf.json').productName")
+          folder="$RUNNER_TEMP/zip/$name"
+          mkdir -p "$folder" "$built/bundle/zip"
+          cp "$built/saloon-app.exe" "$folder/$name.exe"
+          cp "$built/call-engine.exe" portable.txt "$folder"
+          zip="$PWD/$built/bundle/zip/${name}_${APP_VERSION}_x64.zip"
+          (cd "$RUNNER_TEMP/zip" && 7z a "$(cygpath -w "$zip")" "$name")
+          (cd "$RUNNER_TEMP" && 7z x -ounzipped "$(cygpath -w "$zip")")
+          app="$RUNNER_TEMP/unzipped/$name"
+          "$app/$name.exe" &
+          sleep 20
+          kill %1
+          ls "$app/data/EBWebView"
+      # What a Mac that has the app already replaces it with.
+      - name: Pack the Mac's update
+        if: runner.os == 'macOS'
+        run: |
+          cd "target/${{ matrix.target }}/release/bundle/macos"
+          app=$(ls -d *.app)
+          tar -czf "$app.tar.gz" "$app"
       - name: Open it
         run: |
           cargo build --features tauri/custom-protocol,probe
@@ -98,7 +131,9 @@ jobs:
           name: app-${{ matrix.name }}
           path: |
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.exe
+            programs/app/target/${{ matrix.target }}/release/bundle/zip/*.zip
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.dmg
+            programs/app/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.deb
             programs/app/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
           if-no-files-found: error
@@ -199,3 +234,27 @@ jobs:
           name: opened-iPhone
           path: ${{ runner.temp }}/opened
           retention-days: 14
+
+  # On its own, so nothing that builds the app can ask for a token of this repository.
+  put:
+    name: Put them on the site
+    if: github.ref == 'refs/heads/main'
+    needs: computer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: app-{Windows,Mac}
+          path: installers
+      - run: node scripts/put-app.ts installers "$APP_VERSION"

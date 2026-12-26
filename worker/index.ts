@@ -25,6 +25,7 @@ import { handleDiscord } from './discord/routes.ts';
 import { handleKeySchedule } from './schedule-keys.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
+import { handleAppFiles } from './app-files.ts';
 import { handleCallProgram } from './call-host.ts';
 import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
@@ -108,6 +109,8 @@ async function route(
 	if (speed) return speed;
 	const program = await handleCallProgram(request, env, url);
 	if (program) return program;
+	const app = await handleAppFiles(request, env, url);
+	if (app) return app;
 	const room = await handleRoom(request, env, url);
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);
