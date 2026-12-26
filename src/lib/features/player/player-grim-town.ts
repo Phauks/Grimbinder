@@ -1,3 +1,4 @@
+import type { Layer } from '#lib/core/backgrounds/layers.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
@@ -36,6 +37,8 @@ export interface PlayerGrimTown {
 	look?: PublicLook;
 	/** The board's own picture, on the Storyteller's device; else the room's (pictureRoom). */
 	picture?: Blob;
+	/** Its own layers there, likewise. */
+	layers?: readonly Layer[];
 	pictureRoom?: string;
 	/** Where the guesses and seat notes are kept; a display keeps none. */
 	guessKey?: string;

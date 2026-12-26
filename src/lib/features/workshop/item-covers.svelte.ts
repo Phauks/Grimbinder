@@ -77,6 +77,4 @@ export function coverOf(item: WorkshopItem): Cover {
 
 /** The layered backgrounds among the covers, for the page's one `LayerThumbs` to draw. */
 export const coverLayers = (): (readonly Layer[])[] =>
-	[...read.values()].flatMap((cover) =>
-		cover?.kind === 'scene' && cover.scene.kind === 'layers' ? [cover.scene.layers] : []
-	);
+	[...read.values()].flatMap((cover) => (cover?.kind === 'scene' ? [cover.scene.layers] : []));

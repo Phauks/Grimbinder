@@ -1,3 +1,4 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { frameNames, openTab, playerFrame } from './tabs.ts';
 import { paneDay, closePane, paneIsSheet } from './players.ts';
 import { walkThrough } from './night-step.ts';
@@ -225,6 +226,8 @@ async function grimLayout(screen: Locator) {
 	await openTab(screen, 'Grim');
 	const town = screen.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
+	// The board's own layers, with no room to load them from, once they are drawn.
+	await expect(town.locator('[data-layers="1"] canvas')).toBeVisible();
 	const buttons = await screen
 		.getByTestId('full-screen-corner')
 		.getByRole('button')
@@ -282,6 +285,7 @@ async function grimLayout(screen: Locator) {
 // "going into player view from the grim cover screen looks different than if you go into it
 // from the normal grim screen").
 test("the grim cover's Player view is the board's Script, seat for seat", async ({ page }) => {
+	await addBackgrounds(page);
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -291,10 +295,10 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	const settings = await openBoardTheme(page, 'Background');
 	await settings
 		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Felt', exact: true })
+		.getByRole('button', { name: 'Green cloth', exact: true })
 		.tap();
 	await closePane(page);
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });

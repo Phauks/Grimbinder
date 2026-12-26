@@ -14,12 +14,10 @@
 	import BackgroundTiles from './BackgroundTiles.svelte';
 	import type { BoardBackgroundContext } from './board-background.svelte.ts';
 	import BackgroundCustomise from './BackgroundCustomise.svelte';
-	import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
-	import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 
 	/**
 	 * The open board's background in Board and tokens (Trevor, 2026-10-16 and 2026-10-18): an
-	 * image from this device, a built-in one, the script's own when it names one, or none, for
+	 * image from this device, one from the Library, the script's own when it names one, or none, for
 	 * this game or for every game. Everything the board's old Background dialog had.
 	 */
 	interface Props {
@@ -42,17 +40,13 @@
 	const nowText = $derived(
 		current.kind === 'image'
 			? 'Your image'
-			: current.kind === 'preset'
-				? STILL_BACKGROUNDS[current.id].label
-				: current.kind === 'moving'
-					? MOVING_BACKGROUNDS[current.id].label
-					: current.kind === 'layers'
-						? board.current.kind === 'game'
-							? t('settings.backgroundFromGame', { name: current.name })
-							: current.name
-						: current.kind === 'script'
-							? "The script's background"
-							: 'None (plain board)'
+			: current.kind === 'layers'
+				? board.current.kind === 'game'
+					? t('settings.backgroundFromGame', { name: current.name })
+					: current.name
+				: current.kind === 'script'
+					? "The script's background"
+					: 'None (plain board)'
 	);
 
 	async function choose(choice: BackgroundChoice) {

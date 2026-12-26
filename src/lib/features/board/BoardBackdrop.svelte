@@ -1,7 +1,5 @@
 <script lang="ts">
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
-	import type { MovingChoice } from '#lib/core/backgrounds/moving.ts';
-	import { STILL_BACKGROUNDS, stillCss, type StillChoice } from '#lib/core/backgrounds/still.ts';
 	import MovingBackdrop from './moving/MovingBackdrop.svelte';
 
 	/**
@@ -11,11 +9,7 @@
 	interface Props {
 		/** An image background: the device's image or the script's link. */
 		url?: string;
-		/** A still background (M72), when there is no image. */
-		preset?: StillChoice;
-		/** An animated background (M43), when there is no image or still one. */
-		moving?: MovingChoice;
-		/** Someone's own layers (M201), when there is none of the others. */
+		/** Someone's own layers (M201), when there is no image. */
 		layers?: readonly Layer[];
 		/** Its layers are being made on the builder (MovingBackdrop's `own`). */
 		own?: boolean;
@@ -30,17 +24,8 @@
 		cover?: boolean;
 	}
 
-	let {
-		url,
-		preset,
-		moving,
-		layers,
-		own = false,
-		vignette,
-		contained = false,
-		cover = false
-	}: Props = $props();
-	const drawn = $derived(!!(url || preset || moving || layers));
+	let { url, layers, own = false, vignette, contained = false, cover = false }: Props = $props();
+	const drawn = $derived(!!(url || layers));
 </script>
 
 <!-- The whole screen, under the toolbar and the safe areas too (Trevor, 2026-10-18). -->
@@ -52,18 +37,8 @@
 		data-testid={contained ? 'preview-background' : 'board-background'}
 		style:background-image={`url("${url}")`}
 	></div>
-{:else if preset}
-	<div
-		class="backdrop preset"
-		data-board-picture
-		class:contained
-		data-testid={contained ? 'preview-background' : 'board-background'}
-		data-preset={preset.id}
-		style:background={stillCss(preset)}
-		style:--dim={STILL_BACKGROUNDS[preset.id].dim}
-	></div>
-{:else if moving || layers}
-	<MovingBackdrop choice={moving} {layers} {own} {contained} {cover} />
+{:else if layers}
+	<MovingBackdrop {layers} {own} {contained} {cover} />
 {/if}
 {#if cover && drawn}
 	<div class="dim" data-testid="cover-dim" aria-hidden="true"></div>
@@ -91,11 +66,6 @@
 		background: center / cover no-repeat;
 		filter: brightness(0.45) saturate(0.85);
 		pointer-events: none;
-	}
-	/* Still backgrounds are drawn for the board already: only dimmed a little, and light
-	   parchment more, so it never washes out the seat names. */
-	.backdrop.preset {
-		filter: brightness(var(--dim));
 	}
 	.dim {
 		position: fixed;
