@@ -7,7 +7,8 @@ import { openPane } from './players.ts';
 /**
  * Blur my background (Trevor, 2026-12-26). Chromium's fake camera shows a flat test card with no
  * person in it, so all of it comes out blurred; the service worker is off so the test can see,
- * and stop, what the blur downloads.
+ * and stop, what the blur downloads. A test browser draws graphics in software, so the blur
+ * takes the path without a graphics chip here; blur/painter.svelte.test.ts draws both.
  */
 test.use({
 	channel: 'chromium',
@@ -48,6 +49,9 @@ async function openCamera(page: Page) {
 	await expect(setup.getByRole('button', { name: /camera off/i })).toBeVisible();
 	return setup;
 }
+
+/** The blur's engine is 14 MB to load, which takes a busy machine more than a moment. */
+const LOADED = { timeout: 30_000 };
 
 /** How many sharp edges are in the picture this device's own face shows. */
 function edges(page: Page): Promise<number> {
@@ -96,8 +100,8 @@ test('Blur my background blurs what is sent, stays on, and lets the camera go', 
 	const blur = setup.getByRole('checkbox', { name: 'Blur my background' });
 	await setup.getByText('Blur my background', { exact: true }).tap();
 	await expect(blur).toBeChecked();
-	await expect.poll(() => edges(page)).toBeLessThan(20);
-	await expect.poll(() => fetched.some((url) => /\.tflite$/.test(url))).toBe(true);
+	await expect.poll(() => edges(page), LOADED).toBeLessThan(20);
+	await expect.poll(() => fetched.some((url) => /\.tflite$/.test(url)), LOADED).toBe(true);
 	await expect(setup.getByTestId('call-problem')).toHaveText('');
 
 	// The camera itself goes with the blurred picture of it: its light goes out.
@@ -110,36 +114,16 @@ test('Blur my background blurs what is sent, stays on, and lets the camera go', 
 	await expect(blur).toBeChecked();
 });
 
-// Headless Chromium has a graphics chip as far as a page can tell, so the tests above draw on
-// it; here there is none, and the picture is drawn on 2D canvases instead.
-test('the blur is drawn without a graphics chip too', async ({ page, context }) => {
-	test.setTimeout(90_000);
-	await context.grantPermissions(['microphone', 'camera']);
-	await page.addInitScript(() => {
-		const get = HTMLCanvasElement.prototype.getContext;
-		HTMLCanvasElement.prototype.getContext = function (
-			this: HTMLCanvasElement,
-			...wanted: Parameters<typeof get>
-		) {
-			const needsChip = (wanted[1] as WebGLContextAttributes)?.failIfMajorPerformanceCaveat;
-			return needsChip ? null : get.apply(this, wanted);
-		} as typeof get;
-	});
-	const setup = await openCamera(page);
-	await expect.poll(() => edges(page)).toBeGreaterThan(100);
-	await setup.getByText('Blur my background', { exact: true }).tap();
-	await expect.poll(() => edges(page)).toBeLessThan(20);
-	await expect(setup.getByTestId('call-problem')).toHaveText('');
-});
-
 test('a blur that can’t load blurs the whole picture and says so', async ({ page, context }) => {
 	test.setTimeout(90_000);
 	await context.grantPermissions(['microphone', 'camera']);
-	await context.route('**/blur/*.tflite', (route) => route.abort());
 	const setup = await openCamera(page);
+	// Only now: a routed context has no HTTP cache, and a busy machine loads the app slowly.
+	await context.route('**/blur/*.tflite', (route) => route.abort());
 	await setup.getByText('Blur my background', { exact: true }).tap();
 	await expect(setup.getByTestId('call-problem')).toHaveText(
-		'Couldn’t blur just your background, so your whole picture is blurred.'
+		'Couldn’t blur just your background, so your whole picture is blurred.',
+		LOADED
 	);
 	await expect.poll(() => edges(page)).toBeLessThan(20);
 });
