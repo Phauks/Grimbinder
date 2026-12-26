@@ -291,6 +291,11 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	await openTableSession(phones[1]);
 	await expect(phones[1].getByRole('link', { name: 'New game' })).toBeVisible();
 	await expect(phones[1].getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	// Theme beside it, with the bands this table shows.
+	await phones[1].getByRole('tab', { name: 'Theme', exact: true }).tap();
+	await expect(
+		phones[1].getByTestId('theme-panel').getByRole('button', { name: 'Text' })
+	).toBeVisible();
 	await closesForEveryone(page, phones.slice(1));
 });
 
