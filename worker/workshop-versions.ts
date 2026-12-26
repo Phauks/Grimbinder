@@ -1,5 +1,29 @@
 /** An item's versions, as its page lists them (worker/workshop.ts). */
-import type { WorkshopVersion } from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopPublishRequest, WorkshopVersion } from '../src/lib/core/workshop/workshop.ts';
+import type { Details } from './workshop-share.ts';
+
+/** Keeps a version just published; a beta holds its `details` until it is released. */
+export function addVersion(
+	sql: SqlStorage,
+	item: string,
+	{ notes, checksum }: Pick<WorkshopPublishRequest, 'notes' | 'checksum'>,
+	{ version, at, bytes, by }: { version: number; at: number; bytes: number; by: string },
+	details: Details | undefined
+): void {
+	sql.exec(
+		`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name, beta, details)
+			VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+		item,
+		version,
+		at,
+		notes,
+		checksum,
+		bytes,
+		by,
+		details ? 1 : 0,
+		details ? JSON.stringify(details) : null
+	);
+}
 
 /** The newest first; its beta versions too for whoever tests them. */
 export function versionsOf(sql: SqlStorage, item: string, tester: boolean): WorkshopVersion[] {
