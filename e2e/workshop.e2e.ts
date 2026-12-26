@@ -269,10 +269,11 @@ test('a download that does not match its checksum is never added', async ({ brow
 	);
 	const { page } = await signedIn(browser, 'checker');
 	await page.goto(`/workshop/${item.body.id}`);
-	// Its versions show the checksum, for anyone to compare.
+	// The checksum is the app's to check: its versions don't show it.
 	const sum = (await workshopChecksum(quietRule('summed-rule', 'Summed Rule', []).file)).slice(7);
 	await openTab(page, 'Versions');
-	await expect(page.getByTestId('workshop-checksum')).toContainText(sum);
+	await expect(page.getByTestId('workshop-versions')).toContainText('Latest');
+	await expect(page.getByTestId('workshop-versions')).not.toContainText(sum);
 
 	// A file changed on the way is refused, and the Library stays as it was.
 	await page.route('**/download', async (route) => {

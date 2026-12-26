@@ -282,7 +282,6 @@ export const workshop = {
 		'Your Library already has {name} with the same ID. Adding this one will replace it.',
 	'workshop.downloadFailed': 'Couldn’t add it',
 	'workshop.favouriteFailed': 'Couldn’t save your favourite',
-	'workshop.checksum': 'SHA-256',
 	'workshop.preview': 'Preview',
 	'workshop.useOnBoard': 'Use on the board',
 	'workshop.useAsLaurel': 'Use as your laurel',
