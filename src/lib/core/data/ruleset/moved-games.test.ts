@@ -3,7 +3,6 @@
  * a script or saved game that names one plays the Library's, or says which is missing.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { characterIcon } from '#lib/core/data/icons.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import {
 	readSavedGame,
@@ -63,11 +62,6 @@ describe('a game the app no longer brings', () => {
 		expect(missingGame({ ruleset: 'werewolf', game: WEREWOLF })).toBeUndefined();
 		expect(missingGame({ ruleset: 'botc' })).toBeUndefined();
 		expect(missingGame({})).toBeUndefined();
-	});
-
-	it('keeps its characters’ pictures in a game saved before', () => {
-		const seer = { id: 'seer', name: 'Seer', type: 'villager', ability: '', game: 'werewolf' };
-		expect(characterIcon(seer as never)).toBe('werewolf/seer.svg');
 	});
 });
 

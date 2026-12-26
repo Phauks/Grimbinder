@@ -48,12 +48,12 @@ const FIRST: readonly string[] = [
 /** Each game's characters to draw, by icon (`static/data/icons`), until games have logos (M180). */
 export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 	botc: ['tb/fortuneteller', 'tb/imp', 'tb/mayor'],
-	werewolf: ['werewolf/seer', 'werewolf/werewolf', 'werewolf/villager'],
-	mafia: ['mafia/detective', 'mafia/mafioso', 'mafia/doctor'],
-	'one-night': ['before-sunup/tracker', 'before-sunup/outlaw', 'before-sunup/pickpocket'],
-	'cheese-thief': ['pie-thief/farmhand', 'pie-thief/thief', 'pie-thief/patsy'],
-	'ultimate-werewolf': ['bar-the-doors/seer', 'bar-the-doors/werewolf', 'bar-the-doors/settler'],
-	'last-orders': ['last-orders/hotelier', 'last-orders/oldfriend', 'last-orders/cardcounter']
+	werewolf: ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
+	mafia: ['emoji/detective', 'emoji/person-in-tuxedo', 'emoji/health-worker'],
+	'one-night': ['emoji/footprints', 'emoji/cowboy-hat-face', 'emoji/purse'],
+	'cheese-thief': ['emoji/farmer', 'emoji/pie', 'emoji/clown-face'],
+	'ultimate-werewolf': ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
+	'last-orders': ['emoji/hotel', 'emoji/people-hugging', 'emoji/abacus']
 };
 
 /** How many play each game that left the app, as its Workshop file says. */
