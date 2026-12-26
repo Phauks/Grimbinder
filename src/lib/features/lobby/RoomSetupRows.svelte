@@ -82,9 +82,9 @@
 				)}{:else}<NoneState inline />{/if}</span
 		>
 		<Button
-			disabled={!room.runs || !online || !call}
+			disabled={!online || !call}
 			onclick={() => (placing = true)}
-			data-testid="room-call-change">{t('voice.discord.change')}</Button
+			data-testid="room-call-change">{t('voice.servers.title')}</Button
 		>
 	</div>
 	{#if room.runs}
@@ -128,8 +128,9 @@
 </div>
 
 {#if call}<LazyDialog
-		load={() => import('#lib/features/voice/CallPlace.svelte')}
+		load={() => import('#lib/features/voice/ServersDialog.svelte')}
 		{call}
+		runs={room.runs}
 		bind:open={placing}
 	/>{/if}
 
