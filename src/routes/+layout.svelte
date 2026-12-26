@@ -56,6 +56,7 @@
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
+	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
 	import { followAppLinks } from '#lib/ui/own-app.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -139,11 +140,23 @@
 	$effect(() => trackPointer());
 
 	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
-	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
+	$effect(() => {
+		void markStreamerMode(globalThis.caches, preferences.current.streamerMode);
+		tellAppStreaming(preferences.current.streamerMode);
+	});
 
-	// In our own app: a room's link pressed in a message opens here (own-app.ts).
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
-	$effect(() => followAppLinks((url) => void goto(url)));
+	// In our own app: a room's link or a notification pressed opens here (own-app.ts).
+	$effect(() =>
+		followAppLinks(async ({ url, account: whose }) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
+			await goto(url);
+			// Staying in a game keeps the account that plays it.
+			if (!whose || location.href !== new URL(url).href) return;
+			const { deviceAccounts } = await import('#lib/features/account/device-accounts.ts');
+			// Refused when it is in use already, or was signed out of since.
+			await deviceAccounts.switchTo(whose).catch(() => {});
+		})
+	);
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());

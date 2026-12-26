@@ -85,3 +85,16 @@ node -e '
 	console.log(probe);
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
 ' "$said" "$out/probe.json"
+
+# A real notification, sent through Google the way the site's Worker sends one.
+if [ -n "${PROBE_PUSH_KEYS:-}" ]; then
+	node push-probe.ts send "$PROBE_PUSH_KEYS" "$out/probe.json"
+	for _ in $(seq 30); do
+		adb shell dumpsys notification --noredact | grep -A40 "pkg=$id" > "$out/news.txt" && break
+		sleep 1
+	done
+	adb shell cmd statusbar expand-notifications
+	sleep 2
+	adb exec-out screencap -p > "$out/news.png"
+	grep 'Fog night' "$out/news.txt" || { echo 'The notification did not show' && exit 1; }
+fi

@@ -19,6 +19,11 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 		said.worker =
 			'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration());
 		said.push = 'PushManager' in window;
+		// Notifications, with a key the workflow made and pushes with (push-probe.ts).
+		if (said.can.includes('push'))
+			said.news = await window.__TAURI_INTERNALS__
+				.invoke('plugin:saloon|push_on', { key: '__PUSH_KEY__' })
+				.catch(String);
 		console.info('probe', JSON.stringify(said));
 		// GitHub's Android emulator has no real ones, and closed when this first opened them.
 		const kinds = said.system === 'android' ? [] : ['audio', 'video'];

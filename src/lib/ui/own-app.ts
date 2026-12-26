@@ -7,7 +7,7 @@
 import { base64 } from '#lib/core/codes/base64.ts';
 
 /** What an app may offer, as its `can` lists them (programs/app/src/lib.rs). */
-export type AppSkill = 'call' | 'save' | 'share';
+export type AppSkill = 'call' | 'save' | 'share' | 'push';
 
 export interface OwnApp {
 	system: 'android' | 'ios' | 'windows' | 'macos' | 'linux';
@@ -27,7 +27,8 @@ export function ownApp(): OwnApp | undefined {
 
 export const appCan = (skill: AppSkill): boolean => ownApp()?.can.includes(skill) ?? false;
 
-const ask = (command: string, args?: object): Promise<unknown> =>
+/** Asks the app's own side (programs/app/native) for something `appCan` says it does. */
+export const askApp = (command: string, args?: object): Promise<unknown> =>
 	(window as AppWindow).__TAURI_INTERNALS__!.invoke(`plugin:saloon|${command}`, args);
 
 /** Sent in pieces, so a long recording never sits in memory twice. A multiple of 3 for base64. */
@@ -51,28 +52,34 @@ async function saveOnIphone(name: string, blob: Blob): Promise<boolean> {
 export async function saveInApp(name: string, blob: Blob): Promise<boolean> {
 	if (!appCan('save')) return saveOnIphone(name, blob);
 	const type = blob.type.split(';')[0] || 'application/octet-stream';
-	const { chosen } = (await ask('save_start', { name, type })) as { chosen: boolean };
+	const { chosen } = (await askApp('save_start', { name, type })) as { chosen: boolean };
 	if (!chosen) return false;
 	try {
 		for (let at = 0; at < blob.size; at += PART) {
 			const part = new Uint8Array(await blob.slice(at, at + PART).arrayBuffer());
-			await ask('save_part', { data: base64(part) });
+			await askApp('save_part', { data: base64(part) });
 		}
 	} finally {
-		await ask('save_end');
+		await askApp('save_end');
 	}
 	return true;
 }
 
 /** Opens the system's own Share with a text or a link. */
 export const shareInApp = (title: string, text: string): Promise<unknown> =>
-	ask('share', { title, text });
+	askApp('share', { title, text });
 
-/** Hands `open` each page of the site that a link pressed outside the app asks for. */
-export function followAppLinks(open: (url: string) => void): () => void {
+/** A page of the site that a link or a notification pressed outside the app asks for. */
+export interface AppLink {
+	url: string;
+	/** Whose notification it was, on a device with several accounts. */
+	account?: string;
+}
+
+export function followAppLinks(open: (link: AppLink) => void): () => void {
 	const follow = (event: Event) => {
 		event.preventDefault();
-		open((event as CustomEvent<string>).detail);
+		open((event as CustomEvent<AppLink>).detail);
 	};
 	window.addEventListener('saloon-open', follow);
 	return () => window.removeEventListener('saloon-open', follow);
