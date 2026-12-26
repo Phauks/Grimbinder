@@ -4,6 +4,7 @@
  * the app opened at, such as a room's link, waits under it. A browser is never asked.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
 import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 import { account } from './account.svelte.ts';
@@ -18,14 +19,17 @@ function done(): void {
 	writeStoredText(KEY, 'yes');
 }
 
+// Signing in answers it, however the person got there.
+account.onChange((user) => {
+	if (user && !answered) done();
+});
+
 export const firstOpen = {
-	/** Whether the root layout shows the question. */
+	/** Whether the root layout shows the question: never over a new build coming in at launch. */
 	get asking(): boolean {
-		return !answered && account.status !== 'checking' && account.status !== 'signed-in';
+		return !answered && account.status !== 'checking' && !account.user && !launchUpdate.showing;
 	},
 	/** The sign-in page; going back from it asks again. */
-	async signIn(): Promise<void> {
-		if (await ensureSignedIn(t('account.firstOpen.account'))) done();
-	},
+	signIn: () => ensureSignedIn(t('account.firstOpen.account')),
 	asGuest: done
 };
