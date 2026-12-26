@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
+import { chooseClocktower, openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { paneButton, openPane, closePane } from './players.ts';
 import { nameSeat } from './seat-name.ts';
 import { expectInRoom } from './player-status.ts';
@@ -82,7 +82,7 @@ test('New game in the board menu, once the game ends, starts the next game with 
 	await vote.getByRole('button', { name: 'Close' }).tap();
 	await expect(vote).toHaveCount(0);
 	const preview = newGame.getByTestId('script-preview');
-	await expect(preview).toContainText('Washerwoman');
+	await expect(preview).toContainText('Barkeep');
 	await chooseScript(page, 'Bad Moon Rising', newGame);
 	await expect(preview).toContainText('Grandmother');
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
@@ -162,6 +162,7 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 
 	// The switch says whose names come along (Trevor, 2026-12-23), so a leftover one shows first.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const names = page.getByTestId('kept-names').getByTestId('player-badge');
 	await expect(names).toHaveText(['Ana', 'Ben']);
 

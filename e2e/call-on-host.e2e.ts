@@ -201,6 +201,8 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	});
 	await page.addInitScript(() => {
 		const { inApp } = window as unknown as { inApp: unknown };
+		// Its first opening's question is first-open.e2e.ts's.
+		localStorage.setItem('grim-games:first-open', 'yes');
 		Object.assign(window, {
 			saloonApp: { system: 'windows', version: '0.1.0', can: ['carry'] },
 			__TAURI_INTERNALS__: { invoke: inApp }

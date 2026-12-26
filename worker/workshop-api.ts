@@ -8,6 +8,7 @@ import type {
 	WorkshopPublishRequest,
 	WorkshopPublishResult
 } from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopGameNames } from '../src/lib/core/workshop/workshop-game-names.ts';
 import type {
 	WorkshopReviewRequest,
 	WorkshopReviews
@@ -61,6 +62,8 @@ export interface WorkshopWritten {
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
+	/** Each listed game's character names; missing from an older data Worker. */
+	gameNames(): Promise<WorkshopGameNames[]>;
 	opens(id: string, reader: Reader): Promise<boolean>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(

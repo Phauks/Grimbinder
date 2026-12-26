@@ -6,6 +6,7 @@ import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json'
 import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
 import foolsGold from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
 import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
+import lastOrders from '../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
 import mafia from '../src/lib/core/testing/games/mafia.game.json' with { type: 'json' };
 import moonword from '../src/lib/core/testing/games/moonword.game.json' with { type: 'json' };
@@ -31,6 +32,7 @@ const FILES = {
 	'before-sunup': beforeSunup,
 	'pie-thief': pieThief,
 	'sketchy-character': sketchyCharacter,
+	'last-orders': lastOrders,
 	'leading-question': leadingQuestion,
 	moonword,
 	'out-of-place': outOfPlace,

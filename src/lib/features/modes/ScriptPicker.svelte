@@ -29,6 +29,8 @@
 		type ScriptChoice,
 		type ScriptChoiceOption
 	} from './script-choices.svelte.ts';
+	import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
+	import { FIRST_CHOICE, gameOfChoice } from './game-choice.ts';
 	import { scriptVersions } from './script-versions.ts';
 	import {
 		linkedChoice,
@@ -85,16 +87,18 @@
 	const OWN_SCRIPTS = 'own';
 	const ownGame = $derived(ownGameFile(game ?? ''));
 	const ownScripts = $derived(ownGame ? ownGameScripts(ownGame) : []);
+	/** The game that comes with the app is chosen, and its file has yet to load. */
+	const coming = $derived(game === FIRST_CHOICE && !ownGame);
 	const others = $derived(searchableScripts());
 	/**
 	 * Collections from the Workshop that link to scripts, which people make for the main game's
 	 * script sites; like Starter, a game that comes with no scripts lists them too.
 	 */
-	const linked = $derived(ownScripts.length ? [] : linkedCollections());
+	const linked = $derived(ownScripts.length || coming ? [] : linkedCollections());
 	const collectionOptions = $derived([
 		// A game of one's own that comes with scripts lists those, under its name.
-		...(ownScripts.length
-			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? '' }]
+		...(ownScripts.length || coming
+			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? FIRST_GAME.name }]
 			: [{ value: STARTER, label: t('modes.collection.starter') }]),
 		...linked.map((bundle) => ({ value: linkedCollectionValue(bundle), label: bundle.name })),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
@@ -114,6 +118,8 @@
 	function collectionOf(choice: ScriptChoice): string {
 		if (isEdition(choice)) return STARTER;
 		if (ownScripts.some((o) => o.value === choice)) return OWN_SCRIPTS;
+		// Its scripts are on their way: the Collections side from the start, so nothing moves.
+		if (coming && gameOfChoice(choice) === FIRST_CHOICE) return OWN_SCRIPTS;
 		if (choice === OFFERED) {
 			const from = linked.find((b) => linkedOptions(b).some((o) => o.value === choice));
 			if (from) return linkedCollectionValue(from);
@@ -363,7 +369,7 @@
 				hideLabel
 				layout="list"
 				testid="script-list"
-				none={{ icon: 'script', text: t('none.scripts') }}
+				none={coming ? undefined : { icon: 'script', text: t('none.scripts') }}
 				value={scriptOptions.some((o) => o.value === shown) ? shown : ''}
 				options={scriptOptions}
 				onChange={(v) => {
@@ -475,8 +481,9 @@
 	}
 	.version {
 		position: relative;
-		flex: 0 0 auto;
-		width: calc(9 * var(--u));
+		/* Narrower beside a long author on a small phone with large text. */
+		flex: 0 1 calc(9 * var(--u));
+		min-width: 0;
 	}
 	.version-loading {
 		position: absolute;

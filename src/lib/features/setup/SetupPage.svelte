@@ -60,6 +60,7 @@
 	import BagSettings from './BagSettings.svelte';
 	import JoinButton from './JoinButton.svelte';
 	import { arrangeSeats } from './arrange-seats.ts';
+	import { provideCharacters } from '#lib/features/characters/character-context.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { buildErrors, setupWarningMessages } from './build-check.ts';
@@ -73,6 +74,7 @@
 	}
 
 	let { port }: Props = $props();
+	provideCharacters(() => port.lookup);
 
 	let clearOpen = $state(false);
 	let replaceOpen = $state(false);

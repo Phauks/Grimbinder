@@ -1,3 +1,4 @@
+import { chooseClocktower } from './new-game.ts';
 import { openNotes, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
@@ -77,6 +78,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// the first screen. It just changes the options later", and players-only games "show up
 	// differently in the resume game area" (2026-11-05).
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const host = page.getByRole('combobox', { name: 'Host' });
 	await expect(host).toHaveText(/Storyteller/);
 	// A line under Host says when to use each (Trevor, 2026-11-06), and nothing moves with it.
@@ -144,6 +146,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// A new game on the same script starts on a clear board (Trevor, 2026-11-10: the old
 	// town stayed "not even making a new game").
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
