@@ -102,7 +102,9 @@
 			title: t('downloads.differs'),
 			rows: [
 				hd,
-				soon('downloads.has.notify'),
+				onlyCalls
+					? webOnly('downloads.has.notify')
+					: [t('downloads.has.notify'), true, { when: t('downloads.has.notifyIf') }],
 				// A Home Screen app on an iPhone leaves links to Safari.
 				...(device === 'ios' ? [] : [soon('downloads.has.links')]),
 				...(onlyCalls ? same.map(webOnly) : [])

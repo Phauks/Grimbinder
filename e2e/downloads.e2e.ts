@@ -26,7 +26,7 @@ test.describe('on an iPhone', () => {
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Web app', 'Desktop app']);
 		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText([
 			'Included',
-			/Coming soon/
+			/While it’s running/
 		]);
 		await expect(row(page, 'Keeps your saved games')).toBeVisible();
 		// A Home Screen app there leaves links to Safari.

@@ -15,6 +15,7 @@ export const downloads = {
 	'downloads.has.hd': 'Free HD in calls you host',
 	'downloads.has.hdIf': 'With fast internet',
 	'downloads.has.notify': 'Notifications',
+	'downloads.has.notifyIf': 'While it’s running',
 	'downloads.has.links': 'Opens room links',
 	'downloads.has.games': 'Every game and tool',
 	'downloads.has.calls': 'Voice and video calls',

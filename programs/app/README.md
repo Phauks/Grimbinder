@@ -5,7 +5,7 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 - `src/lib.rs`: the window. It shows only our site; every other link opens in the browser.
 - `src/bridge.js`: runs in the page before its own code. It sets `window.saloonApp` (the system and the app's version), which is how the site knows it is in the app.
 - `www/`: the first page. It goes on to the site, or says so when there's no internet.
-- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications; on Windows and Mac it carries a room's call (below). `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
+- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications; on Windows and Mac it carries a room's call (below), and on every computer it shows notifications. `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
 - `capabilities/site.json` and `site-computer.json`: what the site may ask of the app, on phones and on computers. Keep it narrow: the site is a web page, so a fault in it reaches everything listed there.
 
 `gen/` (the Android and Xcode projects) and `icons/` are made by the commands below and never edited or committed. What they need to say goes in `tauri.conf.json`, `Info*.plist`, `icons.json` or `native/`.
@@ -30,6 +30,8 @@ A link to our site opens in the app: on phones through the system's own check th
 
 No web engine an app can use has Web Push. On Android the app gets a Web Push address from Google's services with the site's own key, through [UnifiedPush's libraries](https://unifiedpush.org/developers/embedded_fcm/) (Apache 2.0), so there is no Firebase project and the Worker pushes as it does to a browser. The address ends in `#app`, and the Worker then sends what to show (`appPush` in `src/lib/core/protocol/push/shown.ts`). `push-probe.ts` sends one to GitHub's emulator.
 
+On a computer there is no such service to use, so the app holds a line of its own open to our Worker (`native/src/news.rs`, `worker/app-line.ts`), and the Worker sends to that line instead. The line's address is the SHA-256 of a secret only that copy of the app has. News waits there for an app that isn't running, as long as a push service would hold it. With notifications on, closing the window leaves the app running: in the Dock on a Mac, and as an icon by the clock on Windows (`src/background.rs`). Linux ends with its window. `news-probe.ts` stands in for the Worker in the workflow. An app that has been quit shows nothing until it's opened: that needs Apple's push service on a Mac, for paid members, and Microsoft's on Windows.
+
 ## Carrying a room's call
 
 On Windows and Mac the app holds the call host program's engine (`programs/call-host`), so a host installs one program. Change call's Start asks for it (`carry_start`, `native/src/carry.rs`), and it runs only while a room uses it. `programs/call-host/carrier` starts it for both programs. The site gives a room's code and its key, and the app only ever connects it to our own site. Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`). Linux has no calls in its web engine, so hosts there use a browser and the call host program.
@@ -40,9 +42,9 @@ On Windows and Mac the app holds the call host program's engine (`programs/call-
 | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Android | WebView   | Sharing its screen in a call                                                                                                                                                      |
 | iPhone  | WKWebView | Web Push; sharing its screen in a call. The microphone may go quiet behind other apps ([WebKit bug 233419](https://bugs.webkit.org/show_bug.cgi?id=233419)): not tried on one yet |
-| Mac     | WKWebView | Web Push; keeping the site for when there's no internet                                                                                                                           |
-| Windows | WebView2  | Web Push (it says it has it, and nothing arrives)                                                                                                                                 |
-| Linux   | WebKitGTK | Web Push; calls (it has no `RTCPeerConnection`, seen in 2.52)                                                                                                                     |
+| Mac     | WKWebView | Web Push (the app's own line stands in); keeping the site for when there's no internet                                                                                            |
+| Windows | WebView2  | Web Push: it says it has it, and nothing arrives (the app's own line stands in)                                                                                                   |
+| Linux   | WebKitGTK | Web Push (the app's own line stands in); calls (it has no `RTCPeerConnection`, seen in 2.52)                                                                                      |
 
 ## Before a store takes it
 

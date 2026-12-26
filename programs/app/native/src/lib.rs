@@ -18,8 +18,9 @@ use tauri::{
 #[cfg(desktop)]
 struct Site(&'static str);
 
-/// Opens a link of the app's own.
+/// Opens a link of the app's own. Windows does that itself when a notification is pressed.
 #[cfg(desktop)]
+#[cfg_attr(windows, allow(dead_code))]
 struct Open<R: Runtime>(fn(&AppHandle<R>, &str));
 
 /// `site` is the only one the app shows, and `news` is where a computer's notifications come from:
