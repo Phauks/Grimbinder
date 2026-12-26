@@ -4,8 +4,14 @@ import {
 	ADMIN_COPIES_TAKE,
 	type ServerCopy
 } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import { STATUS_URL } from '../src/lib/core/brand.ts';
+import {
+	SITE_STATUS_API,
+	type SiteProblems
+} from '../src/lib/core/protocol/admin/site-status-protocol.ts';
+import { changeProblem, type ProblemChange } from '../src/lib/core/status/status.ts';
 import { listedAdmin, signIn } from './admin.ts';
-import { goTo } from './shell.ts';
+import { goTo, menuAt } from './shell.ts';
 import { openFilter } from './tables.ts';
 import { openTab } from './tabs.ts';
 
@@ -103,4 +109,45 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await page.reload();
 	await signIn(page, email);
 	await context.close();
+});
+
+test('an admin writes on the status page, which the menu links to', async ({ page }, testInfo) => {
+	// The status page's own Worker isn't here, so its answers are pretend ones.
+	const from = Date.UTC(2026, 11, 14, 20, 14);
+	const down = [{ part: 'rooms' as const, from, to: from + 42 * 60_000 }];
+	let record = {
+		since: from,
+		checkedAt: from,
+		turning: {},
+		problems: [{ from, to: down[0].to, down }],
+		maintenance: [],
+		unknown: []
+	} as Parameters<typeof changeProblem>[0];
+	await page.route(`**${SITE_STATUS_API}`, async (route) => {
+		const change = route.request().postDataJSON() as Partial<ProblemChange>;
+		if (change.problem) record = changeProblem(record, change as ProblemChange, Date.now())!;
+		await route.fulfill({ json: { problems: record.problems } satisfies SiteProblems });
+	});
+	await page.goto('/');
+	const menu = await menuAt(page, 'App');
+	await expect(menu.getByRole('link', { name: 'Status' })).toHaveAttribute('href', STATUS_URL);
+	await signIn(page, listedAdmin(testInfo, 26));
+	await page.goto('/server');
+
+	await openTab(page, 'Status page');
+	const row = page.getByTestId('site-problems').getByRole('row').nth(1);
+	await expect(row).toContainText('Online games');
+	await row.getByRole('button', { name: 'Write an update: Online games' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Write an update' });
+	const post = dialog.getByRole('button', { name: 'Post' });
+	await expect(post).toBeDisabled();
+	await dialog.getByLabel('Title (optional)').fill('Online games kept reconnecting');
+	await dialog.getByLabel('What happened').fill('We undid an update.');
+	await post.tap();
+	await expect(row).toContainText('Online games kept reconnecting');
+
+	await row.getByRole('button', { name: /^Write an update/ }).tap();
+	await expect(dialog).toContainText('We undid an update.');
+	await dialog.getByRole('button', { name: /^Remove the update/ }).tap();
+	await expect(dialog).not.toContainText('We undid an update.');
 });

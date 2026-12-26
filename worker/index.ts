@@ -4,6 +4,7 @@ import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
+import { handleAdminSiteStatus, type SiteStatusEnv } from './admin-site-status.ts';
 import { handleAdminStatus } from './admin-status.ts';
 import { handleCallDays, keepCallDays } from './call-days.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
@@ -73,6 +74,7 @@ export interface Env
 		RecordEnv,
 		MessagesRoutesEnv,
 		VoiceRoutesEnv,
+		SiteStatusEnv,
 		SpeedEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
@@ -130,6 +132,8 @@ async function route(
 	if (adminAct) return adminAct;
 	const adminStatus = await handleAdminStatus(request, env, url);
 	if (adminStatus) return adminStatus;
+	const siteStatus = await handleAdminSiteStatus(request, env, url);
+	if (siteStatus) return siteStatus;
 	const callDays = await handleCallDays(request, env, url);
 	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);

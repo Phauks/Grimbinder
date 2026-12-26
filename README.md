@@ -116,6 +116,8 @@ When the whole server is broken, so that even that does nothing, put the backup 
 
 Every minute it asks the site from outside for its front page and for `/api/health/accounts`, `/api/health/rooms` and `/api/health/calls` (`worker/health.ts`). What fails is asked again after 5 seconds, and a part counts as down from its first of two failed checks in a row. The problem closes by itself after two good ones (`src/lib/core/status/status.ts`). Time under maintenance, as the app's Maintenance tab sets it, is shown apart and left out of the uptime. The backup page isn't: that is for a server that broke.
 
+Admins give a problem a title and write what happened in the app: Server, then Status page. The app's server passes it on through its `STATUS` service binding, which nobody else can reach.
+
 ## Payments
 
 Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.

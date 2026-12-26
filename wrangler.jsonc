@@ -173,7 +173,9 @@
 	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
 	"services": [
 		{ "binding": "DATA", "service": "grim-games-data" },
-		{ "binding": "VOICE", "service": "grim-games-voice" }
+		{ "binding": "VOICE", "service": "grim-games-voice" },
+		// What admins write on the public status page (worker/status/).
+		{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
 	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
@@ -201,7 +203,8 @@
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [
 			{ "binding": "DATA", "service": "grim-games-data" },
-			{ "binding": "VOICE", "service": "grim-games-voice" }
+			{ "binding": "VOICE", "service": "grim-games-voice" },
+			{ "binding": "STATUS", "service": "grim-games-status", "entrypoint": "StatusDesk" }
 		],
 		// Test builds keep their recordings and stream notes apart from the live site's, with the same
 		// 30 days.

@@ -19,9 +19,33 @@ export interface Downtime extends Span {
 	part: StatusPart;
 }
 
-/** One stretch of trouble, whichever parts it reached. */
+/** What an admin wrote about a problem, for everyone to read. */
+export interface StatusNote {
+	at: number;
+	text: string;
+}
+
+/** One stretch of trouble, whichever parts it reached. When it began tells it from the others. */
 export interface Problem extends Span {
 	down: Downtime[];
+	/** An admin's name for it, in place of which parts were down. */
+	title?: string;
+	/** Newest first. */
+	notes?: StatusNote[];
+}
+
+export const MAX_STATUS_TITLE = 80;
+export const MAX_STATUS_NOTE = 500;
+
+/** What an admin changes about the problem that began at `problem`. */
+export interface ProblemChange {
+	problem: number;
+	/** Its title from now on; empty goes back to which parts were down. */
+	title?: string;
+	/** One more note. */
+	note?: string;
+	/** When the note to take away was written. */
+	remove?: number;
 }
 
 export interface PlannedWork extends Span {
@@ -117,6 +141,22 @@ export function afterCheck(before: StatusRecord | undefined, check: StatusCheck)
 	record.problems = record.problems.filter(old);
 	record.maintenance = record.maintenance.filter(old);
 	record.unknown = record.unknown.filter(old);
+	return record;
+}
+
+/** The record with `change` made at `now`; undefined when that problem isn't kept. */
+export function changeProblem(
+	before: StatusRecord,
+	{ problem: from, title, note, remove }: ProblemChange,
+	now: number
+): StatusRecord | undefined {
+	const record = structuredClone(before);
+	const problem = record.problems.find((each) => each.from === from);
+	if (!problem) return undefined;
+	if (title) problem.title = title;
+	else if (title === '') delete problem.title;
+	const notes = (problem.notes ?? []).filter(({ at }) => at !== remove);
+	problem.notes = note ? [{ at: now, text: note }, ...notes] : notes;
 	return record;
 }
 

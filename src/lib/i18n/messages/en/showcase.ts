@@ -329,7 +329,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.status': 'Status page',
 	'showcase.diagnostics': 'Diagnostics',
+	'showcase.statusLine': 'Whether the site is working, with 90 days of history.',
 	'showcase.diagnosticsLine': "What to send when something's wrong, ready to copy or download.",
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':

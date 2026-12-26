@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	afterCheck,
+	changeProblem,
 	DAY,
 	downNow,
 	HOUR,
@@ -75,6 +76,30 @@ describe('a problem', () => {
 		const record = run(run(run(undefined, 5), 5, ['rooms']), 5);
 		const later = afterCheck(record, { at: record.checkedAt + 93 * DAY, failed: [] });
 		expect(later.problems).toEqual([]);
+	});
+});
+
+describe('what an admin writes about a problem', () => {
+	const before = run(run(run(undefined, 5), 5, ['rooms']), 5);
+	const problem = at(5);
+
+	it('is kept with it, the newest note first', () => {
+		const one = changeProblem(before, { problem, title: 'Rooms fell over', note: 'Looking' }, 1)!;
+		const two = changeProblem(one, { problem, note: 'Fixed' }, 2)!;
+		expect(two.problems[0]).toMatchObject({
+			title: 'Rooms fell over',
+			notes: [
+				{ at: 2, text: 'Fixed' },
+				{ at: 1, text: 'Looking' }
+			]
+		});
+		const less = changeProblem(two, { problem, title: '', remove: 1 }, 3)!;
+		expect(less.problems[0].title).toBeUndefined();
+		expect(less.problems[0].notes).toEqual([{ at: 2, text: 'Fixed' }]);
+	});
+
+	it('needs a problem that is kept', () => {
+		expect(changeProblem(before, { problem: 7, note: 'Lost' }, 1)).toBeUndefined();
 	});
 });
 

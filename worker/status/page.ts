@@ -225,7 +225,7 @@ interface Step {
 }
 
 /** What happened in a problem, step by step, oldest first. */
-function stepsOf({ down, to: ended }: Problem): Step[] {
+function stepsOf({ down, notes = [], to: ended }: Problem): Step[] {
 	const parts = (pick: (each: Problem['down'][number]) => boolean): StatusPart[] =>
 		STATUS_PARTS.filter((part) => down.some((each) => each.part === part && pick(each)));
 	const times = (of: 'from' | 'to') => [...new Set(down.flatMap((each) => each[of] ?? []))];
@@ -242,7 +242,8 @@ function stepsOf({ down, to: ended }: Problem): Step[] {
 			text: parts(({ to }) => to === at)
 				.map((part) => PARTS[part].again)
 				.join(' ')
-		}))
+		})),
+		...notes.map(({ at, text }) => ({ at, text: escape(text) }))
 	].sort((a, b) => a.at - b.at);
 }
 
@@ -281,10 +282,12 @@ function history(record: StatusRecord, reader: Clock, first: number): string {
 	const ended = [
 		...record.problems.map((problem) => ({
 			...problem,
-			title: headline(
-				STATUS_PARTS.filter((part) => problem.down.some((each) => each.part === part)),
-				'was'
-			),
+			title: problem.title
+				? escape(problem.title)
+				: headline(
+						STATUS_PARTS.filter((part) => problem.down.some((each) => each.part === part)),
+						'was'
+					),
 			steps: stepsOf(problem)
 		})),
 		...record.maintenance.map((work) => ({

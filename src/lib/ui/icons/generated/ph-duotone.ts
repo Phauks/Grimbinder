@@ -231,6 +231,7 @@ import ph_printer_duotone from '~icons/ph/printer-duotone';
 import ph_prohibit_duotone from '~icons/ph/prohibit-duotone';
 import ph_prohibit_inset_duotone from '~icons/ph/prohibit-inset-duotone';
 import ph_projector_screen_duotone from '~icons/ph/projector-screen-duotone';
+import ph_pulse_duotone from '~icons/ph/pulse-duotone';
 import ph_push_pin_duotone from '~icons/ph/push-pin-duotone';
 import ph_push_pin_slash_duotone from '~icons/ph/push-pin-slash-duotone';
 import ph_puzzle_piece_duotone from '~icons/ph/puzzle-piece-duotone';
@@ -560,6 +561,7 @@ const icons: IconMap = {
 	'ph:prohibit-duotone': ph_prohibit_duotone,
 	'ph:prohibit-inset-duotone': ph_prohibit_inset_duotone,
 	'ph:projector-screen-duotone': ph_projector_screen_duotone,
+	'ph:pulse-duotone': ph_pulse_duotone,
 	'ph:push-pin-duotone': ph_push_pin_duotone,
 	'ph:push-pin-slash-duotone': ph_push_pin_slash_duotone,
 	'ph:puzzle-piece-duotone': ph_puzzle_piece_duotone,

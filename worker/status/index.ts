@@ -4,11 +4,14 @@
  * the site from outside (check.ts), keeps what went wrong in one object, and shows it to anyone
  * (page.ts). It runs on Cloudflare too, so an outage of all of Cloudflare can take it down as well.
  */
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import regular from '@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2';
 import bold from '@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-600-normal.woff2';
 import {
 	afterCheck,
+	changeProblem,
+	type Problem,
+	type ProblemChange,
 	type StatusCheck,
 	type StatusRecord
 } from '../../src/lib/core/status/status.ts';
@@ -27,6 +30,14 @@ export class StatusBook extends DurableObject {
 	async add(check: StatusCheck): Promise<void> {
 		await this.ctx.storage.put(KEY, afterCheck(await this.read(), check));
 	}
+
+	/** Whether there was such a problem to change. */
+	async change(change: ProblemChange): Promise<boolean> {
+		const record = await this.read();
+		const changed = record && changeProblem(record, change, Date.now());
+		if (changed) await this.ctx.storage.put(KEY, changed);
+		return !!changed;
+	}
 }
 
 export interface StatusEnv {
@@ -34,6 +45,18 @@ export interface StatusEnv {
 }
 
 const book = (env: StatusEnv) => env.STATUS_BOOK.get(env.STATUS_BOOK.idFromName('all'));
+
+/** What the app's server asks for admins (worker/admin-site-status.ts), by its service binding only. */
+export class StatusDesk extends WorkerEntrypoint<StatusEnv> {
+	async problems(): Promise<Problem[]> {
+		const record = (await book(this.env).read()) as StatusRecord | undefined;
+		return record?.problems ?? [];
+	}
+
+	async change(change: ProblemChange): Promise<boolean> {
+		return book(this.env).change(change);
+	}
+}
 
 const FONTS: Record<string, ArrayBuffer> = { '/400.woff2': regular, '/600.woff2': bold };
 

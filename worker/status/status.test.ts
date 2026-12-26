@@ -10,6 +10,7 @@ import {
 import { HEALTH_API, healthPath } from '../../src/lib/core/status/health.ts';
 import {
 	afterCheck,
+	changeProblem,
 	MINUTE,
 	STATUS_PARTS,
 	type StatusPart,
@@ -120,6 +121,14 @@ describe('the page', () => {
 		expect(html).toContain(
 			'December 20, 12:05 PM to 12:47 PM · <span class="whole">42 minutes</span>'
 		);
+	});
+
+	it('tells what an admin wrote, in its title and among the steps', () => {
+		const over = record([...minutes(5), ...minutes(5, ['calls']), ...minutes(5)]);
+		const problem = over.problems[0].from;
+		const told = changeProblem(over, { problem, title: 'No <b>sound', note: 'Our fault.' }, START)!;
+		expect(page(told)).toContain('<h3>No &#60;b&#62;sound</h3>');
+		expect(page(told)).toContain('<p>Our fault.</p>');
 	});
 
 	it('never lets a message in as code', () => {
