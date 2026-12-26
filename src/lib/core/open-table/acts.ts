@@ -7,8 +7,10 @@ import {
 	MAX_WORDS,
 	onTable,
 	PIECE_SHAPES,
+	TABLE_SIZE,
 	type Piece,
-	type PieceShape
+	type PieceShape,
+	type Size
 } from './pieces.ts';
 
 /** Where a piece taken out of a pile or a bag goes: beside it, or into the hand of who took it. */
@@ -78,6 +80,9 @@ export interface TableDone extends TableLine {
 export const MAX_LOG = 40;
 
 export interface OpenTable {
+	/** What it was opened from, when it was. */
+	name?: string;
+	size: Size;
 	/** Counts the changes, so a device knows when it missed one. */
 	seq: number;
 	pieces: ReadonlyMap<string, Piece>;
@@ -101,10 +106,10 @@ const isNumber = (value: unknown): value is number =>
 	typeof value === 'number' && Number.isFinite(value);
 
 /** An act as a device sent it, checked for its shape; none when it isn't one. */
-export function readTableAct(raw: unknown): TableAct | undefined {
+export function readTableAct(raw: unknown, size: Size = TABLE_SIZE): TableAct | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const act = raw as Record<string, unknown>;
-	const place = isNumber(act.x) && isNumber(act.y) ? onTable(act.x, act.y) : undefined;
+	const place = isNumber(act.x) && isNumber(act.y) ? onTable(act.x, act.y, size) : undefined;
 	if (act.do === 'undo') return { do: 'undo' };
 	if (act.do === 'add') {
 		const { words, colour, count } = act;
@@ -158,7 +163,7 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 	for (const piece of change.set) pieces.set(piece.id, piece);
 	const kept = table.log.filter((line) => line.id !== change.undone);
 	const log = change.line ? [...kept, change.line].slice(-MAX_LOG) : kept;
-	return { seq: table.seq + 1, pieces, log };
+	return { ...table, seq: table.seq + 1, pieces, log };
 }
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */

@@ -7,6 +7,7 @@
 	import {
 		onTable,
 		pileUnder,
+		TABLE_SIZE,
 		type OwnPiece,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
@@ -28,6 +29,8 @@
 	import AddPieceSheet from './AddPieceSheet.svelte';
 	import HandActions from './HandActions.svelte';
 	import LookSheet from './LookSheet.svelte';
+	import OpeningTable from './OpeningTable.svelte';
+	import { setTableRoom } from './piece-look.ts';
 	import PieceActions from './PieceActions.svelte';
 	import { pieceName } from './piece-words.ts';
 	import { SurfaceView } from './surface-view.svelte.ts';
@@ -46,6 +49,7 @@
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const room = roomBefore(() => joined);
 	const view = new SurfaceView();
+	setTableRoom(() => room.code);
 
 	let naming = $state(false);
 	let adding = $state(false);
@@ -103,6 +107,10 @@
 		return () => (moved = true);
 	});
 
+	$effect.pre(() => {
+		view.table = table?.size ?? TABLE_SIZE;
+	});
+
 	const piece = $derived(chosen === undefined ? undefined : table?.pieces?.get(chosen));
 	const held = $derived(table?.hand.find(({ id }) => id === chosen));
 	const inside = $derived(table?.inside);
@@ -123,14 +131,14 @@
 	/** New pieces go in the middle of what this person is looking at. */
 	const middle = (down = 1 / 2) => {
 		const { x, y } = view.at(view.width / 2, view.height * down);
-		return onTable(x, y);
+		return onTable(x, y, view.table);
 	};
 	function add(what: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck') {
 		if (what === 'deck') table?.act({ do: 'add-deck', ...middle() });
 		else table?.act({ do: 'add', ...what, ...middle() });
 	}
 	function play({ id, shape }: OwnPiece, at: { x: number; y: number }, down = false) {
-		const place = onTable(at.x, at.y);
+		const place = onTable(at.x, at.y, view.table);
 		const onto = pileUnder({ id: '', shape, count: 1 }, place, table?.pieces?.values() ?? [])?.id;
 		const face = down ? { down: true as const } : {};
 		table?.act({ do: 'play', id, ...place, ...face, ...(onto ? { onto } : {}) });
@@ -218,7 +226,7 @@
 	<GuestWaitingRoom code={room.code} waiting={player.waiting} onRename={() => (naming = true)} />
 {:else}
 	<TableGameScreen
-		name={t('open-table.title')}
+		name={table?.name || t('open-table.title')}
 		{status}
 		phase="table"
 		seats={[]}
@@ -233,6 +241,10 @@
 	/>
 {/if}
 
+<OpeningTable
+	code={room.hosting && table?.pieces ? room.code : undefined}
+	taken={!!table?.pieces?.size}
+/>
 <AddPieceSheet bind:open={adding} onadd={add} />
 {#if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}
 		><PieceActions {piece} titled {disabled} onact={act} /></BottomSheet

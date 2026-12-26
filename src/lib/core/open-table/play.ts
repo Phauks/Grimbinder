@@ -11,16 +11,18 @@ import {
 	canHold,
 	canStack,
 	countOf,
+	cutOf,
 	faceUp,
 	MAX_PIECES,
 	MAX_PILE,
 	onTable,
-	PIECE_SIZE,
+	sizeOfPiece,
 	type BagItem,
 	type Piece,
 	type PieceFace,
 	type PieceShape,
-	type PieceSides
+	type PieceSides,
+	type Size
 } from './pieces.ts';
 import { playingCards } from './playing-cards.ts';
 
@@ -65,10 +67,11 @@ function turnedOver<T extends Pick<Piece, 'pile' | 'down'>>(piece: T): T {
 const sizeOf = (piece: Piece) => ({ id: piece.id, shape: piece.shape, count: countOf(piece) });
 
 /** The place beside a piece, on whichever side there is room. */
-function beside({ shape, x, y }: Piece): { x: number; y: number } {
-	const { width } = PIECE_SIZE[shape];
-	const right = onTable(x + width * 1.1, y);
-	return right.x - x < width ? onTable(x - width * 1.1, y) : right;
+function beside(piece: Piece, table: Size): { x: number; y: number } {
+	const { x, y } = piece;
+	const { width } = sizeOfPiece(piece);
+	const right = onTable(x + width * 1.1, y, table);
+	return right.x - x < width ? onTable(x - width * 1.1, y, table) : right;
 }
 
 /**
@@ -140,12 +143,23 @@ export function actAtTable(
 		if (!held.length) return undefined;
 		const set: Piece[] = [];
 		for (const shape of ['card', 'token'] as const) {
-			const sides = held.filter((piece) => piece.shape === shape).flatMap((piece) => piece.pile);
+			const those = held.filter((piece) => piece.shape === shape);
+			const sides = those.flatMap((piece) => piece.pile);
 			for (let from = 0; from < sides.length; from += MAX_PILE) {
-				const { width } = PIECE_SIZE[shape];
-				const place = onTable(act.x + set.length * width * 1.1, act.y);
+				// As big as the first of them: a table's cards are mostly one size.
+				const { width } = sizeOfPiece(those[0]);
+				const place = onTable(act.x + set.length * width * 1.1, act.y, table.size);
 				const pile = shuffled(sides.slice(from, from + MAX_PILE), random);
-				set.push({ id: id(), shape, ...place, z: top + set.length, turn: 0, down: true, pile });
+				set.push({
+					id: id(),
+					shape,
+					...cutOf(those[0]),
+					...place,
+					z: top + set.length,
+					turn: 0,
+					down: true,
+					pile
+				});
 			}
 		}
 		return done('collect', undefined, {
@@ -174,6 +188,7 @@ export function actAtTable(
 			const item: BagItem = {
 				shape: held.shape as BagItem['shape'],
 				...(held.down ? { down: true } : {}),
+				...cutOf(held),
 				pile: held.pile
 			};
 			return done('put-in', held, {
@@ -207,7 +222,7 @@ export function actAtTable(
 		if (piece.shape === 'bag') {
 			const inside = piece.inside ?? [];
 			return {
-				left: { ...piece, inside: rest(inside), rev },
+				left: { ...piece, inside: piece.endless ? inside : rest(inside), rev },
 				out: places.map((at) => inside[at])
 			};
 		}
@@ -216,7 +231,7 @@ export function actAtTable(
 		const down = piece.down ? { down: true as const } : {};
 		return {
 			left: pile.length ? { ...piece, pile, rev } : undefined,
-			out: places.map((at) => ({ shape, ...down, pile: [piece.pile[at]] }))
+			out: places.map((at) => ({ shape, ...down, ...cutOf(piece), pile: [piece.pile[at]] }))
 		};
 	};
 	/** The places to take from, the next one first: a pile's top, or any in a bag. */
@@ -234,6 +249,7 @@ export function actAtTable(
 	const inHand = (item: BagItem, holder: string, z: number): Piece => ({
 		id: id(),
 		shape: item.shape,
+		...cutOf(item),
 		x: 0,
 		y: 0,
 		z,
@@ -249,7 +265,7 @@ export function actAtTable(
 		const one: Piece =
 			to === 'hand'
 				? inHand(item, member, top)
-				: { ...item, id: id(), ...beside(piece), z: top, turn: piece.turn };
+				: { ...item, id: id(), ...beside(piece, table.size), z: top, turn: piece.turn };
 		// Nobody but who drew it saw what came out of a bag, or from under a pile's top.
 		const seen =
 			to === 'table' || (piece.shape !== 'bag' && at === piece.pile.length - 1)
