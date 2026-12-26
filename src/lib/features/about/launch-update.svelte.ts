@@ -19,8 +19,11 @@
  * It never waits for the check itself, only for a build the check found, so opening with no
  * signal or nothing new is as quick as before. A game, a room and a bag draw never wait, nor
  * does coming back to a dialog, a text field or signing in.
+ *
+ * A device that chose "After opening" on About never gets the screen.
  */
 import { guardBlocksReload, isGuarded } from '#lib/features/shell/shell.ts';
+import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { AWAY_MS } from './auto-update.svelte.ts';
 import { LAUNCHED_KEY } from './launched.ts';
 import { fetchChanges, updateCheck, type UpdateCheck } from './update-check.svelte.ts';
@@ -129,15 +132,17 @@ export class LaunchUpdate {
 
 	/** An opening: asks for a newer build, and watches a moment for one. */
 	#begin(): void {
+		void navigator.serviceWorker
+			?.getRegistration?.()
+			.then((registration) => registration?.update())
+			.catch(() => {});
+		// "After opening": the build still downloads, with no screen over the app.
+		if (preferences.current.updateOrder === 'after') return;
 		clearTimeout(this.#timer);
 		this.#over = false;
 		this.#reading = false;
 		this.news = undefined;
 		this.#timer = setTimeout(() => this.open(), LAUNCH_MS);
-		void navigator.serviceWorker
-			?.getRegistration?.()
-			.then((registration) => registration?.update())
-			.catch(() => {});
 		// A download already under way reports nothing new to `follow`.
 		if (updateCheck.result === 'downloading') this.follow('downloading', updateCheck.ready);
 	}

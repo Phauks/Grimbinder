@@ -332,3 +332,27 @@ test("the menu's Check for updates becomes Update now, in the same place", async
 	await loaded;
 	expect(await takenOver(page)).toBe('1');
 });
+
+// Trevor, 2026-12-26: "Could we add a setting for update order. So players can choose update
+// before or after open?" He picked it on About, by Check for updates.
+test('a device set to install after opening opens at once, with the update behind', async ({
+	page,
+	context
+}) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/about');
+	await screenOf(page).getByRole('button', { name: 'Open now, update later' }).tap();
+	await page.getByText('After opening', { exact: true }).tap();
+	await expect(page.getByRole('radio', { name: 'After opening' })).toBeChecked();
+
+	// A new tab is a new opening.
+	const again = await context.newPage();
+	await fakeUpdates(again, { found: true });
+	await again.goto('/about');
+	await expect(again.getByRole('radio', { name: 'After opening' })).toBeChecked();
+	await progress(again, 1_100_000, 1_800_000);
+	await expect(screenOf(again)).toHaveCount(0);
+	await sw(again, 'swInstalled');
+	await expect(again.getByTestId('update-banner')).toBeVisible();
+	expect(await takenOver(again)).toBeNull();
+});

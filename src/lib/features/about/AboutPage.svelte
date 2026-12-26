@@ -15,6 +15,9 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import { UPDATE_ORDERS } from '#lib/ui/preferences.ts';
+	import SettingChoice from '#lib/ui/settings/SettingChoice.svelte';
 
 	const does = $derived<Fact[]>([
 		{ icon: 'players', name: t('about.does.where'), text: t('about.does.where.text') },
@@ -24,6 +27,7 @@
 		{ icon: 'download', name: t('about.does.offline'), text: t('about.does.offline.text') }
 	]);
 
+	const ORDERS = { before: 'about.installBefore', after: 'about.installAfter' } as const;
 	const RESULT = {
 		idle: '',
 		checking: 'shell.updateChecking',
@@ -147,6 +151,13 @@
 					<!-- When it last checked and the result, on a line kept free for them and cut off
 					     rather than wrapped, so nothing moves (Trevor, 2026-10-18). -->
 					<p class="result" role="status" data-testid="update-check-result">{status}</p>
+					<SettingChoice
+						label={t('about.installUpdates')}
+						layout="joined"
+						value={preferences.current.updateOrder}
+						options={UPDATE_ORDERS.map((value) => ({ value, label: t(ORDERS[value]) }))}
+						onChange={(updateOrder) => preferences.update({ updateOrder })}
+					/>
 				</div>
 			</PageSection>
 			<PageSection title={t('about.contact')} card>
