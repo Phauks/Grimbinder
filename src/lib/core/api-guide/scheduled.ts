@@ -89,7 +89,7 @@ const done = { ok: true, id: GAME };
 
 export const YOUR_GAMES_CALL: ApiCall = {
 	id: 'your-games',
-	name: 'Your scheduled games',
+	name: 'Your games',
 	method: 'GET',
 	path: GAMES,
 	about: 'The games you posted and those you’re going to.',
@@ -101,7 +101,7 @@ export const YOUR_GAMES_CALL: ApiCall = {
 
 export const PUBLIC_SCHEDULE_CALL: ApiCall = {
 	id: 'scheduled-public',
-	name: 'Public scheduled games',
+	name: 'Public games',
 	method: 'GET',
 	path: versioned(SCHEDULE_PUBLIC_API),
 	about: 'The scheduled games that everyone can see.',
@@ -113,7 +113,7 @@ export const PUBLIC_SCHEDULE_CALL: ApiCall = {
 
 export const GROUP_SCHEDULE_CALL: ApiCall = {
 	id: 'scheduled-group',
-	name: 'A group’s scheduled games',
+	name: 'A group’s games',
 	method: 'POST',
 	path: versioned(SCHEDULE_GROUP_API),
 	about: 'The games scheduled in a group you’re in.',
@@ -131,7 +131,7 @@ export const GROUP_SCHEDULE_CALL: ApiCall = {
 
 export const SCHEDULED_CALL: ApiCall = {
 	id: 'scheduled-game',
-	name: 'A scheduled game',
+	name: 'One game',
 	method: 'GET',
 	path: `${GAMES}/<id>`,
 	about: 'One game, with who’s going.',
