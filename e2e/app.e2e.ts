@@ -51,28 +51,26 @@ test('the Worker answers its health check and rejects bad room codes', async ({ 
 
 /** The menu: the sidebar where it shows, else the drawer, opened. */
 // No footer (2026-10-23): its pages, Submit feedback and the build line moved to the end of the
-// menu, the build line just above the CCC logo (Trevor's pick: the menu's bottom).
-test('the menu ends with App, the build line and the CCC logo; there is no footer', async ({
+// menu, the build line just above the CCC logo (Trevor's pick: the menu's bottom). They are
+// Help, App and Legal now (Trevor, 2026-12-26: App was getting long).
+test('the menu holds Help, App with the build line, and Legal; there is no footer', async ({
 	page
 }) => {
 	await page.goto('/');
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
-	const menu = await menuAt(page, 'App');
-	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
-		'Features',
-		'Downloads',
-		'API',
-		'FAQ',
-		'About',
-		'Diagnostics',
-		'Credits',
-		'Changelog',
-		'Roadmap',
-		'Privacy',
-		'Terms',
-		'Age requirements',
-		'Security and rules'
-	]);
+	const places = {
+		Help: ['Features', 'FAQ', 'Diagnostics'],
+		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules'],
+		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
+	} as const;
+	let menu;
+	for (const [section, names] of Object.entries(places)) {
+		menu = await menuAt(page, section as keyof typeof places);
+		await expect(
+			menu.getByRole('list', { name: section, exact: true }).getByRole('link')
+		).toHaveText([...names]);
+	}
+	menu = menu!;
 	const build = menu.getByTestId('build-info');
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
 	const commit = build.getByRole('link', { name: /^[0-9a-f]{7}$/ });
@@ -88,7 +86,8 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 // Trevor (2026-12-26): the chosen row turned bold, grew wider, and "Age requirements" wrapped.
 test("choosing a place in the menu doesn't change the size of any name", async ({ page }) => {
 	await page.goto('/about');
-	for (const section of ['Play', 'Workshop', 'Create', 'Social', 'You', 'App'] as const) {
+	const sections = ['Play', 'Workshop', 'Create', 'Social', 'You', 'Help', 'App', 'Legal'] as const;
+	for (const section of sections) {
 		const menu = await menuAt(page, section);
 		// Each name's size as a place that isn't chosen, then as the chosen one.
 		const changed = await menu
@@ -253,14 +252,14 @@ test('the menu links the roadmap, which is empty for now and says so', async ({ 
 
 test('the menu links the privacy policy page', async ({ page }) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'Privacy');
+	await goTo(page, 'Legal', 'Privacy');
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 });
 
 test('the menu links the FAQ, whose button opens a report', async ({ page }) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'FAQ');
+	await goTo(page, 'Help', 'FAQ');
 	await expect(page).toHaveURL(/\/faq$/);
 	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
@@ -275,7 +274,7 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	page
 }) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'Terms');
+	await goTo(page, 'Legal', 'Terms');
 	await expect(page).toHaveURL(/\/terms$/);
 	await expect(page.getByRole('heading', { name: 'Terms', level: 1 })).toBeVisible();
 	await expect(page.getByRole('main')).toContainText('within 48 hours');
@@ -300,7 +299,7 @@ test('the menu links Security and rules, whose button opens a private security r
 	page
 }) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'Security and rules');
+	await goTo(page, 'Legal', 'Security and rules');
 	await expect(page).toHaveURL(/\/security$/);
 	await expect(page.getByRole('heading', { name: 'Security and rules', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
@@ -338,7 +337,7 @@ test('About and Diagnostics are pages in the menu, neither in Settings', async (
 	).toHaveCount(0);
 
 	await page.goto('/');
-	await goTo(page, 'App', 'Diagnostics');
+	await goTo(page, 'Help', 'Diagnostics');
 	await expect(page).toHaveURL(/\/diagnostics$/);
 	await expect(page.getByRole('heading', { name: 'Diagnostics', level: 1 })).toBeVisible();
 	await expect(page.getByRole('main').getByTestId('diagnostics')).toBeVisible();
