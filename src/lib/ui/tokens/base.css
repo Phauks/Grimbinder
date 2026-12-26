@@ -55,6 +55,12 @@
 	--screen-height: 100dvh;
 	--icon-size: calc(1.5 * var(--u));
 
+	/*
+	 * Makes the chosen name in a menu or rail look bold without making it wider, so choosing it
+	 * never wraps or moves anything (Trevor, 2026-12-26). Use it in place of a heavier weight.
+	 */
+	--chosen-stroke: 0.045em currentColor;
+
 	--duration-fast: 120ms;
 	--duration-normal: 240ms;
 	--duration-slow: 360ms;
