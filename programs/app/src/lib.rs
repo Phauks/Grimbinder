@@ -7,6 +7,7 @@ mod swap;
 mod update;
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{
     AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder,
@@ -78,13 +79,19 @@ fn page_of(link: &Url) -> Option<Page> {
 #[derive(Default)]
 struct Wanted(Mutex<Option<Page>>);
 
+/// Whether the window has our site open. Kept from what the engine says as pages load: Android says
+/// it on the thread that would have to answer `window.url()`, so asking there stops the app for ten
+/// seconds and then breaks it.
+#[derive(Default)]
+struct SiteOpen(AtomicBool);
+
 /// Goes to the page the last link asked for. The site follows it itself, so a game can ask before
 /// it's left and a call goes on; a site that doesn't answer is sent there.
 fn follow(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    if !window.url().is_ok_and(|url| on_site(&url)) {
+    if !app.state::<SiteOpen>().0.load(Ordering::SeqCst) {
         return;
     }
     let Some(page) = app.state::<Wanted>().0.lock().unwrap().take() else {
@@ -177,6 +184,7 @@ pub fn run() {
         .plugin(tauri_plugin_saloon::init(SITE))
         .plugin(tauri_plugin_deep_link::init())
         .manage(Wanted::default())
+        .manage(SiteOpen::default())
         .setup(|app| {
             app.deep_link().on_open_url({
                 let app = app.handle().clone();
@@ -200,8 +208,11 @@ pub fn run() {
                     .initialization_script(bridge(&app.package_info().version.to_string()))
                     .on_permission_request(|_, kind| allowed(&kind))
                     .on_page_load(|window, load| {
-                        if load.event() == PageLoadEvent::Finished {
-                            follow(window.app_handle());
+                        let app = window.app_handle();
+                        let open = load.event() == PageLoadEvent::Finished && on_site(load.url());
+                        app.state::<SiteOpen>().0.store(open, Ordering::SeqCst);
+                        if open {
+                            follow(app);
                         }
                     })
                     .on_navigation({
