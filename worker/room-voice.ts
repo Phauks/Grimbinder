@@ -479,7 +479,7 @@ async function voiceStep(
 		const voice = await loadVoice(ctx);
 		try {
 			if (message.type === 'voice-ready') {
-				send(ws, await callReady(host));
+				send(ws, await callReady(host, room));
 				const left = await welcomeToStream(host, ws, speaker, room);
 				await tellViews(ctx, voice, room);
 				await sendKeptChat(host, voice, room, { ws, speaker });
@@ -789,7 +789,7 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		await tellViews(host.ctx, voice, room);
 		// Recording waits while the program carries the call (room-record.ts), so its mark goes too.
 		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
-		const ready = await callReady(host);
+		const ready = await callReady(host, room);
 		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
 	});
 }

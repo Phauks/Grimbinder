@@ -43,6 +43,11 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 		countLabel: () => t('workshop.fact.sounds'),
 		countText: (count) => t('workshop.soundCount', { count })
 	},
+	'data-pack': {
+		icon: 'hide',
+		countLabel: () => t('workshop.fact.entries'),
+		countText: (count) => t('workshop.entryCount', { count })
+	},
 	achievements: {
 		icon: 'achievement',
 		countLabel: () => t('achievements.title'),

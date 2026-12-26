@@ -198,6 +198,33 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect((await new Device().get(path(code), asProgram(key))).status).toBe(403);
 	});
 
+	it('stays when someone else becomes Storyteller, and says it is lent to them', async () => {
+		const { code, host, player, move } = await call();
+		player.send({ type: 'request', name: 'Ana' });
+		type Mine = { me: { memberId: string; name?: string } };
+		const me = () => (player.last('player-view') as unknown as Mine).me;
+		await player.until(() => me().name, 'the name');
+		const program = await move();
+		await host.until(() => host.last('voice-ice')?.computer, 'the call moving');
+		const { id } = host.last('voice-ice')!.computer as { id: string };
+		expect(host.last('voice-ice')!.computer).toEqual({ id });
+
+		const codeHash = await sha256Hex('123456');
+		host.send({ type: 'open-transfer', codeHash, bringGame: false, to: me().memberId });
+		await player.until(() => player.last('transfer-offer'), 'the offer');
+		const claim = await RoomPhone.connect(code, 'claim', undefined, new Device(), {
+			member: player.key
+		});
+		claim.send({ type: 'take-room', offer: true });
+		await claim.until(() => claim.last('transferred'), 'the hand-over');
+		const next = await RoomPhone.connect(code, 'host', claim.key);
+		next.sendRaw(JSON.stringify({ type: 'voice-ready' }));
+		await next.until(() => next.last('voice-ice'), 'where to connect');
+		expect(next.last('voice-ice')).toMatchObject({ locked: true, computer: { id, lent: true } });
+		expect(player.last('voice-view')).toMatchObject({ onHost: true, pro: true });
+		expect(program.closed).toBeUndefined();
+	});
+
 	it('moves nothing by opening the program, and tells only the Storyteller about it', async () => {
 		const { host, player, say, connect } = await call();
 		const program = await connect();
@@ -440,7 +467,7 @@ describe('a program that drops', () => {
 		} as unknown as DurableObjectState;
 		const moves: ('program' | 'ours')[] = [];
 		const moved = () => void moves.push(callHostId(ctx) ? 'program' : 'ours');
-		const { key } = await newCallHostKey(ctx, moved);
+		const { key } = await newCallHostKey(ctx, 'owner', moved);
 		await programAsked(ctx, { type: 'voice-program', on: true }, moved);
 		const connect = async () => {
 			const request = new Request(`https://room${path('123456')}`, { headers: asProgram(key) });

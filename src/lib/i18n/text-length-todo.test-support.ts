@@ -140,7 +140,6 @@ export const LONG_MESSAGES_TODO: readonly string[] = [
 	'shell.lastGameDeleteTownBody',
 	'shell.lastGameLeaveBody',
 	'showcase.aiUseLine',
-	'showcase.appUpdatesLine',
 	'showcase.blockingLine',
 	'showcase.buildBackgroundLine',
 	'showcase.buildModeLine',

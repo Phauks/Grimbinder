@@ -37,10 +37,10 @@
 
 <Dialog
 	bind:open={() => open, (now) => (now ? (open = true) : stayOut())}
-	title={t('voice.host.title')}
+	title={t(route.lent ? 'voice.host.lentTitle' : 'voice.host.title')}
 >
 	<div class="ask" data-testid="call-on-host">
-		<p>{t('voice.host.what')}</p>
+		<p>{t(route.lent ? 'voice.host.lentWhat' : 'voice.host.what')}</p>
 		<Toggle
 			label={t('voice.host.hide')}
 			description={t(route.canHide ? 'voice.host.hideHint' : 'voice.host.cantHide')}

@@ -31,6 +31,7 @@ import {
 	type WorkshopNumbers
 } from '#lib/core/workshop/workshop-numbers.ts';
 import { AI_ADDED, AI_PARTS, type AiPart } from '#lib/core/workshop/workshop-ai.ts';
+import { MAX_CREDITED_PARTS } from '#lib/core/workshop/item-credits.ts';
 import {
 	MAX_PICTURE_BYTES,
 	MAX_PICTURES,
@@ -123,6 +124,11 @@ const ITEM_FIELDS: CallFields = {
 			about: 'Its logo, which “An item’s picture” gives.'
 		},
 		pictures: { type: 'list of picture hashes', optional: true, about: 'Its other pictures.' },
+		credits: {
+			type: 'list of objects',
+			optional: true,
+			about: 'Who made it and each of its parts. Left out of “All Workshop items”.'
+		},
 		type: { type: 'text', optional: true, about: 'A character’s type.' },
 		count: { type: 'number', optional: true, about: 'How many things a set or pack holds.' },
 		byApp: {
@@ -269,6 +275,11 @@ export const FILE_CALL: ApiCall = {
 				file: { type: 'the file', about: 'The item itself.' },
 				tests: { type: 'tests file', optional: true, about: 'Its tests, if it has any.' },
 				languages: { type: 'object', optional: true, about: 'Its words in other languages.' },
+				credits: {
+					type: 'list of objects',
+					optional: true,
+					about: 'Who made it and each of its parts.'
+				},
 				limited: { type: 'true', optional: true, about: 'Not everyone can get this one.' },
 				checksum: {
 					type: 'text',
@@ -446,6 +457,11 @@ const PUBLISH_FIELDS: CallFields = {
 			optional: true,
 			about: `logo, and pictures, a list of up to ${MAX_PICTURES}. Each is a data: URL up to ${MAX_PICTURE_BYTES / 1000} kB, or a hash it has.`
 		},
+		credits: {
+			type: 'list of objects',
+			optional: true,
+			about: `Up to ${MAX_CREDITED_PARTS} parts, each its place (such as item or characters.<id>) and its people.`
+		},
 		languages: {
 			type: 'object',
 			optional: true,
@@ -478,7 +494,8 @@ const REASONS: Record<Extract<WorkshopPublishResult, { ok: false }>['reason'], s
 	'no-room': 'There’s no space left for its file.',
 	'needs-missing': 'An item it needs isn’t in the Workshop.',
 	'needs-private': 'It needs an item that fewer people can see than this one.',
-	picture: 'A picture couldn’t be read, or the item no longer has it.'
+	picture: 'A picture couldn’t be read, or the item no longer has it.',
+	'taken-off': 'It credits someone who was taken off the item because they asked.'
 };
 
 const PUBLISH_ANSWER: readonly CallFields[] = [

@@ -91,6 +91,7 @@ describe('ITEM_KINDS', () => {
 		theme: 'theme',
 		'nomination-clock': 'clock',
 		'sound-pack': 'sound',
+		'data-pack': 'data',
 		background: 'background',
 		connector: 'connector',
 		converter: 'converter'

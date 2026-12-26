@@ -6,6 +6,7 @@
  * readers before it is published or lands in a Library, and nothing in it is ever run. ESLint
  * bans eval, new Function and string timers everywhere, so no reader can start running one.
  */
+import { readDataPack } from '#lib/core/word-games/data-pack.ts';
 import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { readArtPack } from '#lib/core/art/art-pack.ts';
@@ -126,6 +127,13 @@ export function checkSharedFile(
 			// A scene the app already draws and its settings, never a drawing of its own.
 			const read = readBackgroundFile(file);
 			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
+		}
+		case 'data-pack': {
+			// Words and questions, shown as text; nothing in a pack is run.
+			const read = readDataPack(file);
+			return read.ok
+				? { ok: true, file: read.pack }
+				: failed(`${read.where ?? '(file)'}: ${read.problem}`);
 		}
 		case 'sound-pack': {
 			// Recordings held in the file, only ever played as sound; nothing in a pack is run.

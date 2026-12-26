@@ -189,7 +189,7 @@ test.describe('on a short screen', () => {
 			ratio: 1
 		});
 		await drawer.getByRole('tab', { name: 'App' }).tap();
-		const last = drawer.getByRole('link', { name: 'Security and rules' });
+		const last = drawer.getByRole('link', { name: 'Status' });
 		await last.scrollIntoViewIfNeeded();
 		await expect(last).toBeInViewport({ ratio: 1 });
 		await drawer.getByRole('tab', { name: 'Play' }).tap();
