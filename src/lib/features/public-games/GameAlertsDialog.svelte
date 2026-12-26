@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { APP_GAMES } from '#lib/core/data/games/app-games.ts';
 	import type { PublicLanguage } from '#lib/core/sync/public-games.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { alertPush } from '#lib/features/friends/invite-push.svelte.ts';
@@ -108,7 +108,7 @@
 			label={t('public-games.alerts.games')}
 			multiple
 			values={games}
-			options={ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }))}
+			options={APP_GAMES.map((r) => ({ value: r.id, label: r.name }))}
 			placeholder={t('public-games.alerts.anyGame')}
 			disabled={!on || !ready}
 			onValuesChange={(v) => (games = v)}
