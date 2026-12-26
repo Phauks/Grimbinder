@@ -1,0 +1,324 @@
+/** What each act does to the open table (acts.ts), as the room server plays it. */
+import {
+	canUndo,
+	type OpenTable,
+	type TableAct,
+	type TableChange,
+	type TableDeed,
+	type TableDone
+} from './acts.ts';
+import {
+	canHold,
+	canStack,
+	countOf,
+	faceUp,
+	MAX_PIECES,
+	MAX_PILE,
+	onTable,
+	PIECE_SIZE,
+	type BagItem,
+	type Piece,
+	type PieceFace,
+	type PieceShape,
+	type PieceSides
+} from './pieces.ts';
+import { playingCards } from './playing-cards.ts';
+
+/** Who acts, and what the room server gives the table: ids, the time and chance. */
+export interface TableActor {
+	/** Their member id, which is whose hand is theirs. */
+	member: string;
+	/** Their name, for the log. */
+	name: string;
+	/** Everyone here to be dealt to, by member id. */
+	people: readonly string[];
+	id: () => string;
+	now: number;
+	random: () => number;
+}
+
+function shuffled<T>(items: readonly T[], random: () => number): T[] {
+	const out = [...items];
+	for (let i = out.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[out[i], out[j]] = [out[j], out[i]];
+	}
+	return out;
+}
+
+/** What is on each side of a new piece: a card has a plain back, the rest are the same colour. */
+function newSides(shape: PieceShape, words: string, colour: string): PieceSides {
+	const front: PieceFace = { colour, ...(words ? { words } : {}) };
+	return { front, back: shape === 'card' ? {} : { colour } };
+}
+
+/** A pile turned over is upside down too, so what was at its bottom is on top. */
+function turnedOver<T extends Pick<Piece, 'pile' | 'down'>>(piece: T): T {
+	const { down, ...rest } = piece;
+	return {
+		...rest,
+		...(down ? {} : { down: true as const }),
+		pile: piece.pile.toReversed()
+	} as T;
+}
+
+const sizeOf = (piece: Piece) => ({ id: piece.id, shape: piece.shape, count: countOf(piece) });
+
+/** The place beside a piece, on whichever side there is room. */
+function beside({ shape, x, y }: Piece): { x: number; y: number } {
+	const { width } = PIECE_SIZE[shape];
+	const right = onTable(x + width * 1.1, y);
+	return right.x - x < width ? onTable(x - width * 1.1, y) : right;
+}
+
+/**
+ * The table after `act`, or none where it changes nothing: a piece that has gone, a locked one, a
+ * piece in someone else's hand, a table that is full.
+ */
+export function actAtTable(
+	table: OpenTable,
+	act: TableAct,
+	{ member, name, people, id, now, random }: TableActor
+): TableChange | undefined {
+	if (act.do === 'undo') {
+		const last = table.log.findLast(canUndo);
+		return last && { set: last.before, gone: last.added, undone: last.id };
+	}
+	const all = [...table.pieces.values()];
+	const top = Math.max(0, ...all.map((p) => p.z)) + 1;
+	const rev = table.seq + 1;
+	const roomFor = (more: number) => all.length + more <= MAX_PIECES;
+
+	/** The change with its line, about `of` as everyone saw it. */
+	const done = (
+		did: TableDeed,
+		of: Pick<Piece, 'shape' | 'pile' | 'down'> | undefined,
+		{
+			before = [],
+			set = [],
+			gone = [],
+			added = [],
+			count = of?.shape === 'bag' ? 1 : (of?.pile.length ?? 1)
+		}: Partial<TableChange> & { before?: Piece[]; added?: string[]; count?: number }
+	): TableChange => {
+		const words = of && faceUp(of).words;
+		const line: TableDone = {
+			id: id(),
+			by: name,
+			at: now,
+			did,
+			...(of ? { shape: of.shape } : {}),
+			...(words ? { words } : {}),
+			...(count > 1 ? { count } : {}),
+			before,
+			added
+		};
+		return { set, gone, line };
+	};
+
+	if (act.do === 'add' || act.do === 'add-deck') {
+		if (!roomFor(1)) return undefined;
+		const { x, y } = act;
+		const base = { id: id(), x, y, z: top, turn: 0 };
+		const deck = () => shuffled(playingCards(), random);
+		const piece: Piece =
+			act.do === 'add-deck'
+				? { ...base, shape: 'card', down: true, pile: deck() }
+				: {
+						...base,
+						shape: act.shape,
+						// Only cards and tokens are ever in a pile.
+						pile: Array.from({ length: canHold(act.shape) ? act.count : 1 }, () =>
+							newSides(act.shape, act.words, act.colour)
+						)
+					};
+		return done('add', piece, { set: [piece], added: [piece.id] });
+	}
+
+	if (act.do === 'collect') {
+		const held = all.filter((piece) => piece.holder !== undefined);
+		if (!held.length) return undefined;
+		const set: Piece[] = [];
+		for (const shape of ['card', 'token'] as const) {
+			const sides = held.filter((piece) => piece.shape === shape).flatMap((piece) => piece.pile);
+			for (let from = 0; from < sides.length; from += MAX_PILE) {
+				const { width } = PIECE_SIZE[shape];
+				const place = onTable(act.x + set.length * width * 1.1, act.y);
+				const pile = shuffled(sides.slice(from, from + MAX_PILE), random);
+				set.push({ id: id(), shape, ...place, z: top + set.length, turn: 0, down: true, pile });
+			}
+		}
+		return done('collect', undefined, {
+			before: held,
+			set,
+			gone: held.map((piece) => piece.id),
+			added: set.map((piece) => piece.id)
+		});
+	}
+
+	const piece = table.pieces.get(act.id);
+	if (!piece) return undefined;
+	const before = [piece];
+
+	/** Lets go of a piece on `ontoId`, or at this place when it can't join that one. */
+	const putDown = (
+		held: Piece,
+		{ x, y, onto: ontoId }: { x: number; y: number; onto?: string },
+		alone: TableDeed,
+		{ gone, added }: { gone: string[]; added: string[] }
+	): TableChange => {
+		const onto = ontoId === undefined ? undefined : table.pieces.get(ontoId);
+		if (!onto || onto.holder !== undefined || !canStack(sizeOf(held), sizeOf(onto)))
+			return done(alone, held, { before, set: [{ ...held, x, y, z: top }], gone, added });
+		if (onto.shape === 'bag') {
+			const item: BagItem = {
+				shape: held.shape as BagItem['shape'],
+				...(held.down ? { down: true } : {}),
+				pile: held.pile
+			};
+			return done('put-in', held, {
+				before: [piece, onto],
+				set: [{ ...onto, inside: [...(onto.inside ?? []), item], rev }],
+				gone: [piece.id]
+			});
+		}
+		// It lies the way the pile it joins does.
+		const joining = !!held.down === !!onto.down ? held : turnedOver(held);
+		return done('stack', held, {
+			before: [piece, onto],
+			set: [{ ...onto, z: top, pile: [...onto.pile, ...joining.pile], rev }],
+			gone: [piece.id]
+		});
+	};
+
+	if (act.do === 'play') {
+		if (piece.holder !== member) return undefined;
+		const { holder: _holder, down: _down, ...rest } = piece;
+		void [_holder, _down];
+		// Another id, so nobody can tell which card of a hand this was.
+		const played: Piece = { ...rest, id: id(), turn: 0, ...(act.down ? { down: true } : {}) };
+		return putDown(played, act, 'play', { gone: [piece.id], added: [played.id] });
+	}
+	if (piece.holder !== undefined) return undefined;
+
+	/** What is left of the pile or the bag without those at `places`, and those, in their order. */
+	const without = (places: readonly number[]): { left: Piece | undefined; out: BagItem[] } => {
+		const rest = <T>(items: readonly T[]) => items.filter((_, at) => !places.includes(at));
+		if (piece.shape === 'bag') {
+			const inside = piece.inside ?? [];
+			return {
+				left: { ...piece, inside: rest(inside), rev },
+				out: places.map((at) => inside[at])
+			};
+		}
+		const pile = rest(piece.pile);
+		const shape = piece.shape;
+		const down = piece.down ? { down: true as const } : {};
+		return {
+			left: pile.length ? { ...piece, pile, rev } : undefined,
+			out: places.map((at) => ({ shape, ...down, pile: [piece.pile[at]] }))
+		};
+	};
+	/** The places to take from, the next one first: a pile's top, or any in a bag. */
+	const places = (count: number, holdable: boolean): number[] => {
+		if (piece.shape !== 'bag')
+			return piece.pile
+				.map((_, at) => at)
+				.reverse()
+				.slice(0, count);
+		const fit = (piece.inside ?? []).flatMap((item, at) =>
+			!holdable || (canHold(item.shape) && item.pile.length === 1) ? [at] : []
+		);
+		return shuffled(fit, random).slice(0, count);
+	};
+	const inHand = (item: BagItem, holder: string, z: number): Piece => ({
+		id: id(),
+		shape: item.shape,
+		x: 0,
+		y: 0,
+		z,
+		turn: 0,
+		holder,
+		pile: item.pile
+	});
+	const takeOut = (at: number, to: 'table' | 'hand'): TableChange | undefined => {
+		const { left, out } = without([at]);
+		const [item] = out;
+		if (!roomFor(left ? 1 : 0)) return undefined;
+		if (to === 'hand' && !(canHold(item.shape) && item.pile.length === 1)) return undefined;
+		const one: Piece =
+			to === 'hand'
+				? inHand(item, member, top)
+				: { ...item, id: id(), ...beside(piece), z: top, turn: piece.turn };
+		// Nobody but who drew it saw what came out of a bag, or from under a pile's top.
+		const seen =
+			to === 'table' || (piece.shape !== 'bag' && at === piece.pile.length - 1)
+				? item
+				: { shape: item.shape, pile: [{ front: {}, back: {} }] };
+		return done(to === 'hand' ? 'draw' : 'take', seen, {
+			before,
+			set: left ? [left, one] : [one],
+			gone: left ? [] : [piece.id],
+			added: [one.id]
+		});
+	};
+
+	switch (act.do) {
+		case 'move':
+			if (piece.locked) return undefined;
+			return putDown(piece, act, 'move', { gone: [], added: [] });
+		case 'turn-over': {
+			if (piece.shape === 'bag') return undefined;
+			const over = { ...turnedOver(piece), rev };
+			// The line names what everyone sees now, never what has just been hidden.
+			return done('turn-over', over, { before, set: [over] });
+		}
+		case 'rotate':
+			return done('rotate', piece, { before, set: [{ ...piece, turn: (piece.turn + 1) % 4 }] });
+		case 'take': {
+			// The last of a pile is the piece itself, which is on the table already.
+			if (act.to === 'table' && piece.shape !== 'bag' && piece.pile.length < 2) return undefined;
+			if (piece.locked && countOf(piece) < 2 && piece.shape !== 'bag') return undefined;
+			const [at] = places(1, act.to === 'hand');
+			return at === undefined ? undefined : takeOut(at, act.to);
+		}
+		case 'pick': {
+			if (act.rev !== (piece.rev ?? 0) || act.at < 0 || act.at >= countOf(piece)) return undefined;
+			if (act.to === 'table' && piece.shape !== 'bag' && piece.pile.length < 2) return undefined;
+			return takeOut(act.at, act.to);
+		}
+		case 'look':
+			return countOf(piece) ? done('look', piece, { count: countOf(piece) }) : undefined;
+		case 'shuffle':
+			if (piece.shape === 'bag' || piece.pile.length < 2) return undefined;
+			return done('shuffle', piece, {
+				before,
+				set: [{ ...piece, pile: shuffled(piece.pile, random), rev }]
+			});
+		case 'deal': {
+			if (piece.shape === 'board') return undefined;
+			const from = places(people.length, true);
+			const { left, out } = without(from);
+			if (!out.length || !roomFor(out.length)) return undefined;
+			const dealt = out.map((item, i) => inHand(item, people[i], top + i));
+			return done('deal', piece, {
+				before,
+				set: left ? [left, ...dealt] : dealt,
+				gone: left ? [] : [piece.id],
+				added: dealt.map(({ id }) => id),
+				count: dealt.length
+			});
+		}
+		case 'lock': {
+			if (!!piece.locked === act.on) return undefined;
+			const { locked: _locked, ...rest } = piece;
+			void _locked;
+			return done(act.on ? 'lock' : 'unlock', piece, {
+				before,
+				set: [act.on ? { ...rest, locked: true } : rest]
+			});
+		}
+		case 'remove':
+			return piece.locked ? undefined : done('remove', piece, { before, gone: [piece.id] });
+	}
+}

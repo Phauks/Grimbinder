@@ -1,20 +1,31 @@
 /**
  * The open table in a room (core/open-table), kept apart from the room: each piece and each line
  * of the log is a stored value of its own, so a move writes and sends only the piece that moved.
- * A device is sent the side of a piece that is up, and never what is under it.
+ * A device is sent the side of a piece that is up, never what is under it, and its own hand alone.
  */
 import {
-	actAtTable,
 	changedTable,
 	readTableAct,
 	shownLine,
 	type OpenTable,
+	type TableChange,
 	type TableDone
 } from '../src/lib/core/open-table/acts.ts';
-import { onTable, shownPiece, type Piece } from '../src/lib/core/open-table/pieces.ts';
+import {
+	handOf,
+	insideOf,
+	onTable,
+	shownPiece,
+	type Piece
+} from '../src/lib/core/open-table/pieces.ts';
+import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
-import type { TableMessage, TableServerMessage } from '../src/lib/core/sync/room-table.ts';
+import type {
+	HandCounts,
+	TableMessage,
+	TableServerMessage
+} from '../src/lib/core/sync/room-table.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -37,6 +48,18 @@ type Kept = Map<string, string>;
 
 export const isTableMessage = (message: ClientMessage): message is TableMessage =>
 	message.type === 'table-get' || message.type === 'table-act' || message.type === 'table-hold';
+
+/** From the platform's own source of chance, as cards are dealt by it. */
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+const onTheTable = (piece: Piece) => piece.holder === undefined;
+
+function handCounts(table: OpenTable): HandCounts {
+	const counts: HandCounts = {};
+	for (const { holder } of table.pieces.values())
+		if (holder !== undefined) counts[holder] = (counts[holder] ?? 0) + 1;
+	return counts;
+}
 
 export class RoomTable {
 	readonly #ctx: DurableObjectState;
@@ -61,27 +84,69 @@ export class RoomTable {
 		const id = room.lobby?.open ? room.lobby.table : undefined;
 		if (!id || who.role !== 'player') return;
 		await this.#read(id);
-		if (message.type === 'table-get') return this.#tellAll(ws, id);
 		const by = who.memberId;
+		if (message.type === 'table-get') return this.#tellAll(ws, by, id);
 		const own = room.members.find((m) => m.memberId === by)?.name;
 		if (!own) return;
 		if (message.type === 'table-hold') return this.#hold(ws, by, message);
 		const act = readTableAct(message.act);
-		const name = numberedNames(room, presentMembers(this.#ctx))[by] ?? own;
-		const change = act && actAtTable(this.#table, act, name, () => crypto.randomUUID(), Date.now());
+		const present = presentMembers(this.#ctx);
+		const named = room.members.filter((m) => m.name && present.has(m.memberId));
+		const before = this.#table;
+		const change =
+			act &&
+			actAtTable(before, act, {
+				member: by,
+				name: numberedNames(room, present)[by] ?? own,
+				people: named.map((m) => m.memberId),
+				id: () => crypto.randomUUID(),
+				now: Date.now(),
+				random
+			});
 		// The device showed it done already, so it is told how the table really stands.
-		if (!change) return this.#tellAll(ws, id);
+		if (!change) return this.#tellAll(ws, by, id);
 		const next = changedTable(this.#table, change);
 		await this.#store(id, next, change.set, change.gone);
-		this.#tell({
+		this.#tellChange(by, before, next, change);
+		// Whoever looked, or took one of those they saw, sees what is in there now.
+		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/** Tells every device what changed, and those whose hand it changed how that is now. */
+	#tellChange(by: string, before: OpenTable, next: OpenTable, change: TableChange): void {
+		const were = [...change.gone, ...change.set.map(({ id }) => id)].flatMap(
+			(id) => before.pieces.get(id) ?? []
+		);
+		const hands = new Set([...were, ...change.set].flatMap(({ holder }) => holder ?? []));
+		// One that went into a hand is gone from the table, and nobody hears of one in a hand.
+		const gone = were.filter(onTheTable).filter(({ id }) => {
+			const now = next.pieces.get(id);
+			return !now || !onTheTable(now);
+		});
+		const message: TableServerMessage = {
 			type: 'table-change',
 			seq: next.seq,
 			by,
-			set: change.set.map(shownPiece),
-			gone: change.gone,
+			set: change.set.filter(onTheTable).map(shownPiece),
+			gone: gone.map(({ id }) => id),
 			...(change.line ? { line: shownLine(change.line) } : {}),
-			...(change.undone ? { undone: change.undone } : {})
-		});
+			...(change.undone ? { undone: change.undone } : {}),
+			...(hands.size ? { hands: handCounts(next) } : {})
+		};
+		const text = JSON.stringify(message);
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role !== 'player') continue;
+			if (hands.has(who.memberId))
+				send(socket, { ...message, hand: handOf(next.pieces.values(), who.memberId) });
+			else sendText(socket, text);
+		}
+	}
+
+	#tellInside(ws: WebSocket, id: string): void {
+		const piece = this.#table.pieces.get(id);
+		const pieces = piece ? insideOf(piece) : [];
+		send(ws, { type: 'table-inside', id, rev: piece?.rev ?? 0, pieces });
 	}
 
 	/** The room has this table now, or none: the pieces of any other go. */
@@ -130,9 +195,14 @@ export class RoomTable {
 		this.#table = next;
 		this.#lineKeys = lines;
 		await Promise.all([
-			this.#ctx.storage.put(entries),
+			this.#put(Object.entries(entries)),
 			this.#delete([...gone.map((piece) => PIECE + piece), ...old])
 		]);
+	}
+
+	async #put(entries: [string, unknown][]): Promise<void> {
+		for (let i = 0; i < entries.length; i += KEYS_AT_ONCE)
+			await this.#ctx.storage.put(Object.fromEntries(entries.slice(i, i + KEYS_AT_ONCE)));
 	}
 
 	async #delete(keys: string[]): Promise<void> {
@@ -140,14 +210,16 @@ export class RoomTable {
 			await this.#ctx.storage.delete(keys.slice(i, i + KEYS_AT_ONCE));
 	}
 
-	#tellAll(ws: WebSocket, table: string): void {
+	#tellAll(ws: WebSocket, member: string, table: string): void {
 		const { seq, pieces, log } = this.#table;
 		send(ws, {
 			type: 'table-all',
 			table,
 			seq,
-			pieces: [...pieces.values()].map(shownPiece),
-			log: log.map(shownLine)
+			pieces: [...pieces.values()].filter(onTheTable).map(shownPiece),
+			log: log.map(shownLine),
+			hands: handCounts(this.#table),
+			hand: handOf(pieces.values(), member)
 		});
 	}
 
@@ -155,7 +227,8 @@ export class RoomTable {
 	#hold(ws: WebSocket, by: string, message: Extract<TableMessage, { type: 'table-hold' }>): void {
 		const { id, x, y } = message;
 		const piece = typeof id === 'string' ? this.#table.pieces.get(id) : undefined;
-		if (!piece || piece.locked || !Number.isFinite(x) || !Number.isFinite(y)) return;
+		if (!piece || !onTheTable(piece) || piece.locked || !Number.isFinite(x) || !Number.isFinite(y))
+			return;
 		this.#tell({ type: 'table-hold', by, id: piece.id, ...onTable(x as number, y as number) }, ws);
 	}
 

@@ -4,8 +4,8 @@
  * stands; when the room turned it down, it sends the whole table again.
  */
 import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
-import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
-import type { TableServerMessage } from '#lib/core/sync/room-table.ts';
+import type { OwnPiece, ShownPiece } from '#lib/core/open-table/pieces.ts';
+import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
 /** How often the others are told where a piece is while it is dragged. */
@@ -30,6 +30,11 @@ export class TableLink {
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
+	/** This person's own hand, and how many everyone has in theirs. */
+	hand = $state.raw<readonly OwnPiece[]>([]);
+	hands = $state.raw<HandCounts>({});
+	/** What they saw on looking inside a pile or a bag, until they are done looking. */
+	inside = $state.raw<{ id: string; rev: number; pieces: readonly OwnPiece[] }>();
 	/** Who did something just now, by member id. */
 	acting = $state<string>();
 	#seq = 0;
@@ -77,7 +82,16 @@ export class TableLink {
 			this.#seq = message.seq;
 			this.pieces = asMap(message.pieces);
 			this.log = message.log;
+			this.hand = message.hand;
+			this.hands = message.hands;
 			this.held = {};
+			// What was seen inside may be out of date now.
+			this.inside = undefined;
+			return;
+		}
+		if (message.type === 'table-inside') {
+			const { id, rev, pieces } = message;
+			this.inside = pieces.length ? { id, rev, pieces } : undefined;
 			return;
 		}
 		if (message.type === 'table-hold') {
@@ -102,6 +116,8 @@ export class TableLink {
 		}
 		this.pieces = pieces;
 		this.held = held;
+		if (message.hands) this.hands = message.hands;
+		if (message.hand) this.hand = message.hand;
 		const kept = this.log.filter((line) => line.id !== message.undone);
 		this.log = message.line ? [...kept, message.line].slice(-MAX_LOG) : kept;
 		this.#mark(message.by);

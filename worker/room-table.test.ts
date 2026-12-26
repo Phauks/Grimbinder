@@ -126,4 +126,68 @@ describe('the open table in a room', () => {
 		say(host, { type: 'lobby-table', table: 'table-two' });
 		expect(await come(ana)).toMatchObject({ table: 'table-two', seq: 0, pieces: [], log: [] });
 	});
+
+	it('sends a hand to its owner alone, and only how many it is to everyone', async () => {
+		const { people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Ace'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ana, card('King', 20));
+		const king = (await ben.until(() => changes(ben)[1], 'another')).set[0].id;
+		act(ana, { do: 'turn-over', id: king });
+		act(ana, { do: 'move', id: king, x: 50, y: 50, onto: id });
+		act(ana, { do: 'turn-over', id });
+		await ben.until(() => changes(ben)[4], 'the pile face down');
+		act(ana, { do: 'shuffle', id });
+		act(ben, { do: 'deal', id });
+		const [toAna, toBen] = await Promise.all(
+			[ana, ben].map((phone) => phone.until(() => changes(phone)[6], 'the deal'))
+		);
+		expect(Object.values(toAna.hands!)).toEqual([1, 1]);
+		expect(toAna).toMatchObject({ set: [], gone: [id] });
+		const words = [toAna, toBen].map(({ hand }) => hand!.map(({ face }) => face.words));
+		expect(words.flat().toSorted()).toEqual(['Ace', 'King']);
+		// Someone coming back to it is told the same, and nobody else's.
+		const now = await come(ben);
+		expect(now.hand).toEqual(toBen.hand);
+		expect(now.pieces).toEqual([]);
+		// Played face down, nobody but who held it knows what it is.
+		act(ben, { do: 'play', id: toBen.hand![0].id, x: 5, y: 5, down: true });
+		const played = await ana.until(() => changes(ana)[7], 'the card played');
+		expect(played).toMatchObject({ gone: [], set: [{ down: true, face: {} }] });
+		expect(JSON.stringify(played)).not.toMatch(/Ace|King/);
+		expect(JSON.stringify(played)).not.toContain(toBen.hand![0].id);
+	});
+
+	it('shows what is inside a pile only to who looked', async () => {
+		const { people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Clue'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ana, { do: 'turn-over', id });
+		act(ben, { do: 'look', id });
+		const seen = await ben.until(() => heard(ben).find((m) => m.type === 'table-inside'), 'a look');
+		expect(seen).toMatchObject({ id, pieces: [{ face: { words: 'Clue' } }] });
+		const told = await ana.until(() => changes(ana)[2], 'that they looked');
+		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'look' } });
+		expect(heard(ana).some((m) => m.type === 'table-inside')).toBe(false);
+	});
+
+	it('gives back a hand of 135 cards that was collected', async () => {
+		const { code, people } = await atTable('Ana');
+		const [ana] = people;
+		for (let deck = 0; deck < 3; deck++) act(ana, { do: 'add-deck', x: 20 + deck * 40, y: 50 });
+		await ana.until(() => changes(ana)[2], 'three decks');
+		const decks = changes(ana).map(({ set }) => set[0].id);
+		for (const id of decks) for (let i = 0; i < 45; i++) act(ana, { do: 'deal', id });
+		act(ana, { do: 'collect', x: 50, y: 50 });
+		act(ana, { do: 'undo' });
+		await ana.until(() => changes(ana)[3 + 135 + 1], 'every card back');
+		expect((await come(ana)).hand).toHaveLength(135);
+		const stored = await runInDurableObject(
+			testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)),
+			(_, state) => state.storage.list({ prefix: 'table:piece:' })
+		);
+		expect(stored.size).toBe(135 + 3);
+	});
 });
