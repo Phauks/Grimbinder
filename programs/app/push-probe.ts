@@ -20,9 +20,9 @@ if (what === 'keys') {
 	console.log(await publicPushKey(keys));
 } else {
 	const keys = JSON.parse(readFileSync(keysFile, 'utf8'));
-	const { address } = JSON.parse(readFileSync(probeFile, 'utf8')).news ?? {};
-	const to = parsePushAddress(address);
-	if (!to) throw new Error('The app was given no address');
+	const said = JSON.parse(readFileSync(probeFile, 'utf8')).news;
+	const to = parsePushAddress(said?.address);
+	if (!to) throw new Error(`The app was given no address: ${JSON.stringify(said)}`);
 	const news = {
 		title: 'Fog night',
 		body: 'Starts {when}',
