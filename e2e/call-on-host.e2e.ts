@@ -70,6 +70,34 @@ async function takeSeat(player: Page, name: string): Promise<void> {
 	if (!(await seated.isVisible())) await sitInSeat(player, 1);
 }
 
+/** A game with its room open and voice on; the room's code. */
+async function roomWithVoice(page: Page): Promise<string> {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	const shown = page.getByTestId('share-code');
+	await expect(shown).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
+	const code = (await shown.textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+	const pane = await openPane(page, 'Call');
+	await pane.getByText('Voice', { exact: true }).tap();
+	return code;
+}
+
+/** Change call at Your computer, once the Storyteller has said they're 18 or over. */
+async function askForMine(page: Page) {
+	const call = await changeCall(page);
+	await pickPlace(page, 'Your computer');
+	const adult = page.getByRole('alertdialog');
+	await expect(adult).toContainText('Running a call on your own computer is for adults');
+	await adult.getByText('I’m 18 or over').tap();
+	await adult.getByRole('button', { name: 'Confirm' }).tap();
+	return call;
+}
+
 test('the Storyteller moves the call to their computer, and a player is asked first', async ({
 	browser,
 	baseURL
@@ -87,25 +115,8 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 				event.preventDefault();
 		});
 	});
-	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
-	const board = new URL(page.url()).pathname;
-	await page.goto(`${board}/room`);
-	const shown = page.getByTestId('share-code');
-	await expect(shown).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
-	const code = (await shown.textContent())!.replace(/\s/g, '');
-	await page.goto(board);
-	const pane = await openPane(page, 'Call');
-	await pane.getByText('Voice', { exact: true }).tap();
-
-	const call = await changeCall(page);
-	await pickPlace(page, 'Your computer');
-	const adult = page.getByRole('alertdialog');
-	await expect(adult).toContainText('Running a call on your own computer is for adults');
-	await adult.getByText('I’m 18 or over').tap();
-	await adult.getByRole('button', { name: 'Confirm' }).tap();
+	const code = await roomWithVoice(page);
+	const call = await askForMine(page);
 	const mine = call.getByTestId('call-mine');
 	await expect(mine).toContainText('Not open');
 	await expect(mine).toContainText('Not tested yet');
@@ -169,4 +180,68 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 	close();
 	await context.close();
 	await theirs.close();
+});
+
+test('our own app carries the call itself, and asks before it closes', async ({
+	browser,
+	baseURL
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const context = await browser.newContext({ ...testInfo.project.use, userAgent: COMPUTER });
+	const page = await context.newPage();
+	let code = '';
+	let end = () => {};
+	const asked: string[] = [];
+	// What the app's own side does for the page (programs/app/native/src/carry.rs).
+	await page.exposeFunction('inApp', async (command: string, args?: { key: string }) => {
+		asked.push(command.replace('plugin:saloon|', ''));
+		if (command.endsWith('carry_start')) end = await program(baseURL!, code, args!.key);
+		if (command.endsWith('carry_stop')) end();
+		return true;
+	});
+	await page.addInitScript(() => {
+		const { inApp } = window as unknown as { inApp: unknown };
+		Object.assign(window, {
+			saloonApp: { system: 'windows', version: '0.1.0', can: ['carry'] },
+			__TAURI_INTERNALS__: { invoke: inApp }
+		});
+	});
+	code = await roomWithVoice(page);
+	const call = await askForMine(page);
+	const mine = call.getByTestId('call-mine');
+	await expect(mine).toContainText('Not started');
+	await expect(mine).not.toContainText('Windows warns you');
+	await expect(call.getByRole('button', { name: 'Download it again' })).toHaveCount(0);
+	const { height } = (await mine.boundingBox())!;
+
+	await mine.getByRole('button', { name: 'Start' }).tap();
+	await expect(mine).toContainText('Ready on this computer');
+	await expect(mine).toContainText('Upload 7.0 Mbps');
+	expect((await mine.boundingBox())!.height).toBe(height);
+	await mine.getByRole('button', { name: 'Stop' }).tap();
+	await expect(mine).toContainText('Not started');
+	expect(asked).toEqual(['carry_start', 'carry_stop']);
+
+	await mine.getByRole('button', { name: 'Start' }).tap();
+	await call.getByRole('button', { name: 'Save' }).tap();
+	await expect(call).toBeHidden();
+
+	// The app sends this when its window is closed with the call on it, and closes if nobody answers.
+	const answered = () =>
+		page.evaluate(() => !dispatchEvent(new CustomEvent('saloon-close', { cancelable: true })));
+	expect(await answered()).toBe(true);
+	const closing = page.getByRole('alertdialog', { name: 'Close the app?' });
+	await expect(closing).toContainText('Your call is running on this computer');
+	await closing.getByRole('button', { name: 'Cancel' }).tap();
+	expect(asked).not.toContain('close_app');
+	await answered();
+	await closing.getByRole('button', { name: 'Confirm' }).tap();
+	await expect.poll(() => asked).toContain('close_app');
+
+	// Back on our servers, the app has nothing left to carry.
+	await changeCall(page);
+	await pickPlace(page, 'Our servers');
+	await call.getByRole('button', { name: 'Save' }).tap();
+	await expect.poll(() => asked.at(-1)).toBe('carry_stop');
+	await context.close();
 });

@@ -31,6 +31,8 @@ playwright-report
 /programs/call-host/app/target
 /programs/call-host/app/gen
 /programs/call-host/app/binaries
+/programs/call-host/carrier/Cargo.lock
+/programs/call-host/carrier/target
 
 # Editor swap files
 *.swp

@@ -3,8 +3,10 @@
 	import { discordLink } from '#lib/core/sync/call-link.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import {
+		appCarries,
 		downloadProgram,
 		programHere,
+		stopCarrying,
 		thisSystem
 	} from '#lib/features/call-host/program-here.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -63,6 +65,7 @@
 		call.control(away && link ? { type: 'voice-discord', link } : { type: 'voice-discord' });
 		const mine = where === 'mine';
 		if (mine !== programHere.now.on) call.control({ type: 'voice-program', on: mine });
+		if (!mine) void stopCarrying();
 		open = false;
 	}
 </script>
@@ -110,7 +113,7 @@
 	</div>
 	{#snippet actions()}
 		<ModalActions
-			start={where === 'mine' && thisPlatform() === 'desktop' ? again : undefined}
+			start={where === 'mine' && thisPlatform() === 'desktop' && !appCarries() ? again : undefined}
 			onCancel={() => (open = false)}
 			onConfirm={save}
 			disabled={(away && !link) || (where === 'mine' && !programHere.now.open)}

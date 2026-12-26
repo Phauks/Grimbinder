@@ -29,6 +29,17 @@ export const voice = {
 	'voice.mine.openIt': 'Open it',
 	'voice.mine.show': 'Show it',
 	'voice.mine.again': 'Download it again',
+	// In our own app, which carries the call itself.
+	'voice.mine.notStarted': 'Not started',
+	'voice.mine.starting': 'Starting',
+	'voice.mine.ready': 'Ready on this computer',
+	'voice.mine.start': 'Start',
+	'voice.mine.stop': 'Stop',
+	'voice.mine.cantStart': 'Couldn’t start it. Try again.',
+	'voice.mine.cantStop': 'Couldn’t stop it. Try again.',
+	'voice.closing.title': 'Close the app?',
+	'voice.closing.what':
+		'Your call is running on this computer. If you close the app, everyone’s call pauses for a few seconds while it moves to our servers.',
 	'voice.mine.uploadName': 'Upload',
 	'voice.mine.upload': 'Upload {up} Mbps',
 	'voice.mine.untested': 'Not tested yet',

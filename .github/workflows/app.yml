@@ -5,10 +5,20 @@ name: App
 
 on:
   pull_request:
-    paths: ['programs/app/**', '.github/workflows/app.yml', 'static/icons/**']
+    paths:
+      - 'programs/app/**'
+      - 'programs/call-host/carrier/**'
+      - 'programs/call-host/engine/**'
+      - '.github/workflows/app.yml'
+      - 'static/icons/**'
   push:
     branches: [main]
-    paths: ['programs/app/**', '.github/workflows/app.yml', 'static/icons/**']
+    paths:
+      - 'programs/app/**'
+      - 'programs/call-host/carrier/**'
+      - 'programs/call-host/engine/**'
+      - '.github/workflows/app.yml'
+      - 'static/icons/**'
   workflow_dispatch:
 
 permissions:
@@ -46,6 +56,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - uses: actions/setup-go@v6
+        if: runner.os != 'Linux'
+        with:
+          go-version-file: programs/call-host/engine/go.mod
+          cache-dependency-path: programs/call-host/engine/go.sum
       - name: What the window needs on Linux
         if: runner.os == 'Linux'
         run: |
@@ -61,6 +76,10 @@ jobs:
             programs/app/target
           key: app-${{ matrix.target }}-${{ hashFiles('programs/app/Cargo.lock') }}
       - run: npm ci && npm run icons
+      # Linux has no calls in its web engine, so nobody hosts one from there.
+      - name: Build the call engine
+        if: runner.os != 'Linux'
+        run: ../call-host/engine.sh ${{ matrix.target }}
       - run: cargo test
       - name: Build the installers
         run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}

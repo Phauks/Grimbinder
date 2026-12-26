@@ -83,6 +83,7 @@ node -e '
 	const probe = JSON.parse(decodeURIComponent(said));
 	fs.writeFileSync(process.argv[2], JSON.stringify(probe, null, "\t"));
 	console.log(probe);
+	if (probe.carry && probe.carry !== "answered") throw new Error("The call engine did not run");
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
 ' "$said" "$out/probe.json"
 

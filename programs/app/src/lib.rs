@@ -21,7 +21,10 @@ const SCHEME: &str = "games.grim.saloon";
 /// What the site may ask `../native` for here, so a site newer than the app knows what it can use.
 const CAN: &[&str] = if cfg!(target_os = "android") {
     &["call", "save", "share", "push"]
+} else if cfg!(any(windows, target_os = "macos")) {
+    &["carry"]
 } else {
+    // Linux has no calls in its web engine, so nobody hosts one from here.
     &[]
 };
 
@@ -144,9 +147,12 @@ pub fn run() {
             let _ = window.set_focus();
         }
     }));
+    // Starts the call engine; the page itself may not use it.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_shell::init());
     builder
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_saloon::init())
+        .plugin(tauri_plugin_saloon::init(SITE))
         .plugin(tauri_plugin_deep_link::init())
         .manage(Wanted::default())
         .setup(|app| {
