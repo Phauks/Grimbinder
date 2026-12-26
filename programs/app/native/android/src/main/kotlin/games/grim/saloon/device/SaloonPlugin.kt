@@ -5,10 +5,14 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.view.View
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
@@ -30,6 +34,30 @@ class SaloonPlugin(private val activity: Activity) : Plugin(activity) {
         page = webView
         // Behind other apps too, or Android ends the page and the call with it.
         webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        keepClearOfBars()
+    }
+
+    /**
+     * Android draws an app under its clock, its bottom bar and the keyboard, and older web engines
+     * don't tell the page where those are. So the page gets the space between them.
+     */
+    private fun keepClearOfBars() {
+        val around = activity.findViewById<View>(android.R.id.content)
+        around.setBackgroundColor(ContextCompat.getColor(activity, R.color.saloon_bars))
+        ViewCompat.setOnApplyWindowInsetsListener(around) { view, insets ->
+            val taken = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(taken.left, taken.top, taken.right, taken.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(around)
+        WindowCompat.getInsetsController(activity.window, around).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
     }
 
     /** The page's microphone or camera went on or off. While one is on, CallService keeps the call. */
