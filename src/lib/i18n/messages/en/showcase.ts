@@ -235,6 +235,9 @@ export const showcase = {
 	'showcase.collections': 'Collections',
 	'showcase.collectionsLine':
 		'Workshop items grouped together. Subscribe to a collection to get everything in it.',
+	'showcase.addFromLists': 'Add from the list',
+	'showcase.addFromListsLine':
+		'Press + on any item in Search to add it to your Library. Press the check to remove it.',
 	'showcase.collectionNotes': 'Notes in collections',
 	'showcase.collectionNotesLine':
 		"Say what you like about each item in your collection, or keep a note that's only for you.",
@@ -383,6 +386,9 @@ export const showcase = {
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Keep your saved games, history, scripts and settings the same on every device.',
+	'showcase.downloads': 'Downloads',
+	'showcase.downloadsLine':
+		'Put the app on your Home Screen or computer, and get the program that hosts a call from your own computer.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine':
 		'Let apps, scripts and AI agents work with your Workshop items and Library.'

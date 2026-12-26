@@ -5,10 +5,16 @@
 		SUPPORT_LEAST,
 		SUPPORT_MOST_MONTHS,
 		SUPPORT_OPEN,
-		supportMonths
+		canSupportWith,
+		isSupport,
+		supportMonths,
+		supportPlan
 	} from '#lib/core/payments/support.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import { wholeMoney } from '#lib/features/plans/payments-client.ts';
+	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
+	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
+	import { payments, wholeMoney } from '#lib/features/plans/payments-client.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -17,11 +23,12 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 
 	// Support, at /sponsor (plan M196; Trevor, 2026-12-24, option A: "its own Support page").
-	// Admins only until core/payments/support.ts opens it; its button stays off until the payment
-	// company sells it.
+	// Admins only until core/payments/support.ts opens it; its button stays off while the payment
+	// company doesn't sell it.
 	const price = (cents: number) => wholeMoney(cents, PRO_MONTH.currency);
 
 	let every = $state<'month' | 'once'>('month');
@@ -31,6 +38,42 @@
 	const own = $derived(every === 'once' && other ? Number(other) * 100 : undefined);
 	const short = $derived(own !== undefined && own < SUPPORT_LEAST);
 	const shown = $derived(price(own ?? amount));
+
+	let status = $state.raw<PaymentsStatus>();
+	let busy = $state(false);
+	$effect(() => {
+		if (account.status !== 'signed-in' || !(SUPPORT_OPEN || account.admin)) return;
+		// Left as it is when payments can't be reached: the button stays off.
+		payments.status().then(
+			(now) => (status = now),
+			() => {}
+		);
+	});
+	/** Nobody pays for two plans at once, but anyone can give once. */
+	const has = $derived(every === 'month' && status?.subscribed === true);
+	const plan = $derived(supportPlan(amount));
+	const onSale = $derived.by(() => {
+		const plans = status?.plans.filter((offer) => isSupport(offer.plan)) ?? [];
+		if (every === 'once') return plans.length > 0 && canSupportWith(own ?? amount);
+		// People see our amount and pay the company's, so one that differs is never offered.
+		return plans.some((offer) => offer.plan === plan && offer.amount === amount);
+	});
+
+	async function pay(): Promise<void> {
+		// What is on sale is read once the account is known.
+		if (account.status !== 'signed-in') return void (await ensureSignedIn(t('support.signIn')));
+		if (!(await ensureAdult('pro'))) return;
+		busy = true;
+		try {
+			const { url } = await (every === 'once'
+				? payments.support(own ?? amount)
+				: payments.checkout(plan, false));
+			location.assign(url);
+		} catch (e) {
+			toast(t('support.failed'), e instanceof Error ? e.message : String(e));
+			busy = false;
+		}
+	}
 
 	/** The months the one-time amount chosen gives; none while monthly, or for too little. */
 	const months = $derived(every === 'once' ? supportMonths(own ?? amount) : 0);
@@ -89,10 +132,16 @@
 							disabled={every === 'month'}
 							invalid={short}
 						/>
-						<Button variant="accent" disabled>
-							{every === 'month'
-								? t('support.pay.month', { amount: shown })
-								: t('support.pay.once', { amount: shown })}
+						<Button
+							variant="accent"
+							onclick={pay}
+							disabled={busy || (account.status === 'signed-in' && (!onSale || has))}
+						>
+							{has
+								? t('plans.have')
+								: every === 'month'
+									? t('support.pay.month', { amount: shown })
+									: t('support.pay.once', { amount: shown })}
 						</Button>
 						<p class="small">{t('support.small')}</p>
 					</div>

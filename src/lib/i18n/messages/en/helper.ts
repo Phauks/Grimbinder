@@ -22,6 +22,12 @@ export const helper = {
 	'helper.ask.next': 'Say what to change',
 	'helper.send': 'Send',
 	'helper.writing': 'Writing a draft',
+	'helper.model': 'Who writes it',
+	'helper.model.gpt': 'GPT-6 Luna',
+	'helper.model.gpt.maker': 'By OpenAI',
+	'helper.model.haiku': 'Claude Haiku 5.5',
+	'helper.model.haiku.maker': 'By Anthropic',
+	'helper.insteadOf': "{model} didn't answer, so our backup wrote this.",
 	'helper.check': 'AI can make mistakes. Check the draft before you use it.',
 	'helper.left': '{left} of {most} left this month',
 	'helper.most': '{most} a month'

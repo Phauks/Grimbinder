@@ -68,9 +68,13 @@ export function givenWords({
 	until,
 	group,
 	from,
-	shared
-}: Pick<GivenPlan, 'until' | 'group' | 'from' | 'shared'>): string {
+	shared,
+	support
+}: Pick<GivenPlan, 'until' | 'group' | 'from' | 'shared' | 'support'>): string {
 	if (shared) return t('plans.given.shared', { name: from || t('plans.gifts.friend') });
+	if (support && until !== null) {
+		return t('plans.given.support', { date: intl.date(until) });
+	}
 	if (from !== undefined && until !== null) {
 		return t('plans.given.gift', {
 			date: intl.date(until),

@@ -51,6 +51,8 @@ export type NewNotice =
 			from?: string;
 			/** With `from`: it is a place on their plan rather than a gift. */
 			shared?: true;
+			/** With `from` '': Pro for supporting the app once. */
+			support?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */

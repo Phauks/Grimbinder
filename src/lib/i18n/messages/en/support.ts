@@ -12,6 +12,9 @@ export const support = {
 	'support.other.least': '{amount} or more',
 	'support.pay.month': 'Support with {amount} a month',
 	'support.pay.once': 'Support with {amount} once',
+	'support.failed': 'Couldn’t start your payment',
+	'support.signIn': 'Sign in to support the app',
+	'support.paid': 'Thank you! Your Pro starts once your payment comes through.',
 	'support.small':
 		"This pays for the app. It isn't a gift to a charity, so you can't deduct it from your taxes. Cancel any time. You can get a full refund within 14 days of any payment.",
 	'support.get': 'What Supporters get',

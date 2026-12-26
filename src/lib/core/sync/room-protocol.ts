@@ -17,6 +17,7 @@ import type { FeedbackView } from './room-feedback.ts';
 import type { Guess, GuessResult } from './room-guesses.ts';
 import type { StandInView } from './room-stand-in.ts';
 import type { SlowGame } from './slow-game.ts';
+import type { PlanMessage } from './slow-plans.ts';
 import type { SlowStage } from './slow-stage.ts';
 import type { SlowVotes, SlowVotesView } from './slow-votes.ts';
 import type {
@@ -184,6 +185,8 @@ export type ClientMessage =
 	| { type: 'raise-hand'; voteId: string; up: boolean }
 	/** This player nominates `nominee`, in a game whose players do (room-nomination-vote.ts). */
 	| { type: 'nominate'; voteId: string; nominee: SeatId }
+	/** What this player of a slow game plans ahead (slow-plans.ts). */
+	| PlanMessage
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
 	/** The room before a game (room-lobby.ts): its host's, then a phone's. */

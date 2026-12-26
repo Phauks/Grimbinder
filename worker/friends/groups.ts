@@ -44,6 +44,7 @@ import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
 import { dropLicenses, holdLicense } from './licenses.ts';
+import { cryptoRandom } from '../random.ts';
 import { tellDiscord } from '../discord/group-posts.ts';
 import { groupDiscord, handleGroupDiscord, leaveDiscord } from '../discord/routes.ts';
 import { handlePolls } from './poll-routes.ts';
@@ -61,8 +62,9 @@ export function friendGroup(
 }
 
 function newCode(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(GROUP_CODE_LENGTH));
-	return [...bytes].map((b) => GROUP_CODE_ALPHABET[b % GROUP_CODE_ALPHABET.length]).join('');
+	// Each letter as likely as the next, which a byte's remainder is not.
+	const letter = () => GROUP_CODE_ALPHABET[Math.floor(cryptoRandom() * GROUP_CODE_ALPHABET.length)];
+	return Array.from({ length: GROUP_CODE_LENGTH }, letter).join('');
 }
 
 /** A group's live games: rooms still open that still show in it, their Storytellers named. */

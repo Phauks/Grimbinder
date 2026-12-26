@@ -20,6 +20,7 @@ import type { ClientMessage } from './room-protocol.ts';
 import type { RoomState } from './room.ts';
 import { STORYTELLER } from './room-voice.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
+import { plannedAnswer } from './slow-plans.ts';
 
 /** One info card, as the Storyteller's Show to player draws it, by ids alone. */
 export interface NightInfoCard {
@@ -194,7 +195,11 @@ function give(
 		seatId,
 		memberId: member.memberId
 	};
-	return withItems(room, [...items, item]);
+	// In a slow game, a player may have said ahead whom they choose.
+	const planned = info.kind === 'ask' && plannedAnswer(room, member.memberId, info.count);
+	return planned
+		? withItems(planned.room, [...items, { ...item, seen: true, answer: planned.seats }])
+		: withItems(room, [...items, item]);
 }
 
 /** `by`'s own open item `id` as `step` leaves it; the room itself when there is none. */

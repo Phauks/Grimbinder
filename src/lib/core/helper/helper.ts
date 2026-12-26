@@ -14,6 +14,18 @@ export const HELPER_API = '/api/helper';
 
 export type HelperKind = 'character' | 'game';
 
+/**
+ * The models a person chooses between (Trevor, 2026-12-25: "Allow people to choose between GPT
+ * and Haiku"), the first being the one they start with: it did best in our test of that day. What
+ * each is called where it runs is the server's (worker/helper/adapters/).
+ */
+export const HELPER_CHOICES = ['gpt', 'haiku'] as const;
+export type HelperChoice = (typeof HELPER_CHOICES)[number];
+
+/** The choice in what was stored or sent; the first for anything else. */
+export const helperChoice = (raw: unknown): HelperChoice =>
+	HELPER_CHOICES.find((choice) => choice === raw) ?? HELPER_CHOICES[0];
+
 /** One thing said, by the person or by the Helper. */
 export interface HelperTurn {
 	by: 'person' | 'helper';
@@ -22,6 +34,8 @@ export interface HelperTurn {
 
 export interface HelperAsk {
 	kind: HelperKind;
+	/** Who writes it. */
+	model: HelperChoice;
 	/** The game a character is for: its id when the app has it, else the game itself, whole. */
 	game?: string | Ruleset;
 	/** Oldest first; the last is the person's. */
@@ -46,7 +60,11 @@ export interface HelperStatus {
 	left: number;
 }
 
-export type HelperResponse = HelperStatus & { answer: HelperAnswer };
+export type HelperResponse = HelperStatus & {
+	answer: HelperAnswer;
+	/** The model chosen didn't answer, so the backup wrote this. */
+	backup?: true;
+};
 
 /** The most of a conversation sent, so one long talk never costs more than another. */
 export const HELPER_LIMITS = {
@@ -64,12 +82,15 @@ export interface ModelMessage {
 	content: string;
 }
 
-/** A language model: the messages in, its words out. Throws when it doesn't answer. */
+/** A language model: the messages in, its words out. Throws when it doesn't answer (`ModelDeclined` when it won't). */
 export interface HelperModel {
 	/** Such as `workers-ai/<model>`. */
 	readonly model: string;
 	complete(messages: readonly ModelMessage[]): Promise<string>;
 }
+
+/** Thrown when a model's own safety rules refuse an ask, which no other model is then given. */
+export class ModelDeclined extends Error {}
 
 /** The month an ask counts in, in UTC, such as `2026-12`. */
 export const helperMonth = (now: number): string => new Date(now).toISOString().slice(0, 7);

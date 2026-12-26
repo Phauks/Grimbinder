@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { HelperAnswer, HelperAsk } from '../src/lib/core/helper/helper.ts';
 import { listedAdmin, signIn } from './admin.ts';
+import { sayAdult } from './friends.ts';
 
 // The Helper beside the Character builder and the Game designer (Trevor, 2026-12-23, "A: Helper
 // beside the form"), for Pro. Admins only until Pro is sold. What a real model answers is not
@@ -45,7 +46,11 @@ const STATION = {
 };
 
 /** A server that answers with each of these in turn, or fails; returns what it was asked. */
-async function fakeHelper(page: Page, answers: (HelperAnswer | string)[], allowed = true) {
+async function fakeHelper(
+	page: Page,
+	answers: ((HelperAnswer & { backup?: true }) | string)[],
+	allowed = true
+) {
 	const asked: HelperAsk[] = [];
 	let left = 74;
 	await page.unroute('**/api/helper');
@@ -55,7 +60,8 @@ async function fakeHelper(page: Page, answers: (HelperAnswer | string)[], allowe
 		const answer = answers.shift()!;
 		if (typeof answer === 'string') return route.fulfill({ status: 502, json: { error: answer } });
 		left--;
-		return route.fulfill({ json: { allowed, left, answer } });
+		const { backup, ...said } = answer;
+		return route.fulfill({ json: { allowed, left, answer: said, backup } });
 	});
 	return asked;
 }
@@ -63,16 +69,26 @@ async function fakeHelper(page: Page, answers: (HelperAnswer | string)[], allowe
 test('an admin has a character and a game written, changed and undone', async ({
 	page
 }, testInfo) => {
+	test.slow();
 	// Nobody else has it yet.
 	await page.goto('/build-character');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 13));
+	// A server kept from an earlier run has the answer already.
+	const headers = { Origin: new URL(page.url()).origin };
+	const forgot = await page.request.put('/api/account/adult', { headers, data: { adult: false } });
+	expect(forgot.ok()).toBe(true);
 	const asked = await fakeHelper(page, [
 		'The Helper isn’t answering. Try again in a minute.',
 		{ reply: 'Here is a Guardian.', draft: GUARDIAN, byHand: ['Never the same player twice'] },
-		{ reply: 'Now it wakes first.', draft: { ...GUARDIAN, name: 'Warden' }, byHand: [] }
+		{
+			reply: 'Now it wakes first.',
+			draft: { ...GUARDIAN, name: 'Warden' },
+			byHand: [],
+			backup: true
+		}
 	]);
 	await page.goto('/build-character');
 	const name = page.getByTestId('character-name');
@@ -108,7 +124,15 @@ test('an admin has a character and a game written, changed and undone', async ({
 	const send = helper.getByRole('button', { name: 'Send' });
 	await expect(send).toBeDisabled();
 	await field.fill('A villager who saves someone each night');
+	// The Helper is for people 18 or over (Trevor, 2026-12-25): asked once, before the first ask.
 	await send.tap();
+	const adult = page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await expect(adult).toContainText('extra safeguards for anyone younger');
+	await adult.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(field).toHaveValue('A villager who saves someone each night');
+	expect(asked).toHaveLength(0);
+	await send.tap();
+	await sayAdult(page);
 	// A failed ask keeps what was typed.
 	await expect(page.getByTestId('helper-problem')).toContainText('Try again in a minute');
 	await expect(field).toHaveValue('A villager who saves someone each night');
@@ -129,11 +153,24 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await page.getByTestId('character-ability').fill('Changed by hand.');
 	await page.getByRole('button', { name: 'Helper' }).tap();
 	await expect(draft.getByRole('button', { name: 'Undo' })).toBeDisabled();
+	// Who writes it is the person's to choose, and an answer from the backup says so.
+	await expect(helper).not.toContainText('our backup wrote this');
+	const model = page.getByTestId('helper-model');
+	await expect(model).toHaveText('GPT-6 Luna');
+	const room = await model.boundingBox();
+	await model.tap();
+	await expect(page.getByRole('option', { name: 'GPT-6 Luna' })).toContainText('By OpenAI');
+	await page.getByRole('option', { name: 'Claude Haiku 5.5' }).tap();
+	await expect(model).toHaveText('Claude Haiku 5.5');
+	expect(await model.boundingBox()).toEqual(room);
+	expect(asked.at(-1)).toMatchObject({ model: 'gpt' });
 	await field.fill('Call it Warden');
 	await send.tap();
 	await expect(draft).toHaveCount(2);
+	await expect(helper).toContainText("Claude Haiku 5.5 didn't answer, so our backup wrote this.");
 	expect(asked.at(-1)).toMatchObject({
 		kind: 'character',
+		model: 'haiku',
 		draft: { name: 'Guardian', ability: 'Changed by hand.' }
 	});
 	expect(asked.at(-1)!.turns.map((turn) => turn.by)).toEqual(['person', 'helper', 'person']);
@@ -152,6 +189,8 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await page.goto('/build-game');
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Helper' }).tap();
+	// The same choice in both builders, kept after a reload.
+	await expect(model).toHaveText('Claude Haiku 5.5');
 	await field.fill('Aliens on a space station');
 	await send.tap();
 	await expect(draft).toContainText('Station Nine');
