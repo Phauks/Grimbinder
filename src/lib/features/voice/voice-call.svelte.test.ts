@@ -55,6 +55,18 @@ const live = () => cameras.filter((track) => track.readyState === 'live').length
 /** Microphones held now: while there is one, the device says it is in use. */
 const listening = () => microphones.filter((track) => track.readyState === 'live').length;
 
+describe('where calls can’t work', () => {
+	it('says so, and asks for neither microphone nor camera', async () => {
+		vi.stubGlobal('RTCPeerConnection', undefined);
+		await call.join({ mic: true, camera: true });
+		vi.unstubAllGlobals();
+		expect(call.status).toBe('failed');
+		expect(call.problem).toContain('browser');
+		expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+		expect(sent).toEqual([]);
+	});
+});
+
 describe('the camera at the month’s data limit', () => {
 	it('is let go, and opens again when cameras are back', async () => {
 		await call.join({ mic: true, camera: true });

@@ -72,7 +72,8 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 	],
 	'programs/app/tauri.conf.json': [
 		{ place: /"productName": "(?<value>[^"]*)"/, value: BRAND.shortName },
-		{ place: /ipc\.localhost (?<value>[^"]*)"/, value: SITE_URL }
+		{ place: /ipc\.localhost (?<value>[^"]*)"/, value: SITE_URL },
+		{ place: /"host": "(?<value>[^"]*)"/, value: BRAND.domain }
 	],
 	'programs/app/src/lib.rs': [
 		{ place: /const SITE: &str = "(?<value>[^"]*)"; \/\/ brand: site/, value: SITE_URL },
