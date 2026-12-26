@@ -70,6 +70,26 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 	'programs/call-host/app/src/main.rs': [
 		{ place: /const SITE: &str = "(?<value>[^"]*)"; \/\/ brand: site/, value: SITE_URL }
 	],
+	'programs/app/tauri.conf.json': [
+		{ place: /"productName": "(?<value>[^"]*)"/, value: BRAND.shortName },
+		{ place: /ipc\.localhost (?<value>[^"]*)"/, value: SITE_URL }
+	],
+	'programs/app/src/lib.rs': [
+		{ place: /const SITE: &str = "(?<value>[^"]*)"; \/\/ brand: site/, value: SITE_URL },
+		{ place: /const NAME: &str = "(?<value>[^"]*)"; \/\/ brand: name/, value: BRAND.shortName }
+	],
+	'programs/app/capabilities/site.json': [
+		{ place: /"urls": \["(?<value>[^"]*)"\]/, value: `${SITE_URL}/*` }
+	],
+	'programs/app/Info.ios.plist': [
+		{
+			place: /<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>(?<value>[^<]*)<\/string>/,
+			value: BRAND.domain
+		}
+	],
+	'programs/app/www/index.html': [
+		{ place: /<title>(?<value>[^<]*)<\/title>/, value: BRAND.shortName }
+	],
 	'.github/ISSUE_TEMPLATE/question.yml': [
 		{ place: /description: How do I do something in (?<value>[^?]+)\?/, value: BRAND.name }
 	]
