@@ -95,6 +95,6 @@ test('the alert is off and says why where notifications are blocked', async ({ p
 		dialog.getByRole('checkbox', { name: 'Alert while locked or closed' })
 	).toBeDisabled();
 	await expect(
-		dialog.getByText('Notifications are blocked for this app in the browser’s settings.')
+		dialog.getByText('Notifications are blocked in your browser’s settings.')
 	).toBeVisible();
 });

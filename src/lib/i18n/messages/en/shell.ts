@@ -59,7 +59,7 @@ export const shell = {
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',
 	'shell.navUpdates': 'Updates',
-	'shell.navCategories': 'Categories',
+	'shell.navDiscover': 'Discover',
 	'shell.navCharts': 'Charts',
 	'shell.navMyItems': 'My items',
 	'shell.navFileGuide': 'File guide',
@@ -111,6 +111,8 @@ export const shell = {
 		'Strong noise removal in calls is GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, under the MIT License.',
 	'shell.captionsCredit':
 		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
+	'shell.scriptsCredit':
+		'Table scripts run on Fengari by Benoit Giannangeli and Daurnimator, and Lua by PUC-Rio, under the MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
 	'shell.checkUpdates': 'Check for updates',

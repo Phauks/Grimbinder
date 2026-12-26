@@ -9,9 +9,7 @@ describe('assistance', () => {
 			// record-keeping: both off until asked for.
 			expect(DEFAULT_ASSISTANCE[key]).toBe(key !== 'stackReminders' && key !== 'trackNominations');
 		}
-		expect(ASSIST_LABELS.explainTerms.label).toBe(
-			'Underline rules terms with glossary definitions'
-		);
+		expect(ASSIST_LABELS.explainTerms.label).toBe('Underline rules terms');
 	});
 
 	it('keeps valid switches and fills the rest with defaults', () => {

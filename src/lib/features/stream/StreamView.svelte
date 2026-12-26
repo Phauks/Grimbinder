@@ -60,8 +60,6 @@
 	<BoardBackdrop
 		contained
 		url={look.image ? roomImagePath(code, look.image) : undefined}
-		preset={look.preset}
-		moving={look.moving}
 		layers={roomBackground.of(code, look.layers)}
 		vignette={look.vignette}
 	/>

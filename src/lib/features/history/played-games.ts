@@ -23,7 +23,8 @@ import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
-import { playedGameList, playedPart, type PlayedGame } from './played-game-list.ts';
+import type { PlayedGame } from '#lib/core/protocol/history/played-game.ts';
+import { playedGameList, playedPart } from './played-game-list.ts';
 
 /** The most kept; the oldest go first. */
 export const PLAYED_GAMES_KEPT = 200;

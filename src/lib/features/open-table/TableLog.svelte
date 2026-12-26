@@ -4,15 +4,29 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { didWords } from './piece-words.ts';
+	import type { TableSaid } from './table-link.svelte.ts';
 
-	/** What was done at the open table, the latest first; Undo takes back the top one. */
-	let { log }: { log: readonly TableLine[] } = $props();
+	/**
+	 * What was done at the open table and what its scripts said, the latest first; Undo takes back
+	 * the top one that can be.
+	 */
+	interface Props {
+		log: readonly TableLine[];
+		said: readonly TableSaid[];
+	}
+	let { log, said }: Props = $props();
+	const lines = $derived([...log, ...said].toSorted((a, b) => b.at - a.at));
 </script>
 
-{#if log.length}
+{#if lines.length}
 	<ol data-testid="open-table-log">
-		{#each log.toReversed() as line (line.id)}
-			<li><PlayerBadge name={line.by} /> {didWords(line)}</li>
+		{#each lines as line (line.id)}
+			<li>
+				{#if 'did' in line}
+					{#if line.by}<PlayerBadge name={line.by} />{/if}
+					{didWords(line)}
+				{:else}{line.words}{/if}
+			</li>
 		{/each}
 	</ol>
 {:else}<NoneState icon="history" text={t('open-table.logEmpty')} fill />{/if}

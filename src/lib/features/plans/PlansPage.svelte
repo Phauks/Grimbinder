@@ -102,7 +102,6 @@
 <Page title={t('plans.title')}>
 	{#if PLANS_OPEN || account.admin}
 		<div class="plans">
-			<p>{t('plans.intro')}</p>
 			<!-- What differs first; the rest is the same in both. -->
 			<ComparisonTable
 				strong

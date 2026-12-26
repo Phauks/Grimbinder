@@ -1,4 +1,4 @@
-// One look for every sparkle (vortex motes, embers, stars): a tight bright core, a soft
+// One look for every sparkle (motes, embers, stars): a tight bright core, a soft
 // halo, and for the brightest ones ("glint" near 1) four faint spikes, like light caught in
 // a lens. Point sprites using it are drawn about three times the core's size so the halo
 // has room, and are never smaller than a few pixels, so they don't shimmer as they move.

@@ -92,6 +92,10 @@ export function movedGame(id: string): MovedGame | undefined {
 export const movedTo = (id: string): MovedGame | undefined =>
 	Object.values(MOVED_GAMES).find((game) => game.id === id);
 
+/** The id the app had a game under, by its Workshop item. */
+export const movedItemId = (item: string): string | undefined =>
+	Object.keys(MOVED_GAMES).find((id) => MOVED_GAMES[id].item === item);
+
 /** A game that moved, by its Workshop item. */
 export const movedItem = (item: string): MovedGame | undefined =>
 	Object.values(MOVED_GAMES).find((game) => game.item === item);

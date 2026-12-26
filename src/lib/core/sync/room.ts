@@ -663,8 +663,8 @@ export function setChoosing(room: RoomState, on: unknown): RoomState {
 /** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 
-/** The Storyteller's messages that may carry a whole grimoire. */
-const GRIMOIRE_MESSAGES = ['grimoire', 'grim-view', 'reveal', 'night-info'];
+/** The Storyteller's messages that may carry a whole grimoire, or a table's large decks. */
+const GRIMOIRE_MESSAGES = ['grimoire', 'grim-view', 'reveal', 'night-info', 'table-script-change'];
 
 /**
  * Whether the room takes a message of `length` from this device: a phone's are small but for

@@ -5,7 +5,7 @@
  */
 import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { movedGame } from '#lib/core/data/ruleset/moved-games.ts';
+import { movedGame, movedItemId } from '#lib/core/data/ruleset/moved-games.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
@@ -49,7 +49,9 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
 	werewolf: ['werewolf/seer', 'werewolf/werewolf', 'werewolf/villager'],
 	mafia: ['mafia/detective', 'mafia/mafioso', 'mafia/doctor'],
 	'one-night': ['before-sunup/tracker', 'before-sunup/outlaw', 'before-sunup/pickpocket'],
-	'cheese-thief': ['pie-thief/farmhand', 'pie-thief/thief', 'pie-thief/patsy']
+	'cheese-thief': ['pie-thief/farmhand', 'pie-thief/thief', 'pie-thief/patsy'],
+	'ultimate-werewolf': ['bar-the-doors/seer', 'bar-the-doors/werewolf', 'bar-the-doors/settler'],
+	'last-orders': ['last-orders/hotelier', 'last-orders/oldfriend', 'last-orders/cardcounter']
 };
 
 /** How many play each game that left the app, as its Workshop file says. */
@@ -77,10 +79,20 @@ const KIND_ICONS: Readonly<Record<TableKindId, IconSlot>> = {
 /** The icon of a game that left the app and has no pictures. */
 const MOVED_ICONS: Readonly<Record<string, IconSlot>> = {
 	'crooked-council': KIND_ICONS.election,
+	'dry-county': KIND_ICONS.bluff,
 	imposter: KIND_ICONS.word,
+	'crossed-wires': KIND_ICONS.word,
+	'fools-gold': KIND_ICONS.bluff,
+	insider: KIND_ICONS.ask,
+	werewords: 'night',
+	spyfall: KIND_ICONS.place,
+	'heads-up': KIND_ICONS.quick,
 	'fake-artist': 'pen',
 	'two-rooms': KIND_ICONS.rooms
 };
+
+/** Workshop games that were never in the app, by item, and what `PICTURES` calls each. */
+const WORKSHOP_GAMES: Readonly<Record<string, string>> = { f82v5fq3hi: 'last-orders' };
 
 /** A game file's own characters' pictures, or its roles', its first three that have one. */
 function ownPictures(id: string): string[] {
@@ -103,6 +115,12 @@ function ownIcon(id: string | undefined): IconSlot {
 }
 
 const appPictures = (id: string) => (PICTURES[id] ?? []).map((icon) => `${ICONS_PATH}/${icon}.svg`);
+
+/** What stands for a Workshop game that has no logo: its characters, or an icon. */
+export function workshopGameArt(item: string): Pick<HomeGame, 'pictures' | 'icon'> {
+	const id = WORKSHOP_GAMES[item] ?? movedItemId(item) ?? '';
+	return { pictures: appPictures(id), icon: MOVED_ICONS[id] ?? 'grimoire' };
+}
 
 /** A game that left the app, while the Library hasn't got it. */
 function workshopGame(id: string): HomeGame | undefined {
