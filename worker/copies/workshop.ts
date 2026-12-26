@@ -3,7 +3,7 @@
  * bucket, where one no longer used is kept 30 days (`retireFiles`), as long as any copy that
  * names it.
  */
-import { COPY_KEPT_MS } from '../../src/lib/features/account/admin-copies-protocol.ts';
+import { COPY_KEPT_MS } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { ItemPictures } from '../../src/lib/core/workshop/workshop-pictures.ts';
 import { itemPlace } from '../workshop-people.ts';
 import { addRows, rowsOf, type Row } from './rows.ts';

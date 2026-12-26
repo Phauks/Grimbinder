@@ -3,7 +3,7 @@
  * nobody else can take one and pass for its last owner. The name itself says who it is kept for
  * (AccountName `hold`); this is the account's own list of them, to free them when it is deleted.
  */
-import { usernameKey } from '../../../src/lib/features/account/account-protocol.ts';
+import { usernameKey } from '../../../src/lib/core/protocol/account/account-protocol.ts';
 
 /** How long a changed username stays its last owner's. */
 export const NAME_HELD_MS = 90 * 24 * 60 * 60_000;

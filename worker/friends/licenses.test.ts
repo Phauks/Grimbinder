@@ -3,11 +3,11 @@ import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
 	type AdminLog
-} from '../../src/lib/features/admin/act-protocol.ts';
+} from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import {
 	ADMIN_GROUPS_API,
 	type AdminGroups
-} from '../../src/lib/features/admin/admin-groups-protocol.ts';
+} from '../../src/lib/core/protocol/admin/admin-groups-protocol.ts';
 import type {
 	GroupChangeResponse,
 	GroupMembersResponse,

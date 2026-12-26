@@ -11,7 +11,7 @@ import {
 	readCollections,
 	readCredits,
 	type HomebrewCollectionAnswer
-} from '../src/lib/features/script-builder/homebrew-wiki-api.ts';
+} from '../src/lib/core/protocol/script-builder/homebrew-wiki-api.ts';
 import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;

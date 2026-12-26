@@ -33,6 +33,11 @@ async function supportsBy(
 	now: number
 ): Promise<boolean> {
 	if (subscriptions.some((each) => isSupport(each.plan) && pays(each, now))) return true;
+	return gaveOnce(env, accountId);
+}
+
+/** Whether it gave once and didn't have all of it back. */
+export async function gaveOnce(env: AccountEnv, accountId: string): Promise<boolean> {
 	const given = await userStub(env, accountId).giftsGiven();
 	return given.some(({ toId, paid, refunded }) => toId === accountId && refunded < paid);
 }

@@ -28,7 +28,7 @@ import {
 	normaliseUsername,
 	usernameKey,
 	type ApiError
-} from '../../src/lib/features/account/account-protocol.ts';
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';

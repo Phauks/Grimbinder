@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import { REFUND_API } from '../../src/lib/core/payments/payments-api.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
-import { FILES_PATH } from '../../src/lib/features/account/account-files.ts';
+import { FILES_PATH } from '../../src/lib/core/protocol/account/account-files.ts';
 import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
 import { Device, goPro, signedIn, testEnv } from '../testing/client.ts';

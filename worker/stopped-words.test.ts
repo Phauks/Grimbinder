@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WordRefusal } from '../src/lib/features/account/account-protocol.ts';
+import type { WordRefusal } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { FORUM_POSTS_API, FORUM_RULES_API, FORUM_RULES_AT } from '../src/lib/core/forum/forum.ts';
 import { messageActionApi } from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import { RULINGS_API } from '../src/lib/core/protocol/rulings/rulings-protocol.ts';

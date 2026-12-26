@@ -33,10 +33,18 @@
 	import { withIdentity } from './identity.svelte.ts';
 	import { account } from './account.svelte.ts';
 	import { deviceAccounts } from './device-accounts.ts';
-	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
+	import {
+		readSignInHash,
+		type DeviceSession
+	} from '#lib/core/protocol/account/account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
 	import { exportFileName } from './export-file.ts';
-	import { fileOf, planImport, readAccountExport, type ImportPlan } from './import-file.ts';
+	import {
+		fileOf,
+		planImport,
+		readAccountExport,
+		type ImportPlan
+	} from '#lib/core/protocol/account/import-file.ts';
 	import { accountSync } from './sync/sync.svelte.ts';
 	import PasswordDialog from './PasswordDialog.svelte';
 	// Scripts are shown in the Library now, but signing in here still saves the device's

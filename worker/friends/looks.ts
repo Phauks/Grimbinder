@@ -13,7 +13,7 @@ import {
 } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { profilePictureApi } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { nameStub, userStub } from '../account/objects.ts';
-import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
+import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';
 import type { AccountLook } from '../account/objects/look.ts';
 import { markSeen } from '../payments/plan-mark.ts';

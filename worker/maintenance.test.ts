@@ -12,7 +12,7 @@ import {
 	ADMIN_LOG_API,
 	type AdminLog,
 	type SiteAction
-} from '../src/lib/features/admin/act-protocol.ts';
+} from '../src/lib/core/protocol/admin/act-protocol.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import {
 	ADMIN_EMAIL,

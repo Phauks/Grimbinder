@@ -13,7 +13,7 @@ import {
 	type KeyArea,
 	type KeyPart,
 	type KeyScope
-} from './account-keys.ts';
+} from '#lib/core/protocol/account/account-keys.ts';
 
 export type Switches = Record<KeyAccess, boolean>;
 export interface AreaGrants {

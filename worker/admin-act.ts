@@ -9,7 +9,7 @@ import {
 	type AdminLog,
 	type LogLine,
 	type SiteActRequest
-} from '../src/lib/features/admin/act-protocol.ts';
+} from '../src/lib/core/protocol/admin/act-protocol.ts';
 import {
 	FORUM_CHAT,
 	forumLine,
@@ -17,8 +17,8 @@ import {
 	type ForumPlace
 } from '../src/lib/core/forum/forum.ts';
 import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.ts';
-import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
-import { type NewNotice, type ToldAction } from '../src/lib/features/account/notices.ts';
+import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.ts';
+import { type NewNotice, type ToldAction } from '../src/lib/core/protocol/account/notices.ts';
 import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
 import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { deleteAccount } from './account/delete.ts';

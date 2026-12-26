@@ -5,8 +5,8 @@ import type {
 	KeyRequest,
 	KeyScope,
 	KeysResponse
-} from '../src/lib/features/account/account-keys.ts';
-import type { AdminLog } from '../src/lib/features/admin/act-protocol.ts';
+} from '../src/lib/core/protocol/account/account-keys.ts';
+import type { AdminLog } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import type {
 	CreatedReport,
 	ReportList

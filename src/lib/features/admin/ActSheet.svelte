@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { ActRequest, AdminAction } from './act-protocol.ts';
+	import type { ActRequest, AdminAction } from '#lib/core/protocol/admin/act-protocol.ts';
 
 	/** What to ask about: the action on its target, and what to call who it is about. */
 	export interface Asked extends Pick<
@@ -36,7 +36,7 @@
 		SUSPEND_DAYS,
 		type ActReason,
 		type SuspendDays
-	} from './act-protocol.ts';
+	} from '#lib/core/protocol/admin/act-protocol.ts';
 	import { daysWords } from './act-words.ts';
 
 	/**
