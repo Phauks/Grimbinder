@@ -84,6 +84,7 @@ export const library = {
 	'library.action.print': 'Print',
 	'library.action.share': 'Share',
 	'library.action.download': 'Download',
+	'library.action.table': 'Download for Tabletop Simulator',
 	'library.action.publish': 'Publish to the Workshop',
 	'library.action.languages': 'Languages',
 	'library.action.changeKind': 'Change kind',

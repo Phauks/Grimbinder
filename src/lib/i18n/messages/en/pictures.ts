@@ -21,5 +21,10 @@ export const pictures = {
 	'pictures.childAbuseLine':
 		'This hides the picture from everyone, you included, and locks a copy away for about a year, because the law asks for it. This can’t be undone. Then report it yourself at report.cybertip.org: the app doesn’t send it.',
 	'pictures.childAbuseWhere': 'Report child abuse to the authorities',
+	'pictures.byLink': 'Hide a picture by its link',
+	'pictures.byLinkLine':
+		'For a picture someone put online for Tabletop Simulator. It’s hidden from everyone right away, and opens as a report so you can decide about it.',
+	'pictures.link': 'Link to the picture',
+	'pictures.linkEmpty': 'There’s no picture at that link. It may already be removed.',
 	'pictures.decided': 'An admin has already decided about this picture.'
 } as const;

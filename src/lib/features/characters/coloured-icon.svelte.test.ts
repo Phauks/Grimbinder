@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ICON_COLOURS } from '#lib/core/data/image-colour.ts';
 import type { Character } from '#lib/core/data/index.ts';
 import { colouredPicture, readPixels } from './colour-pixels.ts';
+import { iconsColoured } from './coloured-icon.svelte.ts';
 import { iconUrl } from './icon-url.ts';
 
 /** A black and white square, as an upload is kept. */
@@ -50,5 +51,12 @@ describe('a character’s icon in its colour', () => {
 		const before = pixels.data.slice();
 		colouredPicture(pixels, ICON_COLOURS.blue);
 		expect(pixels.data).toEqual(before);
+	});
+
+	it('is there once iconsColoured has waited for it', async () => {
+		const owl = { ...fox, imageColour: { colour: 'team', strength: 0.5 } } as Character;
+		expect(iconUrl(owl, 'good')).toMatch(/^data:image\/gif/);
+		await iconsColoured();
+		expect(iconUrl(owl, 'good')).toMatch(/^data:image\/png/);
 	});
 });

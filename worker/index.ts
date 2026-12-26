@@ -17,6 +17,7 @@ import type { RoomEnv } from './room-env.ts';
 import { Room } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
+import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDiscord } from './discord/routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
@@ -156,6 +157,8 @@ async function route(
 	if (pictures) return pictures;
 	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
+	const tablePicture = await handleTablePicture(request, env, url);
+	if (tablePicture) return tablePicture;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;
 	const forum = await handleForum(request, env, url);
