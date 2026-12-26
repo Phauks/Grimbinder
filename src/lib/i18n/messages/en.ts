@@ -68,6 +68,7 @@ import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { tableExport } from '#lib/i18n/messages/en/table-export.ts';
+import { tableImport } from '#lib/i18n/messages/en/table-import.ts';
 import { pictures } from '#lib/i18n/messages/en/pictures.ts';
 import { words } from '#lib/i18n/messages/en/words.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
@@ -164,6 +165,7 @@ export const en = {
 	...voice,
 	...stream,
 	...tableExport,
+	...tableImport,
 	...pictures,
 	...words,
 	...workshop,

@@ -757,6 +757,11 @@
 				come with the app.
 			</li>
 			<li>
+				<strong>Pictures of a Tabletop Simulator table.</strong> When you import a table, its cards load
+				from the sites the table names, often Steam's, without telling them which page asked. Those sites
+				see your request like any page visit. The table's file stays on your device.
+			</li>
+			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of
 				issue forms on github.com instead of the report form. Nothing is sent until you submit a form
 				there, under your GitHub account.

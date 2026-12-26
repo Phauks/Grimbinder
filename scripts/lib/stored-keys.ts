@@ -372,6 +372,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'a game being built: one draft on two devices would overwrite itself'
 	},
+	'grim-games:table-import:v1': {
+		home: 'device',
+		why: 'a Tabletop Simulator table being sorted into a game, as above'
+	},
 	'grim-games:script-builder': { home: 'device', why: 'a script being built, as above' },
 	'grim-games:character-builder': { home: 'device', why: 'a character being built, as above' },
 	'grim-games:list-sync:v1:*': { home: 'device', why: "sync's bookkeeping" },
