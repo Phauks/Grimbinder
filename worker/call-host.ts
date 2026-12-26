@@ -87,6 +87,8 @@ const KEY = 'call-host';
 
 interface StoredKey {
 	hash: string;
+	/** The host key's hash of who made it: the program is on their computer, whoever runs the room. */
+	owner: string;
 	/** A program has connected with it. */
 	used?: true;
 	/** The Storyteller chose the program for the call, so it goes there whenever one is open. */
@@ -219,22 +221,27 @@ export async function tellCallHost(
 }
 
 /** What a device that wants the call hears first: where to connect, or that there is no call here. */
-export async function callReady(call: CallParts): Promise<VoiceServerMessage> {
+export async function callReady(call: CallParts, room: RoomState): Promise<VoiceServerMessage> {
 	// With no call service, room chat still works, and so does what the Storyteller held.
 	if (!callSfu(call)) return { type: 'voice-unavailable', reason: 'not-set-up' };
-	const locked = callHostId(call.ctx) !== undefined && { locked: true as const };
-	return { type: 'voice-ice', iceServers: await iceServers(call.env), ...locked };
+	const ice = { type: 'voice-ice' as const, iceServers: await iceServers(call.env) };
+	if (!callHostId(call.ctx)) return ice;
+	const { owner } = (await call.ctx.storage.get<StoredKey>(KEY)) ?? {};
+	const lent = owner !== room.hostKeyHash && { lent: true as const };
+	const computer = { id: (await sha256Hex(`${TAG} ${owner}`)).slice(0, 16), ...lent };
+	return { ...ice, locked: true, computer };
 }
 
 /** A new key for the program; one connected with the old key is let go. */
 export async function newCallHostKey(
 	ctx: DurableObjectState,
+	owner: string,
 	moved: () => void
 ): Promise<{ key: string }> {
 	const key = crypto.randomUUID() + crypto.randomUUID();
 	const kept = await ctx.storage.get<StoredKey>(KEY);
 	const hash = await sha256Hex(key);
-	await ctx.storage.put<StoredKey>(KEY, { hash, ...(kept?.on && { on: true }) });
+	await ctx.storage.put<StoredKey>(KEY, { hash, owner, ...(kept?.on && { on: true }) });
 	letGo(ctx, 'Another key was made', moved);
 	return { key };
 }
