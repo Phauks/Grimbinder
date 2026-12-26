@@ -168,6 +168,7 @@
 		{#snippet second()}
 			<PageSection title={t('downloads.host', { program: `${BRAND.shortName} Host` })} card>
 				<p>{t('downloads.hostWhat')}</p>
+				{#if own}<p>{t('downloads.hostOr')}</p>{/if}
 				{#if !computer}<p><strong>{t('downloads.onlyComputer')}</strong></p>{/if}
 				<ul data-testid="downloads-programs">
 					{#each systems as each (each)}
@@ -186,7 +187,6 @@
 						</ItemRow>
 					{/each}
 				</ul>
-				{#if own}<p>{t('downloads.hostOr')}</p>{/if}
 				<p class="note">{t('downloads.then')}</p>
 				<p class="note">{t('downloads.version', { version: PROGRAM_VERSION })}</p>
 			</PageSection>

@@ -6,7 +6,8 @@ export const downloads = {
 	'downloads.installed': 'Installed on this device',
 	'downloads.ownVersion': 'You’re in it now. Version {version}',
 	'downloads.appDoes': 'It updates itself, and it carries the call for rooms you host.',
-	'downloads.hostOr': 'The app above does this too. Choose this one to stay in your browser.',
+	'downloads.hostOr':
+		'The app does this too, so you only need this one if you’d rather stay in your browser.',
 	'downloads.ownWindow': 'Opens in its own window',
 	'downloads.homeScreen': 'Opens from your Home Screen',
 	'downloads.byHand': 'In Chrome or Edge, choose Install app in the address bar or the menu.',
