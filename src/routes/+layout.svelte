@@ -20,6 +20,7 @@
 	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
+	import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -61,7 +62,7 @@
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
-	import { signInCovers } from '#lib/features/account/sign-in-page.ts';
+	import { atSignIn, signInCovers } from '#lib/features/account/sign-in-page.ts';
 	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -294,9 +295,11 @@
 	// The sign-in page takes the place of the page that asked for it, which stays loaded under it
 	// with its dialogs (sign-in-page.ts).
 	const signIn = $derived(page.state.signIn);
+	// Our own app's first question covers the page too, but not the sign-in page it leads to.
+	const asksFirst = $derived(firstOpen.asking && !signIn && !atSignIn());
 	$effect.pre(() => {
 		if (signIn) signInCovers(signIn.from);
-		overlaysAside.current = !!signIn;
+		overlaysAside.current = !!signIn || asksFirst;
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
@@ -330,7 +333,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed || asksFirst}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main" class:covered={signIn}>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
@@ -341,6 +344,12 @@
 		{/if}
 	</div>
 </div>
+
+<!-- Our own app, opened for the first time: sign in or go on as a guest, before anything else. -->
+{#if asksFirst}
+	{#await import('#lib/features/account/FirstOpen.svelte') then { default: FirstOpen }}<FirstOpen
+		/>{/await}
+{/if}
 
 <!-- None of the app's own dialogs, messages and prompts over what viewers of a stream see. -->
 {#if !isBroadcast(page.data)}

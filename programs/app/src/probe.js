@@ -20,10 +20,16 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 			'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration());
 		said.push = 'PushManager' in window;
 		// Notifications, with a key the workflow made and pushes with (push-probe.ts).
-		if (said.can.includes('push'))
-			said.news = await window.__TAURI_INTERNALS__
-				.invoke('plugin:saloon|push_on', { key: '__PUSH_KEY__' })
-				.catch(String);
+		// Google's services know nothing of an emulator that has only just started, so ask for a while.
+		for (let ask = 1; said.can.includes('push') && ask <= 12; ask++) {
+			said.news = await Promise.race([
+				window.__TAURI_INTERNALS__.invoke('plugin:saloon|push_on', { key: '__PUSH_KEY__' }),
+				new Promise((_, late) => setTimeout(() => late(new Error('no answer')), 30_000))
+			]).catch((e) => ({ failed: e?.message ?? String(e) }));
+			said.asked = ask;
+			if (said.news.address) break;
+			await new Promise((done) => setTimeout(done, 10_000));
+		}
 		if (window.saloonApp.can.includes('carry')) {
 			// No such room, so the call engine should start, ask our site and hear no.
 			const from = Date.now();

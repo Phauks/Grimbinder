@@ -36,6 +36,7 @@ export const DEVICE_WIDE: readonly string[] = [
 	'grim-games:collapsed-group:',
 	'grim-games:counts-off:v1',
 	'grim-games:error-log:v1',
+	'grim-games:first-open',
 	'grim-games:nav-collapsed',
 	'grim-games:own-app:v1',
 	'grim-games:table-hidden:',

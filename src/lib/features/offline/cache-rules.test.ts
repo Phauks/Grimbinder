@@ -51,6 +51,17 @@ describe('precached', () => {
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
 	});
 
+	it('stores what background blur needs once a device turns it on', () => {
+		for (const path of [
+			'/blur/selfie_segmenter.tflite',
+			'/_app/immutable/assets/vision_wasm_internal.abc.wasm',
+			'/_app/immutable/workers/segment.worker-abc.js'
+		]) {
+			expect(precached(path), path).toBe(false);
+			expect(cachedOnUse(path), path).toBe(true);
+		}
+	});
+
 	it('leaves what captions need to the people who download it', () => {
 		const runtime = '/_app/immutable/assets/ort-wasm-simd-threaded.abc.wasm';
 		expect(precached(ENCODER)).toBe(false);
