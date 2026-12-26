@@ -63,12 +63,6 @@
 								onclick={() => edit(set)}
 							/>{/if}
 						<IconButton icon="add" label={t('bluffs.addSet')} onclick={() => bluffs.add()} />
-						<IconButton
-							icon="random"
-							label={t('bluffs.random')}
-							disabled={set.off}
-							onclick={() => bluffs.random()}
-						/>
 					</span>
 				</div>
 				<div class="places" data-off={set.off || undefined}>

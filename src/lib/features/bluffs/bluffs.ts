@@ -171,6 +171,20 @@ export function randomBluffs(
 }
 
 /**
+ * A set after a new pick: the locked bluffs stay where they are (as a locked character stays
+ * through Random), the other places take `picked` in turn.
+ */
+export function aroundLocked(
+	current: readonly CharacterId[],
+	locked: ReadonlySet<CharacterId>,
+	picked: readonly CharacterId[]
+): CharacterId[] {
+	const rest = [...picked];
+	const out = current.flatMap((id) => (locked.has(id) ? [id] : rest.splice(0, 1)));
+	return [...out, ...rest];
+}
+
+/**
  * Whether a Demon on the game's script has evil info, which is where the Demon learns their
  * bluffs. Classic Werewolf's Werewolves have none, so a Werewolf game shows no bluffs (Trevor,
  * 2026-12-17). A script with no Demon keeps them, as Blood on the Clocktower does.

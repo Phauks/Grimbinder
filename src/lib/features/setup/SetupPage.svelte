@@ -42,6 +42,7 @@
 	import AddCharactersDialog from './AddCharactersDialog.svelte';
 	import BluffsStep from './BluffsStep.svelte';
 	import { BluffSets } from './bluff-sets.svelte.ts';
+	import SelectionTools from './SelectionTools.svelte';
 	import SetupSteps from './SetupSteps.svelte';
 	import { BagSteps } from './bag-steps.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
@@ -76,7 +77,6 @@
 	let { port }: Props = $props();
 	provideCharacters(() => port.lookup);
 
-	let clearOpen = $state(false);
 	let replaceOpen = $state(false);
 	let errorsOpen = $state(false);
 	let query = $state('');
@@ -335,7 +335,8 @@
 		players: s.players,
 		script: choices,
 		send,
-		onFull: () => toast(t('setup.bluffsFull', { count: perSet }))
+		onFull: () => toast(t('setup.bluffsFull', { count: perSet })),
+		onHeld: () => toast(t('setup.locked'), t('setup.lockedHelp'))
 	}));
 	const steps = new BagSteps(() => ({
 		gameId: game?.gameId,
@@ -522,12 +523,12 @@
 					? scriptFacts(script.characters, data.jinxes, script.homebrewJinxes).jinxes
 					: [],
 			random: Math.random,
-			travellersInBag
+			travellersInBag,
+			// The Demon's bluffs stay out of the bag, so they need no change here.
+			keepOut: bluffIds
 		});
 		if (result.ok) {
 			setupSelection.replace(result.selection);
-			// New bluffs too, never one just chosen for the Demon (Trevor, 2026-10-23).
-			bluffs.randomForAll();
 		} else
 			toast(
 				t(s.locked.length > 0 ? 'setup.randomNoneLocked' : 'setup.randomNone'),
@@ -633,25 +634,13 @@
 				}}
 			>
 				{#snippet tools()}
-					<Button
-						variant="quiet"
-						icon="random"
-						aria-label={t('setup.random')}
+					<SelectionTools
+						bind:onlySelected={selectedOnly}
+						onRandom={random}
+						clearable={ready ? clearable : 0}
+						total={ids.length}
+						onClear={() => setupSelection.clear()}
 						disabled={!ready}
-						onclick={random}><span class="random-label">{t('setup.randomShort')}</span></Button
-					>
-					<IconButton
-						icon="selectedOnly"
-						label={t('setup.selectedOnly')}
-						aria-pressed={selectedOnly}
-						disabled={!ready}
-						onclick={() => (selectedOnly = !selectedOnly)}
-					/>
-					<IconButton
-						icon="clearSelection"
-						label={t('setup.clearSelection')}
-						disabled={!ready || clearable === 0}
-						onclick={() => (clearOpen = true)}
 					/>
 				{/snippet}
 				{#snippet groupAside(type)}
@@ -730,18 +719,6 @@
 	onChoose={(shows) => askingFor && setupSelection.setStandIn(askingFor, shows)}
 />
 <ConfirmDialog
-	bind:open={clearOpen}
-	title={t('setup.clear.title')}
-	danger
-	onConfirm={() => setupSelection.clear()}
->
-	<p>
-		{t(clearable < ids.length ? 'setup.clear.bodyLocked' : 'setup.clear.body', {
-			count: clearable
-		})}
-	</p>
-</ConfirmDialog>
-<ConfirmDialog
 	bind:open={errorsOpen}
 	title={t('setup.errors.title')}
 	description={t('setup.errors.description', { players: s.players })}
@@ -769,12 +746,6 @@
 </ConfirmDialog>
 
 <style>
-	/* A small phone keeps the room for the search: the icon alone, as its label says. */
-	@media (max-width: 23.5rem) {
-		.random-label {
-			display: none;
-		}
-	}
 	.side-step:not([hidden]) {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

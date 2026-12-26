@@ -20,7 +20,7 @@ import { readExtras, writeExtras } from './mode-extras.ts';
 /** One game's choices, for a game with this script. */
 interface KeptChoices {
 	script: string;
-	selection: Pick<SelectionState, 'selection' | 'standIns' | 'locked'>;
+	selection: Pick<SelectionState, 'selection' | 'standIns' | 'locked' | 'bluffLocks'>;
 	/** The characters a rule hid outside the script (Infinite Possibilities). */
 	extras?: CharacterId[];
 	bluffs: CharacterId[][];
@@ -51,12 +51,17 @@ const scriptKey = (script: Script): string =>
 /** Keeps what was chosen for these games, one per town, as they are about to be dropped. */
 export function keepChoices(games: readonly { game: Game; characters: CharacterLookup }[]): void {
 	const kept = games.map(({ game, characters }): KeptChoices => {
-		const { selection = {}, standIns = {}, locked = [] } = setupSelection.of(game.gameId) ?? {};
+		const {
+			selection = {},
+			standIns = {},
+			locked = [],
+			bluffLocks = []
+		} = setupSelection.of(game.gameId) ?? {};
 		const inPlay = ruleCharacterIds(game);
 		const own = startingRuleCharacters(game.script, characters);
 		return {
 			script: scriptKey(game.script),
-			selection: { selection, standIns, locked },
+			selection: { selection, standIns, locked, bluffLocks },
 			extras: readExtras(game.gameId),
 			bluffs: game.bluffs,
 			bluffNames: game.bluffNames,
@@ -116,4 +121,6 @@ function restoreSelection({ selection, extras = [] }: KeptChoices, game: Game): 
 		if (setupSelection.copies(id)) setupSelection.setStandIn(id, shows);
 	for (const id of selection.locked)
 		if (setupSelection.copies(id) && !setupSelection.isLocked(id)) setupSelection.toggleLock(id);
+	for (const [set, ids] of (selection.bluffLocks ?? []).entries())
+		setupSelection.setBluffLocks(set, ids);
 }
