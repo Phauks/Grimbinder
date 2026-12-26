@@ -28,7 +28,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import { openTextReader, type TextReader } from '../photo-reader.ts';
+	import { openTextReader, readScriptLink, type TextReader } from '../photo-reader.ts';
 	import { onSheet, outline, straighten } from './scan-frame.ts';
 
 	/**
@@ -43,11 +43,13 @@
 		open?: boolean;
 		/** Called with what was read, once the picture is read. */
 		onscanned: (scanned: Scanned) => void;
+		/** Called instead with the script link in the sheet's QR code, when it has one. */
+		onlink: (hash: string) => void;
 		/** Opens the phone's own camera instead, when this one can't start. */
 		onfallback: () => void;
 	}
 
-	let { open = $bindable(false), onscanned, onfallback }: Props = $props();
+	let { open = $bindable(false), onscanned, onlink, onfallback }: Props = $props();
 
 	/** The small frame the quick checks look at, this wide. */
 	const SMALL = 160;
@@ -159,13 +161,20 @@
 				glareOnSheet ? `Glare on the sheet: ${glare.length} patch(es)` : 'No glare on the sheet'
 			];
 			const page = picture;
-			void reader!
-				.read(page)
-				.then((lines) => {
-					if (stopped) return;
-					onscanned({ lines, picture: page, issues: issuesOf(lines, glareOnSheet, !flat), notes });
+			void (async () => {
+				// The sheet's QR code first: it is the exact script, so nothing needs reading.
+				const link = await readScriptLink(still).catch(() => undefined);
+				if (stopped) return;
+				if (link?.hash) {
 					open = false;
-				})
+					onlink(link.hash);
+					return;
+				}
+				const lines = await reader!.read(page);
+				if (stopped) return;
+				onscanned({ lines, picture: page, issues: issuesOf(lines, glareOnSheet, !flat), notes });
+				open = false;
+			})()
 				.catch((error: unknown) => {
 					problem = t('scripts.scan.readFailed', { reason: (error as Error).message });
 					taken = false;

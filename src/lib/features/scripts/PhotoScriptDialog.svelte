@@ -25,13 +25,9 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { groupByType } from '#lib/features/player/player-script.ts';
 	import { recentScripts } from './current-script.svelte.ts';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { readQrCodes } from '#lib/ui/share/qr-reader.ts';
-	import { photoCanvas, readPhotoLines } from './photo-reader.ts';
+	import { photoCanvas, readPhotoLines, readScriptLink } from './photo-reader.ts';
 	import { isPdf, readPdfPages, type PdfPage } from './pdf-reader.ts';
 	import { PHOTO_ACCEPT } from './photo-accept.ts';
-	import { scannedScriptHash } from './share.ts';
 	import { reloadSavedScript } from './saved-scripts.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ImportLogDialog from './ImportLogDialog.svelte';
@@ -51,13 +47,15 @@
 		open?: boolean;
 		/** Called with the script to add, once Confirm is pressed. */
 		onconfirm: (script: LoadedScript) => void;
+		/** Called with a script link's hash, read from the sheet's QR code. */
+		onlink: (hash: string) => void;
 		/** What looked wrong with a live scan's picture, each a reason to scan again. */
 		issues?: readonly string[];
 		/** Scans again, offered beside `issues`. */
 		onrescan?: () => void;
 	}
 
-	let { open = $bindable(false), onconfirm, issues = [], onrescan }: Props = $props();
+	let { open = $bindable(false), onconfirm, onlink, issues = [], onrescan }: Props = $props();
 
 	let lines = $state.raw<PhotoLine[]>([]);
 	let reading = $state(false);
@@ -225,23 +223,20 @@
 			}
 			// A sheet carrying its script's QR code loads that exact script (plan M56's sheets).
 			for (const [i, page] of pages.entries()) {
-				const codes = await readQrCodes(page.canvas).catch((e: unknown) => {
+				const { codes, hash } = await readScriptLink(page.canvas).catch((e: unknown) => {
 					importLog.add(`QR codes on page ${i + 1} could not be read: ${failureText(e)}`, 'failed');
-					return [];
+					return { codes: 0, hash: undefined };
 				});
-				const hash = codes.map(scannedScriptHash).find((h) => h !== undefined);
 				importLog.add(
 					hash
 						? `QR code on page ${i + 1} is a script link: loading it`
-						: codes.length
-							? `${codes.length} QR code(s) on page ${i + 1}, none a script link`
+						: codes
+							? `${codes} QR code(s) on page ${i + 1}, none a script link`
 							: `No QR code on page ${i + 1}`
 				);
 				if (!hash) continue;
 				open = false;
-				// The script travels in the hash, which never reaches the server; the path is resolved.
-				// eslint-disable-next-line svelte/no-navigation-without-resolve
-				await goto(`${resolve('/play')}${hash}`);
+				onlink(hash);
 				return;
 			}
 			const added: PhotoLine[] = [];

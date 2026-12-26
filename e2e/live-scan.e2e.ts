@@ -1,6 +1,8 @@
-import { openImport } from './library-actions.ts';
+import { libraryItem, openImport } from './library-actions.ts';
+import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { renderSVG } from 'uqr';
 
 // Take a Photo's live scan (Trevor, 2026-11-10; out of its spike 2026-11-18): the camera runs,
 // the picture is taken once the sheet's corners are steady and it is sharp, held, straightened
@@ -19,7 +21,12 @@ const PLAYABLE = ['townsfolk', 'outsider', 'minion', 'demon'];
 const tb = roles.filter((r) => r.edition === 'tb' && PLAYABLE.includes(r.team));
 
 /** A printed sheet on a table, as a picture: the title, then each character and ability. */
-async function sheet(browser: Browser, title: string, rows: readonly Role[]): Promise<string> {
+async function sheet(
+	browser: Browser,
+	title: string,
+	rows: readonly Role[],
+	qr = ''
+): Promise<string> {
 	const context = await browser.newContext({ viewport: { width: 1100, height: 1500 } });
 	const maker = await context.newPage();
 	const lines = rows
@@ -28,7 +35,7 @@ async function sheet(browser: Browser, title: string, rows: readonly Role[]): Pr
 	await maker.setContent(
 		`<body style="margin:0;background:#4a3b2c;display:grid;place-items:center;height:1500px">
 		<div style="width:960px;background:#f1e8d4;padding:30px 40px;font-family:Georgia,serif;color:#222;transform:rotate(-2deg)">
-		<h1 style="text-align:center;font-size:52px;margin:0 0 10px">${title}</h1>${lines}</div>
+		<h1 style="text-align:center;font-size:52px;margin:0 0 10px">${title}</h1>${lines}${qr && `<div style="width:220px;margin:20px auto 0">${renderSVG(qr)}</div>`}</div>
 		<style>.r{display:flex;gap:14px;margin:8px 0;font-size:18px}.r b{width:190px;flex:none;font-size:21px}</style></body>`
 	);
 	const shot = await maker.screenshot({ type: 'jpeg', quality: 90 });
@@ -109,6 +116,24 @@ test('a picture with problems says so and offers a scan again; Take Picture take
 	scan = page.getByRole('dialog', { name: 'Take a Photo' });
 	await expect(scan.getByTestId('live-scan-status')).toBeVisible();
 	await expect(review).toHaveCount(0);
+});
+
+test("a sheet with its script's QR code loads that exact script, with no review", async ({
+	page,
+	browser
+}) => {
+	const own = new URL(test.info().project.use.baseURL ?? '').origin;
+	const link = `${own}/play#s=${await encodeSharedScript([
+		{ id: '_meta', name: 'Night Shift' },
+		'washerwoman',
+		'chef',
+		'imp'
+	])}`;
+	await pretendCamera(page, await sheet(browser, 'Printed Sheet', tb.slice(0, 4), link));
+	const scan = await takeAPhoto(page);
+	await scan.getByRole('button', { name: 'Take Picture' }).tap();
+	await expect(libraryItem(page, 'Night Shift')).toBeVisible({ timeout: 90_000 });
+	await expect(page.getByRole('dialog', { name: 'Script from a photo' })).toHaveCount(0);
 });
 
 test("with no camera to give, the phone's camera app is offered", async ({ page }) => {
