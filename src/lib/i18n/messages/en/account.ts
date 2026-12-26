@@ -412,6 +412,14 @@ export const account = {
 	'account.notice.rename-groupText': 'Everyone in it will see the new name.',
 	'account.notice.delete-group': 'We deleted your group',
 	'account.notice.delete-groupText': 'Its chat and polls were deleted for everyone who was in it.',
+	'account.notice.pictureHeld': 'Other people can’t see a picture of yours',
+	'account.notice.pictureHeldText':
+		'Our automatic check thinks your profile picture might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Open your profile to remove the picture or ask an admin.',
+	'account.notice.pictureHeldItemText':
+		'Our automatic check thinks a picture on {item} might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Publish a new version to remove the picture or ask an admin.',
+	'account.notice.pictureRemoved': 'An admin removed a picture of yours',
+	'account.notice.pictureRemovedText':
+		'Our terms don’t allow sexual pictures. A person looked at it and decided. Nobody can see it now. If you think that’s wrong, write to us.',
 	'account.notice.groupClosed': 'A group you were in was closed',
 	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',

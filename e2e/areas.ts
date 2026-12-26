@@ -220,6 +220,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
 			'guest-terms.e2e.ts',
+			'picture-check.e2e.ts',
 			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
@@ -259,7 +260,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'voice',
 			'public-games',
 			'schedule',
-			'two-rooms'
+			'two-rooms',
+			'pictures'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.

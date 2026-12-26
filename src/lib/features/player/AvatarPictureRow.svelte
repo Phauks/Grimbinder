@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { savedPlayerName } from '#lib/features/room/room-memory.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -6,6 +7,7 @@
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { avatarCheck } from './avatar-check.svelte.ts';
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarCropDialog from './AvatarCropDialog.svelte';
 	import type { AvatarCrop } from '#lib/core/avatars/crop.ts';
@@ -50,11 +52,15 @@
 		start = undefined;
 		cropping = true;
 	}
+	// One chosen before, or that an admin was asked about, may have an answer by now.
+	$effect(() => void untrack(() => avatarCheck.check()));
+
 	async function keep(svg: string) {
 		error = (await avatarPicture.chooseDrawn(svg)) ? '' : t('player.pictureError');
 	}
 	async function save(file: Blob, crop: AvatarCrop) {
 		error = (await avatarPicture.choose(file, crop)) ? '' : t('player.pictureError');
+		void avatarCheck.check();
 	}
 </script>
 
@@ -108,8 +114,10 @@
 				onchange={picked}
 			/>
 		</div>
-		<!-- One reserved line, so an error never moves the rows below. -->
-		<p class="error" role="status">{error}</p>
+		<!-- Left of the picture, in the row's own height, so neither the picture nor a row moves. -->
+		<p class="error" class:waiting={avatarCheck.waiting} role="status">
+			{avatarCheck.waiting ? t('pictures.waiting') : error}
+		</p>
 	{/snippet}
 </SettingRow>
 
@@ -144,10 +152,15 @@
 		--icon-size: 70%;
 	}
 	.error {
-		min-height: 1.3em;
-		margin: var(--space-1) 0 0;
+		order: -1;
+		align-self: center;
+		margin: 0 var(--space-3) 0 0;
 		color: var(--accent);
 		font-size: 0.85rem;
+		text-align: end;
+	}
+	.error.waiting {
+		color: var(--on-surface-muted);
 	}
 	.file {
 		display: none;

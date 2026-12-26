@@ -25,6 +25,11 @@ import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
 import * as trials from './payments/trial-records.ts';
+import * as pictures from './pictures/book.ts';
+import type {
+	PictureState,
+	PictureVerdict
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface ReportBoxEnv {
@@ -159,6 +164,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
+		this.sql.exec(pictures.PICTURE_TABLE);
 		// Gifts of Pro not paid for yet when their buyer's account went, by our own random id for
 		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
 		this.sql.exec(
@@ -310,6 +316,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				userId
 			)
 			.toArray();
+		pictures.dropUnasked(this.sql);
+		pictures.forgetTold(this.sql, userId);
 		for (const { id, about } of named) {
 			const left = withoutAccount(JSON.parse(about) as StoredAbout);
 			this.sql.exec('UPDATE reports SET about = ? WHERE id = ?', JSON.stringify(left), id);
@@ -645,13 +653,75 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			 AND COALESCE(closed_at, created_at) < ?`,
 			before
 		);
+		pictures.dropUnasked(this.sql);
 		requests.dropReplies(this.sql);
 	}
 
 	async remove(id: number): Promise<boolean> {
 		const gone = this.sql.exec('DELETE FROM reports WHERE id = ?', id).rowsWritten > 0;
+		pictures.dropUnasked(this.sql);
 		requests.dropReplies(this.sql);
 		return gone;
+	}
+
+	/** What is known of a picture; undefined when it was never checked (worker/pictures/). */
+	async pictureState(hash: string): Promise<PictureState | undefined> {
+		return pictures.pictureState(this.sql, hash);
+	}
+
+	async pictureChecked(hash: string, state: 'fine' | 'held', now: number): Promise<PictureState> {
+		return pictures.noteChecked(this.sql, hash, state, now);
+	}
+
+	/** Asks the admins about a held picture, in a report of its own. */
+	async askAboutPicture(
+		picture: pictures.AskedPicture,
+		draft: ReportDraft,
+		now: number,
+		userId?: string,
+		about?: StoredAbout
+	): Promise<number | undefined> {
+		const id = await this.add(draft, now, userId, undefined, about);
+		if (id !== undefined) pictures.noteAsked(this.sql, picture, id, now);
+		return id;
+	}
+
+	async askedPicture(report: number): Promise<{ type: string; bytes: ArrayBuffer } | undefined> {
+		return pictures.askedPicture(this.sql, report);
+	}
+
+	/** Decides about a report's picture and closes it; its hash, or undefined when none waits. */
+	async decidePicture(
+		report: number,
+		decision: PictureVerdict,
+		now: number,
+		sender?: pictures.PictureSender
+	): Promise<string | undefined> {
+		const hash = pictures.decidePicture(this.sql, report, decision, now, sender);
+		if (hash) await this.setStatus(report, 'done');
+		return hash;
+	}
+
+	/** Whether an account hears for the first time that its picture is `state`. */
+	async firstTold(
+		hash: string,
+		account: string,
+		state: PictureState,
+		now: number
+	): Promise<boolean> {
+		return pictures.firstTold(this.sql, hash, account, state, now);
+	}
+
+	async untell(hash: string, account: string, state: PictureState): Promise<void> {
+		pictures.untell(this.sql, hash, account, state);
+	}
+
+	async dropLockedPictures(before: number): Promise<void> {
+		pictures.dropLocked(this.sql, before);
+	}
+
+	async dropCheckedPictures(before: number): Promise<void> {
+		pictures.dropChecked(this.sql, before);
 	}
 
 	async reportIds(): Promise<number[]> {

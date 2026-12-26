@@ -1,0 +1,38 @@
+/**
+ * Tells the owner of a picture others could already see that it is hidden from them now, and who
+ * decided it: the check, which looks at pictures from before it the next time someone opens them,
+ * or an admin. Once each; nothing is said of one its owner is deciding about, or that waits.
+ */
+import type { PictureState } from '../../src/lib/core/protocol/pictures/picture-check.ts';
+import { userStub, type AccountEnv } from '../account/objects.ts';
+import { reportBox, type ReportBoxEnv } from '../report-box.ts';
+
+export interface PictureOwner {
+	account: string;
+	/** The name of the Workshop item it is on; else it is their profile picture. */
+	item?: string;
+}
+
+export async function tellOwner(
+	env: AccountEnv & ReportBoxEnv,
+	hash: string,
+	{ account, item }: PictureOwner,
+	state: PictureState
+): Promise<void> {
+	if (state !== 'held' && state !== 'removed') return;
+	const at = Date.now();
+	const box = reportBox(env);
+	try {
+		// Noted first, as several people may open the picture at once.
+		if (!(await box.firstTold(hash, account, state, at))) return;
+		const named = item === undefined ? {} : { item };
+		try {
+			await userStub(env, account).moderate({ tell: { at, picture: state, ...named } });
+		} catch (error) {
+			await box.untell(hash, account, state);
+			throw error;
+		}
+	} catch (error) {
+		console.error('Picture check: owner not told', String(error));
+	}
+}

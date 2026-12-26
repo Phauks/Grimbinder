@@ -328,6 +328,9 @@ export const showcase = {
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'Someone you block can’t message you, what they write in a game is covered, and their Workshop items leave your lists.',
+	'showcase.pictureCheck': 'Picture check',
+	'showcase.pictureCheckLine':
+		'A picture that might be sexual is held back. You can take it out or ask an admin to look at it.',
 	'showcase.stoppedWords': 'Words we stop',
 	'showcase.stoppedWordsLine':
 		'Slurs and sexual words are stopped before anyone else sees them. The Terms say which kinds.',

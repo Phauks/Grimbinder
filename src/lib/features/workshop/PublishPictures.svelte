@@ -29,6 +29,7 @@
 		try {
 			for (const file of files) {
 				const picture = await choosePicture(file, as);
+				if (!picture) continue;
 				if (as === 'logo') {
 					chosen = { ...chosen, logo: picture };
 				} else if (
@@ -49,7 +50,8 @@
 {#snippet tile(picture: ChosenPicture, name: string, onremove: () => void)}
 	<li class="tile" data-testid="publish-picture">
 		<img src={picture.src} alt={name} />
-		{#if picture.scripts}<span class="tag">{t('workshop.pictures.scripts')}</span>{/if}
+		{#if picture.asked}<span class="tag">{t('pictures.waiting')}</span
+			>{:else if picture.scripts}<span class="tag">{t('workshop.pictures.scripts')}</span>{/if}
 		<span class="remove">
 			<IconButton
 				icon="close"

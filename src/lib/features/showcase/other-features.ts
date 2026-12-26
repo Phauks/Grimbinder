@@ -537,6 +537,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/terms' }
 			},
 			{
+				// The window opens as a picture is chosen (Trevor, 2026-12-25).
+				id: 'picture-check',
+				icon: 'account',
+				title: 'showcase.pictureCheck',
+				line: 'showcase.pictureCheckLine',
+				target: { page: '/profile' }
+			},
+			{
 				// One list for everyone (Trevor, 2026-12-23).
 				id: 'forum',
 				icon: 'forum',
