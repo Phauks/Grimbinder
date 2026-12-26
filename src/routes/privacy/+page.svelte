@@ -272,11 +272,12 @@
 		</p>
 		<p>
 			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
-			in their device's push address, which their browser makes: an address at Google, Apple,
-			Mozilla or Microsoft, depending on the browser. When the Storyteller calls Back to town, the
-			room sends that address a message, encrypted so only the device can read it, and the device
-			shows it. The push service sees only that a message was sent. Turning the alert off stops the
-			address working, and the room deletes it with the room.
+			in their device's push address, which their browser or our app gets from a push service:
+			Google, Apple, Mozilla or Microsoft, depending on the browser. Our Android app uses Google's.
+			When the Storyteller calls Back to town, the room sends that address a message, encrypted so
+			only the device can read it, and the device shows it. The push service sees only that a
+			message was sent. Turning the alert off stops the address working, and the room deletes it
+			with the room.
 		</p>
 		<p>
 			A slow game can tell you when a new day starts, a vote is about to end or something is waiting
