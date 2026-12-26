@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	GRANTABLE_SCOPES,
 	LIBRARY_PARTS,
+	NAMED_DOCS,
 	type KeyScope
 } from '#lib/core/protocol/account/account-keys.ts';
 import { readPublish, workshopChecksum } from '#lib/core/workshop/workshop.ts';
 import type { WorkshopPublishRequest } from '#lib/core/workshop/workshop.ts';
 import { API_CALLS, apiCall } from './index.ts';
+import { PROFILE_IDS } from './profile.ts';
 import { checksum } from './publish-checksum.js';
 
 const calls = API_CALLS.flatMap((group) => group.calls);
@@ -35,6 +37,11 @@ describe('the API guide', () => {
 	it('names every kind of the Library a key reaches', () => {
 		const kinds = apiCall('read-library')?.fields[0].fields.map(({ name }) => name);
 		expect(kinds?.toSorted()).toEqual(Object.keys(LIBRARY_PARTS).toSorted());
+	});
+
+	it('names every part of the Profile a key reaches', () => {
+		const ids = PROFILE_IDS.fields.map(({ name }) => name);
+		expect(ids.toSorted()).toEqual(Object.keys(NAMED_DOCS.profile ?? {}).toSorted());
 	});
 
 	it('changes nothing in its version by accident', () => {
