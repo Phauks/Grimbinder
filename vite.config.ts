@@ -197,6 +197,9 @@ const rulesTests = ['src/lib/core/testing/item-tests/bundled.test.ts'];
 // The lint rules' tests (scripts/lint): each lints with the whole type-aware ESLint.
 const lintTests = 'scripts/lint/*.test.ts';
 
+// fengari (core/tabletop-simulator/scripts) writes 10 / 2 as "5", as Tabletop Simulator does.
+const luaNumbers = JSON.stringify({ LUA_COMPAT_FLOATSTRING: true });
+
 export default defineConfig({
 	build: {
 		// A map beside each built file, so an error report can name the source file, line and
@@ -223,7 +226,8 @@ export default defineConfig({
 	define: {
 		__BUILD_INFO__: JSON.stringify(buildInfo),
 		// Only the Changelog page reads it, so it lands in that page's code (changelog.ts).
-		__CHANGE_HISTORY__: JSON.stringify(readHistory(process.env, buildInfo.branch))
+		__CHANGE_HISTORY__: JSON.stringify(readHistory(process.env, buildInfo.branch)),
+		'process.env.FENGARICONF': JSON.stringify(luaNumbers)
 	},
 	plugins: [
 		svelteNestedFlush(),
@@ -300,6 +304,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
+					env: { FENGARICONF: luaNumbers },
 					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests, lintTests]
 				}

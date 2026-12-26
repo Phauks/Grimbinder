@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hasScripts, type ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
 	import type { TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
 	import { pictureCopies } from '#lib/core/tabletop-simulator/to-table.ts';
 	import { hostRoom } from '#lib/features/room/host-storage.ts';
@@ -9,6 +10,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import Meter from '#lib/ui/primitives/Meter.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { importedJson } from './kept-scripts.ts';
 
 	/**
 	 * Opens the imported Tabletop Simulator table that is on its way here, once the room is ready
@@ -19,8 +21,10 @@
 		code: string | undefined;
 		/** Whether anything is on the table. */
 		taken: boolean;
+		/** It is out; with what its scripts need, when it has any. */
+		onopened: (scripts: ScriptSource | undefined) => void;
 	}
-	let { code, taken }: Props = $props();
+	let { code, taken, onopened }: Props = $props();
 
 	const next = $derived(code ? tableImport.opening : undefined);
 	let current = $state.raw<TableLayout>();
@@ -47,6 +51,9 @@
 			missing ? t('open-table.noPictures', { count: missing }) : '',
 			layout.leftOut ? t('open-table.leftOut', { count: layout.leftOut }) : ''
 		];
+		const json = await importedJson();
+		const { size, origin } = layout;
+		onopened(json && hasScripts(json) ? { json, size, origin } : undefined);
 		toast(t('open-table.opened'), lines.filter(Boolean).join(' '));
 	}
 </script>

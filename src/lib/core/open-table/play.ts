@@ -189,6 +189,7 @@ export function actAtTable(
 				shape: held.shape as BagItem['shape'],
 				...(held.down ? { down: true } : {}),
 				...cutOf(held),
+				...(held.guid === undefined ? {} : { guid: held.guid }),
 				pile: held.pile
 			};
 			return done('put-in', held, {

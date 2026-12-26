@@ -34,10 +34,9 @@ export const support = {
 	'support.credits.detail': 'Only if you want it there.',
 	'support.supporter': 'Supporter and Pro',
 	'support.mark.show': 'Show it by my name',
-	'support.mark.who':
-		'A gold label says Supporter or Pro over your seat. People in your games see it, and so does anyone who can see your profile.',
+	'support.mark.who': 'Shown over your seat and on your profile.',
 	'support.name': 'Name on the Credits page',
-	'support.name.who': 'For people who support the app. Nothing shows until you type a name.',
+	'support.name.who': 'Nothing shows until you type a name.',
 	'support.name.edit': 'Edit your Credits page name',
 	'support.name.field': 'Name',
 	'support.name.about':

@@ -1,18 +1,6 @@
 <script lang="ts">
-	import {
-		MOVING_BACKGROUNDS,
-		MOVING_IDS,
-		movingDefaults,
-		type MovingId
-	} from '#lib/core/backgrounds/moving.ts';
 	import type { BackgroundScene, GameBackground } from '#lib/core/backgrounds/background-file.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import {
-		STILL_BACKGROUNDS,
-		STILL_IDS,
-		stillDefaults,
-		type StillId
-	} from '#lib/core/backgrounds/still.ts';
 	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -23,9 +11,8 @@
 
 	/**
 	 * The background tiles, in the open board's Background row and the default's in Settings:
-	 * None first (Trevor, 2026-10-18) with the one the game brings (M201), then two labelled groups, Still (M72) and Animated
-	 * (M43) (Trevor, 2026-11-06: option A). A tile keeps its own settings when it is already
-	 * the one chosen.
+	 * None first (Trevor, 2026-10-18) with the one the game brings (M201), then the Library's. The
+	 * app has none built in: its nine are on the Workshop (Trevor, 2026-12-25).
 	 */
 	interface Props {
 		/** The choice in use; undefined reads as the game's own. */
@@ -37,31 +24,19 @@
 	}
 	let { current, gameOwn, labelledBy, onChoose }: Props = $props();
 
-	/** The Library background the choice is, settings and all (Trevor, 2026-12-18). */
+	/** The Library background the choice is, layer for layer (Trevor, 2026-12-18). */
 	const fromLibrary = $derived(
 		current && libraryBackgrounds.list.find((b) => sameScene(b.scene, current))
 	);
 	$effect(() => void libraryBackgrounds.load());
 	const layered = $derived([
 		...(gameOwn ? [gameOwn.layers] : []),
-		...libraryBackgrounds.list.flatMap(({ scene }) =>
-			scene.kind === 'layers' ? [scene.layers] : []
-		)
+		...libraryBackgrounds.list.map(({ scene }) => scene.layers)
 	]);
-	const stillId = $derived(current?.kind === 'preset' && !fromLibrary ? current.id : undefined);
 
 	/** Search, open on the Workshop's backgrounds. */
 	function findInWorkshop() {
 		openSearch('background');
-	}
-
-	function chooseStill(id: StillId) {
-		if (stillId === id) return;
-		onChoose({ kind: 'preset', id, params: stillDefaults(id) });
-	}
-	function chooseMoving(id: MovingId) {
-		if (current?.kind === 'moving' && current.id === id && !fromLibrary) return;
-		onChoose({ kind: 'moving', id, params: movingDefaults(id) });
 	}
 </script>
 
@@ -93,40 +68,6 @@
 			<span>{t('settings.backgroundGameOwn')}</span>
 		</button>
 	</div>
-	<div class="group" role="group" aria-labelledby="{labelledBy}-still">
-		<span class="heading" id="{labelledBy}-still">Still</span>
-		<div class="presets">
-			{#each STILL_IDS as id (id)}
-				<button
-					type="button"
-					class="preset"
-					data-still={id}
-					aria-pressed={stillId === id}
-					onclick={() => chooseStill(id)}
-				>
-					{@render picture({ kind: 'preset', id, params: stillDefaults(id) })}
-					<span>{STILL_BACKGROUNDS[id].label}</span>
-				</button>
-			{/each}
-		</div>
-	</div>
-	<div class="group" role="group" aria-labelledby="{labelledBy}-animated">
-		<span class="heading" id="{labelledBy}-animated">Animated</span>
-		<div class="presets">
-			{#each MOVING_IDS as id (id)}
-				<button
-					type="button"
-					class="preset"
-					data-moving={id}
-					aria-pressed={current?.kind === 'moving' && current.id === id && !fromLibrary}
-					onclick={() => chooseMoving(id)}
-				>
-					{@render picture({ kind: 'moving', id, params: movingDefaults(id) })}
-					<span>{MOVING_BACKGROUNDS[id].label}</span>
-				</button>
-			{/each}
-		</div>
-	</div>
 	<div class="group" role="group" aria-labelledby="{labelledBy}-library">
 		<span class="heading" id="{labelledBy}-library">{t('settings.backgroundLibrary')}</span>
 		<div class="presets">
@@ -142,7 +83,7 @@
 					<span>{background.name}</span>
 				</button>
 			{:else}
-				<NoneState icon="photo" text={t('none.backgrounds')} />
+				<div class="empty"><NoneState icon="photo" text={t('none.backgrounds')} /></div>
 			{/each}
 		</div>
 		<Button icon="search" onclick={findInWorkshop}>{t('settings.backgroundFind')}</Button>
@@ -168,6 +109,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(calc(6 * var(--u)), 1fr));
 		gap: var(--space-2);
+	}
+	.empty {
+		grid-column: 1 / -1;
 	}
 	.preset {
 		display: grid;

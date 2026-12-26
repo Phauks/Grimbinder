@@ -222,7 +222,7 @@ export const account = {
 	'account.data.import': 'Import data',
 	'account.data.downloadLine': 'Everything in your account, in one file.',
 	'account.data.downloadButton': 'Download',
-	'account.data.importLine': "Adds what's in a “Download my data” file. Nothing is replaced.",
+	'account.data.importLine': 'From a “Download my data” file. Nothing is replaced.',
 	'account.data.importButton': 'Import',
 	'account.import.title': 'Import data',
 	'account.import.text': 'From {file}. Nothing in your account will be replaced.',

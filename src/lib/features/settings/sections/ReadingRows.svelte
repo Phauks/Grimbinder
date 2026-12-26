@@ -103,7 +103,6 @@
 />
 <SettingToggle
 	label={t('settings.keepMessages')}
-	description={t('settings.keepMessagesHelp')}
 	checked={preferences.current.keepMessages}
 	onChange={(keepMessages) => preferences.update({ keepMessages })}
 />

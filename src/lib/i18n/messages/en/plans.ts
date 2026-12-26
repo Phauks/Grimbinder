@@ -162,7 +162,7 @@ export const plans = {
 	'plans.mine.ends': 'Ends {date}',
 	'plans.mine.late': 'The last payment didn’t go through. We’ll try it again.',
 	'plans.mine.see': 'See plans',
-	'plans.mine.coverLine': '{amount} more each time, starting with the next payment',
+	'plans.mine.coverLine': '{amount} more, from your next payment',
 	'plans.mine.receipts': 'Card and receipts',
 	'plans.mine.receiptsLine': "On the payment company's site",
 	'plans.mine.open': 'Open',

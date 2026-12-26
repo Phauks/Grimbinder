@@ -12,7 +12,14 @@ export type Attachment =
 	/** `showing`: the app is on the device's screen, so nothing is pushed to it too. */
 	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
 	/** `waiting`: it is in the waiting room's call (room-waiting.ts), or the Storyteller is in it. */
-	| { role: 'host'; showing?: boolean; voice?: true; waiting?: { voice?: true; inside?: true } }
+	/** `scripts`: it runs the open table's scripts (room-table.ts), so it is sent every hidden card. */
+	| {
+			role: 'host';
+			showing?: boolean;
+			voice?: true;
+			waiting?: { voice?: true; inside?: true };
+			scripts?: true;
+	  }
 	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
 	/**
 	 * Someone waiting to be let in (room-waiting.ts): not a member, so sent nothing meant for the
