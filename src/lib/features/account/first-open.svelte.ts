@@ -11,7 +11,18 @@ import { account } from './account.svelte.ts';
 import { ensureSignedIn } from './sign-in-page.ts';
 
 const KEY = 'grim-games:first-open';
-let answered = $state(!ownApp() || readStoredText(KEY) !== undefined);
+/** For this opening of the app only. */
+const LATER = 'grim-games:first-open-later';
+
+function putOff(): boolean {
+	try {
+		return sessionStorage.getItem(LATER) !== null;
+	} catch {
+		return false;
+	}
+}
+
+let answered = $state(!ownApp() || readStoredText(KEY) !== undefined || putOff());
 
 function done(): void {
 	answered = true;
@@ -31,5 +42,15 @@ export const firstOpen = {
 	},
 	/** The sign-in page; going back from it asks again. */
 	signIn: () => ensureSignedIn(t('account.firstOpen.account')),
-	asGuest: done
+	asGuest: done,
+	/** Someone going on here with a game from their browser is asked the next time it opens. */
+	later(): void {
+		if (answered) return;
+		answered = true;
+		try {
+			sessionStorage.setItem(LATER, 'yes');
+		} catch {
+			// Asked in the game, then.
+		}
+	}
 };

@@ -167,7 +167,9 @@
 	const view = $derived(player?.view);
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */
-	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
+	/** They went on in our app or their browser, which covers this screen as it was (room/move). */
+	const movedAway = $derived(status === 'refused' && player?.refusedReason === 'moved');
+	const inRoom = $derived(!!valid && (movedAway || (status !== 'refused' && status !== 'closed')));
 	// A party game (core/party), and the Room before a game, have screens of their own. A
 	// room this device is out of keeps its last view, which would send it back there for ever.
 	$effect(() => {
@@ -203,7 +205,7 @@
 	}
 	// A closed or refused room is forgotten, so /play's Room tab opens on the code form.
 	$effect(() => {
-		if (valid && !turnedForTerms && (status === 'refused' || status === 'closed'))
+		if (valid && !turnedForTerms && !movedAway && (status === 'refused' || status === 'closed'))
 			forgetRoom(valid);
 	});
 	// Out of the room, its game closes on this device, which lands on the room's join screen,

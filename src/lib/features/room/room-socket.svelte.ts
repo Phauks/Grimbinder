@@ -5,7 +5,7 @@
  */
 import { account } from '#lib/features/account/account.svelte.ts';
 import { asCaller } from '#lib/features/account/account-api.ts';
-import { toHex } from '#lib/core/codes/hash.ts';
+import { randomHex } from '#lib/core/codes/random-hex.ts';
 import {
 	PING_AFTER_MS,
 	PING_EVERY_MS,
@@ -19,6 +19,8 @@ import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { setAdminWatching } from './admin-watching.svelte.ts';
+import { thisPlace } from './move/moved-rooms.ts';
+import { moving, type RoomSide } from './move/moving.svelte.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
 export type RoomStatus = 'connecting' | 'open' | 'offline' | 'refused' | 'closed';
@@ -59,6 +61,9 @@ export class RoomSocket {
 	/** The account this connection was opened with, null for none; undefined while finding out. */
 	#as: string | null | undefined;
 	readonly #unfollow: () => void;
+	/** As the Storyteller or a player, who can go on in our app or their browser (move/). */
+	readonly #side: RoomSide | undefined;
+	#leaveSide: (() => void) | undefined;
 	#voice: VoiceListener | undefined;
 	/** When this connection last brought anything, was last asked, and was asked and hasn't answered. */
 	#heardAt = 0;
@@ -86,11 +91,17 @@ export class RoomSocket {
 	) {
 		this.#url = `${location.origin.replace(/^http/, 'ws')}${path}`;
 		this.#code = code;
+		const as = hello.type === 'hello' ? hello.role : undefined;
 		this.#hello = hello;
+		if (as === 'host' || as === 'player') {
+			this.#hello = { ...hello, place: thisPlace() } as ClientMessage;
+			this.#side = { code, role: as, send: (message) => this.send(message) };
+			this.#leaveSide = moving.joined(this.#side);
+		}
 		this.#onMessage = onMessage;
 		this.#onOpen = onOpen;
 		// Diagnostics shows the role and connection state only: never the code, names or keys.
-		const role = hello.type === 'hello' ? hello.role : 'unknown';
+		const role = as ?? 'unknown';
 		this.#unregister = setDiagnostic('errors.diag.roomStatus', () =>
 			this.#stopped
 				? undefined
@@ -133,6 +144,7 @@ export class RoomSocket {
 	stop(): void {
 		this.#voice?.stopping?.();
 		this.#stopped = true;
+		this.#leaveSide?.();
 		setAdminWatching(this, this.#code, false);
 		maintenance.inRoom(this, false);
 		this.#unregister();
@@ -173,6 +185,7 @@ export class RoomSocket {
 			ws.send(JSON.stringify(this.#hello));
 			clearInterval(this.#pulse);
 			this.#pulse = setInterval(() => this.#check(ws), PULSE_MS);
+			if (this.#side) moving.opened(this.#side);
 			this.#onOpen?.();
 			this.#voice?.opened();
 		};
@@ -206,6 +219,7 @@ export class RoomSocket {
 			} else {
 				this.status = 'open';
 			}
+			if (this.#side && moving.hear(this.#side, message)) return;
 			if (message.type === 'maintenance') maintenance.hear(message.maintenance);
 			if (message.type === 'word-stopped') return stoppedWords.show(message.word);
 			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
@@ -289,5 +303,5 @@ export class RoomSocket {
 
 /** A random 32-byte key in hex: this device's secret for one room. */
 export function randomKey(): string {
-	return toHex(crypto.getRandomValues(new Uint8Array(32)));
+	return randomHex(32);
 }

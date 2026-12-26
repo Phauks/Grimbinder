@@ -8,6 +8,7 @@ import {
 	parseClientMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
+import type { MoveClaim } from '../src/lib/core/sync/room-move.ts';
 import type { LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { stoppedInMessage } from '../src/lib/core/sync/room-words.ts';
@@ -46,6 +47,7 @@ import {
 } from './room-accounts.ts';
 import { tellDiscord } from './discord/group-posts.ts';
 import { claimGone, claimMessage, dropOldCopy } from './room-transfer.ts';
+import { claimMove, offerMove, takeBox, type Moved } from './room-move.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { giveNightInfo } from './room-night-grimoire.ts';
 import { callHostConnects, callHostGone, callHostSays, newCallHostKey } from './call-host.ts';
@@ -302,6 +304,15 @@ export class Room extends DurableObject<RoomEnv> {
 		return newCallHostKey(this.ctx, this.callMoved);
 	}
 
+	/** Someone goes on from their browser in our app, or back (room-move.ts). */
+	async move(claim: MoveClaim): Promise<Moved> {
+		return claimMove(this.ctx, await this.load(), claim);
+	}
+
+	async moveBox(id: string, box: ArrayBuffer): Promise<boolean> {
+		return takeBox(this.ctx, id, box);
+	}
+
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
 		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
@@ -346,6 +357,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 		if (message.type === 'hello') return hello(live, ws, message, room);
 		if (!who || who.role === 'call-host') return;
+		if (message.type === 'move-offer') return offerMove(ws, who, message.ticket);
 		if (who.role === 'claim') return void (await claimMessage(live, ws, who, message, room));
 		if (who.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (who.role === 'stream') return stream.pageMessage(live, ws, who.page, JSON.parse(raw), room);

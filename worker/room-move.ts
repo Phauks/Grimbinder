@@ -1,0 +1,187 @@
+/** The room's side of moving between a browser and our own app (core/sync/room-move.ts). */
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import { readCappedBytes, readCappedJson } from '../src/lib/core/sync/request-body.ts';
+import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
+import {
+	BOX_MS,
+	isMoveId,
+	MAX_BOX_BYTES,
+	OFFER_MS,
+	parseMovePath,
+	type MoveClaim
+} from '../src/lib/core/sync/room-move.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { clientAddress, noStore, text } from './http.ts';
+import { allowed, type LimitsEnv } from './rate-limits.ts';
+import type { RoomEnv } from './room-env.ts';
+import { refuseMoved, send, type Attachment } from './room-sockets.ts';
+
+/** Where each person who moved is now, by `personOf`. Nobody who never moved is in it. */
+const PLACES = 'places';
+type Places = Record<string, string>;
+
+/** The start of a key's hash: a player's id in the room, and the Storyteller's key's likewise. */
+const personOf = (hash: string) => hash.slice(0, 24);
+
+/** The keys of one browser: the room's own and a player's, on the device that opened its room. */
+const MAX_KEYS = 2;
+
+/**
+ * Whether the person with this key moved, and `place` isn't where they went: one side at a time is
+ * let in, so nobody is in the room twice.
+ */
+export async function movedAway(
+	ctx: DurableObjectState,
+	hash: string,
+	place: unknown
+): Promise<boolean> {
+	const now = (await ctx.storage.get<Places>(PLACES))?.[personOf(hash)];
+	return now !== undefined && now !== place;
+}
+
+/** Someone's device is about to open the other side with a link. */
+export function offerMove(ws: WebSocket, who: Attachment, ticket: unknown): void {
+	if ((who.role !== 'host' && who.role !== 'player') || !isMoveId(ticket)) return;
+	ws.serializeAttachment({ ...who, move: { ticket, until: Date.now() + OFFER_MS } });
+}
+
+const personOn = (room: RoomState, who: Attachment | null): string | undefined => {
+	if (who?.role === 'host') return personOf(room.hostKeyHash);
+	return who?.role === 'player' ? who.memberId : undefined;
+};
+
+const isMember = (room: RoomState, id: string) =>
+	room.members.some(({ memberId }) => memberId === id);
+
+interface Waiting {
+	give: (box: ArrayBuffer | undefined) => void;
+}
+/** The boxes a room waits for now, passed straight on: none is ever stored. */
+const waiting = new WeakMap<DurableObjectState, Map<string, Waiting>>();
+
+function askForBox(
+	ctx: DurableObjectState,
+	ws: WebSocket,
+	how: Pick<MoveClaim, 'ticket' | 'nonce'>
+): Promise<ArrayBuffer | undefined> {
+	const boxes = waiting.get(ctx) ?? new Map<string, Waiting>();
+	waiting.set(ctx, boxes);
+	const id = crypto.randomUUID();
+	return new Promise((resolve) => {
+		const give = (box: ArrayBuffer | undefined) => {
+			clearTimeout(timer);
+			boxes.delete(id);
+			resolve(box);
+		};
+		const timer = setTimeout(() => give(undefined), BOX_MS);
+		boxes.set(id, { give });
+		send(ws, { type: 'move-asked', id, ...how });
+	});
+}
+
+/** The box the room asked for as `id`; false when it asked for none, or stopped waiting. */
+export function takeBox(ctx: DurableObjectState, id: string, box: ArrayBuffer): boolean {
+	const asked = waiting.get(ctx)?.get(id);
+	asked?.give(box);
+	return !!asked;
+}
+
+/** Who `claim` speaks for, and the devices they are on now. */
+async function claimed(ctx: DurableObjectState, room: RoomState, claim: MoveClaim) {
+	const sockets = ctx.getWebSockets().flatMap((ws) => {
+		const who = ws.deserializeAttachment() as Attachment | null;
+		if (who?.role !== 'host' && who?.role !== 'player') return [];
+		const person = personOn(room, who)!;
+		return ws.readyState === WebSocket.OPEN ? [{ ws, who, person }] : [];
+	});
+	if (claim.ticket) {
+		const offered = sockets.filter(({ who }) => {
+			return who.move?.ticket === claim.ticket && who.move!.until > Date.now();
+		});
+		// Used once, whatever comes of it.
+		for (const { ws, who } of offered) {
+			who.move = undefined;
+			ws.serializeAttachment(who);
+		}
+		return { people: offered.map(({ person }) => person), sockets: offered };
+	}
+	const hashes = await Promise.all((claim.keys ?? []).map((key) => sha256Hex(key)));
+	const people = hashes
+		.filter((hash) => hash === room.hostKeyHash || isMember(room, personOf(hash)))
+		.map(personOf);
+	return { people, sockets: sockets.filter(({ person }) => people.includes(person)) };
+}
+
+export type Moved =
+	/** Theirs now, with the box; none when a player's other side wasn't there to lock one. */
+	| { box?: ArrayBuffer }
+	/** `gone`: no such ticket or person. `away`: the other side didn't answer, so ask first. */
+	| 'gone'
+	| 'away';
+
+/** Gives whoever `claim` speaks for to the place it comes from. */
+export async function claimMove(
+	ctx: DurableObjectState,
+	room: RoomState | undefined,
+	claim: MoveClaim
+): Promise<Moved> {
+	if (!room) return 'gone';
+	const { people, sockets } = await claimed(ctx, room, claim);
+	if (!people.length) return 'gone';
+	const { ticket, nonce } = claim;
+	const holder = sockets[0]?.ws;
+	const box = holder && (await askForBox(ctx, holder, ticket ? { ticket } : { nonce }));
+	const runsRoom = people.includes(personOf(room.hostKeyHash));
+	// A player's notes at worst stay where they were; a whole game would go back to an older one.
+	if (!box && (ticket || (runsRoom && !claim.anyway))) return 'away';
+	const places = (await ctx.storage.get<Places>(PLACES)) ?? {};
+	for (const person of people) places[person] = claim.place;
+	await ctx.storage.put(PLACES, places);
+	for (const ws of ctx.getWebSockets()) {
+		const person = personOn(room, ws.deserializeAttachment() as Attachment | null);
+		if (person && people.includes(person)) refuseMoved(ws);
+	}
+	return box ? { box } : {};
+}
+
+function parseClaim(raw: unknown): MoveClaim | undefined {
+	const { place, ticket, keys, nonce, anyway } = (raw ?? {}) as Partial<
+		Record<keyof MoveClaim, unknown>
+	>;
+	if (!isMoveId(place)) return undefined;
+	if (isMoveId(ticket)) return { place, ticket };
+	if (!Array.isArray(keys) || keys.length > MAX_KEYS || !isMoveId(nonce)) return undefined;
+	const own = keys.filter((key) => typeof key === 'string' && key.length <= 128) as string[];
+	return { place, keys: own, nonce, ...(anyway === true && { anyway }) };
+}
+
+/**
+ * `POST /api/room/<code>/move` claims someone's place in the room and answers with their box;
+ * `PUT /api/room/<code>/move/<id>` is the box, from the side being left. Undefined for other paths.
+ */
+export async function handleMove(
+	request: Request,
+	env: RoomEnv & LimitsEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const path = parseMovePath(url.pathname);
+	if (!path) return undefined;
+	const code = normaliseRoomCode(path.code);
+	if (!code) return text('Invalid room code', 400);
+	if (request.method !== (path.id ? 'PUT' : 'POST')) return text('Method not allowed', 405);
+	if (!(await allowed(env, env.ROOM_JOINS, clientAddress(request))))
+		return text('Too many tries', 429);
+	const room = env.ROOMS.get(env.ROOMS.idFromName(code));
+	if (path.id) {
+		const box = await readCappedBytes(request, MAX_BOX_BYTES);
+		if (!box) return text('Too large', 413);
+		const taken = await room.moveBox(path.id, box.slice().buffer as ArrayBuffer);
+		return taken ? new Response(null, { status: 204 }) : text('Not asked for', 404);
+	}
+	const claim = parseClaim(await readCappedJson(request, 2000));
+	if (!claim) return text('Bad request', 400);
+	const moved = await room.move(claim);
+	if (moved === 'gone') return text('Nobody to move', 404);
+	if (moved === 'away') return text('The other side is not open', 409);
+	return new Response(moved.box ?? null, { status: moved.box ? 200 : 204, headers: noStore });
+}

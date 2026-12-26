@@ -3,26 +3,14 @@ import { untrack } from 'svelte';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
-import { endedGames, parseEndedGame } from '#lib/features/board/device-notes.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { lastGame } from '#lib/features/game/last-game.svelte.ts';
-import { deviceGameStore } from '#lib/features/game/game-store.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
-import { recapShares } from '#lib/features/history/recap-share.ts';
-import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
-import { gameResults } from '#lib/features/room/game-result.ts';
-import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { arrivedGames } from './arrived-games.svelte.ts';
-import { besideKey, KEPT_BESIDE } from './game-docs.ts';
-import {
-	gamesToOffer,
-	syncGames,
-	type GameBook,
-	type GamesInAccount,
-	type GamesOnDevice
-} from './sync-games.ts';
+import { gamesOnDevice as onDevice } from './games-on-device.ts';
+import { gamesToOffer, syncGames, type GameBook, type GamesInAccount } from './sync-games.ts';
 
 const KIND = 'game';
 const BOOKS_KEY = 'grim-games:games-sync:v1';
@@ -31,47 +19,6 @@ const PAUSE_MS = 3000;
 const LATEST_MS = 20_000;
 /** An open game's night step and layout change without a save, so they are looked at this often. */
 const LOOK_EVERY_MS = 60_000;
-
-const onDevice: GamesOnDevice = {
-	ids: async () => (await deviceGameStore().ids()).filter((id) => !isSideGame(id)),
-	async read(gameId) {
-		const saved = await deviceGameStore()
-			.load(gameId)
-			// Saved by another build: it can't be opened here, so it isn't sent either.
-			.catch(() => undefined);
-		if (!saved) return undefined;
-		const beside = KEPT_BESIDE.flatMap((part) => {
-			const text = readStoredText(besideKey(part, gameId));
-			return text === undefined ? [] : [[part, text] as const];
-		});
-		const ended = endedGames.read()[gameId];
-		const result = gameResults.read(gameId);
-		const recap = recapShares.read(gameId);
-		return {
-			saved,
-			beside: Object.fromEntries(beside),
-			...(ended ? { ended } : {}),
-			...(result ? { result } : {}),
-			...(recap ? { recap } : {})
-		};
-	},
-	async write({ saved, beside, ended, result, recap }) {
-		const { gameId } = saved;
-		await deviceGameStore().save(saved);
-		for (const part of KEPT_BESIDE) writeStoredText(besideKey(part, gameId), beside[part]);
-		endedGames.set(gameId, parseEndedGame(ended));
-		gameResults.set(gameId, result);
-		recapShares.set(gameId, recap);
-		gameSettings.reread(gameId);
-	},
-	async delete(gameId) {
-		await deviceGameStore().delete(gameId);
-		for (const part of KEPT_BESIDE) writeStoredText(besideKey(part, gameId), undefined);
-		endedGames.set(gameId, undefined);
-		gameFeedback.forget(gameId);
-		gameSettings.reread(gameId);
-	}
-};
 
 const inAccount: GamesInAccount = {
 	docs: () => accountSync.docs(KIND).filter((doc) => !isSideGame(doc.id)),

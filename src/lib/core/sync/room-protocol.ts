@@ -3,6 +3,7 @@
  * views the room sends back. Shared by the Worker and the app so both sides agree.
  */
 import type { CallProgram } from './call-host.ts';
+import type { MoveAsked } from './room-move.ts';
 import type { Maintenance } from '../maintenance/maintenance.ts';
 import type { Alignment, Script } from '#lib/core/data/index.ts';
 import type { RoomScriptFile } from './own-files.ts';
@@ -120,7 +121,14 @@ export type ClientMessage =
 			 * Storyteller's own screens never wait in the waiting room (room-waiting.ts).
 			 */
 			host?: string;
+			/**
+			 * From the Storyteller or a player: which browser or app this is, as only one of them has
+			 * someone's place in the room once they moved (room-move.ts).
+			 */
+			place?: string;
 	  }
+	/** From the side someone is leaving for our app or their browser (room-move.ts). */
+	| { type: 'move-offer'; ticket: string }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
 	/**
@@ -641,6 +649,8 @@ export type ServerMessage =
 	 * room became its Storyteller, so this device stays in it as one of its people.
 	 */
 	| { type: 'handed-over'; lobby?: true }
+	/** To the side someone is leaving for our app or their browser (room-move.ts). */
+	| MoveAsked
 	/** To the phone that asked to become the Storyteller: the room is its now, or it is not. */
 	| { type: 'lobby-yours'; yours: boolean }
 	/** To the people in the room: its open table, and each change to it (room-table.ts). */
@@ -687,6 +697,7 @@ export type ServerMessage =
  * `recorded`: a newcomer to a listed room tagged Recorded or streamed hasn't agreed to it.
  * `spectators`: the room keeps out spectators, and a newcomer could only watch now
  * (room-spectators.ts).
+ * `moved`: its person went on in our app, or back in their browser (room-move.ts).
  */
 export type RefusedReason =
 	| 'no-room'
@@ -702,4 +713,5 @@ export type RefusedReason =
 	| 'slow'
 	| 'turned-away'
 	| 'waiting-room'
-	| 'spectators';
+	| 'spectators'
+	| 'moved';

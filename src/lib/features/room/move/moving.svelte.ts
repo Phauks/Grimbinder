@@ -1,0 +1,206 @@
+/**
+ * Going on in our app from a browser on the same computer, or back, before or during a game
+ * (core/sync/room-move.ts; Trevor, 2026-12-26). This half is always loaded: the room's sockets
+ * tell it what they hear. What is taken along is in `move-box.ts`, loaded when someone moves.
+ */
+import { randomHex } from '#lib/core/codes/random-hex.ts';
+import {
+	lockBox,
+	MAX_BOX_BYTES,
+	moveLink,
+	movePath,
+	OFFER_MS,
+	openBox,
+	parseMoveHash,
+	ticketOf,
+	type MoveAsked,
+	type MoveClaim
+} from '#lib/core/sync/room-move.ts';
+import type { ClientMessage, ServerMessage } from '#lib/core/sync/room-protocol.ts';
+import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { offersApp, openInApp } from '#lib/ui/app-here.ts';
+import { ownApp } from '#lib/ui/own-app.ts';
+import { movedRooms, thisPlace } from './moved-rooms.ts';
+
+/** A socket of this device as someone in a room. */
+export interface RoomSide {
+	readonly code: string;
+	readonly role: 'host' | 'player';
+	send(message: ClientMessage): boolean;
+}
+
+/**
+ * What covers the page: they went on in the other one (`away`), which doesn't answer (`closed`),
+ * or this one is taking their place (`taking`), or couldn't (`failed`).
+ */
+export type MoveStage = 'away' | 'closed' | 'taking' | 'failed';
+
+let stage = $state<MoveStage>();
+let room = $state<string>();
+/** The page they left it on here. */
+let leftAt = '/';
+/** The link this page just opened. */
+let offer: { code: string; ticket: string; secret: string; until: number } | undefined;
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const sides = new Set<RoomSide>();
+
+/** This page, with its hash, where Join game and the Room keep their code. */
+export const pageNow = (): string => location.pathname + location.search + location.hash;
+
+const sidesOf = (code: string) => [...sides].filter((side) => side.code === code);
+
+/** On a computer, where the two are side by side; a phone's links open the app by themselves. */
+const COMPUTERS: readonly string[] = ['windows', 'macos', 'linux'];
+
+/** Locks everything of theirs in the room for the side that asked, and hands it to the room. */
+async function handOver(code: string, asked: MoveAsked): Promise<void> {
+	const secret = asked.ticket
+		? offer?.ticket === asked.ticket && offer.secret
+		: movedRooms.of(code)?.back;
+	if (!secret) return;
+	const { packMove } = await import('./move-box.ts');
+	const back = randomHex(32);
+	const roles = sidesOf(code).map((side) => side.role);
+	const box = await lockBox(await packMove(code, roles, back, pageNow()), secret, asked.nonce);
+	if (box.byteLength > MAX_BOX_BYTES) throw new Error('Too much to move');
+	const before = movedRooms.of(code)?.back;
+	movedRooms.keep({ code, back });
+	const put = await fetchWithTimeout(movePath(code, asked.id), {
+		method: 'PUT',
+		body: box as BodyInit,
+		timeoutMs: SLOW_FETCH_TIMEOUT_MS
+	}).catch(() => undefined);
+	// Nobody moved: the other side still has what it had.
+	if (!put?.ok && before) movedRooms.keep({ code, back: before });
+}
+
+/** Loads a page afresh, so every screen starts from what was just brought here. */
+function goTo(path: string): void {
+	// Not the browser's "Leave site?": nothing here is lost.
+	addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), { capture: true });
+	// Going to a page this one is already on, but for its hash, wouldn't load it.
+	history.replaceState(null, '', path);
+	location.reload();
+}
+
+/** Asks the room for their place: the answer, or undefined without a connection. */
+const ask = (code: string, claim: MoveClaim): Promise<Response | undefined> =>
+	fetchWithTimeout(movePath(code), {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(claim),
+		timeoutMs: SLOW_FETCH_TIMEOUT_MS
+	}).catch(() => undefined);
+
+/** Puts what `answer` holds in place here; where to go on, or undefined when it can't be read. */
+async function unpack(code: string, answer: Response, secret: string, nonce?: string) {
+	const text = await openBox(await answer.arrayBuffer(), secret, nonce);
+	if (text === undefined) return undefined;
+	return (await import('./move-box.ts')).unpackMove(code, text);
+}
+
+export const moving = {
+	get stage(): MoveStage | undefined {
+		return stage;
+	},
+
+	/** Whether there is a place to ask back; not after a link that didn't work. */
+	get returns(): boolean {
+		return room !== undefined;
+	},
+
+	/** Whether someone can go on in the other one from here. */
+	get offered(): boolean {
+		const app = ownApp();
+		return app ? COMPUTERS.includes(app.system) : offersApp();
+	},
+
+	/** This device is in a room as `side`, until the returned function runs. */
+	joined(side: RoomSide): () => void {
+		sides.add(side);
+		return () => sides.delete(side);
+	},
+
+	/** `side` is connected, or again: a link opened a moment ago still works. */
+	opened(side: RoomSide): void {
+		if (offer?.code !== side.code || offer.until < Date.now()) return;
+		side.send({ type: 'move-offer', ticket: offer.ticket });
+	},
+
+	/** What the room says of moving; false for its other messages. */
+	hear(side: RoomSide, message: ServerMessage): boolean {
+		if (message.type === 'refused' && message.reason === 'moved') {
+			if (stage === undefined) leftAt = pageNow();
+			room = side.code;
+			stage = 'away';
+			return false;
+		}
+		if (message.type !== 'move-asked') return false;
+		handOver(side.code, message).catch((e: unknown) => void reportError(e, { area: 'room' }));
+		return true;
+	},
+
+	/** Opens room `code` in the other one, which takes their place once it is there. */
+	async go(code: string): Promise<void> {
+		const secret = randomHex(32);
+		offer = { code, secret, ticket: await ticketOf(secret), until: Date.now() + OFFER_MS };
+		for (const side of sidesOf(code)) this.opened(side);
+		const link = moveLink(code, secret);
+		// Our app opens a new window's page in the person's own browser.
+		if (ownApp()) window.open(location.origin + link, '_blank', 'noopener');
+		else openInApp(link);
+	},
+
+	/** The page opened with a link from the other one: takes their place, and goes on there. */
+	async take(url: URL): Promise<void> {
+		const link = parseMoveHash(url.hash);
+		if (!link || stage === 'taking') return;
+		stage = 'taking';
+		room = undefined;
+		const { code, secret } = link;
+		// Out of the address bar and the history: it is used once.
+		if (location.hash === url.hash) history.replaceState(history.state, '', '/');
+		const answer = await ask(code, { place: thisPlace(), ticket: await ticketOf(secret) });
+		try {
+			const path = answer?.ok ? await unpack(code, answer, secret) : undefined;
+			if (path) return goTo(path);
+		} catch (e) {
+			void reportError(e, { area: 'room', notify: false });
+		}
+		stage = 'failed';
+	},
+
+	/** "Play here instead": their place comes back, with what they did over there. */
+	async comeBack(): Promise<void> {
+		const code = room;
+		if (!code) return;
+		const anyway = stage === 'closed';
+		stage = 'taking';
+		const { keysIn } = await import('./move-box.ts');
+		const nonce = randomHex(16);
+		const answer = await ask(code, {
+			place: thisPlace(),
+			keys: keysIn(code),
+			nonce,
+			...(anyway && { anyway })
+		});
+		if (answer?.status === 409) return void (stage = 'closed');
+		if (!answer?.ok) return void (stage = 'failed');
+		const back = movedRooms.of(code)?.back;
+		try {
+			const path =
+				answer.status === 200 && back ? await unpack(code, answer, back, nonce) : undefined;
+			goTo(path ?? leftAt);
+		} catch (e) {
+			void reportError(e, { area: 'room', notify: false });
+			stage = 'failed';
+		}
+	},
+
+	/** Leaves the game where it is, for Home. */
+	leave(): void {
+		goTo('/');
+	}
+};

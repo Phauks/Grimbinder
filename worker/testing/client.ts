@@ -202,6 +202,7 @@ export class RoomPhone {
 			slow?: true;
 			standIn?: true;
 			member?: string;
+			place?: string;
 		} = {}
 	): Promise<RoomPhone> {
 		const answer = await device.get(`/api/room/${code}`, { Upgrade: 'websocket' });
