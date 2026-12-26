@@ -1,6 +1,8 @@
 //! The app for Android, iPhone, Windows, Mac and Linux: our site in a window of its own, in each
 //! system's own web engine, with what a web page can't do by itself in `../native`.
 
+#[cfg(any(windows, test))]
+mod swap;
 #[cfg(any(windows, target_os = "macos"))]
 mod update;
 
@@ -109,6 +111,19 @@ fn allowed(kind: &PermissionKind) -> PermissionResponse {
     }
 }
 
+/// The folder of a copy that was unzipped, not installed. It keeps its data there, so it leaves
+/// nothing on the computer, and updates itself there (swap.rs). The workflow puts `portable.txt`
+/// in the zip.
+#[cfg(windows)]
+fn portable() -> Option<std::path::PathBuf> {
+    let program = std::env::current_exe().ok()?;
+    let folder = program.parent()?;
+    folder
+        .join("portable.txt")
+        .exists()
+        .then(|| folder.to_owned())
+}
+
 fn bridge(version: &str) -> String {
     let system = serde_json::json!({
         "system": std::env::consts::OS,
@@ -213,6 +228,11 @@ pub fn run() {
                 .on_download(|_, _| true)
                 // The site has its own places to drop a file on.
                 .disable_drag_drop_handler();
+            #[cfg(windows)]
+            let window = match portable() {
+                Some(folder) => window.data_directory(folder.join("data")),
+                None => window,
+            };
             // Apple's engine sleeps in a hidden window, and a call would sleep with it.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             let window = window

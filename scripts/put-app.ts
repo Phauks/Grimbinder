@@ -17,6 +17,7 @@ await putInstallers(
 	folder,
 	{
 		[appFilePath('windows')]: '**/*-setup.exe',
+		[appFilePath('windows-zip')]: '**/*.zip',
 		[appFilePath('mac')]: '**/*.dmg',
 		[appFilePath('mac-update')]: '**/*.app.tar.gz'
 	},

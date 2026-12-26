@@ -24,6 +24,12 @@ tauri-plugin-saloon = { path = "native" }
 tauri-plugin-shell = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
+[target.'cfg(windows)'.dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 tauri-plugin-updater = "2.14"
 

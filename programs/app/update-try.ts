@@ -3,13 +3,14 @@
  * on Windows and Mac. Installs an older version, which asks this script for updates as a real one
  * asks the site, and hands it the installer the workflow has just built.
  *   node update-try.ts config                  makes a key, and prints what to build the old one with
- *   node update-try.ts try <old> <new> <version>   the two installers (on a Mac, .app and .tar.gz)
+ *   node update-try.ts try <old> <new> <version>   the two installers (on a Mac, .app and .tar.gz;
+ *                                                  for an unzipped copy, its .exe and .zip)
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { APP_UPDATE_PATH } from '../../src/lib/core/protocol/app-files.ts';
 import { makeSigningKey, publicSigningKey, signFile } from '../../worker/app-signing.ts';
@@ -23,16 +24,22 @@ const run = (command: string, ...args: string[]) =>
 	execFileSync(command, args, { encoding: 'utf8' }).trim();
 const powershell = (line: string) => run('powershell', '-NoProfile', '-Command', line);
 
-const place = windows
-	? join(process.env.LOCALAPPDATA ?? '', name, 'saloon-app.exe')
-	: join(homedir(), 'Applications', `${name}.app`);
+const [what, old, next, version] = process.argv.slice(2);
+const unzipped = !!next?.endsWith('.zip');
+const place = unzipped
+	? old
+	: windows
+		? join(process.env.LOCALAPPDATA ?? '', name, 'saloon-app.exe')
+		: join(homedir(), 'Applications', `${name}.app`);
+const running = basename(place, '.exe');
 
 const installed = () =>
 	windows
 		? powershell(`(Get-Item '${place}').VersionInfo.ProductVersion`)
 		: run('defaults', 'read', join(place, 'Contents/Info.plist'), 'CFBundleShortVersionString');
 
-function install(old: string): void {
+function install(): void {
+	if (unzipped) return;
 	if (windows) return void powershell(`Start-Process -Wait -FilePath '${old}' -ArgumentList '/S'`);
 	run('mkdir', '-p', join(homedir(), 'Applications'));
 	run('ditto', old, place);
@@ -42,10 +49,9 @@ const open = () => (windows ? powershell(`Start-Process '${place}'`) : run('open
 /** As a person closes it: a program that is ended by force never gets to install anything. */
 const close = () =>
 	windows
-		? powershell(`(Get-Process saloon-app).CloseMainWindow()`)
+		? powershell(`(Get-Process '${running}').CloseMainWindow()`)
 		: run('osascript', '-e', `tell application "${place}" to quit`);
 
-const [what, old, next, version] = process.argv.slice(2);
 if (what === 'config') {
 	const key = await makeSigningKey();
 	writeFileSync(keyFile, JSON.stringify(key));
@@ -69,7 +75,7 @@ if (what === 'config') {
 		response.end(file, () => (taken = true));
 	}).listen(PORT, '127.0.0.1');
 
-	install(old);
+	install();
 	if (!existsSync(place)) throw new Error(`Nothing was installed at ${place}`);
 	console.log('installed', installed());
 	open();
@@ -91,7 +97,10 @@ if (what === 'config') {
 	if (now !== version) throw new Error(`Still at ${now}, not ${version}`);
 	open();
 	await setTimeout(10_000);
-	if (windows) powershell('Get-Process saloon-app');
+	if (windows) powershell(`Get-Process '${running}'`);
 	else run('pgrep', '-f', place);
+	if (unzipped && !existsSync(join(dirname(place), 'data'))) throw new Error('Its data is gone');
 	console.log('updated itself to', now, 'and opens');
+	close();
+	await setTimeout(5000);
 }

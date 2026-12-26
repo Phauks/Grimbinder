@@ -22,7 +22,16 @@ pub fn fetch(app: &AppHandle) {
 }
 
 async fn newer(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
-    let updater = app.updater_builder().restart_after_install(false).build()?;
+    let updater = app.updater_builder().restart_after_install(false);
+    #[cfg(windows)]
+    let updater = match crate::portable() {
+        Some(folder) => {
+            crate::swap::tidy(&folder);
+            updater.target("windows-zip")
+        }
+        None => updater,
+    };
+    let updater = updater.build()?;
     if let Some(update) = updater.check().await? {
         let bytes = update.download(|_, _| {}, || {}).await?;
         *app.state::<Waiting>().0.lock().unwrap() = Some((update, bytes));
@@ -30,10 +39,19 @@ async fn newer(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
     Ok(())
 }
 
+fn put(update: &Update, bytes: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(windows)]
+    if let Some(folder) = crate::portable() {
+        // `download` has checked the signature.
+        return Ok(crate::swap::swap(&folder, bytes)?);
+    }
+    Ok(update.install(bytes)?)
+}
+
 pub fn on_event(app: &AppHandle, event: &RunEvent) {
     if let RunEvent::Exit = event
         && let Some((update, bytes)) = app.state::<Waiting>().0.lock().unwrap().take()
-        && let Err(e) = update.install(bytes)
+        && let Err(e) = put(&update, &bytes)
     {
         eprintln!("the update didn't install: {e}");
     }
