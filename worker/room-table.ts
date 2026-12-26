@@ -82,6 +82,8 @@ interface Head {
 	size?: Size;
 	/** The table's scripts run on the device that runs the room: the turn of `ScriptFeed`. */
 	scripts?: number;
+	/** That device, by its host key's hash: they end when another one takes the room over. */
+	runner?: string;
 }
 
 interface StoredPicture {
@@ -131,6 +133,7 @@ export class RoomTable {
 	/** Each line's stored key, by the line's id. */
 	#lineKeys: Kept = new Map();
 	#scripts: number | undefined;
+	#runner: string | undefined;
 	#buttons: ScriptButton[] = [];
 
 	constructor(ctx: DurableObjectState) {
@@ -233,16 +236,17 @@ export class RoomTable {
 				const names = away.flatMap((m) => m.name ?? []);
 				if (away.length)
 					return send(ws, { type: 'table-script', feed: { type: 'waiting', names } });
+				this.#runner = room.hostKeyHash;
 				await this.#noteScripts(id, 'scripts-on');
 			}
+			const who = ws.deserializeAttachment() as Extract<Attachment, { role: 'host' }>;
+			ws.serializeAttachment({ ...who, scripts: true } satisfies Attachment);
 			return this.#startTurn(id);
 		}
 		if (this.#scripts === undefined) return;
 		switch (message.type) {
 			case 'table-script-stop':
-				this.#scripts = undefined;
-				await this.#noteScripts(id, 'scripts-off');
-				return this.#changeButtons({ set: [], gone: [], all: true });
+				return this.#stopScripts(id);
 			case 'table-script-change': {
 				// Made to a table that has been sent anew since.
 				if (message.turn !== this.#scripts) return;
@@ -270,6 +274,17 @@ export class RoomTable {
 			case 'table-script-buttons':
 				return this.#changeButtons(readButtonChange(message));
 		}
+	}
+
+	async #stopScripts(id: string): Promise<void> {
+		this.#scripts = undefined;
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role === 'host' && who.scripts)
+				socket.serializeAttachment({ ...who, scripts: undefined } satisfies Attachment);
+		}
+		await this.#noteScripts(id, 'scripts-off');
+		await this.#changeButtons({ set: [], gone: [], all: true });
 	}
 
 	/** Writes in everyone's log that the scripts began or stopped: they are sent every hand. */
@@ -310,11 +325,12 @@ export class RoomTable {
 		});
 	}
 
+	/** To the connection that started them alone: a host's device that runs none is sent nothing. */
 	#tellScripts(feed: ScriptFeed): void {
 		if (this.#scripts === undefined) return;
 		for (const socket of this.#ctx.getWebSockets()) {
 			const who = socket.deserializeAttachment() as Attachment | null;
-			if (who?.role === 'host') send(socket, { type: 'table-script', feed });
+			if (who?.role === 'host' && who.scripts) send(socket, { type: 'table-script', feed });
 		}
 	}
 
@@ -324,10 +340,12 @@ export class RoomTable {
 		send(ws, { type: 'table-inside', id, rev: piece?.rev ?? 0, pieces });
 	}
 
-	/** The room has this table now, or none: the pieces of any other go. */
-	async keepOnly(id: string | undefined): Promise<void> {
-		if (this.#looked && this.#id === id) return;
+	/** The room is this now: the pieces of any other table go, and scripts of a host it had before. */
+	async follow({ lobby, hostKeyHash }: RoomState): Promise<void> {
+		const id = lobby?.table;
 		await this.#read(id);
+		if (id && this.#scripts !== undefined && this.#runner !== hostKeyHash)
+			await this.#stopScripts(id);
 	}
 
 	async #clear(): Promise<void> {
@@ -472,7 +490,7 @@ export class RoomTable {
 			seq,
 			...(name ? { name } : {}),
 			...(size === TABLE_SIZE ? {} : { size }),
-			...(this.#scripts === undefined ? {} : { scripts: this.#scripts })
+			...(this.#scripts === undefined ? {} : { scripts: this.#scripts, runner: this.#runner })
 		};
 	}
 
@@ -485,6 +503,7 @@ export class RoomTable {
 		if (!head) return;
 		if (head.id !== id) return this.#clear();
 		this.#scripts = head.scripts;
+		this.#runner = head.runner;
 		this.#buttons = (await this.#ctx.storage.get<ScriptButton[]>(BUTTONS)) ?? [];
 		const pieces = await this.#ctx.storage.list<Piece>({ prefix: PIECE });
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });

@@ -734,8 +734,10 @@
 				sites. If the table has scripts and you let them run, they run on your device only. While they
 				run, your device is sent every card, the ones in other people's hands too, because scripts work
 				on every piece, and everyone at the table is told so. The buttons and messages they make go to
-				your room, but the scripts themselves aren't sent. The copies are deleted when you put the table
-				away or open another one, and with the room.
+				your room, but the scripts themselves aren't sent. What people press, or write in the scripts'
+				boxes, goes to your device, and the scripts can show it to everyone. Your device keeps the file
+				of the last table with scripts you imported, and what its scripts save, so they can run again.
+				The copies are deleted when you put the table away or open another one, and with the room.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of

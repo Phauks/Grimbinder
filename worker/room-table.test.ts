@@ -436,6 +436,39 @@ describe("an imported table's scripts, on the device that runs the room", () => 
 		expect((await come(ana)).scripts).toBeUndefined();
 	});
 
+	it('are heard only by the device running them, and end when another takes the room over', async () => {
+		const { code, host, people, id } = await running();
+		const [ana, ben] = people;
+		const ended = (phone: RoomPhone) => changes(phone).find((m) => m.line?.did === 'scripts-off');
+		// The same host's device, back without its scripts.
+		const other = await RoomPhone.connect(code, 'host', host.key);
+		await other.until(() => other.last('host-view'), 'the room');
+		act(ben, { do: 'turn-over', id });
+		await host.until(() => feeds(host).find((f) => f.type === 'change'), 'the change');
+		await other.until(() => other.last('host-view'));
+		expect(feeds(other)).toEqual([]);
+		expect(ended(ana)).toBeUndefined();
+
+		const { me } = ana.last('player-view') as unknown as { me: { memberId: string } };
+		const codeHash = await sha256Hex('123456');
+		host.send({ type: 'open-transfer', codeHash, bringGame: false, to: me.memberId });
+		await ana.until(() => ana.last('transfer-offer'), 'the offer');
+		const claim = await RoomPhone.connect(code, 'claim', undefined, new Device(), {
+			member: ana.key
+		});
+		claim.send({ type: 'take-room', offer: true });
+		await ben.until(() => ended(ben), 'the end of the scripts');
+		expect((await come(ben)).scripts).toBeUndefined();
+		const next = await RoomPhone.connect(code, 'host', claim.key);
+		await next.until(() => next.last('host-view'), 'the room');
+		act(ben, card('Later'));
+		await ana.until(
+			() => changes(ana).find((m) => JSON.stringify(m.set).includes('Later')),
+			'a card after it'
+		);
+		expect(feeds(next)).toEqual([]);
+	});
+
 	it('change pieces for everyone, which nobody can undo', async () => {
 		const { host, people, piece, turn } = await running();
 		const [ana] = people;

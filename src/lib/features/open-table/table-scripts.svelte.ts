@@ -43,14 +43,20 @@ class TableScripts {
 	/** The table this device's room has out now: scripts of another one end. */
 	async at(host: RoomHost, table: string | undefined): Promise<void> {
 		this.#host = host;
-		if (this.kept?.table === table) return;
+		if (this.kept?.table === table) return this.#settle();
 		this.#end();
 		this.kept = undefined;
 		const kept = await keptScripts();
-		if (!kept) return;
-		if (table === undefined || kept.table !== table) return void (await forgetScripts());
-		this.kept = kept;
-		if (kept.on) await this.start();
+		if (kept && kept.table !== table) await forgetScripts();
+		else this.kept = kept;
+		if (this.kept?.on) await this.start();
+		else this.#settle();
+	}
+
+	/** None run here, which the room may not know: they were stopped while it was out of reach. */
+	#settle(): void {
+		if (this.state === 'off' || this.state === 'failed')
+			this.#host?.send({ type: 'table-script-stop' });
 	}
 
 	/** A table with scripts was just opened; they wait for a yes. */

@@ -190,7 +190,12 @@ export class RoomPlayer {
 			},
 			(m) => {
 				this.onMessage?.(m);
-				if (isForTheTable(m)) return this.onTable?.(m);
+				if (isForTheTable(m)) {
+					// The host's device sees their hand from now on: told wherever they are in the app.
+					if (m.type === 'table-change' && m.line?.did === 'scripts-on')
+						toast(t('open-table.did.scripts-on'), undefined, 8000);
+					return this.onTable?.(m);
+				}
 				if (m.type === 'refused' || m.type === 'closed') {
 					this.waiting = undefined;
 					heardLines.leave(code);

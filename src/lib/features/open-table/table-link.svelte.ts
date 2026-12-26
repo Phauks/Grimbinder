@@ -13,7 +13,6 @@ import {
 import { changedButtons, type ScriptButton } from '#lib/core/open-table/script-buttons.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
-import { didWords } from './piece-words.ts';
 
 /** How often the others are told where a piece is while it is dragged. */
 const HOLD_EVERY_MS = 150;
@@ -167,11 +166,8 @@ export class TableLink {
 			.filter((line) => line.id !== message.undone)
 			.map((line) => (message.final?.includes(line.id) ? { ...line, final: true as const } : line));
 		this.log = message.line ? [...kept, message.line].slice(-MAX_LOG) : kept;
-		// The host's device sees their hand from now on, so nobody is to miss it.
-		if (message.line?.did === 'scripts-on') {
-			this.scripts = true;
-			this.onSaid?.(didWords(message.line));
-		} else if (message.line?.did === 'scripts-off') this.scripts = false;
+		const did = message.line?.did;
+		if (did === 'scripts-on' || did === 'scripts-off') this.scripts = did === 'scripts-on';
 		this.#mark(message.by);
 	}
 
