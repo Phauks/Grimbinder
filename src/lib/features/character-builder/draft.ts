@@ -10,6 +10,7 @@ import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
 import { builderRuleset, DEFAULT_GAME, knownGame } from '#lib/core/data/game-characters.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 
 export const CHARACTER_DRAFT_VERSION = 1;
 
@@ -56,10 +57,10 @@ const texts = (value: unknown) =>
 const position = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 
-/** A stored draft, or an empty one when missing, damaged or from a newer build. */
+/** A stored draft, or an empty one for the first game when missing, damaged or from a newer build. */
 export function parseCharacterDraft(raw: unknown): CharacterDraft {
 	if (!isObject(raw) || raw.version !== CHARACTER_DRAFT_VERSION || !isObject(raw.fields)) {
-		return emptyCharacterDraft();
+		return emptyCharacterDraft([], FIRST_GAME.id);
 	}
 	const f = raw.fields;
 	const team: CharacterType =

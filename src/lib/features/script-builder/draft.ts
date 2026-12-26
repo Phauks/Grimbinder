@@ -22,6 +22,7 @@ import type { GameMode } from '#lib/core/modes/types.ts';
 import { readSource, type VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
 import { knownGame } from '#lib/core/data/game-characters.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 
 /** 2: homebrew characters and their credits; 3: the script it is a variation of (2026-10-17). */
 const DRAFT_VERSION = 3;
@@ -173,12 +174,12 @@ function readCredits(raw: unknown): Record<CharacterId, DraftCredit> {
 
 /**
  * A stored draft brought up to this version (1 had official characters only, 2 no
- * variation), or an empty
- * one when it is missing, damaged or from a newer build.
+ * variation), or an empty one for the first game when it is missing, damaged or from a newer
+ * build. A stored one that names no game is Blood on the Clocktower's.
  */
 export function parseDraft(raw: unknown): ScriptDraft {
-	if (!isObject(raw)) return emptyDraft();
-	if (raw.version !== 1 && raw.version !== 2 && raw.version !== DRAFT_VERSION) return emptyDraft();
+	const versions: unknown[] = [1, 2, DRAFT_VERSION];
+	if (!isObject(raw) || !versions.includes(raw.version)) return emptyDraft(FIRST_GAME.id);
 	const variationOf = readVariationOf(raw.variationOf);
 	const expected = readExpected(raw.expected);
 	const fonts = readMadeFonts(raw.fonts);
