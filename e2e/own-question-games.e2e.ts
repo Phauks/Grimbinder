@@ -1,3 +1,4 @@
+import { addDataPacks } from './game-files.ts';
 import { expect, test, type Page } from '@playwright/test';
 import leadingQuestion from '../src/lib/core/testing/games/leading-question.game.json' with { type: 'json' };
 import moonword from '../src/lib/core/testing/games/moonword.game.json' with { type: 'json' };
@@ -33,6 +34,7 @@ function fileOf({ game }: typeof leadingQuestion | typeof moonword, id: string, 
 }
 
 async function addToLibrary(page: Page, file: ReturnType<typeof fileOf>): Promise<void> {
+	await addDataPacks(page);
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: `${file.id}.json`,

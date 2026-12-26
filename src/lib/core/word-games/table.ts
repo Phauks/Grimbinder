@@ -3,7 +3,6 @@
  * round is drawn from (one of the app's lists or the host's own, Trevor 2026-12-17: "Our own
  * lists, and typed words") and the random draw.
  */
-import { WORD_LISTS } from './word-lists.ts';
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 20;
@@ -71,28 +70,28 @@ export function playersProblem(
 }
 
 /**
- * A list that data packs add to (`data-pack.ts`), as a game carries it: its name and words are
- * in the setup, as a room's server can't see the host's Library.
+ * A list of a data pack's (`data-pack.ts`), as a game carries it: its name and words are in the
+ * setup, as a room's server can't see the host's Library.
  */
 export interface PackList {
 	name: string;
 	words: readonly string[];
 }
 
-/** The words a source offers: a list's, or the host's own; none for an unknown list. */
+/** The words a source offers: a list's, or the host's own; none for a list the setup lacks. */
 export function sourceWords(
 	list: string,
 	ownWords: readonly string[] | undefined,
 	pack?: PackList
 ): readonly string[] | undefined {
 	if (list === OWN_WORDS) return cleanWords(ownWords ?? []);
-	return pack?.words ?? WORD_LISTS.find((l) => l.id === list)?.words;
+	return pack?.words;
 }
 
 /** A source's name, which every player sees; none for the host's own words. */
 export function sourceName(list: string, pack?: PackList): string | undefined {
 	if (list === OWN_WORDS) return undefined;
-	return pack?.name ?? WORD_LISTS.find((l) => l.id === list)?.name;
+	return pack?.name;
 }
 
 /**

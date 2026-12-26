@@ -1,3 +1,4 @@
+import { listed, QUESTION_KINDS } from '#lib/core/testing/word-games/lists.ts';
 import {
 	BEFORE_SUNUP,
 	CROOKED_COUNCIL,
@@ -185,7 +186,7 @@ describe('a game played from its own file', () => {
 	it('plays a secret word game, each phone told its own word and never which word it is', () => {
 		const r = open({ ...CROSSED_WIRES, id: 'odd-one', name: 'Odd One' });
 		const counts = { 'crossed-wire': 1, 'dead-line': 0 };
-		const setup = { rounds: 1, counts, list: 'animals', grid: false };
+		const setup = { rounds: 1, counts, ...listed('animals'), grid: false };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { word, near, roles } = (started.party?.game?.state as ClueTable).game.round;
 		IDS.forEach((id, seat) => {
@@ -205,7 +206,7 @@ describe('a game played from its own file', () => {
 
 	it('plays a game of questions, the word only on the phones that have it', () => {
 		const r = open({ ...MOONWORD, id: 'who-knew', name: 'Who Knew' });
-		const setup = { list: 'animals', seconds: 240 };
+		const setup = { ...listed('animals'), seconds: 240 };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { word, roles, answerer } = (started.party?.game?.state as AskTable).game.round;
 		IDS.forEach((id, seat) => {
@@ -235,7 +236,7 @@ describe('a game played from its own file', () => {
 
 	it('plays a game of made-up answers, the true one on every phone but the guesser’s', () => {
 		const r = open({ ...FOOLS_GOLD, id: 'tall-tales', name: 'Tall Tales' });
-		const setup = { turns: 1, kind: 'all' };
+		const setup = { turns: 1, kind: 'all', packs: QUESTION_KINDS };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { question, guesser } = (started.party?.game?.state as BluffGame).turn;
 		IDS.forEach((id, seat) => {

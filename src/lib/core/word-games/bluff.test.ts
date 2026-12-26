@@ -1,7 +1,7 @@
 import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { usualTurns } from './bluff-rules.ts';
-import { QUESTION_KINDS } from './questions.ts';
+import { QUESTION_KINDS } from '#lib/core/testing/word-games/lists.ts';
 import {
 	answered,
 	answering,
@@ -21,7 +21,7 @@ import {
 
 const GOLD = goldRules();
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dev', 'Eve'];
-const setup = { players: PLAYERS, turns: 1, kind: 'all' };
+const setup = { players: PLAYERS, turns: 1, kind: 'all', packs: QUESTION_KINDS };
 
 /** Every player's answer in, Bea (seat 1) the Real Gold: Alex is guessing. */
 function guessing(): BluffGame {
