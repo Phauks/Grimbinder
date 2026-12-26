@@ -56,7 +56,13 @@
 		"people-hugging",
 		"family",
 		"speaking-head",
-		"hairy-creature"
+		"hairy-creature",
+		"busts-in-silhouette",
+		"older-person",
+		"person-in-tuxedo",
+		"person-with-white-cane",
+		"people-wrestling",
+		"woman-mage"
 	],
 	"faces": [
 		"smiling-face-with-halo",
@@ -97,7 +103,17 @@
 		"grinning-face",
 		"see-no-evil-monkey",
 		"hear-no-evil-monkey",
-		"speak-no-evil-monkey"
+		"speak-no-evil-monkey",
+		"cat-face",
+		"dog-face",
+		"cow-face",
+		"face-vomiting",
+		"face-with-raised-eyebrow",
+		"face-with-spiral-eyes",
+		"melting-face",
+		"cracking-face",
+		"rolling-on-the-floor-laughing",
+		"upside-down-face"
 	],
 	"body": [
 		"eye",
@@ -130,7 +146,10 @@
 		"black-heart",
 		"broken-heart",
 		"heart-on-fire",
-		"drop-of-blood"
+		"drop-of-blood",
+		"backhand-index-pointing-right",
+		"raising-hands",
+		"right-facing-fist"
 	],
 	"animals": [
 		"wolf",
@@ -226,7 +245,12 @@
 		"phoenix",
 		"feather",
 		"wing",
-		"paw-prints"
+		"paw-prints",
+		"baby-chick",
+		"donkey",
+		"ewe",
+		"guide-dog",
+		"lizard"
 	],
 	"nature": [
 		"rose",
@@ -274,7 +298,12 @@
 		"high-voltage",
 		"collision",
 		"sparkles",
-		"volcano"
+		"volcano",
+		"fallen-leaf",
+		"cyclone",
+		"glowing-star",
+		"new-moon",
+		"dashing-away"
 	],
 	"food": [
 		"red-apple",
@@ -310,7 +339,12 @@
 		"amphora",
 		"kitchen-knife",
 		"fork-and-knife",
-		"baby-bottle"
+		"baby-bottle",
+		"banana",
+		"clinking-beer-mugs",
+		"cocktail-glass",
+		"glass-of-milk",
+		"potable-water"
 	],
 	"objects": [
 		"crown",
@@ -449,7 +483,50 @@
 		"chair",
 		"bathtub",
 		"white-cane",
-		"crutch"
+		"crutch",
+		"adhesive-bandage",
+		"banjo",
+		"bookmark-tabs",
+		"boxing-glove",
+		"carpentry-saw",
+		"clapper-board",
+		"diya-lamp",
+		"electric-plug",
+		"file-cabinet",
+		"firecracker",
+		"flower-playing-cards",
+		"hammer-and-pick",
+		"hammer-and-wrench",
+		"high-heeled-shoe",
+		"identification-card",
+		"incoming-envelope",
+		"knot",
+		"label",
+		"ledger",
+		"link",
+		"linked-paperclips",
+		"locked-with-key",
+		"lotion-bottle",
+		"loudspeaker",
+		"magnifying-glass-tilted-right",
+		"mahjong-red-dragon",
+		"microphone",
+		"money-with-wings",
+		"musical-keyboard",
+		"newspaper",
+		"oil-drum",
+		"open-mailbox-with-raised-flag",
+		"pencil",
+		"placard",
+		"postbox",
+		"purse",
+		"seat",
+		"spiral-calendar",
+		"sports-medal",
+		"triangular-flag",
+		"triangular-ruler",
+		"wastebasket",
+		"water-pistol"
 	],
 	"places": [
 		"house",
@@ -489,7 +566,13 @@
 		"rocket",
 		"flying-saucer",
 		"wheel",
-		"police-car-light"
+		"police-car-light",
+		"camping",
+		"horse-racing",
+		"house-with-garden",
+		"national-park",
+		"station",
+		"wedding"
 	],
 	"symbols": [
 		"warning",
@@ -530,6 +613,14 @@
 		"black-circle",
 		"pirate-flag",
 		"white-flag",
-		"black-flag"
+		"black-flag",
+		"chart-increasing",
+		"counterclockwise-arrows-button",
+		"heart-with-arrow",
+		"input-numbers",
+		"shuffle-tracks-button",
+		"stop-sign",
+		"two-hearts",
+		"white-large-square"
 	]
 }
