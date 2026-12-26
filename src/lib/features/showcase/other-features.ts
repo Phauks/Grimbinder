@@ -468,6 +468,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="search-kind"]'
 			},
 			{
+				// Word lists and questions anyone can make (2026-12-26): Library, New data pack.
+				id: 'data-packs',
+				icon: 'hide',
+				title: 'showcase.dataPacks',
+				line: 'showcase.dataPacksLine',
+				target: { page: '/scripts' },
+				spot: '[data-testid="search-kind"]'
+			},
+			{
 				// Each listener's own choice, in Settings > Sound (Trevor, 2026-12-24).
 				id: 'skip-sounds',
 				icon: 'sound',

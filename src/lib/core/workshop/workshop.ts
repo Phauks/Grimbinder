@@ -8,6 +8,7 @@
  * What the app sends and gets back, and the checks both sides share. The items themselves live
  * in the shared data Worker (worker/workshop.ts), so production and every preview see one list.
  */
+import { readDataPack } from '#lib/core/word-games/data-pack.ts';
 import { MAX_SOUND_PACK_CHARS, readSoundPack } from '#lib/core/sound/sound-pack.ts';
 import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
@@ -82,6 +83,7 @@ export const WORKSHOP_TAGS = {
 	'art-pack': ['Pixel art', 'Painted', 'Simple'],
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
+	'data-pack': [],
 	achievements: [],
 	laurel: [],
 	'laurel-motion': [],
@@ -505,6 +507,20 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		fits: (file) => readSoundPack(file).ok,
 		facets: (file) => listed(file.sounds),
 		maxBytes: MAX_SOUND_PACK_CHARS,
+		anyGame: true
+	},
+	'data-pack': {
+		fits: (file) => readDataPack(file).ok,
+		// Its words and questions together.
+		facets: (file) => {
+			const read = readDataPack(file);
+			if (!read.ok) return {};
+			const { words = [], questions = [] } = read.pack;
+			const count =
+				words.reduce((sum, list) => sum + list.words.length, 0) +
+				questions.reduce((sum, kind) => sum + kind.questions.length, 0);
+			return { count };
+		},
 		anyGame: true
 	},
 	achievements: {

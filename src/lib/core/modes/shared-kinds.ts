@@ -10,6 +10,7 @@ export const SHARED_KINDS = [
 	'art-pack',
 	'background',
 	'sound-pack',
+	'data-pack',
 	'achievements',
 	'laurel',
 	'laurel-motion',

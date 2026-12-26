@@ -11,7 +11,8 @@ import {
 	type BluffGame,
 	type BluffSetup
 } from '#lib/core/word-games/bluff.ts';
-import { ALL_KINDS, questionsOf } from '#lib/core/word-games/questions.ts';
+import { ALL_KINDS } from '#lib/core/word-games/questions.ts';
+import { dataPacks } from './data-packs.svelte.ts';
 import { bluffResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -34,8 +35,9 @@ function readSetup(rules: BluffRules | undefined, raw: unknown): BluffSetup {
 			Array.isArray(s.players) && s.players.every((x) => typeof x === 'string') ? s.players : [],
 		turns: typeof s.turns === 'number' ? s.turns : (rules?.turns.first ?? 1),
 		kind:
-			[s.kind, rules?.answers.kind].find((kind) => typeof kind === 'string' && questionsOf(kind)) ??
-			ALL_KINDS
+			[s.kind, rules?.answers.kind].find((kind) =>
+				dataPacks.questionKinds.some((k) => k.id === kind)
+			) ?? ALL_KINDS
 	};
 }
 

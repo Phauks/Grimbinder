@@ -23,6 +23,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
+	import { dataPacks } from './data-packs.svelte.ts';
 
 	/**
 	 * A secret word game's own setup screen: the players and words every word game has, then what
@@ -45,14 +46,16 @@
 	let counts = $state<Record<string, number>>({ ...last.counts });
 	let grid = $state(last.grid ?? false);
 
-	const setup = $derived<ClueSetup>({
-		players: room?.players ?? players,
-		rounds,
-		counts,
-		list,
-		ownWords,
-		grid
-	});
+	const setup = $derived(
+		dataPacks.withList<ClueSetup>({
+			players: room?.players ?? players,
+			rounds,
+			counts,
+			list,
+			ownWords,
+			grid
+		})
+	);
 	const problem = $derived(
 		problemText(setupProblem(rules, setup), rules.name, {
 			least: leastPlayers(rules, list),
@@ -70,13 +73,15 @@
 	function start() {
 		if (!room) store.start($state.snapshot(setup));
 		else
-			room.onstart({
-				rounds,
-				counts: $state.snapshot(counts),
-				list,
-				ownWords: $state.snapshot(ownWords),
-				grid
-			});
+			room.onstart(
+				dataPacks.withList({
+					rounds,
+					counts: $state.snapshot(counts),
+					list,
+					ownWords: $state.snapshot(ownWords),
+					grid
+				})
+			);
 	}
 </script>
 
@@ -90,6 +95,7 @@
 	<WordsSection
 		bind:list
 		bind:ownWords
+		find={!room}
 		more={master
 			? [{ value: MASTER, label: t('word-games.masterWrites', { role: master.one }) }]
 			: []}

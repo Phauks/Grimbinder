@@ -9,7 +9,7 @@
 		type Holds
 	} from '#lib/core/word-games/edit.ts';
 	import { called } from '#lib/core/word-games/rules.ts';
-	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
+	import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
 	import { fieldLabel } from '#lib/features/modes/labels.ts';
 	import CardFace from '#lib/features/word-games/CardFace.svelte';
 	import WordCard from '#lib/features/word-games/WordCard.svelte';
@@ -41,7 +41,9 @@
 	const game = $derived(designer.wordParts);
 	const once = $derived(game.vote.until === 'once');
 	/** Two words of the game's own list, as its cards would show them. */
-	const list = $derived(WORD_LISTS.find(({ id }) => id === game.word.list) ?? WORD_LISTS[0]!);
+	const list = $derived(
+		dataPacks.wordLists.find(({ id }) => id === game.word.list) ?? dataPacks.wordLists[0]!
+	);
 
 	let chosen = $state<string>();
 	const at = $derived.by(() => {

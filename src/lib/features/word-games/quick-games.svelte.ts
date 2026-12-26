@@ -11,8 +11,8 @@ import {
 	type QuickGame,
 	type QuickSetup
 } from '#lib/core/word-games/quick.ts';
-import { sourceWords } from '#lib/core/word-games/table.ts';
-import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
+import { OWN_WORDS } from '#lib/core/word-games/table.ts';
+import { dataPacks } from './data-packs.svelte.ts';
 import { quickResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -36,9 +36,9 @@ function readSetup(rules: QuickRules | undefined, raw: unknown): QuickSetup {
 	return {
 		players: texts(s.players),
 		list:
-			[s.list, rules?.words.list].find(
-				(list) => typeof list === 'string' && sourceWords(list, [])
-			) ?? WORD_LISTS[0].id,
+			[s.list, rules?.words.list].find((list) => dataPacks.hasList(list)) ??
+			dataPacks.wordLists[0]?.id ??
+			OWN_WORDS,
 		ownWords: texts(s.ownWords),
 		seconds: typeof s.seconds === 'number' ? s.seconds : (rules?.turns.seconds ?? 60)
 	};
