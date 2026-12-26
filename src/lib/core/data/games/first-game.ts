@@ -16,7 +16,7 @@ export const FIRST_GAME = {
 	/** Its Workshop item, and the version of it the app brings. */
 	item: 'f82v5fq3hi',
 	author: 'Wildheart',
-	version: 2_000_000,
+	version: 2_000_001,
 	/** Its first script. */
 	script: 'first-round',
 	categories: ['Execution games'],

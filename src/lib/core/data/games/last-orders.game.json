@@ -5,7 +5,7 @@
 	"id": "wildheart-last-orders",
 	"name": "Last Orders",
 	"sources": [],
-	"about": "A social deduction game for 5 to 15 players in a frontier town, run by a Storyteller. Everyone has a character with its own ability: the good team hunts the Beast, while the evil team hides it and bluffs.",
+	"about": "Proof of concept: this isn't a final design, and another game may replace it entirely. A social deduction game for 5 to 15 players in a frontier town, run by a Storyteller. Everyone has a character with its own ability: the good team hunts the Beast, while the evil team hides it and bluffs.",
 	"version": 1,
 	"categories": ["Execution games"],
 	"game": {
