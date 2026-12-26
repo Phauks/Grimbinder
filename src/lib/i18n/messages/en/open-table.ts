@@ -34,6 +34,7 @@ export const openTable = {
 	'open-table.lock': 'Lock',
 	'open-table.unlock': 'Unlock',
 	'open-table.remove': 'Remove',
+	'open-table.reportTitle': 'Picture of {name} on a table',
 	'open-table.faceDown': 'Face down',
 	'open-table.locked': 'Locked in place',
 	'open-table.shape': 'What to add',
@@ -82,6 +83,22 @@ export const openTable = {
 	'open-table.did.collect': 'collected every hand',
 	'open-table.did.remove': 'removed {what}',
 	'open-table.back': 'Go to Room',
+	'open-table.opening': 'Opening {name}',
+	'open-table.openingLine': 'Copying pictures, {done} of {all}',
+	'open-table.opened': 'The table is ready',
+	'open-table.openFailed': "Couldn't open the table",
+	'open-table.openFailedLine': 'Check your connection, then open it again.',
+	'open-table.noPictures': {
+		one: "Couldn't copy {count} picture, so those pieces show their name.",
+		other: "Couldn't copy {count} pictures, so those pieces show their name."
+	},
+	'open-table.leftOut': {
+		one: '{count} piece was left out, such as scenery.',
+		other: '{count} pieces were left out, such as scenery.'
+	},
+	'open-table.replace': 'Open {name} on this table?',
+	'open-table.replaceLine':
+		"This takes everything that's on the table now off it, for everyone. This can't be undone.",
 	'open-table.putAway': 'Put the table away',
 	'open-table.putAwayTitle': 'Put the table away?',
 	'open-table.putAwayText':

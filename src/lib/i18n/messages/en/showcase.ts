@@ -214,6 +214,8 @@ export const showcase = {
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine':
 		'New versions of your Workshop items, and new items from creators you follow.',
+	'showcase.discover': 'Discover',
+	'showcase.discoverLine': 'Suggestions from the Workshop for your table and the games you play.',
 	'showcase.categories': 'Categories',
 	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
 	'showcase.charts': 'Charts',
@@ -260,7 +262,7 @@ export const showcase = {
 		'In the menu of a game in your Library: its cards, tokens and night order as a table to open there.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Import a table you saved there, choose which cards are characters and which are tokens, and finish the game in the Game designer.',
+		'Import a table you saved there, then play it by hand on the open table, or sort its cards into a game for the Game designer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
@@ -327,6 +329,8 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games you ran and the games you played in, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.diagnostics': 'Diagnostics',
+	'showcase.diagnosticsLine': "What to send when something's wrong, ready to copy or download.",
 	'showcase.appUpdates': 'App updates',
 	'showcase.appUpdatesLine':
 		'The app updates itself as it opens and shows you what’s new while you wait. You can also open it right away, or update from the menu any time.',

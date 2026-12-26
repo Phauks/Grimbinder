@@ -250,6 +250,13 @@ export class Room extends DurableObject<RoomEnv> {
 		return reportedRoom(this.ctx, await this.load(), requester, person);
 	}
 
+	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
+	async tablePicture(hash: string) {
+		const room = await this.load();
+		const picture = room && (await this.table.picture(hash));
+		return picture && { ...picture, account: (await reportedRoom(this.ctx, room))?.account };
+	}
+
 	/** What an admin does to the room; false when it has nothing to do it to. */
 	async byAdmin(act: RoomAct) {
 		return actOnRoom(this.parts, await this.load(), act, () => this.close());
@@ -293,13 +300,11 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
 		if (program) return program;
-		const file = roomFile(
-			this.ctx.storage,
-			request,
-			room,
-			async () => room && this.touch(room),
-			(bytes, hash) => pictureState(this.env, bytes, hash)
-		);
+		const touch = async () => room && this.touch(room);
+		const checked = (bytes: ArrayBuffer, hash: string) => pictureState(this.env, bytes, hash);
+		const table = await this.table.request(request, room, touch, checked);
+		if (table) return table;
+		const file = roomFile(this.ctx.storage, request, room, touch, checked);
 		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);

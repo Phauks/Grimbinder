@@ -108,7 +108,6 @@
 <Page title={t('plans.title')}>
 	{#if PLANS_OPEN || account.admin}
 		<div class="plans">
-			<p>{t('plans.intro')}</p>
 			<table>
 				<caption class="visually-hidden">{t('plans.compare')}</caption>
 				<thead>

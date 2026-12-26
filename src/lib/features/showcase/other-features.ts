@@ -32,6 +32,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupWorkshop',
 		items: [
 			{
+				id: 'discover',
+				icon: 'discover',
+				title: 'showcase.discover',
+				line: 'showcase.discoverLine',
+				target: { page: '/workshop/discover' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',
@@ -704,6 +711,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.appUpdatesLine',
 				target: { page: '/about' },
 				spot: '[data-testid="check-updates"]'
+			},
+			{
+				// The details for a problem report (Trevor, 2026-12-26).
+				id: 'diagnostics',
+				icon: 'diagnostics',
+				title: 'showcase.diagnostics',
+				line: 'showcase.diagnosticsLine',
+				target: { page: '/diagnostics' }
 			}
 		]
 	}

@@ -197,7 +197,7 @@
 	a[aria-current='page'] {
 		background: var(--surface-selected);
 		color: var(--heading);
-		font-weight: 700;
+		-webkit-text-stroke: var(--chosen-stroke);
 	}
 	@media (hover: hover) and (pointer: fine) {
 		a:not([aria-current='page']):hover {

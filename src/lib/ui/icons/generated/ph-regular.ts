@@ -164,6 +164,7 @@ import ph_stack from '~icons/ph/stack';
 import ph_stamp from '~icons/ph/stamp';
 import ph_star from '~icons/ph/star';
 import ph_star_half from '~icons/ph/star-half';
+import ph_stethoscope from '~icons/ph/stethoscope';
 import ph_stop_circle from '~icons/ph/stop-circle';
 import ph_storefront from '~icons/ph/storefront';
 import ph_sun from '~icons/ph/sun';
@@ -357,6 +358,7 @@ const icons: IconMap = {
 	'ph:stamp': ph_stamp,
 	'ph:star': ph_star,
 	'ph:star-half': ph_star_half,
+	'ph:stethoscope': ph_stethoscope,
 	'ph:stop-circle': ph_stop_circle,
 	'ph:storefront': ph_storefront,
 	'ph:sun': ph_sun,

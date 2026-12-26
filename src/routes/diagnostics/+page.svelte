@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { openAdvancedNextTime } from '#lib/features/about/about-advanced.ts';
-
-	// Deep link: /diagnostics opens the About page with Advanced open, where the diagnostics
-	// live (2026-10-18; About became its own page 2026-10-23).
-	onMount(() => {
-		openAdvancedNextTime();
-		void goto(resolve('/about'), { replaceState: true });
-	});
+	import DiagnosticsActions from '#lib/features/errors/DiagnosticsActions.svelte';
+	import DiagnosticsPanel from '#lib/features/errors/DiagnosticsPanel.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
 </script>
 
 <svelte:head>
-	<title>Diagnostics · {APP_NAME}</title>
+	<title>{t('errors.diag.title')} · {APP_NAME}</title>
 </svelte:head>
+
+<!-- The details for a problem report, on their own page (Trevor, 2026-12-26); they sat closed
+     under About before. Copy and Download stand on the title's row. -->
+<Page title={t('errors.diag.title')}>
+	{#snippet actions()}<DiagnosticsActions />{/snippet}
+	<DiagnosticsPanel />
+</Page>

@@ -40,7 +40,6 @@ const NOT_FEATURES: Record<string, string> = {
 	'/security': 'about the app, not a feature of it',
 	'/character-lab': 'opens the Character Analyzer, which is shown',
 	'/reference': 'opens the Character Analyzer, which is shown',
-	'/diagnostics': 'opens About with Advanced open',
 	'/settings': 'opens the Settings dialog; the game pane shows Theme and Sounds',
 	'/reports': 'admins only',
 	'/live-games': 'admins only',

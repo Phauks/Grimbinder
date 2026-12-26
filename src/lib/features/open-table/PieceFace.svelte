@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { pieceInk } from '#lib/core/open-table/piece-colours.ts';
+	import { cornersOf, pictureStyle, tableRoomOf } from './piece-look.ts';
+	import { roomTablePicturePath } from '#lib/core/sync/room-table.ts';
 	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 
@@ -7,8 +9,10 @@
 	 * A piece of the open table with the side that is up, as wide as its host (`--piece-width`):
 	 * its words on its colour, or a card's plain back. A pile shows an edge under it.
 	 */
-	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face'> & { count?: number } } = $props();
-	const { colour, words, ink } = $derived(piece.face);
+	let { piece }: { piece: Pick<ShownPiece, 'shape' | 'face' | 'square'> & { count?: number } } =
+		$props();
+	const { colour, words, ink, picture } = $derived(piece.face);
+	const room = tableRoomOf();
 	const bag = $derived(piece.shape === 'bag');
 
 	/** Of the piece's width: how big its words are by shape, and how wide a letter of them is. */
@@ -26,14 +30,16 @@
 
 <span
 	class="face"
-	data-shape={piece.shape}
+	data-shape={cornersOf(piece)}
+	data-picture={!!picture || undefined}
+	style={picture && pictureStyle(picture, roomTablePicturePath(room() ?? '', picture.file))}
 	data-pile={(!bag && (piece.count ?? 1) > 1) || undefined}
-	data-back={!colour || undefined}
+	data-back={(!colour && !picture) || undefined}
 	style:background-color={colour}
 	style:color={ink ?? (colour && pieceInk(colour))}
 	style:--words={size}
-	>{#if bag}<span class="bag"><Icon name="bag" /></span>{/if}{#if words}<span class="words"
-			>{words}</span
+	>{#if bag}<span class="bag"><Icon name="bag" /></span>{/if}{#if words && !picture}<span
+			class="words">{words}</span
 		>{/if}</span
 >
 
@@ -68,6 +74,14 @@
 	.bag {
 		font-size: calc(var(--piece-width) * 0.5);
 		line-height: 1;
+	}
+	/* A cut-out picture keeps its own edge. */
+	[data-picture]:not([data-shape='card']) {
+		background-color: transparent;
+		box-shadow: none;
+		filter: drop-shadow(
+			0 calc(var(--piece-width) * 0.02) calc(var(--piece-width) * 0.03) var(--shadow)
+		);
 	}
 	/* A card's back: the app's own pattern, the same for every card. */
 	[data-back] {

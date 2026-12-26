@@ -273,6 +273,7 @@ import ph_stack_thin from '~icons/ph/stack-thin';
 import ph_stamp_thin from '~icons/ph/stamp-thin';
 import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
+import ph_stethoscope_thin from '~icons/ph/stethoscope-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
 import ph_storefront_thin from '~icons/ph/storefront-thin';
@@ -601,6 +602,7 @@ const icons: IconMap = {
 	'ph:stamp-thin': ph_stamp_thin,
 	'ph:star-thin': ph_star_thin,
 	'ph:star-half-thin': ph_star_half_thin,
+	'ph:stethoscope-thin': ph_stethoscope_thin,
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
 	'ph:storefront-thin': ph_storefront_thin,

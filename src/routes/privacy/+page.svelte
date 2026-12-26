@@ -230,6 +230,13 @@
 			room.
 		</p>
 		<p>
+			When a table is out in the room, our server keeps its pieces, what people wrote on them, the
+			cards in each person's hand and the last 40 things people did, with their names, so everyone
+			sees the same table and can undo. Other people see how many cards you hold, not which ones,
+			unless a card lay face up when you took it. All of it is deleted when the table is put away,
+			and with the room.
+		</p>
+		<p>
 			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
 			show. Everyone in the room can open it from their seat, and it is deleted with the room. A
@@ -718,7 +725,10 @@
 				<strong>Tables from Tabletop Simulator.</strong> When you import a table, its cards load straight
 				from the sites the table names, often Steam's, so those sites see your request like any page visit.
 				We don't get the table's file. The draft you make from it, with small copies of its pictures,
-				is saved like your other drafts.
+				is saved like your other drafts. If you choose "Open on table", your device copies the table's
+				pieces and pictures to your room, so everyone there loads them from our server and not from those
+				sites. Its scripts aren't sent. The copies are deleted when you put the table away or open another
+				one, and with the room.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of

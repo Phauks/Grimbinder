@@ -1,8 +1,6 @@
 /** The Plans page (features/plans/PlansPage.svelte): Free Forever beside Pro. */
 export const plans = {
 	'plans.title': 'Plans',
-	'plans.intro':
-		'Everything you need to play is free, and Pro helps pay for it. While a Pro member is playing, everyone in that game gets HD.',
 	'plans.compare': 'What each plan includes',
 	'plans.feature': 'Feature',
 	'plans.adds': 'What Pro adds',
