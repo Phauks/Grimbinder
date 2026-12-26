@@ -167,6 +167,11 @@ export class CallKeeper {
 		if (this.#call.local?.getAudioTracks().length) await this.reopen('audio');
 	}
 
+	/** Blur my background changed: the camera opens again with it, while there is one. */
+	async blurChanged(): Promise<void> {
+		if (this.#call.local?.getVideoTracks().length) await this.reopen('video');
+	}
+
 	/** Sensitivity changed, or what decides when this device is heard: the same microphone goes on. */
 	async sensitivityChanged(): Promise<void> {
 		if (this.#call.local?.getAudioTracks().length) await this.#call.voice.send();
