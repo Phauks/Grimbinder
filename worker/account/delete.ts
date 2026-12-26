@@ -9,20 +9,30 @@ import { liveGameIndex } from '../live-games.ts';
 import { forgetOwned } from '../record/space.ts';
 import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
 import { workshop } from '../workshop-api.ts';
+import { forgetWritten } from '../room-chat-accounts.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
 /** Why an account with a paid subscription wasn't deleted. */
-export const SUBSCRIPTION_KEPT =
+const SUBSCRIPTION_KEPT =
 	'We couldn’t cancel your subscription, so we haven’t deleted your account. Try again in a minute.';
+/** Why an account wasn't deleted while a slow game's room still has what it wrote. */
+const MESSAGES_KEPT =
+	'We couldn’t delete everything you wrote in your slow games, so we haven’t deleted your account yet. Try again in a minute.';
 
 /**
  * Deletes an account and everything stored for it, and frees its email and username: from
- * Account settings, or by an admin (plan S27). False, with nothing deleted, when a paid
- * subscription couldn't be ended first.
+ * Account settings, or by an admin (plan S27). When a paid subscription couldn't be ended, or a
+ * slow game's room couldn't forget what it wrote, the account stays, and this says why.
  */
-export async function deleteAccount(env: Env, url: URL, userId: string): Promise<boolean> {
-	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
+export async function deleteAccount(
+	env: Env,
+	url: URL,
+	userId: string
+): Promise<string | undefined> {
+	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return SUBSCRIPTION_KEPT;
+	// What it wrote in slow games, whose rooms keep their chat and only its friend book knows.
+	if (!(await forgetWritten(env, userId))) return MESSAGES_KEPT;
 	// The reports it sent.
 	await reportBox(env).forget(userId);
 	// Its name on the Pro it bought for friends, who keep that.
@@ -67,5 +77,5 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	for (const username of usernames) {
 		await nameStub(env, usernameKey(username)).release(userId);
 	}
-	return true;
+	return undefined;
 }

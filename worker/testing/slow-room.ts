@@ -2,19 +2,25 @@ import { runInDurableObject } from 'cloudflare:test';
 import type { SeatId } from '../../src/lib/core/model/index.ts';
 import type { PublicGameState } from '../../src/lib/core/sync/public-projection.ts';
 import type { PlayerView } from '../../src/lib/core/sync/room-protocol.ts';
-import { memberId, openRoom, RoomPhone, testEnv } from './client.ts';
+import { memberId, openRoom, RoomPhone, testEnv, type Device } from './client.ts';
 
 /** A slow game's room (plan M198), for the server tests of what goes on in it. */
 const SEATS = ['s1', 's2'] as SeatId[];
 const GAME = 'game-1';
+/** What a slow game asks of someone new to it. */
+export const TOLD = { slow: true, standIn: true } as const;
 export const SECRET = 'the whole grimoire';
 
 export const view = (phone: RoomPhone) =>
 	phone.last('player-view') as unknown as PlayerView | undefined;
 
-/** A slow game with Ana and Bo seated and Dan watching. */
-export async function slowRoom(now?: PublicGameState['now']) {
-	const { code, host } = await openRoom();
+/** A slow game with Ana and Bo seated and Dan watching, on `devices` when they are signed in, as `storyteller` is. */
+export async function slowRoom(
+	now?: PublicGameState['now'],
+	devices: (Device | undefined)[] = [],
+	storyteller?: Device
+) {
+	const { code, host } = await openRoom(storyteller);
 	const state = {
 		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
 		slow: { days: 2, nights: 1, standIn: true },
@@ -23,7 +29,7 @@ export async function slowRoom(now?: PublicGameState['now']) {
 	host.send({ type: 'publish', gameId: GAME, state });
 	const phones: RoomPhone[] = [];
 	for (const [i, name] of ['Ana', 'Bo', 'Dan'].entries()) {
-		const phone = await RoomPhone.connect(code, 'player');
+		const phone = await RoomPhone.connect(code, 'player', undefined, devices[i], TOLD);
 		phones.push(phone);
 		phone.send({ type: 'request', name });
 		await phone.until(() => view(phone)?.me.name, 'its name');

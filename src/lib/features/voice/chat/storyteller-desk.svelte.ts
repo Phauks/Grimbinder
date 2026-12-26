@@ -25,6 +25,8 @@ export interface StorytellerDesk {
 	edit(id: string, text: string): boolean;
 	react(id: string, emoji: Reaction, on: boolean): boolean;
 	pin(id: string, on: boolean): boolean;
+	/** Deletes this device's own message, in a slow game. */
+	remove(id: string): boolean;
 	/** This device read the chat with `to` up to `at`. */
 	markRead(to: string, at: number): void;
 	/** A reported picture's address, by its hash (the Storyteller's). */
@@ -35,7 +37,7 @@ export interface StorytellerDesk {
 
 /** A kept message as the chat screen shows it. */
 export function chatLineOf(message: PlayerMessage): ChatLine {
-	const { id, memberId, text, at, replyTo, history, reactions, pinned, consult } = message;
+	const { id, memberId, text, at, replyTo, history, edited, reactions, pinned, consult } = message;
 	const st = !!message.fromStoryteller;
 	return {
 		id,
@@ -46,6 +48,7 @@ export function chatLineOf(message: PlayerMessage): ChatLine {
 		scope: PRIVATE,
 		...(replyTo && { replyTo }),
 		...(history && { history }),
+		...(edited && { edited }),
 		...(reactions && { reactions }),
 		...(pinned && { pinned }),
 		...(consult && { consult })
@@ -77,6 +80,9 @@ export class PlayerDesk implements StorytellerDesk {
 	}
 	pin(id: string, on: boolean): boolean {
 		return this.#player.changeMessage({ type: 'message-pin', id, on });
+	}
+	remove(id: string): boolean {
+		return this.#player.changeMessage({ type: 'message-delete', id });
 	}
 	markRead(): void {}
 }
@@ -144,6 +150,9 @@ export class HostDesk implements StorytellerDesk {
 	}
 	pin(id: string, on: boolean): boolean {
 		return this.#inbox.change({ type: 'message-pin', id, on });
+	}
+	remove(id: string): boolean {
+		return this.#inbox.change({ type: 'message-delete', id });
 	}
 	markRead(to: string, at: number): void {
 		this.#inbox.readUpTo(to, at);

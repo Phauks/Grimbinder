@@ -2,6 +2,7 @@
 import type { Script } from '#lib/core/data/index.ts';
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { RoomState } from './room.ts';
+import type { SlowTerms } from './slow-game.ts';
 
 /**
  * What a phone sees of a room before it joins, from `GET /api/room/<code>` (Trevor,
@@ -33,16 +34,17 @@ export interface RoomPreview {
 	streamedBy?: string;
 	/**
 	 * A game in Public games with rules (core/join-rules): its listed name and the rules a
-	 * newcomer accepts before the room lets them in.
+	 * newcomer accepts before the room lets them in. A slow game says so, listed or not.
 	 */
 	joinRules?: JoinTerms;
 }
 
 /**
- * What a newcomer agrees to before a listed room lets them in: its rules, and being recorded or
- * streamed when it says so (public-games.ts `asksRecordingConsent`); at least one of them.
+ * What a newcomer agrees to before a room lets them in: a listed one's rules, being recorded or
+ * streamed when it says so (public-games.ts `asksRecordingConsent`), and what a slow game keeps;
+ * at least one of them. `name` is empty for a room that isn't listed.
  */
-export interface JoinTerms {
+export interface JoinTerms extends SlowTerms {
 	name: string;
 	rules?: JoinRules;
 	recorded?: true;

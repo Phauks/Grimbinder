@@ -3,6 +3,7 @@ import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.t
 import { talkPart } from '../src/lib/core/sync/nomination-talk.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
 import { partySeats } from '../src/lib/core/sync/room-party.ts';
 
 /**
@@ -41,7 +42,7 @@ export function namesOf(room: RoomState): Record<string, string> {
 }
 
 /** The colour each speaker picked for their name, by speaker id, for those who picked one. */
-export function coloursOf(room: RoomState): Record<string, string> {
+function coloursOf(room: RoomState): Record<string, string> {
 	const colours: Record<string, string> = {};
 	if (room.storytellerNameColour) colours[STORYTELLER] = room.storytellerNameColour;
 	for (const { memberId, nameColour } of room.members)
@@ -70,13 +71,21 @@ export function seatsOf(room: RoomState): Record<string, string> {
 }
 
 /** Each speaker's own picture, by hash: a member's, and the Storyteller's from the table. */
-export function picturesOf(room: RoomState): Record<string, string> {
+function picturesOf(room: RoomState): Record<string, string> {
 	const pictures: Record<string, string> = {};
 	const storyteller = room.public?.storyteller?.picture;
 	if (storyteller) pictures[STORYTELLER] = storyteller;
 	for (const member of room.members) if (member.picture) pictures[member.memberId] = member.picture;
 	return pictures;
 }
+
+/** How each speaker shows on the other devices: their name and its colour, picture and seat. */
+export const shownOf = (room: RoomState) => ({
+	names: namesOf(room),
+	colours: coloursOf(room),
+	pictures: picturesOf(room),
+	seats: seatsOf(room)
+});
 
 /**
  * What of the room decides who hears whom: its members, their seats and names, and whose
@@ -101,6 +110,8 @@ export function voiceRosterKey(room: RoomState): string {
 		// The same people playing a game with no Storyteller again: another game to stream.
 		room.party?.game?.gameId,
 		// The board's night stops a stream even before the call's own phase does.
-		room.public?.now?.kind === 'night'
+		room.public?.now?.kind === 'night',
+		// A slow game came to the table, or its chat has gone since it ended.
+		keepsPrivateChat(room)
 	]);
 }

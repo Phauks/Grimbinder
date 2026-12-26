@@ -18,6 +18,7 @@ import {
 import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import type { PushKind } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
+import { CHAT_MAX_MS } from '../../src/lib/core/sync/slow-chat.ts';
 import { BookPush, type PushTarget } from './book-push.ts';
 import {
 	planReceive,
@@ -67,6 +68,9 @@ export interface InboxEntry extends FriendScript {
 /** The asker's side of a request: what the route must then ask the other account to do. */
 export type SendResult =
 	{ ok: false; reason: RequestRefusal } | { ok: true; next: 'receive' | 'befriend' };
+
+/** A room a slow game's writer is noted in is noted again every 30 days while they write there. */
+const WROTE_IN_MS = CHAT_MAX_MS + 35 * 24 * 60 * 60 * 1000;
 
 /**
  * One account's friends (plan F1), named by the account's id: friendships, requests both
@@ -137,6 +141,8 @@ export class FriendBook extends DurableObject {
 			CREATE TABLE IF NOT EXISTS invited (at INTEGER NOT NULL);
 			-- Live rooms this account is connected to (plan F5), and whether friends see it.
 			CREATE TABLE IF NOT EXISTS playing (code TEXT PRIMARY KEY, at INTEGER NOT NULL);
+			-- Slow games whose room keeps what this account wrote (worker/room-chat-accounts.ts).
+			CREATE TABLE IF NOT EXISTS wrote_in (code TEXT PRIMARY KEY, at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS presence (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				shown INTEGER NOT NULL
@@ -393,6 +399,20 @@ export class FriendBook extends DurableObject {
 	/** This account's last device left the room `code`. */
 	async leftRoom(code: string): Promise<void> {
 		this.sql.exec('DELETE FROM playing WHERE code = ?', code);
+	}
+
+	/** The room `code` keeps what this account writes there, as of `now`. */
+	async wroteIn(code: string, now: number): Promise<void> {
+		this.sql.exec('DELETE FROM wrote_in WHERE at < ?', now - WROTE_IN_MS);
+		this.sql.exec('INSERT OR REPLACE INTO wrote_in (code, at) VALUES (?, ?)', code, now);
+	}
+
+	/** Rooms that may still keep something it wrote, to delete it there or download it. */
+	async roomsWrittenIn(now: number): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM wrote_in WHERE at >= ?', now - WROTE_IN_MS)
+			.toArray()
+			.map((row) => row.code);
 	}
 
 	/** Shown to friends unless turned off (Trevor approved the plan's switch, 2026-10-28). */

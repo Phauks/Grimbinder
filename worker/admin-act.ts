@@ -21,7 +21,7 @@ import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.t
 import { type NewNotice, type ToldAction } from '../src/lib/core/protocol/account/notices.ts';
 import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
 import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
-import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
+import { deleteAccount } from './account/delete.ts';
 import { deletedEmail, emailSender, suspendedEmail, type Email } from './account/email.ts';
 import { directoryStub, nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
@@ -259,7 +259,8 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	},
 	'delete-account': async ({ env, url, act }) => {
 		await refuseAdmin(env, url, act.account!, 'Admin accounts can’t be deleted here.');
-		if (!(await deleteAccount(env, url, act.account!))) throw new Refused(SUBSCRIPTION_KEPT, 502);
+		const kept = await deleteAccount(env, url, act.account!);
+		if (kept) throw new Refused(kept, 502);
 		return act.account;
 	},
 	'end-listing': onRoom,

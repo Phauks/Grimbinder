@@ -56,6 +56,7 @@ import {
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage } from './room-towns.ts';
 import { hostTransfer, keepsTransferGame } from './room-transfer.ts';
+import { keepStandInOff } from '../src/lib/core/sync/room-stand-in.ts';
 
 type Message<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
@@ -188,7 +189,7 @@ async function publish(
 	const { ctx, env } = live;
 	if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 	if (room.gameId !== message.gameId) await restartStorytellers(ctx);
-	const table = publishTable(room, message, presentMembers(ctx));
+	const table = keepStandInOff(room, publishTable(room, message, presentMembers(ctx)));
 	const next = followSlowGame(table, Date.now());
 	await dropReveal(ctx, next);
 	await dropNightGrimoires(ctx, next);
@@ -234,14 +235,15 @@ async function keepScript(ctx: DurableObjectState, { script }: Message<'script'>
 
 /** The whole grimoire: for a Room transfer that brings the game, and an admin watching. */
 async function passGrimoire(
-	{ ctx }: LiveRoom,
+	{ ctx, save }: LiveRoom,
 	{ grimoire }: Message<'grimoire'>,
 	room: RoomState
 ): Promise<void> {
 	if (!isSharedGrimoire(grimoire)) return;
 	const view: GrimoireView = { type: 'grimoire', grimoire };
 	// A transfer that brings the game keeps the latest for the device taking over.
-	await keepsTransferGame(ctx, room, view);
+	const next = await keepsTransferGame(ctx, room, view);
+	if (next !== room) await save(next);
 	// An admin's copy is passed on and never stored.
 	sendToRoles(ctx, ['admin'], view);
 }

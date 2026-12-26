@@ -112,13 +112,30 @@ describe('news of a slow game', () => {
 
 	it('tells of an offer to run the game, and who offered once players agree', () => {
 		const now = STORYTELLER_AWAY_MS;
-		const away = { ...night(), storytellerLeftAt: 0 };
+		const away = { ...night(), storytellerLeftAt: 0, standInCopy: 'g1' };
 		const offered = offerStandIn(away, 'dan', true, now);
 		expect(slowNews(away, offered, now)).toEqual([{ to: STORYTELLER, news: 'stand-in' }]);
 		const one = agreeStandIn(offered, ANA, 'dan', true, now);
 		expect(slowNews(offered, one, now)).toEqual([]);
 		const two = agreeStandIn(one, BEN, 'dan', true, now);
 		expect(slowNews(one, two, now)).toEqual([{ to: 'dan', news: 'run-it' }]);
+	});
+
+	it('tells whoever is written to by the Storyteller, and the Storyteller of a player', () => {
+		const at = { at: 0 };
+		const before = { ...day(), messages: [{ ...at, id: 'm1', memberId: ANA, text: 'Old' }] };
+		const next = {
+			...before,
+			messages: [
+				{ ...before.messages[0], text: 'Changed' },
+				{ ...at, id: 'm2', memberId: BEN, text: 'Hello' },
+				{ ...at, id: 'm3', memberId: ANA, text: 'Yes', fromStoryteller: true as const }
+			]
+		};
+		expect(slowNews(before, next, 0)).toEqual([
+			{ to: STORYTELLER, news: 'wrote', from: BEN },
+			{ to: ANA, news: 'wrote', from: STORYTELLER }
+		]);
 	});
 
 	it('opens the game it is about', () => {

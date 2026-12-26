@@ -103,6 +103,9 @@ export type ClientMessage =
 			 * recorded (public-games.ts `asksRecordingConsent`); turned away with `recorded` if not.
 			 */
 			recorded?: true;
+			/** From a player new to a slow game: what it was told of it (slow-game.ts `SlowTerms`). */
+			slow?: true;
+			standIn?: true;
 			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
 			member?: string;
 			/**
@@ -148,6 +151,8 @@ export type ClientMessage =
 	| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
 	/** Pins (`on`) or unpins a message in it. */
 	| { type: 'message-pin'; id: string; on: boolean }
+	/** Its own message, gone for the other side too: in a slow game (slow-chat.ts). */
+	| { type: 'message-delete'; id: string }
 	/** A spectator's choice in the open vote; a new choice replaces the last. */
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */
@@ -657,6 +662,7 @@ export type ServerMessage =
  * `sign-in`: the game is in Public games, which only signed-in people can join.
  * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
+ * `slow`: a newcomer to a slow game wasn't told that its messages are kept.
  * `turned-away`: the Storyteller turned this phone away from the waiting room; it may ask again.
  * `waiting-room`: a new Public Town display can't join while the waiting room is on.
  * `recorded`: a newcomer to a listed room tagged Recorded or streamed hasn't agreed to it.
@@ -674,6 +680,7 @@ export type RefusedReason =
 	| 'suspended'
 	| 'rules'
 	| 'recorded'
+	| 'slow'
 	| 'turned-away'
 	| 'waiting-room'
 	| 'spectators';

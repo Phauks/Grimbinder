@@ -95,10 +95,11 @@ export type ChatHost = Pick<
 	| 'typists'
 > &
 	/**
-	 * Blocking someone in a game's chat (room-blocks.svelte.ts), and the colours people picked
-	 * for their names; an account's chat has its own blocking and no colours.
+	 * Blocking someone in a game's chat (room-blocks.svelte.ts), the colours people picked for
+	 * their names, and deleting your own line in a slow game's; an account's chat has its own
+	 * blocking and deleting, and no colours.
 	 */
-	Partial<Pick<VoiceCall, 'blocks' | 'colours'>> & {
+	Partial<Pick<VoiceCall, 'blocks' | 'colours' | 'keepsChat' | 'remove'>> & {
 		say(text: string, replyTo?: string): boolean | Promise<boolean>;
 		message(
 			to: string,
@@ -139,6 +140,8 @@ export interface ChatSource {
 	privateTo: readonly string[];
 	/** The people this device's person blocked, by speaker id: what they wrote is covered. */
 	blocked?: ReadonlySet<string>;
+	/** A slow game's room keeps Town's chat and the private ones (core/sync/slow-chat.ts). */
+	keepsChat?: boolean;
 }
 
 /** When this device last read each chat, by chat id, in ms since the epoch. */
@@ -176,7 +179,10 @@ function roomTitle(source: ChatSource): { title: string; subtitle: string } {
 	if (room) return { title: room.name, subtitle: t('voice.chat.roomWho') };
 	return source.noStoryteller
 		? { title: t('voice.chat.room'), subtitle: t('voice.chat.roomWho') }
-		: { title: t('voice.call.town'), subtitle: t('voice.chat.townWho') };
+		: {
+				title: t('voice.call.town'),
+				subtitle: t(source.keepsChat ? 'voice.chat.townKept' : 'voice.chat.townWho')
+			};
 }
 
 /** Who is where this device's room chat goes, as far as this device can tell. */
@@ -267,7 +273,9 @@ function ownConversations(source: ChatSource, read: ReadMarks): Conversation[] {
 			id,
 			kind: 'private',
 			title: nameOf(id),
-			subtitle: t('voice.chat.private'),
+			subtitle: source.keepsChat
+				? t('voice.chat.privateKept', { name: nameOf(id) })
+				: t('voice.chat.private'),
 			lines,
 			canSend: source.privateTo.includes(id),
 			unread: unreadIn(lines, you, read[id]),

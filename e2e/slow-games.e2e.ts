@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { demoRoom, join } from './demo-room.ts';
 import { closePane, openPane } from './players.ts';
-import { makeSlow } from './slow-game.ts';
+import { agreeToSlow, makeSlow } from './slow-game.ts';
 import { tapStartGame } from './start-game.ts';
 import { openTab, playerFrame } from './tabs.ts';
 
@@ -52,6 +52,7 @@ test(
 		const context = await browser.newContext({ ...testInfo.project.use });
 		const phone = await context.newPage();
 		await phone.goto(`/join/${code}`);
+		await agreeToSlow(phone);
 		await expect(phone.getByTestId('player-status-row')).toBeVisible();
 
 		// Another game gets another room.
@@ -148,11 +149,12 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	test.slow();
 	const board = await newGame(page);
 	const code = await roomCode(page, board);
-	await makeSlow(page, board);
+	await makeSlow(page, board, { standIn: true });
 	await page.goto(board);
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const phone = await context.newPage();
 	await phone.goto(`/join/${code}`);
+	await agreeToSlow(phone);
 	const status = phone.getByTestId('players-status');
 	await expect(status).toContainText('Setup');
 
@@ -188,6 +190,11 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	await expect(timer.getByRole('button', { name: 'Start timer' })).toHaveCount(0);
 	await timer.getByRole('button', { name: 'Time left, 48 h. Change it' }).tap();
 	const controls = page.getByTestId('slow-timer-controls');
+	/** They made way for a question on a tablet; a phone's sheet stays open under it. */
+	const openControls = async () => {
+		if (!(await controls.isVisible()))
+			await timer.getByRole('button', { name: /^Time left/ }).tap();
+	};
 	await expect(controls).toContainText(/Ends \w{3}, /);
 	const box = (await controls.boundingBox())!;
 	await controls.getByRole('button', { name: '1 day more' }).tap();
@@ -205,6 +212,27 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	// Given more time, the day goes on.
 	await controls.getByRole('button', { name: '1 hour more' }).tap();
 	await expect(status).toHaveText('Day 1 60 min');
+
+	// Nobody may take over any more, which can't be turned back on.
+	const standIn = controls.getByRole('checkbox', { name: 'Someone can run it if you’re away' });
+	await expect(standIn).toBeChecked();
+	await controls.getByText('Someone can run it if you’re away').tap();
+	const ask = page.getByRole('alertdialog', { name: 'Turn this off?' });
+	await ask.getByRole('button', { name: 'Cancel' }).tap();
+	await openControls();
+	await expect(standIn).toBeChecked();
+	await controls.getByText('Someone can run it if you’re away').tap();
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	// Someone new is told only what still holds.
+	const another = await browser.newContext({ ...testInfo.project.use });
+	const later = await another.newPage();
+	await expect(async () => {
+		await later.goto(`/join/${code}`);
+		const told = later.getByRole('dialog', { name: 'Slow game' });
+		await expect(told).toContainText('are kept until a week');
+		await expect(told).not.toContainText('choose someone else', { timeout: 1000 });
+	}).toPass();
+	await another.close();
 	await context.close();
 });
 
@@ -218,7 +246,9 @@ test('players nominate and vote while the Storyteller is away, who records it al
 	await makeSlow(page, board);
 	await page.goto(board);
 	const [cat, eve, hal] = await Promise.all(
-		['Cat', 'Eve', 'Hal'].map((name) => join(browser, testInfo.project.use, code, name))
+		['Cat', 'Eve', 'Hal'].map((name) =>
+			join(browser, testInfo.project.use, code, name, { slow: true })
+		)
 	);
 	await expect(cat.getByTestId('players-status')).toHaveText('Day 2 48 h');
 	await page.goto('about:blank');
@@ -274,7 +304,7 @@ test('a player plans a vote, a nomination and a night answer, which only they se
 	await makeSlow(page, board);
 	await page.goto(board);
 	const [cat, eve] = await Promise.all(
-		['Cat', 'Eve'].map((name) => join(browser, testInfo.project.use, code, name))
+		['Cat', 'Eve'].map((name) => join(browser, testInfo.project.use, code, name, { slow: true }))
 	);
 	await expect(cat.getByTestId('players-status')).toHaveText('Day 2 48 h');
 	await cat.getByTestId('grim-seat').nth(6).tap();
@@ -294,7 +324,6 @@ test('a player plans a vote, a nomination and a night answer, which only they se
 	await eve.getByRole('option', { name: '1 hour before the day ends' }).tap();
 	await vote.getByLabel('Only if').tap();
 	await eve.getByRole('option', { name: 'Cat' }).tap();
-	await eve.screenshot({ path: `/tmp/plan-${testInfo.project.name}.png` });
 	await vote.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(vote).toBeHidden();
 	await expect(plans).toContainText(
@@ -316,7 +345,6 @@ test('a player plans a vote, a nomination and a night answer, which only they se
 	await expect(nominate.getByLabel('When')).toContainText('As nominations close');
 	await nominate.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(plans.getByRole('listitem')).toHaveCount(3);
-	await eve.screenshot({ path: `/tmp/plans-${testInfo.project.name}.png` });
 	await plans.getByRole('button', { name: 'Remove this plan' }).nth(2).tap();
 	await expect(plans.getByRole('listitem')).toHaveCount(2);
 	await expect(cat.getByTestId('slow-plans')).toContainText('No plans');

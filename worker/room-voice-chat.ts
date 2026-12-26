@@ -10,11 +10,16 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import type { AccountEnv } from './account/objects.ts';
+import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
+import { socketAccount } from './room-accounts.ts';
+import { blocksWriter, setChatBlocks } from './room-chat-blocks.ts';
+import { noteWriter } from './room-chat-accounts.ts';
 import { relayChat, relayReaction, relayTyping } from './room-chat.ts';
 import { writesSuspended } from './room-listing.ts';
 import { sendText } from './room-sockets.ts';
-import { townLinesFor, type ChatHost } from './room-town-chat.ts';
+import { linesFor, type ChatHost } from './room-kept-chat.ts';
+import { tellWritten } from './room-slow-news.ts';
+import type { VoiceEnv } from './room-voice.ts';
 import { loadModeration } from './room-voice-moderation.ts';
 import { rosterOf } from './room-voice-roster.ts';
 
@@ -25,6 +30,8 @@ const CHAT_TYPES = [
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-chat-pin',
+	'voice-chat-delete',
+	'voice-chat-blocks',
 	'voice-chat-typing',
 	'voice-react'
 ] as const;
@@ -35,13 +42,15 @@ export function isChatMessage(message: VoiceClientMessage): message is ChatMessa
 }
 
 export async function chatMessage(
-	host: ChatHost & { env: AccountEnv },
+	host: ChatHost & { env: VoiceEnv },
 	ws: WebSocket,
 	room: RoomState,
 	sockets: { ws: WebSocket; speaker: string }[],
 	speaker: string,
 	message: ChatMessage
 ): Promise<void> {
+	const { ctx, env } = host;
+	if (message.type === 'voice-chat-blocks') return setChatBlocks(ctx, speaker, message);
 	const [voice, mod, suspended] = await Promise.all([
 		host.ctx.storage.get<VoiceState>(VOICE_KEY),
 		loadModeration(host.ctx),
@@ -58,13 +67,31 @@ export async function chatMessage(
 		return;
 	}
 	// Someone out of the call can't type, nor read what others type.
-	const heard = suspended || isRemoved(mod, speaker) ? undefined : voice;
-	const people = { room, roster: rosterOf(room), removed: mod?.removed ?? [] };
-	await relayChat(host, heard, people, readers, ws, speaker, message);
+	const heard =
+		message.type !== 'voice-chat-delete' && (suspended || isRemoved(mod, speaker))
+			? undefined
+			: voice;
+	const keeps = keepsPrivateChat(room);
+	const to = message.type === 'voice-chat' ? message.to : undefined;
+	const account = socketAccount(ctx, ws);
+	const people = {
+		room,
+		roster: rosterOf(room),
+		removed: mod?.removed ?? [],
+		...(account && { account }),
+		blocked: keeps && !!to && (await blocksWriter(ctx, env, to, speaker))
+	};
+	const line = relayChat(host, heard, people, readers, ws, speaker, message);
+	if (!line || !keeps) return;
+	if (account) ctx.waitUntil(noteWriter(ctx, env, account));
+	if (to && !people.blocked) ctx.waitUntil(tellWritten(ctx, env, room, { to, from: speaker }));
 }
 
-/** `speaker`'s device connected in Town: the messages they missed there, and any they still have. */
-export async function sendTownChat(
+/**
+ * `speaker`'s device connected in Town: the messages they missed there, and any they still have. A
+ * slow game's private ones too, even when there are none, as some may have been deleted.
+ */
+export async function sendKeptChat(
 	host: ChatHost,
 	voice: VoiceState | undefined,
 	room: RoomState,
@@ -72,7 +99,9 @@ export async function sendTownChat(
 ): Promise<void> {
 	if (!voice || !chatOn(voice) || chatScope(voice, rosterOf(room), speaker) !== TOWN) return;
 	if (isRemoved(await loadModeration(host.ctx), speaker)) return;
-	const lines = await townLinesFor(host, speaker);
-	if (lines.length)
-		sendText(ws, JSON.stringify({ type: 'voice-chat-kept', lines } satisfies VoiceServerMessage));
+	const lines = linesFor(host, speaker);
+	const all = keepsPrivateChat(room);
+	if (!lines.length && !all) return;
+	const kept: VoiceServerMessage = { type: 'voice-chat-kept', lines, ...(all && { all }) };
+	sendText(ws, JSON.stringify(kept));
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	addLine,
 	catchUp,
+	deleteLine,
 	editLine,
 	pinLine,
 	privatePartner,
@@ -92,5 +93,12 @@ describe('catching up on what the room kept', () => {
 		expect(line).toMatchObject({ text: 'new', reactions: { '👍': ['bob'] } });
 		expect(line.history?.map((old) => old.text)).toEqual(['old']);
 		expect(catchUp([], [now], 200)[0].history).toBeUndefined();
+	});
+
+	it('leaves only what is kept, where the room keeps it all', () => {
+		const mine = [said('a', 1), said('b', 2)];
+		expect(catchUp(mine, [said('b', 2)], 200, true)).toEqual([said('b', 2)]);
+		expect(deleteLine(mine, 'a')).toEqual([said('b', 2)]);
+		expect(deleteLine(mine, 'zz')).toBe(mine);
 	});
 });

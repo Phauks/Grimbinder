@@ -1,6 +1,11 @@
 /** Slow games, played by text over days (plan M198): what the notifications say. */
 export const slow = {
 	'slow.notify': 'Notify me about this game',
+	/** A switch among the timer's controls; it only goes off. */
+	'slow.standIn': 'Someone can run it if you’re away',
+	'slow.standInOff': 'Turn this off?',
+	'slow.standInOff.what':
+		'If you’re away, nobody can take over, and the room deletes its copy of your grimoire. You can’t turn this back on for this game.',
 	'slow.push.day.title': 'A new day has begun',
 	'slow.push.day.body': 'See what happened in the night, then nominate and vote.',
 	'slow.push.nominated.title': 'You’ve been nominated',
@@ -9,6 +14,9 @@ export const slow = {
 	'slow.push.given.body': 'Open your slow game to see it. Only you can.',
 	'slow.push.last-hours.title': 'The day ends soon',
 	'slow.push.last-hours.body': 'Votes are open, and you haven’t voted yet.',
+	'slow.push.wrote.title': 'You have a new private message',
+	'slow.push.wrote.by': '{name} wrote to you',
+	'slow.push.wrote.body': 'Open your slow game to read it.',
 	'slow.push.run-it.title': 'You’re chosen to run the game',
 	'slow.push.run-it.body': 'The players agreed. Open the game to take over.',
 	'slow.push.day-over.title': 'The day’s time is up',

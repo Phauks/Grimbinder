@@ -20,6 +20,7 @@
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
+	import SlowGameTold from './SlowGameTold.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
@@ -322,7 +323,7 @@
 	 * Join is pressed, and the room is joined once they are accepted. A phone that came by the
 	 * room's link is turned away by the room (`rules`), and the sheet opens then. A game tagged
 	 * Recorded or streamed asks the same way (`recorded`; Trevor, 2026-12-24: "consent before
-	 * joining").
+	 * joining"), and a slow game says what it keeps (`slow`).
 	 */
 	let rulesGate = $state<JoinTerms & { code: string; retry: boolean }>();
 	let acceptingRules = $state(false);
@@ -330,7 +331,8 @@
 	function acceptRules(rules: JoinRules | undefined) {
 		const gate = rulesGate;
 		if (!gate) return;
-		acceptRoomRules(gate.code, { rules, recorded: gate.recorded });
+		const { recorded, slow, standIn } = gate;
+		acceptRoomRules(gate.code, { rules, recorded, slow, standIn });
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
 		openAgain();
@@ -359,8 +361,7 @@
 	/** The Storyteller turned this phone away at the waiting room; it may ask again. */
 	const turnedAway = $derived(status === 'refused' && player?.refusedReason === 'turned-away');
 	const turnedForRules = $derived(
-		status === 'refused' &&
-			(player?.refusedReason === 'rules' || player?.refusedReason === 'recorded')
+		status === 'refused' && ['rules', 'recorded', 'slow'].includes(player?.refusedReason ?? '')
 	);
 	$effect(() => {
 		const room = valid;
@@ -647,6 +648,7 @@
 	</ul>
 </Dialog>
 
+{#if valid && inRoom}<SlowGameTold code={valid} game={view?.public} />{/if}
 {#if player}<LazyDialog
 		load={() => import('./FeedbackSheet.svelte')}
 		{player}
@@ -666,6 +668,7 @@
 	name={rulesGate?.name ?? ''}
 	rules={rulesGate?.rules}
 	recorded={rulesGate?.recorded}
+	slow={rulesGate}
 	onAccept={acceptRules}
 />
 

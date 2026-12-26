@@ -28,6 +28,25 @@ export function parseSlowGame(raw: unknown): SlowGame | undefined {
 	return day && night && { days: day, nights: night, ...(standIn === true ? { standIn } : {}) };
 }
 
+/** What a player is told, and agrees to, before a slow game (Trevor, 2026-12-25). */
+export interface SlowTerms {
+	/** Its messages are kept until a week after it ends (slow-chat.ts). */
+	slow?: true;
+	/** Someone else may get the whole grimoire and run it (room-stand-in.ts). */
+	standIn?: true;
+}
+
+export function slowTerms(game: { readonly slow?: SlowGame } | undefined): SlowTerms {
+	if (!game?.slow) return {};
+	return { slow: true, ...(game.slow.standIn && { standIn: true }) };
+}
+
+/** Whether `kept` covers all of `terms`. */
+export const agreesToSlow = (
+	terms: SlowTerms,
+	kept: Partial<Record<keyof SlowTerms, unknown>> | undefined
+): boolean => (!terms.slow || kept?.slow === true) && (!terms.standIn || kept?.standIn === true);
+
 const HOUR_MS = 60 * 60 * 1000;
 /** A room is deleted after this long with no connections or messages. */
 const IDLE_MS = 24 * HOUR_MS;

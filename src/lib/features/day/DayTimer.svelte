@@ -11,6 +11,8 @@
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import CallTownConfirm from '#lib/features/room/CallTownConfirm.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { hold } from '#lib/ui/hold.ts';
 	import SlowTimerControls from './SlowTimerControls.svelte';
 	import TimerControls from './TimerControls.svelte';
@@ -99,6 +101,14 @@
 	let controlsOpen = $state(false);
 	let settingsOpen = $state(false);
 	let townOpen = $state(false);
+	let standInOpen = $state(false);
+	/** Of the game this board shows; a slow game's settings are always its own. */
+	const slowSettings = $derived(gameSettings.current.slow);
+	function standInOff(): void {
+		if (!slowSettings) return;
+		const { days, nights } = slowSettings;
+		gameSettings.set(gameSettings.gameId, { slow: { days, nights } });
+	}
 
 	function toggle() {
 		if (timer.running || !beforeStart) live.toggle();
@@ -166,6 +176,10 @@
 
 <CallTownConfirm bind:open={townOpen} />
 
+<ConfirmDialog bind:open={standInOpen} title={t('slow.standInOff')} onConfirm={standInOff}>
+	<p class="what">{t('slow.standInOff.what')}</p>
+</ConfirmDialog>
+
 {#snippet cog()}<IconButton
 		icon="settings"
 		label={t('day.timerSettings')}
@@ -178,6 +192,11 @@
 			canCallTown={town.can}
 			onTown={() => {
 				townOpen = true;
+				asking();
+			}}
+			standIn={!!slowSettings?.standIn && !standInOpen}
+			onStandInOff={() => {
+				standInOpen = true;
 				asking();
 			}}
 		/>{:else}<TimerControls
@@ -212,6 +231,9 @@
 >
 
 <style>
+	.what {
+		margin: 0;
+	}
 	/* It looks like the toolbar's buttons: the same solid fill and edge, nothing showing
 	   through (Trevor, 2026-10-23; GrimoireBoard.svelte gives them that fill). */
 	.timer {

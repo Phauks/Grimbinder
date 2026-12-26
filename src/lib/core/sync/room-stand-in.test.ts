@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	agreeStandIn,
+	keepStandInOff,
 	mayStandIn,
 	offerStandIn,
 	standInView,
 	storytellerBack,
 	storytellerLeft,
-	STORYTELLER_AWAY_MS
+	STORYTELLER_AWAY_MS,
+	withoutOldCopy,
+	withStandInCopy
 } from './room-stand-in.ts';
 import {
 	gameOver,
@@ -32,7 +35,7 @@ function room(slow: SlowGame | null = { days: 2, nights: 1, standIn: true }): Ro
 	for (const name of ['ana', 'ben', 'cat', 'dan', 'eve'])
 		r = setName(join(r, name)!, name, { name });
 	['ana', 'ben', 'cat'].forEach((id, i) => (r = seat(r, id, SEATS[i])));
-	return storytellerLeft(r, LEFT);
+	return storytellerLeft(withStandInCopy(r), LEFT);
 }
 
 describe('someone running a slow game while its Storyteller is away', () => {
@@ -82,5 +85,38 @@ describe('someone running a slow game while its Storyteller is away', () => {
 		expect(mayStandIn(gameOver(r, 'g1'), 'dan', LATER)).toBe(false);
 		// The town's display hears nothing of it.
 		expect(JSON.stringify(townView(r))).not.toContain('dan');
+	});
+
+	it('needs the game: nobody may offer while the room has no copy of it', () => {
+		const { standInCopy, ...bare } = room();
+		expect(standInCopy).toBe('g1');
+		expect(standInView(bare, 'dan', LATER)).toBeUndefined();
+		expect(offerStandIn(bare, 'dan', true, LATER)).toBe(bare);
+	});
+
+	it('counts the time away from the first moment, not from each device that leaves', () => {
+		expect(storytellerLeft(room(), LATER).storytellerLeftAt).toBe(LEFT);
+	});
+
+	it('lets go of the copy when the game is over or another, or it is turned off', () => {
+		const now = room();
+		const { seats } = now.public!;
+		const off = { seats, slow: { days: 2, nights: 1 } as const };
+		expect(withoutOldCopy(now)).toBe(now);
+		for (const next of [
+			gameOver(now, 'g1'),
+			publish(now, 'g2', now.public!),
+			publish(now, 'g1', off)
+		])
+			expect(withoutOldCopy(next)).not.toHaveProperty('standInCopy');
+		expect(withStandInCopy(gameOver(now, 'g1')).standInCopy).toBe('g1');
+	});
+
+	it('can be turned off during a game, but not on, as players joined without being told', () => {
+		const slow: SlowGame = { days: 2, nights: 1 };
+		const [on, off] = [room(), room(slow)];
+		expect(keepStandInOff(off, on).public?.slow).toEqual(slow);
+		expect(keepStandInOff(on, off)).toBe(off);
+		expect(keepStandInOff(newRoom('hash'), on)).toBe(on);
 	});
 });
