@@ -4,12 +4,14 @@
  * until this device has them. Loaded once Home shows, as it reads every game the app has.
  */
 import { ICONS_PATH } from '#lib/core/data/icons.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { movedGame, movedItemId } from '#lib/core/data/ruleset/moved-games.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 import {
+	FIRST_CHOICE,
 	gameOptions,
 	ownGameIdOf,
 	ownGameOf,
@@ -133,6 +135,15 @@ function workshopGame(id: string): HomeGame | undefined {
 }
 
 function homeGame(value: string): HomeGame | undefined {
+	// Shown before its file loads, which Home never waits for.
+	if (value === FIRST_CHOICE)
+		return {
+			value,
+			name: FIRST_GAME.name,
+			players: playersOfGame(value) ?? FIRST_GAME.players,
+			pictures: appPictures('last-orders'),
+			icon: 'grimoire'
+		};
 	const own = ownGameIdOf(value);
 	const table = tableGame(value);
 	const board = table ? undefined : own === undefined ? rulesetById(value) : ownGameOf(value);
@@ -149,16 +160,17 @@ function homeGame(value: string): HomeGame | undefined {
 }
 
 /**
- * The first `count` games: the ones starred here, then the Library's, then `FIRST` in its order,
+ * The first `count` games: the ones starred here, the one New game opens on, then the Library's, then `FIRST` in its order,
  * then the rest.
  */
 export function homeGames(count: number): HomeGame[] {
 	const values = gameOptions().map((option) => option.value);
 	const rank = (value: string) => {
 		if (favouriteGames.has(value)) return 0;
-		if (ownGameIdOf(value) !== undefined) return 1;
+		if (value === FIRST_CHOICE) return 1;
+		if (ownGameIdOf(value) !== undefined) return 2;
 		const place = FIRST.indexOf(value);
-		return place < 0 ? 2 + FIRST.length : 2 + place;
+		return place < 0 ? 3 + FIRST.length : 3 + place;
 	};
 	return [
 		...values.flatMap((value) => homeGame(value) ?? []),
