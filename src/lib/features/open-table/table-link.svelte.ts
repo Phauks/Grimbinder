@@ -4,7 +4,12 @@
  * stands; when the room turned it down, it sends the whole table again.
  */
 import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
-import type { OwnPiece, ShownPiece } from '#lib/core/open-table/pieces.ts';
+import {
+	TABLE_SIZE,
+	type OwnPiece,
+	type ShownPiece,
+	type Size
+} from '#lib/core/open-table/pieces.ts';
 import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
@@ -27,6 +32,9 @@ const asMap = (pieces: Iterable<ShownPiece>): Map<string, ShownPiece> =>
 export class TableLink {
 	/** Every piece by its id; none while the room hasn't said. */
 	pieces = $state.raw<ReadonlyMap<string, ShownPiece>>();
+	/** How big it is, and what it was opened from, when it was. */
+	size = $state.raw<Size>(TABLE_SIZE);
+	name = $state<string>();
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
@@ -81,6 +89,8 @@ export class TableLink {
 		if (message.type === 'table-all') {
 			this.#seq = message.seq;
 			this.pieces = asMap(message.pieces);
+			this.size = message.size;
+			this.name = message.name;
 			this.log = message.log;
 			this.hand = message.hand;
 			this.hands = message.hands;

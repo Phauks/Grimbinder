@@ -23,7 +23,7 @@ const RED = PIECE_COLOURS[0].colour;
 
 /** A table people act at, one after another, as the room server holds it. */
 function played() {
-	let table: OpenTable = { seq: 0, pieces: new Map(), log: [] };
+	let table: OpenTable = { seq: 0, size: TABLE_SIZE, pieces: new Map(), log: [] };
 	let ids = 0;
 	const act = (what: TableAct, name = 'Ana') => {
 		const change = actAtTable(table, what, {

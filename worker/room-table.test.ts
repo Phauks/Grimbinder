@@ -1,9 +1,17 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { TableAct } from '../src/lib/core/open-table/acts.ts';
+import { PICTURE_HELD_STATUS } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { ClientMessage } from '../src/lib/core/sync/room.ts';
-import type { TableServerMessage } from '../src/lib/core/sync/room-table.ts';
-import { openRoom, RoomPhone, testEnv } from './testing/client.ts';
+import {
+	MAX_TABLE_PICTURE_BYTES,
+	roomTablePath,
+	roomTablePicturePath,
+	type TableServerMessage
+} from '../src/lib/core/sync/room-table.ts';
+import { Device, openRoom, RoomPhone, testEnv } from './testing/client.ts';
+import { HELD_MARK } from './testing/picture-checker.ts';
 
 const heard = (phone: RoomPhone) => phone.messages as unknown as TableServerMessage[];
 const changes = (phone: RoomPhone) => heard(phone).filter((m) => m.type === 'table-change');
@@ -159,20 +167,6 @@ describe('the open table in a room', () => {
 		expect(JSON.stringify(played)).not.toContain(toBen.hand![0].id);
 	});
 
-	it('shows what is inside a pile only to who looked', async () => {
-		const { people } = await atTable('Ana', 'Ben');
-		const [ana, ben] = people;
-		act(ana, card('Clue'));
-		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
-		act(ana, { do: 'turn-over', id });
-		act(ben, { do: 'look', id });
-		const seen = await ben.until(() => heard(ben).find((m) => m.type === 'table-inside'), 'a look');
-		expect(seen).toMatchObject({ id, pieces: [{ face: { words: 'Clue' } }] });
-		const told = await ana.until(() => changes(ana)[2], 'that they looked');
-		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'look' } });
-		expect(heard(ana).some((m) => m.type === 'table-inside')).toBe(false);
-	});
-
 	it('gives back a hand of 135 cards that was collected', async () => {
 		const { code, people } = await atTable('Ana');
 		const [ana] = people;
@@ -189,5 +183,112 @@ describe('the open table in a room', () => {
 			(_, state) => state.storage.list({ prefix: 'table:piece:' })
 		);
 		expect(stored.size).toBe(135 + 3);
+	});
+
+	it('shows what is inside a pile only to who looked', async () => {
+		const { people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Clue'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ana, { do: 'turn-over', id });
+		act(ben, { do: 'look', id });
+		const seen = await ben.until(() => heard(ben).find((m) => m.type === 'table-inside'), 'a look');
+		expect(seen).toMatchObject({ id, pieces: [{ face: { words: 'Clue' } }] });
+		const told = await ana.until(() => changes(ana)[2], 'that they looked');
+		expect(told).toMatchObject({ set: [], gone: [], line: { did: 'look' } });
+		expect(heard(ana).some((m) => m.type === 'table-inside')).toBe(false);
+	});
+});
+
+describe('a table opened from a file', () => {
+	const device = new Device();
+	const bytes = (text: string) => new TextEncoder().encode(text);
+	const put = (path: string, key: string, body: Uint8Array, type = 'image/png') =>
+		device.fetch(path, {
+			method: 'PUT',
+			headers: { 'Content-Type': type },
+			raw: Uint8Array.from([...bytes(`${key}\n`), ...body])
+		});
+	const picture = async (code: string, key: string, image: Uint8Array, type?: string) => {
+		const hash = await sha256Hex(image);
+		return { hash, status: (await put(roomTablePicturePath(code, hash), key, image, type)).status };
+	};
+	const table = (hash: string) =>
+		bytes(
+			JSON.stringify({
+				name: 'The Inn',
+				size: { width: 300, height: 200 },
+				pieces: [
+					{
+						id: 'known-from-the-file',
+						shape: 'card',
+						x: 250,
+						y: 150,
+						turn: 0,
+						down: true,
+						pile: [{ front: { words: 'Murderer', picture: { file: hash } }, back: {} }]
+					}
+				]
+			})
+		);
+
+	it('takes the place of what was there, for everyone, with nothing hidden given away', async () => {
+		const { code, host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Old'));
+		await ben.until(() => changes(ben)[0], 'the card');
+		const image = bytes('a drawing');
+		const { hash, status } = await picture(code, host.key, image);
+		expect(status).toBe(204);
+		expect((await put(roomTablePath(code), host.key, table(hash))).status).toBe(204);
+		const now = await ben.until(() => wholes(ben)[1], 'the new table');
+		expect(now).toMatchObject({
+			name: 'The Inn',
+			size: { width: 300, height: 200 },
+			pieces: [{ x: 250, y: 150, down: true, face: {} }],
+			log: []
+		});
+		expect(JSON.stringify(now)).not.toMatch(/Murderer|known-from-the-file|Old/);
+		expect(JSON.stringify(now)).not.toContain(hash);
+		// It is played on like any other, to its own edges.
+		act(ben, { do: 'move', id: now.pieces[0].id, x: 290, y: 190 });
+		const moved = await ana.until(() => changes(ana)[1], 'the move');
+		expect(moved.set[0]).toMatchObject({ x: 290, y: 190 });
+
+		const shown = await device.fetch(roomTablePicturePath(code, hash));
+		expect(shown.headers.get('Content-Type')).toBe('image/png');
+		expect(new Uint8Array(await shown.arrayBuffer())).toEqual(image);
+		// The pictures go with the table.
+		say(host, { type: 'lobby-table', table: null });
+		await ana.until(
+			() => !(ana.last('player-view') as { lobby?: { table?: string } }).lobby?.table,
+			'the table gone'
+		);
+		expect((await device.fetch(roomTablePicturePath(code, hash))).status).toBe(404);
+	});
+
+	it('is taken only from the device that runs the room', async () => {
+		const { code, people } = await atTable('Ana');
+		const [ana] = people;
+		expect((await picture(code, ana.key, bytes('mine'))).status).toBe(403);
+		expect((await put(roomTablePath(code), ana.key, table('a'.repeat(64)))).status).toBe(403);
+	});
+
+	it('refuses a picture the check holds, one too large, and what is no picture', async () => {
+		const { code, host } = await atTable('Ana');
+		expect((await picture(code, host.key, bytes(HELD_MARK))).status).toBe(PICTURE_HELD_STATUS);
+		expect((await picture(code, host.key, bytes('<svg/>'), 'image/svg+xml')).status).toBe(415);
+		const large = new Uint8Array(MAX_TABLE_PICTURE_BYTES + 200);
+		expect((await picture(code, host.key, large)).status).toBe(413);
+		const wrong = roomTablePicturePath(code, 'a'.repeat(64));
+		expect((await put(wrong, host.key, bytes('other'))).status).toBe(400);
+	});
+
+	it('refuses a file that is no table, and a room with none out', async () => {
+		const { code, host } = await atTable('Ana');
+		expect((await put(roomTablePath(code), host.key, bytes('{"pieces":3}'))).status).toBe(422);
+		const bare = await openRoom();
+		const answer = await put(roomTablePath(bare.code), bare.host.key, table('a'.repeat(64)));
+		expect(answer.status).toBe(404);
 	});
 });

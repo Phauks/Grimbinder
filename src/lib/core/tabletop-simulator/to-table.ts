@@ -1,0 +1,371 @@
+/**
+ * Lays a Tabletop Simulator table out as pieces of the open table (core/open-table), where its
+ * maker put them: its cards, decks, tokens, boards and bags with their pictures, and a labelled
+ * piece for each 3D one. Its zones, scenery and scripts stay behind.
+ *
+ * Its places are in its own units, from the middle, with the far side of the table up the z axis,
+ * and a turn of 180 degrees faces the maker's own seat
+ * (https://api.tabletopsimulator.com/object/#getposition). How big a piece is there isn't written
+ * down anywhere, so the sizes here are worked out from how far apart makers put their pieces.
+ */
+import { NO_PICTURE_COLOUR } from '../open-table/piece-colours.ts';
+import {
+	MAX_PIECES,
+	MAX_PILE,
+	MAX_SQUARES,
+	MAX_TABLE_SIZE,
+	MAX_WORDS,
+	TABLE_SIZE,
+	type BagItem,
+	type FacePicture,
+	type Piece,
+	type PieceFace,
+	type PieceSides,
+	type Size
+} from '../open-table/pieces.ts';
+import {
+	CARDS,
+	DECKS,
+	isObject,
+	objects,
+	pictureLink,
+	text,
+	whole,
+	type Json
+} from './save-json.ts';
+
+/** A size whose height is its picture's own, once that is known. */
+type LaidSize = { width: number; height?: number };
+type Laid<T extends { size?: Size }> = Omit<T, 'size'> & { size?: LaidSize };
+
+/** The table before its pictures are in the room: each face's picture is still its link. */
+export interface TableLayout {
+	name: string;
+	size: Size;
+	pieces: (Omit<Laid<Piece>, 'inside'> & { inside?: Laid<BagItem>[] })[];
+	/** Pieces the open table has no place for. */
+	leftOut: number;
+}
+
+/** A picture once it is in the room. */
+export interface RoomPicture {
+	/** The SHA-256 of its bytes. */
+	file: string;
+	/** Its width over its height. */
+	ratio: number;
+}
+
+/** Our units to one of its. A card is 2.2 by 3.1 of them, so it comes out the size of ours. */
+const UNIT = 4.5;
+const CARD = { width: 2.2, height: 3.1 };
+const FLAT_WIDTH = 1.8;
+const BOARD_WIDTH = 20;
+/** A flat piece this wide lies under the others, as a board does. */
+const BOARD_FROM = 9;
+/** Nothing is smaller than can be seen, or wider than the table. */
+const LEAST = 3;
+
+const FLAT = new Set([
+	'Custom_Token',
+	'Custom_Tile',
+	'Custom_Token_Stack',
+	'Custom_Tile_Stack',
+	'Figurine_Custom'
+]);
+const BAGS = new Set(['Bag', 'Custom_Model_Bag', 'Infinite_Bag', 'Custom_Model_Infinite_Bag']);
+/** Zones, text and scenery: nothing anyone picks up. */
+const NOT_PIECES =
+	/Trigger$|^3DText$|^Custom_Assetbundle|^Custom_PDF$|^Tablet$|^Digital_Clock$|^Counter$|Table|^Notecard$/;
+
+const number = (value: unknown, otherwise = 0): number =>
+	typeof value === 'number' && Number.isFinite(value) ? value : otherwise;
+
+/** Its colour, which it gives as shares of red, green and blue. */
+function colourOf(piece: Json): string {
+	const tint = isObject(piece.ColorDiffuse) ? piece.ColorDiffuse : {};
+	const part = (value: unknown) =>
+		Math.round(Math.min(Math.max(number(value, 0.6), 0), 1) * 255)
+			.toString(16)
+			.padStart(2, '0');
+	return `#${part(tint.r)}${part(tint.g)}${part(tint.b)}`;
+}
+
+const named = (value: unknown): { words?: string } => {
+	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
+	return words ? { words } : {};
+};
+
+/** One card's two sides, from the sheets it or its deck names. */
+function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides | undefined {
+	const id = card.CardID;
+	const at = typeof id === 'number' && id >= 0 ? id % 100 : 0;
+	const own = isObject(card.CustomDeck) ? card.CustomDeck : {};
+	const key = Math.floor(number(id, -100) / 100);
+	const sheet = own[key] ?? sheets[key];
+	if (!isObject(sheet)) return undefined;
+	const columns = whole(sheet.NumWidth, 10);
+	const rows = whole(sheet.NumHeight, 7);
+	const front = pictureLink(sheet.FaceURL);
+	const back = pictureLink(sheet.BackURL);
+	if (!front || at >= columns * rows) return undefined;
+	const square = columns * rows > 1 ? { square: { columns, rows, at } } : {};
+	return {
+		front: { ...named(card.Nickname), picture: { file: front, ...square } },
+		back: {
+			...named(deckName),
+			// Each card has a back of its own when its maker says so, on a sheet like the fronts'.
+			...(back ? { picture: { file: back, ...(sheet.UniqueBack === true ? square : {}) } } : {})
+		}
+	};
+}
+
+/** A piece without its place, however deep in a bag it was. */
+type Item =
+	| Laid<BagItem>
+	| { shape: 'bag'; pile: PieceSides[]; inside: Laid<BagItem>[]; endless?: true; size: LaidSize };
+
+function itemOf(piece: Json, depth = 0): Item | undefined {
+	const kind = String(piece.Name ?? '');
+	const { scaleX, scaleZ, rotZ } = isObject(piece.Transform) ? piece.Transform : {};
+	const wide = Math.abs(number(scaleX, 1)) || 1;
+	const deep = Math.abs(number(scaleZ, 1)) || 1;
+	// Over on its face when it is turned nearer to half way round.
+	const over = Math.cos((number(rotZ) * Math.PI) / 180) < 0;
+	const down = over ? { down: true as const } : {};
+	const sized = (width: number, height?: number): { size: LaidSize } => ({
+		size: {
+			width: Math.min(Math.max(width * UNIT, LEAST), MAX_TABLE_SIZE.width),
+			...(height === undefined
+				? {}
+				: { height: Math.min(Math.max(height * UNIT, LEAST), MAX_TABLE_SIZE.height) })
+		}
+	});
+
+	if (CARDS.has(kind) || DECKS.has(kind)) {
+		const sheets = isObject(piece.CustomDeck) ? piece.CustomDeck : {};
+		const inside = objects(piece.ContainedObjects);
+		const ids = Array.isArray(piece.DeckIDs) ? piece.DeckIDs : [];
+		// Older tables list only the numbers of a deck's cards.
+		const cards = CARDS.has(kind)
+			? [piece]
+			: inside.length
+				? inside
+				: ids.map((CardID) => ({ CardID }));
+		const pile = cards
+			.slice(0, MAX_PILE)
+			.flatMap((card) => cardSides(card, sheets, DECKS.has(kind) && piece.Nickname) ?? []);
+		if (!pile.length) return undefined;
+		// Its first card is the one on top while the deck lies face down.
+		if (over) pile.reverse();
+		return { shape: 'card', ...down, ...sized(CARD.width * wide, CARD.height * deep), pile };
+	}
+
+	if (BAGS.has(kind)) {
+		const inside =
+			depth > 4
+				? []
+				: objects(piece.ContainedObjects).flatMap((each) => {
+						const item = itemOf(each, depth + 1);
+						// A bag in a bag is emptied into it.
+						return !item
+							? []
+							: item.shape === 'bag'
+								? 'inside' in item
+									? item.inside
+									: []
+								: [item as Laid<BagItem>];
+					});
+		const face = { ...named(piece.Nickname), colour: colourOf(piece) };
+		return {
+			shape: 'bag',
+			...sized(2.6, 2.6),
+			pile: [{ front: face, back: face }],
+			...(kind.includes('Infinite') ? { endless: true as const } : {}),
+			inside: inside.slice(0, MAX_PILE)
+		};
+	}
+
+	const count = Math.min(Math.max(whole(piece.Number, 1), 1), MAX_PILE);
+	if (FLAT.has(kind) || kind === 'Custom_Board') {
+		const image = isObject(piece.CustomImage) ? piece.CustomImage : {};
+		const file = pictureLink(image.ImageURL);
+		if (!file) return undefined;
+		const front: PieceFace = { ...named(piece.Nickname), picture: { file } };
+		const other = pictureLink(image.ImageSecondaryURL);
+		const back: PieceFace = other ? { picture: { file: other } } : front;
+		const width = (kind === 'Custom_Board' ? BOARD_WIDTH : FLAT_WIDTH) * wide;
+		const tile = isObject(image.CustomTile) ? image.CustomTile : undefined;
+		// A tile's picture is stretched over it; every other piece is the shape of its picture.
+		const size = tile && tile.Stretch !== false ? sized(width, FLAT_WIDTH * deep) : sized(width);
+		if (kind === 'Custom_Board' || width >= BOARD_FROM)
+			return { shape: 'board', ...down, ...size, pile: [{ front, back }] };
+		return {
+			shape: 'token',
+			// 2 is a round tile.
+			...(tile?.Type === 2 ? {} : { square: true as const }),
+			...down,
+			...size,
+			pile: Array.from({ length: count }, () => ({ front, back }))
+		};
+	}
+
+	if (!kind || NOT_PIECES.test(kind)) return undefined;
+	const face: PieceFace = { ...named(piece.Nickname), colour: colourOf(piece) };
+	return {
+		shape: 'token',
+		...sized(FLAT_WIDTH * Math.min(wide, 3), FLAT_WIDTH * Math.min(wide, 3)),
+		pile: Array.from({ length: count }, () => ({ front: face, back: face }))
+	};
+}
+
+/** Whether it has a picture, so it is kept before a plain one when there are too many. */
+const pictured = ({ pile, shape }: Item) => shape === 'bag' || !!pile[0].front.picture;
+
+/** The table in this JSON, laid out; its pictures are still links (`withPictures`). */
+export function layTable(json: Json, name: string): TableLayout {
+	const half = { x: MAX_TABLE_SIZE.width / 2 / UNIT, z: MAX_TABLE_SIZE.height / 2 / UNIT };
+	const all = objects(json.ObjectStates);
+	const found = all.flatMap((piece) => {
+		const at = isObject(piece.Transform) ? piece.Transform : {};
+		const [x, z] = [number(at.posX), number(at.posZ)];
+		// Out past the edge is where makers keep what nobody needs to see.
+		if (Math.abs(x) > half.x || Math.abs(z) > half.z) return [];
+		const item = itemOf(piece);
+		// A plain piece that can't be picked up is part of the furniture.
+		if (!item || (piece.Locked === true && !pictured(item))) return [];
+		return [{ piece, item, x, z, height: number(at.posY), turned: number(at.rotY, 180) }];
+	});
+	const kept = [
+		...found.filter(({ item }) => pictured(item)),
+		...found.filter(({ item }) => !pictured(item))
+	].slice(0, MAX_PIECES);
+
+	const span = (values: number[]) => ({
+		low: Math.min(...values, 0),
+		high: Math.max(...values, 0)
+	});
+	const [across, along] = [span(kept.map(({ x }) => x)), span(kept.map(({ z }) => z))];
+	const EDGE = 12;
+	const fit = ({ low, high }: { low: number; high: number }, least: number, most: number) =>
+		Math.round(Math.min(Math.max((high - low) * UNIT + 2 * EDGE, least), most));
+	const size = {
+		width: fit(across, TABLE_SIZE.width, MAX_TABLE_SIZE.width),
+		height: fit(along, TABLE_SIZE.height, MAX_TABLE_SIZE.height)
+	};
+	const round = (value: number) => Math.round(value * 10) / 10;
+	const place = (value: number, most: number) => round(Math.min(Math.max(value, 0), most));
+
+	const pieces = kept
+		// The lowest first, so what lies on something is drawn over it.
+		.toSorted((a, b) => a.height - b.height)
+		.map(({ piece, item, x, z, turned }, at) => ({
+			...item,
+			id: `m${at}`,
+			x: place((x - (across.low + across.high) / 2) * UNIT + size.width / 2, size.width),
+			y: place(((along.low + along.high) / 2 - z) * UNIT + size.height / 2, size.height),
+			z: at + 1,
+			// A bag looks the same from every side, so its count and name stay the right way up.
+			turn: item.shape === 'bag' ? 0 : ((Math.round((turned - 180) / 90) % 4) + 4) % 4,
+			...(piece.Locked === true ? { locked: true as const } : {})
+		}));
+	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
+	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length) };
+}
+
+const sidesOf = ({ pieces }: TableLayout): PieceSides[] =>
+	pieces.flatMap(({ pile, inside }) => [...pile, ...(inside ?? []).flatMap((item) => item.pile)]);
+
+/** A picture to copy to the room: a whole one, or the part of a large sheet some cards are on. */
+export interface PictureCopy {
+	/** The link and the part, so the same picture always has the same key. */
+	key: string;
+	link: string;
+	/** Which squares of the sheet, counted from 0. */
+	part?: SheetPart;
+}
+
+export interface SheetPart {
+	/** The whole sheet's. */
+	columns: number;
+	rows: number;
+	/** The first square of the part, and how many squares it is each way. */
+	column: number;
+	row: number;
+	across: number;
+	down: number;
+}
+
+/** How many squares a part of a large sheet is each way, at most: `MAX_SQUARES` together. */
+const PART = { across: 3, down: 2 };
+
+/** What is copied for this picture, and which square of that it is. */
+function copyOf({ file: link, square }: FacePicture): {
+	copy: PictureCopy;
+	square?: FacePicture['square'];
+} {
+	if (!square || square.columns * square.rows <= MAX_SQUARES)
+		return { copy: { key: link, link }, square };
+	const { columns, rows, at } = square;
+	const [x, y] = [at % columns, Math.floor(at / columns)];
+	const [column, row] = [x - (x % PART.across), y - (y % PART.down)];
+	const across = Math.min(PART.across, columns - column);
+	const down = Math.min(PART.down, rows - row);
+	return {
+		copy: {
+			key: `${link} ${columns}x${rows} ${column},${row}`,
+			link,
+			part: { columns, rows, column, row, across, down }
+		},
+		...(across * down > 1
+			? { square: { columns: across, rows: down, at: (y - row) * across + x - column } }
+			: {})
+	};
+}
+
+/** Everything to copy, each once, what is on the most pieces first. */
+export function pictureCopies(layout: TableLayout): PictureCopy[] {
+	const uses = new Map<string, { copy: PictureCopy; count: number }>();
+	for (const { front, back } of sidesOf(layout))
+		for (const { picture } of [front, back]) {
+			if (!picture) continue;
+			const { copy } = copyOf(picture);
+			const use = uses.get(copy.key);
+			if (use) use.count++;
+			else uses.set(copy.key, { copy, count: 1 });
+		}
+	return [...uses.values()].sort((a, b) => b.count - a.count).map(({ copy }) => copy);
+}
+
+/**
+ * The pieces with their pictures in the room, by `PictureCopy.key`; a side whose picture isn't
+ * there is a plain one.
+ */
+export function withPictures(
+	{ pieces }: TableLayout,
+	pictures: ReadonlyMap<string, RoomPicture>
+): Piece[] {
+	const face = ({ picture, ...rest }: PieceFace): PieceFace => {
+		if (!picture) return rest;
+		const { copy, square } = copyOf(picture);
+		const there = pictures.get(copy.key);
+		// Without its picture its words show, on the colour a piece with none has.
+		if (!there) return { colour: NO_PICTURE_COLOUR, ...rest };
+		return { ...rest, picture: { file: there.file, ...(square ? { square } : {}) } };
+	};
+	const finish = <T extends { pile: PieceSides[]; size?: LaidSize }>(item: T) => {
+		const { size, pile, ...rest } = item;
+		// Only a piece with a whole picture takes its shape from it.
+		const link = pile[0].front.picture?.file;
+		const ratio = (link !== undefined && pictures.get(link)?.ratio) || 1;
+		const height = size && Math.min(size.height ?? size.width / ratio, MAX_TABLE_SIZE.height);
+		return {
+			...rest,
+			...(size ? { size: { width: size.width, height: Math.max(height!, LEAST) } } : {}),
+			pile: pile.map((sides) => ({ front: face(sides.front), back: face(sides.back) }))
+		};
+	};
+	return pieces.map((piece) => ({
+		...(finish(piece) as unknown as Piece),
+		...(piece.inside ? { inside: piece.inside.map((item) => finish(item) as BagItem) } : {})
+	}));
+}

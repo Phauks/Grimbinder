@@ -260,7 +260,7 @@ export const showcase = {
 		'In the menu of a game in your Library: its cards, tokens and night order as a table to open there.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Import a table you saved there, choose which cards are characters and which are tokens, and finish the game in the Game designer.',
+		'Import a table you saved there, then play it by hand on the open table, or sort its cards into a game for the Game designer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',

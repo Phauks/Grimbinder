@@ -13,6 +13,8 @@ export interface RoomEnv extends PushEnv, RoomLedgerEnv, VoiceEnv, DiscordEnv, M
 	ROOMS: DurableObjectNamespace<Room>;
 	ROOM_JOINS: RateLimit;
 	ROOM_CREATES: RateLimit;
+	/** Per-address limit on the files of a table opened from one (room-table.ts). */
+	TABLE_PICTURES: RateLimit;
 	/** The open rooms' codes, for the admins' Live games (plan J31). */
 	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
 	/** Friend books, where a finished game's players remember each other (plan F3). */

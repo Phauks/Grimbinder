@@ -11,8 +11,10 @@ export interface Size {
 	height: number;
 }
 
-/** How big the table is, in its own units; a place on it is a piece's middle. */
+/** How big a table is, in its own units; a place on it is a piece's middle. */
 export const TABLE_SIZE: Readonly<Size> = { width: 160, height: 100 };
+/** One opened from a file is as big as its pieces need, up to this. */
+export const MAX_TABLE_SIZE: Readonly<Size> = { width: 800, height: 500 };
 
 export const PIECE_SHAPES = ['card', 'token', 'board', 'bag'] as const;
 export type PieceShape = (typeof PIECE_SHAPES)[number];
@@ -32,12 +34,28 @@ export const MAX_PILE = 200;
 export const MAX_COPIES = 20;
 export const MAX_WORDS = 40;
 
+/**
+ * The most squares a sheet in the room has. The picture check looks at a picture shrunk to 224
+ * pixels a side (worker/picture-check/shrink.ts), so on a larger sheet it couldn't make out a card.
+ */
+export const MAX_SQUARES = 6;
+
+/** A picture in the room (core/sync/room-table.ts), or one square of a sheet of them. */
+export interface FacePicture {
+	/** The SHA-256 of its bytes; while a file is being opened, its link. */
+	file: string;
+	/** Which square it is, counted along each row from 0. */
+	square?: { columns: number; rows: number; at: number };
+}
+
 /** A side of a piece: its words, on its colour (`#rrggbb`); no colour is a card's plain back. */
 export interface PieceFace {
 	words?: string;
 	colour?: string;
 	/** The words' own colour (`#rrggbb`), else whichever of black and white reads best. */
 	ink?: string;
+	/** Shown in place of the words, which are then only its name. */
+	picture?: FacePicture;
 }
 
 /** One card, token or board: what is on each side of it. */
@@ -50,6 +68,8 @@ export interface PieceSides {
 export interface BagItem {
 	shape: Exclude<PieceShape, 'bag'>;
 	down?: true;
+	size?: Size;
+	square?: true;
 	pile: PieceSides[];
 }
 
@@ -66,10 +86,16 @@ export interface Piece {
 	down?: true;
 	/** It stays where it is until it is unlocked. */
 	locked?: true;
+	/** Its own size, when not its shape's (`PIECE_SIZE`). */
+	size?: Size;
+	/** A token with corners. */
+	square?: true;
 	/** What is in the pile, from the bottom up; the last is on top. A bag's is the bag itself. */
 	pile: PieceSides[];
 	/** What is in a bag. */
 	inside?: BagItem[];
+	/** A bag that never runs out: what is taken from it is a copy. */
+	endless?: true;
 	/** Whose hand it is in, by member id: always one card or token, and no longer on the table. */
 	holder?: string;
 	/** Changes with what is in the pile or the bag, so a look inside is known to be out of date. */
@@ -77,7 +103,7 @@ export interface Piece {
 }
 
 /** A piece as every device at the table sees it: the side that is up, and how many are under it. */
-export interface ShownPiece extends Omit<Piece, 'pile' | 'inside' | 'holder' | 'rev'> {
+export interface ShownPiece extends Omit<Piece, 'pile' | 'inside' | 'endless' | 'holder' | 'rev'> {
 	/** How many are in the pile, or in the bag. */
 	count: number;
 	face: PieceFace;
@@ -90,12 +116,21 @@ export interface OwnPiece {
 	face: PieceFace;
 	/** How many it is, when a bag holds a pile. */
 	count?: number;
+	size?: Size;
+	square?: true;
 }
+
+/** What stays with a piece wherever it goes: its own size and corners. */
+export const cutOf = ({ size, square }: Pick<Piece, 'size' | 'square'>) => ({
+	...(size ? { size } : {}),
+	...(square ? { square } : {})
+});
 
 const topOf = (piece: Pick<Piece, 'pile'>): PieceSides => piece.pile[piece.pile.length - 1];
 
 /** How big a piece is on the table. */
-export const sizeOfPiece = ({ shape }: Pick<Piece, 'shape'>): Size => PIECE_SIZE[shape];
+export const sizeOfPiece = ({ shape, size }: Pick<Piece, 'shape' | 'size'>): Size =>
+	size ?? PIECE_SIZE[shape];
 
 /** How many pieces are in the pile, or in the bag. */
 export const countOf = (piece: Piece): number =>
@@ -117,6 +152,7 @@ export function shownPiece(piece: Piece): ShownPiece {
 		turn,
 		...(down ? { down } : {}),
 		...(locked ? { locked } : {}),
+		...cutOf(piece),
 		count: countOf(piece),
 		face: faceUp(piece)
 	};
@@ -125,14 +161,20 @@ export function shownPiece(piece: Piece): ShownPiece {
 /** What someone sees on looking inside: every front, a pile's top first. Each is known by its place. */
 export function insideOf(piece: Piece): OwnPiece[] {
 	if (piece.shape === 'bag')
-		return (piece.inside ?? []).map(({ shape, pile }, at) => ({
+		return (piece.inside ?? []).map(({ shape, pile, ...item }, at) => ({
 			id: String(at),
 			shape,
+			...cutOf(item),
 			face: topOf({ pile }).front,
 			...(pile.length > 1 ? { count: pile.length } : {})
 		}));
 	return piece.pile
-		.map((sides, at) => ({ id: String(at), shape: piece.shape, face: sides.front }))
+		.map((sides, at) => ({
+			id: String(at),
+			shape: piece.shape,
+			...cutOf(piece),
+			face: sides.front
+		}))
 		.reverse();
 }
 
@@ -141,7 +183,12 @@ export const handOf = (pieces: Iterable<Piece>, member: string): OwnPiece[] =>
 	[...pieces]
 		.filter((piece) => piece.holder === member)
 		.sort((a, b) => a.z - b.z)
-		.map((piece) => ({ id: piece.id, shape: piece.shape, face: topOf(piece).front }));
+		.map((piece) => ({
+			id: piece.id,
+			shape: piece.shape,
+			...cutOf(piece),
+			face: topOf(piece).front
+		}));
 
 /** Whether a piece of this shape can be in a hand. */
 export const canHold = (shape: PieceShape): boolean => shape === 'card' || shape === 'token';

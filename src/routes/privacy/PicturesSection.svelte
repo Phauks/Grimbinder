@@ -5,13 +5,13 @@
 
 <PageSection title="Pictures are checked">
 	<p>
-		When you choose a picture for your profile, publish one with a Workshop item, or show your own
-		background in a room, our server checks whether it looks sexual before anyone else sees it.
-		Pictures added before we had the check are checked the next time someone sees them. If the check
-		isn't working at that moment, the picture shows without it. A program on our server does this by
-		itself, so the picture isn't sent to another company and isn't used to train anything. The check
-		keeps a code worked out from the picture, which can't be turned back into it, and the answer,
-		for up to a year.
+		When you choose a picture for your profile, publish one with a Workshop item, show your own
+		background in a room, or open a table from Tabletop Simulator in one, our server checks whether
+		it looks sexual before anyone else sees it. Pictures added before we had the check are checked
+		the next time someone sees them. If the check isn't working at that moment, the picture shows
+		without it. A program on our server does this by itself, so the picture isn't sent to another
+		company and isn't used to train anything. The check keeps a code worked out from the picture,
+		which can't be turned back into it, and the answer, for up to a year.
 	</p>
 	<p>
 		The check can be wrong. If your picture doesn't pass, you can take it out or ask an admin. If
