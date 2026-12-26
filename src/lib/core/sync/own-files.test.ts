@@ -92,11 +92,7 @@ describe("a script with the Storyteller's own files", () => {
 
 	it('shows the app’s own character icons before it is trusted, and nothing like them', () => {
 		const icon = '/data/icons/tb/imp.svg';
-		const pictures = [
-			icon,
-			'https://pics.test/data/icons/tb/imp.svg',
-			'/data/icons/../x.svg'
-		];
+		const pictures = [icon, 'https://pics.test/data/icons/tb/imp.svg', '/data/icons/../x.svg'];
 		const script: Script = {
 			meta: { name: 'Icons' },
 			entries: pictures.map((p, i) => ({ kind: 'custom', character: own(`c${i}`, p) }))
