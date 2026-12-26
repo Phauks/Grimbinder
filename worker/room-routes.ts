@@ -4,6 +4,7 @@
  */
 import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
+import { parseRoomTablePath } from '../src/lib/core/sync/room-table.ts';
 import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomBackgroundPath } from '../src/lib/core/sync/room-background.ts';
@@ -24,7 +25,9 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
  * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack,
  * `/api/room/<code>/sounds/<hash>` a sound pack and `/api/room/<code>/clock/<hash>` its
- * nomination clock, `/api/room/<code>/background/<hash>` its layered background; `/api/room/<code>/call-host` is for the program that carries its call
+ * nomination clock, `/api/room/<code>/background/<hash>` its layered background,
+ * `/api/room/<code>/table` the pieces of a table opened from a file and `.../table/<hash>` one of
+ * its pictures; `/api/room/<code>/call-host` is for the program that carries its call
  * (call-host.ts).
  * Returns undefined for other paths.
  */
@@ -62,13 +65,14 @@ export async function handleRoom(
 		parseRoomClockPath(url.pathname) ??
 		parseRoomBackgroundPath(url.pathname) ??
 		parseRoomScriptPath(url.pathname);
-	if (image) {
-		const code = normaliseRoomCode(image.code);
+	const table = parseRoomTablePath(url.pathname);
+	if (image || table) {
+		const code = normaliseRoomCode((image ?? table)!.code);
 		if (!code) return new Response('Invalid room code', { status: 400 });
 		// Uploads count as opening rooms; loading needs the picture's hash, which can't be guessed.
 		if (
 			request.method === 'PUT' &&
-			!(await allowed(env, env.ROOM_CREATES, clientAddress(request)))
+			!(await allowed(env, table ? env.TABLE_PICTURES : env.ROOM_CREATES, clientAddress(request)))
 		) {
 			return new Response('Too many pictures', { status: 429 });
 		}

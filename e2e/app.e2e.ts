@@ -83,6 +83,48 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 });
 
+// Trevor (2026-12-26): the chosen row turned bold, grew wider, and "Age requirements" wrapped.
+test("choosing a place in the menu doesn't change the size of any name", async ({ page }) => {
+	await page.goto('/about');
+	for (const section of ['Play', 'Workshop', 'Create', 'Social', 'You', 'App'] as const) {
+		const menu = await menuAt(page, section);
+		// Each name's size as a place that isn't chosen, then as the chosen one.
+		const changed = await menu
+			.getByRole('listitem')
+			.getByRole('link')
+			.evaluateAll((links) =>
+				links.flatMap((link) => {
+					const name = link.querySelector('span')!;
+					const size = () => `${name.offsetWidth} x ${name.offsetHeight}`;
+					const was = link.getAttribute('aria-current');
+					link.removeAttribute('aria-current');
+					const plain = size();
+					link.setAttribute('aria-current', 'page');
+					const chosen = size();
+					if (was) link.setAttribute('aria-current', was);
+					else link.removeAttribute('aria-current');
+					return plain === chosen ? [] : [`${name.textContent}: ${plain}, chosen ${chosen}`];
+				})
+			);
+		expect(changed).toEqual([]);
+		// The rail's own names, chosen and not.
+		const tiles = await menu.getByRole('tab').evaluateAll((all) =>
+			all.flatMap((tile) => {
+				const name = tile.querySelector(':scope > span:nth-of-type(2)') as HTMLElement;
+				const size = () => `${name.offsetWidth} x ${name.offsetHeight}`;
+				const was = tile.hasAttribute('data-selected');
+				tile.removeAttribute('data-selected');
+				const plain = size();
+				tile.setAttribute('data-selected', '');
+				const chosen = size();
+				tile.toggleAttribute('data-selected', was);
+				return plain === chosen ? [] : [`${name.textContent}: ${plain}, chosen ${chosen}`];
+			})
+		);
+		expect(tiles).toEqual([]);
+	}
+});
+
 // Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.
 test('an old link to the Support page opens About', async ({ page }) => {
 	await page.goto('/support');

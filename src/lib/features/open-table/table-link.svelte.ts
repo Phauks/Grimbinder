@@ -4,8 +4,13 @@
  * stands; when the room turned it down, it sends the whole table again.
  */
 import { MAX_LOG, type TableAct, type TableLine } from '#lib/core/open-table/acts.ts';
-import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
-import type { TableServerMessage } from '#lib/core/sync/room-table.ts';
+import {
+	TABLE_SIZE,
+	type OwnPiece,
+	type ShownPiece,
+	type Size
+} from '#lib/core/open-table/pieces.ts';
+import type { HandCounts, TableServerMessage } from '#lib/core/sync/room-table.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 
 /** How often the others are told where a piece is while it is dragged. */
@@ -27,9 +32,17 @@ const asMap = (pieces: Iterable<ShownPiece>): Map<string, ShownPiece> =>
 export class TableLink {
 	/** Every piece by its id; none while the room hasn't said. */
 	pieces = $state.raw<ReadonlyMap<string, ShownPiece>>();
+	/** How big it is, and what it was opened from, when it was. */
+	size = $state.raw<Size>(TABLE_SIZE);
+	name = $state<string>();
 	/** The oldest line first. */
 	log = $state.raw<readonly TableLine[]>([]);
 	held = $state.raw<Readonly<Record<string, Held>>>({});
+	/** This person's own hand, and how many everyone has in theirs. */
+	hand = $state.raw<readonly OwnPiece[]>([]);
+	hands = $state.raw<HandCounts>({});
+	/** What they saw on looking inside a pile or a bag, until they are done looking. */
+	inside = $state.raw<{ id: string; rev: number; pieces: readonly OwnPiece[] }>();
 	/** Who did something just now, by member id. */
 	acting = $state<string>();
 	#seq = 0;
@@ -76,8 +89,19 @@ export class TableLink {
 		if (message.type === 'table-all') {
 			this.#seq = message.seq;
 			this.pieces = asMap(message.pieces);
+			this.size = message.size;
+			this.name = message.name;
 			this.log = message.log;
+			this.hand = message.hand;
+			this.hands = message.hands;
 			this.held = {};
+			// What was seen inside may be out of date now.
+			this.inside = undefined;
+			return;
+		}
+		if (message.type === 'table-inside') {
+			const { id, rev, pieces } = message;
+			this.inside = pieces.length ? { id, rev, pieces } : undefined;
 			return;
 		}
 		if (message.type === 'table-hold') {
@@ -102,6 +126,8 @@ export class TableLink {
 		}
 		this.pieces = pieces;
 		this.held = held;
+		if (message.hands) this.hands = message.hands;
+		if (message.hand) this.hand = message.hand;
 		const kept = this.log.filter((line) => line.id !== message.undone);
 		this.log = message.line ? [...kept, message.line].slice(-MAX_LOG) : kept;
 		this.#mark(message.by);

@@ -1,0 +1,150 @@
+/**
+ * A table opened from a file, as the device that runs the room sends it: every field is checked
+ * and only what a piece may have is kept, since everyone in the room is then sent it.
+ */
+import { stoppedIn } from '../words/stopped-words.ts';
+import {
+	canHold,
+	MAX_PIECES,
+	MAX_PILE,
+	MAX_SQUARES,
+	MAX_TABLE_SIZE,
+	MAX_WORDS,
+	onTable,
+	PIECE_SHAPES,
+	TABLE_SIZE,
+	type BagItem,
+	type Piece,
+	type PieceFace,
+	type PieceSides,
+	type Size
+} from './pieces.ts';
+
+export interface LoadedTable {
+	name: string;
+	size: Size;
+	pieces: Piece[];
+}
+
+/** Every card in every deck and bag of it; the largest mod tried has about 4,000. */
+const MAX_SIDES = 10_000;
+const MAX_NAME = 60;
+/** Of one piece with all that is in it: stored whole, beside a copy of it in the log to undo. */
+const MAX_PIECE_LENGTH = 800_000;
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
+const list = (value: unknown, most: number): unknown[] =>
+	Array.isArray(value) ? value.slice(0, most) : [];
+const colour = (value: unknown) =>
+	typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value) ? value : undefined;
+const between = (value: unknown, low: number, high: number): number | undefined =>
+	typeof value === 'number' && value >= low && value <= high ? value : undefined;
+const wholeBetween = (value: unknown, low: number, high: number): number | undefined =>
+	Number.isInteger(value) ? between(value, low, high) : undefined;
+
+/** Its words, unless they are some the app takes from nobody. */
+function readWords(raw: unknown, most: number): string {
+	const words = typeof raw === 'string' ? raw.slice(0, most).trim() : '';
+	return words && !stoppedIn(words) ? words : '';
+}
+
+function readFace(raw: unknown): PieceFace {
+	if (!isObject(raw)) return {};
+	const words = readWords(raw.words, MAX_WORDS);
+	const [ground, ink] = [colour(raw.colour), colour(raw.ink)];
+	const picture = isObject(raw.picture) ? raw.picture : {};
+	const sheet = isObject(picture.square) ? picture.square : {};
+	const columns = wholeBetween(sheet.columns, 1, MAX_SQUARES);
+	const rows = wholeBetween(sheet.rows, 1, MAX_SQUARES);
+	// One square of a sheet too large to have been checked is never shown.
+	const checked =
+		!isObject(picture.square) || (!!columns && !!rows && columns * rows <= MAX_SQUARES);
+	const file = checked && typeof picture.file === 'string' && /^[0-9a-f]{64}$/.test(picture.file);
+	const at = columns && rows ? wholeBetween(sheet.at, 0, columns * rows - 1) : undefined;
+	return {
+		...(words ? { words } : {}),
+		...(ground ? { colour: ground } : {}),
+		...(ink ? { ink } : {}),
+		...(file
+			? {
+					picture: {
+						file: picture.file as string,
+						...(at === undefined ? {} : { square: { columns: columns!, rows: rows!, at } })
+					}
+				}
+			: {})
+	};
+}
+
+function readSize(raw: unknown): Size | undefined {
+	if (!isObject(raw)) return undefined;
+	const width = between(raw.width, 1, MAX_TABLE_SIZE.width);
+	const height = between(raw.height, 1, MAX_TABLE_SIZE.height);
+	return width && height ? { width, height } : undefined;
+}
+
+const readPile = (raw: unknown): PieceSides[] =>
+	list(raw, MAX_PILE)
+		.filter(isObject)
+		.map(({ front, back }) => ({ front: readFace(front), back: readFace(back) }));
+
+/** What a piece and one in a bag have in common; none when there is nothing in it. */
+function readItem(raw: Json) {
+	const shape = PIECE_SHAPES.find((s) => s === raw.shape);
+	const pile = readPile(raw.pile);
+	if (!shape || !pile.length) return undefined;
+	const size = readSize(raw.size);
+	return {
+		shape,
+		...(raw.down === true ? { down: true as const } : {}),
+		...(size ? { size } : {}),
+		...(raw.square === true ? { square: true as const } : {}),
+		// Only cards and tokens are ever in a pile.
+		pile: canHold(shape) ? pile : pile.slice(0, 1)
+	};
+}
+
+/** The table in this JSON, each piece with an id from `id`; none when it isn't one. */
+export function readLoadedTable(json: unknown, id: () => string): LoadedTable | undefined {
+	if (!isObject(json) || !Array.isArray(json.pieces)) return undefined;
+	const size = readSize(json.size);
+	if (!size || size.width < TABLE_SIZE.width || size.height < TABLE_SIZE.height) return undefined;
+	const pieces = json.pieces.slice(0, MAX_PIECES).flatMap((raw, at): Piece[] => {
+		const item = isObject(raw) ? readItem(raw) : undefined;
+		if (!item || !isObject(raw)) return [];
+		const [x, y] = [between(raw.x, 0, size.width), between(raw.y, 0, size.height)];
+		if (x === undefined || y === undefined) return [];
+		const inside = list(raw.inside, MAX_PILE).flatMap((one): BagItem[] => {
+			const read = isObject(one) ? readItem(one) : undefined;
+			return read && read.shape !== 'bag' ? [{ ...read, shape: read.shape }] : [];
+		});
+		return [
+			{
+				...item,
+				// Never the file's own, which whoever has the file could look a hidden card up by.
+				id: id(),
+				...onTable(x, y, size),
+				z: at + 1,
+				turn: wholeBetween(raw.turn, 0, 3) ?? 0,
+				...(raw.locked === true ? { locked: true } : {}),
+				...(item.shape === 'bag'
+					? { inside, ...(raw.endless === true ? { endless: true } : {}) }
+					: {})
+			}
+		];
+	});
+	const sides = pieces.flatMap((p) => [p.pile, ...(p.inside ?? []).map((one) => one.pile)]);
+	if (sides.reduce((sum, pile) => sum + pile.length, 0) > MAX_SIDES) return undefined;
+	if (pieces.some((piece) => JSON.stringify(piece).length > MAX_PIECE_LENGTH)) return undefined;
+	return { name: readWords(json.name, MAX_NAME), size, pieces };
+}
+
+/** The pictures its pieces show, by the names their files have in the room. */
+export const picturesOf = (pieces: readonly Piece[]): Set<string> =>
+	new Set(
+		pieces
+			.flatMap((piece) => [piece.pile, ...(piece.inside ?? []).map((one) => one.pile)].flat())
+			.flatMap(({ front, back }) => [front.picture?.file ?? [], back.picture?.file ?? []].flat())
+	);

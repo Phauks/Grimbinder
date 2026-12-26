@@ -1,20 +1,47 @@
 /**
  * The open table in a room (core/open-table), kept apart from the room: each piece and each line
  * of the log is a stored value of its own, so a move writes and sends only the piece that moved.
- * A device is sent the side of a piece that is up, and never what is under it.
+ * A device is sent the side of a piece that is up, never what is under it, and its own hand alone.
  */
 import {
-	actAtTable,
 	changedTable,
 	readTableAct,
 	shownLine,
 	type OpenTable,
+	type TableChange,
 	type TableDone
 } from '../src/lib/core/open-table/acts.ts';
-import { onTable, shownPiece, type Piece } from '../src/lib/core/open-table/pieces.ts';
+import {
+	handOf,
+	insideOf,
+	onTable,
+	shownPiece,
+	TABLE_SIZE,
+	type Piece,
+	type Size
+} from '../src/lib/core/open-table/pieces.ts';
+import { picturesOf, readLoadedTable } from '../src/lib/core/open-table/loaded.ts';
+import { actAtTable } from '../src/lib/core/open-table/play.ts';
 import type { ClientMessage, RoomState } from '../src/lib/core/sync/room.ts';
 import { numberedNames } from '../src/lib/core/sync/room-names.ts';
-import type { TableMessage, TableServerMessage } from '../src/lib/core/sync/room-table.ts';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import {
+	PICTURE_HELD_STATUS,
+	type PictureAnswer,
+	type PictureState
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
+import { readCappedBytes } from '../src/lib/core/sync/request-body.ts';
+import { isRoomImageType, splitUpload } from '../src/lib/core/sync/room-images.ts';
+import {
+	MAX_TABLE_FILE_BYTES,
+	MAX_TABLE_PICTURE_BYTES,
+	MAX_TABLE_PICTURES,
+	MAX_TABLE_PICTURES_BYTES,
+	parseRoomTablePath,
+	type HandCounts,
+	type TableMessage,
+	type TableServerMessage
+} from '../src/lib/core/sync/room-table.ts';
 import { presentMembers, send, sendText, type Attachment } from './room-sockets.ts';
 
 const PREFIX = 'table:';
@@ -26,11 +53,24 @@ const lineKey = (seq: number) => `${LINE}${String(seq).padStart(12, '0')}`;
 /** Cloudflare's limit on the keys of one write. */
 const KEYS_AT_ONCE = 128;
 
+const PICTURE = `${PREFIX}picture:`;
+/** Its pictures' names and sizes, kept apart so they are counted and deleted without being read. */
+const PICTURES = `${PREFIX}pictures`;
+
 interface Head {
 	/** The table these pieces are on (`RoomLobby.table`). */
 	id: string;
 	seq: number;
+	name?: string;
+	size?: Size;
 }
+
+interface StoredPicture {
+	type: string;
+	bytes: ArrayBuffer;
+}
+
+const NEW_TABLE: OpenTable = { size: TABLE_SIZE, seq: 0, pieces: new Map(), log: [] };
 
 /** A line as it is stored, with the key it is under. */
 type Kept = Map<string, string>;
@@ -38,12 +78,32 @@ type Kept = Map<string, string>;
 export const isTableMessage = (message: ClientMessage): message is TableMessage =>
 	message.type === 'table-get' || message.type === 'table-act' || message.type === 'table-hold';
 
+/** From the platform's own source of chance, as cards are dealt by it. */
+const random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+function parsed(file: Uint8Array): unknown {
+	try {
+		return JSON.parse(new TextDecoder().decode(file));
+	} catch {
+		return undefined;
+	}
+}
+
+const onTheTable = (piece: Piece) => piece.holder === undefined;
+
+function handCounts(table: OpenTable): HandCounts {
+	const counts: HandCounts = {};
+	for (const { holder } of table.pieces.values())
+		if (holder !== undefined) counts[holder] = (counts[holder] ?? 0) + 1;
+	return counts;
+}
+
 export class RoomTable {
 	readonly #ctx: DurableObjectState;
 	#id: string | undefined;
 	/** Whether what is stored has been looked at since the room woke. */
 	#looked = false;
-	#table: OpenTable = { seq: 0, pieces: new Map(), log: [] };
+	#table = NEW_TABLE;
 	/** Each line's stored key, by the line's id. */
 	#lineKeys: Kept = new Map();
 
@@ -61,27 +121,69 @@ export class RoomTable {
 		const id = room.lobby?.open ? room.lobby.table : undefined;
 		if (!id || who.role !== 'player') return;
 		await this.#read(id);
-		if (message.type === 'table-get') return this.#tellAll(ws, id);
 		const by = who.memberId;
+		if (message.type === 'table-get') return this.#tellAll(ws, by, id);
 		const own = room.members.find((m) => m.memberId === by)?.name;
 		if (!own) return;
 		if (message.type === 'table-hold') return this.#hold(ws, by, message);
-		const act = readTableAct(message.act);
-		const name = numberedNames(room, presentMembers(this.#ctx))[by] ?? own;
-		const change = act && actAtTable(this.#table, act, name, () => crypto.randomUUID(), Date.now());
+		const act = readTableAct(message.act, this.#table.size);
+		const present = presentMembers(this.#ctx);
+		const named = room.members.filter((m) => m.name && present.has(m.memberId));
+		const before = this.#table;
+		const change =
+			act &&
+			actAtTable(before, act, {
+				member: by,
+				name: numberedNames(room, present)[by] ?? own,
+				people: named.map((m) => m.memberId),
+				id: () => crypto.randomUUID(),
+				now: Date.now(),
+				random
+			});
 		// The device showed it done already, so it is told how the table really stands.
-		if (!change) return this.#tellAll(ws, id);
+		if (!change) return this.#tellAll(ws, by, id);
 		const next = changedTable(this.#table, change);
 		await this.#store(id, next, change.set, change.gone);
-		this.#tell({
+		this.#tellChange(by, before, next, change);
+		// Whoever looked, or took one of those they saw, sees what is in there now.
+		if (act.do === 'look' || act.do === 'pick') this.#tellInside(ws, act.id);
+	}
+
+	/** Tells every device what changed, and those whose hand it changed how that is now. */
+	#tellChange(by: string, before: OpenTable, next: OpenTable, change: TableChange): void {
+		const were = [...change.gone, ...change.set.map(({ id }) => id)].flatMap(
+			(id) => before.pieces.get(id) ?? []
+		);
+		const hands = new Set([...were, ...change.set].flatMap(({ holder }) => holder ?? []));
+		// One that went into a hand is gone from the table, and nobody hears of one in a hand.
+		const gone = were.filter(onTheTable).filter(({ id }) => {
+			const now = next.pieces.get(id);
+			return !now || !onTheTable(now);
+		});
+		const message: TableServerMessage = {
 			type: 'table-change',
 			seq: next.seq,
 			by,
-			set: change.set.map(shownPiece),
-			gone: change.gone,
+			set: change.set.filter(onTheTable).map(shownPiece),
+			gone: gone.map(({ id }) => id),
 			...(change.line ? { line: shownLine(change.line) } : {}),
-			...(change.undone ? { undone: change.undone } : {})
-		});
+			...(change.undone ? { undone: change.undone } : {}),
+			...(hands.size ? { hands: handCounts(next) } : {})
+		};
+		const text = JSON.stringify(message);
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role !== 'player') continue;
+			if (hands.has(who.memberId))
+				send(socket, { ...message, hand: handOf(next.pieces.values(), who.memberId) });
+			else sendText(socket, text);
+		}
+	}
+
+	#tellInside(ws: WebSocket, id: string): void {
+		const piece = this.#table.pieces.get(id);
+		const pieces = piece ? insideOf(piece) : [];
+		send(ws, { type: 'table-inside', id, rev: piece?.rev ?? 0, pieces });
 	}
 
 	/** The room has this table now, or none: the pieces of any other go. */
@@ -91,10 +193,127 @@ export class RoomTable {
 	}
 
 	async #clear(): Promise<void> {
-		this.#table = { seq: 0, pieces: new Map(), log: [] };
+		this.#table = NEW_TABLE;
 		this.#lineKeys = new Map();
-		const keys = [...(await this.#ctx.storage.list({ prefix: PREFIX })).keys()];
-		await this.#delete(keys);
+		await this.#clearPieces();
+		await this.#dropPictures(() => true);
+	}
+
+	async #clearPieces(): Promise<void> {
+		const [pieces, lines] = await Promise.all(
+			[PIECE, LINE].map((prefix) => this.#ctx.storage.list({ prefix }))
+		);
+		await this.#delete([HEAD, ...pieces.keys(), ...lines.keys()]);
+	}
+
+	async #dropPictures(drop: (hash: string) => boolean): Promise<void> {
+		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
+		const gone = Object.keys(kept).filter(drop);
+		if (!gone.length) return;
+		for (const hash of gone) delete kept[hash];
+		await this.#ctx.storage.put(PICTURES, kept);
+		await this.#delete(gone.map((hash) => PICTURE + hash));
+	}
+
+	/**
+	 * A table opened from a file, over HTTP (core/sync/room-table.ts): anyone in the room loads its
+	 * pictures, and the device that runs the room puts them and then its pieces there.
+	 */
+	async request(
+		request: Request,
+		room: RoomState | undefined,
+		touch: () => Promise<void>,
+		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+	): Promise<Response | undefined> {
+		const path = parseRoomTablePath(new URL(request.url).pathname);
+		if (!path) return undefined;
+		const refuse = (status: number, why: string) => new Response(why, { status });
+		const id = room?.lobby?.open ? room.lobby.table : undefined;
+		if (!room || !id) return refuse(404, 'No such table');
+		if (path.hash && request.method === 'GET') {
+			const picture = await this.#ctx.storage.get<StoredPicture>(PICTURE + path.hash);
+			if (!picture) return refuse(404, 'No such picture');
+			return new Response(picture.bytes, {
+				headers: {
+					'Content-Type': picture.type,
+					'Cache-Control': 'private, max-age=86400, immutable',
+					'X-Content-Type-Options': 'nosniff'
+				}
+			});
+		}
+		if (request.method !== 'PUT') return refuse(405, 'Method not allowed');
+		const most = path.hash ? MAX_TABLE_PICTURE_BYTES : MAX_TABLE_FILE_BYTES;
+		const body = await readCappedBytes(request, most + 130);
+		if (!body) return refuse(413, 'Too large');
+		const upload = splitUpload(body);
+		if (!upload) return refuse(400, 'Bad request');
+		if ((await sha256Hex(upload.key)) !== room.hostKeyHash)
+			return refuse(403, 'Not the device that runs the room');
+		if (upload.image.length > most) return refuse(413, 'Too large');
+		await touch();
+		if (path.hash)
+			return this.#keepPicture(
+				path.hash,
+				upload.image,
+				request.headers.get('Content-Type'),
+				checked
+			);
+		return this.#open(id, upload.image);
+	}
+
+	async #keepPicture(
+		hash: string,
+		image: Uint8Array,
+		type: string | null,
+		checked: (bytes: ArrayBuffer, hash: string) => Promise<PictureState>
+	): Promise<Response> {
+		if (!isRoomImageType(type)) return new Response('Not a picture', { status: 415 });
+		if ((await sha256Hex(image)) !== hash) return new Response('Wrong hash', { status: 400 });
+		const bytes = image.slice().buffer;
+		const state = await checked(bytes, hash);
+		if (state !== 'fine')
+			return Response.json({ state } satisfies PictureAnswer, { status: PICTURE_HELD_STATUS });
+		const kept = (await this.#ctx.storage.get<Record<string, number>>(PICTURES)) ?? {};
+		const others = Object.entries(kept).filter(([other]) => other !== hash);
+		const used = others.reduce((sum, [, size]) => sum + size, 0);
+		if (others.length >= MAX_TABLE_PICTURES || used + image.length > MAX_TABLE_PICTURES_BYTES)
+			return new Response('The table is full', { status: 507 });
+		await this.#ctx.storage.put({
+			[PICTURE + hash]: { type, bytes } satisfies StoredPicture,
+			[PICTURES]: { ...kept, [hash]: image.length }
+		});
+		return new Response(null, { status: 204 });
+	}
+
+	/** Puts a file's table in place of what was on this one, for everyone at once. */
+	async #open(id: string, file: Uint8Array): Promise<Response> {
+		const loaded = readLoadedTable(parsed(file), () => crypto.randomUUID());
+		if (!loaded) return new Response('Not a table', { status: 422 });
+		await this.#read(id);
+		const { name, size, pieces } = loaded;
+		this.#table = {
+			...(name ? { name } : {}),
+			size,
+			seq: this.#table.seq + 1,
+			pieces: new Map(pieces.map((piece) => [piece.id, piece])),
+			log: []
+		};
+		this.#lineKeys = new Map();
+		await this.#clearPieces();
+		const entries: [string, unknown][] = pieces.map((piece) => [PIECE + piece.id, piece]);
+		entries.push([HEAD, this.#head(id, this.#table)]);
+		await this.#put(entries);
+		const shown = picturesOf(pieces);
+		await this.#dropPictures((hash) => !shown.has(hash));
+		for (const socket of this.#ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment() as Attachment | null;
+			if (who?.role === 'player') this.#tellAll(socket, who.memberId, id);
+		}
+		return new Response(null, { status: 204 });
+	}
+
+	#head(id: string, { seq, name, size }: OpenTable): Head {
+		return { id, seq, ...(name ? { name } : {}), ...(size === TABLE_SIZE ? {} : { size }) };
 	}
 
 	/** Reads the table once after the room wakes; the pieces of an earlier table go. */
@@ -109,6 +328,8 @@ export class RoomTable {
 		const lines = await this.#ctx.storage.list<TableDone>({ prefix: LINE });
 		this.#lineKeys = new Map([...lines].map(([key, line]) => [line.id, key]));
 		this.#table = {
+			...(head.name ? { name: head.name } : {}),
+			size: head.size ?? TABLE_SIZE,
 			seq: head.seq,
 			pieces: new Map([...pieces.values()].map((piece) => [piece.id, piece])),
 			log: [...lines.values()]
@@ -116,7 +337,7 @@ export class RoomTable {
 	}
 
 	async #store(id: string, next: OpenTable, set: Piece[], gone: string[]): Promise<void> {
-		const entries: Record<string, unknown> = { [HEAD]: { id, seq: next.seq } satisfies Head };
+		const entries: Record<string, unknown> = { [HEAD]: this.#head(id, next) };
 		for (const piece of set) entries[PIECE + piece.id] = piece;
 		const lines: Kept = new Map();
 		for (const line of next.log) {
@@ -130,9 +351,14 @@ export class RoomTable {
 		this.#table = next;
 		this.#lineKeys = lines;
 		await Promise.all([
-			this.#ctx.storage.put(entries),
+			this.#put(Object.entries(entries)),
 			this.#delete([...gone.map((piece) => PIECE + piece), ...old])
 		]);
+	}
+
+	async #put(entries: [string, unknown][]): Promise<void> {
+		for (let i = 0; i < entries.length; i += KEYS_AT_ONCE)
+			await this.#ctx.storage.put(Object.fromEntries(entries.slice(i, i + KEYS_AT_ONCE)));
 	}
 
 	async #delete(keys: string[]): Promise<void> {
@@ -140,14 +366,18 @@ export class RoomTable {
 			await this.#ctx.storage.delete(keys.slice(i, i + KEYS_AT_ONCE));
 	}
 
-	#tellAll(ws: WebSocket, table: string): void {
-		const { seq, pieces, log } = this.#table;
+	#tellAll(ws: WebSocket, member: string, table: string): void {
+		const { seq, name, size, pieces, log } = this.#table;
 		send(ws, {
 			type: 'table-all',
 			table,
 			seq,
-			pieces: [...pieces.values()].map(shownPiece),
-			log: log.map(shownLine)
+			...(name ? { name } : {}),
+			size,
+			pieces: [...pieces.values()].filter(onTheTable).map(shownPiece),
+			log: log.map(shownLine),
+			hands: handCounts(this.#table),
+			hand: handOf(pieces.values(), member)
 		});
 	}
 
@@ -155,8 +385,17 @@ export class RoomTable {
 	#hold(ws: WebSocket, by: string, message: Extract<TableMessage, { type: 'table-hold' }>): void {
 		const { id, x, y } = message;
 		const piece = typeof id === 'string' ? this.#table.pieces.get(id) : undefined;
-		if (!piece || piece.locked || !Number.isFinite(x) || !Number.isFinite(y)) return;
-		this.#tell({ type: 'table-hold', by, id: piece.id, ...onTable(x as number, y as number) }, ws);
+		if (!piece || !onTheTable(piece) || piece.locked || !Number.isFinite(x) || !Number.isFinite(y))
+			return;
+		this.#tell(
+			{
+				type: 'table-hold',
+				by,
+				id: piece.id,
+				...onTable(x as number, y as number, this.#table.size)
+			},
+			ws
+		);
 	}
 
 	#tell(message: TableServerMessage, except?: WebSocket): void {

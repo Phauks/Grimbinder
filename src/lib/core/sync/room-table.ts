@@ -5,7 +5,7 @@
  * from the room, and a change sends only what changed, never the whole room's view.
  */
 import type { TableLine } from '../open-table/acts.ts';
-import type { ShownPiece } from '../open-table/pieces.ts';
+import type { OwnPiece, ShownPiece, Size } from '../open-table/pieces.ts';
 
 /** From a device at the table, every field unchecked. */
 export type TableMessage =
@@ -16,9 +16,27 @@ export type TableMessage =
 	/** Where a piece is while someone still holds it: passed on, never kept. */
 	| { type: 'table-hold'; id: unknown; x: unknown; y: unknown };
 
+/** How many pieces each person has in their hand, by member id; nobody with none. */
+export type HandCounts = Record<string, number>;
+
 export type TableServerMessage =
-	| { type: 'table-all'; table: string; seq: number; pieces: ShownPiece[]; log: TableLine[] }
-	/** One change by member `by`; `undone` is the line it took back. */
+	| {
+			type: 'table-all';
+			table: string;
+			seq: number;
+			/** What it was opened from, when it was, and how big it is then. */
+			name?: string;
+			size: Size;
+			pieces: ShownPiece[];
+			log: TableLine[];
+			hands: HandCounts;
+			/** This device's own. */
+			hand: OwnPiece[];
+	  }
+	/**
+	 * One change by member `by`; `undone` is the line it took back. `hands` and `hand` are there
+	 * whole when it changed them, and a piece going into a hand or out of one is `gone` or `set`.
+	 */
 	| {
 			type: 'table-change';
 			seq: number;
@@ -27,8 +45,33 @@ export type TableServerMessage =
 			gone: string[];
 			line?: TableLine;
 			undone?: string;
+			hands?: HandCounts;
+			hand?: OwnPiece[];
 	  }
+	/** What this device's person saw on looking inside a pile or a bag, as it was at `rev`. */
+	| { type: 'table-inside'; id: string; rev: number; pieces: OwnPiece[] }
 	| { type: 'table-hold'; by: string; id: string; x: number; y: number };
+
+/**
+ * A table opened from a file (core/open-table/loaded.ts), put in the room by the device that runs
+ * it: its pictures one by one, each named by the SHA-256 of its bytes, then its pieces.
+ */
+export const MAX_TABLE_FILE_BYTES = 4_000_000;
+export const MAX_TABLE_PICTURE_BYTES = 1_500_000;
+/** A sheet of 70 cards is up to 16 of them; the most any mod tried needs is 138. */
+export const MAX_TABLE_PICTURES = 240;
+/** All of its pictures together. */
+export const MAX_TABLE_PICTURES_BYTES = 40_000_000;
+
+export const roomTablePath = (code: string): string => `/api/room/${code}/table`;
+export const roomTablePicturePath = (code: string, hash: string): string =>
+	`${roomTablePath(code)}/${hash}`;
+
+/** What a path of the room's table names: a picture, or its pieces; undefined for any other. */
+export function parseRoomTablePath(pathname: string): { code: string; hash?: string } | undefined {
+	const match = pathname.match(/^\/api\/room\/([^/]+)\/table(?:\/([0-9a-f]{64}))?$/);
+	return match ? { code: match[1], ...(match[2] ? { hash: match[2] } : {}) } : undefined;
+}
 
 /** The table's own id, which the device that runs the room makes; none when it isn't one. */
 export const readTableId = (raw: unknown): string | undefined =>

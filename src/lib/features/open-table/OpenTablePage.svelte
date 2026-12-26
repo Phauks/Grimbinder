@@ -3,8 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { TableAct } from '#lib/core/open-table/acts.ts';
-	import { onTable } from '#lib/core/open-table/pieces.ts';
+	import { canUndo, type TableAct } from '#lib/core/open-table/acts.ts';
+	import {
+		onTable,
+		pileUnder,
+		TABLE_SIZE,
+		type OwnPiece,
+		type PieceShape
+	} from '#lib/core/open-table/pieces.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomBefore } from '#lib/features/lobby/room-before.svelte.ts';
 	import RoomNaming from '#lib/features/lobby/RoomNaming.svelte';
@@ -21,10 +27,15 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AddPieceSheet from './AddPieceSheet.svelte';
+	import HandActions from './HandActions.svelte';
+	import LookSheet from './LookSheet.svelte';
+	import OpeningTable from './OpeningTable.svelte';
+	import { setTableRoom } from './piece-look.ts';
 	import PieceActions from './PieceActions.svelte';
 	import { pieceName } from './piece-words.ts';
 	import { SurfaceView } from './surface-view.svelte.ts';
 	import { TableLink } from './table-link.svelte.ts';
+	import TableHand from './TableHand.svelte';
 	import TableLog from './TableLog.svelte';
 	import TableStrip from './TableStrip.svelte';
 	import TableSurface from './TableSurface.svelte';
@@ -38,12 +49,15 @@
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const room = roomBefore(() => joined);
 	const view = new SurfaceView();
+	setTableRoom(() => room.code);
 
 	let naming = $state(false);
 	let adding = $state(false);
 	let puttingAway = $state(false);
 	let chosen = $state<string>();
 	let sheet = $state(false);
+	let coming = $state.raw<{ x: number; y: number; shape: PieceShape }>();
+	let overHand = $state(false);
 
 	const player = $derived(room.player);
 	const online = $derived(player?.status === 'open');
@@ -93,7 +107,14 @@
 		return () => (moved = true);
 	});
 
+	$effect.pre(() => {
+		view.table = table?.size ?? TABLE_SIZE;
+	});
+
 	const piece = $derived(chosen === undefined ? undefined : table?.pieces?.get(chosen));
+	const held = $derived(table?.hand.find(({ id }) => id === chosen));
+	const inside = $derived(table?.inside);
+	const looked = $derived(inside && table?.pieces?.get(inside.id));
 	const named = $derived(!!player?.view?.me.name);
 	const disabled = $derived(!online || !table?.pieces || !named);
 
@@ -102,10 +123,29 @@
 		chosen = id;
 		sheet = id !== undefined && !beside;
 	}
+	function act(what: TableAct) {
+		table?.act(what);
+		// What is inside opens in a sheet of its own.
+		if (what.do === 'look') sheet = false;
+	}
 	/** New pieces go in the middle of what this person is looking at. */
-	function add(what: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'>) {
-		const { x, y } = view.at(view.width / 2, view.height / 2);
-		table?.act({ do: 'add', ...what, ...onTable(x, y) });
+	const middle = (down = 1 / 2) => {
+		const { x, y } = view.at(view.width / 2, view.height * down);
+		return onTable(x, y, view.table);
+	};
+	function add(what: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck') {
+		if (what === 'deck') table?.act({ do: 'add-deck', ...middle() });
+		else table?.act({ do: 'add', ...what, ...middle() });
+	}
+	function play({ id, shape }: OwnPiece, at: { x: number; y: number }, down = false) {
+		const place = onTable(at.x, at.y, view.table);
+		const onto = pileUnder({ id: '', shape, count: 1 }, place, table?.pieces?.values() ?? [])?.id;
+		const face = down ? { down: true as const } : {};
+		table?.act({ do: 'play', id, ...place, ...face, ...(onto ? { onto } : {}) });
+	}
+	/** From its buttons it lies alone, near the hand, on no pile that happens to be there. */
+	function playOut(id: string, down: boolean) {
+		table?.act({ do: 'play', id, ...middle(4 / 5), ...(down ? { down: true } : {}) });
 	}
 	const status = $derived.by(() => {
 		if (room.host.problem && !room.code) return t('room.openFailed');
@@ -114,12 +154,29 @@
 </script>
 
 {#snippet board(beside: boolean)}
-	<TableStrip people={room.people} code={room.code} acting={table?.acting} />
+	<TableStrip
+		people={room.people}
+		code={room.code}
+		hands={table?.hands ?? {}}
+		acting={table?.acting}
+	/>
 	{#if table}<TableSurface
 			{table}
 			{view}
 			{chosen}
 			onchoose={(id) => choose(id, beside)}
+			offline={disabled}
+			{coming}
+			bind:overHand
+		/>
+		<TableHand
+			hand={table.hand}
+			{view}
+			{chosen}
+			onchoose={(id) => choose(id, beside)}
+			onplay={play}
+			bind:coming
+			over={overHand}
 			offline={disabled}
 		/>{/if}
 {/snippet}
@@ -127,7 +184,7 @@
 	<IconButton
 		icon="undo"
 		label={t('open-table.undo')}
-		disabled={disabled || !table?.log.length}
+		disabled={disabled || !table?.log.some(canUndo)}
 		onclick={() => table?.act({ do: 'undo' })}
 		data-testid="open-table-undo"
 	/>
@@ -141,17 +198,23 @@
 	/>
 {/snippet}
 {#snippet turn()}
-	{#if piece}<PieceActions {piece} {disabled} onact={(act) => table?.act(act)} />{:else}<NoneState
-			icon="deal"
-			text={t('open-table.choose')}
-			fill
-		/>{/if}
+	{#if piece}<PieceActions {piece} {disabled} onact={act} />
+	{:else if held}<HandActions
+			piece={held}
+			{disabled}
+			onplay={(down) => playOut(held.id, down)}
+		/>{:else}<NoneState icon="deal" text={t('open-table.choose')} fill />{/if}
 {/snippet}
 {#snippet log()}<TableLog log={table?.log ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
 	<RoomSession {room}>
 		<Button icon="room" href={resolve('/room')}>{t('open-table.back')}</Button>
+		<Button
+			icon="takeInHand"
+			disabled={disabled || !Object.keys(table?.hands ?? {}).length}
+			onclick={() => table?.act({ do: 'collect', ...middle() })}>{t('open-table.collect')}</Button
+		>
 		<Button variant="quiet" disabled={!online} onclick={() => (puttingAway = true)}
 			>{t('open-table.putAway')}</Button
 		>
@@ -163,7 +226,7 @@
 	<GuestWaitingRoom code={room.code} waiting={player.waiting} onRename={() => (naming = true)} />
 {:else}
 	<TableGameScreen
-		name={t('open-table.title')}
+		name={table?.name || t('open-table.title')}
 		{status}
 		phase="table"
 		seats={[]}
@@ -178,10 +241,29 @@
 	/>
 {/if}
 
+<OpeningTable
+	code={room.hosting && table?.pieces ? room.code : undefined}
+	taken={!!table?.pieces?.size}
+/>
 <AddPieceSheet bind:open={adding} onadd={add} />
 {#if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}
-		><PieceActions {piece} titled {disabled} onact={(act) => table?.act(act)} /></BottomSheet
+		><PieceActions {piece} titled {disabled} onact={act} /></BottomSheet
+	>{:else if held}<BottomSheet bind:open={sheet} title={pieceName(held)}
+		><HandActions
+			piece={held}
+			titled
+			{disabled}
+			onplay={(down) => playOut(held.id, down)}
+		/></BottomSheet
 	>{/if}
+<LookSheet
+	title={looked ? pieceName(looked) : t('open-table.look')}
+	pieces={inside?.pieces}
+	{disabled}
+	canPutOut={looked?.shape === 'bag' || (looked?.count ?? 0) > 1}
+	onpick={(at, to) => inside && table?.act({ do: 'pick', id: inside.id, at, rev: inside.rev, to })}
+	onclose={() => table && (table.inside = undefined)}
+/>
 <RoomNaming {room} bind:open={naming} />
 <ConfirmDialog
 	bind:open={puttingAway}

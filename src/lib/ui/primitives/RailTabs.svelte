@@ -145,7 +145,7 @@
 	.rail-tabs
 		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger'][data-selected]) {
 		color: var(--heading);
-		font-weight: 700;
+		-webkit-text-stroke: var(--chosen-stroke);
 	}
 	/* The chosen view's fill, sliding between them as every tab's mark does. */
 	.rail-tabs > :global([data-part='root'] > [data-part='list'] > [data-part='indicator']) {

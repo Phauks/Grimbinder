@@ -43,7 +43,7 @@
 	import { isConverterFile, readConverterFile } from '#lib/core/converters/converter-file.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
-	import { isTableFile, readTableFile } from '#lib/core/tabletop-simulator/table-file.ts';
+	import { isTableFile } from '#lib/core/tabletop-simulator/table-file.ts';
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
@@ -376,10 +376,8 @@
 	 * own (Trevor, 2026-12-26).
 	 */
 	async function sortTable(json: unknown) {
-		const table = readTableFile(json);
-		if (!table?.groups.length) return fail([t('table-import.nothing')]);
 		const { tableImport } = await import('#lib/features/tabletop-simulator/table-import.svelte.ts');
-		tableImport.offer(table);
+		if (!tableImport.offer(json)) return fail([t('table-import.nothing')]);
 		addOpen = false;
 		await goto(resolve('/import-table'));
 	}

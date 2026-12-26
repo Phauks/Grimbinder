@@ -1,15 +1,15 @@
 <script lang="ts">
 	import type { TableAct } from '#lib/core/open-table/acts.ts';
-	import type { ShownPiece } from '#lib/core/open-table/pieces.ts';
+	import { canHold, type ShownPiece } from '#lib/core/open-table/pieces.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import PieceFace from './PieceFace.svelte';
-	import { pieceName } from './piece-words.ts';
+	import PieceTop from './PieceTop.svelte';
 
 	/**
 	 * What can be done with the chosen piece of the open table: in the pane beside a wide table,
-	 * and in a sheet on a phone, whose title is the piece's name already (`titled`).
+	 * and in a sheet on a phone, whose title is the piece's name already (`titled`). Every button
+	 * is always there, and off where this piece has no use for it.
 	 */
 	interface Props {
 		piece: ShownPiece;
@@ -20,35 +20,57 @@
 	let { piece, titled = false, disabled, onact }: Props = $props();
 
 	const id = $derived(piece.id);
+	const bag = $derived(piece.shape === 'bag');
+	const many = $derived.by(() => {
+		if (bag)
+			return piece.count ? t('open-table.inBag', { count: piece.count }) : t('open-table.bagEmpty');
+		return piece.count > 1
+			? t(`open-table.many.${piece.shape}`, { count: piece.count })
+			: undefined;
+	});
 	const lines = $derived(
 		[
-			piece.count > 1 ? t(`open-table.many.${piece.shape}`, { count: piece.count }) : undefined,
+			many,
 			piece.down ? t('open-table.faceDown') : undefined,
 			piece.locked ? t('open-table.locked') : undefined
 		].filter((line) => line !== undefined)
 	);
+	/** A pile of more than one, or a bag with something in it. */
+	const holdsMore = $derived(bag ? piece.count > 0 : piece.count > 1);
+	const hidden = $derived(holdsMore || (!!piece.down && piece.shape !== 'board'));
 </script>
 
 <div class="piece" data-testid="piece-actions">
-	<div class="top">
-		<span class="thumb" data-shape={piece.shape}><PieceFace {piece} /></span>
-		<div class="about">
-			{#if !titled}<h2>{pieceName(piece)}</h2>{/if}
-			<p>{lines.join(' · ') || t(`open-table.shape.${piece.shape}`)}</p>
-		</div>
-		<DeleteButton
-			label={t('open-table.remove')}
-			disabled={disabled || !!piece.locked}
-			onclick={() => onact({ do: 'remove', id })}
-		/>
-	</div>
+	<PieceTop {piece} {titled} about={lines.join(' · ') || t(`open-table.shape.${piece.shape}`)}>
+		{#snippet end()}<DeleteButton
+				label={t('open-table.remove')}
+				disabled={disabled || !!piece.locked}
+				onclick={() => onact({ do: 'remove', id })}
+			/>{/snippet}
+	</PieceTop>
 	<div class="actions">
 		<Button
 			icon="add"
-			disabled={disabled || piece.count < 2}
-			onclick={() => onact({ do: 'take', id })}>{t('open-table.takeOne')}</Button
+			disabled={disabled || !holdsMore}
+			onclick={() => onact({ do: 'take', id, to: 'table' })}>{t('open-table.takeOne')}</Button
 		>
-		<Button icon="swap" {disabled} onclick={() => onact({ do: 'turn-over', id })}
+		<Button
+			icon="takeInHand"
+			disabled={disabled || !(bag ? holdsMore : canHold(piece.shape) && !piece.locked)}
+			onclick={() => onact({ do: 'take', id, to: 'hand' })}>{t('open-table.toHand')}</Button
+		>
+		<Button
+			icon="random"
+			disabled={disabled || bag || !holdsMore}
+			onclick={() => onact({ do: 'shuffle', id })}>{t('open-table.shuffle')}</Button
+		>
+		<Button icon="deal" disabled={disabled || !holdsMore} onclick={() => onact({ do: 'deal', id })}
+			>{t('open-table.deal')}</Button
+		>
+		<Button icon="show" disabled={disabled || !hidden} onclick={() => onact({ do: 'look', id })}
+			>{t('open-table.look')}</Button
+		>
+		<Button icon="swap" disabled={disabled || bag} onclick={() => onact({ do: 'turn-over', id })}
 			>{t('open-table.turnOver')}</Button
 		>
 		<Button icon="rotateClockwise" {disabled} onclick={() => onact({ do: 'rotate', id })}
@@ -67,39 +89,6 @@
 	.piece {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-	}
-	.thumb {
-		--piece-width: 4rem;
-		flex: none;
-		width: var(--piece-width);
-		aspect-ratio: 5 / 7;
-	}
-	.thumb[data-shape='token'] {
-		aspect-ratio: 1;
-	}
-	.thumb[data-shape='board'] {
-		--piece-width: 7rem;
-		aspect-ratio: 3 / 2;
-	}
-	.about {
-		flex: 1;
-		min-width: 0;
-	}
-	h2,
-	p {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-	h2 {
-		font-size: var(--section-title-size);
-	}
-	p {
-		color: var(--on-surface-muted);
 	}
 	.actions {
 		display: grid;

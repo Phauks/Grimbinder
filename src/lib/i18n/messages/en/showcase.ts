@@ -36,7 +36,7 @@ export const showcase = {
 		'Some game modes split a big group into two or more towns that play side by side.',
 	'showcase.openTable': 'Open table',
 	'showcase.openTableLine':
-		'Put cards, tokens and boards on one table that everyone in the room can move, turn over and pile up.',
+		'Put cards, tokens and boards on one table that everyone in the room can move, turn over and pile up, and deal into hands only their owners see.',
 	'showcase.roomVote': 'Room vote',
 	'showcase.roomVoteLine': 'Everyone in the room votes from their own device on what to play next.',
 	'showcase.ownScreen': 'Your own screen',
@@ -262,7 +262,7 @@ export const showcase = {
 		'In the menu of a game in your Library: its cards, tokens and night order as a table to open there.',
 	'showcase.tableImport': 'Import from Tabletop Simulator',
 	'showcase.tableImportLine':
-		'Import a table you saved there, choose which cards are characters and which are tokens, and finish the game in the Game designer.',
+		'Import a table you saved there, then play it by hand on the open table, or sort its cards into a game for the Game designer.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',

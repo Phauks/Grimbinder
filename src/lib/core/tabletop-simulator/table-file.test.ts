@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tableSave } from './save-file.ts';
-import { isTableFile, pictureLink, readTableFile } from './table-file.ts';
+import { pictureLink } from './save-json.ts';
+import { isTableFile, readTableFile } from './table-file.ts';
 
 const sheet = {
 	FaceURL: 'https://example.org/faces.png',

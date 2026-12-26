@@ -718,7 +718,10 @@
 				<strong>Tables from Tabletop Simulator.</strong> When you import a table, its cards load straight
 				from the sites the table names, often Steam's, so those sites see your request like any page visit.
 				We don't get the table's file. The draft you make from it, with small copies of its pictures,
-				is saved like your other drafts.
+				is saved like your other drafts. If you choose "Open on table", your device copies the table's
+				pieces and pictures to your room, so everyone there loads them from our server and not from those
+				sites. Its scripts aren't sent. The copies are deleted when you put the table away or open another
+				one, and with the room.
 			</li>
 			<li>
 				<strong>GitHub.</strong> If the app fails to start, its error screen links to GitHub's list of
