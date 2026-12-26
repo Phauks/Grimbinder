@@ -1,0 +1,269 @@
+# Not for main: tries the Stream view in real OBS on Windows and Mac, once.
+name: OBS try
+on:
+  push:
+    branches: [claude/project-thread-3mgtx2]
+permissions:
+  contents: read
+jobs:
+  obs:
+    name: OBS ${{ matrix.obs }} on ${{ matrix.os }}
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, obs: 33.0.3 }
+          - { os: windows-latest, obs: 32.2.0 }
+          - { os: macos-latest, obs: 33.0.3 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: programs/call-host/engine/go.mod
+          cache-dependency-path: programs/call-host/engine/go.sum
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Build the engine
+        working-directory: programs/call-host/engine
+        run: go build -o ../../../engine.exe .
+      - name: The try's own files
+        run: |
+          mkdir spike
+          cat > spike/pw.config.ts <<'END_OF_FILE'
+          import { defineConfig, devices } from '@playwright/test';
+          import base from '../playwright.config.ts';
+          import { ACCEPTED_TERMS } from '../e2e/accepted-terms.ts';
+          const SITE = process.env.SITE!;
+          export default defineConfig({
+          	testDir: '.', testMatch: '*.spike.ts', timeout: 420_000, workers: 1, reporter: 'list',
+          	expect: { timeout: 15_000 },
+          	use: { ...devices['Galaxy Tab S4 landscape'], ...base.use, baseURL: SITE, ...(process.env.PROXY && { proxy: { server: process.env.PROXY } }),
+          		storageState: { cookies: [], origins: [{ origin: SITE, localStorage: [{ name: 'grim-games:storyteller-sounds:v1', value: 'on' }, ACCEPTED_TERMS] }] },
+          		 serviceWorkers: 'block', trace: 'off', actionTimeout: 20_000,
+          		permissions: ['microphone', 'camera'],
+          		launchOptions: { ...base.use?.launchOptions, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--allow-loopback-in-peer-connection'] } }
+          });
+          END_OF_FILE
+          cat > spike/obs.spike.ts <<'END_OF_FILE'
+          import { spawn, type ChildProcess } from 'node:child_process';
+          import { mkdirSync, writeFileSync } from 'node:fs';
+          import { expect, test, type Page } from '@playwright/test';
+          import { chooseScript, toBoard } from '../e2e/new-game.ts';
+          import { closePane, openPane } from '../e2e/players.ts';
+
+          const OUT = 'obs-out';
+          mkdirSync(OUT, { recursive: true });
+
+          /** OBS itself, through the remote control it comes with (obs-websocket 5). */
+          async function obsRemote() {
+          	const ws = new WebSocket('ws://127.0.0.1:4455');
+          	const waits = new Map<string, (d: any) => void>();
+          	let loud = 0;
+          	await new Promise<void>((done, fail) => {
+          		ws.onerror = () => fail(new Error('no OBS'));
+          		ws.onmessage = ({ data }) => {
+          			const { op, d } = JSON.parse(String(data));
+          			if (op === 0) ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, eventSubscriptions: 1 << 16 } }));
+          			if (op === 2) done();
+          			if (op === 7) waits.get(d.requestId)?.(d);
+          			if (op === 5 && d.eventType === 'InputVolumeMeters')
+          				for (const input of d.eventData.inputs)
+          					if (input.inputName === 'Stream') loud = Math.max(loud, ...input.inputLevelsMul.flat(), 0);
+          		};
+          	});
+          	let n = 0;
+          	const ask = (requestType: string, requestData: object = {}) =>
+          		new Promise<any>((done, fail) => {
+          			const requestId = String(++n);
+          			waits.set(requestId, (d) => d.requestStatus.result ? done(d.responseData) : fail(new Error(`${requestType}: ${d.requestStatus.comment}`)));
+          			ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
+          		});
+          	/** For a second: does the picture move, and how loud is it. */
+          	const gets = async () => {
+          		loud = 0;
+          		const shots = new Set<string>();
+          		let shot = '';
+          		for (let i = 0; i < 4; i++) {
+          			shot = (await ask('GetSourceScreenshot', { sourceName: 'Stream', imageFormat: 'png', imageWidth: 960, imageHeight: 540 })).imageData;
+          			shots.add(shot);
+          			await new Promise((r) => setTimeout(r, 300));
+          		}
+          		return { moves: shots.size > 1, loud: +loud.toFixed(3), shot };
+          	};
+          	return { ask, gets };
+          }
+          async function watched(page: Page) {
+          	await page.addInitScript(() => {
+          		const w = window as any; w.pcs = []; w.socks = []; w.said = [];
+          		const Pc = window.RTCPeerConnection;
+          		(window as any).RTCPeerConnection = class extends Pc { constructor(c?: RTCConfiguration) { super(c); w.pcs.push(this); w.conf = c; } };
+          		const Ws = window.WebSocket;
+          		(window as any).WebSocket = class extends Ws {
+          			constructor(u: string | URL, p?: string | string[]) { super(u, p); w.socks.push(this); this.addEventListener('message', (e) => w.said.push(String(e.data).slice(0, 300))); }
+          			send(d: any) { if (typeof d === 'string' && d.includes('"hello"')) { const s = JSON.parse(d); if (s.role === 'host') { w.key = s.key; w.host = this; } } super.send(d); }
+          		};
+          	});
+          }
+          /** Night on the Storyteller's own board, which the call follows. */
+          const bank = (page: Page, name: string) => page.getByRole('list', { name: 'Reminder bank' }).locator('..').getByRole('button', { name, exact: true }).tap();
+          async function night(page: Page) {
+          	await closePane(page);
+          	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+          	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+          	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+          	await page.getByRole('dialog', { name: 'Character for Seat 1' }).getByRole('button', { name: 'Imp', exact: true }).tap();
+          	await page.keyboard.press('Escape');
+          	await expect(sheet).toBeHidden();
+          	await bank(page, 'Start game');
+          	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
+          	await page.waitForTimeout(500);
+          	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+          }
+          async function morning(page: Page) {
+          	await bank(page, 'End night');
+          	const ask = page.getByRole('alertdialog', { name: 'End the night?' });
+          	await page.waitForTimeout(500);
+          	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+          }
+
+          let program: ChildProcess | undefined;
+          test.afterAll(() => program?.kill('SIGKILL'));
+
+          test('real OBS on this machine, on the live site', async ({ page, baseURL }) => {
+          	const obs = await obsRemote();
+          	const about = await obs.ask('GetVersion');
+          	console.log(`OBS ${about.obsVersion} on ${about.platformDescription}`);
+          	await watched(page);
+          	await page.goto('/new');
+          	await chooseScript(page, 'Trouble Brewing');
+          	await page.getByRole('button', { name: 'Create game' }).tap();
+          	await toBoard(page);
+          	const board = new URL(page.url()).pathname;
+          	await page.goto(`${board}/room`);
+          	await expect(page.getByTestId('share-code')).toHaveText(/^\s*\d{3}\s*\d{3}\s*$/);
+          	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+          	await page.goto(board);
+          	const session = await openPane(page, 'Call');
+          	await session.getByText('Voice', { exact: true }).tap();
+          	const setup = page.getByRole('dialog', { name: 'Voice and video' });
+          	await setup.getByText('I’m 13 or over', { exact: true }).tap();
+          	await setup.getByRole('button', { name: 'Join the call' }).tap();
+          	await session.getByText('Video', { exact: true }).tap();
+          	await page.waitForTimeout(800);
+          	const sends = () => page.evaluate(() => (window as any).pcs.some((p: RTCPeerConnection) => p.getSenders().some((s) => s.track?.kind === 'video')));
+          	if (!(await sends())) await page.getByTestId('call-camera').first().tap();
+          	await expect.poll(sends).toBe(true);
+          	const host = (message: object) => page.evaluate((m) => (window as any).host.send(JSON.stringify(m)), message);
+          	const secret = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+          	const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+          	await host({ type: 'voice-phase', phase: 'day' });
+          	await host({ type: 'stream-allow', on: true });
+          	await host({ type: 'stream-start', hash, agreed: true, adult: true, layout: 'table' });
+
+          	const scene = (await obs.ask('GetSceneList')).currentProgramSceneName;
+          	await obs.ask('CreateInput', { sceneName: scene, inputName: 'Stream', inputKind: 'browser_source', inputSettings: { url: `${baseURL}/stream#${code}.${secret}`, width: 1920, height: 1080, reroute_audio: true } });
+          	let step = 0;
+          	const until = async (ok: (g: any) => boolean, what: string) => {
+          		const from = Date.now();
+          		let last: any;
+          		let good = false;
+          		while (!good && Date.now() - from < 40_000) good = ok((last = await obs.gets()));
+          		writeFileSync(`${OUT}/${++step}-${what.replace(/\W+/g, '-')}.png`, Buffer.from(last.shot.split(',')[1], 'base64'));
+          		console.log(`${good ? 'ok' : 'FAILED'} ${what}: ${((Date.now() - from) / 1000).toFixed(1)} s, moves ${last.moves}, loud ${last.loud}`);
+          		expect.soft(good, what).toBe(true);
+          	};
+          	const plays = (g: any) => g.moves && g.loud > 0.001;
+          	const still = (g: any) => !g.moves && g.loud === 0;
+          	const yes = (on: boolean) => host({ type: 'stream-me', voice: on, camera: on, adult: on });
+          	await until(still, 'before a yes nothing');
+          	await yes(true);
+          	await until(plays, 'on our servers');
+
+          	if (process.env.ON_HOST) {
+          	const key = await page.evaluate(async (path) => ((await (await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${(window as any).key}` } })).json()) as any).key, `/api/room/${code}/call-host`);
+          	const lines: string[] = [];
+          	program = spawn(process.env.ENGINE!, ['-port', '9900', '-alone'], { stdio: ['pipe', 'pipe', 'pipe'] });
+          	program.stdout!.on('data', (d) => lines.push(String(d)));
+          	program.stderr!.on('data', (d) => lines.push(String(d)));
+          	program.stdin!.write(JSON.stringify({ do: 'host', site: baseURL, code, key }) + '\n');
+          	await page.waitForTimeout(3000);
+          	const from = await page.evaluate(() => (window as any).said.length);
+          	await host({ type: 'voice-program', on: true });
+          	await page.waitForTimeout(8000);
+          	console.log('the call went to the program:', (await page.evaluate((n) => (window as any).said.slice(n), from)).some((m: string) => m.includes('"voice-ice"') && m.includes('locked')));
+          	await until(plays, 'on the program');
+          	// Figures say who the program sends to, and whether through the relay; no address is printed.
+          	console.log(lines.join('').split('\n').filter((l) => l.includes('"figures"')).at(-1));
+          	}
+          	await yes(false);
+          	await until(still, 'yes taken back');
+          	await yes(true);
+          	await until(plays, 'yes again');
+          	await night(page);
+          	await until(still, 'night');
+          	await morning(page);
+          	await until(plays, 'day again');
+          	if (program) {
+          		program.kill();
+          		await page.waitForTimeout(4000);
+          		await until(plays, 'program closed');
+          	}
+          	await host({ type: 'stream-end' });
+          	await until(still, 'stream ended');
+          });
+          END_OF_FILE
+          cat > spike/obs.sh <<'END_OF_FILE'
+          #!/bin/bash
+          # Puts OBS $1 here with its remote control on, and opens it.
+          set -e
+          V=$1; URL=https://github.com/obsproject/obs-studio/releases/download/$V/OBS-Studio-$V
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -sfL -o obs.zip $URL-Windows-x64.zip; mkdir obs; (cd obs && 7z x -y ../obs.zip > /dev/null); touch obs/portable_mode.txt
+            C=obs/config/obs-studio
+          else
+            curl -sfL -o obs.dmg $URL-macOS-Apple.dmg; hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/obs" obs.dmg > /dev/null
+            cp -R "$RUNNER_TEMP/obs/OBS.app" "$RUNNER_TEMP/OBS.app"; C="$HOME/Library/Application Support/obs-studio"
+          fi
+          mkdir -p "$C/plugin_config/obs-websocket" "$C/basic/profiles/T" "$C/basic/scenes"
+          echo '{"server_enabled":true,"server_port":4455,"auth_required":false,"first_load":false,"alerts_enabled":false}' > "$C/plugin_config/obs-websocket/config.json"
+          printf '[General]\nFirstRun=true\nPre31Migrated=true\n' > "$C/global.ini"
+          printf '[General]\nFirstRun=true\nConfirmOnExit=false\n[Basic]\nProfile=T\nProfileDir=T\nSceneCollection=T\nSceneCollectionFile=T\nConfigOnNewProfile=false\n' > "$C/user.ini"
+          printf '[General]\nName=T\n[Video]\nBaseCX=1920\nBaseCY=1080\nOutputCX=1280\nOutputCY=720\nFPSCommon=30\n[Audio]\nSampleRate=48000\n' > "$C/basic/profiles/T/basic.ini"
+          echo '{"name":"T","current_scene":"Scene","current_program_scene":"Scene","scene_order":[{"name":"Scene"}],"sources":[{"name":"Scene","id":"scene","versioned_id":"scene","settings":{"id_counter":0,"custom_size":false,"items":[]}}]}' > "$C/basic/scenes/T.json"
+          FLAGS="--multi --disable-updater --disable-missing-files-check --disable-shutdown-check --profile T --collection T --scene Scene"
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd obs/bin/64bit && powershell -Command "Start-Process ./obs64.exe -ArgumentList '$FLAGS'")
+          else
+            open -n "$RUNNER_TEMP/OBS.app" --args $FLAGS
+          fi
+          for i in $(seq 60); do curl -s -o /dev/null --max-time 2 http://127.0.0.1:4455/ && echo "OBS is up after $i" && exit 0; [ $? = 52 ] && exit 0; sleep 1; done
+          echo "OBS never came up"; exit 1
+          END_OF_FILE
+      - name: OBS
+        run: bash spike/obs.sh ${{ matrix.obs }}
+      - name: Try it
+        env:
+          ENGINE: ${{ github.workspace }}/engine.exe
+        run: |
+          SITE=$(node --input-type=module -e "import { SITE_URL } from './src/lib/core/brand.ts'; console.log(SITE_URL)")
+          SITE=$SITE npx playwright test -c spike/pw.config.ts
+      - name: What OBS said
+        if: always()
+        run: |
+          mkdir -p obs-out
+          cp -r obs/config/obs-studio/logs obs-out/logs || cp -r "$HOME/Library/Application Support/obs-studio/logs" obs-out/logs || true
+          cp -r test-results obs-out/ || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: obs-${{ matrix.os }}-${{ matrix.obs }}
+          path: obs-out
+          retention-days: 7
