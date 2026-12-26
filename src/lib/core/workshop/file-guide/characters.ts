@@ -113,7 +113,7 @@ const ENTRY = rows<Entry>({
 		type: '{ by, art, page, people }',
 		optional: true,
 		about:
-			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details. A download also has everyone its Workshop item credits for it (people), which Publish takes from Credits and never from the file.'
+			'Who made it (by), whose art it uses (art) and its https page (page). Downloads add everyone the item credits (people), which Publish takes from Credits, not the file.'
 	}
 });
 
