@@ -10,6 +10,7 @@ import {
 	type TablePicture
 } from '#lib/core/tabletop-simulator/table-file.ts';
 import { layTable, type TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
+import { keepImported } from '#lib/features/open-table/kept-scripts.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:table-import:v1';
@@ -33,7 +34,9 @@ function parse(raw: unknown): Sorting | undefined {
 }
 
 let sorting = $state(readParsed(KEY, parse));
-let waiting = $state.raw<Omit<Sorting, 'unsaved'>>();
+/** One just imported, with the file its scripts are read from. */
+type Offered = Omit<Sorting, 'unsaved'> & { json: Json };
+let waiting = $state.raw<Offered>();
 let opening = $state.raw<TableLayout>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -44,9 +47,10 @@ function save() {
 	writeStored(KEY, $state.snapshot(sorting));
 }
 
-function open(next: Omit<Sorting, 'unsaved'>) {
-	sorting = { ...next, unsaved: false };
+function open({ table, layout, json }: Offered) {
+	sorting = { table, layout, unsaved: false };
 	waiting = undefined;
+	void keepImported(json);
 	save();
 }
 
@@ -62,10 +66,11 @@ export const tableImport = {
 	offer(file: unknown): boolean {
 		const table = readTableFile(file);
 		if (!table) return false;
-		const layout = layTable(file as Json, table.name);
+		const json = file as Json;
+		const layout = layTable(json, table.name);
 		if (!table.groups.length && !layout.pieces.length) return false;
-		if (sorting?.unsaved) waiting = { table, layout };
-		else open({ table, layout });
+		if (sorting?.unsaved) waiting = { table, layout, json };
+		else open({ table, layout, json });
 		return true;
 	},
 	/** Its pieces, when it has any the open table can hold. */

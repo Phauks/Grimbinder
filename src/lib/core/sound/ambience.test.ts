@@ -9,6 +9,7 @@ import {
 	loopOffset,
 	parseAmbience
 } from './ambience.ts';
+import { packSoundId } from './soundboard.ts';
 
 describe('the recordings', () => {
 	it('are all in static/sounds/ambience, with nothing unused there', () => {
@@ -29,27 +30,21 @@ describe('the recordings', () => {
 });
 
 describe('ambienceOptions', () => {
-	it("lists the scene's own recordings first, then weather and fire, never the other scene's", () => {
-		const night = ambienceOptions('night');
-		expect(night[0].kind).toBe('night');
-		expect(night.map((mix) => mix.kind)).not.toContain('day');
-		expect(night.at(-1)?.kind).toBe('fire');
-		expect(ambienceOptions('day').map((mix) => mix.kind)).not.toContain('night');
-		expect(ambienceOptions('day').some((mix) => mix.kind === 'weather')).toBe(true);
-	});
-
 	it('offers each default in its own scene', () => {
-		expect(ambienceMix(DEFAULT_AMBIENCE.night)?.kind).toBe('night');
-		expect(ambienceMix(DEFAULT_AMBIENCE.day)?.kind).toBe('day');
+		for (const scene of ['night', 'day'] as const) {
+			expect(ambienceOptions(scene).map((mix) => mix.id)).toEqual([DEFAULT_AMBIENCE[scene]]);
+		}
 	});
 });
 
 describe('parseAmbience', () => {
-	it("keeps a recording the scene offers and defaults anything else, such as the other scene's", () => {
-		expect(parseAmbience('night', 'fire-crackle')).toBe('fire-crackle');
+	it("keeps a recording the scene offers or a pack's music, and defaults anything else", () => {
+		expect(parseAmbience('night', 'night-meadow')).toBe('night-meadow');
 		expect(parseAmbience('night', 'day-forest')).toBe(DEFAULT_AMBIENCE.night);
-		expect(parseAmbience('day', 'gone')).toBe(DEFAULT_AMBIENCE.day);
+		expect(parseAmbience('day', 'night-loons')).toBe(DEFAULT_AMBIENCE.day);
 		expect(parseAmbience('day', undefined)).toBe(DEFAULT_AMBIENCE.day);
+		const music = packSoundId('wildheart-fires', 'fire-crackle');
+		expect(parseAmbience('night', music)).toBe(music);
 	});
 });
 

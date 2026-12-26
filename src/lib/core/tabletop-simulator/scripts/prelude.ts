@@ -1,0 +1,330 @@
+/**
+ * The part of the scripts' world written in Lua: an object with its commands, a player, vectors
+ * and colours, and each script's own globals. What a command does is `command`'s (commands.ts);
+ * the names are Tabletop Simulator's own (https://api.tabletopsimulator.com/).
+ *
+ * A command is called with a dot or a colon there, so what it is called on is dropped when it is
+ * its first argument too.
+ */
+export const PRELUDE = String.raw`
+local command, known = ...
+local things, players = {}, {}
+local Thing, Person = {}, {}
+
+local function bound(store, on, name)
+	local own = rawget(on, store)
+	if not own[name] then
+		own[name] = function(first, ...)
+			if rawequal(first, on) then return command(store .. '.' .. name, on, ...) end
+			return command(store .. '.' .. name, on, first, ...)
+		end
+	end
+	return own[name]
+end
+
+-- What some kinds of object keep in a part of their own, read and written as their value.
+local function part(on)
+	local function value() return tonumber(on.getValue()) or 0 end
+	local function set(_, to)
+		if to == nil then to = _ end
+		return on.setValue(to)
+	end
+	return {
+		getValue = function() return on.getValue() end,
+		setValue = set,
+		increment = function() return set(nil, value() + 1) end,
+		decrement = function() return set(nil, value() - 1) end,
+		clear = function() return set(nil, 0) end
+	}
+end
+-- The parts of an object's model, which there is none of here: they take anything and do nothing.
+local nothing = setmetatable({}, { __index = function() return function() end end })
+Thing.__index = function(on, name)
+	if name == 'UI' then return UI end
+	if name == 'Counter' or name == 'TextTool' then return part(on) end
+	if name == 'getComponent' or name == 'getComponentInChildren' or name == 'getChild' then
+		command('thing.get', on, name)
+		return function() return nothing end
+	end
+	if known.thing[name] then return bound('thing', on, name) end
+	return command('thing.get', on, name)
+end
+Thing.__newindex = function(on, name, value) command('thing.set', on, name, value) end
+Thing.__eq = function(a, b) return rawget(a, 'guid') == rawget(b, 'guid') end
+Thing.__tostring = function(on) return on.name .. ' (' .. rawget(on, 'guid') .. ')' end
+
+function __thing(guid)
+	if not things[guid] then things[guid] = setmetatable({ guid = guid, thing = {} }, Thing) end
+	return things[guid]
+end
+
+Person.__index = function(on, name)
+	if known.person[name] then return bound('person', on, name) end
+	return command('person.get', on, name)
+end
+Person.__newindex = function(on, name, value) command('person.set', on, name, value) end
+Person.__eq = function(a, b) return rawget(a, 'color') == rawget(b, 'color') end
+
+function __player(color)
+	if not players[color] then
+		players[color] = setmetatable({ color = color, person = {} }, Person)
+	end
+	return players[color]
+end
+
+-- Vectors and colours: read by letter or by number, as makers do both.
+local function kind(name, letters, plain)
+	local Kind = {}
+	local at = {}
+	for i, letter in ipairs(letters) do at[letter] = i end
+	Kind.__index = function(on, key) return rawget(on, at[key]) or Kind[key] end
+	Kind.__newindex = function(on, key, value) rawset(on, at[key] or key, value) end
+	Kind.__eq = function(a, b)
+		for i = 1, #letters do if a[i] ~= b[i] then return false end end
+		return true
+	end
+	Kind.__tostring = function(on)
+		local parts = {}
+		for i, letter in ipairs(letters) do parts[i] = letter .. ' = ' .. tostring(on[i]) end
+		return name .. ': { ' .. table.concat(parts, ', ') .. ' }'
+	end
+	Kind.new = function(first, ...)
+		local from = type(first) == 'table' and first or { first, ... }
+		local out = {}
+		for i, letter in ipairs(letters) do out[i] = from[i] or from[letter] or plain[i] end
+		return setmetatable(out, Kind)
+	end
+	Kind.copy = function(on) return Kind.new(on) end
+	Kind.get = function(on) return table.unpack(on) end
+	Kind.set = function(on, ...)
+		local to = Kind.new(...)
+		for i = 1, #letters do on[i] = to[i] end
+		return on
+	end
+	Kind.setAt = function(on, key, value) on[key] = value return on end
+	Kind.equals = function(a, b) return a == b end
+	Kind.lerp = function(a, b, t)
+		local out = {}
+		for i = 1, #letters do out[i] = a[i] + (b[i] - a[i]) * t end
+		return Kind.new(out)
+	end
+	return Kind, setmetatable(Kind, { __call = function(_, ...) return Kind.new(...) end })
+end
+
+Vector = kind('Vector', { 'x', 'y', 'z' }, { 0, 0, 0 })
+local function each(f)
+	return function(a, b)
+		local out = {}
+		for i = 1, 3 do
+			out[i] = f(type(a) == 'number' and a or a[i], type(b) == 'number' and b or b[i])
+		end
+		return Vector.new(out)
+	end
+end
+Vector.__add = each(function(a, b) return a + b end)
+Vector.__sub = each(function(a, b) return a - b end)
+Vector.__mul = each(function(a, b) return a * b end)
+Vector.__div = each(function(a, b) return a / b end)
+Vector.__unm = function(a) return a * -1 end
+Vector.add = function(a, b) return a:set(a + Vector.new(b)) end
+Vector.sub = function(a, b) return a:set(a - Vector.new(b)) end
+Vector.scale = function(a, ...)
+	local by = select('#', ...) == 1 and type(...) == 'number' and { ..., ..., ... } or { ... }
+	return a:set(a * Vector.new(table.unpack(by)))
+end
+Vector.dot = function(a, b) return a[1] * b[1] + a[2] * b[2] + a[3] * b[3] end
+Vector.sqrMagnitude = function(a) return a:dot(a) end
+Vector.magnitude = function(a) return math.sqrt(a:dot(a)) end
+Vector.distance = function(a, b) return (a - Vector.new(b)):magnitude() end
+Vector.sqrDistance = function(a, b) return (a - Vector.new(b)):sqrMagnitude() end
+Vector.normalized = function(a)
+	local long = a:magnitude()
+	return long == 0 and a:copy() or a / long
+end
+Vector.normalize = function(a) return a:set(a:normalized()) end
+Vector.inverse = function(a) return a:set(-a) end
+Vector.heading = function(a) return math.deg(math.atan(a[1], a[3])) end
+Vector.rotateOver = function(a, axis, angle)
+	local i, j = 1, 3
+	if axis == 'x' then i, j = 3, 2 elseif axis == 'z' then i, j = 2, 1 end
+	local c, s = math.cos(math.rad(angle)), math.sin(math.rad(angle))
+	a[i], a[j] = a[i] * c + a[j] * s, a[j] * c - a[i] * s
+	return a
+end
+Vector.between = Vector.sub
+
+Color = kind('Color', { 'r', 'g', 'b', 'a' }, { 0, 0, 0, 1 })
+Color.fromString = function(name) return Color[name] end
+Color.fromHex = function(hex)
+	local out = {}
+	for pair in hex:gsub('^#', ''):gmatch('%x%x') do out[#out + 1] = tonumber(pair, 16) / 255 end
+	return Color.new(out)
+end
+Color.toHex = function(on, alpha)
+	local out = ''
+	for i = 1, alpha and 4 or 3 do
+		out = out .. string.format('%02x', math.floor(on[i] * 255 + 0.5))
+	end
+	return out
+end
+Color.list = {
+	'White', 'Brown', 'Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Grey',
+	'Black'
+}
+local added = {}
+Color.Add = function(name, colour)
+	added[name:lower()] = Color.new(colour)
+	Color.list[#Color.list + 1] = name
+end
+setmetatable(Color, {
+	__call = function(_, ...) return Color.new(...) end,
+	__index = function(_, name)
+		local own = type(name) == 'string' and added[name:lower()]
+		if own then return own:copy() end
+		local found = type(name) == 'string' and command('stringColorToRGB', name)
+		return found and Color.new(found) or nil
+	end
+})
+__vector, __color = Vector.new, Color.new
+
+-- The global commands, each under its own name or in its own group.
+local function group(name)
+	return setmetatable({}, {
+		__index = function(_, key)
+			if known.group[name .. '.' .. key] then
+				return function(...) return command(name .. '.' .. key, ...) end
+			end
+			local value = command('group.get', name, key)
+			if value == nil and tostring(key):match('^%l+%u') then return function() end end
+			return value
+		end,
+		__newindex = function(_, key, value) command('group.set', name, key, value) end
+	})
+end
+for name in pairs(known.global) do
+	_G[name] = _G[name] or function(...) return command(name, ...) end
+end
+for _, name in ipairs(known.groups) do _G[name] = group(name) end
+-- These are called with a colon by some makers and with a dot by others.
+for _, name in ipairs(known.groups) do
+	local at, inner = _G[name], getmetatable(_G[name]).__index
+	getmetatable(at).__index = function(on, key)
+		local found = inner(on, key)
+		if type(found) ~= 'function' then return found end
+		return function(first, ...)
+			if rawequal(first, at) then return found(...) end
+			return found(first, ...)
+		end
+	end
+end
+
+Player = setmetatable({}, {
+	__index = function(_, name)
+		if known.group['Player.' .. tostring(name)] then
+			return function() return command('Player.' .. name) end
+		end
+		return command('Player.at', name)
+	end
+})
+
+local words = tostring
+function print(...)
+	local out = {}
+	for i = 1, select('#', ...) do out[i] = words((select(i, ...))) end
+	command('print', table.concat(out, '\t'))
+end
+log = print
+unpack = table.unpack
+table.getn = function(t) return #t end
+math.pow = function(a, b) return a ^ b end
+math.atan2 = math.atan
+math.mod = math.fmod
+string.gfind = string.gmatch
+-- MoonSharp has one kind of number, so a fraction is cut down where Lua 5.3 refuses it.
+local random, format = math.random, string.format
+math.random = function(a, b)
+	if b then return random(math.floor(a), math.floor(b)) end
+	if a then return random(math.floor(a)) end
+	return random()
+end
+string.format = function(how, ...)
+	local values, at = { ... }, 0
+	for spec in how:gsub('%%%%', ''):gmatch('%%[-+ #0-9.]*(%a)') do
+		at = at + 1
+		if spec:match('[dixXoc]') and tonumber(values[at]) then
+			values[at] = math.floor(tonumber(values[at]))
+		end
+	end
+	return format(how, table.unpack(values, 1, select('#', ...)))
+end
+bit32 = {
+	band = function(a, b) return a & b end,
+	bor = function(a, b) return a | b end,
+	bxor = function(a, b) return a ~ b end,
+	lshift = function(a, b) return a << b end,
+	rshift = function(a, b) return a >> b end
+}
+
+-- Each script's own globals: what it doesn't set itself is everyone's.
+local shared = _G
+local envs = {}
+local function env(owner)
+	if not envs[owner] then
+		local own = setmetatable({}, { __index = shared })
+		own._G = own
+		own.self = owner == '-1' and Global or __thing(owner)
+		envs[owner] = own
+	end
+	return envs[owner]
+end
+Global = __thing('-1')
+
+local running = {}
+function startLuaCoroutine(owner, name)
+	local run = env(rawget(owner, 'guid'))[name]
+	if type(run) ~= 'function' then return false end
+	running[#running + 1] = coroutine.create(run)
+	return true
+end
+
+local read = load
+function load(text, name, _, own)
+	if type(text) == 'function' then
+		local parts = {}
+		for part in text do parts[#parts + 1] = part end
+		text = table.concat(parts)
+	end
+	return read(command('plain', text), name, 't', own or shared)
+end
+loadstring = load
+dofile, loadfile, collectgarbage, string.dump = nil, nil, function() return 0 end, nil
+
+return {
+	open = function(owner, text, name)
+		local run, problem = read(text, '=' .. name, 't', env(owner))
+		if not run then error(problem, 0) end
+		run()
+	end,
+	forget = function(owner) envs[owner] = nil end,
+	call = function(owner, name, ...)
+		local run = env(owner)[name]
+		if type(run) == 'function' then return run(...) end
+	end,
+	has = function(owner, name) return type(env(owner)[name]) == 'function' end,
+	get = function(owner, name) return env(owner)[name] end,
+	set = function(owner, name, value) env(owner)[name] = value end,
+	busy = function() return #running > 0 end,
+	-- Every routine under way goes on until its next yield; one that fails is over.
+	resume = function()
+		local now = running
+		running = {}
+		local problem
+		for _, routine in ipairs(now) do
+			local went, said = coroutine.resume(routine)
+			if not went then problem = problem or said
+			elseif coroutine.status(routine) ~= 'dead' then running[#running + 1] = routine end
+		end
+		if problem then error(problem, 0) end
+	end
+}
+`;

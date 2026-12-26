@@ -10,8 +10,6 @@
  */
 import type { BackgroundFile, GameBackground } from '#lib/core/backgrounds/background-file.ts';
 import { readLayers, type Layer } from '#lib/core/backgrounds/layers.ts';
-import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
-import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
 import { idbStore } from '#lib/ui/idb-store.ts';
 import { mediaChanged } from '#lib/ui/media-index.ts';
 import { unpackPicture } from '#lib/ui/picked-picture.ts';
@@ -22,25 +20,18 @@ export type BackgroundChoice =
 	| { kind: 'game' }
 	| { kind: 'image'; image: Blob }
 	| { kind: 'script' }
-	/** A still background and its settings (M72, core/backgrounds/still.ts). */
-	| ({ kind: 'preset' } & StillChoice)
-	/** An animated background and its settings (M43, core/backgrounds/moving.ts). */
-	| ({ kind: 'moving' } & MovingChoice)
 	/** Someone's own layers and what they are called (M201, core/backgrounds/layers.ts). */
 	| { kind: 'layers'; name: string; layers: Layer[] };
 
 /** The choice that puts a Library or Workshop background on a board: its own copy of it. */
-export const choiceOf = ({ name, scene }: Pick<BackgroundFile, 'name' | 'scene'>) =>
-	(scene.kind === 'layers'
-		? { ...scene, name }
-		: { ...scene, params: { ...scene.params } }) as BackgroundChoice;
+export const choiceOf = ({
+	name,
+	scene
+}: Pick<BackgroundFile, 'name' | 'scene'>): BackgroundChoice => ({ ...scene, name });
 
-/** What `BoardBackdrop` draws for a choice or a shared scene; nothing for a picture or none. */
-export const drawnScene = (shown: BackgroundChoice | BackgroundFile['scene'] | undefined) => ({
-	preset: shown?.kind === 'preset' ? shown : undefined,
-	moving: shown?.kind === 'moving' ? shown : undefined,
-	layers: shown?.kind === 'layers' ? shown.layers : undefined
-});
+/** The layers `BoardBackdrop` draws for a choice; none for a picture or a plain board. */
+export const drawnLayers = (shown: BackgroundChoice | undefined): Layer[] | undefined =>
+	shown?.kind === 'layers' ? shown.layers : undefined;
 
 /** What a choice shows on the board of a game that brings `own`, or no background. */
 export const shownChoice = (
@@ -68,14 +59,6 @@ export function parseBackground(raw: unknown): BackgroundChoice | undefined {
 	const value = raw as { kind?: unknown; image?: unknown; name?: unknown; layers?: unknown };
 	if (value.kind === 'none' || value.kind === 'script' || value.kind === 'game')
 		return { kind: value.kind };
-	if (value.kind === 'preset') {
-		const still = parseStill(value);
-		return still && { kind: 'preset', ...still };
-	}
-	if (value.kind === 'moving') {
-		const moving = parseMoving(value);
-		return moving && { kind: 'moving', ...moving };
-	}
 	if (value.kind === 'layers') {
 		const read = readLayers(value.layers);
 		return read.ok && typeof value.name === 'string'

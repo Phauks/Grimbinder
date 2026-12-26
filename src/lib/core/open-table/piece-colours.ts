@@ -19,6 +19,12 @@ export const PLAYING_CARD = { card: '#f7f2e6', black: '#1c1a21', red: '#a3241c' 
 /** A piece whose picture couldn't be copied, with its name on it instead. */
 export const NO_PICTURE_COLOUR = '#5b5563';
 
+/** A plain block that a script puts on the table. */
+export const SCRIPT_PIECE = '#c8c8c8';
+
+/** A button of an imported table's script whose maker gave it no colours. */
+export const SCRIPT_BUTTON = { ground: '#ffffff', ink: '#000000' } as const;
+
 /**
  * A piece's words on its colour: white or black, whichever reads better. On any colour at all
  * one of the two is past the 4.5 to 1 that small words need, which softer inks can't promise.
