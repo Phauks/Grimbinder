@@ -18,7 +18,6 @@ export const TOKEN_APPEARANCE_ROWS = {
 	},
 	tokenIconScale: {
 		label: 'characters.tokenIconSize',
-		help: 'characters.tokenIconSizeHelp',
 		range: ICON_SCALE
 	},
 	nightBadges: { label: 'characters.nightBadges', help: 'characters.nightBadgesHelp' },
@@ -29,17 +28,14 @@ export const TOKEN_APPEARANCE_ROWS = {
 	},
 	reminderScale: {
 		label: 'characters.reminderSize',
-		help: 'characters.reminderSizeHelp',
 		range: TOKEN_SCALE
 	},
 	reminderIconScale: {
 		label: 'characters.reminderIconSize',
-		help: 'characters.reminderIconSizeHelp',
 		range: ICON_SCALE
 	},
 	reminderLabelWidth: {
 		label: 'characters.reminderLabelWidth',
-		help: 'characters.reminderLabelWidthHelp',
 		range: REMINDER_LABEL_WIDTH
 	},
 	reminderLabelWrap: {
@@ -53,7 +49,6 @@ export const TOKEN_APPEARANCE_ROWS = {
 	},
 	inlineNameIconScale: {
 		label: 'characters.inlineNameIconSize',
-		help: 'characters.inlineNameIconSizeHelp',
 		range: TOKEN_SCALE
 	},
 	inlineNameBadgeScale: {
@@ -79,7 +74,7 @@ export const TOKEN_APPEARANCE_ROWS = {
 } as const satisfies Partial<
 	Record<
 		keyof TokenAppearance,
-		{ label: string; help: string; range?: { min: number; max: number; step: number } }
+		{ label: string; help?: string; range?: { min: number; max: number; step: number } }
 	>
 >;
 

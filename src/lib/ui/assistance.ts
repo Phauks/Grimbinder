@@ -36,91 +36,74 @@ export const GAME_ASSIST_KEYS: readonly AssistKey[] = ASSIST_KEYS.filter(
 	(key) => key !== 'stackReminders' && key !== 'explainTerms'
 );
 
-export const ASSIST_LABELS: Record<AssistKey, { label: string; description: string }> = {
+export const ASSIST_LABELS: Record<AssistKey, { label: string; description?: string }> = {
 	nightWalkthrough: {
 		label: 'Walk me through the night',
-		description:
-			'Tonight as a checklist to tick off, with who wakes marked on the board. Off shows the night order alone.'
+		description: 'A checklist of who to wake.'
 	},
 	nightAnswers: {
 		label: 'Work out night answers',
-		description:
-			'Town Crier, Flowergirl, Undertaker, Juggler, Gossip and Oracle answers from the grimoire and day log.'
+		description: 'For the Undertaker, Oracle and others.'
 	},
 	infoSuggestions: {
 		label: 'Suggest information',
-		description: 'Washerwoman, Librarian, Investigator and similar steps list true options first.'
+		description: 'Lists true answers first.'
 	},
 	preDayReminders: {
-		label: 'Pre-day reminders',
-		description: 'After the night, list what to watch for today, like an unused Slayer shot.'
+		label: 'Morning reminders',
+		description: 'What to watch for today, like an unused Slayer shot.'
 	},
 	deathCause: {
-		label: 'Ask how players died',
-		description: 'Offer a cause when you mark someone dead. You can always set it later.'
+		label: 'Ask how players died'
 	},
 	deathReminderMarks: {
-		label: 'Dead reminders mark players dead',
-		description:
-			'A Dead or Died Today reminder put on a living player marks them dead at once, with Undo.'
+		label: 'Dead reminders mark players dead'
 	},
 	reviveReminderAsk: {
 		label: 'Ask to revive',
-		description: 'When an Alive reminder goes on a dead player, offer to bring them back.'
+		description: 'When you put Alive on a dead player.'
 	},
 	deadReminderAsk: {
-		label: "Ask before a dead character's reminder",
-		description:
-			'When a reminder goes on the board for a character whose player is dead, confirm it first.'
+		label: "Ask before a dead character's reminder"
 	},
 	flowReminderAsk: {
 		label: 'Ask to take the earlier token off',
-		description:
-			"When a token that follows another goes on the same player, such as the Pixie's Has Ability after Mad, offer to take the earlier one off."
+		description: 'Like the Pixie’s Mad, once they have the ability.'
 	},
 	demonVotedButton: {
 		label: 'Demon voted and Minion nominated buttons',
-		description:
-			'While a Flowergirl or Town Crier is in play, a button on their row of the day for their night answer.'
+		description: 'For the Flowergirl and Town Crier.'
 	},
 	savantInfo: {
 		label: 'Suggest Savant information',
-		description:
-			"One true and one false statement for the Savant, worked out from the grimoire, in the Savant seat's ⋯ menu, and offered before each Dawn."
+		description: 'One true and one false, before each dawn.'
 	},
 	playerClaims: {
 		label: 'Log player claims',
-		description:
-			"Guesses on the Juggler's row of the day, Statement on the Gossip's and Guess on the Amnesiac's, also in their seat's ⋯ menu, for their answers."
+		description: 'For the Juggler, Gossip and Amnesiac.'
 	},
 	trackNominations: {
-		label: 'Track nominations',
-		description: 'Marks each seat that nominated or was nominated today.'
+		label: 'Track nominations'
 	},
 	gameEndPrompts: {
 		label: 'Game end prompts',
-		description:
-			'When a win condition is met, such as the Saint executed, list why and offer to end the game.'
+		description: 'Asks to end the game when a team has won.'
 	},
 	dayAfterNight: {
-		label: 'Open the day after End night',
-		description: 'Open Day View'
+		label: 'Open the day after End night'
 	},
 	stackReminders: {
 		label: 'Stack duplicate reminders',
-		description:
-			'Show several copies of one reminder as a single token with a count. Off shows each copy.'
+		description: 'Shows copies as one token with a count.'
 	},
 	characterTokens: {
 		label: 'Show characters as tokens',
-		description:
-			'When you show a player one character, such as You are, a big token with its name and ability. Off lists it as the script does.'
+		description: 'Shows players a big token, not a line of text.'
 	},
 	// Shown in Settings › Rules terms, not Storyteller settings: players use it too (Trevor).
 	explainTerms: {
-		label: 'Underline rules terms with glossary definitions',
-		description:
-			'A dotted underline on rules words such as poisoned, drunk or might, on every screen. Choose one for its definition. Off shows plain text.'
+		label: 'Underline rules terms',
+		description: 'Press one for its definition.'
 	}
 };
 

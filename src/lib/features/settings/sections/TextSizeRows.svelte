@@ -12,7 +12,6 @@
 
 <SettingSlider
 	label={t('settings.textSize')}
-	description={t('settings.textSizeHelp')}
 	value={preferences.current.textScale}
 	defaultValue={DEFAULT_PREFERENCES.textScale}
 	{...TEXT_SCALE}
