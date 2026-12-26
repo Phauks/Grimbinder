@@ -1,3 +1,7 @@
+import { t } from '#lib/i18n/locale.svelte.ts';
+import { toast } from '#lib/ui/primitives/toaster.ts';
+import { appSaves, saveInApp } from './own-app.ts';
+
 /**
  * Saves text as a file on the device (a script's JSON, a character, diagnostics). One helper
  * for every download (component review, 2026-10-17: three hand-written copies).
@@ -8,6 +12,10 @@ export function downloadFile(fileName: string, text: string, type = 'application
 
 /** Saves a file already made (a picture) on the device. */
 export function downloadBlob(fileName: string, blob: Blob): void {
+	if (appSaves()) {
+		void saveInApp(fileName, blob).catch(() => toast(t('common.notSaved', { file: fileName })));
+		return;
+	}
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;

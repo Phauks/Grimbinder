@@ -2,6 +2,7 @@ import { buildInfo } from '#lib/build-info.ts';
 import { REPOSITORY_URL } from '#lib/features/about/report-issue.ts';
 import { BUILD_CACHE_PREFIX, RUNTIME_CACHE } from '#lib/features/offline/cache-rules.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
+import { ownApp } from '#lib/ui/own-app.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { scrubUrls } from './app-error.ts';
 import {
@@ -79,7 +80,8 @@ async function storageSection(): Promise<DiagnosticSection> {
 }
 
 function deviceSection(): DiagnosticSection {
-	const installed = matchMedia('(display-mode: standalone)').matches;
+	const app = ownApp();
+	const installed = !!app || matchMedia('(display-mode: standalone)').matches;
 	return {
 		id: 'device',
 		title: 'errors.diag.device',
@@ -93,7 +95,9 @@ function deviceSection(): DiagnosticSection {
 			{ label: 'errors.diag.touchPoints', value: String(navigator.maxTouchPoints) },
 			{
 				label: 'errors.diag.displayMode',
-				value: installed ? t('errors.diag.installed') : t('errors.diag.inBrowser')
+				value:
+					(installed ? t('errors.diag.installed') : t('errors.diag.inBrowser')) +
+					(app ? ` (${app.system} ${app.version})` : '')
 			},
 			{ label: 'errors.diag.languages', value: navigator.languages.join(', ') },
 			{ label: 'errors.diag.online', value: yesNo(navigator.onLine) },
