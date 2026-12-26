@@ -13,7 +13,18 @@ export const APP_FILES = {
 } as const;
 export type AppFile = keyof typeof APP_FILES;
 
-export const appFilePath = (file: AppFile): string => `/api/app/file/${file}`;
+/** The newest one, or an older `version` of it. */
+export const appFilePath = (file: AppFile, version?: string): string =>
+	`/api/app/file/${file}${version ? `/${version}` : ''}`;
+
+/** What the Downloads page lists of the versions before the newest one. */
+export const APP_VERSIONS_PATH = '/api/app/versions';
+export interface AppVersion {
+	version: string;
+	/** When it was built, as an ISO date and time. */
+	at: string;
+	files: { file: AppFile; size: number; hash?: string }[];
+}
 
 /** The app's version, as the workflow sends each file. */
 export const APP_VERSION_HEADER = 'App-Version';
