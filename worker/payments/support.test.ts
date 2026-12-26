@@ -1,17 +1,26 @@
 import { expect, describe, it } from 'vitest';
 import {
+	CANCEL_API,
 	CHECKOUT_API,
+	CREDITS_API,
+	CREDITS_NAME_API,
 	GIFT_REFUND_API,
 	GIFTS_API,
 	NOTICES_API,
 	PAYMENTS_API,
 	SUPPORT_API,
+	REFUND_API,
+	type CreditsNames,
 	type GiftsStatus,
 	type PaymentsPage,
+	type PaymentsRefund,
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
+import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
+import { deleteAccount } from '../account/delete.ts';
+import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';
-import { goPro, signedIn, testEnv, type Device } from '../testing/client.ts';
+import { Device, goPro, signedIn, testEnv } from '../testing/client.ts';
 
 let made = 0;
 
@@ -60,15 +69,18 @@ describe('supporting the app', () => {
 	it('once gives a year at most, after any Pro they pay for', async () => {
 		const person = await adult();
 		await goPro(person);
-		await giveOnce(person, 100_000);
+		await giveOnce(person, SUPPORT_MOST);
 		const { user } = await person.session();
 		expect(user!.gift).toEqual({ from: '', support: true, months: 12 });
 		expect(user).not.toHaveProperty('given');
 	});
 
-	it.each([499, 0, -500, 550, 1_000_000, '500', null])('once can’t be %s cents', async (amount) => {
-		expect((await (await adult()).post(SUPPORT_API, { amount })).status).toBe(400);
-	});
+	it.each([400, 499, 0, -500, 550, SUPPORT_MOST + 100, '500', null])(
+		'once can’t be %s cents',
+		async (amount) => {
+			expect((await (await adult()).post(SUPPORT_API, { amount })).status).toBe(400);
+		}
+	);
 
 	it('is for people 18 or over, as Pro is', async () => {
 		const person = await signedIn(`support-${++made}@example.com`, `Support${made}`);
@@ -96,5 +108,77 @@ describe('supporting the app', () => {
 		await giveOnce(person, 500);
 		const { gifts } = await userStub(testEnv, person.id).exportAll();
 		expect(gifts.received).toMatchObject([{ from: '', support: true, months: 1 }]);
+	});
+});
+
+describe('names on the Credits page', () => {
+	const shown = async () => {
+		// Nobody signs in to read it.
+		const names = (await (await new Device().get(CREDITS_API)).json()) as CreditsNames;
+		return names.names;
+	};
+	const name = async (person: Device, to: string | null) =>
+		person.post(CREDITS_NAME_API, { name: to });
+
+	it('shows only the name a Supporter types, until they take it off', async () => {
+		const person = await adult();
+		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
+			name: null,
+			supports: false
+		});
+		expect((await name(person, 'Rowan')).status).toBe(403);
+
+		await giveOnce(person, 500);
+		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
+			name: null,
+			supports: true
+		});
+		expect((await name(person, '   ')).status).toBe(400);
+		expect((await name(person, 'pornhub')).status).toBe(422);
+		expect(await (await name(person, ' Rowan \n of  Ash ')).json()).toMatchObject({
+			name: 'Rowan of Ash'
+		});
+		expect(await shown()).toContain('Rowan of Ash');
+		expect(await accountExport(testEnv as never, person.id)).toMatchObject({
+			creditsName: 'Rowan of Ash'
+		});
+
+		expect((await name(person, null)).status).toBe(200);
+		expect(await shown()).not.toContain('Rowan of Ash');
+	});
+
+	it('goes when a one-time payment is refunded', async () => {
+		const person = await adult();
+		const id = await giveOnce(person, 500);
+		await name(person, 'Once Back');
+		await person.post(GIFT_REFUND_API, { id });
+		expect(await shown()).not.toContain('Once Back');
+	});
+
+	it('goes when a monthly payment is refunded, and stays when it only stops', async () => {
+		const [back, stopped] = [await adult(), await adult()];
+		for (const [person, as] of [
+			[back, 'Month Back'],
+			[stopped, 'Month Stopped']
+		] as const) {
+			const page = await person.post(CHECKOUT_API, { plan: 'support-10' });
+			const id = ((await page.json()) as PaymentsPage).url.split('#paid/')[1];
+			await told(person, { id });
+			expect((await name(person, as)).status).toBe(200);
+		}
+		const { refund } = (await (await back.get(REFUND_API)).json()) as PaymentsRefund;
+		expect((await back.post(REFUND_API, { back: refund!.back })).status).toBe(200);
+		await stopped.post(CANCEL_API, {});
+		const names = await shown();
+		expect(names).not.toContain('Month Back');
+		expect(names).toContain('Month Stopped');
+	});
+
+	it('goes with the account', async () => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await name(person, 'Long Gone');
+		await deleteAccount(testEnv as never, new URL('http://localhost'), person.id);
+		expect(await shown()).not.toContain('Long Gone');
 	});
 });

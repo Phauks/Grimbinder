@@ -29,7 +29,9 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 
 	await page.getByRole('radiogroup', { name: 'How often' }).getByText('One time').click();
 	await other.fill('80');
-	const pay = page.getByRole('button', { name: 'Support with $80 once' });
+	await expect(page.getByRole('button', { name: 'Support with $80 once' })).toBeDisabled();
+	await other.fill('60');
+	const pay = page.getByRole('button', { name: 'Support with $60 once' });
 	await expect(page.getByText('gets you 12 months of Pro')).toBeVisible();
 
 	const back = page.waitForURL(/#thanks\//);
@@ -49,16 +51,37 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	await thanks.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByTestId('account-plan')).toContainText('for supporting the app');
 
-	// It can be had back, like any payment.
+	// Their name goes on the Credits page only once they type it.
+	await page.goto('/profile');
+	await expect(page.getByTestId('credits-name')).toHaveText('None');
+	await page.getByRole('button', { name: 'Edit your Credits page name' }).click();
+	const naming = page.getByRole('dialog', { name: 'Name on the Credits page' });
+	await expect(naming.getByLabel('Name', { exact: true })).toHaveValue('');
+	const shown = `Table ${testInfo.project.name}`;
+	await naming.getByLabel('Name', { exact: true }).fill(shown);
+	await naming.getByRole('button', { name: 'Show this name' }).click();
+	await expect(page.getByTestId('credits-name')).toHaveText(shown);
+	await page.goto('/credits');
+	await expect(page.getByRole('main').getByRole('listitem').getByText(shown)).toBeVisible();
+
+	// It can be had back, like any payment, and the name goes with it.
+	await page.goto('/account');
 	await page.getByRole('button', { name: 'Gifts' }).click();
 	const list = page.getByTestId('gifts-given');
-	await expect(list).toContainText('$80.00');
+	await expect(list).toContainText('$60.00');
 	await list.getByRole('button', { name: 'Refund your support' }).first().click();
 	await page
 		.getByRole('alertdialog', { name: 'Refund your support?' })
 		.getByRole('button', { name: 'Confirm' })
 		.click();
 	await expect(list).toContainText('Refunded');
+	await page.goto('/credits');
+	await page
+		.getByRole('dialog', { name: 'The Pro you got for supporting us has ended' })
+		.getByRole('button', { name: 'Done' })
+		.click();
+	await expect(page.getByRole('button', { name: /^Supporters/ })).toBeVisible();
+	await expect(page.getByText(shown)).toHaveCount(0);
 });
 
 test('Plans points an admin on to the Support page', async ({ page }, testInfo) => {

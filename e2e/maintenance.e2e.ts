@@ -54,7 +54,7 @@ test('a closed site says so over the whole app, which still opens offline', asyn
 	await page.goto('/library');
 	await expect(screen(page)).toBeVisible();
 	await expect(page.getByRole('heading', { name: "We're down for maintenance" })).toBeVisible();
-	await expect(screen(page)).toContainText(/We expect to be back around \d+:\d\d/);
+	await expect(screen(page)).toContainText(/We expect to be back around (\w+ )?\d+:\d\d/);
 	await expect(screen(page)).toContainText('faster server');
 	const again = page.getByRole('button', { name: 'Try again' });
 	await again.tap();

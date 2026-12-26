@@ -34,6 +34,15 @@ export const GIFTS_API = `${PAYMENTS_API}/gifts`;
  * answers `PaymentsPage`.
  */
 export const SUPPORT_API = `${GIFTS_API}/support`;
+/**
+ * The names Supporters show on the Credits page. `GET`: them all, as `CreditsNames`, for anyone.
+ */
+export const CREDITS_API = `${PAYMENTS_API}/credits`;
+/**
+ * The account's own name there. `GET` and `POST` `{ name }`, null to take it off, answer
+ * `CreditsNameStatus`.
+ */
+export const CREDITS_NAME_API = `${CREDITS_API}/name`;
 /** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
 export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
 /**
@@ -107,6 +116,18 @@ export interface GiftsStatus {
 		/** What comes back if they ask now; missing once it is the friend's to keep. */
 		back?: number;
 	}[];
+}
+
+export interface CreditsNames {
+	/** From A to Z. */
+	names: readonly string[];
+}
+
+export interface CreditsNameStatus {
+	/** Null while they show none. */
+	name: string | null;
+	/** They support the app now, so they can show one. */
+	supports: boolean;
 }
 
 export interface PaymentsRefund {

@@ -24,6 +24,9 @@
 	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
+	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import CreditsNameRow from '#lib/features/support/CreditsNameRow.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
@@ -202,6 +205,11 @@
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
+		<!-- Admins only, with the Support page, until that opens (plan M196). -->
+		{#if account.status === 'signed-in' && (SUPPORT_OPEN || account.admin)}
+			<svelte:element this={group} class="group">{t('support.supporter')}</svelte:element>
+			<CreditsNameRow />
+		{/if}
 		<!-- The achievements they show, and the way to all of them (Trevor, 2026-12-24: their own
 		     page), last: it only grows. -->
 		<svelte:element this={group} class="group">{t('achievements.title')}</svelte:element>

@@ -31,7 +31,8 @@ import { readBody } from '../account/routes.ts';
 import { friendBook } from '../friends/routes.ts';
 import { noStore, text } from '../http.ts';
 import { reportBox } from '../report-box.ts';
-import { hasPlan } from './providers.ts';
+import { creditAfterRefund } from './credits.ts';
+import { hasPlan, paymentProviders } from './providers.ts';
 import type { PaymentRoutesEnv } from './routes.ts';
 
 const storeOf =
@@ -59,6 +60,8 @@ export async function takeGiftNotice(
 	const gift = await settleGift(provider, id, storeOf(env), leftOver(env));
 	if (!gift) return;
 	const friend = userStub(env, gift.toId);
+	if (gift.refunded >= gift.paid && (await friend.giftsGiven()).some((own) => own.id === id))
+		await creditAfterRefund(env, paymentProviders(env, url), gift.toId, Date.now());
 	if (!(await friend.profile())) return;
 	// It starts now unless they have Pro already, so what they are told says when it ends.
 	await hasPlan(env, url, friend);
@@ -117,6 +120,7 @@ export async function handleGifts(
 		if (!(await takeBackGift(provider, gift.id, accountId, storeOf(env), leftOver(env), now))) {
 			return text('This gift can’t be refunded any more.', 409);
 		}
+		if (gift.toId === accountId) await creditAfterRefund(env, providers, accountId, now);
 		return status();
 	}
 	const me = await mine.profile();

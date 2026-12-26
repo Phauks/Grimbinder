@@ -8,6 +8,7 @@ import {
 	CANCEL_API,
 	CHECKOUT_API,
 	COVER_FEES_API,
+	CREDITS_API,
 	GIFTS_API,
 	MANAGE_API,
 	NOTICES_API,
@@ -24,6 +25,7 @@ import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
 import { canGive } from '../../src/lib/core/payments/gifts.ts';
 import { peopleOn } from '../../src/lib/core/payments/shared-plan.ts';
+import { isSupport } from '../../src/lib/core/payments/support.ts';
 import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
 import { TRIAL_DAYS, trialEnds, type TrialOffer } from '../../src/lib/core/payments/trials.ts';
 import {
@@ -44,6 +46,7 @@ import type { BookEnv } from '../friends/routes.ts';
 import { followShared } from '../friends/shared-plan.ts';
 import { noStore, text } from '../http.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
+import { creditAfterRefund, handleCreditsName, publicCredits } from './credits.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
 import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
 import { changeShared, sharedOf } from './shared.ts';
@@ -88,6 +91,8 @@ export async function handlePayments(
 			if (!provider) return text('Not found', 404);
 			return await takeNotice(request, env, url, provider);
 		}
+		const credits = await publicCredits(request, env, url);
+		if (credits) return credits;
 		return await handleAccountPayments(request, env, url, providers);
 	} catch (error) {
 		// A provider that gets an error sends its notice again later.
@@ -171,6 +176,10 @@ async function handleAccountPayments(
 		}
 		return handleGifts(request, env, url, { accountId: auth.userId, providers, selling, mayAsk });
 	}
+	if (path.startsWith(CREDITS_API) && (request.method === 'GET' || sameOriginJson(request, url))) {
+		const own = await handleCreditsName(request, env, path, providers, auth.userId, now);
+		if (own) return own;
+	}
 	if (request.method === 'GET') {
 		if (path === PAYMENTS_API) return status();
 		if (path !== REFUND_API) return text('Not found', 404);
@@ -250,6 +259,8 @@ async function handleAccountPayments(
 		const it = await paying();
 		if (!it) return text(NO_SUBSCRIPTION, 404);
 		const done = await refundAndEnd(it.provider, it.subscription, user, back, now);
+		if (done && isSupport(it.subscription.plan))
+			await creditAfterRefund(env, providers, auth.userId, now);
 		return done ? status() : text('The amount has changed. Check it again.', 409);
 	}
 	if (path === MANAGE_API) {

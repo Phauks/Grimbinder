@@ -3,6 +3,7 @@
 	import {
 		SUPPORT_AMOUNTS,
 		SUPPORT_LEAST,
+		SUPPORT_MOST,
 		SUPPORT_MOST_MONTHS,
 		SUPPORT_OPEN,
 		canSupportWith,
@@ -36,7 +37,7 @@
 	/** A one-time amount of their own, in whole units of the currency, as typed. */
 	let other = $state('');
 	const own = $derived(every === 'once' && other ? Number(other) * 100 : undefined);
-	const short = $derived(own !== undefined && own < SUPPORT_LEAST);
+	const wrong = $derived(own !== undefined && !canSupportWith(own));
 	const shown = $derived(price(own ?? amount));
 
 	let status = $state.raw<PaymentsStatus>();
@@ -128,9 +129,12 @@
 							bind:value={other}
 							inputmode="numeric"
 							filter={(value) => value.replace(/\D/g, '').slice(0, 4)}
-							placeholder={t('support.other.least', { amount: price(SUPPORT_LEAST) })}
+							placeholder={t('support.other.range', {
+								least: price(SUPPORT_LEAST),
+								most: price(SUPPORT_MOST)
+							})}
 							disabled={every === 'month'}
-							invalid={short}
+							invalid={wrong}
 						/>
 						<Button
 							variant="accent"
@@ -143,7 +147,11 @@
 									? t('support.pay.month', { amount: shown })
 									: t('support.pay.once', { amount: shown })}
 						</Button>
-						<p class="small">{t('support.small')}</p>
+						<!-- Both in the same place, so changing how often moves nothing. -->
+						<div class="terms small">
+							<p class:off={every !== 'month'}>{t('support.small.month')}</p>
+							<p class:off={every !== 'once'}>{t('support.small.once')}</p>
+						</div>
 					</div>
 				</PageSection>
 				{#snippet second()}
@@ -199,6 +207,15 @@
 	.small {
 		font-size: 0.9rem;
 		color: var(--on-surface-muted);
+	}
+	.terms {
+		display: grid;
+	}
+	.terms p {
+		grid-area: 1 / 1;
+	}
+	.off {
+		visibility: hidden;
 	}
 	.same {
 		margin-top: var(--space-4);

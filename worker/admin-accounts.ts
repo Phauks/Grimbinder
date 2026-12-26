@@ -39,9 +39,10 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 	const found = await user.profile();
 	if (!found) return null;
 	const profile = await withGiverNames(env, found);
-	const [sessions, hasLook, admin, pro] = await Promise.all([
+	const [sessions, hasLook, credit, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
+		directoryStub(env)?.credit(id),
 		isAdminAccount(env, url, profile.email),
 		hasPlan(env, url, user)
 	]);
@@ -50,7 +51,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		email: profile.email,
 		username: profile.username,
 		hasPassword: profile.hasPassword,
-		hasProfile: hasLook,
+		// Its name on the Credits page goes with "Clear profile" too.
+		hasProfile: hasLook || Boolean(credit),
 		createdAt: profile.createdAt,
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
