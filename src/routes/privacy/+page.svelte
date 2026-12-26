@@ -523,6 +523,12 @@
 				30 days, and one you decline is remembered for 30 days so that it stays declined.
 			</li>
 			<li>
+				Someone who is your friend, or who you have a friend request with, can let an app read their
+				friends and requests with an API key. The app gets your username, never your email address,
+				when you were last on or which room you're in. We can't delete what an app has already
+				copied.
+			</li>
+			<li>
 				Other people see only your username and profile icon, the scripts you chose to show on your
 				profile and how many games you've played; never your email address. Your friends also see
 				the picture, laurel, tag-line and details in your Profile.

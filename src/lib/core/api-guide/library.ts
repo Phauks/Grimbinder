@@ -9,7 +9,7 @@ import { rows } from '#lib/core/workshop/file-guide/guide.ts';
 import type { ApiCall, CallFields } from './guide.ts';
 import { versioned } from './version.ts';
 
-const DOCS_API = versioned('/api/account/docs');
+export const DOCS_API = versioned('/api/account/docs');
 const FILE_API = versioned(FILES_PATH);
 
 /** Each kind a key reaches, with its permission's name (`LIBRARY_PARTS`; the test compares them). */
@@ -49,9 +49,13 @@ const KINDS: CallFields = {
 const BODY = 'What the app keeps for it. Each kind has its own shape, so copy one the app saved.';
 
 /** Version 1 says how a document is read and saved, not what the app keeps inside it. */
-const BODY_NOTE = 'What’s inside body belongs to the app and can change in any version of it.';
+export const BODY_NOTE =
+	'What’s inside body belongs to the app and can change in any version of it.';
 
-const docFields: CallFields = {
+export const CLASH_NOTE =
+	'If it changed since you read it, you get 409 with the newest copy. Change that one instead.';
+
+export const docFields: CallFields = {
 	title: 'Each saved thing',
 	fields: rows<ProfileDoc>({
 		id: { type: 'text', about: 'Its ID, which goes in the address to change it.' },
@@ -63,6 +67,22 @@ const docFields: CallFields = {
 		updatedAt: { type: 'time', about: 'When it last changed, in milliseconds since 1970.' },
 		deleted: { type: 'true or false', about: 'Whether it was deleted. If so, it has no body.' },
 		body: { type: 'anything', optional: true, about: BODY }
+	})
+};
+
+export const saveFields: CallFields = {
+	title: 'What to send',
+	fields: rows<PutDocRequest>({
+		baseRev: {
+			type: 'number',
+			about: 'The rev of the copy you changed, or 0 for something new.'
+		},
+		body: {
+			type: 'anything',
+			optional: true,
+			about: `What to save, up to ${MAX_DOC_BYTES / 1_000_000} MB of JSON. Leave it out only to delete.`
+		},
+		deleted: { type: 'true', optional: true, about: 'Deletes it.' }
 	})
 };
 
@@ -114,28 +134,10 @@ export const LIBRARY_WRITE_CALL: ApiCall = {
 	needs: 'library:write',
 	notes: [
 		'<id> is up to 64 letters, numbers, hyphens and underscores. Choose a new one for something new.',
-		'If it changed since you read it, you get 409 with the newest copy. Change that one instead.',
+		CLASH_NOTE,
 		BODY_NOTE
 	],
-	fields: [
-		{
-			title: 'What to send',
-			fields: rows<PutDocRequest>({
-				baseRev: {
-					type: 'number',
-					about: 'The rev of the copy you changed, or 0 for something new.'
-				},
-				body: {
-					type: 'anything',
-					optional: true,
-					about: `What to save, up to ${MAX_DOC_BYTES / 1_000_000} MB of JSON. Leave it out only to delete.`
-				},
-				deleted: { type: 'true', optional: true, about: 'Deletes it.' }
-			})
-		},
-		KINDS,
-		{ ...docFields, title: 'The answer' }
-	],
+	fields: [saveFields, KINDS, { ...docFields, title: 'The answer' }],
 	example: {
 		path: `${DOCS_API}/script/friday-mix`,
 		body: { baseRev: 0, body: doc(1, 0).body } satisfies PutDocRequest,

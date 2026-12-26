@@ -66,12 +66,14 @@ describe('an API key', () => {
 			['PUT', '/api/account/username'],
 			['POST', '/api/account/email/start'],
 			['DELETE', '/api/account'],
-			['GET', '/api/account/docs/settings']
+			['GET', '/api/account/docs/feedback']
 		];
 		for (const [method, path] of attempts) {
 			const answer = await withKey(key).send(method, path, method === 'GET' ? undefined : {});
 			expect(`${method} ${path} ${answer.status}`).toBe(`${method} ${path} 403`);
 		}
+		// Settings is a permission of its own, which this key wasn't given.
+		expect((await withKey(key).get('/api/account/docs/settings')).status).toBe(401);
 		expect((await owner.session()).user?.id).toBe(owner.id);
 	});
 

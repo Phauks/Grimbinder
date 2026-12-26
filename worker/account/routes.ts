@@ -29,7 +29,6 @@ import {
 	type ApiError,
 	type DocKind,
 	type PrivacyRequired,
-	type ProfileDoc,
 	type PutDocRequest,
 	type LookupResponse,
 	type SessionInfo,
@@ -41,20 +40,10 @@ import {
 import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
 import {
 	bearerKey,
-	KEY_SELF_API,
-	LIBRARY_PARTS,
 	parseKey,
-	partScope,
 	scopesAllow,
-	type KeyScope,
-	type KeySelfResponse
+	type KeyScope
 } from '../../src/lib/core/protocol/account/account-keys.ts';
-import {
-	isPlayedGame,
-	keyedPlayed,
-	PLAYED_API,
-	type KeyedPlayedGames
-} from '../../src/lib/core/protocol/history/played-game.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
@@ -76,6 +65,7 @@ import { handleOwnTablePictures } from '../table-pictures.ts';
 import { uploadedPictureHash } from '../../src/lib/core/tabletop-simulator/pictures.ts';
 import { setAdult } from './adult.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
+import { handleKeyRequest } from './key-access.ts';
 import { handleKeys } from './key-routes.ts';
 import {
 	activeCookie,
@@ -337,87 +327,22 @@ export async function keyRequester(
 	};
 }
 
-/**
- * What a key may do under `/api/account`: read the Library's documents (`library.<part>:read`),
- * or change them (`library.<part>:write`), the same for the files its pictures name, and read
- * the games it played in (`history.games:read`).
- */
-async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
-	const url = new URL(request.url);
-	// A key may always ask about itself: its account's id and username, and its own settings.
-	// Never the email address or the account's other keys (Trevor, 2026-12-23).
-	if (url.pathname === KEY_SELF_API) {
-		if (request.method !== 'GET') return fail(405, 'Method not allowed');
-		const keyed = await keyRequester(request, env);
-		const key = keyed && (await keyed.stub.keyInfo(keyed.keyId, Date.now()));
-		if (!keyed || !key) return fail(401, 'This key isn’t valid.');
-		return json({
-			account: { id: keyed.requester.userId, username: keyed.requester.user.username },
-			key
-		} satisfies KeySelfResponse);
-	}
-	// What a picture's document names is a file of its own, so the same permission covers it.
-	const file = fileOfPath(url.pathname);
-	if (file) {
-		const need = partScope('library', 'pictures', request.method === 'GET' ? 'read' : 'write');
-		const reader = await getRequester(request, env, need);
-		return reader
-			? handleFile(request, userStub(env, reader.userId), file, () =>
-					roomForFiles(env, url, reader.userId)
-				)
-			: fail(401, 'This key isn’t valid, or can’t do this with pictures.');
-	}
-	if (url.pathname === PLAYED_API) return handleKeyPlayed(request, env);
-	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
-	const kind = docs?.[1] ?? '';
-	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
-	if (!docs || !part || !isDocKind(kind)) return fail(403, 'An API key can’t do this.');
-	const writing = request.method !== 'GET';
-	const need = partScope('library', part, writing ? 'write' : 'read');
-	const requester = await getRequester(request, env, need);
-	if (!requester) {
-		return fail(
-			401,
-			writing
-				? 'This key isn’t valid, or can’t change this part of the Library.'
-				: 'This key isn’t valid, or can’t read this part of the Library.'
-		);
-	}
-	// Write includes read, so a writer may have the server's copy back after a clash.
-	return handleDocs(request, userStub(env, requester.userId), kind, docs[2]);
-}
-
-/** `GET /api/account/history` with a key: the games its account played in, newest first. */
-async function handleKeyPlayed(request: Request, env: Env): Promise<Response> {
-	if (request.method !== 'GET') return fail(405, 'Method not allowed');
-	const reader = await getRequester(request, env, 'history.games:read');
-	if (!reader) return fail(401, 'This key isn’t valid, or can’t read your game history.');
-	// Workers RPC typing can't express `unknown` bodies, so the documents are restated here.
-	const docs = (await userStub(env, reader.userId).listDocs('record')) as unknown as ProfileDoc<{
-		type?: unknown;
-		item?: unknown;
-	}>[];
-	const played = docs.flatMap(({ body }) => (body?.type === 'played' ? [body.item] : []));
-	return json({
-		games: played
-			.filter(isPlayedGame)
-			.sort((a, b) => b.endedAt - a.endedAt)
-			.map(keyedPlayed)
-	} satisfies KeyedPlayedGames);
-}
-
 /** `GET /api/account/docs/<kind>` and `PUT /api/account/docs/<kind>/<id>`. */
-async function handleDocs(
+export async function handleDocs(
 	request: Request,
 	user: DurableObjectStub<AccountUser>,
 	kind: DocKind,
-	id: string | undefined
+	id: string | undefined,
+	/** What to save of what was sent, or why not. */
+	allow?: (change: Partial<PutDocRequest>) => Promise<Partial<PutDocRequest> | Response>
 ): Promise<Response> {
 	const method = request.method;
 	if (!id && method === 'GET') return json({ docs: await user.listDocs(kind) });
 	if (id && method === 'PUT') {
 		if (!isDocId(id)) return fail(400, 'Bad document id.');
-		const body = (await readBody(request)) as Partial<PutDocRequest> | undefined;
+		const sent = (await readBody(request)) as Partial<PutDocRequest> | undefined;
+		const body = sent && allow ? await allow(sent) : sent;
+		if (body instanceof Response) return body;
 		const baseRev = body?.baseRev;
 		if (!body || typeof baseRev !== 'number' || !Number.isInteger(baseRev) || baseRev < 0) {
 			return fail(400, 'Bad document.');
@@ -649,7 +574,7 @@ export async function handleAccount(
 ): Promise<Response | undefined> {
 	const path = url.pathname;
 	if (!path.startsWith('/api/auth/') && !path.startsWith('/api/account')) return undefined;
-	// A key reaches the Library's documents and the games played, and nothing else here: never sign-in, keys, the
+	// A key reaches what `handleKeyRequest` lists and nothing else here: never sign-in, keys, the
 	// email, username or password, or deleting the account.
 	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;

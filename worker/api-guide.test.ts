@@ -101,8 +101,11 @@ describe('the API page', () => {
 			if (id === 'release' || id === 'your-items') {
 				await publishExample(owner, 'publish-version', { id: made.id });
 			}
-			const named = { [EXAMPLE_ITEM]: made.id, ...games };
+			const named: Named = { [EXAMPLE_ITEM]: made.id, ...games };
 			if (id === 'games-played') await playedIn(owner);
+			if (id === 'feedback') await feedbackFor(owner);
+			if (['read-profile', 'read-settings'].includes(id)) await savedAs(owner, call);
+			if (AMONG_FRIENDS.includes(id)) named[RIVER] = await meet(owner, `Guide-${id}`, id);
 			if (id === 'item-numbers') await owner.post(`/api/workshop/items/${made.id}/download`);
 			if (id === 'read-file') {
 				const upload = await send(
@@ -133,9 +136,10 @@ describe('the API page', () => {
 				expect(shape(version)).toEqual(shape((example.versions as unknown[])[0]));
 			}
 			if (id === 'key') expect(shape(body.key)).toEqual(shape(example.key));
-			for (const list of ['games', 'groups', 'items']) {
-				if (!Array.isArray(example[list]) || id === 'all-items') continue;
+			for (const list of ['games', 'groups', 'items', 'docs', 'friends', 'received']) {
+				if (!Array.isArray(example[list]) || id === 'all-items' || id === 'read-library') continue;
 				const [first] = body[list] as unknown[];
+				expect(typeof first).toBe(typeof (example[list] as unknown[])[0]);
 				expect(shape(first)).toEqual(shape((example[list] as unknown[])[0]));
 			}
 		}
@@ -214,6 +218,60 @@ describe('a key reading its own Workshop items', () => {
 		expect(((await answer.json()) as WorkshopPage).people).toEqual([]);
 	});
 });
+
+const AMONG_FRIENDS = [
+	'friends',
+	'remove-friend',
+	'friend-requests',
+	'ask-friend',
+	'answer-request'
+];
+const RIVER = 'RiverM';
+
+/** The examples' own friend, as far along with `owner` as the example `id` starts from. */
+async function meet(owner: Device, ownName: string, id: string): Promise<string> {
+	const username = `River-${id}`.slice(0, 20);
+	const river = await signedIn(`river-${id}@example.com`, username);
+	if (id === 'ask-friend') return username;
+	await river.post('/api/friends/requests', { username: ownName.slice(0, 20) });
+	if (id === 'friends' || id === 'remove-friend') {
+		await owner.post('/api/friends/accept', { id: river.id });
+	}
+	return username;
+}
+
+/** The documents a read's example answers with, saved as a device would. */
+async function savedAs(owner: Device, call: ApiCall): Promise<void> {
+	const { docs } = call.example.answer as { docs: { kind: string; id: string; body: unknown }[] };
+	for (const { kind, id, body } of docs) {
+		const saved = await owner.put(`/api/account/docs/${kind}/${id}`, { baseRev: 0, body });
+		expect(saved.status).toBe(200);
+	}
+}
+
+/** Feedback on one game `owner` ran, signed by its player. */
+async function feedbackFor(owner: Device): Promise<void> {
+	const body = {
+		version: 1,
+		entries: [
+			{
+				id: 'entry-id',
+				name: 'Signed Name',
+				seatId: 'seat-9',
+				feedback: {
+					version: 1,
+					rating: 4.5,
+					storyteller: 5,
+					accolades: ['pacing'],
+					comment: 'What a final day!',
+					anonymous: false
+				}
+			}
+		]
+	};
+	const saved = await owner.put('/api/account/docs/feedback/kept-game-id', { baseRev: 0, body });
+	expect(saved.status).toBe(200);
+}
 
 /** One game `player` played in, as their device syncs it. */
 async function playedIn(player: Device): Promise<void> {
@@ -329,14 +387,134 @@ describe('a key and the rest of an account', () => {
 		await scheduled(owner);
 		const key = bearer(await keyFor(owner, ['friends.groups:read']));
 		expect((await new Device().get('/api/v1/friends/groups', key)).status).toBe(200);
-		expect((await new Device().get('/api/friends', key)).status).toBe(403);
+		expect((await new Device().get('/api/v1/friends', key)).status).toBe(401);
+		expect((await new Device().get('/api/v1/friends/requests', key)).status).toBe(401);
 		for (const path of ['members', 'create', 'join']) {
 			expect((await new Device().post(`/api/friends/groups/${path}`, {}, key)).status).toBe(403);
 		}
-		for (const scope of ['friends:read', 'history:read', 'friends.friends:read']) {
+		for (const scope of ['friends:read', 'friends:write', 'history:read']) {
 			const made = await owner.post('/api/account/keys', { name: 'Too wide', scopes: [scope] });
 			expect(`${scope} ${made.status}`).toBe(`${scope} 400`);
 		}
+	});
+
+	it('names friends by username and tells nothing else about them', async () => {
+		const owner = await signedIn('fr-owner@example.com', 'FrOwner');
+		const pal = await signedIn('fr-pal@example.com', 'FrPal');
+		const asker = await signedIn('fr-asker@example.com', 'FrAsker');
+		await pal.post('/api/friends/requests', { username: 'FrOwner' });
+		await owner.post('/api/friends/accept', { id: pal.id });
+		await asker.post('/api/friends/requests', { username: 'FrOwner' });
+		const read = async (scope: KeyScope, path: string) =>
+			(await new Device().get(path, bearer(await keyFor(owner, [scope])))).json();
+		expect(await read('friends.friends:read', '/api/v1/friends')).toEqual({ friends: ['FrPal'] });
+		expect(await read('friends.requests:read', '/api/v1/friends/requests')).toEqual({
+			received: ['FrAsker'],
+			sent: []
+		});
+	});
+
+	it('asks, answers and removes by username, and does nothing else to people', async () => {
+		const owner = await signedIn('ask-owner@example.com', 'AskOwner');
+		const pal = await signedIn('ask-pal@example.com', 'AskPal');
+		const hidden = await signedIn('ask-hidden@example.com', 'AskHidden');
+		await hidden.put('/api/friends/settings', { findable: false });
+		const key = bearer(await keyFor(owner, ['friends.requests:write', 'friends.friends:write']));
+		const post = async (path: string, body: object) => {
+			const answer = await new Device().post(`/api/v1/friends/${path}`, body, key);
+			return [answer.status, await answer.json()];
+		};
+		// Someone who can't be found answers as a name nobody has.
+		expect(await post('requests', { username: 'AskHidden' })).toEqual(
+			await post('requests', { username: 'NobodyHasThis' })
+		);
+		expect((await post('requests', { username: 'AskOwner' }))[0]).toBe(400);
+		expect(await post('requests', { username: 'askpal' })).toEqual([
+			200,
+			{ ok: true, outcome: 'sent' }
+		]);
+		const answer = (username: string, answer: string) =>
+			post('requests/answer', { username, answer });
+		// It was sent, not received, so there is nothing to accept.
+		expect((await answer('AskPal', 'accept'))[0]).toBe(404);
+		expect((await answer('AskPal', 'block'))[0]).toBe(400);
+		expect((await answer('AskPal', 'cancel'))[0]).toBe(200);
+		expect((await answer('AskPal', 'cancel'))[0]).toBe(404);
+		await pal.post('/api/friends/requests', { username: 'AskOwner' });
+		expect((await post('remove', { username: 'AskPal' }))[0]).toBe(404);
+		expect((await answer('AskPal', 'accept'))[0]).toBe(200);
+		expect((await post('remove', { username: 'AskPal' }))[0]).toBe(200);
+		for (const path of ['block', 'accept', 'seat', 'invite', 'room']) {
+			const own = await new Device().post(`/api/friends/${path}`, { id: pal.id }, key);
+			expect(`${path} ${own.status}`).toBe(`${path} 403`);
+		}
+	});
+
+	it('asks nobody who blocked the account, and answers as if it had', async () => {
+		const owner = await signedIn('blk-owner@example.com', 'BlkOwner');
+		const other = await signedIn('blk-other@example.com', 'BlkOther');
+		await other.post('/api/friends/block', { username: 'BlkOwner' });
+		const key = bearer(await keyFor(owner, ['friends.requests:write']));
+		const asked = await new Device().post(
+			'/api/v1/friends/requests',
+			{ username: 'BlkOther' },
+			key
+		);
+		expect(await asked.json()).toEqual({ ok: true, outcome: 'sent' });
+		const theirs = (await (await other.get('/api/friends')).json()) as { incoming: unknown[] };
+		expect(theirs.incoming).toEqual([]);
+	});
+
+	it('reads feedback without who sent it, or when', async () => {
+		const owner = await signedIn('fb-owner@example.com', 'FbOwner');
+		await feedbackFor(owner);
+		const key = bearer(await keyFor(owner, ['history.feedback:read']));
+		const text = await (await new Device().get('/api/v1/account/history/feedback', key)).text();
+		expect(text).toContain('What a final day!');
+		expect(text).not.toMatch(/Signed Name|seat-9|entry-id|kept-game-id|"at"|updatedAt/);
+		expect((await new Device().get('/api/v1/account/history', key)).status).toBe(401);
+		expect((await new Device().get('/api/account/docs/feedback', key)).status).toBe(403);
+	});
+
+	it('changes the Profile, but never who sees what is personal', async () => {
+		const owner = await signedIn('prof-owner@example.com', 'ProfOwner');
+		const API = '/api/v1/account/docs/profile';
+		const flags = { ids: ['pride'], place: 'name', agreed: '2026-12-26', friends: true };
+		const item = { flavour: 'Old', flags, sharePronouns: false, pronouns: 'they/them' };
+		await owner.put('/api/account/docs/profile/player', {
+			baseRev: 0,
+			body: { store: 'player', item }
+		});
+		const key = bearer(await keyFor(owner, ['profile:write']));
+		const put = (id: string, change: object) => new Device().put(`${API}/${id}`, change, key);
+		const own = { sharePronouns: true, publicProfile: true, shareRating: true, showMark: true };
+		const sent = await put('player', {
+			baseRev: 1,
+			body: { store: 'player', item: { flavour: 'New', ...own } }
+		});
+		expect(((await sent.json()) as { body: unknown }).body).toEqual({
+			store: 'player',
+			item: { ...item, flavour: 'New' }
+		});
+		// A copy that isn't the newest is refused with the newest, whether or not there is one.
+		expect((await put('player', { baseRev: 3, body: { store: 'player', item } })).status).toBe(409);
+		const early = { baseRev: 1, body: { store: 'achievements', item: [] } };
+		expect((await put('achievements', early)).status).toBe(409);
+		expect((await put('player', { baseRev: 2, deleted: true })).status).toBe(403);
+		// Devices go by the store a body names, so another one can't bring the Profile with it.
+		const smuggled = { baseRev: 0, body: { store: 'player', item: own } };
+		expect((await put('achievements', smuggled)).status).toBe(400);
+		// Settings kept beside the Profile are parts of their own.
+		const language = { baseRev: 0, body: { store: 'language', item: 'de' } };
+		expect((await put('language', language)).status).toBe(401);
+		await owner.put('/api/account/docs/profile/language', language);
+		const ids = async (scope: KeyScope) => {
+			const answer = await new Device().get(API, bearer(await keyFor(owner, [scope])));
+			return ((await answer.json()) as { docs: { id: string }[] }).docs.map(({ id }) => id);
+		};
+		expect(await ids('profile:read')).toEqual(['player']);
+		expect(await ids('settings.language:read')).toEqual(['language']);
+		expect((await put('anything', language)).status).toBe(403);
 	});
 
 	it('reads the numbers of the items it is limited to, and no others', async () => {

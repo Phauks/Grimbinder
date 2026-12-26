@@ -375,3 +375,74 @@ POST /api/v1/workshop/items/<id>/share · The answer · reason: text
 POST /api/v1/workshop/items/<id>/ai needs workshop.pages:write
 POST /api/v1/workshop/items/<id>/ai · What to send · parts: list of text, required
 POST /api/v1/workshop/items/<id>/ai · The answer · ok: true, required
+GET /api/v1/friends needs friends.friends:read
+GET /api/v1/friends · The answer · friends: list of usernames, required
+POST /api/v1/friends/remove needs friends.friends:write
+POST /api/v1/friends/remove · What to send · username: username, required
+POST /api/v1/friends/remove · The answer · ok: true, required
+GET /api/v1/friends/requests needs friends.requests:read
+GET /api/v1/friends/requests · The answer · received: list of usernames, required
+GET /api/v1/friends/requests · The answer · sent: list of usernames, required
+POST /api/v1/friends/requests needs friends.requests:write
+POST /api/v1/friends/requests · What to send · username: username, required
+POST /api/v1/friends/requests · The answer · ok: true, required
+POST /api/v1/friends/requests · The answer · outcome: text, required
+POST /api/v1/friends/requests/answer needs friends.requests:write
+POST /api/v1/friends/requests/answer · What to send · username: username, required
+POST /api/v1/friends/requests/answer · What to send · answer: text, required
+POST /api/v1/friends/requests/answer · The answer · ok: true, required
+GET /api/v1/account/history/feedback needs history.feedback:read
+GET /api/v1/account/history/feedback · The answer · games: list of games, required
+GET /api/v1/account/history/feedback · Each game · feedback: list of feedback, required
+GET /api/v1/account/history/feedback · Each player’s feedback · rating: number
+GET /api/v1/account/history/feedback · Each player’s feedback · storyteller: number
+GET /api/v1/account/history/feedback · Each player’s feedback · accolades: list of text, required
+GET /api/v1/account/history/feedback · Each player’s feedback · comment: text
+GET /api/v1/account/docs/profile needs profile:read
+GET /api/v1/account/docs/profile · What <id> can be · player: Profile: Details
+GET /api/v1/account/docs/profile · What <id> can be · achievements: Profile: Achievements
+GET /api/v1/account/docs/profile · What <id> can be · revealed: Profile: Achievements
+GET /api/v1/account/docs/profile · What <id> can be · language: Settings: Language
+GET /api/v1/account/docs/profile · What <id> can be · sounds: Settings: Storyteller sounds
+GET /api/v1/account/docs/profile · What <id> can be · favourites: Settings: Starred games
+GET /api/v1/account/docs/profile · The answer · docs: list, required
+GET /api/v1/account/docs/profile · Each saved thing · id: text, required
+GET /api/v1/account/docs/profile · Each saved thing · kind: text, required
+GET /api/v1/account/docs/profile · Each saved thing · rev: number, required
+GET /api/v1/account/docs/profile · Each saved thing · updatedAt: time, required
+GET /api/v1/account/docs/profile · Each saved thing · deleted: true or false, required
+GET /api/v1/account/docs/profile · Each saved thing · body: anything
+PUT /api/v1/account/docs/profile/<id> needs profile:write
+PUT /api/v1/account/docs/profile/<id> · What to send · baseRev: number, required
+PUT /api/v1/account/docs/profile/<id> · What to send · body: anything
+PUT /api/v1/account/docs/profile/<id> · What to send · deleted: true
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · player: Profile: Details
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · achievements: Profile: Achievements
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · revealed: Profile: Achievements
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · language: Settings: Language
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · sounds: Settings: Storyteller sounds
+PUT /api/v1/account/docs/profile/<id> · What <id> can be · favourites: Settings: Starred games
+PUT /api/v1/account/docs/profile/<id> · The answer · id: text, required
+PUT /api/v1/account/docs/profile/<id> · The answer · kind: text, required
+PUT /api/v1/account/docs/profile/<id> · The answer · rev: number, required
+PUT /api/v1/account/docs/profile/<id> · The answer · updatedAt: time, required
+PUT /api/v1/account/docs/profile/<id> · The answer · deleted: true or false, required
+PUT /api/v1/account/docs/profile/<id> · The answer · body: anything
+GET /api/v1/account/docs/settings needs settings.app:read
+GET /api/v1/account/docs/settings · The answer · docs: list, required
+GET /api/v1/account/docs/settings · Each saved thing · id: text, required
+GET /api/v1/account/docs/settings · Each saved thing · kind: text, required
+GET /api/v1/account/docs/settings · Each saved thing · rev: number, required
+GET /api/v1/account/docs/settings · Each saved thing · updatedAt: time, required
+GET /api/v1/account/docs/settings · Each saved thing · deleted: true or false, required
+GET /api/v1/account/docs/settings · Each saved thing · body: anything
+PUT /api/v1/account/docs/settings/settings needs settings.app:write
+PUT /api/v1/account/docs/settings/settings · What to send · baseRev: number, required
+PUT /api/v1/account/docs/settings/settings · What to send · body: anything
+PUT /api/v1/account/docs/settings/settings · What to send · deleted: true
+PUT /api/v1/account/docs/settings/settings · The answer · id: text, required
+PUT /api/v1/account/docs/settings/settings · The answer · kind: text, required
+PUT /api/v1/account/docs/settings/settings · The answer · rev: number, required
+PUT /api/v1/account/docs/settings/settings · The answer · updatedAt: time, required
+PUT /api/v1/account/docs/settings/settings · The answer · deleted: true or false, required
+PUT /api/v1/account/docs/settings/settings · The answer · body: anything
