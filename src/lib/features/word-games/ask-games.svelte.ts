@@ -7,7 +7,7 @@
 import type { AskRules } from '#lib/core/word-games/ask-rules.ts';
 import { readAskGame, startAsk, type AskGame, type AskSetup } from '#lib/core/word-games/ask.ts';
 import { OWN_WORDS } from '#lib/core/word-games/table.ts';
-import { dataPacks } from './data-packs.svelte.ts';
+import { wordSources } from './word-sources.svelte.ts';
 import { askResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { askGame } from '#lib/features/modes/table-games.ts';
@@ -30,8 +30,8 @@ function readSetup(rules: AskRules | undefined, raw: unknown): AskSetup {
 	return {
 		players: texts(s.players),
 		list:
-			[s.list, rules?.word.list].find((list) => dataPacks.hasList(list)) ??
-			dataPacks.wordLists[0]?.id ??
+			[s.list, rules?.word.list].find((list) => wordSources.hasList(list)) ??
+			wordSources.wordLists[0]?.id ??
 			OWN_WORDS,
 		ownWords: texts(s.ownWords),
 		seconds: typeof s.seconds === 'number' ? s.seconds : (rules?.questions.seconds ?? 300)

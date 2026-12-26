@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 	import { bluffDraft, withKind, withSmall, withTurns } from '#lib/core/word-games/bluff-edit.ts';
-	import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
+	import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -53,7 +53,7 @@
 			<Select
 				label={t('round-designer.bluff.kind')}
 				value={answers.kind}
-				options={dataPacks.questionKinds.map(({ id, name }) => ({ value: id, label: name }))}
+				options={wordSources.questionKinds.map(({ id, name }) => ({ value: id, label: name }))}
 				placeholder={t('word-games.allKinds')}
 				onChange={(kind) => change((g) => withKind(g, kind))}
 				onClear={() => change((g) => withKind(g, undefined))}

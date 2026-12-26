@@ -14,7 +14,7 @@ import { dealtOf, type AskSearch } from '#lib/core/word-games/ask-rules.ts';
 import { bluffingRole, honestRole, usualTurns } from '#lib/core/word-games/bluff-rules.ts';
 import { insideRole, outsideRole } from '#lib/core/word-games/place-rules.ts';
 import { formatClock } from '#lib/features/word-games/clock-text.ts';
-import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
+import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { FlowPage, SubStep } from '../flow-pages.ts';
@@ -389,7 +389,7 @@ function quickSteps(game: QuickParts): Steps {
 function bluffSteps(game: BluffParts, players: number): Steps {
 	const { answers, turns, points } = game;
 	const { one: guesser } = answers.guesser;
-	const kind = dataPacks.questionKinds.find(({ id }) => id === answers.kind);
+	const kind = wordSources.questionKinds.find(({ id }) => id === answers.kind);
 	const [honest, bluffing] = [honestRole(game), bluffingRole(game)];
 	const worth = (label: string, count: number): Row => ({ label, value: String(count) });
 	return {

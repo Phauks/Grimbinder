@@ -3,7 +3,7 @@
  * host sets on the setup screen, and how a game ends.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
+import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 import type { FlowStep } from '../FlowChart.svelte';
 import type { FlowPage, SubStep } from '../flow-pages.ts';
 
@@ -33,7 +33,7 @@ export const seatsStep = (path: string, { min, max }: { min: number; max: number
 
 /** Choosing the words, from the list setup starts with; `writer` may write them instead. */
 export function wordsStep(path: string, list: string | undefined, writer?: string): SubStep {
-	const first = dataPacks.wordLists.find(({ id }) => id === list);
+	const first = wordSources.wordLists.find(({ id }) => id === list);
 	return {
 		id: 'words',
 		path,

@@ -7,7 +7,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
-	import { dataPacks } from './data-packs.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * Where a secret word game's words come from: a list of the app's or of a data pack, or the
@@ -28,7 +28,7 @@
 	let { list = $bindable(), ownWords = $bindable(), children, more = [], find }: Props = $props();
 
 	const listOptions = $derived([
-		...dataPacks.wordLists.map((l) => ({ value: l.id, label: l.name })),
+		...wordSources.wordLists.map((l) => ({ value: l.id, label: l.name })),
 		{ value: OWN_WORDS, label: t('word-games.ownWords') },
 		...more
 	]);

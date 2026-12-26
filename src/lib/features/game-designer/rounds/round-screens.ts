@@ -11,7 +11,7 @@ import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
 import type { AskRole, AskSearch } from '#lib/core/word-games/ask-rules.ts';
 import { insideRole, outsideRole } from '#lib/core/word-games/place-rules.ts';
 import type { WordList } from '#lib/core/word-games/word-lists.ts';
-import { dataPacks } from '#lib/features/word-games/data-packs.svelte.ts';
+import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 import { formatClock } from '#lib/features/word-games/clock-text.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -55,7 +55,7 @@ const clockOf = (seconds: number) => formatClock(seconds * 1000);
 
 /** The word list setup starts with, or the first. */
 export const listOf = (id: string | undefined): WordList =>
-	dataPacks.wordLists.find((list) => list.id === id) ?? dataPacks.wordLists[0]!;
+	wordSources.wordLists.find((list) => list.id === id) ?? wordSources.wordLists[0]!;
 /** A role in a sentence: "the Tipster", "a Werewolf". */
 const called = (role: { called?: string; one: string } | undefined) =>
 	role?.called || role?.one || '';
@@ -259,7 +259,8 @@ function quickRound({ turns, words }: QuickParts): Round {
 
 function bluffRound({ answers, points }: BluffParts): Round {
 	const { questions } =
-		dataPacks.questionKinds.find((kind) => kind.id === answers.kind) ?? dataPacks.questionKinds[0]!;
+		wordSources.questionKinds.find((kind) => kind.id === answers.kind) ??
+		wordSources.questionKinds[0]!;
 	return {
 		screens: [
 			{

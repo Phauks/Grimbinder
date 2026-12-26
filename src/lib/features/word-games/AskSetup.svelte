@@ -10,7 +10,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
-	import { dataPacks } from './data-packs.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * The setup screen of a secret word game of questions: the players and words every word game
@@ -31,7 +31,7 @@
 	let seconds = $state(last.seconds);
 
 	const setup = $derived(
-		dataPacks.withList<AskSetup>({
+		wordSources.withList<AskSetup>({
 			players: room?.players ?? players,
 			list,
 			ownWords,
@@ -47,7 +47,7 @@
 
 	function start() {
 		if (room)
-			room.onstart(dataPacks.withList({ list, ownWords: $state.snapshot(ownWords), seconds }));
+			room.onstart(wordSources.withList({ list, ownWords: $state.snapshot(ownWords), seconds }));
 		else store.start($state.snapshot(setup));
 	}
 </script>

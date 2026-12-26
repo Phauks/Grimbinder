@@ -18,7 +18,7 @@ import {
 	type WordRules
 } from '#lib/core/word-games/rules.ts';
 import { OWN_WORDS } from '#lib/core/word-games/table.ts';
-import { dataPacks } from './data-packs.svelte.ts';
+import { wordSources } from './word-sources.svelte.ts';
 import { clueResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { wordGame } from '#lib/features/modes/table-games.ts';
@@ -40,7 +40,7 @@ function rulesFor(id: string, inPlay: ClueGame | undefined): WordRules {
 
 /** Whether the words can still come from this source: a list the app has, typed, or a writer. */
 const offers = (rules: Rules, list: string): boolean =>
-	list === MASTER ? !!rules?.word.master : dataPacks.hasList(list);
+	list === MASTER ? !!rules?.word.master : wordSources.hasList(list);
 
 /** The last setup, with the file's own start for whatever is missing or no longer offered. */
 function readSetup(rules: Rules, raw: unknown): ClueSetup {
@@ -61,7 +61,7 @@ function readSetup(rules: Rules, raw: unknown): ClueSetup {
 		counts,
 		list:
 			[s.list, rules?.word.list].find((list) => typeof list === 'string' && offers(rules, list)) ??
-			dataPacks.wordLists[0]?.id ??
+			wordSources.wordLists[0]?.id ??
 			OWN_WORDS,
 		ownWords: texts(s.ownWords),
 		grid: s.grid === true

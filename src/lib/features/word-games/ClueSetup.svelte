@@ -23,7 +23,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
-	import { dataPacks } from './data-packs.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * A secret word game's own setup screen: the players and words every word game has, then what
@@ -47,7 +47,7 @@
 	let grid = $state(last.grid ?? false);
 
 	const setup = $derived(
-		dataPacks.withList<ClueSetup>({
+		wordSources.withList<ClueSetup>({
 			players: room?.players ?? players,
 			rounds,
 			counts,
@@ -74,7 +74,7 @@
 		if (!room) store.start($state.snapshot(setup));
 		else
 			room.onstart(
-				dataPacks.withList({
+				wordSources.withList({
 					rounds,
 					counts: $state.snapshot(counts),
 					list,

@@ -11,7 +11,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { untrack } from 'svelte';
 	import type { BluffStore } from './bluff-games.svelte.ts';
-	import { dataPacks } from './data-packs.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 	import { problemText } from './problem-text.ts';
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
@@ -37,9 +37,9 @@
 	const turns = $derived(chosenTurns ?? usualTurns(rules, seated.length));
 	const setup = $derived<BluffSetup>({ players: seated, turns, kind });
 	// Drawn as the game starts, not as the screen changes: a game takes some of each kind's.
-	const asked = () => dataPacks.withQuestions($state.snapshot(setup));
+	const asked = () => wordSources.withQuestions($state.snapshot(setup));
 	const problem = $derived(
-		problemText(bluffProblem(rules, dataPacks.withQuestions(setup)), rules.name, {
+		problemText(bluffProblem(rules, wordSources.withQuestions(setup)), rules.name, {
 			least: rules.setup.min,
 			most: rules.setup.max
 		})
@@ -48,7 +48,7 @@
 	const turnsTitle = $derived(t('word-games.guesserTurns', { role: rules.answers.guesser.one }));
 
 	function start() {
-		if (room) room.onstart(dataPacks.withQuestions({ turns, kind }));
+		if (room) room.onstart(wordSources.withQuestions({ turns, kind }));
 		else store.start(asked());
 	}
 </script>
@@ -67,7 +67,7 @@
 			value={kind}
 			options={[
 				{ value: ALL_KINDS, label: t('word-games.allKinds') },
-				...dataPacks.questionKinds.map((k) => ({ value: k.id, label: k.name }))
+				...wordSources.questionKinds.map((k) => ({ value: k.id, label: k.name }))
 			]}
 			onChange={(v) => (kind = v)}
 			testid="{rules.id}-kind"

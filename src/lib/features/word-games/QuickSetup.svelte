@@ -10,7 +10,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
-	import { dataPacks } from './data-packs.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * The setup screen of a quick guessing game: the players, where the words come from, and how long each
@@ -30,7 +30,7 @@
 	let seconds = $state(last.seconds);
 
 	const setup = $derived(
-		dataPacks.withList<QuickSetup>({
+		wordSources.withList<QuickSetup>({
 			players: room?.players ?? players,
 			seconds,
 			list,
@@ -46,7 +46,7 @@
 
 	function start() {
 		if (room)
-			room.onstart(dataPacks.withList({ seconds, list, ownWords: $state.snapshot(ownWords) }));
+			room.onstart(wordSources.withList({ seconds, list, ownWords: $state.snapshot(ownWords) }));
 		else store.start($state.snapshot(setup));
 	}
 </script>
