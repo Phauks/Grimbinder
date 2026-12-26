@@ -1,6 +1,5 @@
 /** The Downloads page (features/downloads). The install steps are the Install app dialog's own. */
 export const downloads = {
-	'downloads.sub': 'You don’t need any of these to play.',
 	'downloads.onComputer': 'The app on this computer',
 	'downloads.onDevice': 'The app on this device',
 	'downloads.installed': 'Installed on this device',

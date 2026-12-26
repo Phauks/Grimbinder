@@ -38,7 +38,10 @@
 		 * button that appears later never moves the title (oneRow).
 		 */
 		actionSlots?: number;
-		/** One muted line under the title (an author, a date, the script in play). */
+		/**
+		 * One muted line under the title: a fact about what's shown (an author, a date, the script in
+		 * play) or the way back, never a sentence saying what the page is for (Trevor, 2026-12-26).
+		 */
 		subtitle?: Snippet;
 		/** One row under the title for search, filters and view switches. */
 		toolbar?: Snippet;
