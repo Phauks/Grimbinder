@@ -5,8 +5,8 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 - `src/lib.rs`: the window. It shows only our site; every other link opens in the browser.
 - `src/bridge.js`: runs in the page before its own code. It sets `window.saloonApp` (the system and the app's version), which is how the site knows it is in the app.
 - `www/`: the first page. It goes on to the site, or says so when there's no internet.
-- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications. `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
-- `capabilities/site.json`: what the site may ask of the app. Keep it narrow: the site is a web page, so a fault in it reaches everything listed there.
+- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications; on Windows and Mac it carries a room's call (below). `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
+- `capabilities/site.json` and `site-computer.json`: what the site may ask of the app, on phones and on computers. Keep it narrow: the site is a web page, so a fault in it reaches everything listed there.
 
 `gen/` (the Android and Xcode projects) and `icons/` are made by the commands below and never edited or committed. What they need to say goes in `tauri.conf.json`, `Info*.plist`, `icons.json` or `native/`.
 
@@ -16,6 +16,7 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 cd programs/app
 npm ci
 npm run icons                 # from static/icons
+../call-host/engine.sh        # Windows and Mac only: the call engine, which needs Go
 npx tauri dev                 # on this computer
 npx tauri android init && npm run icons && npx tauri android build --apk
 npx tauri ios init && npm run icons && npx tauri ios build   # on a Mac
@@ -27,7 +28,11 @@ npx tauri ios init && npm run icons && npx tauri ios build   # on a Mac
 
 A link to our site opens in the app: on phones through the system's own check that the app and the site belong together (`static/.well-known/`, which needs the stores' keys), and anywhere as `games.grim.saloon://open/<page>`. `src/lib.rs` hands the page to the site, which goes there itself (`followAppLinks`), so a game can still ask before it's left.
 
-No web engine an app can use has Web Push. On Android the app gets a Web Push address from Google's services with the site's own key, through [UnifiedPush's libraries](https://unifiedpush.org/developers/embedded_fcm/) (Apache 2.0), so there is no Firebase project and the Worker pushes as it does to a browser. The address ends in `#app`, and the Worker then sends what to show (`appPush` in `src/lib/features/push/shown.ts`). `push-probe.ts` sends one to GitHub's emulator.
+No web engine an app can use has Web Push. On Android the app gets a Web Push address from Google's services with the site's own key, through [UnifiedPush's libraries](https://unifiedpush.org/developers/embedded_fcm/) (Apache 2.0), so there is no Firebase project and the Worker pushes as it does to a browser. The address ends in `#app`, and the Worker then sends what to show (`appPush` in `src/lib/core/protocol/push/shown.ts`). `push-probe.ts` sends one to GitHub's emulator.
+
+## Carrying a room's call
+
+On Windows and Mac the app holds the call host program's engine (`programs/call-host`), so a host installs one program. Change call's Start asks for it (`carry_start`, `native/src/carry.rs`), and it runs only while a room uses it. `programs/call-host/carrier` starts it for both programs. The site gives a room's code and its key, and the app only ever connects it to our own site. Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`). Linux has no calls in its web engine, so hosts there use a browser and the call host program.
 
 ## What each web engine can't do
 

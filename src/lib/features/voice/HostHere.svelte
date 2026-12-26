@@ -3,10 +3,12 @@
 	import { peopleFor } from '#lib/core/sync/call-upload.ts';
 	import { mbps } from '#lib/features/call-host/host-state.ts';
 	import {
+		appCarries,
 		downloadProgram,
 		openProgram,
 		programHere,
 		showProgram,
+		stopCarrying,
 		thisSystem
 	} from '#lib/features/call-host/program-here.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -30,6 +32,8 @@
 	const system = thisSystem();
 	/** The program is on their computer; from another device of theirs it can only be left. */
 	const here = thisPlatform() === 'desktop';
+	/** In our own app, which carries the call itself. */
+	const own = appCarries();
 	let busy = $state(false);
 	/** What went wrong with the last press, in place of what the program's row says. */
 	let problem = $state<string>();
@@ -41,7 +45,27 @@
 		busy = false;
 	}
 	const open = () =>
-		ask(async () => !!call.code && openProgram(call.code), t('voice.mine.cantOpen'));
+		ask(
+			async () => !!call.code && openProgram(call.code).catch(() => false),
+			t(own ? 'voice.mine.cantStart' : 'voice.mine.cantOpen')
+		);
+	const stop = () =>
+		ask(
+			() =>
+				stopCarrying().then(
+					() => true,
+					() => false
+				),
+			t('voice.mine.cantStop')
+		);
+	const doing = $derived.by(() => {
+		if (own) {
+			if (program.open) return t('voice.mine.ready');
+			return t(busy ? 'voice.mine.starting' : 'voice.mine.notStarted');
+		}
+		if (program.open) return t(here ? 'voice.mine.open' : 'voice.mine.openThere');
+		return t(programHere.had ? 'voice.mine.closed' : 'voice.mine.systems');
+	});
 	const download = () => ask(() => downloadProgram(system), t('voice.mine.cantGet'));
 
 	/** Everyone in the room now, the Storyteller too. */
@@ -68,15 +92,20 @@
 <div class="rows" data-testid="call-mine">
 	<div class="row">
 		{@render row(
-			t('call-host.name', { app: BRAND.shortName }),
-			problem ??
-				(program.open
-					? t(here ? 'voice.mine.open' : 'voice.mine.openThere')
-					: t(programHere.had ? 'voice.mine.closed' : 'voice.mine.systems')),
-			program.open ? 'phoneHere' : 'download'
+			own ? BRAND.shortName : t('call-host.name', { app: BRAND.shortName }),
+			problem ?? doing,
+			program.open || own ? 'phoneHere' : 'download'
 		)}
 		<span class="act">
-			{#if program.open}
+			{#if own && program.open}
+				<Button variant="quiet" icon="soundStop" disabled={busy} onclick={stop}
+					>{t('voice.mine.stop')}</Button
+				>
+			{:else if own}
+				<Button variant="accent" icon="timerStart" disabled={busy} onclick={open}
+					>{t('voice.mine.start')}</Button
+				>
+			{:else if program.open}
 				<Button variant="quiet" icon="openInNewTab" disabled={!here} onclick={showProgram}
 					>{t('voice.mine.show')}</Button
 				>
@@ -110,7 +139,7 @@
 		</span>
 	</div>
 	<ul>
-		{#if here}<li>{t(`voice.mine.first.${system}`)}</li>{/if}
+		{#if here && !own}<li>{t(`voice.mine.first.${system}`)}</li>{/if}
 		<li>{t('voice.mine.hd')}</li>
 		<li>{t('voice.mine.address')}</li>
 		<li>{t('voice.mine.awake')}</li>

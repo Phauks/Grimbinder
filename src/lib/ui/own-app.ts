@@ -7,7 +7,7 @@
 import { base64 } from '#lib/core/codes/base64.ts';
 
 /** What an app may offer, as its `can` lists them (programs/app/src/lib.rs). */
-export type AppSkill = 'call' | 'save' | 'share' | 'push';
+export type AppSkill = 'call' | 'save' | 'share' | 'push' | 'carry';
 
 export interface OwnApp {
 	system: 'android' | 'ios' | 'windows' | 'macos' | 'linux';
@@ -84,3 +84,18 @@ export function followAppLinks(open: (link: AppLink) => void): () => void {
 	window.addEventListener('saloon-open', follow);
 	return () => window.removeEventListener('saloon-open', follow);
 }
+
+/**
+ * The person closed the app's window while a call runs on this computer (`carry`). `ask` shows the
+ * question; `closeApp` closes it after all.
+ */
+export function followAppClosing(ask: () => void): () => void {
+	const closing = (event: Event) => {
+		event.preventDefault();
+		ask();
+	};
+	window.addEventListener('saloon-close', closing);
+	return () => window.removeEventListener('saloon-close', closing);
+}
+
+export const closeApp = (): Promise<unknown> => askApp('close_app');

@@ -1,0 +1,12 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "site-computer",
+	"description": "What our site may ask of the app on a computer: to carry a call, and to close.",
+	"windows": ["main"],
+	"local": false,
+	"remote": {
+		"urls": ["https://themidnightsaloon.com/*"]
+	},
+	"platforms": ["windows", "macOS"],
+	"permissions": ["saloon:allow-carry-start", "saloon:allow-carry-stop", "saloon:allow-close-app"]
+}
