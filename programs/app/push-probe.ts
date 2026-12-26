@@ -30,8 +30,16 @@ if (what === 'keys') {
 		tag: 'try',
 		open: '/faq'
 	};
-	const { url, init } = await pushRequest(to, JSON.stringify(news), keys, Date.now(), 60);
-	const response = await fetch(url, init);
-	console.log('push', response.status, await response.text());
-	if (!response.ok) process.exitCode = 1;
+	// Google answered 410 to an address it had given out a second before in 3 of 7 tries
+	// (2026-12-26), so a new one gets two minutes to work. One that never does still fails.
+	const from = Date.now();
+	for (;;) {
+		const { url, init } = await pushRequest(to, JSON.stringify(news), keys, Date.now(), 60);
+		const response = await fetch(url, init);
+		const waited = Math.round((Date.now() - from) / 1000);
+		console.log('push', response.status, await response.text(), `after ${waited} s`);
+		process.exitCode = response.ok ? 0 : 1;
+		if (response.status !== 410 || waited > 120) break;
+		await new Promise((done) => setTimeout(done, 5000));
+	}
 }
