@@ -7,7 +7,8 @@
  *   Wikimedia page views how well known each candidate is: its English Wikipedia article's
  *                        views in one month, from the public dump (`scripts/word-lists/views.sh`)
  *
- * Writes `src/lib/core/word-games/generated-lists.json` (the words the app ships) and
+ * Writes `src/lib/core/testing/word-games/generated-lists.json` (the words of the Workshop's
+ * word list pack) and
  * `scripts/word-lists/sources.json` (where each word came from and its views, for review).
  * Without --write it only prints what it would write.
  *
@@ -39,7 +40,7 @@ const GRID_SIZE = 16;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECIPE = path.join(ROOT, 'scripts', 'word-lists', 'recipe.json');
 const BLOCKLIST = path.join(ROOT, 'scripts', 'word-lists', 'blocklist.txt');
-const OUT = path.join(ROOT, 'src', 'lib', 'core', 'word-games', 'generated-lists.json');
+const OUT = path.join(ROOT, 'src', 'lib', 'core', 'testing', 'word-games', 'generated-lists.json');
 const SOURCES = path.join(ROOT, 'scripts', 'word-lists', 'sources.json');
 /** Candidates fetched per query, most Wikipedia editions first, before ranking by views. */
 const QUERY_LIMIT = 2000;

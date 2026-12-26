@@ -5,7 +5,7 @@
  * well known by their English Wikipedia page views, kept only when the article the game links
  * to says the answer.
  *
- * Writes `src/lib/core/word-games/questions.json`; without --write it only prints them.
+ * Writes `src/lib/core/testing/word-games/questions.json`; without --write it only prints them.
  *
  * Usage: npm run questions:generate -- --views <views.tsv> [--write] [--cache <dir>]
  */
@@ -19,7 +19,7 @@ import { readViews, wikidata, wikipedia } from './lib/wikimedia.ts';
 import { tidyWord, titleOf } from './lib/word-lists.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'src', 'lib', 'core', 'word-games', 'questions.json');
+const OUT = path.join(ROOT, 'src', 'lib', 'core', 'testing', 'word-games', 'questions.json');
 const inRecipe = (file: string) =>
 	readFileSync(path.join(ROOT, 'scripts', 'questions', file), 'utf8');
 

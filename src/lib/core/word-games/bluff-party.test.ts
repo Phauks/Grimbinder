@@ -2,6 +2,7 @@
  * A game of made-up answers on each player's own device: who may make each move, and that the Prospector is sent
  * neither the real answer nor who has it.
  */
+import { QUESTION_KINDS } from '#lib/core/testing/word-games/lists.ts';
 import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
@@ -17,12 +18,13 @@ import type { BluffGame } from './bluff.ts';
 
 const GOLD = goldRules();
 const PARTY = bluffParty(GOLD);
+const PETS = QUESTION_KINDS;
 
 const none = () => 0;
 /** Alex (seat 0) guesses, Bea (seat 1) is the Real Gold. */
 const table = () => {
 	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
-	const game = PARTY.start({ turns: 1, kind: 'pets' }, names, none, 0);
+	const game = PARTY.start({ turns: 1, kind: 'pets', packs: PETS }, names, none, 0);
 	return { ...game, turn: { ...game.turn, honest: 1 } };
 };
 const act = (game: BluffGame, by: Actor, action: BluffAction) => bluffAct(game, by, action, none);
@@ -130,9 +132,10 @@ describe('a game of made-up answers on each player’s own device', () => {
 		});
 		for (const bad of [null, 'stop', { type: 'call' }, { type: 'answer', at: 1 }, { type: 'x' }])
 			expect(parseBluffAction(bad)).toBeNull();
-		expect(parseBluffSetup(GOLD, { turns: 2, kind: 'all' }, 4)).toEqual({ turns: 2, kind: 'all' });
-		expect(parseBluffSetup(GOLD, { turns: 2, kind: 'all' }, 3)).toBeNull();
-		expect(parseBluffSetup(GOLD, { turns: 9, kind: 'all' }, 4)).toBeNull();
-		expect(parseBluffSetup(GOLD, { turns: 1, kind: 'nope' }, 4)).toBeNull();
+		const sent = { turns: 2, kind: 'all', packs: QUESTION_KINDS };
+		expect(parseBluffSetup(GOLD, sent, 4)).toEqual(sent);
+		expect(parseBluffSetup(GOLD, sent, 3)).toBeNull();
+		expect(parseBluffSetup(GOLD, { ...sent, turns: 9 }, 4)).toBeNull();
+		expect(parseBluffSetup(GOLD, { ...sent, turns: 1, kind: 'nope' }, 4)).toBeNull();
 	});
 });

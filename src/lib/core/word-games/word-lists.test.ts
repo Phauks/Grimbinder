@@ -4,7 +4,8 @@ import {
 	IMPOSTER,
 	SKETCHY_CHARACTER
 } from '#lib/core/testing/games/game-files.test-support.ts';
-import { mergeLists, WORD_LISTS } from './word-lists.ts';
+import { WORD_LISTS } from '#lib/core/testing/word-games/lists.ts';
+import { mergeLists } from './word-lists.ts';
 
 describe('word lists', () => {
 	it('each has an id, a name and at least a word grid of different words', () => {
