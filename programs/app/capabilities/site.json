@@ -1,0 +1,10 @@
+{
+	"$schema": "../gen/schemas/mobile-schema.json",
+	"identifier": "site",
+	"description": "What our site may ask of the app: only what native/ offers.",
+	"windows": ["main"],
+	"local": false,
+	"remote": { "urls": ["https://themidnightsaloon.com/*"] },
+	"platforms": ["android"],
+	"permissions": ["saloon:allow-call"]
+}

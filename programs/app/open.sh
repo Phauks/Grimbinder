@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Opens a build made with `--features probe` and fails unless it shows the site. Leaves a picture
+# (window.png), the program's output (said.txt) and what probe.js found (probe.json) in <folder>.
+#   open.sh <folder> [android | iphone]
+set -euo pipefail
+cd "$(dirname "$0")"
+out=$1
+on=${2:-computer}
+id=$(node -p "require('./tauri.conf.json').identifier")
+mkdir -p "$out"
+said="$out/said.txt"
+: > "$said"
+
+case $on in
+	android)
+		adb install -r gen/android/app/build/outputs/apk/universal/debug/*.apk
+		for each in CAMERA RECORD_AUDIO POST_NOTIFICATIONS; do
+			adb shell pm grant "$id" "android.permission.$each"
+		done
+		adb logcat -c
+		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
+		adb shell am start -W -n "$id/.MainActivity"
+		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
+		;;
+	iphone)
+		app=$(find gen/apple/build -name '*.app' -maxdepth 3 | head -1)
+		phone=$(xcrun simctl list devices available -j |
+			node -p 'Object.values(JSON.parse(fs.readFileSync(0)).devices).flat().find((d) => d.name.startsWith("iPhone")).udid')
+		xcrun simctl bootstatus "$phone" -b
+		xcrun simctl install "$phone" "$app"
+		for each in camera microphone; do xcrun simctl privacy "$phone" grant "$each" "$id" || true; done
+		# Added to the end, as what the app found is below.
+		xcrun simctl launch --console-pty "$phone" "$id" >> "$said" 2>&1 &
+		picture() {
+			xcrun simctl io "$phone" screenshot "$out/window.png"
+			xcrun simctl spawn "$phone" log show --last 5m --predicate 'process == "Midnight Saloon"' \
+				--style compact > "$out/log.txt" 2>&1 || true
+		}
+		;;
+	computer)
+		case $(uname) in
+			Linux)
+				xvfb-run -a -s '-screen 0 1280x900x24' bash -c '
+					target/debug/saloon-app > "$1/said.txt" 2>&1 &
+					for i in $(seq 90); do grep -q "^PROBE" "$1/said.txt" && break; sleep 1; done
+					import -window root "$1/window.png"
+					kill %1' - "$out" || true
+				picture() { true; }
+				;;
+			Darwin)
+				target/debug/saloon-app > "$said" 2>&1 &
+				picture() { screencapture -x "$out/window.png"; }
+				;;
+			*)
+				target/debug/saloon-app.exe > "$said" 2>&1 &
+				picture() {
+					powershell -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+						\$s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+						\$b = New-Object Drawing.Bitmap \$s.Width, \$s.Height
+						[Drawing.Graphics]::FromImage(\$b).CopyFromScreen(0, 0, 0, 0, \$b.Size)
+						\$b.Save('$(cygpath -w "$out")\\window.png')"
+				}
+				;;
+		esac
+		;;
+esac
+
+for i in $(seq 120); do
+	# In case the emulator closes before it has said anything.
+	[ "$on-$i" = android-15 ] && { picture || true; }
+	[ "$on" = iphone ] &&
+		cat "$(xcrun simctl get_app_container "$phone" "$id" data)/tmp/probe.txt" >> "$said" 2> /dev/null || true
+	grep -q 'PROBE' "$said" && break
+	sleep 1
+done
+picture || echo 'No picture could be taken'
+[ "$on" = android ] && adb shell dumpsys activity services "$id" | grep -A8 CallService || true
+kill %1 2> /dev/null || true
+
+node -e '
+	const said = fs.readFileSync(process.argv[1], "utf8").match(/PROBE \/(\S+)/)?.[1];
+	if (!said) throw new Error("The site did not open. It said:\n" + fs.readFileSync(process.argv[1], "utf8").slice(-4000));
+	const probe = JSON.parse(decodeURIComponent(said));
+	fs.writeFileSync(process.argv[2], JSON.stringify(probe, null, "\t"));
+	console.log(probe);
+	if (!probe.buttons) throw new Error("The site opened with nothing on it");
+' "$said" "$out/probe.json"
