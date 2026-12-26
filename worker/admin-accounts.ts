@@ -53,6 +53,7 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		hasPassword: profile.hasPassword,
 		// Its name on the Credits page goes with "Clear profile" too.
 		hasProfile: hasLook || Boolean(credit),
+		...(credit ? { creditsName: credit } : {}),
 		createdAt: profile.createdAt,
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),

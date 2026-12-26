@@ -1,4 +1,4 @@
-import { expect, describe, it } from 'vitest';
+import { expect, describe, it, vi } from 'vitest';
 import {
 	CANCEL_API,
 	CHECKOUT_API,
@@ -17,10 +17,16 @@ import {
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
+import {
+	ADMIN_ACCOUNTS_LIST,
+	type AdminAccountList
+} from '../../src/lib/features/account/admin-accounts-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
 import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';
-import { Device, goPro, signedIn, testEnv } from '../testing/client.ts';
+import { ADMIN_EMAIL, Device, goPro, signedIn, testEnv } from '../testing/client.ts';
+import { PracticePayments } from './adapters/practice.ts';
 
 let made = 0;
 
@@ -172,6 +178,47 @@ describe('names on the Credits page', () => {
 		const names = await shown();
 		expect(names).not.toContain('Month Back');
 		expect(names).toContain('Month Stopped');
+	});
+
+	it('comes off without waiting for the payment company', async () => {
+		const person = await adult();
+		const page = await person.post(CHECKOUT_API, { plan: 'support-10' });
+		const id = ((await page.json()) as PaymentsPage).url.split('#paid/')[1];
+		await told(person, { id });
+		await name(person, 'Off At Once');
+		// Paid until yesterday, so the company is asked about it again.
+		const account = userStub(testEnv, person.id);
+		const [kept] = await account.subscriptions();
+		const past = Date.now() - 24 * 60 * 60 * 1000;
+		await account.keepSubscription({ ...kept, paidUntil: past }, Date.now() + 1);
+		const asked = vi.spyOn(PracticePayments.prototype, 'find').mockRejectedValue(new Error('down'));
+		try {
+			expect(await (await person.get(CREDITS_NAME_API)).json()).toMatchObject({
+				name: 'Off At Once'
+			});
+			expect((await name(person, null)).status).toBe(200);
+			expect(asked).toHaveBeenCalled();
+		} finally {
+			asked.mockRestore();
+		}
+		expect(await shown()).not.toContain('Off At Once');
+	});
+
+	it('leads an admin to its account', async () => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await name(person, 'Whose Is This');
+		const admin = await signedIn(ADMIN_EMAIL);
+		const list = async () => {
+			const { accounts } = (await (
+				await admin.post(ADMIN_ACCOUNTS_LIST)
+			).json()) as AdminAccountList;
+			return accounts.find(({ id }) => id === person.id);
+		};
+		expect(await list()).toMatchObject({ creditsName: 'Whose Is This', hasProfile: true });
+		await admin.post(ADMIN_ACT_API, { action: 'clear-profile', account: person.id, rule: 'asked' });
+		expect(await list()).not.toHaveProperty('creditsName');
+		expect(await shown()).not.toContain('Whose Is This');
 	});
 
 	it('goes with the account', async () => {

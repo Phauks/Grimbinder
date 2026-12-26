@@ -10,7 +10,11 @@ import {
 	type CreditsNameStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import { currentSubscriptions, pays } from '../../src/lib/core/payments/subscriptions.ts';
+import {
+	currentSubscriptions,
+	ofProviders,
+	pays
+} from '../../src/lib/core/payments/subscriptions.ts';
 import { creditsName, isSupport } from '../../src/lib/core/payments/support.ts';
 import { directoryStub, userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
@@ -39,7 +43,10 @@ async function supports(
 	now: number
 ): Promise<boolean> {
 	const account = userStub(env, accountId);
-	const mine = await currentSubscriptions(providers, account, now);
+	// A payment company that isn't answering changes nothing: what it said last still counts.
+	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
+		ofProviders(await account.subscriptions(), providers)
+	);
 	if (mine.some((each) => isSupport(each.plan) && pays(each, now))) return true;
 	const given = await account.giftsGiven();
 	return given.some(({ toId, paid, refunded }) => toId === accountId && refunded < paid);
@@ -56,20 +63,19 @@ export async function handleCreditsName(
 ): Promise<Response | undefined> {
 	const directory = directoryStub(env);
 	if (path !== CREDITS_NAME_API || !directory) return undefined;
+	const raw = request.method === 'POST' ? (await readBody(request))?.name : undefined;
+	// Taking it off is always possible, and waits for nothing else.
+	if (raw === null) await directory.setCredit(accountId, null);
 	const able = await supports(env, providers, accountId, now);
-	if (request.method === 'POST') {
-		const raw = (await readBody(request))?.name;
+	if (request.method === 'POST' && raw !== null) {
 		const name = creditsName(raw);
-		if (name === null && raw !== null) return text('Type a name.', 400);
-		// Taking it off is always possible.
-		if (name !== null) {
-			if (!able) return text('Only people who support the app can be on the Credits page.', 403);
-			if ((await userStub(env, accountId).profile())?.suspended) {
-				return text('Your account is suspended, so you can’t be on the Credits page.', 403);
-			}
-			const refused = refuseWords(name);
-			if (refused) return refused;
+		if (name === null) return text('Type a name.', 400);
+		if (!able) return text('Only people who support the app can be on the Credits page.', 403);
+		if ((await userStub(env, accountId).profile())?.suspended) {
+			return text('Your account is suspended, so you can’t be on the Credits page.', 403);
 		}
+		const refused = refuseWords(name);
+		if (refused) return refused;
 		await directory.setCredit(accountId, name);
 	}
 	const answer: CreditsNameStatus = {
