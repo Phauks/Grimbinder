@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>So the other players in your call can hear you.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>So the other players in your call can see you, and to scan a room's code.</string>
+	<!-- A call goes on behind other apps and with the screen locked. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- The sites that may keep themselves on the device, for when there's no internet. -->
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>themidnightsaloon.com</string>
+		<string>localhost</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

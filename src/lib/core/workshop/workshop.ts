@@ -129,8 +129,11 @@ export const maxPublish = (): number =>
 	MAX_NOTES +
 	MAX_PICTURES_CHARS +
 	10_000;
-/** The most items one account may have published. */
-export const MAX_ITEMS_PER_AUTHOR = 100;
+/**
+ * The most items one account may have published. 200, not 100, since what leaves the app is
+ * published by one account (Trevor, 2026-12-26: "Move all").
+ */
+export const MAX_ITEMS_PER_AUTHOR = 200;
 /** Versions whose files are kept; older ones keep their notes only. */
 export const KEPT_FILES = 10;
 

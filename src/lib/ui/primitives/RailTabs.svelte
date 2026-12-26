@@ -104,7 +104,8 @@
 	}
 	.rail-tabs[data-along='left'] > :global([data-part='root'] > [data-part='list']) {
 		flex-direction: column;
-		width: calc(4.25 * var(--u));
+		/* `--rail-width` for a narrower one (the app's menu). */
+		width: var(--rail-width, calc(4.25 * var(--u)));
 		overflow: hidden auto;
 	}
 	/* All on one row; at a large text size the names that don't fit go to a second. */

@@ -40,6 +40,7 @@ import {
 	gathered,
 	MediaOpenError,
 	NO_CAMERAS,
+	noCallsHere,
 	problemText,
 	thisPlatform,
 	UNAVAILABLE
@@ -308,6 +309,11 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	 */
 	async join({ mic, camera }: { mic: boolean; camera: boolean }): Promise<void> {
 		if (this.status !== 'ready' || this.moderation.removed || this.route.asks) return;
+		if (typeof RTCPeerConnection === 'undefined') {
+			this.status = 'failed';
+			this.problem = noCallsHere();
+			return;
+		}
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
