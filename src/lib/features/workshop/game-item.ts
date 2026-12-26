@@ -4,14 +4,19 @@
  * account knows whether or not it has the game.
  */
 import { currentGameId, movedItem, movedTo } from '#lib/core/data/ruleset/moved-games.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { gameKey } from '#lib/features/library/library-items.ts';
 import { downloads, published } from './workshop-downloads.svelte.ts';
 
-/** The Workshop item of the game with this id; undefined for one the app brings, or not there. */
+/** The Workshop item of the game with this id; undefined for Blood on the Clocktower, or one not there. */
 export function itemOfGame(game: string): string | undefined {
 	const id = currentGameId(game);
 	const found = Object.entries(downloads.all).find(([, d]) => d.kind === 'game' && d.ref === id);
-	return found?.[0] ?? movedTo(id)?.item ?? published.get(gameKey(id));
+	return (
+		found?.[0] ??
+		movedTo(id)?.item ??
+		(id === FIRST_GAME.id ? FIRST_GAME.item : published.get(gameKey(id)))
+	);
 }
 
 /** What the Workshop files this game's items under: its item, or the id of a game the app has. */

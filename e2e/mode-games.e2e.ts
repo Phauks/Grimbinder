@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { pickNumber } from './number-select.ts';
 import {
+	chooseClocktower,
 	chooseCollection,
 	chooseGame,
 	chooseGameCategory,
@@ -31,6 +32,7 @@ test.beforeEach(({ page }) => addGameModes(page));
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
+	await chooseClocktower(page);
 	let picks = await openModesAndRules(page);
 	await expect(
 		picks.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
@@ -57,6 +59,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
+		await chooseClocktower(page);
 		const picks = await openModesAndRules(page);
 		await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -94,6 +97,7 @@ test(
 test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -150,6 +154,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		[game, WEREWOLF_FILE]
 	);
 	await page.goto('/new');
+	await chooseClocktower(page);
 	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
 	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
 	const listed = async (category: string) => {
@@ -182,6 +187,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
 	await expect(
@@ -220,6 +226,7 @@ async function startOwnGame(page: Page, name: string, parts: Record<string, unkn
 		game
 	);
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseGame(page, `${name} (Custom)`);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 5);
