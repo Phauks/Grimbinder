@@ -93,6 +93,12 @@ export const SOUND_PACK_GUIDE: FileGuide = {
 					type: 'text',
 					optional: true,
 					about: `Who made it and where it is from, ${MAX_SOUND_CREDIT} characters at most.`
+				},
+				people: {
+					type: 'list of credits',
+					optional: true,
+					about:
+						'Everyone its Workshop item credits for it. Publish takes them from Credits, never from the file.'
 				}
 			})
 		)
