@@ -12,6 +12,7 @@ import { addMessage, cleanMessage, readMessages, type PlayerMessage } from './ro
 import type { ClientMessage } from './room-protocol.ts';
 import { STORYTELLER, type Communication } from './room-voice.ts';
 import type { RoomState } from './room.ts';
+import { keepsPrivateChat } from './slow-chat.ts';
 
 /** Whether the game's Storyteller chat goes both ways, played `online` or at a table. */
 export function twoWay(rules: Communication, online: boolean): boolean {
@@ -44,14 +45,27 @@ export function storytellerMessage(
 /** Whether `by` wrote `message`. */
 function wrote(message: PlayerMessage, by: string): boolean {
 	return by === STORYTELLER
-		? !!message.fromStoryteller
+		? !!message.fromStoryteller && !message.past
 		: message.memberId === by && !message.fromStoryteller;
 }
 
-/** Whether `by` may see `message`: the Storyteller always, a player only their own chat, two-way. */
+/**
+ * Whether `by` may see `message`: the Storyteller those written to or by them, a player only
+ * their own chat, two-way.
+ */
 function sees(room: RoomState, message: PlayerMessage, by: string): boolean {
-	return by === STORYTELLER || (!!room.storytellerTwoWay && message.memberId === by);
+	return by === STORYTELLER ? !message.past : !!room.storytellerTwoWay && message.memberId === by;
 }
+
+/** A message as a device gets it: whose account wrote it stays with the room. */
+function toDevice({ account: _account, ...message }: PlayerMessage): PlayerMessage {
+	void _account;
+	return message;
+}
+
+/** The chats with players as the Storyteller has them. */
+export const deskChats = (room: RoomState): PlayerMessage[] =>
+	(room.messages ?? []).filter((m) => !m.past).map(toDevice);
 
 function changed(
 	room: RoomState,
@@ -64,7 +78,10 @@ function changed(
 	return next ? { ...room, messages: all.with(i, next) } : room;
 }
 
-/** `by` changes their own message `id` to say `raw`; its old words go into its history. */
+/**
+ * `by` changes their own message `id` to say `raw`; its old words go into its history, but in a
+ * slow game, which keeps none.
+ */
 export function editMessage(
 	room: RoomState,
 	by: string,
@@ -76,6 +93,7 @@ export function editMessage(
 	return changed(room, id, (message) => {
 		if (!text || text === message.text || !wrote(message, by) || !sees(room, message, by))
 			return undefined;
+		if (keepsPrivateChat(room)) return { ...message, text, edited: true };
 		const history = [...(message.history ?? []), { text: message.text, at }];
 		return { ...message, text, history };
 	});
@@ -110,14 +128,22 @@ export function pinMessage(room: RoomState, by: string, id: unknown, on: unknown
 	);
 }
 
+/** `by` deletes their own message `id`, for the other side too: in a slow game, which keeps them. */
+export function deleteMessage(room: RoomState, by: string, id: unknown): RoomState {
+	const message = room.messages?.find((m) => m.id === id);
+	if (!message || !keepsPrivateChat(room) || !wrote(message, by) || !sees(room, message, by))
+		return room;
+	return { ...room, messages: room.messages!.filter((m) => m !== message) };
+}
+
 /** What a player's phone gets of their own chat: all of it two-way, nothing one-way. */
 export function ownChat(room: RoomState, memberId: string): PlayerMessage[] {
 	if (!room.storytellerTwoWay) return [];
 	return (room.messages ?? [])
 		.filter((m) => m.memberId === memberId)
-		.map(({ read: _read, ...message }) => {
-			void _read;
-			return message;
+		.map(({ read: _read, past: _past, ...message }) => {
+			void [_read, _past];
+			return toDevice(message);
 		});
 }
 
@@ -140,6 +166,8 @@ export function deskMessage(
 			return reactMessage(room, by, message.id, message.emoji, message.on);
 		case 'message-pin':
 			return pinMessage(room, by, message.id, message.on);
+		case 'message-delete':
+			return deleteMessage(room, by, message.id);
 	}
 	if (by !== STORYTELLER) return undefined;
 	switch (message.type) {

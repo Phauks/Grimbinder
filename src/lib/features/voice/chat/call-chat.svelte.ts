@@ -1,28 +1,32 @@
 /**
  * The chats of a device in its room's call (Trevor, 2026-12-17: "chats are separate, not one
  * long chain"): room chat, the spectators' chat and private messages, with replies, reactions
- * and edits. This device builds its lines from what reaches it; the room keeps only Town's, for
- * the ones it missed (worker/room-town-chat.ts). VoiceCall extends it, so the call's socket carries chat too.
+ * and edits. This device builds its lines from what reaches it; the room keeps Town's, for the
+ * ones it missed, and a slow game's private ones too (worker/room-kept-chat.ts). VoiceCall extends it, so the call's socket carries chat too.
  */
 import {
 	addLine,
 	catchUp,
+	deleteLine,
 	editLine,
 	pinLine,
 	privatePartner,
 	reactLine,
+	withoutHistory,
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
-import { CALL, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
+import { CALL, PRIVATE, SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
+import { keepReadMarks, readMarks } from './read-marks.ts';
 import { roomBlocks, type RoomBlocks } from './room-blocks.svelte.ts';
 import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
-/** Each chat keeps at most this many messages on the device. */
+/** Each chat keeps at most this many messages on the device, or a slow game's, which last weeks. */
 const CHAT_KEPT = 200;
+const SLOW_CHAT_KEPT = 2000;
 
 /** The room chat's id, and the waiting room's, as in chat/conversations.ts. */
 const ROOM = 'room';
@@ -35,6 +39,7 @@ interface ChatAllowed {
 	chat?: boolean;
 	spectatorChat?: boolean;
 	privateTo?: string[];
+	keepsChat?: true;
 }
 
 export abstract class CallChat {
@@ -59,6 +64,11 @@ export abstract class CallChat {
 	chatOn = $state(false);
 	/** This device may type in room chat now. */
 	canChat = $state(false);
+	/**
+	 * A slow game's room keeps its chat, private messages too, until a week after the game (plan
+	 * M198): everyone may delete their own.
+	 */
+	keepsChat = $state(false);
 	/** Room chat's last message didn't go (not allowed now, or too fast). */
 	chatRefused = $state(false);
 	/**
@@ -110,7 +120,7 @@ export abstract class CallChat {
 	/**
 	 * When this device last read each chat (chat/conversations.ts), by chat id, in ms since the
 	 * epoch: what the chat list's unread counts start from. On this device only, while it is in
-	 * the call.
+	 * the call, or for as long as a slow game's room is remembered (read-marks.ts).
 	 */
 	#read = $state<Record<string, number>>({});
 	/** `#read`, with the Storyteller's reading of each player's chat as the room keeps it. */
@@ -203,9 +213,19 @@ export abstract class CallChat {
 		else this.changeRefused = !this.sendChat({ type: 'voice-chat-pin', id, on });
 	}
 
+	/** Deletes this device's own line `id`, for everyone who got it, where the room keeps chats. */
+	remove(id: string): void {
+		this.changeRefused = false;
+		if (this.#deskLine(id)) this.changeRefused = !this.desk!.remove(id);
+		else this.changeRefused = !this.sendChat({ type: 'voice-chat-delete', id });
+	}
+
 	/** This device has read chat `id` up to `at`, its last line's time. */
 	markRead(id: string, at: number): void {
-		if ((this.#read[id] ?? 0) < at) this.#read = { ...this.#read, [id]: at };
+		if ((this.#read[id] ?? 0) < at) {
+			this.#read = { ...this.#read, [id]: at };
+			if (this.keepsChat && this.code) keepReadMarks(this.code, this.#read);
+		}
 		if (this.#atDesk(id) && this.desk!.chats[id] && (this.desk!.read[id] ?? 0) < at)
 			this.desk!.markRead(id, at);
 	}
@@ -227,6 +247,31 @@ export abstract class CallChat {
 		this.canSpectatorChat = view.spectatorChat === true;
 		if (!this.canSpectatorChat) this.spectatorChat = [];
 		this.relayedTo = view.privateTo ?? [];
+		if (!view.keepsChat) this.keepsChat = false;
+		else if (this.code) {
+			// Opened again days later, only what came since is new.
+			if (!this.keepsChat) this.#read = { ...readMarks(this.code), ...this.#read };
+			this.keepsChat = true;
+			// The room holds back a blocked person's private messages, as it writes to people who are away.
+			this.blocks?.tellRoom((people) => this.sendChat({ type: 'voice-chat-blocks', people }));
+		}
+	}
+
+	get #most(): number {
+		return this.keepsChat ? SLOW_CHAT_KEPT : CHAT_KEPT;
+	}
+
+	/** The room's kept lines: Town's it missed, or in a slow game all there are, private ones too. */
+	#keptChat(lines: readonly ChatLine[], all: boolean): void {
+		const town = lines.filter((line) => line.scope !== PRIVATE);
+		this.chat = catchUp(this.chat, town, this.#most, all);
+		if (!all) return;
+		const chats: Record<string, ChatLine[]> = {};
+		for (const line of lines) {
+			const partner = this.you && privatePartner(line, this.you);
+			if (partner) (chats[partner] ??= []).push(line);
+		}
+		this.relayedChats = chats;
 	}
 
 	/** Where this device's words go now (room-chat.ts chatScope). */
@@ -258,15 +303,18 @@ export abstract class CallChat {
 				if (partner)
 					this.relayedChats = {
 						...this.relayedChats,
-						[partner]: addLine(this.relayedChats[partner] ?? [], line, CHAT_KEPT)
+						[partner]: addLine(this.relayedChats[partner] ?? [], line, this.#most)
 					};
 				else if (line.scope === SPECTATORS)
-					this.spectatorChat = addLine(this.spectatorChat, line, CHAT_KEPT);
-				else this.chat = addLine(this.chat, line, CHAT_KEPT);
+					this.spectatorChat = addLine(this.spectatorChat, line, this.#most);
+				else this.chat = addLine(this.chat, line, this.#most);
 				return true;
 			}
 			case 'voice-chat-kept':
-				this.chat = catchUp(this.chat, chat.lines, CHAT_KEPT);
+				this.#keptChat(chat.lines, !!chat.all);
+				return true;
+			case 'voice-chat-delete':
+				this.#change((lines) => deleteLine(lines, chat.id));
 				return true;
 			case 'voice-chat-typing':
 				this.typists[chat.stop ? 'remove' : 'add'](
@@ -275,7 +323,10 @@ export abstract class CallChat {
 				);
 				return true;
 			case 'voice-chat-edit':
-				this.#change((lines) => editLine(lines, chat.id, chat.text, chat.at));
+				this.#change((lines) => {
+					const next = editLine(lines, chat.id, chat.text, chat.at);
+					return this.keepsChat ? next.map(withoutHistory) : next;
+				});
 				return true;
 			case 'voice-chat-react':
 				this.#change((lines) => reactLine(lines, chat.id, chat.from, chat.emoji, chat.on));

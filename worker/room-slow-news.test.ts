@@ -2,8 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { PushAddresses } from '../src/lib/core/sync/room-push.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { toBase64Url, type PushAddress } from '../src/lib/core/sync/web-push.ts';
-import { tellSlowNews } from './room-slow-news.ts';
-import { testEnv } from './testing/client.ts';
+import { WROTE_EVERY_MS } from '../src/lib/core/sync/slow-news.ts';
+import { tellSlowNews, tellWritten } from './room-slow-news.ts';
+import { memberId, testEnv } from './testing/client.ts';
 import { inRoom, slowRoom } from './testing/slow-room.ts';
 
 afterEach(() => vi.restoreAllMocks());
@@ -23,8 +24,9 @@ it('tells the devices that asked for a slow game’s news and aren’t showing t
 	const { code, host, phones } = await slowRoom({ kind: 'day', number: 1 });
 	host.send({ type: 'push', slow: true, address: await address('host') });
 	for (const [i, phone] of phones.entries()) {
-		phone.send({ type: 'push', slow: true, address: await address(`phone-${i}`) });
+		// In this order, so a room that has the address has heard both.
 		phone.send({ type: 'showing', on: i === 1 });
+		phone.send({ type: 'push', slow: true, address: await address(`phone-${i}`) });
 	}
 	const kept = () => inRoom(code, (storage) => storage.get<PushAddresses>('slow-push'));
 	await vi.waitFor(async () =>
@@ -58,4 +60,33 @@ it('tells the devices that asked for a slow game’s news and aren’t showing t
 	pushed.length = 0;
 	await tell(over);
 	expect(pushed).toEqual([]);
+});
+
+it('says at most once an hour that someone wrote privately, and never for someone blocked', async () => {
+	const { code, phones } = await slowRoom({ kind: 'day', number: 1 });
+	const [ana, bo, dan] = await Promise.all(phones.map((phone) => memberId(phone.key)));
+	phones[1].send({ type: 'push', slow: true, address: await address('bo') });
+	phones[1].sendRaw(JSON.stringify({ type: 'voice-chat-blocks', people: [dan] }));
+	await vi.waitFor(async () => {
+		expect(await inRoom(code, (storage) => storage.get('slow-push'))).toHaveProperty(bo);
+		expect(await inRoom(code, (storage) => storage.get('chat-blocks'))).toBeDefined();
+	});
+	const pushed = vi
+		.spyOn(globalThis, 'fetch')
+		.mockImplementation(async () => new Response(null, { status: 201 }));
+	const clock = vi.spyOn(Date, 'now');
+	const start = Date.now();
+	const wrote = async (from: string, after: number) => {
+		pushed.mockClear();
+		clock.mockReturnValue(start + after);
+		await inRoom(code, async (storage, ctx) => {
+			const room = (await storage.get<RoomState>('room'))!;
+			await tellWritten(ctx, { ...testEnv, OTHER_SITES: undefined }, room, { to: bo, from });
+		});
+		return pushed.mock.calls.length;
+	};
+	expect(await wrote(dan, 0)).toBe(0);
+	expect(await wrote(ana, 0)).toBe(1);
+	expect(await wrote(ana, WROTE_EVERY_MS - 1)).toBe(0);
+	expect(await wrote(ana, WROTE_EVERY_MS)).toBe(1);
 });

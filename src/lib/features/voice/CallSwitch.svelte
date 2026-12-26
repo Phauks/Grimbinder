@@ -2,6 +2,7 @@
 	import { PRIVATE_WITH, type PrivateWith } from '#lib/core/data/ruleset/parts/communication.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
@@ -50,6 +51,16 @@
 	let { call, offline = false, readOnly = false, nominations, night }: Props = $props();
 	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
+	/**
+	 * A slow game keeps its chat for weeks, and all of it goes when chat is turned off. The switch
+	 * shows off while it asks, and Cancel puts it back.
+	 */
+	let askChatOff = $state(false);
+	const chatSwitch = (on: boolean) => call?.control({ type: 'voice-on', on, kind: 'chat' });
+	function setChat(on: boolean): void {
+		if (!on && call?.keepsChat) askChatOff = true;
+		else chatSwitch(on);
+	}
 
 	// Record was refused: the Pro member's recordings fill their space. Said once, on the device
 	// that pressed it, and not again when the room's state is read later.
@@ -84,9 +95,9 @@
 	<Toggle
 		fromRoom
 		label={t('voice.call.chat')}
-		checked={!!call?.chatOn}
+		checked={!!call?.chatOn && !askChatOff}
 		disabled={off}
-		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
+		onChange={setChat}
 	/>
 	<!-- Off until chosen: it is more to send, and a screen can show more than its owner meant. -->
 	<Toggle
@@ -149,6 +160,13 @@
 		</div>
 		<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
+<ConfirmDialog
+	bind:open={askChatOff}
+	danger
+	title={t('voice.chat.off.title')}
+	description={t('voice.chat.off.text')}
+	onConfirm={() => chatSwitch(false)}
+/>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 
 <style>

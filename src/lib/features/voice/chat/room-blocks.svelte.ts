@@ -7,6 +7,7 @@
  */
 import { untrack } from 'svelte';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
+import { MAX_BLOCKS } from '#lib/core/sync/room-voice-protocol.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -16,7 +17,7 @@ import {
 	type RoomBlocksRequest,
 	type RoomBlocksResponse
 } from '#lib/core/protocol/friends/friends-protocol.ts';
-import { MAX_RECENT_ROOMS } from '#lib/features/room/recent-rooms.ts';
+import { MAX_RECENT_ROOMS, MAX_SLOW_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:room-blocks:v1';
@@ -24,6 +25,8 @@ const KEY = 'grim-games:room-blocks:v1';
 interface Kept {
 	code: string;
 	people: string[];
+	/** A slow game's, which lasts weeks. */
+	slow?: true;
 }
 
 function parseKept(raw: unknown): Kept[] {
@@ -33,15 +36,24 @@ function parseKept(raw: unknown): Kept[] {
 		const people = Array.isArray(item?.people)
 			? item.people.filter((id): id is string => typeof id === 'string')
 			: [];
-		return code && people.length ? [{ code, people }] : [];
+		return code && people.length
+			? [{ code, people, ...(item?.slow === true && { slow: true as const }) }]
+			: [];
 	});
 }
 
-/** The room last blocked in first, as many as the rooms this device remembers. */
-function keep(code: string, people: readonly string[]): void {
-	const others = readParsed(KEY, parseKept).filter((kept) => kept.code !== code);
-	const next = people.length ? [{ code, people: [...people] }, ...others] : others;
-	writeStored(KEY, next.length ? next.slice(0, MAX_RECENT_ROOMS) : undefined);
+/**
+ * The room last blocked in first, as many as the rooms this device remembers: slow games apart,
+ * so weeks of other games never push one's blocks off.
+ */
+function keep(room: Kept): void {
+	const others = readParsed(KEY, parseKept).filter((kept) => kept.code !== room.code);
+	const all = room.people.length ? [room, ...others] : others;
+	const next = [
+		...all.filter((kept) => kept.slow).slice(0, MAX_SLOW_ROOMS),
+		...all.filter((kept) => !kept.slow).slice(0, MAX_RECENT_ROOMS)
+	];
+	writeStored(KEY, next.length ? next : undefined);
 }
 
 export class RoomBlocks {
@@ -105,7 +117,29 @@ export class RoomBlocks {
 
 	#keep(people: readonly string[]): void {
 		this.#here = people;
-		keep(this.#code, people);
+		this.#store();
+		if (this.#room) this.tellRoom(this.#room);
+	}
+
+	#store(): void {
+		keep({ code: this.#code, people: [...this.#here], ...(this.#room && { slow: true }) });
+	}
+
+	/** How to tell a room that asks who is blocked here, as only a slow game's does. */
+	#room: ((people: string[]) => boolean) | undefined;
+	/** What it was last told. Nothing yet is the same as nobody. */
+	#told = '';
+
+	/**
+	 * Says who is blocked on this device alone; `send` is false when it couldn't. Nobody is only
+	 * said after an unblock: a device that has forgotten its blocks never lifts the room's.
+	 */
+	tellRoom(send: (people: string[]) => boolean): void {
+		const first = !this.#room;
+		this.#room = send;
+		if (first && this.#here.length) this.#store();
+		const people = this.#here.slice(0, MAX_BLOCKS);
+		if (this.#told !== people.join() && send(people)) this.#told = people.join();
 	}
 }
 

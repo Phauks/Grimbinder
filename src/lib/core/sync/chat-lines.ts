@@ -2,8 +2,8 @@
  * Chat lines as a phone keeps them (Trevor, 2026-12-17: "allow responding and reacting to
  * individual lines, as well as editing previously submitted messages, and seeing a history for
  * previously submitted messages"). Each phone builds its own lines from what reaches it, so an
- * edit's history holds only the versions this phone saw. The room keeps only Town's, for the ones
- * a phone missed (worker/room-town-chat.ts).
+ * edit's history holds only the versions this phone saw. The room keeps Town's, for the ones a
+ * phone missed, and a slow game's private ones too (worker/room-kept-chat.ts).
  */
 import { PRIVATE, type ChatMessage, type Reaction } from './room-chat.ts';
 
@@ -14,6 +14,8 @@ export type ChatCard = 'script' | 'invite' | 'workshop';
 export interface ChatLine extends ChatMessage {
 	/** Earlier versions, oldest first, each with when it was replaced. Empty or absent: unedited. */
 	history?: { text: string; at: number }[];
+	/** Changed since it was sent, before this device got it: the room keeps no old words. */
+	edited?: true;
 	/** Who reacted with each reaction, by speaker id, in the order they did. */
 	reactions?: Partial<Record<Reaction, string[]>>;
 	/** Kept at hand for everyone in the chat, under Pinned messages. Who pinned it isn't kept. */
@@ -63,16 +65,19 @@ export function addLine(lines: readonly ChatLine[], message: ChatMessage, max: n
 
 /**
  * `lines` with the ones the room kept (`kept`) put in where they were said: those it missed, and
- * those that changed since. At most `max`, the newest.
+ * those that changed since. At most `max`, the newest. With `only`, the kept ones are all there
+ * are, so any other has been deleted.
  */
 export function catchUp(
 	lines: readonly ChatLine[],
 	kept: readonly ChatLine[],
-	max: number
+	max: number,
+	only = false
 ): ChatLine[] {
-	const all = new Map(lines.map((line) => [line.id, line]));
+	const before = new Map(lines.map((line) => [line.id, line]));
+	const all = only ? new Map<string, ChatLine>() : new Map(before);
 	for (const now of kept) {
-		const had = all.get(now.id);
+		const had = before.get(now.id);
 		const history = had && editLine([had], now.id, now.text, now.at)[0].history;
 		all.set(now.id, { ...now, ...(history && { history }) });
 	}
@@ -91,6 +96,17 @@ export function editLine(
 	const line = lines[i];
 	const history = [...(line.history ?? []), { text: line.text, at }];
 	return lines.with(i, { ...line, text, history });
+}
+
+/** A line where no old words are kept: one that was changed says only that. */
+export function withoutHistory(line: ChatLine): ChatLine {
+	const { history, ...now } = line;
+	return history ? { ...now, edited: true } : line;
+}
+
+/** `lines` without line `id`, which whoever wrote it deleted; `lines` itself when it isn't there. */
+export function deleteLine(lines: readonly ChatLine[], id: string): readonly ChatLine[] {
+	return lines.some((line) => line.id === id) ? lines.filter((line) => line.id !== id) : lines;
 }
 
 /** `from` added (`on`) or took back `emoji` on line `id`; `lines` itself when nothing changes. */

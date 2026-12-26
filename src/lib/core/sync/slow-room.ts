@@ -16,6 +16,7 @@ import {
 	runShortPlans,
 	type SlowPlan
 } from './slow-plans.ts';
+import { nextChatMoment, noteSlowOver, passChatMoment, type SlowOver } from './slow-chat.ts';
 import {
 	followStage,
 	moveStageEnd,
@@ -37,22 +38,29 @@ export interface SlowRoomState {
 	slowVotes?: SlowVotes;
 	/** Each player's own: on no other device, the Storyteller's included. */
 	slowPlans?: SlowPlan[];
+	/** The slow game is over: its chat goes a week later (slow-chat.ts). */
+	over?: SlowOver;
 }
 
 /** The table changed, or the game ended. */
 export const followSlowGame = (room: RoomState, now: number): RoomState =>
-	runShortPlans(keepPlans(keepSlowVotes(followStage(room, now))));
+	runShortPlans(keepPlans(keepSlowVotes(followStage(noteSlowOver(room, now), now))));
 
 /** When the room next has something of its own to do, if ever. */
 export function nextSlowMoment(room: RoomState): number | undefined {
-	const moments = [nextStageMoment(room), nextPlanMoment(room)].filter((at) => at !== undefined);
+	const moments = [nextStageMoment(room), nextPlanMoment(room), nextChatMoment(room)].filter(
+		(at) => at !== undefined
+	);
 	return moments.length ? Math.min(...moments) : undefined;
 }
 
-/** What the time alone changed: plans fell due, a day's last quarter began, or its time is up. */
+/**
+ * What the time alone changed: plans fell due, a day's last quarter began, its time is up, or some
+ * of the Storyteller chat is too old to keep.
+ */
 export const passSlowMoment = (room: RoomState, now: number): RoomState =>
 	// The plans first: "as the day ends" is the last moment it is still open.
-	passStageMoment(runDuePlans(room, now), now);
+	passChatMoment(passStageMoment(runDuePlans(room, now), now), now);
 
 /** The Storyteller has the day or night end at `endsAt`; plans that are due then run before it does. */
 export const moveSlowEnd = (room: RoomState, endsAt: unknown, now: number): RoomState =>

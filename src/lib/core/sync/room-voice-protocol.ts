@@ -105,6 +105,13 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	/** Pins (`on`) or unpins line `id`, for everyone who got it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
+	/** This device's own line `id` goes, for everyone who got it: where the room keeps it (slow-chat.ts). */
+	| { type: 'voice-chat-delete'; id: string }
+	/**
+	 * Everyone this device's person blocked here, by speaker id (features/voice/chat/room-blocks):
+	 * a slow game's room, which writes to people who are away, holds back their private messages.
+	 */
+	| { type: 'voice-chat-blocks'; people: string[] }
 	/** Someone types here now, in the chat a `voice-chat` with this `channel` or `to` goes to. */
 	| { type: 'voice-chat-typing'; channel?: ChatChannel; to?: string; stop?: true }
 	/** The devices of people who hear this one may write captions of its voice (transcribe-rules.ts). */
@@ -265,6 +272,8 @@ export type VoiceServerMessage =
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
 			privateTo?: string[];
+			/** The room keeps private messages too (slow-chat.ts), so people may delete their own. */
+			keepsChat?: true;
 	  }
 	/** A room chat message for this device, its own included. */
 	| { type: 'voice-chat'; message: ChatMessage }
@@ -276,6 +285,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-react'; from: string; emoji: Reaction }
 	/** Someone who got line `id` pinned (`on`) or unpinned it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
+	/** Whoever wrote line `id` deleted it. */
+	| { type: 'voice-chat-delete'; id: string }
 	/** `from` types now, in the room chat, the spectators' or their private one with this device. */
 	| { type: 'voice-chat-typing'; from: string; chat: TypingChat; stop?: true }
 	/** Who went where by day, oldest first: the Storyteller's only. */
@@ -296,9 +307,10 @@ export type VoiceServerMessage =
 	| ({ type: 'voice-recording' } & VoiceRecording)
 	/**
 	 * On connecting, the Town messages this device was meant to get while the game goes on
-	 * (worker/room-town-chat.ts), oldest first, the ones it has too.
+	 * (worker/room-kept-chat.ts), oldest first, the ones it has too. In a slow game its private
+	 * ones as well, and they are `all` there are: what isn't among them has been deleted.
 	 */
-	| { type: 'voice-chat-kept'; lines: ChatLine[] }
+	| { type: 'voice-chat-kept'; lines: ChatLine[]; all?: true }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -312,6 +324,8 @@ const CLIENT_TYPES = new Set([
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-chat-pin',
+	'voice-chat-delete',
+	'voice-chat-blocks',
 	'voice-chat-typing',
 	'voice-spotlight',
 	'voice-unseen',
@@ -348,6 +362,8 @@ const CLIENT_TYPES = new Set([
 const MAX_SDP = 64 * 1024;
 /** More seats than a game has. */
 const MAX_SILENT_SEATS = 64;
+/** A device tells the room of at most this many people it blocked. */
+export const MAX_BLOCKS = 64;
 /** The largest answer a device gives: its offer stops growing at `FULL_OFFER`. */
 const MAX_ANSWER = 224 * 1024;
 /**
@@ -506,6 +522,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
 				: null;
+		case 'voice-chat-delete':
+			return isId(m.id) ? { type: 'voice-chat-delete', id: m.id } : null;
+		case 'voice-chat-blocks':
+			return Array.isArray(m.people)
+				? { type: 'voice-chat-blocks', people: m.people.filter(isId).slice(0, MAX_BLOCKS) }
+				: null;
 		case 'voice-chat-typing':
 			if (m.to !== undefined && !isId(m.to)) return null;
 			return {
@@ -628,6 +650,8 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-edit',
 		'voice-chat-react',
 		'voice-chat-pin',
+		'voice-chat-delete',
+		'voice-chat-blocks',
 		'voice-chat-typing',
 		'voice-spotlight',
 		'voice-unseen',

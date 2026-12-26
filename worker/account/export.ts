@@ -16,6 +16,7 @@ import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { workshop } from '../workshop-api.ts';
+import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
 import { giftNames, withGiverNames } from './gift-names.ts';
 import { directoryStub, userStub } from './objects.ts';
@@ -53,7 +54,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		posted,
 		requestReplies,
 		recordings,
-		creditsName
+		creditsName,
+		slowGames
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
@@ -68,7 +70,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		forum(env)?.written(userId),
 		reportBox(env).requestRepliesBy(userId),
 		accountRecordings(env.RECORDINGS, userId),
-		directoryStub(env)?.credit(userId)
+		directoryStub(env)?.credit(userId),
+		writtenInRooms(env, userId)
 	]);
 	const names = await giftNames(env, userId, [
 		...account.gifts.received.map(({ from }) => from),
@@ -113,6 +116,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		requestReplies,
 		adminActions,
 		messages: messages ?? [],
+		slowGames,
 		forum: posted ?? { posts: [], replies: [] },
 		...(recordings && { recordings })
 	};

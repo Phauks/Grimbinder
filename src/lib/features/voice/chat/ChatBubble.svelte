@@ -106,7 +106,9 @@
 	const runs = $derived(textRuns(line.text, people));
 	const mentionsYou = $derived(!line.covered && !own && !!you && mentions(line.text, people, you));
 	const time = $derived(chatTime(line.at));
+	/** Changed, with the old words to see, or without where none are kept. */
 	const edited = $derived(!line.covered && (line.history?.length ?? 0) > 0);
+	const changed = $derived(!line.covered && !edited && !!line.edited);
 	const reactions = $derived(
 		REACTIONS.flatMap((emoji) => {
 			const who = line.reactions?.[emoji] ?? [];
@@ -244,6 +246,8 @@
 					onclick={() => onHistory(line)}>{t('voice.chat.edited')}</button
 				>
 			{/if}
+			{#if changed}<span class="muted" data-testid="chat-changed">{t('voice.chat.edited')}</span
+				>{/if}
 			{#if mentionsYou}<span class="muted">{t('voice.chat.mentionsYou')}</span>{/if}
 			{#if line.consult}<span class="consult" data-testid="chat-consult"
 					>{t('room.inbox.consult')}</span

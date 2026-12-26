@@ -297,6 +297,7 @@ export const room = {
 	'room.termsToAccept': 'To join a game, accept the Terms and Privacy policy.',
 	'room.termsRead': 'Read and accept',
 	'room.recordedToAgree': 'This game may be recorded or streamed. Agree to that before you join.',
+	'room.slowToAgree': 'This is a slow game. Read what it keeps before you join.',
 	'room.noSpectators':
 		'This game doesn’t allow spectators, and either every seat is taken or the game has started.',
 	'room.refresh': 'New code',
@@ -403,7 +404,7 @@ export const room = {
 	'room.standIn.disagree': 'Take back my yes',
 	'room.standIn.take': 'Take over',
 	'room.standIn.yours':
-		'Most players agreed. You’ll see everyone’s characters and run the game from here.',
+		'Most players agreed. You’ll see everyone’s characters and run the game from here. The room keeps a copy of the grimoire, in case you’re away too.',
 	'room.choosing': 'The {Host} is choosing a script.',
 	'room.scriptVote.title': 'Vote on the next script',
 	'room.scriptVote.button': 'Room vote',

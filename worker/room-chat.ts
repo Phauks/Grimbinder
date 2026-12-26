@@ -1,8 +1,9 @@
 /**
  * Room chat (see src/lib/core/sync/room-chat.ts): the room passes each message to the devices
  * whose people would hear its sender now, or privately to one person, and keeps none of them but
- * Town's, for people whose connection was lost (room-town-chat.ts). For edits, reactions and pins it remembers, in memory only and never the text, who got each recent
- * line, so a change reaches exactly the same people. It doesn't wait behind the voice queue
+ * Town's, for people whose connection was lost, and a slow game's private ones
+ * (room-kept-chat.ts). For edits, reactions and pins it remembers, in memory only and never the
+ * text, who got each recent line, so a change reaches exactly the same people. It doesn't wait behind the voice queue
  * (room-voice.ts), whose SFU calls can take seconds.
  */
 import {
@@ -30,7 +31,15 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
-import { changeTownLine, keepTownLine, keptTownLine, type ChatHost } from './room-town-chat.ts';
+import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
+import {
+	changeKeptLine,
+	deleteKeptLine,
+	keepLine,
+	keptLine,
+	storytellerChanged,
+	type ChatHost
+} from './room-kept-chat.ts';
 
 /** Recent send times per speaker, per room: kept in memory only, like the room's other limits. */
 const paces = new WeakMap<DurableObjectState, Map<string, number[]>>();
@@ -48,8 +57,30 @@ export interface ChatSocket {
 
 type ChatClientMessage = Extract<
 	VoiceClientMessage,
-	{ type: 'voice-chat' | 'voice-chat-edit' | 'voice-chat-react' | 'voice-chat-pin' }
+	{
+		type:
+			| 'voice-chat'
+			| 'voice-chat-edit'
+			| 'voice-chat-react'
+			| 'voice-chat-pin'
+			| 'voice-chat-delete';
+	}
 >;
+
+/** Who is in the room, and what the server knows of who writes and who reads. */
+interface ChatPeople {
+	room: RoomState;
+	roster: VoiceMember[];
+	/** Those the Storyteller took out of the call. */
+	removed: string[];
+	/** The sender's account. */
+	account?: string;
+	/**
+	 * In a slow game, whoever a private message is to blocked its sender: it goes no further than
+	 * the sender, who isn't told.
+	 */
+	blocked?: boolean;
+}
 
 function paced(ctx: DurableObjectState, sender: string, now: number, kept = paces): boolean {
 	const pace = kept.get(ctx) ?? new Map<string, number[]>();
@@ -66,6 +97,13 @@ function remember(ctx: DurableObjectState, id: string, from: string, to: string[
 	if (kept.size > LINES_KEPT) kept.delete(kept.keys().next().value!);
 }
 
+/** Someone else runs the game now, and may not change what the last Storyteller wrote. */
+export function newStoryteller(ctx: DurableObjectState): void {
+	const recent = lines.get(ctx);
+	for (const [id, { from }] of recent ?? []) if (from === STORYTELLER) recent!.delete(id);
+	storytellerChanged({ ctx });
+}
+
 function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerMessage): void {
 	const out = JSON.stringify(message);
 	const who = new Set(to);
@@ -78,17 +116,18 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
  * nobody else to read it, it still reaches the sender, as in any chat. The
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
  * message only to its two people. Town's is for everyone in the room by its rules then, connected
- * or not, but those the Storyteller took out of the call (`removed`).
+ * or not, but those the Storyteller took out of the call (`removed`), and so are private ones in
+ * a slow game, which keeps them. Returns the line, once it went.
  */
-export async function relayChat(
+export function relayChat(
 	host: ChatHost,
 	voice: VoiceState | undefined,
-	{ room, roster, removed }: { room: RoomState; roster: VoiceMember[]; removed: string[] },
+	{ room, roster, removed, account, blocked }: ChatPeople,
 	sockets: ChatSocket[],
 	ws: WebSocket,
 	sender: string,
 	message: ChatClientMessage
-): Promise<void> {
+): ChatMessage | undefined {
 	const spectators = message.type === 'voice-chat' && message.channel === SPECTATORS;
 	const reason =
 		message.type !== 'voice-chat'
@@ -99,28 +138,36 @@ export async function relayChat(
 					? 'voice-chat-spectators'
 					: 'voice-chat';
 	const { ctx } = host;
-	const refuse = () =>
-		sendText(ws, JSON.stringify({ type: 'voice-error', reason } satisfies VoiceServerMessage));
+	const refuse = (): undefined =>
+		void sendText(ws, JSON.stringify({ type: 'voice-error', reason } satisfies VoiceServerMessage));
+	const change = (to: string[], news: VoiceServerMessage): undefined =>
+		void tell(sockets, to, news);
 	if (!voice) return refuse();
 	const now = Date.now();
 
 	if (message.type !== 'voice-chat') {
-		const line = lines.get(ctx)?.get(message.id) ?? (await keptTownLine(host, message.id));
+		const line = lines.get(ctx)?.get(message.id) ?? keptLine(host, message.id);
 		if (!line || !line.to.includes(sender)) return refuse();
 		if (message.type === 'voice-chat-edit') {
 			const text = cleanChatText(message.text);
 			if (line.from !== sender || !text || !paced(ctx, sender, now)) return refuse();
-			await changeTownLine(host, message.id, (all) => editLine(all, message.id, text, now));
-			return tell(sockets, line.to, { type: 'voice-chat-edit', id: message.id, text, at: now });
+			changeKeptLine(host, message.id, (all) => editLine(all, message.id, text, now));
+			return change(line.to, { type: 'voice-chat-edit', id: message.id, text, at: now });
 		}
 		if (!paced(ctx, sender, now)) return refuse();
+		if (message.type === 'voice-chat-delete') {
+			if (line.from !== sender || !keepsPrivateChat(room)) return refuse();
+			deleteKeptLine(host, message.id);
+			lines.get(ctx)?.delete(message.id);
+			return change(line.to, { type: 'voice-chat-delete', id: message.id });
+		}
 		if (message.type === 'voice-chat-pin') {
-			await changeTownLine(host, message.id, (all) => pinLine(all, message.id, message.on));
-			return tell(sockets, line.to, { type: 'voice-chat-pin', id: message.id, on: message.on });
+			changeKeptLine(host, message.id, (all) => pinLine(all, message.id, message.on));
+			return change(line.to, { type: 'voice-chat-pin', id: message.id, on: message.on });
 		}
 		const { emoji, on } = message;
-		await changeTownLine(host, message.id, (all) => reactLine(all, message.id, sender, emoji, on));
-		return tell(sockets, line.to, {
+		changeKeptLine(host, message.id, (all) => reactLine(all, message.id, sender, emoji, on));
+		return change(line.to, {
 			type: 'voice-chat-react',
 			id: message.id,
 			from: sender,
@@ -136,12 +183,14 @@ export async function relayChat(
 	const known = [STORYTELLER, ...room.members.map((m) => m.memberId)];
 	const everyone = [
 		...new Set(
-			scope === TOWN ? [...online, ...known.filter((id) => !removed.includes(id))] : online
+			scope === TOWN || (scope === PRIVATE && keepsPrivateChat(room))
+				? [...online, ...known.filter((id) => !removed.includes(id))]
+				: online
 		)
 	];
 	const others = chatReaches(voice, roster, everyone, sender, message);
 	if (!text || !others || !paced(ctx, sender, now)) return refuse();
-	const to = [sender, ...others];
+	const to = blocked ? [sender] : [sender, ...others];
 	const line: ChatMessage = {
 		id: crypto.randomUUID().slice(0, 12),
 		from: sender,
@@ -152,8 +201,9 @@ export async function relayChat(
 		...(message.replyTo && { replyTo: message.replyTo })
 	};
 	remember(ctx, line.id, sender, to);
+	keepLine(host, room, line, to, account);
 	tell(sockets, to, { type: 'voice-chat', message: line });
-	await keepTownLine(host, room, line, to);
+	return line;
 }
 
 /** Recent reactions per speaker, per room, apart from their messages: in memory only. */

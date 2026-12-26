@@ -8,7 +8,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
-import { listingJoinRules } from './room-listing.ts';
+import { joinTerms } from './room-listing.ts';
 import { streamerOf } from './room-stream.ts';
 
 export async function previewResponse(
@@ -21,7 +21,7 @@ export async function previewResponse(
 	const code = normaliseRoomCode(new URL(request.url).pathname.split('/').pop() ?? '') ?? '';
 	const probe = request.headers.get(REMOVED_PROBE_HEADER);
 	const removed = !!room && (await isRemovedProbe(room, code, probe));
-	const joinRules = room && (await listingJoinRules(storage));
+	const joinRules = room && (await joinTerms(storage, room));
 	const preview = roomPreview(room, script?.script, removed, joinRules);
 	const streamedBy = room && (await streamerOf(storage, room));
 	return Response.json(streamedBy !== undefined ? { ...preview, streamedBy } : preview);

@@ -11,6 +11,11 @@ it('has words for every kind of news, and opens the game it is about', () => {
 	}
 });
 
+it('says who wrote, and has no words of theirs to show', () => {
+	const { title } = slowNotification({ type: 'slow-game', news: 'wrote', by: '$& Ana' })!;
+	expect(title).toBe('$& Ana wrote to you');
+});
+
 it('shows nothing of its own for news it doesn’t know', () => {
 	expect(slowNotification({ type: 'slow-game', news: 'later' as SlowNews })).toBeUndefined();
 });

@@ -148,7 +148,7 @@ describe('Pro for a friend', () => {
 		const [giver, friend] = await friends();
 		const page = await giver.post(GIFTS_API, { to: friend.id, plan: 'monthly' });
 		const id = ((await page.json()) as PaymentsPage).url.split('#gave/')[1];
-		expect(await deleteAccount(testEnv, new URL('http://localhost/'), giver.id)).toBe(true);
+		expect(await deleteAccount(testEnv, new URL('http://localhost/'), giver.id)).toBeUndefined();
 		await told(friend, id);
 		const provider = paymentProviders(testEnv, new URL('http://localhost/'))[0];
 		expect(await provider.findGift(id)).toMatchObject({ paid: 500, refunded: 500 });

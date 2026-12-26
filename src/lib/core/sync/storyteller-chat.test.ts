@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNICATION, STORYTELLER } from './room-voice.ts';
-import { join, newRoom, playerView, sendMessage, setInbox, type RoomState } from './room.ts';
-import { deskMessage, twoWay } from './storyteller-chat.ts';
+import {
+	hostView,
+	join,
+	newRoom,
+	playerView,
+	sendMessage,
+	setInbox,
+	type RoomState
+} from './room.ts';
+import { signMessage } from './room-messages.ts';
+import { completeTransfer } from './room-transfer.ts';
+import { deskChats, deskMessage, twoWay } from './storyteller-chat.ts';
 
 // The Storyteller chat both ways (Trevor, 2026-12-17: "Yes, as a two-way chat"; "Chat
 // directionality is a game rule, that may depend if the game is in person or not").
@@ -100,5 +110,71 @@ describe('two-way', () => {
 		expect(
 			deskMessage(r, 'alex', { type: 'storyteller-message', memberId: 'sam', text: 'Hi' }, 0, 'x')
 		).toBeUndefined();
+	});
+});
+
+describe('in a slow game, which keeps the chat for weeks', () => {
+	const slow = (r: RoomState): RoomState => ({
+		...r,
+		gameId: 'g1',
+		public: { seats: [], slow: { days: 1, nights: 1 } }
+	});
+	const chat = () => {
+		const r = say(slow(room(true)), 'alex', 'Can I swap?', 1000, 'm1');
+		return say(r, STORYTELLER, 'Yes', 2000, 's1');
+	};
+
+	it('an edit leaves no old words', () => {
+		const edit = { type: 'message-edit', id: 'm1', text: 'Can I move?' } as const;
+		const [message] = deskMessage(chat(), 'alex', edit, 3000, '')!.messages!;
+		expect(message).toMatchObject({ text: 'Can I move?', edited: true });
+		expect(JSON.stringify(message)).not.toContain('swap');
+	});
+
+	it('whoever wrote a message deletes it for both, and nobody else does', () => {
+		const r = chat();
+		const drop = (by: string, id: string, from = r) =>
+			deskMessage(from, by, { type: 'message-delete', id }, 3000, '')!;
+		expect(playerView(drop(STORYTELLER, 's1'), 'alex').messages).toHaveLength(1);
+		expect(deskChats(drop('alex', 'm1')).map((m) => m.id)).toEqual(['s1']);
+		for (const [by, id] of [
+			['alex', 's1'],
+			['sam', 'm1'],
+			[STORYTELLER, 'm1']
+		])
+			expect(drop(by, id)).toBe(r);
+		// A game played in an evening keeps the rule it had.
+		const evening = say(room(true), 'alex', 'Hi', 1000, 'm1');
+		expect(drop('alex', 'm1', evening)).toBe(evening);
+	});
+
+	it('notes whose account wrote each, which no device gets', () => {
+		const r = signMessage(signMessage(chat(), 'm1', 'acct-a'), 's1', 'acct-b');
+		expect(r.messages!.map((m) => m.account)).toEqual(['acct-a', 'acct-b']);
+		// It stays through a change, and with the game when someone else runs it.
+		const edit = { type: 'message-edit', id: 'm1', text: 'May I swap?' } as const;
+		const later = completeTransfer(deskMessage(r, 'alex', edit, 3000, '')!, 'other');
+		expect(later.messages!.map((m) => m.account)).toEqual(['acct-a', 'acct-b']);
+		for (const sent of [
+			deskChats(r),
+			hostView(r),
+			playerView(r, 'alex'),
+			playerView(later, 'alex')
+		])
+			expect(JSON.stringify(sent)).not.toContain('acct');
+		// A game played in an evening notes nothing.
+		const evening = say(room(true), 'alex', 'Hi', 1000, 'm1');
+		expect(signMessage(evening, 'm1', 'acct-a')).toBe(evening);
+	});
+
+	it('goes to nobody who runs the game later, while the player keeps their own', () => {
+		const r = completeTransfer(chat(), 'other');
+		expect(deskChats(r)).toEqual([]);
+		expect(playerView(r, 'alex').messages?.map((m) => m.text)).toEqual(['Can I swap?', 'Yes']);
+		// The new Storyteller can't change the old one's either.
+		const edit = { type: 'message-edit', id: 's1', text: 'No' } as const;
+		expect(deskMessage(r, STORYTELLER, edit, 3000, '')).toBe(r);
+		// The same person on another device still has it.
+		expect(deskChats(completeTransfer(chat(), 'other', { same: true }))).toHaveLength(2);
 	});
 });

@@ -40,11 +40,12 @@ import {
 	accountsAtTable,
 	notePresence,
 	seatAccount,
+	socketAccount,
 	speakerAccounts,
 	type SeatTarget
 } from './room-accounts.ts';
 import { tellDiscord } from './discord/group-posts.ts';
-import { claimGone, claimMessage } from './room-transfer.ts';
+import { claimGone, claimMessage, dropOldCopy } from './room-transfer.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { giveNightInfo } from './room-night-grimoire.ts';
 import { callHostConnects, callHostGone, callHostSays, newCallHostKey } from './call-host.ts';
@@ -72,6 +73,15 @@ import { DeviceSockets } from './device-sockets.ts';
 import type { RoomEnv } from './room-env.ts';
 import { notExpired, setRoomAlarm } from './room-alarm.ts';
 import { nextSlowMoment, passSlowMoment, slowMessage } from '../src/lib/core/sync/slow-room.ts';
+import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
+import { signMessage, withoutMessages } from '../src/lib/core/sync/room-messages.ts';
+import { settleChat } from './room-kept-chat.ts';
+import {
+	forgetWrittenHere,
+	noteWriter,
+	writtenHere,
+	type WrittenMessage
+} from './room-chat-accounts.ts';
 import { hello } from './room-hello.ts';
 import { tellSlowNews } from './room-slow-news.ts';
 import type { LiveRoom } from './room-live.ts';
@@ -93,7 +103,8 @@ export class Room extends DurableObject<RoomEnv> {
 		load: () => this.load(),
 		save: (room) => this.save(room),
 		close: () => this.close(),
-		followPro: () => this.followPro()
+		followPro: () => this.followPro(),
+		chatOff: () => this.chatOff()
 	};
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
 	/** How long the expiry last gave the room; undefined since the object woke. */
@@ -127,6 +138,7 @@ export class Room extends DurableObject<RoomEnv> {
 			this.keptMs = roomIdleMs(next);
 			this.nextAt = nextSlowMoment(next);
 			if (next !== room) await this.save(next);
+			settleChat(this.parts, next);
 			return setRoomAlarm(this.ctx.storage, next, expires);
 		}
 		closeAll(this.ctx, 'Room expired');
@@ -184,6 +196,18 @@ export class Room extends DurableObject<RoomEnv> {
 		const cut = 'account' in what ? stream.accountGone(this.parts, room, what.account) : undefined;
 		// The recording stops even when the stream's side fails.
 		await Promise.resolve(cut).finally(() => voice.recordTakenDown(this.parts, room, what));
+	}
+
+	/** What an account wrote in this room's chat, where it is kept (room-chat-accounts.ts). */
+	async writtenBy(account: string): Promise<WrittenMessage[]> {
+		const room = await this.load();
+		return room ? writtenHere(this.ctx, room, account) : [];
+	}
+
+	/** That account is deleted, and what it wrote here goes too. */
+	async forgetWritten(account: string): Promise<void> {
+		const room = await this.load();
+		if (room) await forgetWrittenHere(this.parts, room, account);
 	}
 
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
@@ -332,8 +356,15 @@ export class Room extends DurableObject<RoomEnv> {
 			await this.save(given);
 			return giveNightInfo(this.ctx, given, message);
 		}
-		const desk = voted || deskMessage(room, by, message, Date.now(), crypto.randomUUID());
-		if (desk) return desk === room ? undefined : this.save(desk);
+		const id = crypto.randomUUID();
+		const desk = voted || deskMessage(room, by, message, Date.now(), id);
+		if (desk) {
+			if (desk === room) return;
+			const writer = socketAccount(this.ctx, ws);
+			if (writer && keepsPrivateChat(desk))
+				this.ctx.waitUntil(noteWriter(this.ctx, this.env, writer));
+			return this.save(signMessage(desk, id, writer));
+		}
 
 		if (who.role === 'player') return playerSays(live, ws, who.memberId, message, room);
 		return storytellerSays(live, ws, message, room);
@@ -380,7 +411,8 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	/** Stores the room and sends every device its updated view. */
-	private async save(room: RoomState): Promise<void> {
+	private async save(given: RoomState): Promise<void> {
+		const room = await dropOldCopy(given, this.ctx.storage);
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or its
@@ -395,6 +427,12 @@ export class Room extends DurableObject<RoomEnv> {
 		if (before) this.ctx.waitUntil(tellSlowNews(this.ctx, this.env, before, room));
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
+	}
+
+	/** The Storyteller turned chat off: a slow game keeps none of it, the Storyteller chat either. */
+	private async chatOff(): Promise<void> {
+		const room = await this.load();
+		if (room?.messages && keepsPrivateChat(room)) await this.save(withoutMessages(room));
 	}
 
 	private async close(): Promise<void> {

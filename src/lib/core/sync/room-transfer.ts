@@ -9,6 +9,7 @@
  */
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { RoomState } from './room.ts';
+import { keepsPrivateChat } from './slow-chat.ts';
 
 /**
  * Digits in a transfer code: more than a room code's six, so the two never look alike (Trevor,
@@ -228,14 +229,21 @@ export function transferDetails(room: RoomState, standIn = false): TransferDetai
 /**
  * The room changes hands: `keyHash` (the new device's host key) is now the Storyteller's, and
  * the old key stops working. What belonged to the old Storyteller goes: Grim view (theirs to
- * give) and players' messages (written to them). The Room (room-lobby.ts) knows its new
- * Storyteller when it was handed to one of its people, and otherwise that it isn't the old one.
+ * give) and players' messages (written to them); in a slow game, which keeps them, each player
+ * still has their own chat, and the Storyteller too when it is the `same` person's other device.
+ * The Room (room-lobby.ts) knows its new Storyteller when it
+ * was handed to one of its people, and otherwise that it isn't the old one.
  */
-export function completeTransfer(room: RoomState, keyHash: string): RoomState {
-	const { transfer, grimViewers: _viewers, messages: _messages, lobby, ...rest } = room;
+export function completeTransfer(
+	room: RoomState,
+	keyHash: string,
+	{ same }: { same?: boolean } = {}
+): RoomState {
+	const { transfer, grimViewers: _viewers, messages, lobby, ...rest } = room;
 	void _viewers;
-	void _messages;
 	const next: RoomState = { ...rest, hostKeyHash: keyHash };
+	if (messages && keepsPrivateChat(room))
+		next.messages = same ? messages : messages.map((m) => ({ ...m, past: true }));
 	if (!lobby) return next;
 	const { storyteller: _old, ...kept } = lobby;
 	void _old;

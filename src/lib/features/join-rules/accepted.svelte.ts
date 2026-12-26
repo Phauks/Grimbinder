@@ -1,6 +1,7 @@
 /**
  * The rules this phone accepted for each room it joined (core/join-rules), and whether it agreed
- * to the room being recorded or streamed (Trevor, 2026-12-24: "consent before joining"). Both go
+ * to the room being recorded or streamed (Trevor, 2026-12-24: "consent before joining") and was told
+ * what a slow game keeps (core/sync/slow-game.ts). All go
  * with the room's hello, so a listed room that asks for them lets the newcomer in; the rules'
  * words stay on the device with the room, as accepted, so the room's chat always shows them
  * (Trevor, 2026-12-22: "I want users to always be able to see the rules of conduct they accepted
@@ -10,12 +11,13 @@ import { untrack } from 'svelte';
 import { parseJoinRules, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { JoinTerms } from '#lib/core/sync/room.ts';
 import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
-import { MAX_RECENT_ROOMS } from '#lib/features/room/recent-rooms.ts';
+import { agreesToSlow, type SlowTerms } from '#lib/core/sync/slow-game.ts';
+import { MAX_RECENT_ROOMS, MAX_SLOW_ROOMS } from '#lib/features/room/recent-rooms.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:room-rules:v1';
 
-interface Accepted {
+interface Accepted extends SlowTerms {
 	code: string;
 	rules?: JoinRules;
 	/** It agreed to the room being recorded or streamed. */
@@ -34,23 +36,45 @@ function parseAccepted(raw: unknown): Accepted[] {
 		const rules = parseJoinRules(item?.rules);
 		const recorded = item?.recorded === true;
 		const at = item?.acceptedAt;
-		if (!code || (!rules && !recorded) || typeof at !== 'number' || !Number.isFinite(at)) return [];
-		return [{ code, ...(rules && { rules }), ...(recorded && { recorded }), acceptedAt: at }];
+		const slow = item?.slow === true;
+		if (!code || (!rules && !recorded && !slow) || typeof at !== 'number' || !Number.isFinite(at))
+			return [];
+		return [
+			{
+				code,
+				...(rules && { rules }),
+				...(recorded && { recorded }),
+				...(slow && { slow }),
+				...(item?.standIn === true && { standIn: true }),
+				acceptedAt: at
+			}
+		];
 	});
 }
 
-/** Newest first, as many as the rooms this phone remembers. */
+/** Newest first, as many as the rooms this phone remembers: slow games apart, as they last weeks. */
 let accepted = $state.raw<readonly Accepted[]>(readParsed(KEY, parseAccepted));
 
 function keep(next: readonly Accepted[]): void {
-	accepted = next.slice(0, MAX_RECENT_ROOMS);
+	const slow = next.filter((a) => a.slow).slice(0, MAX_SLOW_ROOMS);
+	accepted = [...slow, ...next.filter((a) => !a.slow).slice(0, MAX_RECENT_ROOMS)];
 	writeStored(KEY, accepted.length ? accepted : undefined);
 }
 
-export function acceptRoomRules(code: string, { rules, recorded }: AgreedTerms): void {
+export function acceptRoomRules(
+	code: string,
+	{ rules, recorded, slow, standIn }: AgreedTerms
+): void {
 	untrack(() =>
 		keep([
-			{ code, ...(rules && { rules }), ...(recorded && { recorded }), acceptedAt: Date.now() },
+			{
+				code,
+				...(rules && { rules }),
+				...(recorded && { recorded }),
+				...(slow && { slow }),
+				...(standIn && { standIn }),
+				acceptedAt: Date.now()
+			},
 			...accepted.filter((a) => a.code !== code)
 		])
 	);
@@ -59,20 +83,21 @@ export function acceptRoomRules(code: string, { rules, recorded }: AgreedTerms):
 /** What this phone agreed to for room `code`, and when. */
 export function acceptedRoomRules(
 	code: string
-): { rules?: JoinRules; recorded?: true; acceptedAt: number } | undefined {
+): (AgreedTerms & { acceptedAt: number }) | undefined {
 	return accepted.find((a) => a.code === code);
 }
 
 /**
  * Whether joining room `code` asks first: rules this phone hasn't accepted as they are now, or
- * being recorded that it hasn't agreed to.
+ * being recorded or a slow game that it hasn't agreed to.
  */
 export function termsToAgree(code: string, terms: AgreedTerms | undefined): boolean {
 	if (!terms) return false;
 	const kept = acceptedRoomRules(code);
 	return (
 		(terms.rules !== undefined && kept?.rules?.at !== terms.rules.at) ||
-		(terms.recorded === true && !kept?.recorded)
+		(terms.recorded === true && !kept?.recorded) ||
+		!agreesToSlow(terms, kept)
 	);
 }
 

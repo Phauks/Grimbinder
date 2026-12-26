@@ -359,6 +359,12 @@ export const voice = {
 	'voice.chat.spectatorsOnly': 'Everyone watching',
 	'voice.chat.spectatorsWho': 'Spectators and the {Host}',
 	'voice.chat.private': 'Private',
+	// A slow game's room keeps its chat for weeks, and says so where it is written (plan M198).
+	'voice.chat.privateKept': 'Kept until a week after the game. Only you and {name} can read it.',
+	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
+	'voice.chat.off.title': 'Turn off chat?',
+	'voice.chat.off.text':
+		'This deletes every message in this game, private ones too, for everyone. This can’t be undone.',
 	// The rules accepted for the room, under its chats (Trevor, 2026-12-22).
 	'voice.chat.conduct': 'Rules of conduct',
 	'voice.chat.conductAccepted': 'Accepted {date}',
