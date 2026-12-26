@@ -481,8 +481,9 @@
 	}
 	.version {
 		position: relative;
-		flex: 0 0 auto;
-		width: calc(9 * var(--u));
+		/* Narrower beside a long author on a small phone with large text. */
+		flex: 0 1 calc(9 * var(--u));
+		min-width: 0;
 	}
 	.version-loading {
 		position: absolute;

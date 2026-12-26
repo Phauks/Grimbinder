@@ -1246,7 +1246,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	// The same choice can't go on twice.
 	await sheet.getByTestId('vote-new-choice').tap();
 	const choice3 = page.getByRole('dialog', { name: 'Choice 3' });
-	await setChoice(page, choice3, { rules: ['+1'] });
+	await setChoice(page, choice3, { game: 'Blood on the Clocktower', rules: ['+1'] });
 	await expect(choice3.getByTestId('vote-choice-label')).toHaveText(/Trouble Brewing · \+1/);
 	await expect(choice3.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 	await choice3.getByRole('button', { name: 'Cancel' }).tap();

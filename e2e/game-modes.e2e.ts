@@ -62,6 +62,7 @@ const modesPanel = (page: Page) => page.getByRole('main');
  * (Trevor, 2026-12-17); Standard is none picked.
  */
 async function chooseMode(page: Page, name: string) {
+	await chooseClocktower(page);
 	await pickModes(page, ...(name === 'Standard' ? [] : [betaName(name)]));
 	await expect(modesAndRules(page)).toContainText(name);
 }
@@ -2060,6 +2061,7 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const about = page.getByTestId('game-about');
+	await chooseClocktower(page);
 	// Trevor approved each game's summary word for word ("Those are fine for now").
 	await expect(about).toContainText('A social deduction game run by a Storyteller.');
 	// The wiki is never linked (Trevor, 2026-12-17), so Clocktower has no source page.
@@ -2619,6 +2621,7 @@ test('New game previews the script as it will play, beside the settings', async 
 	// Trevor, 2026-10-22: always open, never collapsed, beside the settings on a computer and
 	// under them on a phone, with the game mode's and special rules' changes.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const preview = page.getByRole('complementary', { name: 'Script preview' });
 	await expect(preview.getByRole('heading', { name: 'Script preview' })).toBeVisible();
 	await expect(preview).toContainText('Washerwoman');
