@@ -273,6 +273,7 @@ import ph_stack_fill from '~icons/ph/stack-fill';
 import ph_stamp_fill from '~icons/ph/stamp-fill';
 import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
+import ph_stethoscope_fill from '~icons/ph/stethoscope-fill';
 import ph_stop_fill from '~icons/ph/stop-fill';
 import ph_stop_circle_fill from '~icons/ph/stop-circle-fill';
 import ph_storefront_fill from '~icons/ph/storefront-fill';
@@ -601,6 +602,7 @@ const icons: IconMap = {
 	'ph:stamp-fill': ph_stamp_fill,
 	'ph:star-fill': ph_star_fill,
 	'ph:star-half-fill': ph_star_half_fill,
+	'ph:stethoscope-fill': ph_stethoscope_fill,
 	'ph:stop-fill': ph_stop_fill,
 	'ph:stop-circle-fill': ph_stop_circle_fill,
 	'ph:storefront-fill': ph_storefront_fill,

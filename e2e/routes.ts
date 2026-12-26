@@ -17,7 +17,6 @@ export function routes(dir = 'src/routes'): string[] {
 export const NOT_SCREENS: Record<string, string> = {
 	'/character-lab': 'opens the Character Analyzer, where the Character Lab is now',
 	'/reference': 'opens the Character Analyzer, its new name',
-	'/diagnostics': 'opens About with Advanced open',
 	'/settings': 'opens the Settings dialog over Home, which ✕ closes'
 };
 

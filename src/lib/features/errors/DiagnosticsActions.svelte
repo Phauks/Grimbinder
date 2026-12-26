@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Copy and Download as icons beside the Advanced heading (Trevor, 2026-10-19). The panel
-	// gathers the diagnostics each time About opens, so a separate Refresh is not needed.
+	// Copy and Download as icons on the Diagnostics page's title row (Trevor, 2026-10-19). The panel
+	// gathers the diagnostics each time the page opens, so a separate Refresh is not needed.
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { copyText } from '#lib/ui/clipboard.ts';
@@ -43,9 +43,8 @@
 </span>
 
 <style>
-	/* Side by side on the heading's line. */
+	/* Side by side, their tap targets touching, as a title row's icons do. */
 	.actions {
 		display: flex;
-		gap: var(--space-1);
 	}
 </style>

@@ -257,12 +257,20 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Downloads, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The Downloads, Diagnostics, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/downloads' | '/server' | '/plans' | '/sponsor' | '/forum' | '/achievements' | '/discord';
+	path:
+		| '/downloads'
+		| '/diagnostics'
+		| '/server'
+		| '/plans'
+		| '/sponsor'
+		| '/forum'
+		| '/achievements'
+		| '/discord';
 }
 
 /** Any place in the menu. */
@@ -341,6 +349,9 @@ export const APP_ITEMS: readonly MenuItem[] = [
 	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
 	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
+	// The details for a problem report, their own page out of About (Trevor, 2026-12-26: "under app
+	// as a new page").
+	{ id: 'diagnostics', path: '/diagnostics', label: 'errors.diag.title', icon: 'diagnostics' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },

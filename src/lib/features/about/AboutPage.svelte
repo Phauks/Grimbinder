@@ -6,13 +6,10 @@
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import UpdateChanges from '#lib/features/about/UpdateChanges.svelte';
 	import { updateCheck } from '#lib/features/about/update-check.svelte.ts';
-	import DiagnosticsPanel from '#lib/features/errors/DiagnosticsPanel.svelte';
-	import DiagnosticsActions from '#lib/features/errors/DiagnosticsActions.svelte';
 	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
 	import FactList, { type Fact } from '#lib/ui/layout/FactList.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
-	import { ADVANCED_KEY } from './about-advanced.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
@@ -177,12 +174,6 @@
 			<UpdateChanges changes={updateCheck.changes} />
 		</Dialog>
 	{/if}
-	<!-- Diagnostics, closed beneath About (Trevor, 2026-10-18); the version and commit show once,
-	     above, though the copied diagnostics still carry them. /diagnostics opens it. -->
-	<PageSection title={t('about.details')} collapsible storageKey={ADVANCED_KEY} defaultOpen={false}>
-		{#snippet aside()}<DiagnosticsActions />{/snippet}
-		<DiagnosticsPanel hideRows={['errors.diag.version', 'errors.diag.commit']} />
-	</PageSection>
 </Page>
 
 <style>
