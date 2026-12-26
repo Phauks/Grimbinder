@@ -1,3 +1,4 @@
+import lastOrders from '../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -45,12 +46,12 @@ describe('generate-character-icons', () => {
 		const emoji = JSON.parse(
 			readFileSync(new URL('../src/lib/core/data/character-emoji.json', import.meta.url), 'utf8')
 		) as Record<string, string>;
-		// Unprefixed ids are Blood on the Clocktower's; `werewolf/seer` is Werewolf's.
-		const games = Map.groupBy(Object.entries(emoji), ([id]) => id.split('/').at(-2) ?? 'botc');
-		for (const [game, entries] of games) {
-			const names = entries.map(([, name]) => name);
-			expect(new Set(names).size, game).toBe(names.length);
-		}
+		// The official characters' pictures, then the ones in the game that comes with the app.
+		for (const names of [
+			Object.values(emoji),
+			lastOrders.characters.map((character) => character.image)
+		])
+			expect(new Set(names).size).toBe(names.length);
 	});
 });
 
