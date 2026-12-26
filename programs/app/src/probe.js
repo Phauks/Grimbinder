@@ -5,7 +5,9 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 		const said = {
 			system: window.saloonApp.system,
 			agent: navigator.userAgent,
-			title: document.title
+			title: document.title,
+			page: location.pathname + location.hash,
+			can: window.saloonApp.can
 		};
 		said.buttons = document.querySelectorAll('button, a').length;
 		said.peer = 'RTCPeerConnection' in window;

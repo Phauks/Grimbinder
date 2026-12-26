@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { appCan, appSaves, ownApp, saveInApp, shareInApp } from './own-app.ts';
+import { appCan, appSaves, followAppLinks, ownApp, saveInApp, shareInApp } from './own-app.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -73,6 +73,19 @@ describe('our own app', () => {
 		expect(await saveInApp('a.txt', new Blob(['a']))).toBe(false);
 		share.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'));
 		await expect(saveInApp('a.txt', new Blob(['a']))).rejects.toThrow('no');
+	});
+
+	it('opens the page a link outside the app asks for', () => {
+		const page = new EventTarget();
+		vi.stubGlobal('window', page);
+		const open = vi.fn();
+		const stop = followAppLinks(open);
+		const link = () =>
+			new CustomEvent('saloon-open', { detail: 'https://example.com/join/1', cancelable: true });
+		expect(page.dispatchEvent(link())).toBe(false);
+		expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/join/1');
+		stop();
+		expect(page.dispatchEvent(link())).toBe(true);
 	});
 
 	it('shares a link through the system', async () => {

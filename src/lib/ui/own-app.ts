@@ -67,3 +67,13 @@ export async function saveInApp(name: string, blob: Blob): Promise<boolean> {
 /** Opens the system's own Share with a text or a link. */
 export const shareInApp = (title: string, text: string): Promise<unknown> =>
 	ask('share', { title, text });
+
+/** Hands `open` each page of the site that a link pressed outside the app asks for. */
+export function followAppLinks(open: (url: string) => void): () => void {
+	const follow = (event: Event) => {
+		event.preventDefault();
+		open((event as CustomEvent<string>).detail);
+	};
+	window.addEventListener('saloon-open', follow);
+	return () => window.removeEventListener('saloon-open', follow);
+}
