@@ -275,9 +275,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 	await expect(settings.getByRole('heading', { name: 'Game mode settings' })).toBeVisible();
 	await expect(settings.getByRole('checkbox', { name: 'Role Recycling' })).toBeVisible();
 	// A setting is on or off, so its description says what it does (Trevor, 2026-10-19).
-	await expect(settings).toContainText(
-		'Characters a player turns down go back in the pool for later players.'
-	);
+	await expect(settings).toContainText('Characters players turn down go back in the pool.');
 	await expect(settings.getByRole('button', { name: /^Restricted characters/ })).toBeVisible();
 	await expect(settings).toContainText('Characters kept out of this game.');
 	// Above the setup sheet.

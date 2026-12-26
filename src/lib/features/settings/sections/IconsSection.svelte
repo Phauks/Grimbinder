@@ -63,7 +63,6 @@
 
 <SettingChoice
 	label={t('settings.iconStyle')}
-	description={t('settings.iconStyleHelp')}
 	value={setId}
 	defaultValue={resolveIconSet({ ...preferences.current, iconSet: null }, theme)}
 	options={ICON_SETS.map((set) => ({ value: set.id, label: set.label }))}

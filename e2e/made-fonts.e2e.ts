@@ -73,13 +73,13 @@ test("a player sees a script in its creator's fonts, and their own font wins", a
 	const theme = page.getByRole('dialog', { name: 'Theme', exact: true });
 	await theme.getByRole('button', { name: 'Text', exact: true }).tap();
 	const creators = theme.getByRole('checkbox', {
-		name: 'Fonts from creators',
+		name: 'Creators’ fonts',
 		includeHidden: true
 	});
 	await expect(creators).toBeChecked();
-	await theme.getByText('Fonts from creators', { exact: true }).tap();
+	await theme.getByText('Creators’ fonts', { exact: true }).tap();
 	await expect.poll(() => rootFont(page, 'heading')).toContain('Atkinson');
-	await theme.getByText('Fonts from creators', { exact: true }).tap();
+	await theme.getByText('Creators’ fonts', { exact: true }).tap();
 	await expect.poll(() => rootFont(page, 'heading')).toContain('Creepster');
 
 	await theme.getByRole('combobox', { name: 'Font', exact: true }).tap();
