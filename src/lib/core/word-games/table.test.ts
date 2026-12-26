@@ -1,6 +1,6 @@
 /** What the secret word games share: names, word sources and the draw. */
 import { describe, expect, it } from 'vitest';
-import { ALL_KINDS, questionsOf } from './questions.ts';
+import { QUESTION_KINDS } from './questions.ts';
 import {
 	cleanWords,
 	drawWords,
@@ -32,7 +32,7 @@ describe('word game table', () => {
 	});
 
 	it('knows a word again in capitals, with or without its accents', () => {
-		const answers = (questionsOf(ALL_KINDS) ?? []).map((q) => q.answer);
+		const answers = QUESTION_KINDS.flatMap((k) => k.questions).map((q) => q.answer);
 		expect(answers.filter((a) => !sameWord(a.toUpperCase(), a))).toEqual([]);
 		expect(answers.filter((a) => !sameWord(a.toLowerCase(), a))).toEqual([]);
 		expect(sameWord('Istiklal Marsi', 'İstiklâl Marşı')).toBe(true);

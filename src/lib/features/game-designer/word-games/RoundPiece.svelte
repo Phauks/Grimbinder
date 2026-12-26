@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 	import { canWrite, withMaster, withRounds, withWord } from '#lib/core/word-games/edit.ts';
-	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
+	import { wordSources } from '#lib/features/word-games/word-sources.svelte.ts';
 	import { fieldLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -38,7 +38,7 @@
 		{label}
 		hideLabel
 		value={word.list}
-		options={WORD_LISTS.map(({ id, name }) => ({ value: id, label: name }))}
+		options={wordSources.wordLists.map(({ id, name }) => ({ value: id, label: name }))}
 		placeholder={t('common.none')}
 		onChange={(id) => designer.changeWord((g) => withWord(g, 'list', id))}
 		onClear={() => designer.changeWord((g) => withWord(g, 'list', undefined))}

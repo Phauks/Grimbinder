@@ -4,6 +4,7 @@ import { CHARACTER_GUIDE, COLLECTION_GUIDE, SCRIPT_GUIDE } from './characters.ts
 import { NOMINATION_CLOCK_GUIDE } from './clocks.ts';
 import { GAME_GUIDE, GAME_MODE_GUIDE, SPECIAL_RULE_GUIDE } from './games.ts';
 import { CONVERTER_GUIDE } from './converters.ts';
+import { DATA_PACK_GUIDE } from './data-packs.ts';
 import type { FileGuide } from './guide.ts';
 import {
 	ART_PACK_GUIDE,
@@ -29,6 +30,7 @@ export const FILE_GUIDES: Readonly<Record<SharedKind, FileGuide>> = {
 	'art-pack': ART_PACK_GUIDE,
 	background: BACKGROUND_GUIDE,
 	'sound-pack': SOUND_PACK_GUIDE,
+	'data-pack': DATA_PACK_GUIDE,
 	achievements: ACHIEVEMENTS_GUIDE,
 	laurel: LAUREL_GUIDE,
 	'laurel-motion': LAUREL_MOTION_GUIDE,
