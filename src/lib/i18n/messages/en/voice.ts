@@ -215,6 +215,9 @@ export const voice = {
 	'voice.setup.again': 'Join again',
 	'voice.setup.age': 'I’m {age} or over',
 	// Each person's own choices for reading and being read (CallSetup), and the captions strip.
+	'voice.setup.blur': 'Blur my background',
+	'voice.setup.blurHint': 'Downloads about 3 MB the first time.',
+	'voice.blur.failed': 'Couldn’t blur just your background, so your whole picture is blurred.',
 	'voice.setup.signs': 'I sign',
 	'voice.setup.signsHint': 'Keeps your camera smooth',
 	'voice.setup.captions': 'Show captions',
