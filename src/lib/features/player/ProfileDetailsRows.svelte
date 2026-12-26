@@ -107,7 +107,7 @@
 		if (!ready) return;
 		if (preset === TOKEN) return setToken(pick);
 		const detail = { label: finalLabel, text: text.trim() };
-		if (!stoppedWords.allow(detail)) return;
+		if (![detail.label, detail.text].every((typed) => stoppedWords.allow(typed))) return;
 		save(
 			typeof editing !== 'number'
 				? [...details, detail]
