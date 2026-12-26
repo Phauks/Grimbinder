@@ -21,6 +21,7 @@ import {
 	type SourceLink
 } from '#lib/core/modes/index.ts';
 import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { scriptGame } from '#lib/core/data/script-game.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
@@ -131,13 +132,15 @@ export function searchableScripts(): ScriptChoiceOption[] {
 export function ownGameFile(choice: string): GameFile | undefined {
 	if (!choice.startsWith(OWN_GAME)) return undefined;
 	const [id] = choice.slice(OWN_GAME.length).split(':');
-	return customGames.list.find((g) => g.id === id);
+	return customGames.playable.find((g) => g.id === id);
 }
 
 /** The Library's game a saved script plays; none for a script of the app's main game. */
 export function savedScriptGame(choice: ScriptChoice): GameFile | undefined {
 	const id = scriptGame(searchableScripts().find((o) => o.value === choice)?.json ?? []);
-	return id === undefined ? undefined : customGames.list.find((g) => g.id === currentGameId(id));
+	return id === undefined
+		? undefined
+		: customGames.playable.find((g) => g.id === currentGameId(id));
 }
 
 /** The scripts a game of one's own comes with (`GameFile.scripts`), each carrying the game. */
@@ -152,7 +155,8 @@ export function ownGameScripts(file: GameFile): ScriptChoiceOption[] {
 }
 
 /** The scripts of every game of one's own. */
-export const ownGameChoices = (): ScriptChoiceOption[] => customGames.list.flatMap(ownGameScripts);
+export const ownGameChoices = (): ScriptChoiceOption[] =>
+	customGames.playable.flatMap(ownGameScripts);
 
 /** The character ids a script in TPI's format lists, in order. */
 function jsonIds(json: readonly unknown[]): string[] {
@@ -187,6 +191,8 @@ export function savedChoiceFor(script: Script): ScriptChoiceOption | undefined {
  * its scripts, and so can one of the app's that moved to the Workshop.
  */
 export function stillHere(choice: ScriptChoice): boolean {
+	// The game that comes with the app is here even while its file loads.
+	if (choice.startsWith(`${OWN_GAME}${FIRST_GAME.id}`)) return true;
 	if (choice.startsWith(OWN_GAME)) return ownGameFile(choice) !== undefined;
 	return !choice.startsWith('collection:');
 }

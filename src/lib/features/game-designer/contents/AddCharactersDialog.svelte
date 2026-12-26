@@ -45,7 +45,7 @@
 	let fileInput = $state<HTMLInputElement>();
 
 	const ownGames = $derived(
-		customGames.list.filter((g) => g.id !== designer.file.id && g.characters?.length)
+		customGames.playable.filter((g) => g.id !== designer.file.id && g.characters?.length)
 	);
 	const options = $derived([
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),

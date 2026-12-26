@@ -7,7 +7,7 @@
 </script>
 
 <script lang="ts">
-	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+	import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import {
@@ -26,7 +26,7 @@
 	} from '#lib/core/schedule/schedule.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
-	import { gameOptions } from '#lib/features/modes/game-choice.ts';
+	import { offeredGames } from './game-names.ts';
 	import TagPick from '#lib/features/public-games/TagPick.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -73,7 +73,7 @@
 	function fresh(): ScheduleDraft {
 		return {
 			name: '',
-			games: start?.games ?? [MAIN_GAME.id],
+			games: start?.games ?? [FIRST_GAME.id],
 			host: 'me',
 			about: '',
 			tags: [],
@@ -118,7 +118,7 @@
 		return options;
 	});
 	const timeOptions = scheduleTimes().map((m) => ({ value: String(m), label: timeText(m) }));
-	const games = $derived(gameOptions());
+	const games = $derived(offeredGames());
 	const repeatOptions = SCHEDULE_REPEATS.map((r) => ({
 		value: r,
 		label: t(`schedule.repeat.${r}`)

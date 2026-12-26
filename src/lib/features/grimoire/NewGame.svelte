@@ -80,7 +80,9 @@
 		ownGameIdOf,
 		ownGameOf,
 		ownGameValue,
-		mainScript
+		FIRST_CHOICE,
+		mainScript,
+		plainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -207,7 +209,7 @@
 	 * or a game played on its own screen, which has its own setup in place of the script and
 	 * game mode.
 	 */
-	let game = $state(MAIN_GAME.id);
+	let game = $state(FIRST_CHOICE);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
 	const starred = $derived(favouriteGames.has(game));
@@ -258,13 +260,14 @@
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 		// Another game's own script is no script of this one.
-		else if (gameOfChoice(edition) !== MAIN_GAME.id) edition = mainScript();
+		else if (gameOfChoice(edition) !== MAIN_GAME.id) edition = plainScript();
 	}
 	/** Chooses a script; one made for a game in the Library brings that game with it. */
 	function pickScript(next: ScriptChoice) {
 		edition = next;
 		const made = gameOfChoice(next);
-		if (made !== MAIN_GAME.id) game = made;
+		// One that names no game plays the game chosen, but not the one New game only opened on.
+		if (made !== MAIN_GAME.id || game === FIRST_CHOICE) game = made;
 	}
 	/** Plays what was imported here: a game, or a script on Standard's own picker. */
 	function imported(added: ImportedForGame) {

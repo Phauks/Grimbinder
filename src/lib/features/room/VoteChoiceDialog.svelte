@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { choiceId, isEmptyChoice, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { forGame } from '#lib/features/modes/game-fit.ts';
@@ -11,7 +10,9 @@
 		gameOfChoice,
 		gameOptions,
 		isScriptless,
-		mainScript
+		FIRST_CHOICE,
+		mainScript,
+		plainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -51,7 +52,7 @@
 
 	let { open = $bindable(), number, choice, scripts, others, onSave }: Props = $props();
 
-	let game = $state(MAIN_GAME.id);
+	let game = $state(FIRST_CHOICE);
 	let withScript = $state(true);
 	let script = $state<ScriptChoice>(mainScript());
 	let mode = $state('');
@@ -74,10 +75,10 @@
 		// Only opening, or another choice, starts it again: never what it reads to start.
 		untrack(() => {
 			const chosen = from?.script as ScriptChoice | undefined;
-			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : MAIN_GAME.id);
+			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : FIRST_CHOICE);
 			game = start;
 			withScript = from ? !!from.script : true;
-			script = chosen ?? firstChoiceOf(start) ?? mainScript();
+			script = chosen ?? firstChoiceOf(start) ?? plainScript();
 			mode = from?.mode ?? '';
 			ruleIds = from ? [...from.rules] : [];
 		});
