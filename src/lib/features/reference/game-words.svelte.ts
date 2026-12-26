@@ -4,6 +4,7 @@
  * reads it, so a Werewolf game says Villagers and Werewolves, never Townsfolk and Demons. With no
  * game open, the main game's words.
  */
+import { untrack } from 'svelte';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	isRuleType,
@@ -53,10 +54,29 @@ let words = $state.raw<Words>();
 export const reminderWord = (character: Character | undefined, label: string): string =>
 	character ? reminderIn(character, label, words) : label;
 
+/** One mounted screen's game, and its words. */
+interface Claim {
+	ruleset: Ruleset;
+	words: Words | undefined;
+}
+
+/** The screens naming a game, oldest first: the newest is the one on screen. */
+const claims: Claim[] = [];
+
+/** Shows the newest claim's game, or the main game's when no screen names one. */
+function show(): void {
+	const top = claims.at(-1);
+	active = top?.ruleset ?? MAIN_GAME;
+	words = top?.words;
+	locale.useGame(active);
+	// The game's own settings, from its Settings tab.
+	preferences.game = active.id;
+}
+
 /**
  * Shows a screen's game in its own words while the calling component is mounted. Call it in a
  * component's script; `get` may return nothing while the game is still opening. `languages` are
- * the script's, when the screen shows one.
+ * the script's, when the screen shows one. A dialog's game gives way to its screen's again.
  */
 export function useGameWords(
 	get: () => Ruleset | undefined,
@@ -66,18 +86,12 @@ export function useGameWords(
 		const own = get();
 		if (!own) return;
 		const read = readWords(languages?.());
-		const ruleset = rulesetIn(own, read);
-		words = read;
-		active = ruleset;
-		locale.useGame(ruleset);
-		// The game's own settings, from its Settings tab.
-		preferences.game = ruleset.id;
+		const claim = { ruleset: rulesetIn(own, read), words: read };
+		claims.push(claim);
+		untrack(show);
 		return () => {
-			if (active !== ruleset) return;
-			active = MAIN_GAME;
-			words = undefined;
-			locale.useGame(MAIN_GAME);
-			preferences.game = MAIN_GAME.id;
+			claims.splice(claims.indexOf(claim), 1);
+			untrack(show);
 		};
 	});
 }

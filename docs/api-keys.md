@@ -28,8 +28,14 @@ promises.
 
 A key reads less than its account sees where other people are named: scheduled games have
 usernames on a game's own page alone, without account ids, the room's code or who is online
-(`worker/schedule-keys.ts`), groups name nobody, and played games leave out the Storyteller. Friends,
-requests, feedback, Profile and Settings aren't served.
+(`worker/schedule-keys.ts`), groups name nobody, and played games leave out the Storyteller. Friends and requests are usernames
+alone (`worker/friends/keys.ts`), and feedback leaves out who sent it, even when they gave their
+name (`src/lib/core/protocol/history/keyed-feedback.ts`). Friends and Game history are never granted
+whole, so each part is chosen by name.
+
+A key that may write the Profile never changes who sees the person's flags, pronouns, profile page,
+rating or Pro mark (`src/lib/core/protocol/account/keyed-profile.ts`): those are the person's own
+yes, so a new one goes in that list.
 
 ## Admin keys
 

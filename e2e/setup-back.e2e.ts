@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { buildBag, openStep } from './bag-steps.ts';
-import { chooseGame, pickModes, pickScript } from './new-game.ts';
+import { chooseClocktower, chooseGame, pickModes, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addGameModes } from './game-mode-files.ts';
 
@@ -61,6 +61,7 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 
 test('another script starts empty, and so does New game opened afresh', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await create(page);
 	await chooseSome(page);
 	for (const name of ['Characters', 'Players', 'New game'])
@@ -90,6 +91,7 @@ test('the browser’s Back from New game skips the setup of the game that was dr
 }) => {
 	await page.goto('/rules');
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await create(page);
 	await chooseSome(page);
 	await openStep(page, 'Characters');
@@ -112,6 +114,7 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 }) => {
 	await addGameModes(page);
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
 	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
@@ -184,6 +187,7 @@ test(
 	async ({ page }) => {
 		await addGameModes(page);
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await pickModes(page, 'Flesh and Bone (Beta)');
 		await create(page);
 		await page.getByTestId('game-options').getByRole('button', { name: 'Game settings' }).tap();

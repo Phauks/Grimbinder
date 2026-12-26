@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { toBoard, chooseScript } from './new-game.ts';
+import { chooseClocktower, toBoard, chooseScript } from './new-game.ts';
 import { animationsSettled } from './settled.ts';
 import { openPane, closePane } from './players.ts';
 
@@ -134,6 +134,7 @@ test('no list of information runs together without a divider, a gap or a heading
 		seen.push(...(await undelineated(page, route)));
 	}
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await page.getByTestId('setup-special-rules').tap();
 	await page.getByRole('dialog').last().waitFor();

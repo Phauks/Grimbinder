@@ -10,6 +10,7 @@ import {
 	scheduledLinkPreview,
 	type LinkPreview
 } from '../src/lib/core/share/link-preview.ts';
+import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import { rulesetById } from '../src/lib/core/data/ruleset/index.ts';
 import { movedGame, movedTo } from '../src/lib/core/data/ruleset/moved-games.ts';
 import { parseSchedulePath, SCHEDULE_API } from '../src/lib/core/schedule/schedule.ts';
@@ -26,7 +27,9 @@ const WAIT_MS = 1000;
 
 /** A game's name by its id: one the app brings, or one it once brought, from the Workshop. */
 export const gameName = (id: string): string | undefined =>
-	rulesetById(id)?.name ?? (movedGame(id) ?? movedTo(id))?.name;
+	id === FIRST_GAME.id
+		? FIRST_GAME.name
+		: (rulesetById(id)?.name ?? (movedGame(id) ?? movedTo(id))?.name);
 
 async function roomPreview(
 	request: Request,

@@ -77,6 +77,20 @@ export const scripts = {
 	'scripts.picker.photo': 'Take a Photo',
 	'scripts.picker.choosePhoto': 'Choose a Photo',
 	'scripts.photo.title': 'Script from a photo',
+	'scripts.photo.game': 'Game',
+	'scripts.photo.chooseGame': 'Choose a game',
+	'scripts.photo.gameNames': { one: '{count} name matches', other: '{count} names match' },
+	'scripts.photo.looking': 'Looking for its game on the Workshop',
+	'scripts.photo.noGame': 'No game on this device matches',
+	'scripts.photo.theirs': 'These are {game} characters',
+	'scripts.photo.theirsAbout': {
+		one: '{count} of the names on your sheet is in {game}, a game on the Workshop.',
+		other: '{count} of the names on your sheet are in {game}, a game on the Workshop.'
+	},
+	'scripts.photo.get': 'Get {game}',
+	'scripts.photo.nowhere':
+		'No game on this device or the Workshop has these names. Choose the one it’s for above.',
+	'scripts.photo.unchecked': 'Couldn’t check the Workshop for its game.',
 	'scripts.scan.starting': 'Starting the camera',
 	'scripts.scan.corners': 'Show all four corners',
 	'scripts.scan.steady': 'Steady the sheet',
@@ -94,8 +108,7 @@ export const scripts = {
 	'scripts.scan.issue.corners':
 		'Some of the sheet’s corners were out of view, so we couldn’t straighten it.',
 	'scripts.scan.issue.few': 'We could only read {count} characters.',
-	'scripts.scan.issue.demon': 'No {demon_one} read.',
-	'scripts.scan.issue.townsfolk': 'No {townsfolk_one} read.',
+	'scripts.scan.issue.type': 'No {type} read.',
 	'scripts.scan.issue.unmatched': 'We couldn’t match {count} lines to a character.',
 	'scripts.scan.issue.title': 'No title read.',
 	'scripts.photo.reading': 'Reading the photo, {percent}%',
