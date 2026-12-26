@@ -61,6 +61,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
 		'Features',
 		'Downloads',
+		'API',
 		'FAQ',
 		'About',
 		'Diagnostics',
@@ -124,6 +125,28 @@ test("choosing a place in the menu doesn't change the size of any name", async (
 		);
 		expect(tiles).toEqual([]);
 	}
+});
+
+// At large text the four names along the bottom ran into each other (2026-12-26).
+test("the menu's bottom row keeps each name in its button at the largest text", async ({
+	page
+}) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ textScale: 1.5 }))
+	);
+	await page.goto('/library');
+	const menu = await theMenu(page);
+	const spilling = await menu.locator('.actions > button').evaluateAll((buttons) =>
+		buttons.flatMap((button) => {
+			const name = button.children[1]!.getBoundingClientRect();
+			const own = button.getBoundingClientRect();
+			return name.left < own.left - 0.5 || name.right > own.right + 0.5
+				? [button.textContent!.trim()]
+				: [];
+		})
+	);
+	expect(spilling).toEqual([]);
+	await expect(menu.getByTestId('nav-action-settings')).toBeVisible();
 });
 
 // Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.

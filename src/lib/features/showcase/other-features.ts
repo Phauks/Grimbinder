@@ -408,6 +408,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.apiKeys',
 				line: 'showcase.apiKeysLine',
 				target: { page: '/account/api-keys' }
+			},
+			{
+				id: 'api',
+				icon: 'api',
+				title: 'showcase.api',
+				line: 'showcase.apiLine',
+				target: { page: '/developers' }
 			}
 		]
 	},

@@ -262,6 +262,8 @@ export const ICON_SLOTS = {
 	openBrowser: { label: 'Open in browser', choices: ['ph:compass'] },
 	browserMenu: { label: 'Browser menu', choices: ['ph:dots-three-vertical'] },
 	data: { label: 'Data', choices: ['ph:database', 'ph:hard-drives'] },
+	/** What apps and scripts may call. */
+	api: { label: 'API', choices: ['ph:terminal-window', 'ph:plugs-connected'] },
 	diagnostics: { label: 'Diagnostics', choices: ['ph:stethoscope', 'ph:heartbeat'] },
 	/** The scratch pad's drawing tool only; an edit button is `edit` (grim/icon-meaning). */
 	pen: { label: 'Pen', choices: ['ph:pen-nib', 'ph:pencil-simple-line'] },

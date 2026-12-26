@@ -21,7 +21,8 @@
 	import { ALL_GAMES, gameName, gamesPlayed, type GameChoice } from './history-games.ts';
 	import HistoryStats from './HistoryStats.svelte';
 	import { loadGameRecords } from './records.ts';
-	import { playedGameList, type PlayedGame } from './played-game-list.ts';
+	import type { PlayedGame } from '#lib/core/protocol/history/played-game.ts';
+	import { playedGameList } from './played-game-list.ts';
 	import PlayedGames from './PlayedGames.svelte';
 
 	let records = $state.raw<GameRecord[]>([]);

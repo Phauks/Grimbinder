@@ -133,6 +133,8 @@
 		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } },
 		// What one admin key asks for (worker/admin-keys.ts).
 		{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
+		// Calls to the API's versioned addresses (worker/api-version.ts), per address.
+		{ "name": "API_USES", "namespace_id": "1022", "simple": { "limit": 60, "period": 60 } },
 		// Lists and searches a Workshop connector asks another site for (worker/workshop-connector.ts),
 		// per address; an answer we still have doesn't count.
 		{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } },
@@ -245,6 +247,7 @@
 				"simple": { "limit": 300, "period": 60 }
 			},
 			{ "name": "ADMIN_KEY_USES", "namespace_id": "1020", "simple": { "limit": 60, "period": 60 } },
+			{ "name": "API_USES", "namespace_id": "1022", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "SPEED_TESTS", "namespace_id": "1015", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PICTURE_CHECKS", "namespace_id": "1016", "simple": { "limit": 30, "period": 60 } },

@@ -58,7 +58,7 @@ describe('account keys', () => {
 		expect(readScopes([])).toBeUndefined();
 		expect(readScopes(['library:read', 'account:write'])).toBeUndefined();
 		// Categories the server doesn't serve yet can't be granted.
-		expect(readScopes(['friends:read'])).toBeUndefined();
+		expect(readScopes(['profile:read'])).toBeUndefined();
 		expect(readScopes(['library.settings:read'])).toBeUndefined();
 		expect(readScopes('library:read')).toBeUndefined();
 		expect(storedScopes('library.games:write,workshop:write,gone')).toEqual([
@@ -78,7 +78,9 @@ describe('account keys', () => {
 		expect(scopesAllow(['workshop.items:write'], 'workshop.versions:write')).toBe(false);
 		expect(scopesAllow(['library:read'], 'workshop.items:read')).toBe(false);
 		expect(GRANTABLE_SCOPES).toContain('library.labels:write');
-		expect(GRANTABLE_SCOPES.some((scope) => scope.startsWith('history'))).toBe(false);
+		// Of History and friends, only these parts, and never the whole category.
+		const some = GRANTABLE_SCOPES.filter((scope) => /^(history|friends)/.test(scope));
+		expect(some).toEqual(['friends.groups:read', 'history.games:read']);
 		// Every Library kind and pictures; favourites stay with a session.
 		expect(GRANTABLE_SCOPES).toContain('library.items:write');
 		expect(GRANTABLE_SCOPES).toContain('library.pictures:read');
