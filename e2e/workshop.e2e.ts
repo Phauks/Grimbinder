@@ -772,6 +772,18 @@ test('Settings finds more themes in the Workshop', async ({ page }) => {
 	await expect(page).toHaveURL(/\/scripts#kind=theme$/);
 });
 
+// The app keeps one recording for the night and one for the day; the rest are sound packs.
+test('Settings finds more sounds in the Workshop', async ({ page }) => {
+	await page.goto('/play');
+	const settings = await openSettingsDialog(page);
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Sound', exact: true })
+		.tap();
+	await settings.getByTestId('sound-packs').getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(page).toHaveURL(/\/scripts#kind=sound-pack$/);
+});
+
 // A download keeps its version until Update, which shows What's new first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
