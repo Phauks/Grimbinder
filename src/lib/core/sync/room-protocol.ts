@@ -41,6 +41,7 @@ import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomSoundPack } from './room-sound-packs.ts';
 import type { TableFlags } from './room-flags.ts';
+import type { TableMarks } from './room-marks.ts';
 import type { SeatStats } from './room-stats.ts';
 import type { StatValues } from '#lib/core/model/player-stats.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
@@ -136,6 +137,8 @@ export type ClientMessage =
 			flags?: ShownFlags;
 			/** The colour of their name where people talk (core/profile/name-colour.ts). */
 			nameColour?: string;
+			/** Asks for their Supporter or Pro mark to be shown (room-marks.ts). */
+			showMark?: boolean;
 			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
@@ -223,6 +226,8 @@ export type ClientMessage =
 			flags?: ShownFlags;
 			/** The colour of the Storyteller's name where people talk. */
 			nameColour?: string;
+			/** Asks for the Storyteller's Supporter or Pro mark to be shown (room-marks.ts). */
+			showMark?: boolean;
 			/** Each seat's stats that only its own player is told (room-stats.ts). */
 			stats?: SeatStats;
 	  }
@@ -510,6 +515,7 @@ export interface PlayerView {
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
 	flags?: TableFlags; // Everyone's flags, for a seated player alone (room-flags.ts).
+	marks?: TableMarks; // Their Supporter and Pro marks, for the same people (room-marks.ts).
 	stats?: StatValues; // This player's stats that nobody else is told (room-stats.ts).
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
 	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */

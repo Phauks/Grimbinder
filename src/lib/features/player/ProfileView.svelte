@@ -25,6 +25,8 @@
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { supportStatus } from '#lib/features/support/support-status.svelte.ts';
+	import PlanMarkRow from '#lib/features/support/PlanMarkRow.svelte';
 	import CreditsNameRow from '#lib/features/support/CreditsNameRow.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -60,6 +62,13 @@
 	const name = $derived(joinedRoom.player?.view?.me.name ?? savedPlayerName());
 	const frame = $derived(seatFrame(playerSettings.current.frame));
 	const flags = $derived(shownFlags(playerSettings.current.flags));
+
+	// Admins only, with the Support page, until that opens (plan M196).
+	const supporting = $derived(account.status === 'signed-in' && (SUPPORT_OPEN || account.admin));
+	const mark = $derived(supporting ? supportStatus.shownMark : undefined);
+	$effect(() => {
+		if (supporting) void supportStatus.load();
+	});
 
 	// History's counts beside the seat on a wide screen (Home's card shows them on a phone).
 	const history = new HistorySummary();
@@ -118,6 +127,7 @@
 		picture={avatarPicture.url}
 		{frame}
 		{flags}
+		{mark}
 		growIn={false}
 	/>
 {/snippet}
@@ -205,9 +215,9 @@
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
-		<!-- Admins only, with the Support page, until that opens (plan M196). -->
-		{#if account.status === 'signed-in' && (SUPPORT_OPEN || account.admin)}
+		{#if supporting}
 			<svelte:element this={group} class="group">{t('support.supporter')}</svelte:element>
+			<PlanMarkRow />
 			<CreditsNameRow />
 		{/if}
 		<!-- The achievements they show, and the way to all of them (Trevor, 2026-12-24: their own
@@ -226,6 +236,7 @@
 	picture={avatarPicture.url}
 	frame={playerSettings.current.frame}
 	{flags}
+	{mark}
 	{words}
 />
 

@@ -28,11 +28,14 @@ export const support = {
 		other:
 			'Giving {amount} once gets you {count} months of Pro. They start after any Pro you already have.'
 	},
-	'support.mark': 'A Supporter mark by your name',
+	'support.mark': 'A Supporter label by your name',
 	'support.mark.detail': 'Only if you want it shown.',
 	'support.credits': 'Your name on the Credits page',
 	'support.credits.detail': 'Only if you want it there.',
-	'support.supporter': 'Supporter',
+	'support.supporter': 'Supporter and Pro',
+	'support.mark.show': 'Show it by my name',
+	'support.mark.who':
+		'A gold label says Supporter or Pro over your seat. People in your games see it, and so does anyone who can see your profile.',
 	'support.name': 'Name on the Credits page',
 	'support.name.who': 'For people who support the app. Nothing shows until you type a name.',
 	'support.name.edit': 'Edit your Credits page name',

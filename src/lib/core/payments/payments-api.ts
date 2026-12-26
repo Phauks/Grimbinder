@@ -1,4 +1,5 @@
 /** The payments API shared by the app and the Worker (worker/payments/routes.ts). */
+import type { PlanMark } from '../profile/plan-mark.ts';
 import type { PlanOffer, SubscriptionState } from './payment-provider.ts';
 import type { RefundQuote } from './refunds.ts';
 import type { TrialOffer } from './trials.ts';
@@ -128,6 +129,8 @@ export interface CreditsNameStatus {
 	name: string | null;
 	/** They support the app now, so they can show one. */
 	supports: boolean;
+	/** The mark they may show by their name; absent without Pro. */
+	mark?: PlanMark;
 }
 
 export interface PaymentsRefund {

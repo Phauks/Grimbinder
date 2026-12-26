@@ -7,6 +7,7 @@
 import { parseAvatarId, type AvatarId } from '../avatars/index.ts';
 import { parseFrameId, type FrameId } from '../frames/index.ts';
 import { parseFlagChoice, shownFlags, type ShownFlags } from './flags.ts';
+import type { PlanMark } from './plan-mark.ts';
 import { parseLinks, type ProfileLink } from './links.ts';
 import {
 	mayShow,
@@ -26,11 +27,15 @@ export interface ProfileLook extends Pick<ProfileWords, 'pronouns' | 'tagline' |
 	links?: ProfileLink[];
 	/** Its flags: its friends' once it says so, everyone's once it says that too and is 18 or over. */
 	flags?: ShownFlags;
+	/** That it supports the app or has Pro, once it asks for that to be shown. */
+	mark?: PlanMark;
 }
 
 /** A Profile's look and who may see it. */
 export interface SharedLook {
-	look: Omit<ProfileLook, 'links' | 'flags'>;
+	look: Omit<ProfileLook, 'links' | 'flags' | 'mark'>;
+	/** It asks for its mark to be shown; the server says which it has (worker/payments/plan-mark.ts). */
+	showMark: boolean;
 	/**
 	 * Apart from the look, because opening the page isn't enough to show them to everyone
 	 * (Trevor, 2026-12-23: "18 or over").
@@ -68,6 +73,7 @@ export function readSharedLook(profile: unknown): SharedLook {
 		...(flags && shown
 			? { flags: { shown, friends: flags.friends, everyone: flags.everyone } }
 			: {}),
+		showMark: raw.showMark === true,
 		everyone: raw.publicProfile === true
 	};
 }
