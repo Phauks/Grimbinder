@@ -64,7 +64,9 @@ case $on in
 		;;
 esac
 
-for _ in $(seq 120); do
+for i in $(seq 120); do
+	# In case the emulator closes before it has said anything.
+	[ "$on-$i" = android-15 ] && { picture || true; }
 	[ "$on" = iphone ] &&
 		cat "$(xcrun simctl get_app_container "$phone" "$id" data)/tmp/probe.txt" >> "$said" 2> /dev/null || true
 	grep -q 'PROBE' "$said" && break
