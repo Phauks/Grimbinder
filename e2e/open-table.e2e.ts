@@ -98,6 +98,31 @@ const closeSheet = async (page: Page) => {
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 };
 
+test('opening a table stays on it when the room says something else first @data-check', async ({
+	page
+}) => {
+	await named(page, 'Ann');
+	await page.routeWebSocket(/\/api\/room\//, (ws) => {
+		const server = ws.connectToServer();
+		let before = '';
+		server.onMessage((message) => {
+			if (String(message).startsWith('{"type":"host-view"')) before = String(message);
+			ws.send(message);
+		});
+		// The room as it was before the table comes once more, as it does on a slower connection.
+		ws.onMessage((message) => {
+			if (String(message).includes('"lobby-table"')) {
+				expect(JSON.parse(before).lobby.table).toBeUndefined();
+				ws.send(before);
+				setTimeout(() => server.send(message), 1000);
+			} else server.send(message);
+		});
+	});
+	await page.goto('/table');
+	await expect(page.getByTestId('open-table-add')).toBeEnabled();
+	await expect(page).toHaveURL(/\/table$/);
+});
+
 test('everyone in the room moves, turns over and piles the same pieces', async ({
 	page,
 	browser

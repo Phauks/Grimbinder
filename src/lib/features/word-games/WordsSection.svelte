@@ -1,16 +1,18 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { OWN_WORDS } from '#lib/core/word-games/table.ts';
-	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
-	 * Where a secret word game's words come from: one of the app's lists or the host's own
-	 * (Trevor, 2026-12-17: "Our own lists, and typed words"). A game's own switches for its
-	 * words go under the list.
+	 * Where a secret word game's words come from: a list of the app's or of a data pack, or the
+	 * host's own (Trevor, 2026-12-17: "Our own lists, and typed words"). A game's own switches
+	 * for its words go under the list.
 	 */
 	interface Props {
 		list: string;
@@ -19,12 +21,14 @@
 		children?: Snippet;
 		/** The game's own word sources after the lists, such as a Patron who writes it. */
 		more?: readonly { value: string; label: string }[];
+		/** Offers more lists from the Workshop; not while a room waits. */
+		find?: boolean;
 	}
 
-	let { list = $bindable(), ownWords = $bindable(), children, more = [] }: Props = $props();
+	let { list = $bindable(), ownWords = $bindable(), children, more = [], find }: Props = $props();
 
 	const listOptions = $derived([
-		...WORD_LISTS.map((l) => ({ value: l.id, label: l.name })),
+		...wordSources.wordLists.map((l) => ({ value: l.id, label: l.name })),
 		{ value: OWN_WORDS, label: t('word-games.ownWords') },
 		...more
 	]);
@@ -39,6 +43,11 @@
 		onChange={(v) => (list = v)}
 		testid="word-game-list"
 	/>
+	{#if find}
+		<Button icon="search" onclick={() => openSearch('data-pack')}>
+			{t('word-games.findPacks')}
+		</Button>
+	{/if}
 	{@render children?.()}
 	{#if list === OWN_WORDS}
 		<TextListField

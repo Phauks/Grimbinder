@@ -43,6 +43,7 @@
 	import ItemNeeds from './ItemNeeds.svelte';
 	import WorkshopNumbers from './WorkshopNumbers.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
+	import ItemCredits from './ItemCredits.svelte';
 	import ItemPictures from './ItemPictures.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import ItemWaiting from './ItemWaiting.svelte';
@@ -418,6 +419,7 @@
 				{/if}
 				<ItemPictures item={shown.item} />
 			</PageSection>
+			<ItemCredits item={shown.item} hidden={shown.hidden} />
 
 			{#if kindPage?.below}
 				<kindPage.below {...section} />

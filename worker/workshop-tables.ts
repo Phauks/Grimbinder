@@ -34,6 +34,9 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		['languages', 'TEXT'],
 		// Its logo and pictures, `ItemPictures` as JSON (Trevor, 2026-12-24).
 		['pictures', 'TEXT'],
+		// Who made it and its parts, `PartCredits` as JSON, and the names taken off (Trevor, 2026-12-26).
+		['credits', 'TEXT'],
+		['taken_off', "TEXT NOT NULL DEFAULT '[]'"],
 		// When an admin made it Discover's pick (Trevor, 2026-12-26); 0 while it isn't one.
 		['picked', 'INTEGER NOT NULL DEFAULT 0']
 	],
@@ -79,6 +82,8 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			ai TEXT,
 			languages TEXT,
 			pictures TEXT,
+			credits TEXT,
+			taken_off TEXT NOT NULL DEFAULT '[]',
 			hidden INTEGER NOT NULL DEFAULT 0,
 			picked INTEGER NOT NULL DEFAULT 0
 		);

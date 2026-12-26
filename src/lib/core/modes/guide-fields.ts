@@ -60,7 +60,7 @@ export const INSTRUCTIONS: GuideField = {
 	type: 'text',
 	required: false,
 	about:
-		'What the Storyteller does for this part. Required on a part Inspect shows as run by the Storyteller, unless the file’s own text already says it: write here only what the text leaves out.'
+		'What the Storyteller does for this part. Required when Inspect shows the part as run by the Storyteller, unless the file’s text already says it.'
 };
 
 export const IDS = 'list of character ids';

@@ -32,7 +32,7 @@ export const plans = {
 	'plans.get': 'Get Pro',
 	'plans.signIn': 'Sign in to get Pro.',
 	'plans.small':
-		'Cancel any time. You can get a full refund within 14 days of any payment. Tax may be added.',
+		'Cancel any time. Full refund within 14 days of any payment, and tax may be added.',
 	'plans.have': 'You have Pro',
 	'plans.given.until': 'Free until {date}',
 	'plans.given.always': 'Free for good',
@@ -52,12 +52,11 @@ export const plans = {
 	'plans.buy.who': 'Who it’s for',
 	'plans.buy.me': 'Just me',
 	'plans.buy.people': '{count} people',
-	'plans.buy.forMe':
-		'Everyone in your games gets HD while you’re playing. The rest of Pro is for you.',
+	'plans.buy.forMe': 'Everyone in your games gets HD while you’re playing.',
 	'plans.buy.eachMonth':
-		'You and up to {count} friends, {price} a month each. Everyone has their own Pro, even in different games.',
+		'You and up to {count} friends, {price} a month each. Everyone gets their own Pro.',
 	'plans.buy.eachYear':
-		'You and up to {count} friends, {price} a year each. Everyone has their own Pro, even in different games.',
+		'You and up to {count} friends, {price} a year each. Everyone gets their own Pro.',
 	'plans.buy.monthly': 'Monthly',
 	'plans.buy.yearly': 'Yearly',
 	'plans.buy.cover': 'Cover the payment fees',
@@ -78,9 +77,8 @@ export const plans = {
 	'plans.trial.from': 'From {date}, each month, before tax',
 	'plans.trial.today': 'To pay today',
 	'plans.trial.stop': {
-		one: 'Cancel before {date} and you won’t pay anything. We’ll remind you by email and in the app {count} day before.',
-		other:
-			'Cancel before {date} and you won’t pay anything. We’ll remind you by email and in the app {count} days before.'
+		one: 'Cancel before {date} to pay nothing. We’ll remind you {count} day before.',
+		other: 'Cancel before {date} to pay nothing. We’ll remind you {count} days before.'
 	},
 	'plans.trial.agree': 'Agree and add a card',
 	'plans.trial.small':
@@ -89,8 +87,8 @@ export const plans = {
 	'plans.trial.then': 'Free until {date}, then {price} a month before tax',
 	'plans.trial.cancel': 'Cancel trial',
 	'plans.trial.ask': 'Cancel your trial?',
-	'plans.trial.askText': 'You’ll keep Pro until {date}, and your card won’t be charged.',
-	'plans.trial.stopped': 'Your trial is cancelled. Your card won’t be charged.',
+	'plans.trial.askText': 'You’ll keep Pro until {date}. Your card won’t be charged.',
+	'plans.trial.stopped': 'Trial cancelled. Your card won’t be charged.',
 	'plans.trial.seePlan': 'See your plan',
 	'plans.share.title': 'People on your plan',
 	'plans.share.choose': 'Choose',
@@ -99,8 +97,7 @@ export const plans = {
 		one: '{names}. {count} place left',
 		other: '{names}. {count} places left'
 	},
-	'plans.share.how':
-		'Choose friends to share it with. Each of you has your own Pro, even in different games.',
+	'plans.share.how': 'Choose friends to share with. Each of you gets your own Pro.',
 	'plans.share.left': { one: '{count} place left.', other: '{count} places left.' },
 	'plans.share.on': '{name} is on your plan',
 	'plans.share.leave': 'Leave plan',
@@ -115,7 +112,7 @@ export const plans = {
 	'plans.gift.months': { one: '{count} month', other: '{count} months' },
 	'plans.gift.years': { one: '{count} year', other: '{count} years' },
 	'plans.gift.once': 'Once, before tax',
-	'plans.gift.small': 'It won’t renew. You can get a full refund within 14 days.',
+	'plans.gift.small': 'It won’t renew. Full refund within 14 days.',
 	'plans.gifts': 'Gifts',
 	'plans.gifts.line': '{length}, {price}, {date}',
 	'plans.gifts.unnamed': 'A friend',
@@ -124,18 +121,17 @@ export const plans = {
 	'plans.gifts.refundOf': 'Refund the gift to {name}',
 	'plans.gifts.refunded': 'Refunded',
 	'plans.gifts.ask': 'Refund this gift?',
-	'plans.gifts.askText': '{amount} goes back to your card, and the Pro you gave {name} ends now.',
+	'plans.gifts.askText': '{amount} goes back to your card, and {name}’s Pro ends now.',
 	'plans.gifts.refunding': 'Your refund is on its way',
 	'plans.gifts.failed': 'Couldn’t refund the gift',
-	'plans.gifts.small': 'You can get a full refund within 14 days of paying.',
+	'plans.gifts.small': 'Full refund within 14 days of paying.',
 	'plans.gifts.given': { one: 'You gave {count}', other: 'You gave {count}' },
 	'plans.gifts.own': 'Your support for the app',
 	'plans.gifts.refundOwn': 'Refund your support',
 	'plans.gifts.askOwn': 'Refund your support?',
-	'plans.gifts.askOwnText': '{amount} goes back to your card, and the Pro you got for it ends now.',
-	'plans.gifts.waitingOwn':
-		'{length} of Pro for supporting the app, when the Pro you have now ends',
-	'plans.gifts.waiting': '{length} of Pro from {name}, when the Pro you have now ends',
+	'plans.gifts.askOwnText': '{amount} goes back to your card, and this Pro ends now.',
+	'plans.gifts.waitingOwn': '{length} of Pro for supporting the app, after your current Pro',
+	'plans.gifts.waiting': '{length} of Pro from {name}, after your current Pro',
 	'plans.gifts.paid': 'Thank you! We’ll tell your friend once your payment comes through.',
 	'plans.end.title': 'Cancel plan',
 	'plans.end.when': 'When it ends',
@@ -160,7 +156,7 @@ export const plans = {
 	'plans.mine.next': '{price} before tax, on {date}',
 	'plans.mine.renews': 'Renews {date}',
 	'plans.mine.ends': 'Ends {date}',
-	'plans.mine.late': 'The last payment didn’t go through. We’ll try it again.',
+	'plans.mine.late': 'The last payment didn’t go through. We’ll try again.',
 	'plans.mine.see': 'See plans',
 	'plans.mine.coverLine': '{amount} more, from your next payment',
 	'plans.mine.receipts': 'Card and receipts',

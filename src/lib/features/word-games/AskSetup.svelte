@@ -10,6 +10,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * The setup screen of a secret word game of questions: the players and words every word game
@@ -29,12 +30,14 @@
 	let ownWords = $state<string[]>([...(last.ownWords ?? [])]);
 	let seconds = $state(last.seconds);
 
-	const setup = $derived<AskSetup>({
-		players: room?.players ?? players,
-		list,
-		ownWords,
-		seconds
-	});
+	const setup = $derived(
+		wordSources.withList<AskSetup>({
+			players: room?.players ?? players,
+			list,
+			ownWords,
+			seconds
+		})
+	);
 	const problem = $derived(
 		problemText(askProblem(rules, setup), rules.name, {
 			least: rules.setup.min,
@@ -43,7 +46,8 @@
 	);
 
 	function start() {
-		if (room) room.onstart({ list, ownWords: $state.snapshot(ownWords), seconds });
+		if (room)
+			room.onstart(wordSources.withList({ list, ownWords: $state.snapshot(ownWords), seconds }));
 		else store.start($state.snapshot(setup));
 	}
 </script>
@@ -55,6 +59,6 @@
 	problem={room?.problem ?? problem}
 	onstart={start}
 >
-	<WordsSection bind:list bind:ownWords />
+	<WordsSection bind:list bind:ownWords find={!room} />
 	<ClockField bind:seconds title={t('word-games.questionClock')} />
 </WordGameSetup>

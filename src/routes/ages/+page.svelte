@@ -38,7 +38,7 @@
 		{
 			age: AGES.forum,
 			name: 'The forum',
-			text: 'Reading and writing in it, because you may not know the others. That includes the App requests board. Feedback that only the admins read has no age.'
+			text: 'Reading and writing in it, App requests included. Feedback only the admins read has no age.'
 		},
 		{
 			age: AGES['public-rulings'],
@@ -99,19 +99,19 @@
 			<PageSection title="If you're younger" card>
 				<ul class="younger">
 					<li>
-						<strong>Under {AGES.account}:</strong> play at a table with a parent or guardian. No account
-						and no calls.
+						<strong>Under {AGES.account}:</strong> play with a parent or guardian, without an account
+						or calls.
 					</li>
 					<li>
-						<strong>{AGES.account} to 15:</strong> some European countries ask a parent to agree before
-						you turn on a microphone or camera. If yours does, ask first.
+						<strong>{AGES.account} to 15:</strong> in some European countries, a parent has to agree before
+						you use a microphone or camera.
 					</li>
 				</ul>
 			</PageSection>
 			<PageSection title="What we keep" card>
 				<p>
-					We ask once, and keep your answer and its date. We never ask for your birthday or for
-					proof. Without an account, your answer stays on your device.
+					Your answer and its date, never your birthday or proof. Without an account, it stays on
+					your device.
 				</p>
 			</PageSection>
 		{/snippet}

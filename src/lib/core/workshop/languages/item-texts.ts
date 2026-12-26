@@ -87,6 +87,7 @@ const PATHS: Readonly<Record<SharedKind, readonly string[]>> = {
 	'art-pack': [],
 	background: [],
 	'sound-pack': ['sounds[].name'],
+	'data-pack': [],
 	achievements: ['achievements[].name', 'achievements[].about'],
 	laurel: [],
 	'laurel-motion': [],

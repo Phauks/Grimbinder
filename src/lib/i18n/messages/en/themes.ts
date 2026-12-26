@@ -45,6 +45,6 @@ export const themes = {
 	'themes.problem.no-name': 'Give the theme a name.',
 	'themes.problem.too-long': 'The theme’s name, author or description is too long.',
 	'themes.problem.bad-color': 'A color is missing, or isn’t a six-digit hex color: {where}',
-	'themes.problem.bad-choice': 'The app doesn’t recognise the theme’s font, icons or styles.',
+	'themes.problem.bad-choice': 'We don’t recognise the theme’s font, icons or styles.',
 	'themes.problem.low-contrast': 'Some of this theme’s text is too hard to read.'
 } as const;

@@ -97,6 +97,12 @@ export interface Preferences {
 	 * or off.
 	 */
 	animations: Animations;
+	/**
+	 * When an update goes in (Trevor, 2026-12-26: "players can choose update before or after
+	 * open"): 'before' shows the update screen as the app opens; 'after' opens at once, and the
+	 * build downloads behind. Chosen on About (he picked it there). Kept per device.
+	 */
+	updateOrder: UpdateOrder;
 	/** Backgrounds draw the shaders people wrote for them (Trevor, 2026-12-25). */
 	shaders: boolean;
 	iconSet: IconSetId | null;
@@ -393,6 +399,10 @@ export function parseScale(input: unknown, range: ScaleRange, fallback = 1): num
 export const ANIMATIONS = ['device', 'on', 'off'] as const;
 export type Animations = (typeof ANIMATIONS)[number];
 
+/** Whether a new build goes in before the app opens, on the update screen, or after. */
+export const UPDATE_ORDERS = ['before', 'after'] as const;
+export type UpdateOrder = (typeof UPDATE_ORDERS)[number];
+
 export const TEXT_ALIGNS = ['left', 'justify'] as const;
 export type TextAlign = (typeof TEXT_ALIGNS)[number];
 
@@ -415,6 +425,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	readAloud: false,
 	readingSpeed: 1,
 	animations: 'device',
+	updateOrder: 'before',
 	shaders: true,
 	iconSet: null,
 	iconOverrides: {},
@@ -506,6 +517,9 @@ export function parsePreferences(raw: unknown): Preferences {
 		animations: (ANIMATIONS as readonly unknown[]).includes(input.animations)
 			? (input.animations as Animations)
 			: DEFAULT_PREFERENCES.animations,
+		updateOrder: (UPDATE_ORDERS as readonly unknown[]).includes(input.updateOrder)
+			? (input.updateOrder as UpdateOrder)
+			: DEFAULT_PREFERENCES.updateOrder,
 		shaders: typeof input.shaders === 'boolean' ? input.shaders : DEFAULT_PREFERENCES.shaders,
 		iconSet: isIconSetId(input.iconSet) ? input.iconSet : null,
 		iconOverrides,

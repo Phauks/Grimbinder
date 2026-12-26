@@ -56,3 +56,23 @@ test('the setup checks name its characters, not their ids', async ({ page }) => 
 	await openStep(page, 'Players');
 	await expect(page.getByTestId('stand-in-pretender')).toContainText('Pretender');
 });
+
+test('the builders and the info tokens start on Last Orders', async ({ page }) => {
+	await page.goto('/build-script');
+	await expect(page.getByTestId('builder-game')).toHaveText('Last Orders');
+	const picker = page.getByTestId('character-picker');
+	await expect(picker.getByRole('button', { name: 'Barkeep', exact: true })).toBeVisible();
+
+	await page.goto('/build-character');
+	await expect(page.getByTestId('character-game')).toHaveText('Last Orders');
+	await expect(page.getByRole('combobox', { name: 'Character type' })).toHaveText('Citizen');
+
+	// The app's own cards, in the game's words.
+	await page.goto('/info-tokens');
+	await expect(page.getByTestId('info-tokens-game')).toHaveText('Last Orders');
+	await expect(page.getByRole('button', { name: 'You are', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'This is the Beast', exact: true }).tap();
+	await expect(page.getByTestId('show-to-player').getByRole('heading')).toHaveText(
+		'This is the Beast'
+	);
+});

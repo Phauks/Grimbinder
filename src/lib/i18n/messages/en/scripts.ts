@@ -38,8 +38,7 @@ export const scripts = {
 	'scripts.sources.searching': 'Searching {names}…',
 	'scripts.sources.failed': ' · Couldn’t reach {names}',
 	'scripts.sites.title': 'Add a script site',
-	'scripts.sites.about':
-		'Scripts from the sites you add show up in Search and New game. You can remove a site at any time.',
+	'scripts.sites.about': 'Scripts from these sites show up in Search and New game.',
 	'scripts.sites.add': 'Add',
 	'scripts.sites.addNamed': 'Add {name}',
 	'scripts.sites.added': 'Added',
@@ -104,12 +103,11 @@ export const scripts = {
 	'scripts.scan.noReader': 'The text reader didn’t load ({reason}).',
 	'scripts.scan.readFailed': 'Couldn’t read the picture ({reason}).',
 	'scripts.scan.cameraApp': 'Use the Camera App',
-	'scripts.scan.issue.glare': 'There was glare on the sheet, so some lines may be missing.',
-	'scripts.scan.issue.corners':
-		'Some of the sheet’s corners were out of view, so we couldn’t straighten it.',
+	'scripts.scan.issue.glare': 'There was glare on the sheet. Some lines may be missing.',
+	'scripts.scan.issue.corners': 'Some of the sheet’s corners were out of view.',
 	'scripts.scan.issue.few': 'We could only read {count} characters.',
 	'scripts.scan.issue.type': 'No {type} read.',
-	'scripts.scan.issue.unmatched': 'We couldn’t match {count} lines to a character.',
+	'scripts.scan.issue.unmatched': 'Couldn’t match {count} lines to a character.',
 	'scripts.scan.issue.title': 'No title read.',
 	'scripts.photo.reading': 'Reading the photo, {percent}%',
 	'scripts.photo.failed': 'Couldn’t read the photo',
@@ -120,7 +118,7 @@ export const scripts = {
 	'scripts.photo.new': 'New',
 	'scripts.photo.newTitle': 'A custom character read off the sheet',
 	'scripts.photo.rescan': 'Scan again',
-	'scripts.photo.closeMark': 'This was a close match, so check it',
+	'scripts.photo.closeMark': 'Close match, so check it',
 	'scripts.photo.unmatched': 'Not matched',
 	'scripts.photo.read': 'Read: "{text}"',
 	'scripts.photo.leaveOut': 'Leave out',
@@ -146,7 +144,7 @@ export const scripts = {
 	'scripts.details.back': 'Back',
 	'scripts.details.loading': 'Loading script…',
 	'scripts.details.removeConfirm': 'Remove from saved?',
-	'scripts.details.removeBody': 'This removes {name} from your saved scripts on this device.',
+	'scripts.details.removeBody': 'This removes {name} from this device.',
 	'scripts.details.confirm': 'Confirm',
 	'scripts.details.version': 'Version',
 	'scripts.details.rating': 'Rating',
@@ -211,21 +209,19 @@ export const scripts = {
 	'scripts.share.failed': 'Couldn’t make the link.',
 	'scripts.share.making': 'Making the link…',
 	'scripts.share.offline': 'Offline code',
-	'scripts.share.offlineDescription':
-		'For devices with no internet. They can scan it with Scan a code on Join game. It only shares the script.',
+	'scripts.share.offlineDescription': 'Works with no internet. Scan it from Join game.',
 	'scripts.share.offlineCaption': 'Offline: script only',
 	'scripts.share.offlineQr': 'Offline code for {title}',
 
 	// Loading errors
 	'scripts.error.tooLarge': 'This file is too large to be a script.',
 	'scripts.error.notScript': '{name} isn’t a script. Scripts are .json files.',
-	'scripts.error.offline':
-		'You’re offline. Connect to the internet to load a link, or paste the script instead.',
+	'scripts.error.offline': 'You’re offline. Paste the script instead of its link.',
 	'scripts.error.blocked':
-		'This site doesn’t let other apps read it. Open the link, copy everything, and use Paste.',
+		'This site blocks other apps. Open the link, copy everything, and use Paste.',
 	'scripts.error.http': 'Couldn’t open the link (HTTP {status}).',
 	'scripts.error.connectorGone':
-		'This script’s connector isn’t in your Library. Add it from the Workshop, then try again.',
+		'This script’s connector isn’t in your Library. Add it from the Workshop.',
 	'scripts.error.connectorNoScript': 'The site doesn’t have that script.',
 	'scripts.error.scriptToolDamaged': 'This Script Tool link is damaged.',
 	'scripts.error.scriptTooLarge': 'That script is too large.',
@@ -233,16 +229,15 @@ export const scripts = {
 	'scripts.error.notLink': 'This isn’t a link.',
 	'scripts.error.https': 'Use an https:// link.',
 	'scripts.error.credentials': 'Remove the user name or password from the link.',
-	'scripts.error.serverUnreachable': 'Couldn’t reach the app’s server. Check your connection.',
+	'scripts.error.serverUnreachable': 'Couldn’t reach the server. Check your connection.',
 	'scripts.error.noCode':
-		'There’s no script with this code. Check the numbers, or ask for a new code. Codes stop working 30 days after they were last used.',
-	'scripts.error.tooManyCodes': 'You’ve tried too many codes. Wait a minute, then try again.',
+		'There’s no script with this code. Codes stop working after 30 days without use.',
+	'scripts.error.tooManyCodes': 'Too many tries. Wait a minute, then try again.',
 	'scripts.error.codeHttp': 'Couldn’t read the code (HTTP {status}).',
 	'scripts.error.sharedTooLarge': 'The shared script is too large.',
 	'scripts.error.shareNewer': 'This share link is from a newer version.',
 	'scripts.error.shareMoved':
 		'This script no longer comes with the app. Look for its game in the Workshop.',
 	'scripts.error.shareDamaged': 'This share link is damaged.',
-	'scripts.error.noKnownCharacters':
-		'This app doesn’t recognise any of the characters in the shared script.'
+	'scripts.error.noKnownCharacters': 'We don’t recognise any of this script’s characters.'
 } as const;

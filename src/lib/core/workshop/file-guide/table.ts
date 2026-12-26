@@ -248,7 +248,7 @@ const CHECKS: { [K in CheckKind]: FileGuide['objects'][number] } = {
 export const ACHIEVEMENTS_GUIDE: FileGuide = {
 	about: 'A set of achievements for one game, shown on a player’s profile.',
 	notes: [
-		'Each achievement picks one of the app’s own checks. A check reads which characters and teams a player had, whether they won, and facts about the whole game, never what a player did during it.',
+		'Each achievement picks one of the app’s own checks. A check reads a player’s characters and teams, whether they won, and facts about the whole game.',
 		'Achievements unlock nothing else.',
 		'Keep an achievement’s id when you change its name, so people who earned it keep it.'
 	],
@@ -357,9 +357,9 @@ const ADDS = 'object of text';
 export const CONNECTOR_GUIDE: FileGuide = {
 	about: 'A link to another site’s scripts, which Search then lists too.',
 	notes: [
-		'The link must answer with JSON: a list, or an object whose scripts field is one. Each entry is a script’s own JSON, or an object holding it under script beside a name, an author and a page. A site that names these its own way says so in fields.',
-		'Without search, the whole list is read once an hour. With search, the site is asked for one page at a time, with the words and filters someone searches for.',
-		'Our server asks the site, so the site never learns who is searching. It can’t ask our own site, a bare number address, or anything but https on the usual port, and it doesn’t follow a site that sends it elsewhere.',
+		'The link must answer with JSON: a list of scripts, or an object with one in scripts. If the site uses other names, set them in fields.',
+		'Without search, we read the whole list once an hour. With search, we ask for one page at a time.',
+		'Our server asks the site, so the site never learns who is searching. It needs an https address on the usual port, and doesn’t follow redirects.',
 		'Every script the site sends back is checked before Search lists it.'
 	],
 	limits: [
@@ -403,7 +403,7 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					type: 'https link',
 					optional: true,
 					about:
-						'For a list that only names its scripts: the address of one script, with {id} where its id goes. It is asked when someone opens the script, and answers with the script’s JSON. Needs id in fields.'
+						'For a list that only names its scripts: the address of one script’s JSON, with {id} where its id goes. Needs id in fields.'
 				}
 			})
 		),

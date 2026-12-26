@@ -164,7 +164,7 @@ test("a pack on the Workshop is heard on its page, then used for the game's mome
 
 	await page.getByRole('button', { name: 'Use for game moments' }).tap();
 	await expect(
-		page.getByText('Its sounds will now play at the game moments they’re named after')
+		page.getByText('Its sounds now play at the moments they’re named after')
 	).toBeVisible();
 
 	const settings = await openSoundSettings(page);

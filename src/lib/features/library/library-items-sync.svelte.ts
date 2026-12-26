@@ -1,13 +1,15 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, laurels, themes, collections of Workshop items, connectors and converters, and which items came from or
+ * achievements sets, laurels, themes, data packs, collections of Workshop items, connectors and converters, and which items came from or
  * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
  * someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
+import { readDataPack } from '#lib/core/word-games/data-pack.ts';
+import { dataPacks, DATA_PACKS_KEY } from '#lib/features/word-games/data-packs.svelte.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import {
 	readItemLanguages,
@@ -164,6 +166,17 @@ export const libraryItemsSync = syncedStores({
 				return read.ok ? read.theme : undefined;
 			},
 			show: (list) => libraryThemes.show(list)
+		}),
+		data: store({
+			key: DATA_PACKS_KEY,
+			asked: true,
+			id: (pack) => pack.id,
+			read: () => dataPacks.list,
+			fromBody(raw) {
+				const read = readDataPack(raw);
+				return read.ok ? read.pack : undefined;
+			},
+			show: (list) => dataPacks.show(list)
 		}),
 		bundle: store<Bundle>({
 			key: BUNDLES_KEY,
