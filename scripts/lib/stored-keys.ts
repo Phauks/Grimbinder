@@ -182,6 +182,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'the background being made, until it is saved in the Library'
 	},
+	'grim-games-table-scripts': {
+		home: 'device',
+		why: "an imported table's own scripts, which never leave the device that runs its room"
+	},
 	'grim-games-scratch': { home: 'device', why: 'the scratch pad, kept on the device' },
 	'grim-games-offline-room': { home: 'device', why: 'a room script cached for offline use' },
 	'grim-games-offline-script': { home: 'device', why: 'a script cached for offline use' },

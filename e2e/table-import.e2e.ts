@@ -192,3 +192,109 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	await expect(surface.getByRole('button', { name: 'Cook' })).toBeVisible();
 	await context.close();
 });
+
+test("a table's own scripts run once the host says so, and people press their buttons", async ({
+	page,
+	browser
+}, testInfo) => {
+	const block = { Name: 'BlockSquare', GUID: 'b10c00', Nickname: 'Dealer' };
+	await importTable(page, {
+		...table,
+		LuaScript: `
+			function onLoad()
+				local box = getObjectFromGUID('b10c00')
+				box.createButton({ label = 'Deal one', click_function = 'deal', width = 3000, height = 1500, font_size = 600 })
+				box.setInvisibleTo({ 'Red' })
+			end
+			function deal(obj, color)
+				getObjectFromGUID('dec000').deal(1, color)
+				broadcastToAll(Player[color].steam_name .. ' has a card')
+			end`,
+		ObjectStates: [
+			{
+				...table.ObjectStates[0],
+				GUID: 'dec000',
+				Transform: { posX: -5, posZ: 3, rotY: 180, rotZ: 180 }
+			},
+			{ ...block, Transform: { posX: 5, posZ: -3, rotY: 180 } },
+			...['White', 'Red'].map((FogColor, i) => ({
+				Name: 'HandTrigger',
+				FogColor,
+				Transform: { posX: i * 20 - 10, posZ: -20, scaleX: 10, scaleZ: 5 }
+			}))
+		]
+	});
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.reload();
+	await page.getByRole('button', { name: 'Open on table' }).tap();
+	const asks = page.getByRole('alertdialog', { name: "Run this table's scripts?" });
+	const starting = page.waitForEvent('worker');
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	// Where they run has no way to the internet, this site or what the app keeps here.
+	const reached = await (
+		await starting
+	).evaluate(async (site) => {
+		const tried: [string, () => unknown][] = [
+			['fetch', () => fetch(site)],
+			[
+				'script',
+				() => (globalThis as unknown as { importScripts(url: string): void }).importScripts(site)
+			],
+			[
+				'socket',
+				() =>
+					new Promise((open, fail) => {
+						const socket = new WebSocket(site.replace('http', 'ws'));
+						socket.onopen = open;
+						socket.onerror = fail;
+					})
+			],
+			[
+				'storage',
+				() =>
+					new Promise((open, fail) => {
+						const asked = indexedDB.open('grim-games-table-scripts');
+						asked.onsuccess = open;
+						asked.onerror = fail;
+					})
+			],
+			['caches', () => caches.keys()]
+		];
+		const through: string[] = [];
+		for (const [name, reach] of tried)
+			try {
+				await reach();
+				through.push(name);
+			} catch {
+				// As it should be.
+			}
+		return through;
+	}, new URL('/', page.url()).href);
+	expect(reached).toEqual([]);
+	await expect(page.getByRole('button', { name: 'Deal one' })).toBeVisible();
+
+	const { code } = await page.evaluate(() => {
+		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
+		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
+	});
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const bob = await context.newPage();
+	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
+	await bob.goto(`/join/${code}`);
+	await bob.getByRole('button', { name: 'Deal one' }).tap();
+	await expect(page.getByText('Bob has a card').first()).toBeVisible();
+	// He came later, and is told all the same what the scripts let the host's device have.
+	await expect(bob.getByTestId('open-table-status')).toHaveText('Host can see all hidden cards');
+	// The card is Bob's alone to see.
+	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(1);
+	await expect(page.getByTestId('open-table-hand').getByRole('button')).toHaveCount(0);
+
+	// They start again by themselves when the host's page is loaded anew.
+	const button = bob.getByRole('button', { name: 'Deal one' });
+	const before = (await button.getAttribute('data-script'))!;
+	await page.reload();
+	await expect(button).not.toHaveAttribute('data-script', before);
+	await button.tap();
+	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(2);
+	await context.close();
+});

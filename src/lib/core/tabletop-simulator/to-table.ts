@@ -45,6 +45,8 @@ export interface TableLayout {
 	pieces: (Omit<Laid<Piece>, 'inside'> & { inside?: Laid<BagItem>[] })[];
 	/** Pieces the open table has no place for. */
 	leftOut: number;
+	/** Where the middle of its own table is on ours. */
+	origin: { x: number; y: number };
 }
 
 /** A picture once it is in the room. */
@@ -56,7 +58,7 @@ export interface RoomPicture {
 }
 
 /** Our units to one of its. A card is 2.2 by 3.1 of them, so it comes out the size of ours. */
-const UNIT = 4.5;
+export const UNIT = 4.5;
 const CARD = { width: 2.2, height: 3.1 };
 const FLAT_WIDTH = 1.8;
 const BOARD_WIDTH = 20;
@@ -90,6 +92,10 @@ function colourOf(piece: Json): string {
 	return `#${part(tint.r)}${part(tint.g)}${part(tint.b)}`;
 }
 
+/** What its own scripts call it. */
+const guidOf = (piece: Json): { guid?: string } =>
+	typeof piece.GUID === 'string' && /^[\w-]{1,20}$/.test(piece.GUID) ? { guid: piece.GUID } : {};
+
 const named = (value: unknown): { words?: string } => {
 	const words = text(value).replace(/\s+/g, ' ').slice(0, MAX_WORDS).trim();
 	return words ? { words } : {};
@@ -110,6 +116,7 @@ function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides | un
 	if (!front || at >= columns * rows) return undefined;
 	const square = columns * rows > 1 ? { square: { columns, rows, at } } : {};
 	return {
+		...guidOf(card),
 		front: { ...named(card.Nickname), picture: { file: front, ...square } },
 		back: {
 			...named(deckName),
@@ -122,7 +129,14 @@ function cardSides(card: Json, sheets: Json, deckName: unknown): PieceSides | un
 /** A piece without its place, however deep in a bag it was. */
 type Item =
 	| Laid<BagItem>
-	| { shape: 'bag'; pile: PieceSides[]; inside: Laid<BagItem>[]; endless?: true; size: LaidSize };
+	| {
+			shape: 'bag';
+			guid?: string;
+			pile: PieceSides[];
+			inside: Laid<BagItem>[];
+			endless?: true;
+			size: LaidSize;
+	  };
 
 function itemOf(piece: Json, depth = 0): Item | undefined {
 	const kind = String(piece.Name ?? '');
@@ -132,6 +146,7 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 	// Over on its face when it is turned nearer to half way round.
 	const over = Math.cos((number(rotZ) * Math.PI) / 180) < 0;
 	const down = over ? { down: true as const } : {};
+	const own = guidOf(piece);
 	const sized = (width: number, height?: number): { size: LaidSize } => ({
 		size: {
 			width: Math.min(Math.max(width * UNIT, LEAST), MAX_TABLE_SIZE.width),
@@ -157,7 +172,13 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		if (!pile.length) return undefined;
 		// Its first card is the one on top while the deck lies face down.
 		if (over) pile.reverse();
-		return { shape: 'card', ...down, ...sized(CARD.width * wide, CARD.height * deep), pile };
+		return {
+			shape: 'card',
+			...own,
+			...down,
+			...sized(CARD.width * wide, CARD.height * deep),
+			pile
+		};
 	}
 
 	if (BAGS.has(kind)) {
@@ -178,6 +199,7 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		const face = { ...named(piece.Nickname), colour: colourOf(piece) };
 		return {
 			shape: 'bag',
+			...own,
 			...sized(2.6, 2.6),
 			pile: [{ front: face, back: face }],
 			...(kind.includes('Infinite') ? { endless: true as const } : {}),
@@ -198,9 +220,10 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 		// A tile's picture is stretched over it; every other piece is the shape of its picture.
 		const size = tile && tile.Stretch !== false ? sized(width, FLAT_WIDTH * deep) : sized(width);
 		if (kind === 'Custom_Board' || width >= BOARD_FROM)
-			return { shape: 'board', ...down, ...size, pile: [{ front, back }] };
+			return { shape: 'board', ...own, ...down, ...size, pile: [{ front, back }] };
 		return {
 			shape: 'token',
+			...own,
 			// 2 is a round tile.
 			...(tile?.Type === 2 ? {} : { square: true as const }),
 			...down,
@@ -213,6 +236,7 @@ function itemOf(piece: Json, depth = 0): Item | undefined {
 	const face: PieceFace = { ...named(piece.Nickname), colour: colourOf(piece) };
 	return {
 		shape: 'token',
+		...own,
 		...sized(FLAT_WIDTH * Math.min(wide, 3), FLAT_WIDTH * Math.min(wide, 3)),
 		pile: Array.from({ length: count }, () => ({ front: face, back: face }))
 	};
@@ -254,6 +278,10 @@ export function layTable(json: Json, name: string): TableLayout {
 	};
 	const round = (value: number) => Math.round(value * 10) / 10;
 	const place = (value: number, most: number) => round(Math.min(Math.max(value, 0), most));
+	const origin = {
+		x: size.width / 2 - ((across.low + across.high) / 2) * UNIT,
+		y: size.height / 2 + ((along.low + along.high) / 2) * UNIT
+	};
 
 	const pieces = kept
 		// The lowest first, so what lies on something is drawn over it.
@@ -261,15 +289,15 @@ export function layTable(json: Json, name: string): TableLayout {
 		.map(({ piece, item, x, z, turned }, at) => ({
 			...item,
 			id: `m${at}`,
-			x: place((x - (across.low + across.high) / 2) * UNIT + size.width / 2, size.width),
-			y: place(((along.low + along.high) / 2 - z) * UNIT + size.height / 2, size.height),
+			x: place(origin.x + x * UNIT, size.width),
+			y: place(origin.y - z * UNIT, size.height),
 			z: at + 1,
 			// A bag looks the same from every side, so its count and name stay the right way up.
 			turn: item.shape === 'bag' ? 0 : ((Math.round((turned - 180) / 90) % 4) + 4) % 4,
 			...(piece.Locked === true ? { locked: true as const } : {})
 		}));
 	const pieceCount = all.filter((piece) => !NOT_PIECES.test(String(piece.Name ?? ''))).length;
-	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length) };
+	return { name, size, pieces, leftOut: Math.max(0, pieceCount - pieces.length), origin };
 }
 
 const sidesOf = ({ pieces }: TableLayout): PieceSides[] =>
@@ -361,7 +389,7 @@ export function withPictures(
 		return {
 			...rest,
 			...(size ? { size: { width: size.width, height: Math.max(height!, LEAST) } } : {}),
-			pile: pile.map((sides) => ({ front: face(sides.front), back: face(sides.back) }))
+			pile: pile.map((sides) => ({ ...sides, front: face(sides.front), back: face(sides.back) }))
 		};
 	};
 	return pieces.map((piece) => ({
