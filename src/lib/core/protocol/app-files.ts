@@ -1,0 +1,39 @@
+/**
+ * Our own app's installers and updates (plan M205, programs/app), as the workflow that builds
+ * them, the site and the app itself name them. Phones get theirs from their stores.
+ */
+export const APP_FILES = {
+	/** Windows' installer, which is also its update. */
+	windows: 'exe',
+	mac: 'dmg',
+	/** What a Mac's app is replaced with. */
+	'mac-update': 'tar.gz'
+} as const;
+export type AppFile = keyof typeof APP_FILES;
+
+export const appFilePath = (file: AppFile): string => `/api/app/file/${file}`;
+
+/** The app's version, as the workflow sends each file. */
+export const APP_VERSION_HEADER = 'App-Version';
+
+/** The public half of what the server signs updates with, as an app is built to know it. */
+export const APP_KEY_PATH = '/api/app/key';
+
+/** What an app asks for: `<this><its system>/<its version>`, in the updater's own words. */
+export const APP_UPDATE_PATH = '/api/app/update/';
+export const UPDATE_FILES: Record<string, AppFile> = { windows: 'windows', darwin: 'mac-update' };
+
+/** `version` as numbers, or undefined when it isn't one of ours. */
+function parts(version: string): number[] | undefined {
+	return /^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(version) ? version.split('.').map(Number) : undefined;
+}
+
+export const isAppVersion = (version: string): boolean => !!parts(version);
+
+/** Whether `next` comes after `now`; false when either can't be read. */
+export function isNewer(next: string, now: string): boolean {
+	const [a, b] = [parts(next), parts(now)];
+	if (!a || !b) return false;
+	const at = a.findIndex((n, i) => n !== b[i]);
+	return at >= 0 && a[at] > b[at];
+}

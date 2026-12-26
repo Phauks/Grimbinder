@@ -1,0 +1,78 @@
+import { env as testEnv } from 'cloudflare:test';
+import { expect, it } from 'vitest';
+import {
+	APP_KEY_PATH,
+	APP_UPDATE_PATH,
+	APP_VERSION_HEADER,
+	appFilePath
+} from '../src/lib/core/protocol/app-files.ts';
+import { fromBase64 } from '../src/lib/core/codes/base64.ts';
+import { handleAppFiles, type AppFilesEnv } from './app-files.ts';
+import { makeSigningKey, publicSigningKey, signFile } from './app-signing.ts';
+
+const env = testEnv as unknown as AppFilesEnv & { BUILD_FILES: R2Bucket };
+const ask = async (path: string, init?: RequestInit) => {
+	const url = new URL(`https://example.com${path}`);
+	return (await handleAppFiles(new Request(url, init), env, url))!;
+};
+const read = (whole: string) => new TextDecoder().decode(fromBase64(whole)).split('\n');
+
+it('signs a file and its version so the public key can tell', async () => {
+	const key = await makeSigningKey();
+	const file = new TextEncoder().encode('an installer');
+	const [, signed, comment, whole] = read(await signFile(key, file.buffer, '1.0.12'));
+	const [, line] = read(await publicSigningKey(key));
+	const [mine, theirs] = [fromBase64(line), fromBase64(signed)];
+	// Kind and id, the same on both.
+	expect(mine.slice(0, 10)).toEqual(theirs.slice(0, 10));
+	expect(comment).toBe('trusted comment: version:1.0.12');
+	const raw = await crypto.subtle.importKey('raw', mine.slice(10), 'Ed25519', false, ['verify']);
+	const good = (signature: Uint8Array<ArrayBuffer>, data: Uint8Array<ArrayBuffer>) =>
+		crypto.subtle.verify('Ed25519', raw, signature, data);
+	const signature = theirs.slice(10);
+	expect(await good(signature, file)).toBe(true);
+	expect(await good(signature, new TextEncoder().encode('another'))).toBe(false);
+	const version = new TextEncoder().encode('version:1.0.12');
+	const both = new Uint8Array([...signature, ...version]);
+	expect(await good(fromBase64(whole), both)).toBe(true);
+});
+
+it('keeps one key', async () => {
+	const key = await (await ask(APP_KEY_PATH)).text();
+	expect(read(key)[0]).toBe('untrusted comment: minisign public key');
+	expect(await (await ask(APP_KEY_PATH)).text()).toBe(key);
+});
+
+it('takes files only from the workflow that builds them', async () => {
+	const put = await ask(appFilePath('windows'), {
+		method: 'PUT',
+		headers: { Authorization: 'Bearer a.b.c', [APP_VERSION_HEADER]: '1.0.1' },
+		body: 'not the app'
+	});
+	expect(put.status).toBe(403);
+	expect((await ask(appFilePath('windows'))).status).toBe(404);
+});
+
+it('offers an older app the newest version, and nothing to one that has it', async () => {
+	expect((await ask(`${APP_UPDATE_PATH}windows/1.0.1`)).status).toBe(204);
+	await env.BUILD_FILES.put('app/windows.exe', 'the app', {
+		customMetadata: { version: '1.0.10', signature: 'c2lnbmVk' }
+	});
+	const offered = await ask(`${APP_UPDATE_PATH}windows/1.0.9`);
+	expect(await offered.json()).toEqual({
+		version: '1.0.10',
+		signature: 'c2lnbmVk',
+		url: 'https://example.com/api/app/file/windows'
+	});
+	for (const other of [
+		'windows/1.0.10',
+		'windows/2.0.0',
+		'windows/',
+		'linux/1.0.1',
+		'constructor/1'
+	])
+		expect((await ask(APP_UPDATE_PATH + other)).status).toBe(204);
+	const file = await ask(appFilePath('windows'));
+	expect(await file.text()).toBe('the app');
+	expect(file.headers.get(APP_VERSION_HEADER)).toBe('1.0.10');
+});
