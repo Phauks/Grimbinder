@@ -2,7 +2,13 @@ import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { TableAct } from '../src/lib/core/open-table/acts.ts';
-import { PICTURE_HELD_STATUS } from '../src/lib/core/protocol/pictures/picture-check.ts';
+import {
+	PICTURE_HELD_STATUS,
+	PICTURE_LINK_API,
+	reportPicturePath,
+	type PictureDecision
+} from '../src/lib/core/protocol/pictures/picture-check.ts';
+import type { ReportList } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import type { ClientMessage } from '../src/lib/core/sync/room.ts';
 import {
 	MAX_TABLE_PICTURE_BYTES,
@@ -10,7 +16,7 @@ import {
 	roomTablePicturePath,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
-import { Device, openRoom, RoomPhone, testEnv } from './testing/client.ts';
+import { ADMIN_EMAIL, Device, openRoom, RoomPhone, signedIn, testEnv } from './testing/client.ts';
 import { HELD_MARK } from './testing/picture-checker.ts';
 
 const heard = (phone: RoomPhone) => phone.messages as unknown as TableServerMessage[];
@@ -29,8 +35,9 @@ const card = (words: string, x = 50): TableAct => ({
 });
 
 /** A room with an open table in it, and these people at it, each sent the whole of it. */
-async function atTable(...names: string[]) {
-	const { code, host } = await openRoom();
+const atTable = (...names: string[]) => atTableOf(new Device(), ...names);
+async function atTableOf(runs: Device, ...names: string[]) {
+	const { code, host } = await openRoom(runs);
 	const people = await Promise.all(names.map((name) => sit(code, name)));
 	say(host, { type: 'lobby', place: 'online' });
 	say(host, { type: 'lobby-table', table: 'table-one' });
@@ -136,7 +143,7 @@ describe('the open table in a room', () => {
 	});
 
 	it('sends a hand to its owner alone, and only how many it is to everyone', async () => {
-		const { people } = await atTable('Ana', 'Ben');
+		const { host, people } = await atTable('Ana', 'Ben');
 		const [ana, ben] = people;
 		act(ana, card('Ace'));
 		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
@@ -165,6 +172,16 @@ describe('the open table in a room', () => {
 		expect(played).toMatchObject({ gone: [], set: [{ down: true, face: {} }] });
 		expect(JSON.stringify(played)).not.toMatch(/Ace|King/);
 		expect(JSON.stringify(played)).not.toContain(toBen.hand![0].id);
+		// Taken back into the hand, it is still only theirs, and the log says no more.
+		act(ana, { do: 'undo' });
+		const undone = await ana.until(() => changes(ana)[8], 'the card taken back');
+		expect(undone.hands).toEqual(toAna.hands);
+		expect(JSON.stringify(undone)).not.toMatch(/Ace|King/);
+		const again = await come(ana);
+		expect(again.hand).toEqual(toAna.hand);
+		expect(JSON.stringify(again.log.slice(-1))).not.toMatch(/Ace|King/);
+		// Nor is the device that runs the room told of any of it.
+		expect(JSON.stringify(host.messages)).not.toMatch(/Ace|King/);
 	});
 
 	it('gives back a hand of 135 cards that was collected', async () => {
@@ -282,6 +299,54 @@ describe('a table opened from a file', () => {
 		expect((await picture(code, host.key, large)).status).toBe(413);
 		const wrong = roomTablePicturePath(code, 'a'.repeat(64));
 		expect((await put(wrong, host.key, bytes('other'))).status).toBe(400);
+	});
+
+	it('has a picture hidden by an admin with its link, who decides about it as any other', async () => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const owner = await signedIn('table-host@example.com', 'TableHost');
+		const { code, host } = await atTableOf(owner, 'Ana');
+		const shown = async (words: string) => {
+			const { hash, status } = await picture(code, host.key, bytes(words));
+			expect(status).toBe(204);
+			const path = roomTablePicturePath(code, hash);
+			return { path, load: async () => (await device.fetch(path)).status };
+		};
+		const hide = (from: Device, link: string) => from.post(PICTURE_LINK_API, { link });
+		const hidden = async (path: string) =>
+			((await (await hide(admin, `https://example.com${path}`)).json()) as { report?: number })
+				.report!;
+		const decide = async (report: number, decision: PictureDecision) =>
+			expect((await admin.post(reportPicturePath(report), decision)).status).toBe(204);
+		const notices = async () => (await owner.session()).user?.notices;
+
+		const fine = await shown('fine after all');
+		expect(await fine.load()).toBe(200);
+		expect((await hide(owner, fine.path)).status).toBe(404);
+		const first = await hidden(fine.path);
+		expect(await fine.load()).toBe(404);
+		const { reports } = (await (await admin.get('/api/reports')).json()) as ReportList;
+		expect(reports.find(({ id }) => id === first)?.about?.account).toMatchObject({ id: owner.id });
+		const seen = await admin.get(reportPicturePath(first));
+		expect(await seen.text()).toBe('fine after all');
+		await decide(first, { decision: 'allow' });
+		expect(await fine.load()).toBe(200);
+
+		const locked = await shown('locked');
+		await decide(await hidden(locked.path), { decision: 'child-abuse' });
+		expect(await locked.load()).toBe(404);
+		// Whoever put it there must not learn from us that it was reported.
+		expect(await notices()).toBeUndefined();
+
+		const removed = await shown('somebody’s work');
+		await decide(await hidden(removed.path), { decision: 'remove', rule: 'ownership' });
+		expect(await removed.load()).toBe(404);
+		expect(await notices()).toMatchObject([{ picture: 'removed', table: true, rule: 'ownership' }]);
+		// Nor does the room take it again, and no link finds one that isn't there.
+		expect((await picture(code, host.key, bytes('somebody’s work'))).status).toBe(
+			PICTURE_HELD_STATUS
+		);
+		expect(await hidden(removed.path)).toBeUndefined();
+		expect(await hidden(roomTablePicturePath(code, 'a'.repeat(64)))).toBeUndefined();
 	});
 
 	it('refuses a file that is no table, and a room with none out', async () => {

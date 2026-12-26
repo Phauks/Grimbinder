@@ -28,7 +28,7 @@ export const pictures = {
 	'pictures.childAbuseWhere': 'Report child abuse to the authorities',
 	'pictures.byLink': 'Hide a picture by its link',
 	'pictures.byLinkLine':
-		'For a picture someone put online for Tabletop Simulator. It’s hidden from everyone right away, and opens as a report so you can decide about it.',
+		'For a picture from a Tabletop Simulator table, whether it was put online for that game or is on a table in a room. It’s hidden from everyone right away, and opens as a report so you can decide about it.',
 	'pictures.link': 'Link to the picture',
 	'pictures.linkEmpty': 'There’s no picture at that link. It may already be removed.',
 	'pictures.decided': 'An admin has already decided about this picture.'
