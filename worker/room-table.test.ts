@@ -143,7 +143,7 @@ describe('the open table in a room', () => {
 	});
 
 	it('sends a hand to its owner alone, and only how many it is to everyone', async () => {
-		const { people } = await atTable('Ana', 'Ben');
+		const { host, people } = await atTable('Ana', 'Ben');
 		const [ana, ben] = people;
 		act(ana, card('Ace'));
 		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
@@ -172,6 +172,16 @@ describe('the open table in a room', () => {
 		expect(played).toMatchObject({ gone: [], set: [{ down: true, face: {} }] });
 		expect(JSON.stringify(played)).not.toMatch(/Ace|King/);
 		expect(JSON.stringify(played)).not.toContain(toBen.hand![0].id);
+		// Taken back into the hand, it is still only theirs, and the log says no more.
+		act(ana, { do: 'undo' });
+		const undone = await ana.until(() => changes(ana)[8], 'the card taken back');
+		expect(undone.hands).toEqual(toAna.hands);
+		expect(JSON.stringify(undone)).not.toMatch(/Ace|King/);
+		const again = await come(ana);
+		expect(again.hand).toEqual(toAna.hand);
+		expect(JSON.stringify(again.log.slice(-1))).not.toMatch(/Ace|King/);
+		// Nor is the device that runs the room told of any of it.
+		expect(JSON.stringify(host.messages)).not.toMatch(/Ace|King/);
 	});
 
 	it('gives back a hand of 135 cards that was collected', async () => {
