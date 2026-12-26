@@ -215,9 +215,7 @@ test('the demo game never opens a room anyone could join', async ({ page }) => {
 	await openGrimoire(page);
 	const frame = frameOf(page);
 	await frame.getByRole('button', { name: 'Share' }).tap();
-	await expect(
-		frame.getByText(/This game stays on this device, so it has no room/).first()
-	).toBeVisible();
+	await expect(frame.getByText(/This game has no room/).first()).toBeVisible();
 	await expect(frame.getByTestId('board-room-code')).not.toContainText(/[0-9]{3} [0-9]{3}/);
 	expect(opened).toEqual([]);
 });

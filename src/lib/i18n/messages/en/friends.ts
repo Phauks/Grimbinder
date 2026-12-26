@@ -43,10 +43,9 @@ export const friends = {
 	'friends.findable': 'Let people find me by username',
 	// Plan F8: invites pushed to this device. The service worker words the notification.
 	'friends.invitePush': 'Notify me of game invites',
-	'friends.invitePush.failed':
-		'Couldn’t turn on invite notifications. Check the connection and try again.',
+	'friends.invitePush.failed': 'Couldn’t turn on invite notifications. Check your connection.',
 	// A group's new games and a chat's new messages (PushToggle.svelte).
-	'friends.pushFailed': 'Couldn’t turn on notifications. Check the connection and try again.',
+	'friends.pushFailed': 'Couldn’t turn on notifications. Check your connection.',
 	'friends.push.forAccount': 'For {name}',
 	'friends.invitePush.title': 'Game invite',
 	'friends.invitePush.body': '{name} invites you to their game',
@@ -74,10 +73,9 @@ export const friends = {
 	'friends.refused.full': 'Your friends list is full.',
 	'friends.confirmBlock.title': 'Block {name}?',
 	'friends.confirmBlock.text':
-		"They won't be told. You'll stop being friends, any requests between you will be cancelled, and they can't send you another until you unblock them.",
+		"You'll stop being friends, and they can't send you requests. We won't tell them.",
 	'friends.confirmRemove.title': 'Remove {name}?',
-	'friends.confirmRemove.text':
-		"You won't be friends any more. Either of you can send a new request later.",
+	'friends.confirmRemove.text': 'Either of you can send a new request later.',
 	'friends.scripts.open': 'Open',
 	'friends.scripts.dismiss': 'Dismiss',
 	'friends.scripts.unpublish': 'Remove {name} from your profile',

@@ -9,12 +9,12 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const PLACE_GUIDE_INTRO = [
-	'In a secret word game of places, everyone but one player knows where they all are, and questions on a clock are to find that player out before they work out the place. The app deals the cards, so nobody hosts it.',
-	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the seven parts below: alignments, types, setup, places, questions, accusations and points.',
-	'There are two roles on two sides. One is the rest, everyone who knows the place, and one player has the other. setup is free and says how many can play.',
+	'Everyone but one player knows where they all are. Questions on a clock find that player out before they work out the place. Nobody hosts it.',
+	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with alignments, types, setup, places, questions, accusations and points.',
+	'There are two roles on two sides: one player doesn’t know the place, and the rest do. setup is free and says how many can play.',
 	'places lists every place a round may be at, each with the roles there, dealt one to each player who knows it. Leave a place’s roles out for a card that shows the place alone.',
 	'Points add up from round to round, so the file says what each way a round ends is worth.',
-	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.',
 	'Import checks that a table can always finish: for example, that no two places share a name.'
 ];
 

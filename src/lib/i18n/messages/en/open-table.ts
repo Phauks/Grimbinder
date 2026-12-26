@@ -19,12 +19,12 @@ export const openTable = {
 	'open-table.shuffle': 'Shuffle',
 	'open-table.deal': 'Deal to all',
 	'open-table.look': 'Look inside',
-	'open-table.lookText': 'Only you see these. The log tells everyone you looked.',
+	'open-table.lookText': 'Only you see these. The log says that you looked.',
 	'open-table.inBag': { one: '{count} inside', other: '{count} inside' },
 	'open-table.bagEmpty': 'Empty',
 	'open-table.hand': 'Your hand',
 	'open-table.handOnlyYou': 'Only you see these',
-	'open-table.handEmpty': 'Drag a card here to take it into your hand.',
+	'open-table.handEmpty': 'Drag a card here to take it.',
 	'open-table.playUp': 'Play face up',
 	'open-table.playDown': 'Play face down',
 	'open-table.collect': 'Collect every hand',
@@ -100,8 +100,7 @@ export const openTable = {
 		other: '{count} pieces were left out, such as scenery.'
 	},
 	'open-table.replace': 'Open {name} on this table?',
-	'open-table.replaceLine':
-		"This takes everything that's on the table now off it, for everyone. This can't be undone.",
+	'open-table.replaceLine': "This clears the table for everyone. You can't undo this.",
 	'open-table.scripts.ask': "Run this table's scripts?",
 	'open-table.scripts.askLine':
 		"They run sealed off on this device, which then gets everyone's hidden cards. Everyone at the table is told.",
@@ -123,5 +122,5 @@ export const openTable = {
 	'open-table.putAway': 'Put the table away',
 	'open-table.putAwayTitle': 'Put the table away?',
 	'open-table.putAwayText':
-		"This takes everything off the table for everyone, and brings them back to the Room. This can't be undone."
+		"This clears the table, and everyone goes back to the Room. You can't undo this."
 } as const;

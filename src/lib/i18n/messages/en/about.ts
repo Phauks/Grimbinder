@@ -10,20 +10,18 @@ export const about = {
 	'about.questions': 'Common questions',
 	'about.does': 'What it does',
 	'about.does.where': 'Around a table or online',
-	'about.does.where.text':
-		'One device can run a whole game in person. Online, a room gives you voice, video and chat.',
+	'about.does.where.text': 'Play in person on one device, or online with voice, video and chat.',
 	'about.does.host': 'Host, or let the app host',
 	'about.does.host.text':
-		'Hosts get the notes, timers and night order they need. The app can also run some games itself, so everyone gets to play.',
+		'Hosts get notes, timers and the night order. The app can also run some games itself.',
 	'about.does.make': 'Make your own',
 	'about.does.make.text':
 		'Build scripts, characters and whole games, then share them in the Workshop.',
 	'about.does.free': 'No account needed',
 	'about.does.free.text':
-		'Open the site and play for free. An account adds friends, groups and public games.',
+		'Open the site and play. An account adds friends, groups and public games.',
 	'about.does.offline': 'Works without internet',
-	'about.does.offline.text':
-		'Once the app is open, games on one device keep going without a connection.',
+	'about.does.offline.text': 'Games on one device keep going without a connection.',
 	'about.version': 'This version',
 	'about.installUpdates': 'Install updates',
 	'about.installBefore': 'Before opening',

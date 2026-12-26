@@ -69,7 +69,7 @@ test('someone buys a plan for 4 people, puts a friend on it, and the friend leav
 	// The friend is told, has Pro, and can leave.
 	await bob.page.goto('/account');
 	const told = bob.page.getByRole('dialog', { name: `${payer} added you to their Pro plan` });
-	await expect(told).toContainText(`as long as ${payer} pays for the plan`);
+	await expect(told).toContainText(`${payer} pays for it`);
 	await told.getByRole('button', { name: 'Done' }).tap();
 	await expect(told).toBeHidden();
 	const type = bob.page.getByTestId('account-type');

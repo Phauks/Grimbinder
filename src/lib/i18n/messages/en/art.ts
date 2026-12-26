@@ -12,7 +12,7 @@ export const art = {
 	'art.name': 'Name',
 	'art.choose': 'Choose files',
 	'art.chooseHelp':
-		'Choose an art pack file, or pictures named after characters (imp.png, or imp_e.png for the evil Imp).',
+		'Choose an art pack, or pictures named after characters (imp.png, or imp_e.png for the evil Imp).',
 	'art.matched': { one: '{count} character', other: '{count} characters' },
 	'art.unmatched': "Couldn't match: {names}",
 	'art.added': 'Added {name}',

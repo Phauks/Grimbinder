@@ -69,7 +69,7 @@ export const WORD_PARTS = {
 				),
 				master: opt(
 					about(
-						'The host may have a player write each round’s word, in turn, instead of a list. They take no other part, and score with those who hold no word.',
+						'Players may take turns writing the word. The writer takes no other part, and scores with those who hold no word.',
 						obj({ one: about('Their name (“Patron”).', STR) })
 					)
 				)
@@ -101,7 +101,7 @@ export const WORD_PARTS = {
 			'The vote after the clues.',
 			obj({
 				until: about(
-					'One vote ends the round, or each puts a player out until a side has won: the role most hold once it is alone, the others once one player with it is left.',
+					'Whether one vote ends the round, or each puts a player out until a side has won.',
 					oneOf(['once', 'won'])
 				),
 				points: opt(

@@ -112,7 +112,7 @@ describe('setupWarningMessages', () => {
 		).requirements;
 		const messages = setupWarningMessages(analyse(chosen).warnings, reqs, name);
 		expect(messages).toContain(
-			'Bell Ringer needs the Cattle Baron in play, but the Cattle Baron isn’t on the script.'
+			'Bell Ringer needs the Cattle Baron in play. It isn’t on the script.'
 		);
 		expect(messages.some((m) => /swap a Townsfolk/.test(m))).toBe(false);
 	});

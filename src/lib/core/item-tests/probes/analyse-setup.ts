@@ -5,7 +5,7 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'analyseSetup',
 	about:
-		'The setup check in full, for `players` (else the size of the cast) with `inPlay` (else the cast) `travellers` and gained `abilities`: `expected` and `chosen` counts by type, `warnings` ({ code, characters? }), `notes`, ...',
+		'The setup check in full, for `players` with `inPlay`, `travellers` and gained `abilities`: `expected` and `chosen` counts by type, `warnings` and `notes`.',
 	game: false,
 	args: {
 		players: { kind: 'players', optional: true },
