@@ -190,7 +190,12 @@ export class RoomPlayer {
 			},
 			(m) => {
 				this.onMessage?.(m);
-				if (m.type === 'table-all' || m.type === 'table-change' || m.type === 'table-hold')
+				if (
+					m.type === 'table-all' ||
+					m.type === 'table-change' ||
+					m.type === 'table-inside' ||
+					m.type === 'table-hold'
+				)
 					return this.onTable?.(m);
 				if (m.type === 'refused' || m.type === 'closed') {
 					this.waiting = undefined;
