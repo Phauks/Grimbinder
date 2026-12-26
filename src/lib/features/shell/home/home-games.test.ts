@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
@@ -41,9 +42,11 @@ describe("Home's games", () => {
 		expect(homeGames(9)[0].value).toBe('botc');
 	});
 
-	it("put a game from the Library before the app's own", () => {
+	it('put the game New game opens on first, then one from the Library', () => {
 		expect(customGames.add(wordFileValue()).ok).toBe(true);
-		const [first] = homeGames(9);
+		const [opensOn, first] = homeGames(9);
+		expect(opensOn).toMatchObject({ value: `own:${FIRST_GAME.id}`, name: 'Last Orders' });
+		expect(opensOn.pictures).toHaveLength(3);
 		expect(first).toMatchObject({ value: 'own:odd-one', name: 'Odd One', pictures: [] });
 		expect(first.players.max).toBeGreaterThan(first.players.min);
 	});
@@ -62,7 +65,7 @@ describe("Home's games", () => {
 	it.each([beforeSunup, pieThief, crookedCouncil, imposter, sketchyCharacter, twoCabins])(
 		'show $name as its Workshop file has it, then the one in the Library',
 		(file) => {
-			const named = () => homeGames(9).filter((game) => game.name === file.name);
+			const named = () => homeGames(10).filter((game) => game.name === file.name);
 			const [{ item, icon, players, pictures }] = named();
 			expect(item).toBeTruthy();
 			expect(players).toMatchObject({ min: file.game.setup.min, max: file.game.setup.max });

@@ -19,7 +19,7 @@ import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
-import { chooseGame, pickOption } from './new-game.ts';
+import { chooseClocktower, chooseGame, pickOption } from './new-game.ts';
 import { goTo, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
@@ -2349,6 +2349,7 @@ test('New game offers the scripts a collection links to, without saving them', a
 	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
 
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const menu = page.getByTestId('script-collection').filter({ visible: true });
 	const list = page.getByTestId('script-list');
 	const before = await list.boundingBox();

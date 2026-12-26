@@ -46,6 +46,9 @@ function read(): AnyGameFile[] {
 
 let list = $state.raw<AnyGameFile[]>(read());
 
+/** The game that comes with the app, once its file has loaded (included-game.ts). */
+let included = $state.raw<GameFile>();
+
 /** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
 let onChange: ((before: readonly AnyGameFile[], next: readonly AnyGameFile[]) => void) | undefined;
 
@@ -61,6 +64,18 @@ export const customGames = {
 	/** The games played on the board. */
 	get list(): readonly GameFile[] {
 		return list.filter((g): g is GameFile => !isTableFile(g));
+	},
+	/**
+	 * The games on the board this device can play: the one that comes with the app, unless the
+	 * Library has its own copy of it, then the Library's.
+	 */
+	get playable(): readonly GameFile[] {
+		const own = this.list;
+		return included && !own.some((g) => g.id === included?.id) ? [included, ...own] : own;
+	},
+	/** Brings in the game that comes with the app: never stored, listed in the Library or synced. */
+	include(game: GameFile): void {
+		included = game;
 	},
 	/** The games the app runs itself (of elections, one night), each played on its own screen. */
 	get tables(): readonly TableFile[] {
@@ -108,4 +123,4 @@ function asLibraryGame(file: GameFile): LibraryGame {
 	return game;
 }
 
-setLibraryGames(() => customGames.list.map(asLibraryGame));
+setLibraryGames(() => customGames.playable.map(asLibraryGame));

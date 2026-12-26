@@ -16,7 +16,11 @@ import { ownScriptFacts } from '#lib/core/sync/own-files.ts';
 import { committedGameData } from '../committed-data.ts';
 
 const data = committedGameData();
-const all = import.meta.glob<object>('./*.game.json', { eager: true, import: 'default' });
+/** The last is the one that also comes with the app. */
+const all = import.meta.glob<object>(['./*.game.json', '../../data/games/*.game.json'], {
+	eager: true,
+	import: 'default'
+});
 /** Games on a board; the ones the app runs itself are checked in `workshop/published-games.test.ts`. */
 const files = Object.fromEntries(Object.entries(all).filter(([, file]) => !isTableFile(file)));
 const tests = import.meta.glob('./*.tests.json', { eager: true, import: 'default' });
@@ -36,7 +40,9 @@ describe.each(Object.entries(files))('%s', (path, file) => {
 	});
 
 	it('passes its own tests', { timeout: OWN_TESTS_MS }, () => {
-		const { file: own, problems } = parseItemTests(tests[path.replace('.game.', '.tests.')]);
+		const { file: own, problems } = parseItemTests(
+			tests[path.replace(/^.*\/(.+)\.game\./, './$1.tests.')]
+		);
 		expect(problems).toEqual([]);
 		const results = runFileTests(testedFile(game), own!, data);
 		expect(results.length).toBeGreaterThan(0);

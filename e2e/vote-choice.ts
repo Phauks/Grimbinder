@@ -12,12 +12,13 @@ interface ChoiceParts {
 
 /**
  * Adds a choice to the room vote (plan M33): "+ New choice", its parts, then Confirm. With no
- * parts it is Trouble Brewing alone.
+ * parts it is Trouble Brewing alone. A new choice starts on Last Orders, so one that names no
+ * game is put on Blood on the Clocktower's.
  */
 export async function addChoice(page: Page, parts: ChoiceParts = {}) {
 	await page.getByTestId('vote-new-choice').tap();
 	const dialog = page.getByRole('dialog', { name: /^Choice \d+$/ });
-	await setChoice(page, dialog, parts);
+	await setChoice(page, dialog, { game: 'Blood on the Clocktower', ...parts });
 	await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(dialog).toHaveCount(0);
 }

@@ -13,7 +13,6 @@
 </script>
 
 <script lang="ts">
-	import type { Character } from '#lib/core/data/index.ts';
 	import {
 		glareRects,
 		grayOf,
@@ -22,13 +21,11 @@
 		type Point,
 		type Rect
 	} from '#lib/core/photo/frame-checks.ts';
-	import { readScriptLines } from '#lib/core/photo/script-photo.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import { openTextReader, type TextReader } from '../photo-reader.ts';
+	import { openTextReader, readScriptLink, type TextReader } from '../photo-reader.ts';
 	import { onSheet, outline, straighten } from './scan-frame.ts';
 
 	/**
@@ -43,11 +40,13 @@
 		open?: boolean;
 		/** Called with what was read, once the picture is read. */
 		onscanned: (scanned: Scanned) => void;
+		/** Called instead with the script link in the sheet's QR code, when it has one. */
+		onlink: (hash: string) => void;
 		/** Opens the phone's own camera instead, when this one can't start. */
 		onfallback: () => void;
 	}
 
-	let { open = $bindable(false), onscanned, onfallback }: Props = $props();
+	let { open = $bindable(false), onscanned, onlink, onfallback }: Props = $props();
 
 	/** The small frame the quick checks look at, this wide. */
 	const SMALL = 160;
@@ -79,7 +78,6 @@
 		let stopped = false;
 		let stream: MediaStream | undefined;
 		let reader: TextReader | undefined;
-		let pool: Character[] = [];
 		let busy = false;
 		let frozen: HTMLCanvasElement | undefined;
 		let frozenQuad: Point[] | undefined;
@@ -116,8 +114,6 @@
 				return;
 			}
 			try {
-				const data = await loadOfficialData();
-				pool = data.characters.filter((c) => c.edition);
 				reader = await openTextReader();
 				if (stopped) void reader.close();
 			} catch (error) {
@@ -159,13 +155,20 @@
 				glareOnSheet ? `Glare on the sheet: ${glare.length} patch(es)` : 'No glare on the sheet'
 			];
 			const page = picture;
-			void reader!
-				.read(page)
-				.then((lines) => {
-					if (stopped) return;
-					onscanned({ lines, picture: page, issues: issuesOf(lines, glareOnSheet, !flat), notes });
+			void (async () => {
+				// The sheet's QR code first: it is the exact script, so nothing needs reading.
+				const link = await readScriptLink(still).catch(() => undefined);
+				if (stopped) return;
+				if (link?.hash) {
 					open = false;
-				})
+					onlink(link.hash);
+					return;
+				}
+				const lines = await reader!.read(page);
+				if (stopped) return;
+				onscanned({ lines, picture: page, issues: issuesOf(glareOnSheet, !flat), notes });
+				open = false;
+			})()
 				.catch((error: unknown) => {
 					problem = t('scripts.scan.readFailed', { reason: (error as Error).message });
 					taken = false;
@@ -174,22 +177,15 @@
 				.finally(() => (busy = false));
 		};
 
-		/** What looked wrong with the picture, each a reason to scan again. */
-		const issuesOf = (lines: PlacedLine[], glareOnSheet: boolean, noCorners: boolean) => {
-			const read = readScriptLines(lines, pool);
-			const types = new Set(read.found.map((f) => f.character.type));
-			const count = read.found.length;
-			return [
+		/**
+		 * What looked wrong with the picture itself; the review adds what the reading lacks, once
+		 * it knows the sheet's game.
+		 */
+		const issuesOf = (glareOnSheet: boolean, noCorners: boolean) =>
+			[
 				glareOnSheet && t('scripts.scan.issue.glare'),
-				noCorners && t('scripts.scan.issue.corners'),
-				count < 5 && t('scripts.scan.issue.few', { count }),
-				count >= 5 && !types.has('demon') && t('scripts.scan.issue.demon'),
-				count >= 5 && !types.has('townsfolk') && t('scripts.scan.issue.townsfolk'),
-				read.unmatched.length > 0 &&
-					t('scripts.scan.issue.unmatched', { count: read.unmatched.length }),
-				!read.title && t('scripts.scan.issue.title')
+				noCorners && t('scripts.scan.issue.corners')
 			].filter((i): i is string => !!i);
-		};
 
 		const tick = (now: number) => {
 			if (stopped) return;

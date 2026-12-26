@@ -1,4 +1,8 @@
-import { openImport } from './library-actions.ts';
+import { libraryItem, openImport } from './library-actions.ts';
+import { addGameFiles } from './game-files.ts';
+import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import lastOrders from '../src/lib/core/testing/games/last-orders.game.json' with { type: 'json' };
+import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
@@ -130,12 +134,36 @@ test('a custom sheet keeps only what is ticked and names it from its title', asy
 	);
 });
 
-test("a sheet with its script's QR code loads that exact script", async ({ page, browser }) => {
+test("Import takes a sheet's QR code as that exact script, and stays on the Library", async ({
+	page,
+	browser
+}) => {
+	const own = new URL(test.info().project.use.baseURL ?? '').origin;
+	const link = `${own}/play#s=${await encodeSharedScript([
+		{ id: '_meta', name: 'Night Shift' },
+		'washerwoman',
+		'chef',
+		'imp'
+	])}`;
+	const rows = tb.slice(0, 4).map((r) => ({ name: r.name, ability: r.ability ?? '' }));
+	await takePhoto(page, await photo(browser, 'Printed Sheet', rows, link));
+	await expect(libraryItem(page, 'Night Shift')).toBeVisible({ timeout: 30_000 });
+	await expect(page).toHaveURL(/\/library/);
+});
+
+test("a sheet's QR code loads its script on the play screen too", async ({ page, browser }) => {
 	const own = new URL(test.info().project.use.baseURL ?? '').origin;
 	const rows = tb.slice(0, 4).map((r) => ({ name: r.name, ability: r.ability ?? '' }));
-	await takePhoto(page, await photo(browser, 'Printed Sheet', rows, `${own}/play#e=bmr`));
-	await expect(page).toHaveURL(/\/play/, { timeout: 30_000 });
-	await expect(page.getByRole('heading', { name: 'Bad Moon Rising' }).first()).toBeVisible();
+	await page.goto('/play');
+	await expect(
+		page.getByRole('region', { name: 'Choose a script' }).getByRole('button', {
+			name: 'Choose a Photo'
+		})
+	).toBeVisible();
+	await readPhoto(page, await photo(browser, 'Printed Sheet', rows, `${own}/play#e=bmr`));
+	await expect(page.getByRole('heading', { name: 'Bad Moon Rising' }).first()).toBeVisible({
+		timeout: 30_000
+	});
 });
 
 test('a player with no script yet starts from a photo on the play screen', async ({
@@ -263,4 +291,98 @@ test('a picture of a sheet given to Upload File is read like a photo', async ({
 	await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Trouble Brewing', {
 		timeout: 90_000
 	});
+});
+
+// Trevor, 2026-12-26, picked "Build it, app finds the game": a sheet is read against the game
+// whose characters it names, one here or one on the Workshop.
+const round = lastOrders.scripts[0];
+const roundRows = round.characters.map((id) => {
+	const c = lastOrders.characters.find((c) => c.id === id)!;
+	return { name: c.name, ability: c.ability };
+});
+
+test('a sheet of a game in the Library is read as that game and saved with it', async ({
+	page,
+	browser
+}) => {
+	await addGameFiles(page, 'last-orders');
+	const dialog = await takePhoto(page, await photo(browser, 'Opening Night', roundRows));
+	await expect(dialog.getByTestId('photo-game')).toContainText('Last Orders', { timeout: 90_000 });
+	await expect(dialog.getByRole('heading', { name: 'Citizens' })).toBeVisible();
+	for (const id of round.characters) {
+		await expect(dialog.locator(`[data-character="${id}"]`)).toBeVisible();
+	}
+	// The reader drops letters of a title now and then; the name is what this checks it keeps.
+	await dialog.getByRole('textbox', { name: 'Name' }).fill('Opening Night');
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
+	await expect(dialog).toHaveCount(0);
+	await page.goto('/play');
+	await expect(page.getByRole('heading', { name: 'Opening Night' }).first()).toBeVisible();
+	await expect(page.getByText('Citizens', { exact: true }).first()).toBeVisible();
+});
+
+/** The Workshop holding Last Orders, and nothing else. */
+async function workshopWithLastOrders(page: Page) {
+	const id = 'lastorders';
+	const version = 1_000_000;
+	const item = {
+		id,
+		kind: 'game',
+		name: 'Last Orders',
+		about: '',
+		tags: [],
+		author: 'Wildheart',
+		version,
+		published: 0,
+		updated: 0,
+		downloads: 0,
+		favourites: 0,
+		access: 'everyone',
+		needs: []
+	};
+	const characters = lastOrders.characters.map((c) => c.name);
+	await page.route('**/api/workshop/game-names', (route) =>
+		route.fulfill({
+			json: { games: [{ item: id, game: lastOrders.id, name: item.name, characters }] }
+		})
+	);
+	await page.route(`**/api/workshop/items/${id}`, (route) =>
+		route.fulfill({ json: { item, needs: [], versions: [], people: [] } })
+	);
+	const checksum = await workshopChecksum(lastOrders);
+	await page.route(`**/api/workshop/items/${id}/download`, (route) =>
+		route.fulfill({ json: { id, version, file: lastOrders, checksum } })
+	);
+}
+
+test('a sheet no game here fits finds its game on the Workshop', async ({ page, browser }) => {
+	await workshopWithLastOrders(page);
+	const dialog = await takePhoto(page, await photo(browser, 'Opening Night', roundRows));
+	const notice = dialog.getByTestId('scan-game-notice');
+	await expect(notice).toContainText('These are Last Orders characters', { timeout: 90_000 });
+	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+	await notice.getByRole('button', { name: 'Get Last Orders' }).tap();
+	await expect(dialog.getByTestId('photo-game')).toContainText('Last Orders');
+	await expect(notice).toHaveCount(0);
+	await expect(dialog.locator(`[data-character="${round.characters[0]}"]`)).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
+});
+
+test('a sheet no game has leaves the game to be chosen', async ({ page, browser }) => {
+	await page.route('**/api/workshop/game-names', (route) => route.fulfill({ json: { games: [] } }));
+	const rows = ['Lamplighter', 'Cooper', 'Saddler', 'Glazier', 'Wheelwright', 'Chandler'].map(
+		(name) => ({ name, ability: 'Each night, choose a player: they cannot speak tomorrow.' })
+	);
+	const dialog = await takePhoto(page, await photo(browser, 'Made at Home', rows));
+	await expect(dialog.getByTestId('scan-game-notice')).toContainText(
+		'No game on this device or the Workshop has these names.',
+		{ timeout: 90_000 }
+	);
+	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+	// Choosing one reads the sheet as it, where its names can become custom characters.
+	await dialog.getByTestId('photo-game').tap();
+	await page.getByRole('option', { name: /Blood on the Clocktower/ }).tap();
+	await expect(dialog.getByTestId('scan-game-notice')).toHaveCount(0);
+	await dialog.getByRole('checkbox', { name: 'Custom characters' }).check({ force: true });
+	await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeEnabled();
 });

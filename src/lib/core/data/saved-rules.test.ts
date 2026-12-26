@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import lastOrders from '#lib/core/testing/games/last-orders.game.json' with { type: 'json' };
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { canonical } from './canonical.ts';
 import { loadScript, scriptToJson } from './script.ts';
 
