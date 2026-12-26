@@ -22,8 +22,9 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
-	import { LOGO_ART } from './logo-art.ts';
-	import { lengthOf, litPath, moonTransform, poseAt, standing, type Pose } from './moons/draw.ts';
+	import { LOGO_ART } from '#lib/core/logo/logo-art.ts';
+	import { litPath } from '#lib/core/logo/moon-light.ts';
+	import { lengthOf, moonTransform, poseAt, standing, type Pose } from './moons/draw.ts';
 	import { moveAt, type MoonMoment } from './moons/moves.ts';
 
 	interface Props {

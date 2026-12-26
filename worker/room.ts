@@ -117,6 +117,12 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The slow game's next moment the alarm is set for, as `keptMs`. */
 	private nextAt: number | undefined;
 
+	/** That a room can wake and read what it keeps, for the status page's checks (health.ts). */
+	async answers(): Promise<boolean> {
+		await this.ctx.storage.get('room');
+		return true;
+	}
+
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
 		return loadRoomState(room);
