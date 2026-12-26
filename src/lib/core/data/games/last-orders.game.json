@@ -5,7 +5,7 @@
 	"id": "wildheart-last-orders",
 	"name": "Last Orders",
 	"sources": [],
-	"about": "A social deduction game for 5 to 15 players in a frontier town, run by a Storyteller. Everyone has a character with its own ability: the good team hunts the Beast, while the evil team hides it and bluffs.",
+	"about": "Proof of concept: this isn't a final design, and another game may replace it entirely. A social deduction game for 5 to 15 players in a frontier town, run by a Storyteller. Everyone has a character with its own ability: the good team hunts the Beast, while the evil team hides it and bluffs.",
 	"version": 1,
 	"categories": ["Execution games"],
 	"game": {
@@ -589,7 +589,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/oldfriend.svg"
+			"image": "/data/icons/last-orders/oldfriend.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "clearconscience",
@@ -655,7 +656,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/clearconscience.svg"
+			"image": "/data/icons/last-orders/clearconscience.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cardcounter",
@@ -684,7 +686,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/cardcounter.svg"
+			"image": "/data/icons/last-orders/cardcounter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hotelier",
@@ -762,7 +765,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/hotelier.svg"
+			"image": "/data/icons/last-orders/hotelier.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "privateeye",
@@ -835,7 +839,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/privateeye.svg"
+			"image": "/data/icons/last-orders/privateeye.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "barkeep",
@@ -908,7 +913,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/barkeep.svg"
+			"image": "/data/icons/last-orders/barkeep.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "surveyor",
@@ -937,7 +943,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/surveyor.svg"
+			"image": "/data/icons/last-orders/surveyor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "godparent",
@@ -1016,7 +1023,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/godparent.svg"
+			"image": "/data/icons/last-orders/godparent.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bookkeeper",
@@ -1096,7 +1104,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/bookkeeper.svg"
+			"image": "/data/icons/last-orders/bookkeeper.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "weathervane",
@@ -1122,7 +1131,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/weathervane.svg"
+			"image": "/data/icons/last-orders/weathervane.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "understudy",
@@ -1220,7 +1230,8 @@
 					"tokens": ["Bluffing", "Has Ability"]
 				}
 			},
-			"image": "/data/icons/last-orders/understudy.svg"
+			"image": "/data/icons/last-orders/understudy.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "pathfinder",
@@ -1316,7 +1327,8 @@
 					"reason": "Always: If the Jack of All Trades gains the Pathfinder ability, a Citizen may turn evil."
 				}
 			],
-			"image": "/data/icons/last-orders/pathfinder.svg"
+			"image": "/data/icons/last-orders/pathfinder.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "pianoplayer",
@@ -1351,7 +1363,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/pianoplayer.svg"
+			"image": "/data/icons/last-orders/pianoplayer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "advicecolumnist",
@@ -1383,7 +1396,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/advicecolumnist.svg"
+			"image": "/data/icons/last-orders/advicecolumnist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "riverboatcaptain",
@@ -1466,7 +1480,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/riverboatcaptain.svg"
+			"image": "/data/icons/last-orders/riverboatcaptain.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "censustaker",
@@ -1564,7 +1579,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/censustaker.svg"
+			"image": "/data/icons/last-orders/censustaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "oddsmaker",
@@ -1596,7 +1612,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/oddsmaker.svg"
+			"image": "/data/icons/last-orders/oddsmaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "temperancespeaker",
@@ -1683,7 +1700,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/temperancespeaker.svg"
+			"image": "/data/icons/last-orders/temperancespeaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "nightporter",
@@ -1718,7 +1736,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/nightporter.svg"
+			"image": "/data/icons/last-orders/nightporter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tumbleweed",
@@ -1798,7 +1817,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/tumbleweed.svg"
+			"image": "/data/icons/last-orders/tumbleweed.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rattlesnakehandler",
@@ -1890,7 +1910,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/rattlesnakehandler.svg"
+			"image": "/data/icons/last-orders/rattlesnakehandler.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "auditor",
@@ -1972,7 +1993,8 @@
 					"reason": "Every night: The Auditor counts the Patsy's ability when it gave false information or failed."
 				}
 			],
-			"image": "/data/icons/last-orders/auditor.svg"
+			"image": "/data/icons/last-orders/auditor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cattlebaron",
@@ -2038,7 +2060,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/cattlebaron.svg"
+			"image": "/data/icons/last-orders/cattlebaron.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hypnotist",
@@ -2080,7 +2103,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/hypnotist.svg"
+			"image": "/data/icons/last-orders/hypnotist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cardreader",
@@ -2138,7 +2162,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/cardreader.svg"
+			"image": "/data/icons/last-orders/cardreader.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tentrevivalist",
@@ -2199,7 +2224,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/tentrevivalist.svg"
+			"image": "/data/icons/last-orders/tentrevivalist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "pollwatcher",
@@ -2259,7 +2285,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/pollwatcher.svg"
+			"image": "/data/icons/last-orders/pollwatcher.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "newspapereditor",
@@ -2319,7 +2346,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/newspapereditor.svg"
+			"image": "/data/icons/last-orders/newspapereditor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "gravedigger",
@@ -2348,7 +2376,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/gravedigger.svg"
+			"image": "/data/icons/last-orders/gravedigger.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "coroner",
@@ -2412,7 +2441,8 @@
 					"moves": true
 				}
 			},
-			"image": "/data/icons/last-orders/coroner.svg"
+			"image": "/data/icons/last-orders/coroner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "landlady",
@@ -2496,7 +2526,8 @@
 					"other": ["Safe", "Safe"]
 				}
 			},
-			"image": "/data/icons/last-orders/landlady.svg"
+			"image": "/data/icons/last-orders/landlady.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "deputy",
@@ -2556,7 +2587,8 @@
 					"other": ["Safe"]
 				}
 			},
-			"image": "/data/icons/last-orders/deputy.svg"
+			"image": "/data/icons/last-orders/deputy.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cardsharp",
@@ -2615,7 +2647,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/cardsharp.svg"
+			"image": "/data/icons/last-orders/cardsharp.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "trickrider",
@@ -2681,7 +2714,8 @@
 					"other": ["Chosen"]
 				}
 			},
-			"image": "/data/icons/last-orders/trickrider.svg"
+			"image": "/data/icons/last-orders/trickrider.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "jailer",
@@ -2747,7 +2781,8 @@
 					"other": ["Chosen"]
 				}
 			},
-			"image": "/data/icons/last-orders/jailer.svg"
+			"image": "/data/icons/last-orders/jailer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "coyote",
@@ -2837,7 +2872,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/coyote.svg"
+			"image": "/data/icons/last-orders/coyote.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rumourmonger",
@@ -2909,7 +2945,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/rumourmonger.svg"
+			"image": "/data/icons/last-orders/rumourmonger.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "snakeoilseller",
@@ -2938,7 +2975,8 @@
 					"none": "info"
 				}
 			},
-			"image": "/data/icons/last-orders/snakeoilseller.svg"
+			"image": "/data/icons/last-orders/snakeoilseller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "starwitness",
@@ -2995,7 +3033,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/starwitness.svg"
+			"image": "/data/icons/last-orders/starwitness.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "traindispatcher",
@@ -3097,7 +3136,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/traindispatcher.svg"
+			"image": "/data/icons/last-orders/traindispatcher.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "lamplighter",
@@ -3170,7 +3210,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/lamplighter.svg"
+			"image": "/data/icons/last-orders/lamplighter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "distiller",
@@ -3270,7 +3311,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/distiller.svg"
+			"image": "/data/icons/last-orders/distiller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "matchmaker",
@@ -3344,7 +3386,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/matchmaker.svg"
+			"image": "/data/icons/last-orders/matchmaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "jackofalltrades",
@@ -3448,7 +3491,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/jackofalltrades.svg"
+			"image": "/data/icons/last-orders/jackofalltrades.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "ponyexpressrider",
@@ -3538,7 +3582,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/ponyexpressrider.svg"
+			"image": "/data/icons/last-orders/ponyexpressrider.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "owndoctor",
@@ -3612,7 +3657,8 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/last-orders/owndoctor.svg"
+			"image": "/data/icons/last-orders/owndoctor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "lawyer",
@@ -3661,7 +3707,8 @@
 					"oncePerGame": true
 				}
 			},
-			"image": "/data/icons/last-orders/lawyer.svg"
+			"image": "/data/icons/last-orders/lawyer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "gunfighter",
@@ -3720,7 +3767,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/gunfighter.svg"
+			"image": "/data/icons/last-orders/gunfighter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "riverbankangler",
@@ -3769,7 +3817,8 @@
 					"oncePerGame": true
 				}
 			},
-			"image": "/data/icons/last-orders/riverbankangler.svg"
+			"image": "/data/icons/last-orders/riverbankangler.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "mayorsdaughter",
@@ -3843,7 +3892,8 @@
 					"Doesn't Kill": "dawn"
 				}
 			},
-			"image": "/data/icons/last-orders/mayorsdaughter.svg"
+			"image": "/data/icons/last-orders/mayorsdaughter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tipster",
@@ -3909,7 +3959,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/tipster.svg"
+			"image": "/data/icons/last-orders/tipster.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "sheriff",
@@ -3928,7 +3979,8 @@
 					"none": "protects itself"
 				}
 			},
-			"image": "/data/icons/last-orders/sheriff.svg"
+			"image": "/data/icons/last-orders/sheriff.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "assayer",
@@ -4109,7 +4161,8 @@
 					"reason": "Setup: An Assayer-Night Owl has no Night Owl ability, and a Night Owl is in play. After each execution: A living Assayer-Night Owl may publicly guess a living player as the Night Owl. If right, the Beast must pick the Night Owl tonight."
 				}
 			],
-			"image": "/data/icons/last-orders/assayer.svg"
+			"image": "/data/icons/last-orders/assayer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "buzzard",
@@ -4210,7 +4263,8 @@
 					"reason": "Always: If the Buzzard gains the Agitator ability, the Buzzard learns this."
 				}
 			],
-			"image": "/data/icons/last-orders/buzzard.svg"
+			"image": "/data/icons/last-orders/buzzard.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "strangertomyself",
@@ -4296,7 +4350,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/strangertomyself.svg"
+			"image": "/data/icons/last-orders/strangertomyself.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "homesteader",
@@ -4336,7 +4391,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/homesteader.svg"
+			"image": "/data/icons/last-orders/homesteader.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "banjoplayer",
@@ -4412,7 +4468,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/banjoplayer.svg"
+			"image": "/data/icons/last-orders/banjoplayer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "telegraphoperator",
@@ -4444,7 +4501,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/telegraphoperator.svg"
+			"image": "/data/icons/last-orders/telegraphoperator.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "retiredranger",
@@ -4474,7 +4532,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/retiredranger.svg"
+			"image": "/data/icons/last-orders/retiredranger.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bellringer",
@@ -4515,7 +4574,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/bellringer.svg"
+			"image": "/data/icons/last-orders/bellringer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "ghostrider",
@@ -4593,7 +4653,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/ghostrider.svg"
+			"image": "/data/icons/last-orders/ghostrider.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "schoolteacher",
@@ -4654,7 +4715,8 @@
 					"followsNeighbours": ["Cannot Die"]
 				}
 			},
-			"image": "/data/icons/last-orders/schoolteacher.svg"
+			"image": "/data/icons/last-orders/schoolteacher.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "saloonowner",
@@ -4694,7 +4756,8 @@
 					"none": "win condition; the Beast kills whoever dies instead"
 				}
 			},
-			"image": "/data/icons/last-orders/saloonowner.svg"
+			"image": "/data/icons/last-orders/saloonowner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rodeoclown",
@@ -4743,7 +4806,8 @@
 					"why": "Marks that this character has used its once-per-game ability."
 				}
 			},
-			"image": "/data/icons/last-orders/rodeoclown.svg"
+			"image": "/data/icons/last-orders/rodeoclown.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "newlywed",
@@ -4801,7 +4865,8 @@
 					"why": "Marks that this character has used its once-per-game ability."
 				}
 			},
-			"image": "/data/icons/last-orders/newlywed.svg"
+			"image": "/data/icons/last-orders/newlywed.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "illusionist",
@@ -4875,7 +4940,8 @@
 					"reason": "After each execution: The living Illusionist may publicly guess a living player as the Night Owl. If right, the Beast must pick the Night Owl tonight."
 				}
 			],
-			"image": "/data/icons/last-orders/illusionist.svg"
+			"image": "/data/icons/last-orders/illusionist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fogbank",
@@ -4948,7 +5014,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/fogbank.svg"
+			"image": "/data/icons/last-orders/fogbank.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "peacemaker",
@@ -4981,7 +5048,8 @@
 					"none": "executed players might survive"
 				}
 			},
-			"image": "/data/icons/last-orders/peacemaker.svg"
+			"image": "/data/icons/last-orders/peacemaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "sceptic",
@@ -5057,7 +5125,8 @@
 				"breaksRules": true,
 				"pretendTeam": true
 			},
-			"image": "/data/icons/last-orders/sceptic.svg"
+			"image": "/data/icons/last-orders/sceptic.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "stagecoachdriver",
@@ -5086,7 +5155,8 @@
 				}
 			},
 			"firstNight": 64,
-			"image": "/data/icons/last-orders/stagecoachdriver.svg"
+			"image": "/data/icons/last-orders/stagecoachdriver.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fencerider",
@@ -5115,7 +5185,8 @@
 				}
 			},
 			"firstNight": 65,
-			"image": "/data/icons/last-orders/fencerider.svg"
+			"image": "/data/icons/last-orders/fencerider.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "paymaster",
@@ -5187,7 +5258,8 @@
 				}
 			},
 			"firstNight": 66,
-			"image": "/data/icons/last-orders/paymaster.svg"
+			"image": "/data/icons/last-orders/paymaster.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "pawnbroker",
@@ -5213,7 +5285,8 @@
 				}
 			},
 			"firstNight": 67,
-			"image": "/data/icons/last-orders/pawnbroker.svg"
+			"image": "/data/icons/last-orders/pawnbroker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "almanacseller",
@@ -5259,7 +5332,8 @@
 			},
 			"firstNight": 68,
 			"otherNight": 108,
-			"image": "/data/icons/last-orders/almanacseller.svg"
+			"image": "/data/icons/last-orders/almanacseller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "processserver",
@@ -5291,7 +5365,8 @@
 			},
 			"firstNight": 69,
 			"otherNight": 109,
-			"image": "/data/icons/last-orders/processserver.svg"
+			"image": "/data/icons/last-orders/processserver.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fencemender",
@@ -5329,7 +5404,8 @@
 			},
 			"firstNight": 70,
 			"otherNight": 110,
-			"image": "/data/icons/last-orders/fencemender.svg"
+			"image": "/data/icons/last-orders/fencemender.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "mindreader",
@@ -5361,7 +5437,8 @@
 			},
 			"firstNight": 71,
 			"otherNight": 111,
-			"image": "/data/icons/last-orders/mindreader.svg"
+			"image": "/data/icons/last-orders/mindreader.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "courtclerk",
@@ -5400,7 +5477,8 @@
 				}
 			},
 			"otherNight": 112,
-			"image": "/data/icons/last-orders/courtclerk.svg"
+			"image": "/data/icons/last-orders/courtclerk.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "votecounter",
@@ -5442,7 +5520,8 @@
 				}
 			},
 			"otherNight": 113,
-			"image": "/data/icons/last-orders/votecounter.svg"
+			"image": "/data/icons/last-orders/votecounter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tracker",
@@ -5468,7 +5547,8 @@
 				}
 			},
 			"otherNight": 90,
-			"image": "/data/icons/last-orders/tracker.svg"
+			"image": "/data/icons/last-orders/tracker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "lanternbearer",
@@ -5542,7 +5622,8 @@
 				}
 			},
 			"otherNight": 23,
-			"image": "/data/icons/last-orders/lanternbearer.svg"
+			"image": "/data/icons/last-orders/lanternbearer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "mailcarrier",
@@ -5607,7 +5688,8 @@
 				}
 			},
 			"otherNight": 114,
-			"image": "/data/icons/last-orders/mailcarrier.svg"
+			"image": "/data/icons/last-orders/mailcarrier.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "campfireteller",
@@ -5638,7 +5720,8 @@
 					"none": "info"
 				}
 			},
-			"image": "/data/icons/last-orders/campfireteller.svg"
+			"image": "/data/icons/last-orders/campfireteller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "challenger",
@@ -5687,7 +5770,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/challenger.svg"
+			"image": "/data/icons/last-orders/challenger.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "marshal",
@@ -5740,7 +5824,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/marshal.svg"
+			"image": "/data/icons/last-orders/marshal.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bountyposter",
@@ -5814,7 +5899,8 @@
 				}
 			},
 			"otherNight": 75,
-			"image": "/data/icons/last-orders/bountyposter.svg"
+			"image": "/data/icons/last-orders/bountyposter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "recountclerk",
@@ -5860,7 +5946,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/recountclerk.svg"
+			"image": "/data/icons/last-orders/recountclerk.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "musicalchairs",
@@ -5906,7 +5993,8 @@
 			},
 			"firstNight": 18,
 			"otherNight": 11,
-			"image": "/data/icons/last-orders/musicalchairs.svg"
+			"image": "/data/icons/last-orders/musicalchairs.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "handfasted",
@@ -5975,7 +6063,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/handfasted.svg"
+			"image": "/data/icons/last-orders/handfasted.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "crossexaminer",
@@ -6035,7 +6124,8 @@
 				}
 			},
 			"otherNight": 115,
-			"image": "/data/icons/last-orders/crossexaminer.svg"
+			"image": "/data/icons/last-orders/crossexaminer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rangewarden",
@@ -6091,7 +6181,8 @@
 				}
 			},
 			"otherNight": 83,
-			"image": "/data/icons/last-orders/rangewarden.svg"
+			"image": "/data/icons/last-orders/rangewarden.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "lasttestament",
@@ -6121,7 +6212,8 @@
 				}
 			},
 			"otherNight": 84,
-			"image": "/data/icons/last-orders/lasttestament.svg"
+			"image": "/data/icons/last-orders/lasttestament.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "catwithninelives",
@@ -6192,7 +6284,8 @@
 				}
 			},
 			"otherNight": 76,
-			"image": "/data/icons/last-orders/catwithninelives.svg"
+			"image": "/data/icons/last-orders/catwithninelives.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "deadmanshand",
@@ -6240,7 +6333,8 @@
 				},
 				"actsWhenDead": true
 			},
-			"image": "/data/icons/last-orders/deadmanshand.svg"
+			"image": "/data/icons/last-orders/deadmanshand.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "showrunner",
@@ -6282,7 +6376,8 @@
 				}
 			},
 			"firstNight": 29,
-			"image": "/data/icons/last-orders/showrunner.svg"
+			"image": "/data/icons/last-orders/showrunner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "townelder",
@@ -6334,7 +6429,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/townelder.svg"
+			"image": "/data/icons/last-orders/townelder.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "mountainman",
@@ -6405,7 +6501,8 @@
 					"why": "Marks which Outcast abilities the Mountain Man has."
 				}
 			},
-			"image": "/data/icons/last-orders/mountainman.svg"
+			"image": "/data/icons/last-orders/mountainman.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hiredhand",
@@ -6508,7 +6605,8 @@
 					"reason": "Always: During eyes-closed voting, the Hired Hand may raise a hand, but it counts only if their master voted too."
 				}
 			],
-			"image": "/data/icons/last-orders/hiredhand.svg"
+			"image": "/data/icons/last-orders/hiredhand.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "turncoat",
@@ -6545,7 +6643,8 @@
 					"Drunk": "dusk"
 				}
 			},
-			"image": "/data/icons/last-orders/turncoat.svg"
+			"image": "/data/icons/last-orders/turncoat.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "blindloyalty",
@@ -6627,7 +6726,8 @@
 					"first": ["Friend"]
 				}
 			},
-			"image": "/data/icons/last-orders/blindloyalty.svg"
+			"image": "/data/icons/last-orders/blindloyalty.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "pretender",
@@ -6697,7 +6797,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/pretender.svg"
+			"image": "/data/icons/last-orders/pretender.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "impostor",
@@ -6758,7 +6859,8 @@
 					"why": "Marks which player is the Impostor."
 				}
 			},
-			"image": "/data/icons/last-orders/impostor.svg"
+			"image": "/data/icons/last-orders/impostor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "dynamiter",
@@ -6822,7 +6924,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/dynamiter.svg"
+			"image": "/data/icons/last-orders/dynamiter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "loner",
@@ -6873,7 +6976,8 @@
 					"reason": "Always: The Loner may read as the Beast to the Retired Ranger."
 				}
 			],
-			"image": "/data/icons/last-orders/loner.svg"
+			"image": "/data/icons/last-orders/loner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "batteringram",
@@ -6931,7 +7035,8 @@
 					"perGame": 1
 				}
 			},
-			"image": "/data/icons/last-orders/batteringram.svg"
+			"image": "/data/icons/last-orders/batteringram.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "heartbreaker",
@@ -7008,7 +7113,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/heartbreaker.svg"
+			"image": "/data/icons/last-orders/heartbreaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "quack",
@@ -7154,7 +7260,8 @@
 					"reason": "When the Quack dies: If the Storyteller would gain the Night Owl ability, a Henchman gains it instead and learns this."
 				}
 			],
-			"image": "/data/icons/last-orders/quack.svg"
+			"image": "/data/icons/last-orders/quack.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bungler",
@@ -7199,7 +7306,8 @@
 					"none": "loss condition"
 				}
 			},
-			"image": "/data/icons/last-orders/bungler.svg"
+			"image": "/data/icons/last-orders/bungler.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "duellist",
@@ -7283,7 +7391,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/duellist.svg"
+			"image": "/data/icons/last-orders/duellist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "folkhero",
@@ -7319,7 +7428,8 @@
 					"none": "loss condition"
 				}
 			},
-			"image": "/data/icons/last-orders/folkhero.svg"
+			"image": "/data/icons/last-orders/folkhero.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "dentist",
@@ -7389,7 +7499,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/dentist.svg"
+			"image": "/data/icons/last-orders/dentist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tailor",
@@ -7497,7 +7608,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/tailor.svg"
+			"image": "/data/icons/last-orders/tailor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "oddity",
@@ -7531,7 +7643,8 @@
 					"breaking": "execution"
 				}
 			},
-			"image": "/data/icons/last-orders/oddity.svg"
+			"image": "/data/icons/last-orders/oddity.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "carpetbagger",
@@ -7579,7 +7692,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/carpetbagger.svg"
+			"image": "/data/icons/last-orders/carpetbagger.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "agitator",
@@ -7626,7 +7740,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/agitator.svg"
+			"image": "/data/icons/last-orders/agitator.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "runawayheiress",
@@ -7709,7 +7824,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/runawayheiress.svg"
+			"image": "/data/icons/last-orders/runawayheiress.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "looselips",
@@ -7738,7 +7854,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/looselips.svg"
+			"image": "/data/icons/last-orders/looselips.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "jinxedcoin",
@@ -7818,7 +7935,8 @@
 					"reason": "Setup: Only one of these two can be in play."
 				}
 			],
-			"image": "/data/icons/last-orders/jinxedcoin.svg"
+			"image": "/data/icons/last-orders/jinxedcoin.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "puzzlebox",
@@ -7893,7 +8011,8 @@
 					"why": "The drunk player is decided at setup; the guess is once per game."
 				}
 			},
-			"image": "/data/icons/last-orders/puzzlebox.svg"
+			"image": "/data/icons/last-orders/puzzlebox.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "debtor",
@@ -7982,7 +8101,8 @@
 			},
 			"firstNight": 72,
 			"otherNight": 77,
-			"image": "/data/icons/last-orders/debtor.svg"
+			"image": "/data/icons/last-orders/debtor.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "wishbone",
@@ -8043,7 +8163,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/wishbone.svg"
+			"image": "/data/icons/last-orders/wishbone.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "loudmouth",
@@ -8072,7 +8193,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/loudmouth.svg"
+			"image": "/data/icons/last-orders/loudmouth.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "oddoneout",
@@ -8103,7 +8225,8 @@
 					"none": "votes only"
 				}
 			},
-			"image": "/data/icons/last-orders/oddoneout.svg"
+			"image": "/data/icons/last-orders/oddoneout.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "upsidedown",
@@ -8159,7 +8282,8 @@
 					"name": "replace-character"
 				}
 			],
-			"image": "/data/icons/last-orders/upsidedown.svg"
+			"image": "/data/icons/last-orders/upsidedown.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "nextinline",
@@ -8190,7 +8314,8 @@
 				}
 			},
 			"otherNight": 85,
-			"image": "/data/icons/last-orders/nextinline.svg"
+			"image": "/data/icons/last-orders/nextinline.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "softtouch",
@@ -8236,7 +8361,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/softtouch.svg"
+			"image": "/data/icons/last-orders/softtouch.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "domino",
@@ -8293,7 +8419,8 @@
 				}
 			},
 			"otherNight": 86,
-			"image": "/data/icons/last-orders/domino.svg"
+			"image": "/data/icons/last-orders/domino.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "badsmell",
@@ -8348,7 +8475,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/badsmell.svg"
+			"image": "/data/icons/last-orders/badsmell.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "brokenmirror",
@@ -8394,7 +8522,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/brokenmirror.svg"
+			"image": "/data/icons/last-orders/brokenmirror.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "tempter",
@@ -8501,7 +8630,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/tempter.svg"
+			"image": "/data/icons/last-orders/tempter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cattlerustler",
@@ -8615,7 +8745,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/cattlerustler.svg"
+			"image": "/data/icons/last-orders/cattlerustler.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "apothecary",
@@ -8687,7 +8818,8 @@
 					"other": ["Poisoned"]
 				}
 			},
-			"image": "/data/icons/last-orders/apothecary.svg"
+			"image": "/data/icons/last-orders/apothecary.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "crookedjudge",
@@ -8785,7 +8917,8 @@
 					"other": ["Survives Execution"]
 				}
 			},
-			"image": "/data/icons/last-orders/crookedjudge.svg"
+			"image": "/data/icons/last-orders/crookedjudge.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "peepingtom",
@@ -8887,7 +9020,8 @@
 					"reason": "Every night: While the Fog Bank has their ability, the Peeping Tom does not see the binder."
 				}
 			],
-			"image": "/data/icons/last-orders/peepingtom.svg"
+			"image": "/data/icons/last-orders/peepingtom.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fingerpointer",
@@ -9006,7 +9140,8 @@
 					"other": ["Bluffing", "2nd"]
 				}
 			},
-			"image": "/data/icons/last-orders/fingerpointer.svg"
+			"image": "/data/icons/last-orders/fingerpointer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hexer",
@@ -9108,7 +9243,8 @@
 					"other": ["Cursed"]
 				}
 			},
-			"image": "/data/icons/last-orders/hexer.svg"
+			"image": "/data/icons/last-orders/hexer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "stagemanager",
@@ -9236,7 +9372,8 @@
 					"reason": "Every night: The Stage Manager may make a player \"bluffing\" that they are the Bluffer."
 				}
 			],
-			"image": "/data/icons/last-orders/stagemanager.svg"
+			"image": "/data/icons/last-orders/stagemanager.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "intimidator",
@@ -9332,7 +9469,8 @@
 					"other": ["Fear"]
 				}
 			},
-			"image": "/data/icons/last-orders/intimidator.svg"
+			"image": "/data/icons/last-orders/intimidator.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "taxidermist",
@@ -9436,7 +9574,8 @@
 					"reason": "Always: If a spare token exists, the Taxidermist may make another Tumbleweed. If so, which Tumbleweed is drunk may change."
 				}
 			],
-			"image": "/data/icons/last-orders/taxidermist.svg"
+			"image": "/data/icons/last-orders/taxidermist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "maddog",
@@ -9496,7 +9635,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/maddog.svg"
+			"image": "/data/icons/last-orders/maddog.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hiredgun",
@@ -9573,7 +9713,8 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/last-orders/hiredgun.svg"
+			"image": "/data/icons/last-orders/hiredgun.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "wishseller",
@@ -9632,7 +9773,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/wishseller.svg"
+			"image": "/data/icons/last-orders/wishseller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "blacklace",
@@ -9755,7 +9897,8 @@
 					"reason": "Night 1: While the Fog Bank has their ability, the Black Lace does not see the binder."
 				}
 			],
-			"image": "/data/icons/last-orders/blacklace.svg"
+			"image": "/data/icons/last-orders/blacklace.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "badbatch",
@@ -9919,7 +10062,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/badbatch.svg"
+			"image": "/data/icons/last-orders/badbatch.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "patsy",
@@ -10045,7 +10189,8 @@
 					"reason": "Setup: A Patsy comes into play after the Beast and must start next to them."
 				}
 			],
-			"image": "/data/icons/last-orders/patsy.svg"
+			"image": "/data/icons/last-orders/patsy.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "nightowl",
@@ -10100,7 +10245,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/nightowl.svg"
+			"image": "/data/icons/last-orders/nightowl.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rainmaker",
@@ -10314,7 +10460,8 @@
 					"reason": "Night 3: A dead player summoned as the Revenant has already used up their first death."
 				}
 			],
-			"image": "/data/icons/last-orders/rainmaker.svg"
+			"image": "/data/icons/last-orders/rainmaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rival",
@@ -10406,7 +10553,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/rival.svg"
+			"image": "/data/icons/last-orders/rival.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bluffer",
@@ -10458,7 +10606,8 @@
 					"why": "Placed on whoever claims the Bluffer today."
 				}
 			},
-			"image": "/data/icons/last-orders/bluffer.svg"
+			"image": "/data/icons/last-orders/bluffer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "powderkeg",
@@ -10499,7 +10648,8 @@
 					"explodes": 3
 				}
 			},
-			"image": "/data/icons/last-orders/powderkeg.svg"
+			"image": "/data/icons/last-orders/powderkeg.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "silentpartner",
@@ -10553,7 +10703,8 @@
 					"reason": "Always: A Silent Partner who has their ability keeps it if the Bone Rancher dies."
 				}
 			],
-			"image": "/data/icons/last-orders/silentpartner.svg"
+			"image": "/data/icons/last-orders/silentpartner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "righthand",
@@ -10645,7 +10796,8 @@
 					"reason": "Always: If there would be 2 Beasts and one was the Right Hand, the Right Hand stays the Right Hand."
 				}
 			],
-			"image": "/data/icons/last-orders/righthand.svg"
+			"image": "/data/icons/last-orders/righthand.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "landboss",
@@ -10777,7 +10929,8 @@
 					"reason": "Always: The Agitator may read as evil to the Land Boss."
 				}
 			],
-			"image": "/data/icons/last-orders/landboss.svg"
+			"image": "/data/icons/last-orders/landboss.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "ballotburner",
@@ -10872,7 +11025,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/ballotburner.svg"
+			"image": "/data/icons/last-orders/ballotburner.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "gunsmith",
@@ -10974,7 +11128,8 @@
 					"reason": "Setup: If a spare token exists, the Gunsmith may give the Beast the Tumbleweed ability."
 				}
 			],
-			"image": "/data/icons/last-orders/gunsmith.svg"
+			"image": "/data/icons/last-orders/gunsmith.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "railroadtycoon",
@@ -11000,7 +11155,8 @@
 					"none": "setup"
 				}
 			},
-			"image": "/data/icons/last-orders/railroadtycoon.svg"
+			"image": "/data/icons/last-orders/railroadtycoon.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "ballotstuffer",
@@ -11095,7 +11251,8 @@
 			},
 			"firstNight": 45,
 			"otherNight": 33,
-			"image": "/data/icons/last-orders/ballotstuffer.svg"
+			"image": "/data/icons/last-orders/ballotstuffer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "switcheroo",
@@ -11206,7 +11363,8 @@
 			},
 			"firstNight": 46,
 			"otherNight": 34,
-			"image": "/data/icons/last-orders/switcheroo.svg"
+			"image": "/data/icons/last-orders/switcheroo.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "ransomnotewriter",
@@ -11302,7 +11460,8 @@
 			},
 			"firstNight": 47,
 			"otherNight": 35,
-			"image": "/data/icons/last-orders/ransomnotewriter.svg"
+			"image": "/data/icons/last-orders/ransomnotewriter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "spreadingrot",
@@ -11398,7 +11557,8 @@
 			"firstNightReminder": "Count one seat each way and poison both players. :reminder: :reminder:",
 			"firstNight": 33,
 			"otherNight": 19,
-			"image": "/data/icons/last-orders/spreadingrot.svg"
+			"image": "/data/icons/last-orders/spreadingrot.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "blackmarketeer",
@@ -11429,7 +11589,8 @@
 					"none": "what is traded is yours to run"
 				}
 			},
-			"image": "/data/icons/last-orders/blackmarketeer.svg"
+			"image": "/data/icons/last-orders/blackmarketeer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "mailrobber",
@@ -11483,7 +11644,8 @@
 			},
 			"firstNight": 34,
 			"otherNight": 20,
-			"image": "/data/icons/last-orders/mailrobber.svg"
+			"image": "/data/icons/last-orders/mailrobber.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "cursefromthegallows",
@@ -11546,7 +11708,8 @@
 					"why": "Marks what this character has done once."
 				}
 			},
-			"image": "/data/icons/last-orders/cursefromthegallows.svg"
+			"image": "/data/icons/last-orders/cursefromthegallows.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "badhandshake",
@@ -11590,7 +11753,8 @@
 					"Poisoned": "dawn"
 				}
 			},
-			"image": "/data/icons/last-orders/badhandshake.svg"
+			"image": "/data/icons/last-orders/badhandshake.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "smokeandmirrors",
@@ -11621,7 +11785,8 @@
 					"none": "false information"
 				}
 			},
-			"image": "/data/icons/last-orders/smokeandmirrors.svg"
+			"image": "/data/icons/last-orders/smokeandmirrors.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "badinfluence",
@@ -11677,7 +11842,8 @@
 				}
 			},
 			"otherNight": 12,
-			"image": "/data/icons/last-orders/badinfluence.svg"
+			"image": "/data/icons/last-orders/badinfluence.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "whisperingcanyon",
@@ -11780,7 +11946,8 @@
 					"reason": "Nights 2+: If the Jailer picks the Whispering Canyon, the Whispering Canyon does not kill tonight."
 				}
 			],
-			"image": "/data/icons/last-orders/whisperingcanyon.svg"
+			"image": "/data/icons/last-orders/whisperingcanyon.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "rattlesnake",
@@ -11885,7 +12052,8 @@
 					"other": ["Poisoned"]
 				}
 			},
-			"image": "/data/icons/last-orders/rattlesnake.svg"
+			"image": "/data/icons/last-orders/rattlesnake.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "babyinthebasket",
@@ -12066,7 +12234,8 @@
 					"reason": "If executed: A Land Boss holding Baby in the Basket dies."
 				}
 			],
-			"image": "/data/icons/last-orders/babyinthebasket.svg"
+			"image": "/data/icons/last-orders/babyinthebasket.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "plaguerider",
@@ -12152,7 +12321,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/plaguerider.svg"
+			"image": "/data/icons/last-orders/plaguerider.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "outlaw",
@@ -12222,7 +12392,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/outlaw.svg"
+			"image": "/data/icons/last-orders/outlaw.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "twogundevil",
@@ -12311,7 +12482,8 @@
 					"other": ["Dead", "Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/twogundevil.svg"
+			"image": "/data/icons/last-orders/twogundevil.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "wantedposter",
@@ -12366,7 +12538,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/wantedposter.svg"
+			"image": "/data/icons/last-orders/wantedposter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "recruiter",
@@ -12464,7 +12637,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/recruiter.svg"
+			"image": "/data/icons/last-orders/recruiter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "patientone",
@@ -12564,7 +12738,8 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/last-orders/patientone.svg"
+			"image": "/data/icons/last-orders/patientone.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "revenant",
@@ -12659,7 +12834,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/revenant.svg"
+			"image": "/data/icons/last-orders/revenant.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bonerancher",
@@ -12786,7 +12962,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/bonerancher.svg"
+			"image": "/data/icons/last-orders/bonerancher.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "liarking",
@@ -12877,7 +13054,8 @@
 					"reason": "If the Liar King kills the Ghost Rider: Everyone learns that the Ghost Rider died."
 				}
 			],
-			"image": "/data/icons/last-orders/liarking.svg"
+			"image": "/data/icons/last-orders/liarking.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "theposse",
@@ -13024,7 +13202,8 @@
 					"reason": "Always: The Agitator may read as evil to The Posse."
 				}
 			],
-			"image": "/data/icons/last-orders/theposse.svg"
+			"image": "/data/icons/last-orders/theposse.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bodyhopper",
@@ -13121,7 +13300,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/bodyhopper.svg"
+			"image": "/data/icons/last-orders/bodyhopper.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "wagonmaster",
@@ -13228,7 +13408,8 @@
 					"other": ["Dead"]
 				}
 			},
-			"image": "/data/icons/last-orders/wagonmaster.svg"
+			"image": "/data/icons/last-orders/wagonmaster.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "bloodbrother",
@@ -13354,7 +13535,8 @@
 					"reason": "Once, by day: If the Gunfighter picks the Blood Brother's host, the host dies."
 				}
 			],
-			"image": "/data/icons/last-orders/bloodbrother.svg"
+			"image": "/data/icons/last-orders/bloodbrother.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "dealmaker",
@@ -13513,7 +13695,8 @@
 					"reason": "Mayor's Daughter's first day: If the Mayor's Daughter nominated and executed a player, no one dies to the Deal Maker tonight."
 				}
 			],
-			"image": "/data/icons/last-orders/dealmaker.svg"
+			"image": "/data/icons/last-orders/dealmaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "stampede",
@@ -13740,7 +13923,8 @@
 					"reason": "Always: If Stampede nominates and executes the Sheriff, good wins."
 				}
 			],
-			"image": "/data/icons/last-orders/stampede.svg"
+			"image": "/data/icons/last-orders/stampede.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "doomsdaytrain",
@@ -14027,7 +14211,8 @@
 					"reason": "Always: If the Doomsday Train nominates and executes the Sheriff, good wins."
 				}
 			],
-			"image": "/data/icons/last-orders/doomsdaytrain.svg"
+			"image": "/data/icons/last-orders/doomsdaytrain.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "hostagetaker",
@@ -14125,7 +14310,8 @@
 			},
 			"firstNight": 52,
 			"otherNight": 54,
-			"image": "/data/icons/last-orders/hostagetaker.svg"
+			"image": "/data/icons/last-orders/hostagetaker.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "herder",
@@ -14207,7 +14393,8 @@
 			},
 			"firstNight": 53,
 			"otherNight": 55,
-			"image": "/data/icons/last-orders/herder.svg"
+			"image": "/data/icons/last-orders/herder.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "brandingiron",
@@ -14272,7 +14459,8 @@
 				}
 			},
 			"otherNight": 56,
-			"image": "/data/icons/last-orders/brandingiron.svg"
+			"image": "/data/icons/last-orders/brandingiron.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "dustdevil",
@@ -14342,7 +14530,8 @@
 				}
 			},
 			"otherNight": 57,
-			"image": "/data/icons/last-orders/dustdevil.svg"
+			"image": "/data/icons/last-orders/dustdevil.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "badwater",
@@ -14422,7 +14611,8 @@
 				}
 			},
 			"otherNight": 58,
-			"image": "/data/icons/last-orders/badwater.svg"
+			"image": "/data/icons/last-orders/badwater.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "corneredwolf",
@@ -14480,7 +14670,8 @@
 				}
 			},
 			"otherNight": 59,
-			"image": "/data/icons/last-orders/corneredwolf.svg"
+			"image": "/data/icons/last-orders/corneredwolf.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "closequarters",
@@ -14542,7 +14733,8 @@
 				}
 			},
 			"otherNight": 60,
-			"image": "/data/icons/last-orders/closequarters.svg"
+			"image": "/data/icons/last-orders/closequarters.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "twister",
@@ -14608,7 +14800,8 @@
 				}
 			},
 			"otherNight": 61,
-			"image": "/data/icons/last-orders/twister.svg"
+			"image": "/data/icons/last-orders/twister.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "chaingang",
@@ -14674,7 +14867,8 @@
 				}
 			},
 			"otherNight": 62,
-			"image": "/data/icons/last-orders/chaingang.svg"
+			"image": "/data/icons/last-orders/chaingang.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "highnoondevil",
@@ -14714,7 +14908,8 @@
 					"none": "ends the game"
 				}
 			},
-			"image": "/data/icons/last-orders/highnoondevil.svg"
+			"image": "/data/icons/last-orders/highnoondevil.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "votesnatcher",
@@ -14812,7 +15007,8 @@
 					"other": ["Negative Vote"]
 				}
 			},
-			"image": "/data/icons/last-orders/votesnatcher.svg"
+			"image": "/data/icons/last-orders/votesnatcher.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "electionofficial",
@@ -14910,7 +15106,8 @@
 					"other": ["3 Votes"]
 				}
 			},
-			"image": "/data/icons/last-orders/electionofficial.svg"
+			"image": "/data/icons/last-orders/electionofficial.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "coffeewagon",
@@ -15023,7 +15220,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/coffeewagon.svg"
+			"image": "/data/icons/last-orders/coffeewagon.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "latecaller",
@@ -15103,7 +15301,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/latecaller.svg"
+			"image": "/data/icons/last-orders/latecaller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "encorecaller",
@@ -15132,7 +15331,8 @@
 					"kind": "execution"
 				}
 			},
-			"image": "/data/icons/last-orders/encorecaller.svg"
+			"image": "/data/icons/last-orders/encorecaller.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "trickster",
@@ -15193,7 +15393,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/trickster.svg"
+			"image": "/data/icons/last-orders/trickster.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "quickdraw",
@@ -15225,7 +15426,8 @@
 					"kind": "kills"
 				}
 			},
-			"image": "/data/icons/last-orders/quickdraw.svg"
+			"image": "/data/icons/last-orders/quickdraw.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "seatinghostess",
@@ -15254,7 +15456,8 @@
 				},
 				"seatSwapsPerDay": 3
 			},
-			"image": "/data/icons/last-orders/seatinghostess.svg"
+			"image": "/data/icons/last-orders/seatinghostess.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "shakedownartist",
@@ -15289,7 +15492,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/shakedownartist.svg"
+			"image": "/data/icons/last-orders/shakedownartist.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fossilhunter",
@@ -15361,7 +15565,8 @@
 					"orNoOne": true
 				}
 			},
-			"image": "/data/icons/last-orders/fossilhunter.svg"
+			"image": "/data/icons/last-orders/fossilhunter.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "circuitjudge",
@@ -15413,7 +15618,8 @@
 					"why": "Marks that this character has used its once-per-game ability."
 				}
 			},
-			"image": "/data/icons/last-orders/circuitjudge.svg"
+			"image": "/data/icons/last-orders/circuitjudge.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "trainee",
@@ -15489,7 +15695,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/trainee.svg"
+			"image": "/data/icons/last-orders/trainee.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "panhandler",
@@ -15520,7 +15727,8 @@
 					"none": "vote tokens; info"
 				}
 			},
-			"image": "/data/icons/last-orders/panhandler.svg"
+			"image": "/data/icons/last-orders/panhandler.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "comedian",
@@ -15553,7 +15761,8 @@
 					"none": "survives exile"
 				}
 			},
-			"image": "/data/icons/last-orders/comedian.svg"
+			"image": "/data/icons/last-orders/comedian.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "fallguy",
@@ -15587,7 +15796,8 @@
 					"insteadOf": "same-alignment"
 				}
 			},
-			"image": "/data/icons/last-orders/fallguy.svg"
+			"image": "/data/icons/last-orders/fallguy.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "loyalhound",
@@ -15651,7 +15861,8 @@
 					"effect": "may-kill-nominator"
 				}
 			},
-			"image": "/data/icons/last-orders/loyalhound.svg"
+			"image": "/data/icons/last-orders/loyalhound.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "presidingofficer",
@@ -15709,7 +15920,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/presidingofficer.svg"
+			"image": "/data/icons/last-orders/presidingofficer.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "seanceleader",
@@ -15742,7 +15954,8 @@
 					"noMajority": true
 				}
 			},
-			"image": "/data/icons/last-orders/seanceleader.svg"
+			"image": "/data/icons/last-orders/seanceleader.svg",
+			"imageColour": { "colour": "team" }
 		},
 		{
 			"id": "luckyhorseshoe",
@@ -15828,7 +16041,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/luckyhorseshoe.svg"
+			"image": "/data/icons/last-orders/luckyhorseshoe.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "quietveterans",
@@ -15870,7 +16084,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/quietveterans.svg"
+			"image": "/data/icons/last-orders/quietveterans.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "honestmistake",
@@ -15925,7 +16140,8 @@
 					"why": "Marks this character’s own state, so it stays on its seat."
 				}
 			},
-			"image": "/data/icons/last-orders/honestmistake.svg"
+			"image": "/data/icons/last-orders/honestmistake.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "houseexceptions",
@@ -15956,7 +16172,8 @@
 				},
 				"jinxesOnly": true
 			},
-			"image": "/data/icons/last-orders/houseexceptions.svg"
+			"image": "/data/icons/last-orders/houseexceptions.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "streetprophet",
@@ -15993,7 +16210,8 @@
 					"minAlive": 4
 				}
 			},
-			"image": "/data/icons/last-orders/streetprophet.svg"
+			"image": "/data/icons/last-orders/streetprophet.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "teaparty",
@@ -16063,7 +16281,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/teaparty.svg"
+			"image": "/data/icons/last-orders/teaparty.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "secondballot",
@@ -16103,7 +16322,8 @@
 					"deadRegainToken": "final-day"
 				}
 			},
-			"image": "/data/icons/last-orders/secondballot.svg"
+			"image": "/data/icons/last-orders/secondballot.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "crossedwire",
@@ -16137,7 +16357,8 @@
 					"spentToken": "No Ability"
 				}
 			},
-			"image": "/data/icons/last-orders/crossedwire.svg"
+			"image": "/data/icons/last-orders/crossedwire.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "devilsduel",
@@ -16181,7 +16402,8 @@
 					"none": "win condition"
 				}
 			},
-			"image": "/data/icons/last-orders/devilsduel.svg"
+			"image": "/data/icons/last-orders/devilsduel.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "shotgunbehindthebar",
@@ -16229,7 +16451,8 @@
 					"effects": ["poisoned", "mad", "no-vote-today", "dies"]
 				}
 			},
-			"image": "/data/icons/last-orders/shotgunbehindthebar.svg"
+			"image": "/data/icons/last-orders/shotgunbehindthebar.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "swornpartners",
@@ -16285,7 +16508,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/swornpartners.svg"
+			"image": "/data/icons/last-orders/swornpartners.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "looseheadcount",
@@ -16311,7 +16535,8 @@
 					"none": "setup"
 				}
 			},
-			"image": "/data/icons/last-orders/looseheadcount.svg"
+			"image": "/data/icons/last-orders/looseheadcount.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "fairfight",
@@ -16341,7 +16566,8 @@
 				},
 				"limitsExtraEvil": true
 			},
-			"image": "/data/icons/last-orders/fairfight.svg"
+			"image": "/data/icons/last-orders/fairfight.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "holdingfire",
@@ -16406,7 +16632,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/holdingfire.svg"
+			"image": "/data/icons/last-orders/holdingfire.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "defencecounsel",
@@ -16466,7 +16693,8 @@
 					"breaking": "death"
 				}
 			},
-			"image": "/data/icons/last-orders/defencecounsel.svg"
+			"image": "/data/icons/last-orders/defencecounsel.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "housebrew",
@@ -16518,7 +16746,8 @@
 					"why": "The Storyteller decides what these mean."
 				}
 			},
-			"image": "/data/icons/last-orders/housebrew.svg"
+			"image": "/data/icons/last-orders/housebrew.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "handdealt",
@@ -16546,7 +16775,8 @@
 					"none": "setup"
 				}
 			},
-			"image": "/data/icons/last-orders/handdealt.svg"
+			"image": "/data/icons/last-orders/handdealt.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "duncehat",
@@ -16644,7 +16874,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/duncehat.svg"
+			"image": "/data/icons/last-orders/duncehat.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "secondwind",
@@ -16684,7 +16915,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/secondwind.svg"
+			"image": "/data/icons/last-orders/secondwind.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "twobartenders",
@@ -16700,7 +16932,8 @@
 				},
 				"twoStorytellers": true
 			},
-			"image": "/data/icons/last-orders/twobartenders.svg"
+			"image": "/data/icons/last-orders/twobartenders.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "doublebooking",
@@ -16732,7 +16965,8 @@
 					"none": "setup"
 				}
 			},
-			"image": "/data/icons/last-orders/doublebooking.svg"
+			"image": "/data/icons/last-orders/doublebooking.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "markedformercy",
@@ -16844,7 +17078,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/markedformercy.svg"
+			"image": "/data/icons/last-orders/markedformercy.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "blankcards",
@@ -16903,7 +17138,8 @@
 					}
 				}
 			},
-			"image": "/data/icons/last-orders/blankcards.svg"
+			"image": "/data/icons/last-orders/blankcards.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "changeofstory",
@@ -16957,7 +17193,8 @@
 					"why": "Placed on a new choice each time."
 				}
 			},
-			"image": "/data/icons/last-orders/changeofstory.svg"
+			"image": "/data/icons/last-orders/changeofstory.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		},
 		{
 			"id": "sidequests",
@@ -17013,7 +17250,8 @@
 				"infoCard": "goal",
 				"noteOn": "Goal"
 			},
-			"image": "/data/icons/last-orders/sidequests.svg"
+			"image": "/data/icons/last-orders/sidequests.svg",
+			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
 		}
 	],
 	"scripts": [

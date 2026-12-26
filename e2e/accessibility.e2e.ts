@@ -47,9 +47,7 @@ test('a reminder goes from the bank to a seat, and seat to seat, by keyboard', a
 test('the board has a main landmark and a heading', async ({ page }) => {
 	await demoRoom(page);
 	await expect(page.getByRole('main')).toHaveCount(1);
-	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(
-		'Trouble Brewing'
-	);
+	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('First Round');
 });
 
 test("a screen reader on a player's phone hears who died and the timer @data-check", async ({
@@ -67,7 +65,7 @@ test("a screen reader on a player's phone hears who died and the timer @data-che
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('combobox', { name: /^Status:/ }).tap();
-	await page.getByRole('option', { name: /The Demon/ }).tap();
+	await page.getByRole('option', { name: /The Beast/ }).tap();
 	await expect(heard).toHaveText('Ana died.');
 	await page.keyboard.press('Escape');
 	await expect(sheet).toHaveCount(0);
@@ -116,7 +114,7 @@ test('Windows high contrast keeps team colours and marks the chosen tab', async 
 			.locator(`.chip-slot[data-seat="${seat}"]`)
 			.getByRole('button', { name: `${label} reminder` })
 			.evaluate((el) => getComputedStyle(el).borderTopColor);
-	// The Fortune Teller's Red Herring is a good character's, the Poisoner's Poisoned an evil one's.
+	// The Card Reader's Red Herring is a good character's, the Apothecary's Poisoned an evil one's.
 	expect(await rim('Red Herring', 1)).not.toBe(await rim('Poisoned', 3));
 	const chosen = page.getByRole('tab', { selected: true }).first();
 	await expect(chosen).toHaveCSS('outline-style', 'solid');
