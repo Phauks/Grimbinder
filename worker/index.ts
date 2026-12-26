@@ -23,6 +23,7 @@ import { handleDiscord } from './discord/routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleAppFiles } from './app-files.ts';
+import { handleAppLine } from './app-line.ts';
 import { handleCallProgram } from './call-host.ts';
 import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
@@ -50,6 +51,7 @@ import { handleRulings } from './rulings/routes.ts';
 
 export { LiveGameIndex, PushKeyStore, ReportBox, Room, RoomTranscriber, SharedRecap, SharedScript };
 export { AccountLine } from './messages/line.ts';
+export { AppLine } from './app-line.ts';
 export { DiscordGroup } from './discord/group-posts.ts';
 export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
@@ -107,6 +109,8 @@ async function route(
 	if (program) return program;
 	const app = await handleAppFiles(request, env, url);
 	if (app) return app;
+	const line = await handleAppLine(request, env, url);
+	if (line) return line;
 	const room = await handleRoom(request, env, url);
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);

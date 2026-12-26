@@ -64,11 +64,21 @@ export const APP_PUSH_MARK = '#app';
 export const isAppPush = (address: PushAddress): boolean =>
 	address.endpoint.endsWith(APP_PUSH_MARK);
 
+/** Where our own app on a computer hears its news (worker/app-line.ts), then its line's name. */
+export const APP_LINE_PATH = '/api/app/line/';
+const APP_LINE = new RegExp(`^${SITE_URL}${APP_LINE_PATH}([0-9a-f]{64})${APP_PUSH_MARK}$`);
+
+/** The line an address stands for; undefined for a push service's. */
+export const appLine = (address: { endpoint: string }): string | undefined =>
+	APP_LINE.exec(address.endpoint)?.[1];
+
 /** A push address a phone sent, checked; undefined when it isn't one. */
 export function parsePushAddress(value: unknown): PushAddress | undefined {
 	if (!value || typeof value !== 'object') return undefined;
 	const { endpoint, keys } = value as Partial<PushAddress>;
 	if (typeof endpoint !== 'string' || endpoint.length > 1024) return undefined;
+	// Our own Worker is the push service, so there is nobody to hide the news from.
+	if (appLine({ endpoint })) return { endpoint, keys: { p256dh: '', auth: '' } };
 	let url: URL;
 	try {
 		url = new URL(endpoint);
