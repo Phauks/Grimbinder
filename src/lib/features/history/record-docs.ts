@@ -7,7 +7,7 @@ import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/record.ts'
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
 import { isCampaign, type Campaign } from '#lib/features/modes/campaigns.ts';
 import { isTownGroup, type TownGroup } from '#lib/features/modes/town-groups.ts';
-import { isPlayedGame, type PlayedGame } from './played-game-list.ts';
+import { isPlayedGame, type PlayedGame } from '#lib/core/protocol/history/played-game.ts';
 import { isTableRecord } from './table-record-list.ts';
 
 export type HistoryItem =
