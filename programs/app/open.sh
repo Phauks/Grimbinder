@@ -20,9 +20,9 @@ case $on in
 		adb logcat -c
 		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
 		# A link to one of our pages opens the app, and the app goes to that page.
-		wanted=/downloads
+		wanted=downloads
 		site=$(node -p "require('./tauri.conf.json').plugins['deep-link'].mobile[0].host")
-		adb shell am start -W -n "$id/.MainActivity" -a android.intent.action.VIEW -d "https://$site$wanted"
+		adb shell am start -W -n "$id/.MainActivity" -a android.intent.action.VIEW -d "https://$site/$wanted"
 		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
 		;;
 	iphone)
@@ -80,15 +80,17 @@ picture || echo 'No picture could be taken'
 [ "$on" = android ] && adb shell dumpsys activity services "$id" | grep -A8 CallService || true
 kill %1 2> /dev/null || true
 
+# The page goes in with no slash in front: Git's shell on Windows would make a folder of it.
 node -e '
 	const said = fs.readFileSync(process.argv[1], "utf8").match(/PROBE \/(\S+)/)?.[1];
 	if (!said) throw new Error("The site did not open. It said:\n" + fs.readFileSync(process.argv[1], "utf8").slice(-4000));
 	const probe = JSON.parse(decodeURIComponent(said));
 	fs.writeFileSync(process.argv[2], JSON.stringify(probe, null, "\t"));
 	console.log(probe);
-	if (probe.page !== process.argv[3]) throw new Error(`It opened ${probe.page}, not ${process.argv[3]}`);
+	const wanted = `/${process.argv[3]}`;
+	if (probe.page !== wanted) throw new Error(`It opened ${probe.page}, not ${wanted}`);
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
-' "$said" "$out/probe.json" "${wanted:-/}"
+' "$said" "$out/probe.json" "${wanted:-}"
 
 # A real notification, sent through Google the way the site's Worker sends one.
 if [ -n "${PROBE_PUSH_KEYS:-}" ]; then
