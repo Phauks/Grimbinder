@@ -6,7 +6,8 @@
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
-	import CallTownPushToggle from '#lib/features/room/CallTownPushToggle.svelte';
+	import { callTownPush } from '#lib/features/room/call-town-push.svelte.ts';
+	import RoomPushToggle from '#lib/features/room/RoomPushToggle.svelte';
 	import AmbienceSettings from './AmbienceSettings.svelte';
 	import MomentSoundSelect from './MomentSoundSelect.svelte';
 	import { momentGroupName } from './sound-names.svelte.ts';
@@ -63,7 +64,7 @@
 
 <!-- Back to town on a player's phone while it is locked or closed (plan U12). -->
 <SettingHeading title={t('room.callTown')} />
-<CallTownPushToggle />
+<RoomPushToggle push={callTownPush} label={t('settings.callTownPush')} />
 
 <!-- What each moment plays, by who hears it (a sound designer's list, 2026-12-22). -->
 {#each MOMENT_GROUP_IDS as group (group)}

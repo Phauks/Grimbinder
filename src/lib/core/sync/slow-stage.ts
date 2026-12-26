@@ -22,6 +22,8 @@ export interface SlowStage {
 	endsAt: number;
 	/** The last quarter of a day: no more nominations (slow-votes.ts). */
 	late?: true;
+	/** The day's last hours: players who haven't voted are told (slow-news.ts). */
+	soon?: true;
 	/** Its time is up, and the room has said so. */
 	over?: true;
 }
@@ -76,6 +78,9 @@ export function followStage(room: RoomState, now: number): RoomState {
 export const lateAt = ({ startedAt, endsAt }: Pick<SlowStage, 'startedAt' | 'endsAt'>) =>
 	endsAt - (endsAt - startedAt) / 4;
 
+/** When a day's last hours start. */
+const soonAt = ({ endsAt }: SlowStage) => endsAt - 3 * 60 * 60 * 1000;
+
 /** The stage as it is at `now`. */
 function stageAt(was: SlowStage, now: number): SlowStage {
 	const { gameId, kind, number, startedAt, endsAt } = was;
@@ -83,6 +88,7 @@ function stageAt(was: SlowStage, now: number): SlowStage {
 	return {
 		...stage,
 		...(kind === 'day' && now >= lateAt(stage) ? { late: true } : {}),
+		...(kind === 'day' && now >= soonAt(stage) ? { soon: true } : {}),
 		...(now >= endsAt ? { over: true } : {})
 	};
 }
@@ -99,10 +105,15 @@ export function moveStageEnd(room: RoomState, endsAt: unknown, now: number): Roo
 /** When the room next has something of its own to do, if ever. */
 export function nextStageMoment({ stage }: Pick<RoomState, 'stage'>): number | undefined {
 	if (!stage || stage.over) return undefined;
-	return stage.kind === 'day' && !stage.late ? lateAt(stage) : stage.endsAt;
+	if (stage.kind === 'night') return stage.endsAt;
+	return Math.min(
+		stage.endsAt,
+		stage.late ? Infinity : lateAt(stage),
+		stage.soon ? Infinity : soonAt(stage)
+	);
 }
 
-/** What the time alone changed: a day's last quarter began, or its time is up. */
+/** What the time alone changed: a day's last quarter or last hours began, or its time is up. */
 export function passStageMoment(room: RoomState, now: number): RoomState {
 	const { stage } = room;
 	const at = nextStageMoment(room);

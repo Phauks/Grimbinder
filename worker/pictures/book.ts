@@ -87,6 +87,18 @@ export function noteAsked(
 	);
 }
 
+/** The report that asks about a picture, while no admin has decided. */
+export function askingReport(sql: SqlStorage, hash: string): number | undefined {
+	return sql
+		.exec<{ report: number }>("SELECT report FROM picture WHERE hash = ? AND state = 'asked'", hash)
+		.toArray()[0]?.report;
+}
+
+/** Whether it was reported as child abuse. */
+export function isLocked(sql: SqlStorage, hash: string): boolean {
+	return sql.exec('SELECT 1 FROM locked_picture WHERE hash = ?', hash).toArray().length > 0;
+}
+
 /** The picture a report asks about, while no admin has decided. */
 export function askedPicture(
 	sql: SqlStorage,

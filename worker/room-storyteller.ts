@@ -37,9 +37,11 @@ import { cryptoRandom } from './random.ts';
 import { restartStorytellers, roomPlayers } from './room-accounts.ts';
 import { roomScriptView } from './room-files.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { followSlowGame, moveSlowEnd } from '../src/lib/core/sync/slow-room.ts';
 import { noteGameOver, notePublished, sendFinished } from './room-ledger.ts';
 import type { LiveRoom } from './room-live.ts';
+import { setSlowNewsAddress } from './room-slow-news.ts';
 import { dropNightGrimoires } from './room-night-grimoire.ts';
 import { offeredMessage } from './room-pack-store.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
@@ -72,6 +74,13 @@ export async function storytellerSays(
 	switch (message.type) {
 		case 'publish':
 			return publish(live, message, room);
+		case 'push':
+			return message.slow ? setSlowNewsAddress(ctx, STORYTELLER, message.address) : undefined;
+		case 'showing': {
+			// Read afresh: `voice` may have been set since the message arrived.
+			const now = ws.deserializeAttachment() as Extract<Attachment, { role: 'host' }>;
+			return ws.serializeAttachment({ ...now, showing: message.on === true } satisfies Attachment);
+		}
 		case 'game-over':
 			return endGame(live, message, room);
 		case 'reopen-game': {

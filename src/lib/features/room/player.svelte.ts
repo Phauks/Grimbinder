@@ -38,6 +38,7 @@ import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 import { ownHostKey } from './host-storage.ts';
 import { PictureRefused, putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
+import { SlowNewsLink } from './slow-news-link.ts';
 import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { roomPacks } from '#lib/features/sound/room-packs.svelte.ts';
@@ -170,6 +171,7 @@ export class RoomPlayer {
 		let joining = !recentRooms().some((room) => room.code === code);
 		rememberRoom(code);
 		const ownKey = ownHostKey(code);
+		const news = new SlowNewsLink((message) => this.#socket.send(message));
 		this.#socket = new RoomSocket(
 			code,
 			{
@@ -203,6 +205,7 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					news.saw(!!m.public?.slow);
 					noteSlowRoom(code, !!m.public?.slow);
 					if (joining && m.me?.name) {
 						joining = false;
@@ -269,6 +272,7 @@ export class RoomPlayer {
 				this.#lastLook = undefined;
 				void this.sendLook();
 				this.#sendShowing();
+				news.opened();
 				// Only a phone with alerts on says so; one that turned them off unsubscribed, so
 				// the room forgets its address the next time it calls.
 				if (callTownPush.address)
@@ -287,6 +291,7 @@ export class RoomPlayer {
 		this.#stopPush = () => {
 			document.removeEventListener('visibilitychange', showing);
 			stopListening();
+			news.stop();
 		};
 	}
 

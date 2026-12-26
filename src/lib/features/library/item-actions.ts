@@ -55,6 +55,7 @@ const ENTRIES = {
 	print: 'print',
 	share: 'share',
 	download: 'download',
+	table: 'download',
 	publish: 'publish',
 	languages: 'language',
 	changeKind: 'changeKind',

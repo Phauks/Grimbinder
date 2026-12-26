@@ -33,6 +33,7 @@ import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { reportedPoll } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
+import { readTablePicture } from './table-pictures.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
@@ -279,6 +280,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	checkPicture(bytes: ArrayBuffer, hash?: string) {
 		return checkedState(this.env, bytes, hash);
+	}
+
+	tablePicture(folder: string, hash: string) {
+		return readTablePicture(this.env.ACCOUNT_FILES, folder, hash);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

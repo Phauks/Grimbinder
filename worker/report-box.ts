@@ -686,6 +686,15 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return id;
 	}
 
+	/** The report that already asks about a picture. */
+	async askingReport(hash: string): Promise<number | undefined> {
+		return pictures.askingReport(this.sql, hash);
+	}
+
+	async isLocked(hash: string): Promise<boolean> {
+		return pictures.isLocked(this.sql, hash);
+	}
+
 	async askedPicture(report: number): Promise<{ type: string; bytes: ArrayBuffer } | undefined> {
 		return pictures.askedPicture(this.sql, report);
 	}

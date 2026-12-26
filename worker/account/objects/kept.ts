@@ -26,6 +26,8 @@ export interface AccountKept {
 	adultConfirmedAt: number | undefined;
 	apiKeys: AccountKey[];
 	oldUsernames: OldName[];
+	/** The links of its pictures online for Tabletop Simulator. */
+	tablePictures: string[];
 	helperAsks: { month: string; asked: number } | undefined;
 	storytellerRatings: ReturnType<typeof exportedVotes>;
 }

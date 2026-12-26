@@ -51,6 +51,7 @@ import { RoomInbox } from './inbox.svelte.ts';
 import { HostSpectators } from './host-spectators.svelte.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
+import { SlowNewsLink } from './slow-news-link.ts';
 import { hostRoom, inAppFrame, type StoredRoom } from './host-storage.ts';
 import { HostGrimoire } from './host-grimoire.svelte.ts';
 import { HostPhase } from './host-phase.svelte.ts';
@@ -86,6 +87,7 @@ export class RoomHost {
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
 	nominationVote = $state.raw<NominationVoteHostView>(); // The open vote on a nomination.
+	#news: SlowNewsLink | undefined; // A slow game's notifications on this device (plan M198).
 	slowVotes = $state.raw<SlowVotes>(); // A slow game's votes, open all day (plan M198).
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
@@ -270,8 +272,9 @@ export class RoomHost {
 				inbox: true
 			},
 			(m) => this.#receive(m),
-			() => (this.resend(), this.waiting.opened())
+			() => (this.resend(), this.waiting.opened(), this.#news?.opened())
 		);
+		this.#news ??= new SlowNewsLink((message) => this.send(message), true);
 	}
 
 	/** The room's socket, for online play's call to ride (features/voice); none before a room. */
@@ -363,6 +366,7 @@ export class RoomHost {
 			this.vote = message.vote;
 			this.scriptVote = message.scriptVote;
 			this.phase.stage = message.stage;
+			this.#news?.saw(!!message.stage);
 			this.rolesSeen = message.rolesSeen ?? [];
 			this.inbox.receive(message);
 			this.spectators.receive(message);
@@ -426,6 +430,7 @@ export class RoomHost {
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
 		this.vote = this.scriptVote = this.nominationVote = this.transfer = undefined;
 		this.phase.stage = this.slowVotes = undefined;
+		this.#news?.opened();
 		this.rolesShown.stop();
 		this.rolesSeen = [];
 		this.inbox.clear();

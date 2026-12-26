@@ -5,6 +5,7 @@
  *
  *   POST /api/pictures/check         the picture's bytes          -> 200 PictureAnswer
  *   POST /api/pictures/ask           the picture's bytes          -> 200 PictureAnswer
+ *   POST /api/pictures/link          (admin) PictureLink          -> 200 PictureLinkAnswer
  *   GET  /api/reports/<id>/picture   (admin)                      -> 200 the picture
  *   POST /api/reports/<id>/picture   (admin) PictureDecision      -> 204
  */
@@ -12,6 +13,7 @@ import { MAX_ROOM_IMAGE_BYTES } from '../../sync/room-images.ts';
 
 export const PICTURE_CHECK_API = '/api/pictures/check';
 export const PICTURE_ASK_API = '/api/pictures/ask';
+export const PICTURE_LINK_API = '/api/pictures/link';
 
 /** The largest picture checked: the largest a room or the Workshop takes. */
 export const MAX_CHECKED_BYTES = MAX_ROOM_IMAGE_BYTES;
@@ -37,6 +39,16 @@ export type PictureVerdict = (typeof PICTURE_DECISIONS)[number];
 
 export interface PictureDecision {
 	decision: PictureVerdict;
+}
+
+/** The link of a picture in someone's Tabletop Simulator table, which nobody can list. */
+export interface PictureLink {
+	link: string;
+}
+
+/** The report an admin decides about it in; none when no picture is there any more. */
+export interface PictureLinkAnswer {
+	report?: number;
 }
 
 /** What the server answers when a picture that can't show yet is put where others would see it. */

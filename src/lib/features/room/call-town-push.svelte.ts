@@ -1,19 +1,25 @@
 /**
- * Back to town alerts on this phone while it is locked or the app is closed (plan U12). The
- * phone's push subscription is shared with game invites (plan F8, `features/push/`); this is
- * the Back to town use of it. The room this phone is in is given the address (RoomPlayer), and
- * the service worker shows the call.
+ * What a room tells this device while it is locked or the app is closed, with no account: Back
+ * to town (plan U12), and news of a slow game (plan M198). The device's push subscription is
+ * shared with game invites (plan F8, `features/push/`); each of these is one use of it. The room
+ * this device is in is given the address (RoomPlayer, `slow-news-link.ts`), and the service
+ * worker shows the notification.
  */
 import type { PushAddress } from '#lib/core/sync/web-push.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
+import type { PushUse } from '#lib/features/push/push-uses.ts';
 
 export type { PushBlocked };
 
-class CallTownPush {
+export class RoomPush {
+	readonly #use: PushUse;
+	// Never read by a screen, so it isn't reactive.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #listeners = new Set<(address: PushAddress | undefined) => void>();
 	#told: PushAddress | undefined;
 
-	constructor() {
+	constructor(use: PushUse) {
+		this.#use = use;
 		devicePush.listen(() => {
 			const address = this.address;
 			if (address?.endpoint === this.#told?.endpoint) return;
@@ -24,7 +30,7 @@ class CallTownPush {
 
 	/** This phone's push address while alerts are on. */
 	get address(): PushAddress | undefined {
-		return devicePush.has('call-town') ? devicePush.address : undefined;
+		return devicePush.has(this.#use) ? devicePush.address : undefined;
 	}
 
 	get blocked(): PushBlocked | undefined {
@@ -43,13 +49,14 @@ class CallTownPush {
 
 	/** Asks the browser, so call it from a tap (iOS allows the prompt only then). */
 	async turnOn(): Promise<boolean> {
-		return !!(await devicePush.claim('call-town'));
+		return !!(await devicePush.claim(this.#use));
 	}
 
 	/** The room this phone is in forgets the address (listen); others at their next call. */
 	async turnOff(): Promise<void> {
-		await devicePush.release('call-town');
+		await devicePush.release(this.#use);
 	}
 }
 
-export const callTownPush = new CallTownPush();
+export const callTownPush = new RoomPush('call-town');
+export const slowGamePush = new RoomPush('slow-games');

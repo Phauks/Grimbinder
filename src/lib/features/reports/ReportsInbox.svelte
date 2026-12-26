@@ -37,6 +37,7 @@
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
 	import ReportActions from './ReportActions.svelte';
+	import PictureByLink from './PictureByLink.svelte';
 	import ReportPicture from './ReportPicture.svelte';
 	import ReportDue from './ReportDue.svelte';
 	import { reportSubject } from './report-subject.ts';
@@ -71,12 +72,16 @@
 	let openId = $state<number>();
 	let dialogOpen = $state(false);
 	let confirmDelete = $state(false);
+	/** Hiding a picture by its link. */
+	let linking = $state(false);
 	let sheet = $state<ReturnType<typeof ActSheet>>();
 	/** The open report's script, fetched when asked for: the list leaves scripts out. */
 	let scriptJson = $state.raw<unknown[]>();
 	let scriptOpen = $state(false);
 
 	const current = $derived(reports?.find((r) => r.id === openId));
+	/** It asks about a picture nobody has decided about, which must come first. */
+	const undecided = $derived(current?.kind === 'picture' && !isClosedStatus(current.status));
 	const time = $derived(
 		new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium', timeStyle: 'short' })
 	);
@@ -275,6 +280,16 @@
 		dialogOpen = true;
 	}
 
+	/** The report made for a picture opened by its link, once the list has it. */
+	async function showNew(id: number) {
+		recount();
+		await load();
+		const made = reports?.find((r) => r.id === id);
+		if (!made) return;
+		tab = tabOf(made);
+		show(made);
+	}
+
 	/** The count on the menu's Reports row, after one is closed or deleted here. */
 	const recount = () => void adminStatus.refresh().catch(() => undefined);
 
@@ -334,7 +349,19 @@
 <!-- Refresh is always there, disabled until it applies, so nothing moves when the list appears.
      Who is an admin is set in Cloudflare and nothing to manage here; the Reporter column filters
      to yourself (Trevor, 2026-10-22). -->
-<Page title={t('reports.inbox')}>
+<Page
+	title={t('reports.inbox')}
+	more={allowed
+		? [
+				{
+					value: 'picture',
+					label: t('pictures.byLink'),
+					icon: 'hide',
+					onSelect: () => (linking = true)
+				}
+			]
+		: undefined}
+>
 	{#snippet actions()}
 		<IconButton
 			icon="copy"
@@ -417,6 +444,8 @@
 		</Tabs>
 	{/if}
 </Page>
+
+<PictureByLink bind:open={linking} onopened={(id) => void showNew(id)} />
 
 <Dialog
 	bind:open={dialogOpen}
@@ -528,7 +557,7 @@
 		/>
 		<DeleteButton
 			label={t('reports.delete')}
-			disabled={!allowed}
+			disabled={!allowed || undecided}
 			onclick={() => (confirmDelete = true)}
 		/>
 	{/snippet}

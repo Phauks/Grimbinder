@@ -25,16 +25,32 @@ export const isSupport = (plan: string): boolean => plan.startsWith(SUPPORT_NAME
 /** The least a one-time amount of one's own can be, in cents: a month of Pro. */
 export const SUPPORT_LEAST: number = PRO_MONTH.amount;
 
-/** The most, in cents, which four digits hold. */
-export const SUPPORT_MOST = 999_900;
+/** The most months of Pro one one-time amount gives. */
+export const SUPPORT_MOST_MONTHS = 12;
+
+/**
+ * The most, in cents: a year of Pro, as with a gift to a friend (Trevor, 2026-12-25: "at most
+ * gifting a year at a time").
+ */
+export const SUPPORT_MOST: number = SUPPORT_MOST_MONTHS * PRO_MONTH.amount;
 
 /** Whether someone can give `cents` once: a whole amount that is neither too little nor too much. */
 export const canSupportWith = (cents: unknown): cents is number =>
 	typeof cents === 'number' && cents % 100 === 0 && cents >= SUPPORT_LEAST && cents <= SUPPORT_MOST;
 
-/** The most months of Pro one one-time amount gives. */
-export const SUPPORT_MOST_MONTHS = 12;
-
 /** The months of Pro a one-time amount gives: one for each month's price in it, up to a year. */
 export const supportMonths = (cents: number): number =>
 	Math.min(SUPPORT_MOST_MONTHS, Math.floor(cents / PRO_MONTH.amount));
+
+/** The longest name a Supporter can put on the Credits page. */
+export const MAX_CREDITS_NAME = 40;
+
+/** A name for the Credits page: one line, cut to length; null when nothing is left. */
+export function creditsName(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	// Control characters and those that turn text round go, so a name can't change its neighbours.
+	const line = raw
+		.replace(/\s+/g, ' ')
+		.replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
+	return Array.from(line.trim()).slice(0, MAX_CREDITS_NAME).join('').trim() || null;
+}

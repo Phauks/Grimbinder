@@ -10,6 +10,7 @@ import type {
 import type { PublicGamePushMessage } from './game-alerts.ts';
 import type { GroupGamePushMessage, InvitePushMessage, RulingPushMessage } from './invite-push.ts';
 import type { MessagePushMessage } from './message-push.ts';
+import type { SlowGamePushMessage } from './slow-news.ts';
 import type { PushAddress } from './web-push.ts';
 
 /** What the room pushes; the service worker shows it as a notification (src/service-worker.ts). */
@@ -23,7 +24,7 @@ export interface CallTownPushMessage {
  * Every push the Worker sends: Back to town, a friend's game invite (plan F8), a new game in
  * one of the account's groups (plan M119), a scheduled game opening (plan M117) or other
  * news of one (plan M171), a public game that suits a game alert (plan M173), a question about
- * a ruling (plan M159), or a message between accounts.
+ * a ruling (plan M159), a message between accounts, or news of a slow game (plan M198).
  */
 export type PushMessage = (
 	| CallTownPushMessage
@@ -34,6 +35,7 @@ export type PushMessage = (
 	| ScheduleNoticePushMessage
 	| PublicGamePushMessage
 	| MessagePushMessage
+	| SlowGamePushMessage
 ) & {
 	/** The account it is for: a tap switches to it, on a device with several signed in. */
 	to?: string;

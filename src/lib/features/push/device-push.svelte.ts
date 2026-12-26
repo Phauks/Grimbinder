@@ -1,6 +1,7 @@
 /**
  * This device's one push subscription, shared by everything that alerts with the app closed:
- * Back to town (plan U12, `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
+ * Back to town (plan U12) and news of a slow game (plan M198) (both
+ * `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
  * groups' new games (plan M119), new messages, scheduled games (plan M171) and game alerts (plan M173) (all five
  * `features/friends/invite-push.svelte.ts`).
  * A browser keeps one subscription per app, so each use claims it and lets it go; it is cancelled
