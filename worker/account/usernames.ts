@@ -8,6 +8,7 @@ import {
 	type UserResponse
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { refuseWords } from '../stopped-words.ts';
+import { workshop } from '../workshop-api.ts';
 import { withGiverNames } from './gift-names.ts';
 import { nameStub, userStub, type AccountEnv, type Authenticated } from './objects.ts';
 import { NAME_HELD_MS } from './objects/old-names.ts';
@@ -32,6 +33,8 @@ export async function setUsername(
 	const refused = refuseUsername(name);
 	if (!name || refused) return refused!;
 	const user = await claimUsername(env, auth.userId, name, auth.user.username);
+	// Its places in the Workshop, and its links from credits, take the new one at once.
+	if (user) await workshop(env)?.renamed(auth.userId, name);
 	return user
 		? json({ user: await withGiverNames(env, user) } satisfies UserResponse)
 		: usernameTaken();

@@ -28,6 +28,7 @@ const whole: WorkshopPage = {
 	needs: [],
 	favourite: false,
 	people: [],
+	credited: [],
 	tester: false,
 	reviews: { count: 0, recommended: 0, list: [] },
 	issues: { open: 0, list: [] },

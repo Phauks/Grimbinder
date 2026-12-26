@@ -43,8 +43,16 @@ export function creditsTakenOff(row: ItemRow, credits: readonly PartCredits[] = 
 	);
 }
 
-/** Takes `name` off the item and its waiting betas, and keeps it off; false when it isn't there. */
-export function takeOff(sql: SqlStorage, row: ItemRow, name: string): boolean {
+/** Every credit of an item: its own, and those of the betas that wait. */
+export function everyCredit(sql: SqlStorage, row: ItemRow): PartCredits[] {
+	const betas = betasOf(sql, row.id).map(({ details }) => detailOf(details, 'credits'));
+	return [row.credits, ...betas].flatMap((stored) => read(stored) ?? []);
+}
+
+/** Takes `name` off an item and its waiting betas, and keeps it off when `forGood`; false when it isn't there. */
+export function takeOff(sql: SqlStorage, id: string, name: string, forGood: boolean): boolean {
+	const row = sql.exec<ItemRow>('SELECT * FROM item WHERE id = ?', id).toArray()[0];
+	if (!row) return false;
 	let there = false;
 	const without = (stored: string | null): string | null => {
 		const credits = read(stored);
@@ -59,7 +67,8 @@ export function takeOff(sql: SqlStorage, row: ItemRow, name: string): boolean {
 		details: withDetail(details, 'credits', without(detailOf(details, 'credits')))
 	}));
 	if (!there) return false;
-	const off = new Set([...(JSON.parse(row.taken_off) as string[]), foldName(name)]);
+	const off = new Set(JSON.parse(row.taken_off) as string[]);
+	if (forGood) off.add(foldName(name));
 	sql.exec(
 		'UPDATE item SET credits = ?, taken_off = ? WHERE id = ?',
 		credits,

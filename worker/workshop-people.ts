@@ -4,8 +4,11 @@
  * account, each by account id with the username they had last, and whether they accepted.
  */
 import {
+	type InvitationAnswer,
 	MAX_PEOPLE,
+	type PeopleChange,
 	type PeopleRefusal,
+	type PeopleResult,
 	type WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
 import type { ShareRole } from '../src/lib/core/workshop/workshop-share.ts';
@@ -95,7 +98,7 @@ export function personAt(sql: SqlStorage, place: Place, name: string): Named | u
  * collaborator is asked first; one who only downloads or tests is there at once, as nobody but
  * the owner sees them.
  */
-export function invite(
+function invite(
 	sql: SqlStorage,
 	place: Place,
 	who: Named,
@@ -159,8 +162,30 @@ export function removeNamed(sql: SqlStorage, place: Place, name: string): boolea
 	);
 }
 
+/** Invites someone to `place` or takes them off it, as `by`; who is there after it. */
+export function changePlace(
+	sql: SqlStorage,
+	place: Place,
+	by: Named,
+	{ action, name, role = 'collaborator' }: PeopleChange,
+	invitee: Named | undefined,
+	now: number
+): PeopleResult {
+	const refused =
+		action === 'remove'
+			? removeNamed(sql, place, name)
+				? undefined
+				: 'not-found'
+			: invitee
+				? invite(sql, place, invitee, role, by.name, now)
+				: 'not-found';
+	return refused
+		? { ok: false, reason: refused }
+		: { ok: true, people: peopleAt(sql, place, true) };
+}
+
 /** Someone's own answer: yes accepts, no declines or leaves. False when they weren't asked. */
-export function answerAt(sql: SqlStorage, place: Place, account: string, accept: boolean): boolean {
+function answerAt(sql: SqlStorage, place: Place, account: string, accept: boolean): boolean {
 	const change = accept
 		? 'UPDATE person SET accepted = 1 WHERE place = ? AND account = ?'
 		: 'DELETE FROM person WHERE place = ? AND account = ?';
@@ -181,6 +206,19 @@ export function teamsOf(sql: SqlStorage, account: string, accepted = true): Name
 		)
 		.toArray()
 		.map((row) => ({ account: row.place.slice('team:'.length), name: row.from_name }));
+}
+
+/** Accepts, declines or leaves an item or a team; false when the account wasn't asked. */
+export function answerInvitation(
+	sql: SqlStorage,
+	account: string,
+	answer: InvitationAnswer
+): boolean {
+	if ('item' in answer) return answerAt(sql, itemPlace(answer.item), account, answer.accept);
+	const team = [...teamsOf(sql, account, false), ...teamsOf(sql, account)].find(
+		({ name }) => name === answer.team
+	);
+	return team ? answerAt(sql, teamPlace(team.account), account, answer.accept) : false;
 }
 
 /** Keeps an account's name right everywhere after a change of username. */
