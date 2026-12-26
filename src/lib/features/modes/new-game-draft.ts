@@ -5,6 +5,8 @@ import { page } from '$app/state';
 import type { Game, GameId } from '#lib/core/model/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
+import { parseSlowGame, type SlowGame } from '#lib/core/sync/slow-game.ts';
+import { hostRoom } from '#lib/features/room/host-storage.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
@@ -48,6 +50,8 @@ export interface NewGameDraft {
 	townPlayers?: number[];
 	/** A draft mode's own settings (Sushi Buffet). */
 	draftChoices?: DraftChoices;
+	/** Played slowly, by text (the Pace card). */
+	slow?: SlowGame;
 }
 
 const KEY = 'grim-games:new-game-draft:v1';
@@ -97,7 +101,8 @@ export function readDraft(): NewGameDraft {
 		draftChoices:
 			r.draftChoices && typeof r.draftChoices === 'object'
 				? { ...NEW_DRAFT, ...r.draftChoices }
-				: undefined
+				: undefined,
+		slow: parseSlowGame(r.slow)
 	};
 	return Object.fromEntries(
 		Object.entries(draft).filter(([, v]) => v !== undefined)
@@ -210,6 +215,8 @@ export async function backToNewGame(gameId: GameId, players: number): Promise<vo
 		if (group) forgetTownGroup(group.groupId);
 		for (const { game } of games) {
 			dropped.add(game.gameId);
+			// Everyone in its room stays for the next game.
+			hostRoom.takeBack(game.gameId);
 			await forgetGame(game.gameId);
 		}
 	}

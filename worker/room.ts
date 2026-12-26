@@ -85,6 +85,7 @@ import {
 } from './room-chat-accounts.ts';
 import { hello } from './room-hello.ts';
 import { tellSlowNews } from './room-slow-news.ts';
+import { talkByText } from './room-slow-talk.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
 import { storytellerSays } from './room-storyteller.ts';
@@ -426,7 +427,10 @@ export class Room extends DurableObject<RoomEnv> {
 		this.followPro();
 		this.ctx.waitUntil(followMarks(this.parts));
 		tellViewsOf(this.ctx, room);
-		if (before) this.ctx.waitUntil(tellSlowNews(this.ctx, this.env, before, room));
+		if (before) {
+			this.ctx.waitUntil(talkByText(this.parts, before, room));
+			this.ctx.waitUntil(tellSlowNews(this.ctx, this.env, before, room));
+		}
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
 	}

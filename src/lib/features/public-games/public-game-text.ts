@@ -57,8 +57,11 @@ export const startsText = (game: PublicGame, now: number) =>
 		? t('public-games.playingPhase', { phase: phaseText(game.playing) })
 		: startText(game.listing.startsAt, now);
 
-export const talkText = (game: PublicGame) =>
-	t(game.listing.talk === 'video' ? 'public-games.talkVideo' : 'public-games.talkVoice');
+/** How people talk; a slow game has no call, whatever its listing says. */
+export function talkText(game: PublicGame): string {
+	if (game.slow) return t('public-games.talkText');
+	return t(game.listing.talk === 'video' ? 'public-games.talkVideo' : 'public-games.talkVoice');
+}
 
 /** Whether people may watch without a seat, short for the list's column. */
 export const spectatorsText = (game: PublicGame) =>
@@ -68,8 +71,10 @@ export const spectatorsText = (game: PublicGame) =>
 export const spectatorsAllowedText = (game: PublicGame) =>
 	t(game.noSpectators ? 'public-games.spectatorsNotAllowed' : 'public-games.spectatorsAllowed');
 
-export const dataText = (game: PublicGame) =>
-	t(game.listing.talk === 'video' ? 'public-games.dataVideo' : 'public-games.dataVoice');
+export function dataText(game: PublicGame): string {
+	if (game.slow) return t('public-games.dataText');
+	return t(game.listing.talk === 'video' ? 'public-games.dataVideo' : 'public-games.dataVoice');
+}
 
 /** Signal bars for a round trip: three under 80 ms, two under 150 ms, else one. */
 export const pingBars = (ms: number) => (ms < 80 ? 3 : ms < 150 ? 2 : 1);

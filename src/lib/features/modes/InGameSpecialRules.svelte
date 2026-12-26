@@ -22,7 +22,7 @@
 	import { forGame } from './game-fit.ts';
 	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { specialRulesOf } from './game-mode.ts';
-	import ModeInspectDialog from './ModeInspectDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { conflictText, matchingRules } from './rule-search.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 
@@ -130,7 +130,11 @@
 </Collapsible>
 
 {#if inspecting}
-	<ModeInspectDialog bind:open={inspectOpen} mode={inspecting} />
+	<LazyDialog
+		load={() => import('./ModeInspectDialog.svelte')}
+		bind:open={inspectOpen}
+		mode={inspecting}
+	/>
 {/if}
 
 <style>
