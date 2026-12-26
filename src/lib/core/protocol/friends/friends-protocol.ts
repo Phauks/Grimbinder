@@ -143,10 +143,38 @@ export function isFriendAction(value: string): value is FriendAction {
 	return (FRIEND_ACTIONS as readonly string[]).includes(value);
 }
 
+/** What a key may do with a waiting request. */
+export const REQUEST_ANSWERS = ['accept', 'decline', 'cancel'] as const;
+export type RequestAnswer = (typeof REQUEST_ANSWERS)[number];
+export const isRequestAnswer = (value: unknown): value is RequestAnswer =>
+	(REQUEST_ANSWERS as readonly unknown[]).includes(value);
+
+/** What a key reads and sends about friends (worker/friends/keys.ts), all by username. */
+export interface KeyedFriends {
+	friends: string[];
+}
+export interface KeyedRequests {
+	/** Waiting for this account's answer, newest first. */
+	received: string[];
+	/** Waiting for theirs. */
+	sent: string[];
+}
+export interface KeyedAsked {
+	ok: true;
+	outcome: RequestOutcome;
+}
+export interface KeyedAnswer {
+	username: string;
+	answer: RequestAnswer;
+}
+
 /** The API's paths. */
 export const FRIENDS_API = '/api/friends';
 export const FRIEND_REQUESTS_API = `${FRIENDS_API}/requests`;
 export const FRIEND_SETTINGS_API = `${FRIENDS_API}/settings`;
+/** Answering or taking back a request, and ending a friendship, by username: with a key only. */
+export const FRIEND_ANSWER_API = `${FRIEND_REQUESTS_API}/answer`;
+export const FRIEND_REMOVE_API = `${FRIENDS_API}/remove`;
 export const friendActionApi = (action: FriendAction) => `${FRIENDS_API}/${action}`;
 /** A player in a live room, by seat (plan F2): `POST` with `SeatFriendRequest`. */
 export const FRIEND_SEAT_API = `${FRIENDS_API}/seat`;

@@ -18,8 +18,8 @@ import type { DocKind } from './account-protocol.ts';
 export const KEY_AREAS = {
 	workshop: ['items', 'versions', 'pages', 'favourites'],
 	library: ['scripts', 'games', 'collections', 'labels', 'items', 'pictures'],
-	profile: ['icon', 'laurel', 'achievements'],
-	settings: ['display', 'sounds', 'game'],
+	profile: ['details', 'achievements'],
+	settings: ['app', 'language', 'sounds', 'games'],
 	scheduled: ['posted', 'going'],
 	friends: ['friends', 'requests', 'groups'],
 	history: ['games', 'feedback'],
@@ -40,8 +40,12 @@ export type KeyAccess = 'read' | 'write';
  * - scheduled.posted: the scheduled games you posted (read); post, change and cancel them (write);
  * - scheduled.going: those you're going to (read); say you're going or not (write). Either one's
  *   Read opens a game, a group's games and the public ones (worker/schedule-keys.ts);
+ * - friends.friends: your friends' usernames (read); remove one (write);
+ * - friends.requests: friend requests waiting, by username (read); ask, answer and cancel (write);
  * - friends.groups: your groups' names and codes (read);
  * - history.games: the games you played in, without anyone's name (read);
+ * - history.feedback: what players said of the games you ran, without their names (read);
+ * - profile.*, settings.*: the account's own Profile and choices (`NAMED_DOCS`);
  * - library.*: the Library documents kept with the account (`LIBRARY_PARTS`);
  * - admin.*: what an admin key reaches (`isAdminKey`, worker/admin-keys.ts).
  */
@@ -53,6 +57,8 @@ export type KeyScope = {
 export const SERVED_AREAS: readonly KeyArea[] = [
 	'workshop',
 	'library',
+	'profile',
+	'settings',
 	'scheduled',
 	'friends',
 	'history',
@@ -61,7 +67,7 @@ export const SERVED_AREAS: readonly KeyArea[] = [
 /** Categories that can only be read. */
 export const READ_ONLY_AREAS: readonly KeyArea[] = ['history'];
 
-/** The Library part each account document kind belongs to; settings and feedback have none. */
+/** The Library part each account document kind belongs to; the others have none. */
 export const LIBRARY_PARTS: Partial<Record<DocKind, KeyPart<'library'>>> = {
 	script: 'scripts',
 	'game-file': 'games',
@@ -71,6 +77,36 @@ export const LIBRARY_PARTS: Partial<Record<DocKind, KeyPart<'library'>>> = {
 	'library-item': 'items',
 	media: 'pictures'
 };
+
+/** A part of a category. */
+export interface AreaPart {
+	area: KeyArea;
+	part: KeyPart;
+}
+
+/**
+ * The kinds whose documents each have a part of their own, by document id. `profile` also holds
+ * choices that people find in Settings (features/player/profile-sync.svelte.ts).
+ */
+export const NAMED_DOCS: Partial<Record<DocKind, Readonly<Record<string, AreaPart>>>> = {
+	settings: { settings: { area: 'settings', part: 'app' } },
+	profile: {
+		player: { area: 'profile', part: 'details' },
+		achievements: { area: 'profile', part: 'achievements' },
+		revealed: { area: 'profile', part: 'achievements' },
+		language: { area: 'settings', part: 'language' },
+		sounds: { area: 'settings', part: 'sounds' },
+		favourites: { area: 'settings', part: 'games' }
+	}
+};
+
+/** The part an account document belongs to; undefined for one no key reaches. */
+export function docPart(kind: DocKind, id: string): AreaPart | undefined {
+	const named = NAMED_DOCS[kind];
+	if (named) return Object.hasOwn(named, id) ? named[id] : undefined;
+	const part = LIBRARY_PARTS[kind];
+	return part && { area: 'library', part };
+}
 
 /** Days a new key works unless its end is changed; a key may also never end. */
 export const DEFAULT_KEY_DAYS = 90;
@@ -183,17 +219,12 @@ export function partScope<A extends KeyArea>(
 /** Scopes of a served category that no key may have; their switches show off. */
 export const UNSERVED_SCOPES: readonly KeyScope[] = [
 	'workshop.favourites:write',
-	// Only the account's groups and the games it played are served. The whole category isn't
-	// granted, or a key made now would reach friends and feedback the day they open.
+	// These hold what other people said or are called, so each part is chosen by name (Trevor,
+	// 2026-12-26: "Allow users to decide if they want it") and none comes with the category.
 	'friends:read',
 	'friends:write',
-	'friends.friends:read',
-	'friends.friends:write',
-	'friends.requests:read',
-	'friends.requests:write',
 	'friends.groups:write',
 	'history:read',
-	'history.feedback:read',
 	// Each part is granted by name, so a part added later never opens to a key made before it.
 	'admin:read',
 	'admin:write',
