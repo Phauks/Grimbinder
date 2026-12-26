@@ -11,6 +11,7 @@ import {
 } from '../src/lib/core/workshop/workshop-pictures.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { putBackItems, retireFiles, type RetiredFile } from './copies/workshop.ts';
+import type { PictureOwner } from './pictures/tell-owner.ts';
 import type { ItemRow } from './workshop-item.ts';
 import { detailOf } from './workshop-share.ts';
 import { fileKey, openTables, pictureKey } from './workshop-tables.ts';
@@ -266,12 +267,17 @@ export interface ServedPicture {
 	bytes: ArrayBuffer;
 	/** Anyone may open its item, so a browser may keep it a while. */
 	open: boolean;
+	/** Whoever asked works on the item. */
+	theirs: boolean;
+	/** The account whose item it is, and the item's name. */
+	owner: PictureOwner;
 }
 
 export async function readPicture(
 	{ storage: { sql }, files }: Stores,
 	row: ItemRow,
-	hash: string
+	hash: string,
+	theirs: boolean
 ): Promise<ServedPicture | undefined> {
 	const found = sql
 		.exec<{ type: string }>('SELECT type FROM picture WHERE item = ? AND hash = ?', row.id, hash)
@@ -281,7 +287,9 @@ export async function readPicture(
 		? {
 				type: found.type,
 				bytes: await stored.arrayBuffer(),
-				open: row.people_only === 0 && row.hidden === 0
+				open: row.people_only === 0 && row.hidden === 0,
+				theirs,
+				owner: { account: row.author, item: row.name }
 			}
 		: undefined;
 }

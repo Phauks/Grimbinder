@@ -93,6 +93,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// The + on every row of the Workshop's lists (Trevor, 2026-12-25).
+				id: 'add-from-lists',
+				icon: 'add',
+				title: 'showcase.addFromLists',
+				line: 'showcase.addFromListsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
@@ -537,6 +545,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/terms' }
 			},
 			{
+				// The window opens as a picture is chosen (Trevor, 2026-12-25).
+				id: 'picture-check',
+				icon: 'account',
+				title: 'showcase.pictureCheck',
+				line: 'showcase.pictureCheckLine',
+				target: { page: '/profile' }
+			},
+			{
 				// One list for everyone (Trevor, 2026-12-23).
 				id: 'forum',
 				icon: 'forum',
@@ -655,6 +671,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.streamerMode',
 				line: 'showcase.streamerModeLine',
 				target: { page: '/join' }
+			},
+			{
+				// Installing the app, and the program that hosts calls (2026-12-25).
+				id: 'downloads',
+				icon: 'download',
+				title: 'showcase.downloads',
+				line: 'showcase.downloadsLine',
+				target: { page: '/downloads' }
 			},
 			{
 				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).

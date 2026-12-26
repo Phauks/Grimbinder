@@ -59,13 +59,15 @@ async function subject(
 			id: account,
 			...(profile.username ? { username: profile.username } : {}),
 			createdAt: profile.createdAt,
-			earlier: all.filter((r) => r.about?.account === account && r.id < report.id).length
+			earlier: all.filter(
+				(r) => r.about?.account === account && r.id < report.id && r.kind !== 'picture'
+			).length
 		}
 	};
 }
 
 /** Emails the admins about a new report only they read; the report is kept whether or not it goes. */
-async function tellAdmins(
+export async function tellAdmins(
 	env: ReportsEnv,
 	url: URL,
 	box: DurableObjectStub<ReportBox>,
@@ -121,7 +123,7 @@ async function reportList(
 }
 
 /** Cookie-signed changes must come from our own pages with a JSON body (as account/routes.ts). */
-function fromApp(request: Request, url: URL): boolean {
+export function fromApp(request: Request, url: URL): boolean {
 	return (
 		request.headers.get('Origin') === url.origin &&
 		(request.headers.get('Content-Type') ?? '').startsWith('application/json')
@@ -148,6 +150,8 @@ export async function handleReports(
 		if (raw === undefined) return text('Not JSON, or too large', 400);
 		const draft = parseReportDraft(raw);
 		if ('error' in draft) return text(draft.error, 400);
+		// Those come with their picture (pictures/routes.ts).
+		if (draft.kind === 'picture') return text('Unknown kind', 400);
 		// Someone's words, or someone or something of theirs: for Reports, whatever kind was sent.
 		if ((draft.message || draft.about) && !PRIVATE_REPORT_KINDS.includes(draft.kind)) {
 			draft.kind = 'removal';
@@ -244,6 +248,8 @@ export async function handleReports(
 	if (request.method === 'PATCH') {
 		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
+		// Closed by the decision about its picture alone (worker/pictures/routes.ts).
+		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
 		return (await box.setStatus(id, body.status))
 			? new Response(null, { status: 204, headers: noStore })
 			: text('Not found', 404);

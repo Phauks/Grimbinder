@@ -2,6 +2,7 @@ import { removeSet } from '#lib/features/achievements/share-counts.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
+import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
@@ -22,6 +23,7 @@ import {
 	cardSetAt,
 	clockAt,
 	connectorAt,
+	converterAt,
 	laurelAt,
 	motionAt,
 	modeAt,
@@ -69,6 +71,8 @@ export async function removeItem(key: string, contents: LibraryContents): Promis
 	}
 	const connector = connectorAt(key);
 	if (connector) return libraryConnectors.remove(connector.item);
+	const converter = converterAt(key);
+	if (converter) return libraryConverters.remove(converter.id);
 	const art = artAt(key);
 	if (art) return characterArt.remove(art.id);
 	const clock = clockAt(key);

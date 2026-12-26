@@ -43,6 +43,7 @@ import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
+import { checkedState, type PictureEnv } from './pictures/check.ts';
 import type { MessageAction } from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import {
 	reportedRuling,
@@ -71,7 +72,8 @@ export {
 
 export type DataEnv = Omit<AccountEnv, 'DATA'> &
 	Pick<ShareEnv, 'SHARED_SCRIPTS'> &
-	Pick<ReportBoxEnv, 'REPORTS'> & {
+	Pick<ReportBoxEnv, 'REPORTS'> &
+	Pick<PictureEnv, 'PICTURES'> & {
 		FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 		FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
 		GAME_LEDGER: DurableObjectNamespace<GameLedger>;
@@ -273,6 +275,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	exportRulings(account: string) {
 		return rulings.exportRulings(this.env, account);
+	}
+
+	checkPicture(bytes: ArrayBuffer, hash?: string) {
+		return checkedState(this.env, bytes, hash);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

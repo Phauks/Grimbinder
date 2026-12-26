@@ -73,7 +73,9 @@ export async function handleCallProgram(
 		headers: {
 			...noStore,
 			'Content-Type': 'application/octet-stream',
-			'Content-Disposition': `attachment; filename="${name}"`
+			'Content-Disposition': `attachment; filename="${name}"`,
+			// The Downloads page asks for the size alone (HEAD), before anyone downloads.
+			'Content-Length': String(file.size)
 		}
 	});
 }

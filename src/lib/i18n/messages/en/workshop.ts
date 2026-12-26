@@ -108,6 +108,12 @@ export const workshop = {
 	'workshop.sharedSignIn': 'Sign in to see items shared with you.',
 	'workshop.download': 'Add to Library',
 	'workshop.inLibrary': 'In your Library',
+	'workshop.hasItem': '{name} in your Library',
+	'workshop.removeItem': 'Remove from your Library',
+	'workshop.removed': '{name} removed from your Library',
+	'workshop.removeTitle': 'Remove {name} from your Library?',
+	'workshop.removeNeeded':
+		'Some items in your Library depend on it, and may not work without it: {names}.',
 	'workshop.update': 'Update to version {version}',
 	'workshop.getVersion': 'Get version {version}',
 	'workshop.updateTitle': 'Update {name}?',

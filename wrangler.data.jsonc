@@ -16,6 +16,8 @@
 	},
 	// The Workshop's files (Trevor, 2026-12-18: "workshop in R2"): rows stay in its object.
 	// Accounts' pictures and sounds (worker/account/objects/files.ts) are apart: they are private.
+	// The check of pictures people show to others (worker/pictures/check.ts).
+	"services": [{ "binding": "PICTURES", "service": "grim-games-pictures" }],
 	"r2_buckets": [
 		{ "binding": "WORKSHOP_FILES", "bucket_name": "grim-games-workshop" },
 		{ "binding": "ACCOUNT_FILES", "bucket_name": "grim-games-accounts" },

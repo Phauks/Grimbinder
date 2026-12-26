@@ -19,6 +19,7 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/core/protocol/messages/messages-protocol.ts';
+import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
@@ -96,6 +97,8 @@ export interface DataBinding {
 	): Promise<RulingsAnswer>;
 	/** They took back that they are 18 or over, so no more of the general public's questions. */
 	closeToPublic(account: string): Promise<void>;
+	/** Whether others may see a picture (worker/pictures/); missing from an older data Worker. */
+	checkPicture(bytes: ArrayBuffer, hash?: string): Promise<PictureState>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
 }

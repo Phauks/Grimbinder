@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SAYS, parseCallHostSays } from './call-host.ts';
+import program from '../../../../programs/call-host/app/tauri.conf.json';
+import { MAX_SAYS, parseCallHostSays, PROGRAM_VERSION } from './call-host.ts';
 
 const says = (said: unknown) => parseCallHostSays(JSON.stringify(said));
 
@@ -24,5 +25,11 @@ describe('what the program on the host computer says', () => {
 	it('is a failure when its status is one no answer with a body can have', () => {
 		for (const status of [undefined, 'ok', 101, 204, 304, 700])
 			expect(says({ type: 'answer', id: 1, status })).toMatchObject({ status: 502, body: {} });
+	});
+});
+
+describe('the program the site gives out', () => {
+	it('has the version the Downloads page shows', () => {
+		expect(PROGRAM_VERSION).toBe(program.version);
 	});
 });

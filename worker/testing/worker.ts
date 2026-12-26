@@ -36,6 +36,7 @@ export {
 	SharedScript,
 	Workshop
 } from '../data-service.ts';
+export { PictureChecker } from './picture-checker.ts';
 export { default as VoiceService } from '../voice/service.ts';
 // No container runs here, so a stand-in says each phrase (worker/voice/voice.test.ts).
 export { SpokenByTests as VoiceMaker } from './voice.ts';
