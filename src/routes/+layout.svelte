@@ -59,7 +59,7 @@
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
-	import { signInCovers } from '#lib/features/account/sign-in-page.ts';
+	import { signInCovers, isSignInRoute } from '#lib/features/account/sign-in-page.ts';
 	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -402,7 +402,7 @@
 	<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
 	<LaunchScreen
 		gamePage={!showsAppShell(page.data) || page.route.id === '/vote'}
-		signingIn={!!signIn || page.route.id === '/sign-in'}
+		signingIn={!!signIn || isSignInRoute(page.route.id)}
 	/>
 {/if}
 
