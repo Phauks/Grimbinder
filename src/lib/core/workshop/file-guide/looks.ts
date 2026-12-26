@@ -26,9 +26,15 @@ import {
 	MOST_OF,
 	type Layer
 } from '#lib/core/backgrounds/layers.ts';
+import { MAX_SHADER_CHARS, SHADER_CALLS } from '#lib/core/backgrounds/shader-check.ts';
+import {
+	MAX_SETTING_LABEL,
+	MAX_SHADER_SETTINGS,
+	type ShaderSource
+} from '#lib/core/backgrounds/shader-layer.ts';
 import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
 import { LEAST_BETWEEN_STRIKES } from '#lib/core/backgrounds/sky.ts';
-import type { BackgroundParam, ParamSet } from '#lib/core/backgrounds/params.ts';
+import type { BackgroundParam, ParamSet, RangeParam } from '#lib/core/backgrounds/params.ts';
 import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
 import {
 	LAUREL_FORMAT,
@@ -148,12 +154,17 @@ export const BACKGROUND_GUIDE: FileGuide = {
 	about:
 		'What shows behind the board: layers of your own, or one of the app’s own scenes with its settings.',
 	notes: [
-		'The app draws every layer from its settings, so a background holds no code. A picture layer holds its picture in the file.',
+		'The app draws every layer from its settings, except a shader, which holds code of your own. A picture layer holds its picture in the file.',
+		'A shader is written in a small part of GLSL: vec4 draw(vec2 p, float t) gives the colour of one dot, from its place and the time in seconds. It can have functions, if, and for loops with their count written as a number. It can’t have while loops, lists or pictures.',
+		`A shader can call ${[...SHADER_CALLS].join(', ')}.`,
+		'However fast a shader changes, the app shows the change slowly enough that it can’t flash.',
 		'A setting outside its limits is moved to the nearest one it allows, and one the scene or layer doesn’t have is left out.',
 		`Lightning strikes at least ${LEAST_BETWEEN_STRIKES} seconds apart, whatever the file asks for.`,
 		'Colours are written as #rrggbb.'
 	],
 	limits: [
+		{ name: 'A shader’s code', value: `${MAX_SHADER_CHARS} characters` },
+		{ name: 'Settings of a shader', value: String(MAX_SHADER_SETTINGS) },
 		{
 			name: 'Scenes',
 			value: String(Object.keys({ ...STILL_BACKGROUNDS, ...MOVING_BACKGROUNDS }).length)
@@ -217,10 +228,58 @@ export const BACKGROUND_GUIDE: FileGuide = {
 					about: `What you call it, ${MAX_LAYER_NAME} characters at most.`
 				},
 				params: { type: 'object', optional: true, about: 'Its settings, below.' },
-				picture: { type: 'picture', optional: true, about: 'A picture layer’s picture.' }
+				picture: { type: 'picture', optional: true, about: 'A picture layer’s picture.' },
+				shader: { type: 'object', optional: true, about: 'A shader layer’s code and settings.' }
 			})
 		),
-		...LAYER_KINDS.map((kind) =>
+		one(
+			'scene.layers.shader',
+			'Code of your own that draws the layer.',
+			rows<Pick<ShaderSource, 'code'> & Partial<ShaderSource>>({
+				code: { type: 'text', about: 'The shader, with a draw function in it.' },
+				settings: {
+					type: 'list',
+					optional: true,
+					about: 'What other people can change. The code uses each one by its id.'
+				}
+			})
+		),
+		many(
+			'scene.layers.shader.settings',
+			'One setting of a shader.',
+			rows<
+				{ id: string; label?: string; type: string; value?: unknown } & Partial<
+					Pick<RangeParam, 'min' | 'max' | 'step' | 'unit'>
+				>
+			>({
+				id: { type: 'text', about: 'Its name in the code: letters and numbers.' },
+				label: {
+					type: 'text',
+					optional: true,
+					about: `What people see, ${MAX_SETTING_LABEL} characters at most.`
+				},
+				type: {
+					type: 'text',
+					about: 'A colour is a vec3 in the code, a range a float and a toggle a bool.',
+					values: ['colour', 'range', 'toggle']
+				},
+				value: { type: 'any', optional: true, about: 'What it starts as.' },
+				min: { type: 'number', optional: true, about: 'With range: the lowest it goes.' },
+				max: { type: 'number', optional: true, about: 'With range: the highest it goes.' },
+				step: {
+					type: 'number',
+					optional: true,
+					about: 'With range: how far apart its values are.'
+				},
+				unit: {
+					type: 'text',
+					optional: true,
+					about: 'With range: how the number reads beside it.',
+					values: ['times', 'percent', 'count', 'degrees']
+				}
+			})
+		),
+		...LAYER_KINDS.filter((kind) => kind !== 'shader').map((kind) =>
 			one(
 				`scene.layers.params (${kind})`,
 				`The settings of a ${LAYERS[kind].label.toLowerCase()} layer.`,

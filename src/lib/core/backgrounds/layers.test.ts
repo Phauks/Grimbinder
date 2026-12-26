@@ -6,10 +6,10 @@ import {
 	layersMove,
 	MAX_LAYERS,
 	MAX_PARTICLES,
-	readLayers,
-	type LayerKind
+	readLayers
 } from './layers.ts';
 import { paramOff } from './params.ts';
+import { FIRST_SHADER } from './shader-layer.ts';
 
 const DOT =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -75,15 +75,19 @@ describe('readLayers', () => {
 });
 
 describe('the settings of each kind of layer', () => {
-	it.each(LAYER_KINDS)('%s: every id once, every default inside its limits', (kind) => {
-		const { params } = LAYERS[kind as LayerKind];
-		expect(new Set(params.map((p) => p.id)).size).toBe(params.length);
-		const read = readLayers([layer(kind, {}, { picture: DOT })]);
-		expect(read.ok && read.layers[0].params).toEqual(
-			Object.fromEntries(params.map((p) => [p.id, p.value]))
-		);
-		for (const p of params) if (p.when) expect(params.some((q) => q.id === p.when)).toBe(true);
-	});
+	// A shader's settings are its author's own (below).
+	it.each(LAYER_KINDS.filter((kind) => kind !== 'shader'))(
+		'%s: every id once, every default inside its limits',
+		(kind) => {
+			const { params } = LAYERS[kind];
+			expect(new Set(params.map((p) => p.id)).size).toBe(params.length);
+			const read = readLayers([layer(kind, {}, { picture: DOT })]);
+			expect(read.ok && read.layers[0].params).toEqual(
+				Object.fromEntries(params.map((p) => [p.id, p.value]))
+			);
+			for (const p of params) if (p.when) expect(params.some((q) => q.id === p.when)).toBe(true);
+		}
+	);
 
 	it('turns off a setting that goes with another choice', () => {
 		const towards = LAYERS.particles.params.find((p) => p.id === 'towards')!;
@@ -111,5 +115,47 @@ it('a background file of layers reads, and names the layer that is wrong', () =>
 	expect(readBackgroundFile(file([layer('laser')]))).toMatchObject({
 		ok: false,
 		where: 'scene.layers[0]'
+	});
+});
+
+describe('a shader layer', () => {
+	const shader = (change: object = {}, params: object = {}) =>
+		layer('shader', params, { shader: { ...FIRST_SHADER, ...change } });
+
+	it('keeps its code and settings, each set within what its author allows', () => {
+		const read = readLayers([shader({}, { size: 99, deep: 'red', other: 1 })]);
+		if (!read.ok) throw new Error(read.problem);
+		expect(read.layers[0]).toMatchObject({
+			shader: FIRST_SHADER,
+			params: { size: 8, deep: '#101a33', bright: '#4f86c6', speed: 0.08 }
+		});
+		expect(read.layers[0].params).not.toHaveProperty('other');
+	});
+
+	it('is refused when its code doesn’t pass, and kept while it is being written', () => {
+		const broken = [shader({ code: 'vec4 draw(vec2 p, float t) {\n while (true) {} }' })];
+		expect(problem(broken)).toMatch(/layers\[0\] has a shader .* Line 2: “while”/);
+		expect(readLayers(broken, true).ok).toBe(true);
+		expect(problem([layer('shader')])).toContain('needs its shader’s code');
+	});
+
+	it.each([
+		[{ id: 'for', type: 'toggle' }, 'needs a name'],
+		[{ id: 'a b', type: 'toggle' }, 'needs a name'],
+		[{ id: 'a', type: 'code' }, 'must be a colour'],
+		[{ id: 'a', type: 'range', min: 2, max: 1, step: 1 }, 'lowest and a highest'],
+		[{ id: 'a', type: 'range', min: 0, max: 1e9, step: 1 }, 'lowest and a highest'],
+		[{ id: 'a', type: 'range', min: 0, max: 1, step: 0 }, 'needs a step']
+	])('refuses a setting that can’t be used', (setting, says) => {
+		expect(problem([shader({ settings: [setting] })])).toContain(says);
+	});
+
+	it('shares the work allowed with the other shader of the background', () => {
+		const code =
+			'vec4 draw(vec2 p, float t) { float n = 0.0; for (int i = 0; i < 12; i++) { n += fbm(vec3(p, t), 4); } return vec4(n); }';
+		expect(problem([shader({ code, settings: [] })])).toBeUndefined();
+		expect(problem([shader({ code, settings: [] }), shader({ code, settings: [] })])).toContain(
+			'too much work together'
+		);
 	});
 });

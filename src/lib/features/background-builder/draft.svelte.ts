@@ -52,7 +52,7 @@ class BackgroundDraft {
 		!this.editing && textOf(this.name.trim(), this.list.layers) === textOf('', START)
 	);
 	/** Whether it can be saved: within what a background may hold. */
-	readonly ready = $derived(this.list.limit === undefined);
+	readonly ready = $derived(this.list.ready);
 
 	/** Reads what this device kept, once. */
 	load(): Promise<void> {
@@ -68,7 +68,8 @@ class BackgroundDraft {
 	}
 
 	#show(raw: { name?: unknown; editing?: unknown; layers?: unknown }): void {
-		const read = readLayers(raw.layers);
+		// Whatever state it was left in: a shader half written, or over a limit.
+		const read = readLayers(raw.layers, true);
 		if (!read.ok) return;
 		this.name = typeof raw.name === 'string' ? raw.name : '';
 		this.editing = typeof raw.editing === 'string' ? raw.editing : undefined;

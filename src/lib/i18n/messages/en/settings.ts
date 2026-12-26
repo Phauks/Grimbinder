@@ -151,6 +151,9 @@ export const settings = {
 	'settings.animationsDevice': 'Match device',
 	'settings.animationsOn': 'On',
 	'settings.animationsOff': 'Off',
+	'settings.shaders': 'Shaders in backgrounds',
+	'settings.shadersBody':
+		'A shader is a small program someone wrote to draw a background. If one slows your device down, turn this off. Turning it back on tries every shader again.',
 	'settings.sectionTheme': 'Theme',
 	'settings.sectionText': 'Text',
 	'settings.sectionBoard': 'Board',

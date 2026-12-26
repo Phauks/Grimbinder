@@ -28,6 +28,8 @@
 	import LayerMenu from './LayerMenu.svelte';
 	import LayerRows from './LayerRows.svelte';
 	import LayerSettings from './LayerSettings.svelte';
+	import ShaderSettings from './ShaderSettings.svelte';
+	import type { ShaderSource } from '#lib/core/backgrounds/shader-layer.ts';
 
 	/**
 	 * Makes a board background out of layers (M201; Trevor, 2026-12-25: "I want ppl to have the
@@ -92,6 +94,10 @@
 </script>
 
 <svelte:window onhashchange={openFromHash} onpagehide={() => void draft.keepNow()} />
+
+{#snippet shaderEditor(shader: ShaderSource)}
+	{#if chosen}<ShaderSettings {list} layer={chosen} {shader} />{/if}
+{/snippet}
 
 {#snippet layers()}
 	<div class="part">
@@ -176,7 +182,7 @@
 			{#snippet end()}
 				{#if chosen}
 					<div class="part">
-						<LayerSettings {list} layer={chosen} headed />
+						<LayerSettings {list} layer={chosen} headed {shaderEditor} />
 					</div>
 				{/if}
 			{/snippet}
@@ -192,7 +198,7 @@
 {#if !sided.current && chosen}
 	<BottomSheet bind:open={settingsOpen} title={LayerList.nameOf(chosen)} height="52dvh" behindShown>
 		{#snippet actions()}<LayerMenu {list} ondelete={() => (settingsOpen = false)} />{/snippet}
-		<LayerSettings {list} layer={chosen} />
+		<LayerSettings {list} layer={chosen} {shaderEditor} />
 	</BottomSheet>
 {/if}
 

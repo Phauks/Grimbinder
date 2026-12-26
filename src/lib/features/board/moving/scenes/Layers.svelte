@@ -8,6 +8,7 @@
 	import { isSmooth, skyUniforms } from '../gl/layer-shader.ts';
 	import ParticleLayer from './ParticleLayer.svelte';
 	import PictureLayer from './PictureLayer.svelte';
+	import ShaderLayer from './ShaderLayer.svelte';
 	import SmoothLayers from './SmoothLayers.svelte';
 
 	let { layers }: { layers: readonly Layer[] } = $props();
@@ -24,6 +25,7 @@
 		}
 		return out;
 	});
+	const shaders = $derived(layers.filter(({ kind }) => kind === 'shader').length);
 	const aMinute = (kind: Layer['kind']) =>
 		Number(layers.find((l) => l.kind === kind)?.params.perMinute ?? 0);
 
@@ -43,5 +45,9 @@
 {#each runs as run, order (`${order}:${run[0].kind}`)}
 	{#if isSmooth(run[0])}<SmoothLayers layers={run} {sky} {order} />
 	{:else if run[0].kind === 'picture'}<PictureLayer layer={run[0]} {sky} {order} />
+	{:else if run[0].shader}
+		{#key JSON.stringify(run[0].shader)}
+			<ShaderLayer shader={run[0].shader} params={run[0].params} among={shaders} {order} />
+		{/key}
 	{:else}<ParticleLayer layer={run[0]} {sky} {order} />{/if}
 {/each}

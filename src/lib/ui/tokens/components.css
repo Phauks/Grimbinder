@@ -27,6 +27,8 @@
 	 * 2026-12-17): the raised surface with a little of the page showing through.
 	 */
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
+	/* The line of code that has a mistake (CodeArea). */
+	--code-wrong-line: color-mix(in srgb, var(--danger) 30%, transparent);
 
 	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
 	--glow-line: var(--heading);

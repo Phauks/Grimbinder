@@ -3,8 +3,9 @@
  * like those built into the app can be workshop items"): a colour, clouds, a glow, falling or
  * drifting particles, lightning, someone's own picture, drawn one over another from the bottom
  * up. This file holds the kinds of layer there are, what each can be set to, and the check that
- * cleans up a shared one. The app draws every kind itself, so a file holds only settings and
- * pictures; the drawing is in features/board/moving/scenes/.
+ * cleans up a shared one. The app draws every kind itself but one, so a file holds only settings and
+ * pictures: a shader layer also holds its author's code, checked by shader-check.ts. The drawing
+ * is in features/board/moving/scenes/.
  */
 import { isSafeDataPicture } from '#lib/core/art/picture-size.ts';
 import { isObject } from '#lib/core/data/validate.ts';
@@ -17,6 +18,8 @@ import {
 	type BackgroundParam,
 	type Params
 } from './params.ts';
+import { MAX_SHADER_WORK } from './shader-check.ts';
+import { FIRST_SHADER, readShader, shaderCheck, type ShaderSource } from './shader-layer.ts';
 
 export const LAYER_KINDS = [
 	'colour',
@@ -26,7 +29,8 @@ export const LAYER_KINDS = [
 	'particles',
 	'lightning',
 	'meteors',
-	'picture'
+	'picture',
+	'shader'
 ] as const;
 export type LayerKind = (typeof LAYER_KINDS)[number];
 
@@ -36,6 +40,8 @@ export interface Layer {
 	params: Params;
 	/** A picture layer's own picture, held in the file as `data:image/…`. */
 	picture?: string;
+	/** A shader layer's code and the settings its author made; `params` says what each is set to. */
+	shader?: ShaderSource;
 }
 
 /** Settings shown together under one heading. */
@@ -187,8 +193,14 @@ export const LAYERS: Readonly<Record<LayerKind, LayerSet>> = {
 			range('turn', 'Turn', 0, [-1, 1, 0.01], 'times')
 		],
 		Place: PLACE
-	})
+	}),
+	// Its settings are its author's own (paramsOf).
+	shader: layerSet('Shader', {})
 };
+
+/** The settings of a layer: its kind's, or for a shader the ones its author made. */
+export const groupsOf = ({ kind, shader }: Layer): readonly ParamGroup[] =>
+	shader ? [{ heading: 'Settings', params: shader.settings }] : LAYERS[kind].groups;
 
 export const MAX_LAYERS = 10;
 export const MAX_LAYER_NAME = 40;
@@ -201,7 +213,8 @@ export const MOST_OF: Readonly<Partial<Record<LayerKind, number>>> = {
 	particles: 4,
 	lightning: 1,
 	meteors: 1,
-	picture: 4
+	picture: 4,
+	shader: 2
 };
 /** The most particles in all of a background's layers together. */
 export const MAX_PARTICLES = 12_000;
@@ -224,21 +237,30 @@ export function particleCover({ params }: Layer): number {
 	return num(params, 'count') * size * size * mean * shape;
 }
 
-/** What stops layers from being kept together: too many particles, or too much of them. */
-export type LayersLimit = 'particles' | 'cover';
+/**
+ * What stops layers from being kept together: too many particles, too much of them, or shaders
+ * that are too much work for each dot between them.
+ */
+export type LayersLimit = 'particles' | 'cover' | 'work';
+
+/** The work a layer's shader does for one dot, or 0 while it can't be drawn. */
+function shaderWork({ shader }: Layer): number {
+	const check = shader && shaderCheck(shader);
+	return check?.ok ? check.work : 0;
+}
 
 export function layersLimit(layers: readonly Layer[]): LayersLimit | undefined {
 	const particles = layers.filter((l) => l.kind === 'particles');
 	if (particles.reduce((sum, l) => sum + num(l.params, 'count'), 0) > MAX_PARTICLES)
 		return 'particles';
-	return particles.reduce((sum, l) => sum + particleCover(l), 0) > MAX_PARTICLE_COVER
-		? 'cover'
-		: undefined;
+	if (particles.reduce((sum, l) => sum + particleCover(l), 0) > MAX_PARTICLE_COVER) return 'cover';
+	return layers.reduce((sum, l) => sum + shaderWork(l), 0) > MAX_SHADER_WORK ? 'work' : undefined;
 }
 
 const LIMIT_PROBLEMS: Readonly<Record<LayersLimit, string>> = {
 	particles: `may have ${MAX_PARTICLES} particles in all at most`,
-	cover: 'has particles too big for how many there are'
+	cover: 'has particles too big for how many there are',
+	work: 'has shaders that are too much work together'
 };
 
 /** What is wrong with a background's layers together, or undefined. */
@@ -258,15 +280,19 @@ export function layersProblem(layers: readonly Layer[]): string | undefined {
 export const layerFrom = (kind: LayerKind, picture?: string): Layer => ({
 	kind,
 	name: LAYERS[kind].label,
-	params: cleanParams(LAYERS[kind], undefined),
-	...(picture ? { picture } : {})
+	params: cleanParams(
+		kind === 'shader' ? { params: FIRST_SHADER.settings } : LAYERS[kind],
+		undefined
+	),
+	...(picture ? { picture } : {}),
+	...(kind === 'shader' ? { shader: FIRST_SHADER } : {})
 });
 
 const isLayerKind = (kind: unknown): kind is LayerKind =>
 	typeof kind === 'string' && (LAYER_KINDS as readonly string[]).includes(kind);
 
 /** One layer cleaned up, every setting present and inside its limits, or what is wrong with it. */
-function readLayer(raw: unknown): Layer | string {
+function readLayer(raw: unknown, unfinished: boolean): Layer | string {
 	if (!isObject(raw)) return 'is an object';
 	if (!isLayerKind(raw.kind)) return 'is not a kind of layer this app draws';
 	const { kind } = raw;
@@ -276,6 +302,11 @@ function readLayer(raw: unknown): Layer | string {
 		name: given || LAYERS[kind].label,
 		params: cleanParams(LAYERS[kind], raw.params)
 	};
+	if (kind === 'shader') {
+		const shader = readShader(raw.shader, unfinished);
+		if (typeof shader === 'string') return shader;
+		return { ...layer, params: cleanParams({ params: shader.settings }, raw.params), shader };
+	}
 	if (kind !== 'picture') return layer;
 	if (typeof raw.picture !== 'string' || !isSafeDataPicture(raw.picture))
 		return 'needs a picture held in the file, a PNG, JPEG or WebP of 1024 pixels a side at most';
@@ -285,19 +316,23 @@ function readLayer(raw: unknown): Layer | string {
 export type LayersRead =
 	{ ok: true; layers: Layer[] } | { ok: false; where: string; problem: string };
 
-/** A background's layers as shared, bottom first, or the first thing wrong with them. */
-export function readLayers(raw: unknown): LayersRead {
+/**
+ * A background's layers as shared, bottom first, or the first thing wrong with them.
+ * `unfinished`: ones still being worked on, which may be over a limit or hold a shader that
+ * doesn't pass yet.
+ */
+export function readLayers(raw: unknown, unfinished = false): LayersRead {
 	if (!Array.isArray(raw)) return { ok: false, where: 'layers', problem: 'must be a list' };
 	// Counted before any is read, so a list of thousands is never gone through.
 	if (raw.length > MAX_LAYERS)
 		return { ok: false, where: 'layers', problem: `may have ${MAX_LAYERS} layers at most` };
 	const layers: Layer[] = [];
 	for (const [i, item] of raw.entries()) {
-		const layer = readLayer(item);
+		const layer = readLayer(item, unfinished);
 		if (typeof layer === 'string') return { ok: false, where: `layers[${i}]`, problem: layer };
 		layers.push(layer);
 	}
-	const problem = layersProblem(layers);
+	const problem = unfinished ? undefined : layersProblem(layers);
 	return problem ? { ok: false, where: 'layers', problem } : { ok: true, layers };
 }
 
@@ -309,13 +344,15 @@ const MOVES: Readonly<Record<LayerKind, readonly string[]>> = {
 	particles: ['speed', 'sway', 'twinkle'],
 	lightning: ['perMinute'],
 	meteors: ['perMinute'],
-	picture: ['turn']
+	picture: ['turn'],
+	shader: []
 };
 
 /** Whether anything in it ever moves; a background that doesn't is drawn once. */
 export const layersMove = (layers: readonly Layer[]): boolean =>
 	layers.some(
 		({ kind, params }) =>
+			kind === 'shader' ||
 			MOVES[kind].some((id) => num(params, id) !== 0) ||
 			(kind === 'clouds' && params.spiral === true && num(params, 'spin') !== 0)
 	);
@@ -323,5 +360,10 @@ export const layersMove = (layers: readonly Layer[]): boolean =>
 /** Two colours to stand in for a background until it is drawn, top then bottom. */
 export function layersFallback(layers: readonly Layer[]): [string, string] {
 	const base = layers.findLast((l) => l.kind === 'colour');
-	return base ? [String(base.params.top), String(base.params.bottom)] : ['#000000', '#000000'];
+	if (base) return [String(base.params.top), String(base.params.bottom)];
+	const shader = layers.find((l) => l.kind === 'shader');
+	const [top = '#000000', bottom = top] = (shader?.shader?.settings ?? [])
+		.filter(({ type }) => type === 'colour')
+		.map(({ id }) => String(shader?.params[id]));
+	return [top, bottom];
 }

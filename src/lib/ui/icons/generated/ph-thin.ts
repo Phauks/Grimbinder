@@ -41,6 +41,7 @@ import ph_book_open_text_thin from '~icons/ph/book-open-text-thin';
 import ph_bookmark_simple_thin from '~icons/ph/bookmark-simple-thin';
 import ph_bookmarks_simple_thin from '~icons/ph/bookmarks-simple-thin';
 import ph_books_thin from '~icons/ph/books-thin';
+import ph_brackets_curly_thin from '~icons/ph/brackets-curly-thin';
 import ph_broadcast_thin from '~icons/ph/broadcast-thin';
 import ph_bug_thin from '~icons/ph/bug-thin';
 import ph_butterfly_thin from '~icons/ph/butterfly-thin';
@@ -77,6 +78,7 @@ import ph_closed_captioning_thin from '~icons/ph/closed-captioning-thin';
 import ph_cloud_thin from '~icons/ph/cloud-thin';
 import ph_cloud_fog_thin from '~icons/ph/cloud-fog-thin';
 import ph_club_thin from '~icons/ph/club-thin';
+import ph_code_thin from '~icons/ph/code-thin';
 import ph_coffee_thin from '~icons/ph/coffee-thin';
 import ph_coin_thin from '~icons/ph/coin-thin';
 import ph_compass_thin from '~icons/ph/compass-thin';
@@ -367,6 +369,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-thin': ph_bookmark_simple_thin,
 	'ph:bookmarks-simple-thin': ph_bookmarks_simple_thin,
 	'ph:books-thin': ph_books_thin,
+	'ph:brackets-curly-thin': ph_brackets_curly_thin,
 	'ph:broadcast-thin': ph_broadcast_thin,
 	'ph:bug-thin': ph_bug_thin,
 	'ph:butterfly-thin': ph_butterfly_thin,
@@ -403,6 +406,7 @@ const icons: IconMap = {
 	'ph:cloud-thin': ph_cloud_thin,
 	'ph:cloud-fog-thin': ph_cloud_fog_thin,
 	'ph:club-thin': ph_club_thin,
+	'ph:code-thin': ph_code_thin,
 	'ph:coffee-thin': ph_coffee_thin,
 	'ph:coin-thin': ph_coin_thin,
 	'ph:compass-thin': ph_compass_thin,

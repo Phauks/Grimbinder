@@ -101,7 +101,7 @@ export function matchingPreset(set: ParamSet, params: Params): string | undefine
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** One setting kept within its limits, or the default when it can't be used. */
-function cleanParam(param: BackgroundParam, raw: unknown): ParamValue {
+export function cleanParam(param: BackgroundParam, raw: unknown): ParamValue {
 	if (param.type === 'colour')
 		return typeof raw === 'string' && HEX_COLOUR.test(raw) ? raw.toLowerCase() : param.value;
 	if (param.type === 'toggle') return typeof raw === 'boolean' ? raw : param.value;

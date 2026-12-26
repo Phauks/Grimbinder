@@ -41,6 +41,7 @@ import ph_book_open_text_fill from '~icons/ph/book-open-text-fill';
 import ph_bookmark_simple_fill from '~icons/ph/bookmark-simple-fill';
 import ph_bookmarks_simple_fill from '~icons/ph/bookmarks-simple-fill';
 import ph_books_fill from '~icons/ph/books-fill';
+import ph_brackets_curly_fill from '~icons/ph/brackets-curly-fill';
 import ph_broadcast_fill from '~icons/ph/broadcast-fill';
 import ph_bug_fill from '~icons/ph/bug-fill';
 import ph_butterfly_fill from '~icons/ph/butterfly-fill';
@@ -77,6 +78,7 @@ import ph_closed_captioning_fill from '~icons/ph/closed-captioning-fill';
 import ph_cloud_fill from '~icons/ph/cloud-fill';
 import ph_cloud_fog_fill from '~icons/ph/cloud-fog-fill';
 import ph_club_fill from '~icons/ph/club-fill';
+import ph_code_fill from '~icons/ph/code-fill';
 import ph_coffee_fill from '~icons/ph/coffee-fill';
 import ph_coin_fill from '~icons/ph/coin-fill';
 import ph_compass_fill from '~icons/ph/compass-fill';
@@ -367,6 +369,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-fill': ph_bookmark_simple_fill,
 	'ph:bookmarks-simple-fill': ph_bookmarks_simple_fill,
 	'ph:books-fill': ph_books_fill,
+	'ph:brackets-curly-fill': ph_brackets_curly_fill,
 	'ph:broadcast-fill': ph_broadcast_fill,
 	'ph:bug-fill': ph_bug_fill,
 	'ph:butterfly-fill': ph_butterfly_fill,
@@ -403,6 +406,7 @@ const icons: IconMap = {
 	'ph:cloud-fill': ph_cloud_fill,
 	'ph:cloud-fog-fill': ph_cloud_fog_fill,
 	'ph:club-fill': ph_club_fill,
+	'ph:code-fill': ph_code_fill,
 	'ph:coffee-fill': ph_coffee_fill,
 	'ph:coin-fill': ph_coin_fill,
 	'ph:compass-fill': ph_compass_fill,

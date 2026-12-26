@@ -212,6 +212,7 @@ export const ICON_SLOTS = {
 	layerParticles: { label: 'Particles layer', choices: ['ph:sparkle', 'ph:snowflake'] },
 	layerLightning: { label: 'Lightning layer', choices: ['ph:lightning'] },
 	layerMeteors: { label: 'Shooting stars layer', choices: ['ph:shooting-star'] },
+	layerShader: { label: 'Shader layer', choices: ['ph:code', 'ph:brackets-curly'] },
 	layerPicture: { label: 'Picture layer', choices: ['ph:image', 'ph:image-square'] },
 	/** How a laurel moves, and the Workshop's and Library's laurel motions (2026-12-24). */
 	motion: { label: 'Laurel motion', choices: ['ph:wind', 'ph:waves'] },
