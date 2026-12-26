@@ -127,7 +127,26 @@ describe('a picture that doesn’t pass the check', () => {
 			}
 		]);
 		expect(await box.log(eve.id)).toEqual([]);
-		expect(await noticesOf(eve)).toMatchObject([{ picture: 'removed', rule: 'minors' }]);
+
+		// Told just what the owner of a picture removed for sexual content is.
+		const ivy = await signedIn('pictures-ivy@example.com', 'PicturesIvy');
+		await stateOf(ivy, PICTURE_ASK_API, held('ivy'));
+		await decide(admin, (await newestAsk()).id, 'remove');
+		const told = async (device: Device) => {
+			const saved = (await (await device.get('/api/account/export')).json()) as {
+				user: { notices: object[] };
+				adminActions: object[];
+			};
+			return [await noticesOf(device), saved.user.notices, saved.adminActions].map((list) =>
+				list?.map((line) => ({ ...line, at: undefined }))
+			);
+		};
+		expect(await told(eve)).toEqual(await told(ivy));
+		expect(await told(eve)).toMatchObject([
+			[{ picture: 'removed', rule: 'sexual' }],
+			[{ picture: 'removed', rule: 'sexual' }],
+			[{ action: 'picture-removed', rule: 'sexual' }]
+		]);
 		expect(await locked(Date.now() + 1)).toEqual([]);
 	});
 
@@ -154,6 +173,9 @@ describe('a picture that doesn’t pass the check', () => {
 			admin.post(reportPicturePath(id), { decision: 'remove', rule });
 		expect((await remove()).status).toBe(400);
 		expect((await remove('ugly')).status).toBe(400);
+		// One about someone under 18 must be locked away and reported, never only deleted.
+		expect((await remove('minors')).status).toBe(400);
+		expect((await admin.get(reportPicturePath(id))).status).toBe(200);
 		expect(await stateOf(gil, PICTURE_CHECK_API, picture)).toBe('asked');
 
 		expect((await remove('ownership')).status).toBe(204);

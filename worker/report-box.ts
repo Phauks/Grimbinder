@@ -700,6 +700,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return pictures.isLocked(this.sql, hash);
 	}
 
+	async lockedAndTold(account: string): Promise<number[]> {
+		return pictures.lockedAndTold(this.sql, account);
+	}
+
 	async askedPicture(report: number): Promise<{ type: string; bytes: ArrayBuffer } | undefined> {
 		return pictures.askedPicture(this.sql, report);
 	}

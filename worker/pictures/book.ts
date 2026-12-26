@@ -121,6 +121,21 @@ export function isLocked(sql: SqlStorage, hash: string): boolean {
 	return sql.exec('SELECT 1 FROM locked_picture WHERE hash = ?', hash).toArray().length > 0;
 }
 
+/**
+ * When pictures of an account's were reported as child abuse, of those its owner was told are
+ * removed. The admin log names no account for one, which its owner could otherwise tell it by.
+ */
+export function lockedAndTold(sql: SqlStorage, account: string): number[] {
+	return sql
+		.exec<{ at: number }>(
+			`SELECT locked_picture.at FROM locked_picture JOIN picture_told USING (hash, account)
+			 WHERE account = ? AND state = 'removed'`,
+			account
+		)
+		.toArray()
+		.map(({ at }) => at);
+}
+
 /** The picture a report asks about, while no admin has decided. */
 export function askedPicture(
 	sql: SqlStorage,

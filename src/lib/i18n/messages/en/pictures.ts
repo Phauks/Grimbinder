@@ -18,6 +18,8 @@ export const pictures = {
 	'pictures.removeAsk': 'Remove this picture?',
 	'pictures.removeLine':
 		'This hides it from everyone. If its owner has an account, we tell them which rule it broke.',
+	'pictures.removeNotAbuse':
+		'If it shows someone under 18 in a sexual way, choose “Report as child abuse” instead.',
 	'pictures.allow': 'Allow it',
 	'pictures.childAbuse': 'Report as child abuse',
 	'pictures.childAbuseAsk': 'Report this picture as child abuse?',

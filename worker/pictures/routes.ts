@@ -4,6 +4,7 @@
  */
 import {
 	MAX_CHECKED_BYTES,
+	isPictureRule,
 	parseReportPicturePath,
 	PICTURE_ASK_API,
 	PICTURE_CHECK_API,
@@ -34,7 +35,6 @@ import { findTablePicture } from '../table-pictures.ts';
 import { pictureState } from './state.ts';
 import { tellOwner } from './tell-owner.ts';
 import type { PictureAction } from '../../src/lib/features/admin/act-protocol.ts';
-import { isReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 
 export interface PictureRoutesEnv extends ReportsEnv {
 	/** Per-address limit on pictures checked (wrangler.jsonc). */
@@ -159,10 +159,10 @@ async function adminPicture(
 	const body = (await readCappedJson(request, 100)) as Partial<PictureDecision> | undefined;
 	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
 	if (!decision) return text('Bad decision', 400);
-	if (decision === 'remove' && !isReportRule(body?.rule)) return text('Bad rule', 400);
-	// Child abuse breaks the rule about people under 18, which an admin may also name when removing
-	// a picture: its owner reads the same either way, and not that it was reported.
-	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'minors' as const }[decision];
+	if (decision === 'remove' && !isPictureRule(body?.rule)) return text('Bad rule', 400);
+	// The owner of one reported as child abuse must not learn that, so they read what most removals
+	// say, whatever was sent.
+	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'sexual' as const }[decision];
 	const now = Date.now();
 	const { account, sender } = (await box.answering(report)) ?? {};
 	const user =

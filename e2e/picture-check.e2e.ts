@@ -116,6 +116,7 @@ test('an admin removes a picture for the rule it broke', async ({ page }, testIn
 	const remove = asks.getByRole('button', { name: 'Remove', exact: true });
 	await expect(remove).toBeDisabled();
 	await asks.getByRole('combobox', { name: 'Rule broken' }).tap();
+	await expect(page.getByRole('option', { name: 'someone under 18' })).toHaveCount(0);
 	await page.getByRole('option', { name: "Illegal, or someone else's work" }).tap();
 	await remove.tap();
 	await expect(asks).toBeHidden();

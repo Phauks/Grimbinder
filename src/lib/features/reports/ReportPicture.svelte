@@ -1,7 +1,10 @@
 <script lang="ts">
 	import {
 		reportPicturePath,
-		type PictureDecision
+		isPictureRule,
+		PICTURE_RULES,
+		type PictureDecision,
+		type PictureRule
 	} from '#lib/core/protocol/pictures/picture-check.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { decidePicture } from '#lib/features/pictures/picture-check-api.ts';
@@ -9,7 +12,6 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -28,12 +30,12 @@
 	let reporting = $state(false);
 	/** Asking which rule it broke, to remove it. */
 	let removing = $state(false);
-	let rule = $state<ReportRule>();
-	const rules = REPORT_RULES.map((value) => ({ value, label: t(`reports.rule.${value}`) }));
+	let rule = $state<PictureRule>();
+	const rules = PICTURE_RULES.map((value) => ({ value, label: t(`reports.rule.${value}`) }));
 	const closed = $derived(gone || isClosedStatus(report.status));
 
 	function askRule(): void {
-		rule = report.rule;
+		rule = isPictureRule(report.rule) ? report.rule : undefined;
 		removing = true;
 	}
 
@@ -102,6 +104,7 @@
 			placeholder={t('reports.rule.choose')}
 			onChange={(value) => (rule = value)}
 		/>
+		<p>{t('pictures.removeNotAbuse')}</p>
 	</div>
 	{#snippet actions()}
 		<ModalActions

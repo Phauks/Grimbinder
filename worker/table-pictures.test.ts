@@ -204,6 +204,7 @@ describe('an admin with the link of a table picture', () => {
 		expect(await noticesOf(owner)).toBeUndefined();
 		const data = await (await owner.get('/api/account/export')).text();
 		expect(data).not.toContain('Tabletop Simulator picture');
+		expect(data).not.toContain('picture-removed');
 	});
 });
 
