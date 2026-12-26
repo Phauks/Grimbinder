@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { goTo } from './shell.ts';
 
 // Trevor (2026-12-25, "Mock it, call it Downloads", picked "A: This device first"): the menu's
@@ -44,29 +44,43 @@ test.describe('on a computer', () => {
 		deviceScaleFactor: 1
 	});
 
-	test('offers this system’s program first, with its size', async ({ page }) => {
+	test('offers our own app, then this system’s program, with their sizes', async ({ page }) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
-		await page.route('**/api/call-host/program/*', (route) =>
+		const file = (size: number) => (route: Route) =>
 			route.fulfill({
-				headers: {
-					'Content-Type': 'application/octet-stream',
-					'Content-Length': '9800000'
-				},
-				body: Buffer.alloc(9_800_000)
-			})
-		);
+				headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(size) },
+				body: Buffer.alloc(size)
+			});
+		await page.route('**/api/app/file/windows', file(11_400_000));
+		await page.route('**/api/call-host/program/*', file(9_800_000));
 		await page.goto('/downloads');
+		await expect(page.getByText('11.4 MB · .exe file')).toBeVisible();
+		await expect(page.getByText('Windows warns you the first time.')).toBeVisible();
 		const programs = page.getByTestId('downloads-programs').getByRole('listitem');
 		await expect(programs).toHaveText([/Windows 9\.8 MB · \.exe file/, /Mac/, /Linux/]);
-		await expect(page.getByText('Windows warns you the first time.')).toBeVisible();
+
+		// A download goes past page.route, so this checks where it asks, not what comes back.
+		for (const [button, path] of [
+			['download-app', '/api/app/file/windows'],
+			['download-windows', '/api/call-host/program/windows']
+		]) {
+			const got = page.waitForEvent('download');
+			await page.getByTestId(button).click();
+			expect(new URL((await got).url()).pathname).toBe(path);
+		}
+	});
+});
+
+test.describe('on a Linux computer', () => {
+	test.use({ userAgent: AGENT('X11; Linux x86_64'), isMobile: false, hasTouch: false });
+
+	test('installs the app from the browser, which has calls there', async ({ page }) => {
+		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
+		await page.goto('/downloads');
 		// Nothing has offered an install yet, so the button waits in its place.
 		await expect(
 			page.getByRole('main').getByRole('button', { name: 'Install app' })
 		).toBeDisabled();
-
-		// A download goes past page.route, so this checks where it asks, not what comes back.
-		const file = page.waitForEvent('download');
-		await page.getByTestId('download-windows').click();
-		expect((await file).url()).toMatch(/\/api\/call-host\/program\/windows$/);
+		await expect(page.getByTestId('download-app')).toHaveCount(0);
 	});
 });

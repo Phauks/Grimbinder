@@ -2,16 +2,14 @@
 	import { onMount } from 'svelte';
 	import { BRAND, APP_NAME } from '#lib/core/brand.ts';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
+	import { appFilePath } from '#lib/core/protocol/app-files.ts';
 	import {
+		programPath,
 		PROGRAM_SYSTEMS,
 		PROGRAM_VERSION,
 		type ProgramSystem
 	} from '#lib/core/sync/call-host.ts';
-	import {
-		downloadProgram,
-		programSize,
-		thisSystem
-	} from '#lib/features/call-host/program-here.svelte.ts';
+	import { downloadProgram, thisSystem } from '#lib/features/call-host/program-here.svelte.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import InstallSteps from '#lib/features/settings/InstallSteps.svelte';
@@ -24,12 +22,15 @@
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { downloadInstaller, installerSize } from '#lib/ui/installer.ts';
+	import { ownApp } from '#lib/ui/own-app.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 
 	/**
 	 * Downloads (Trevor, 2026-12-25: "Mock it, call it Downloads", picked "A: This device
 	 * first"): the app on the device in hand, then how other devices get it, and beside them the
-	 * program that carries a call on the host's computer, for this computer's system first.
+	 * program that carries a call on the host's computer, for this computer's system first. Windows
+	 * and Mac get our own app (plan M205), which carries calls itself.
 	 */
 	type Device = 'ios' | 'android' | 'computer';
 
@@ -38,6 +39,9 @@
 	const computer = thisPlatform() === 'desktop';
 	const device: Device = computer ? 'computer' : isIos(thisBrowser()) ? 'ios' : 'android';
 	const system = thisSystem();
+	/** Our own app's file for this computer. Linux's web engine has no calls: a browser's app does. */
+	const own = computer && system !== 'linux' ? system : undefined;
+	const inOwn = ownApp();
 
 	/** An app's own web view can't install: it gets the way out to a browser instead. */
 	const inApp = $derived(installApp.route === 'android-in-app');
@@ -49,7 +53,7 @@
 			id: 'computer',
 			icon: 'browserMenu',
 			name: 'downloads.computer',
-			line: 'downloads.browserLine'
+			line: 'downloads.openThere'
 		}
 	] as const;
 	const others = OTHERS.filter((each) => each.id !== device);
@@ -72,27 +76,23 @@
 		: PROGRAM_SYSTEMS;
 
 	let sizes = $state<Partial<Record<ProgramSystem, number>>>({});
+	let ownSize = $state<number>();
 	onMount(() => {
 		for (const each of PROGRAM_SYSTEMS) {
-			void programSize(each).then((size) => (sizes[each] = size));
+			void installerSize(programPath(each)).then((size) => (sizes[each] = size));
 		}
+		if (own) void installerSize(appFilePath(own)).then((size) => (ownSize = size));
 	});
 	/** "9.8 MB · .exe file", the size once the server has said it. */
-	function fileLine(each: ProgramSystem): string {
-		const bytes = sizes[each];
+	function fileLine(each: ProgramSystem, bytes = sizes[each]): string {
 		const file = words(PROGRAMS[each].file);
 		return bytes ? `${t('downloads.size', { size: (bytes / 1e6).toFixed(1) })} · ${file}` : file;
 	}
 
-	async function download(each: ProgramSystem): Promise<void> {
-		if (!(await downloadProgram(each))) toast(t('downloads.cantGet'));
+	async function download(file: Promise<boolean>): Promise<void> {
+		if (!(await file)) toast(t('downloads.cantGet'));
 	}
 </script>
-
-{#snippet byHand()}
-	<p class="note">{t('downloads.byHand')}</p>
-	<p class="note">{t('downloads.mac')}</p>
-{/snippet}
 
 <!-- The browser's own prompt where it offers one. The button keeps its place until it does, so
      nothing moves when the offer arrives a moment after the page. -->
@@ -113,7 +113,29 @@
 	{#snippet subtitle()}{t('downloads.sub')}{/snippet}
 	<Panel first>
 		<PageSection title={t(computer ? 'downloads.onComputer' : 'downloads.onDevice')} card>
-			{#if installApp.installed}
+			{#if inOwn}
+				<ul>
+					<ItemRow
+						icon="check"
+						name={APP_NAME}
+						line={t('downloads.ownVersion', { version: inOwn.version })}
+					/>
+				</ul>
+			{:else if own}
+				<ul>
+					<ItemRow icon="installApp" name={APP_NAME} line={fileLine(own, ownSize)} wrap>
+						{#snippet end()}<Button
+								variant="accent"
+								icon="download"
+								data-testid="download-app"
+								onclick={() => void download(downloadInstaller(appFilePath(own)))}
+								>{t('downloads.download')}</Button
+							>{/snippet}
+					</ItemRow>
+				</ul>
+				<p>{t(`voice.mine.first.${own}`)}</p>
+				<p class="note">{t('downloads.appDoes')}</p>
+			{:else if installApp.installed}
 				<ul>
 					<ItemRow icon="check" name={APP_NAME} line={t('downloads.installed')} />
 				</ul>
@@ -125,7 +147,7 @@
 				<InstallSteps route="android-menu" />
 			{:else}
 				{@render installRow('downloads.ownWindow')}
-				{@render byHand()}
+				<p class="note">{t('downloads.byHand')}</p>
 			{/if}
 		</PageSection>
 		<PageSection title={t('downloads.other')} card>
@@ -153,17 +175,18 @@
 							{#snippet end()}
 								{#if computer}
 									<Button
-										variant={each === system ? 'accent' : 'quiet'}
+										variant={each === system && !own ? 'accent' : 'quiet'}
 										icon="download"
 										data-testid="download-{each}"
-										onclick={() => void download(each)}>{t('downloads.download')}</Button
+										onclick={() => void download(downloadProgram(each))}
+										>{t('downloads.download')}</Button
 									>
 								{/if}
 							{/snippet}
 						</ItemRow>
 					{/each}
 				</ul>
-				{#if computer && system !== 'linux'}<p>{t(`voice.mine.first.${system}`)}</p>{/if}
+				{#if own}<p>{t('downloads.hostOr')}</p>{/if}
 				<p class="note">{t('downloads.then')}</p>
 				<p class="note">{t('downloads.version', { version: PROGRAM_VERSION })}</p>
 			</PageSection>
@@ -173,7 +196,8 @@
 
 <Dialog bind:open title={words(shown.name)}>
 	{#if shown.id === 'computer'}
-		{@render byHand()}
+		<p>{t('downloads.onIt')}</p>
+		<p>{t('downloads.onLinux')}</p>
 	{:else}
 		<InstallSteps route={STEPS[shown.id]} />
 	{/if}

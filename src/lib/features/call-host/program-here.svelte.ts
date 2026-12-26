@@ -5,6 +5,7 @@
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { programPath, type CallProgram, type ProgramSystem } from '#lib/core/sync/call-host.ts';
 import type { ServerMessage } from '#lib/core/sync/room-protocol.ts';
+import { downloadInstaller, follow } from '#lib/ui/installer.ts';
 import { appCan, askApp } from '#lib/ui/own-app.ts';
 import { ownHostKey } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -42,16 +43,6 @@ export const programHere = {
 /** This page is in our own app, which carries a call itself: nothing to download or open. */
 export const appCarries = (): boolean => appCan('carry');
 
-/** Follows a link as if it was pressed, which leaves this page where it is. */
-function follow(href: string, download = false): void {
-	const link = document.createElement('a');
-	link.href = href;
-	if (download) link.download = '';
-	document.body.append(link);
-	link.click();
-	link.remove();
-}
-
 /**
  * Opens the program on this computer for room `code`, with a new key; whether it could ask. Our
  * own app says whether it reached the room.
@@ -82,21 +73,9 @@ export async function stopCarrying(): Promise<void> {
 
 /** Downloads the program for `system`; false when our server has none to give. */
 export async function downloadProgram(system: ProgramSystem): Promise<boolean> {
-	const file = programPath(system);
-	// Asked first, as a download that fails says so nowhere but in the browser's own list.
-	const there = await fetchWithTimeout(file, { method: 'HEAD' }).catch(() => undefined);
-	if (!there?.ok) return false;
-	follow(file, true);
-	programHere.got();
-	return true;
-}
-
-/** How big `system`'s installer is, in bytes; undefined when our server can't say. */
-export async function programSize(system: ProgramSystem): Promise<number | undefined> {
-	const there = await fetchWithTimeout(programPath(system), { method: 'HEAD' }).catch(
-		() => undefined
-	);
-	return (there?.ok && Number(there.headers.get('Content-Length'))) || undefined;
+	const got = await downloadInstaller(programPath(system));
+	if (got) programHere.got();
+	return got;
 }
 
 /** This computer's system, from its browser. */
