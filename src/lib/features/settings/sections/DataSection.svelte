@@ -154,7 +154,6 @@
 {#each DOC_KINDS as kind (kind)}
 	<SettingToggle
 		label={syncLabel(kind)}
-		description={signedIn ? undefined : t('settings.syncSignedOut')}
 		checked={signedIn && accountSync.enabled(kind)}
 		onChange={(on) => syncKind(kind, on)}
 	/>

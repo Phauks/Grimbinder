@@ -53,7 +53,10 @@ export interface PictureDecision {
 	rule?: PictureRule;
 }
 
-/** The link of a picture in someone's Tabletop Simulator table, which nobody can list. */
+/**
+ * The link of a picture in someone's Tabletop Simulator table, put online or opened in a room,
+ * which nobody can list.
+ */
 export interface PictureLink {
 	link: string;
 }

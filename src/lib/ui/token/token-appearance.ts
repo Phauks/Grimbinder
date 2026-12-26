@@ -11,20 +11,17 @@ export const TOKEN_COLOURS = [
 	{
 		key: 'face',
 		label: 'characters.colour.face',
-		description: 'characters.colour.faceHelp',
 		variables: ['--token-face']
 	},
 	{
 		// The line round the face, separate from its fill (Trevor, 2026-10-18).
 		key: 'rim',
 		label: 'characters.colour.rim',
-		description: 'characters.colour.rimHelp',
 		variables: ['--token-face-shade']
 	},
 	{
 		key: 'reminder',
 		label: 'characters.colour.reminder',
-		description: 'characters.colour.reminderHelp',
 		variables: ['--reminder-face']
 	},
 	{
@@ -39,7 +36,6 @@ export const TOKEN_COLOURS = [
 	{
 		key: 'ink',
 		label: 'characters.colour.ink',
-		description: 'characters.colour.inkHelp',
 		variables: ['--on-token']
 	},
 	{
@@ -47,14 +43,14 @@ export const TOKEN_COLOURS = [
 		// text color"). Saved settings from before take the character token's.
 		key: 'reminderInk',
 		label: 'characters.colour.reminderInk',
-		description: 'characters.colour.reminderInkHelp',
 		variables: ['--on-reminder']
 	}
 ] as const satisfies readonly {
 	key: string;
 	/** Catalog keys for the setting's label and description. */
 	label: PlainMessageKey;
-	description: PlainMessageKey;
+	/** Only where the label isn’t enough. */
+	description?: PlainMessageKey;
 	variables: readonly CssVariable[];
 	/** Not a theme colour: unset, it shows as this colour does. */
 	follows?: string;

@@ -1,0 +1,34 @@
+<script lang="ts">
+	import type { OwnPiece } from '#lib/core/open-table/pieces.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import PieceTop from './PieceTop.svelte';
+
+	/** What can be done with the chosen piece of this person's own hand. */
+	interface Props {
+		piece: OwnPiece;
+		titled?: boolean;
+		disabled: boolean;
+		onplay: (down: boolean) => void;
+	}
+	let { piece, titled = false, disabled, onplay }: Props = $props();
+</script>
+
+<div class="piece" data-testid="hand-actions">
+	<PieceTop {piece} {titled} about={t('open-table.hand')} />
+	<div class="actions">
+		<Button icon="show" {disabled} onclick={() => onplay(false)}>{t('open-table.playUp')}</Button>
+		<Button icon="hide" {disabled} onclick={() => onplay(true)}>{t('open-table.playDown')}</Button>
+	</div>
+</div>
+
+<style>
+	.piece {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.actions {
+		display: grid;
+		gap: var(--space-2);
+	}
+</style>

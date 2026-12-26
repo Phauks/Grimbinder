@@ -33,8 +33,6 @@ import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ProfileWords } from '#lib/core/profile/index.ts';
 import { isImageHash } from './room-images.ts';
-import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
-import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
 import type { SlowGame } from './slow-game.ts';
 
 export interface PublicSeat {
@@ -144,17 +142,13 @@ export interface PublicCorner {
 export interface PublicLook {
 	/**
 	 * `script` for the script's own image, `image` for a picture, `layers` for someone's own
-	 * layers, or a built-in background's id.
+	 * layers.
 	 */
-	background?: string;
+	background?: (typeof LOOK_BACKGROUNDS)[number];
 	/** The picture the room holds (core/sync/room-images.ts), by its hash, with `image`. */
 	image?: string;
-	/** A moving background and its settings, with `moving` (M43). */
-	moving?: MovingChoice;
 	/** The layered background the room holds (room-background.ts), by its hash, with `layers`. */
 	layers?: string;
-	/** A still background and its settings, with its id as `background` (M72). */
-	still?: StillChoice;
 	/** The nomination clock the room holds (room-clock.ts), by its hash; the app's own without. */
 	clock?: string;
 	/** How dark the vignette is, 0 to 1, while it is on. */
@@ -163,8 +157,8 @@ export interface PublicLook {
 	logo?: number;
 }
 
-/** Longest background id a look carries: a word, never a link or a picture. */
-const MAX_BACKGROUND_ID = 32;
+/** What a look's background can be: a word, never a link or a picture. */
+const LOOK_BACKGROUNDS = ['script', 'image', 'layers'] as const;
 
 const share = (value: unknown) =>
 	typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : undefined;
@@ -175,23 +169,12 @@ const share = (value: unknown) =>
  */
 export function parsePublicLook(raw: unknown): PublicLook | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-	const { background, image, layers, moving, still, clock, vignette, logo } = raw as Record<
-		string,
-		unknown
-	>;
+	const { background, image, layers, clock, vignette, logo } = raw as Record<string, unknown>;
 	const look: PublicLook = {};
-	if (
-		typeof background === 'string' &&
-		background.length <= MAX_BACKGROUND_ID &&
-		/^[a-z][a-z0-9-]*$/.test(background)
-	)
-		look.background = background;
+	const word = LOOK_BACKGROUNDS.find((known) => known === background);
+	if (word) look.background = word;
 	if (isImageHash(image)) look.image = image;
 	if (isImageHash(layers)) look.layers = layers;
-	const scene = parseMoving(moving);
-	if (scene) look.moving = scene;
-	const surface = parseStill(still);
-	if (surface) look.still = surface;
 	if (isImageHash(clock)) look.clock = clock;
 	const dark = share(vignette);
 	if (dark !== undefined) look.vignette = dark;

@@ -1,3 +1,4 @@
+import { NIGHT_SNOW } from './backgrounds.ts';
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import {
@@ -19,7 +20,7 @@ import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { goTo, partsOf } from './shell.ts';
+import { goTo, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
@@ -269,10 +270,11 @@ test('a download that does not match its checksum is never added', async ({ brow
 	);
 	const { page } = await signedIn(browser, 'checker');
 	await page.goto(`/workshop/${item.body.id}`);
-	// Its versions show the checksum, for anyone to compare.
+	// The checksum is the app's to check: its versions don't show it.
 	const sum = (await workshopChecksum(quietRule('summed-rule', 'Summed Rule', []).file)).slice(7);
 	await openTab(page, 'Versions');
-	await expect(page.getByTestId('workshop-checksum')).toContainText(sum);
+	await expect(page.getByTestId('workshop-versions')).toContainText('Latest');
+	await expect(page.getByTestId('workshop-versions')).not.toContainText(sum);
 
 	// A file changed on the way is refused, and the Library stays as it was.
 	await page.route('**/download', async (route) => {
@@ -758,6 +760,31 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await expect.poll(shown).toBe(accent);
 });
 
+// The app has a dark theme and a light one; the rest are the Workshop's (Trevor, 2026-12-26).
+test('Settings finds more themes in the Workshop', async ({ page }) => {
+	await page.goto('/play');
+	const settings = await openSettingsDialog(page);
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Theme', exact: true })
+		.tap();
+	await expect(settings.getByRole('radio', { name: 'Daylight' })).toBeVisible();
+	await settings.getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(page).toHaveURL(/\/scripts#kind=theme$/);
+});
+
+// The app keeps one recording for the night and one for the day; the rest are sound packs.
+test('Settings finds more sounds in the Workshop', async ({ page }) => {
+	await page.goto('/play');
+	const settings = await openSettingsDialog(page);
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Sound', exact: true })
+		.tap();
+	await settings.getByTestId('sound-packs').getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(page).toHaveURL(/\/scripts#kind=sound-pack$/);
+});
+
 // A download keeps its version until Update, which shows What's new first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
@@ -791,7 +818,7 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 
 // Backgrounds (Trevor, 2026-12-18: "allow animations and backgrounds for games to be workshop
 // items"; "if a background is customizable, then we should profer those controls in the store
-// as well"): one of the app's scenes and its settings, tried and changed on its page.
+// as well"): its layers, tried and changed on its page.
 test('a background is tried on its page, then used on the board from the Library', async ({
 	browser
 }) => {
@@ -808,7 +835,7 @@ test('a background is tried on its page, then used on the board from the Library
 		file: {
 			id: 'ember-hearth',
 			name: `Ember Hearth ${mark}`,
-			scene: { kind: 'moving', id: 'fire', params: {} }
+			scene: NIGHT_SNOW.scene
 		}
 	});
 	expect(published.body.ok).toBe(true);
@@ -816,11 +843,16 @@ test('a background is tried on its page, then used on the board from the Library
 	const { page } = await signedIn(browser, 'decorator');
 	await page.goto(`/workshop/${published.body.id}`);
 	await expect(page.getByTestId('background-preview')).toBeVisible();
-	// Its own settings, as Customise shows them, change the preview before it is added.
-	const settings = page.getByTestId('background-customise');
-	await settings.getByRole('combobox', { name: 'Preset' }).tap();
-	await page.getByRole('option', { name: 'Hearth' }).tap();
-	await expect(settings.getByRole('combobox', { name: 'Preset' })).toHaveText(/Hearth/);
+	// Its layers, as Customise shows them, change the preview before it is added.
+	const preview = page.getByTestId('background-preview').getByTestId('preview-background');
+	await expect(preview).toHaveAttribute('data-layers', '2');
+	await page.getByRole('button', { name: `Customise Ember Hearth ${mark}` }).tap();
+	const editor = page.getByRole('dialog', { name: `Customise Ember Hearth ${mark}` });
+	await editor.getByRole('button', { name: 'Add a layer' }).tap();
+	await page.getByRole('menuitem', { name: 'Glow' }).tap();
+	await editor.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(editor).toBeHidden();
+	await expect(preview).toHaveAttribute('data-layers', '3');
 
 	await page.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
@@ -829,25 +861,8 @@ test('a background is tried on its page, then used on the board from the Library
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 
 	await openTheme(page, 'Background');
-	const tile = page.getByRole('button', { name: `Ember Hearth ${mark}` });
+	const tile = page.getByRole('button', { name: `Ember Hearth ${mark}`, exact: true });
 	await expect(tile).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('button', { name: 'Fire', exact: true })).toHaveAttribute(
-		'aria-pressed',
-		'false'
-	);
-
-	// Anyone may share a background as they have set it.
-	await page.getByRole('button', { name: 'Customise Fire' }).tap();
-	await page
-		.getByRole('dialog', { name: 'Customise Fire' })
-		.getByRole('button', { name: 'Publish to the Workshop' })
-		.tap();
-	const publish = page.getByRole('dialog', { name: 'Publish Fire' });
-	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
-	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
-	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
-	await expect(page.getByTestId('background-preview')).toBeVisible();
 });
 
 // Reports and takedowns (Trevor, 2026-12-18: "allow reporting on each workshop item"; "To delete

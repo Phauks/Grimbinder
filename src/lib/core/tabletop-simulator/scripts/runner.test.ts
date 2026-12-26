@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest';
+import type { Piece } from '../../open-table/pieces.ts';
+import { changedButtons, type ScriptButton } from '../../open-table/script-buttons.ts';
+import type { Json } from '../save-json.ts';
+import { layTable, withPictures } from '../to-table.ts';
+import { ScriptRunner, type ScriptOutput } from './runner.ts';
+import { hasScripts } from './source.ts';
+
+const at = (posX: number, posZ: number, more: Json = {}) => ({
+	...{ posX, posY: 1, posZ, rotX: 0, rotY: 180, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1 },
+	...more
+});
+const SHEET = { FaceURL: 'https://x.test/f.png', BackURL: 'https://x.test/b.png' };
+const CustomDeck = { 1: { ...SHEET, NumWidth: 10, NumHeight: 7 } };
+const card = (n: number, more: Json = {}): Json => ({
+	Name: 'Card',
+	GUID: `card0${n}`,
+	Nickname: `Card ${n}`,
+	CardID: 100 + n,
+	CustomDeck,
+	Transform: at(0, 0),
+	...more
+});
+const DECK = {
+	Name: 'Deck',
+	GUID: 'deck01',
+	Nickname: 'The deck',
+	Transform: at(0, 0, { rotZ: 180 }),
+	DeckIDs: [101, 102, 103],
+	CustomDeck,
+	ContainedObjects: [card(1), card(2), card(3)]
+};
+const hand = (color: string, x: number) => ({
+	Name: 'HandTrigger',
+	GUID: `hand${color.slice(0, 2)}`,
+	FogColor: color,
+	Transform: at(x, -20, { scaleX: 10, scaleZ: 5 })
+});
+const BLOCK = { Name: 'BlockSquare', GUID: 'block1', Nickname: 'Block', Transform: at(5, 5) };
+const PEOPLE = [
+	{ member: 'ann', name: 'Ann', host: true },
+	{ member: 'bo', name: 'Bo', host: false }
+];
+
+/** A table whose scripts are running, in a room that makes each change they send. */
+function play(LuaScript: string, ObjectStates: Json[] = [DECK, BLOCK], saved = {}) {
+	const json: Json = {
+		LuaScript,
+		ObjectStates: [...ObjectStates, hand('White', -8), hand('Red', 8)]
+	};
+	const layout = layTable(json, 'A table');
+	const pieces = new Map(withPictures(layout, new Map()).map((piece) => [piece.id, piece]));
+	const out: ScriptOutput[] = [];
+	let [time, ids, seed] = [0, 0, 1];
+	const runner = new ScriptRunner({
+		source: { json, size: layout.size, origin: layout.origin },
+		saved,
+		now: () => time,
+		id: () => `new-${ids++}`,
+		random: () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+		send: (output) => {
+			out.push(output);
+			if (output.type !== 'change') return;
+			for (const { piece, was } of output.change.set) {
+				const there = pieces.get(piece.id);
+				expect(there ? (there.rev ?? 0) : undefined).toBe(was);
+				pieces.set(piece.id, piece);
+			}
+			for (const { id } of output.change.gone) expect(pieces.delete(id)).toBe(true);
+			queueMicrotask(() => runner.receive({ type: 'done', n: output.n }));
+		}
+	});
+	runner.receive({ type: 'people', people: PEOPLE });
+	runner.receive({ type: 'all', turn: 1, pieces: [...pieces.values()] });
+	const said = () =>
+		out.flatMap((o) => (o.type === 'say' ? [o.words] : o.type === 'problem' ? [o.problem] : []));
+	return {
+		runner,
+		out,
+		said,
+		pieces,
+		named: (words: string): Piece =>
+			[...pieces.values()].find((p) => p.pile.length === 1 && p.pile[0].front.words === words)!,
+		buttons: () =>
+			out.reduce<ScriptButton[]>(
+				(was, o) => (o.type === 'buttons' ? changedButtons(was, o) : was),
+				[]
+			),
+		wait: (ms: number) => {
+			for (const end = time + ms; time < end;) {
+				time += 50;
+				runner.receive({ type: 'tick' });
+			}
+		}
+	};
+}
+
+describe("a table's scripts", () => {
+	it('take cards from a deck, turn them over and put them somewhere', () => {
+		const { said, named, pieces } = play(`
+			function onLoad()
+				local deck = getObjectFromGUID('deck01')
+				printToAll(deck.getName() .. ' ' .. deck.getQuantity() .. ' ' .. deck.tag)
+				local card = deck.takeObject({ position = {10, 1, 0}, flip = true })
+				printToAll(card.getName() .. ' ' .. card.getGUID() .. ' ' .. deck.getQuantity())
+				deck.takeObject({ guid = 'card03', position = {-10, 1, 0} })
+				printToAll(tostring(getObjectFromGUID('deck01')) .. ' ' .. getObjectFromGUID('card02').tag)
+			end`);
+		expect(said()).toEqual(['The deck 3 Deck', 'Card 1 card01 2', 'nil Card']);
+		const [one, two, three] = [named('Card 1'), named('Card 2'), named('Card 3')];
+		expect(one.down).toBeUndefined();
+		expect(three.down).toBe(true);
+		expect(one.x - two.x).toBe(45);
+		expect(two.x - three.x).toBe(45);
+		expect(pieces.size).toBe(4);
+	});
+
+	it('deal to the people who are here, whose cards only they have', () => {
+		const { pieces, said } = play(`
+			function onLoad()
+				getObjectFromGUID('deck01').deal(1)
+				for _, color in ipairs(getSeatedPlayers()) do
+					printToAll(color .. ' ' .. Player[color].steam_name .. ' ' .. Player[color].getHandObjects()[1].getName())
+				end
+			end`);
+		expect(said()).toEqual(['White Ann Card 1', 'Red Bo Card 2']);
+		expect([...pieces.values()].flatMap((p) => p.holder ?? []).toSorted()).toEqual(['ann', 'bo']);
+	});
+
+	it('put out buttons that call them, and say who pressed', () => {
+		const { runner, buttons, said, named } = play(`
+			function onLoad()
+				getObjectFromGUID('block1').createButton({
+					label = 'Deal', click_function = 'pressed', function_owner = self,
+					position = {1, 0.5, 0}, width = 1000, height = 500, font_size = 250
+				})
+			end
+			function pressed(obj, color, alt)
+				obj.editButton({ index = 0, label = color })
+				obj.setName(obj.getName() .. '!')
+			end`);
+		const [button] = buttons();
+		expect(button).toMatchObject({ on: named('Block').id, x: 4.5, y: 0, width: 9, height: 4.5 });
+		// Whoever has the file could look a hidden card up by its GUID.
+		expect(button.id).not.toContain('block1');
+		runner.receive({ type: 'press', by: 'bo', id: button.id });
+		expect(buttons()[0].label).toBe('Red');
+		expect(named('Block!')).toBeDefined();
+		expect(said()).toEqual([]);
+	});
+
+	it('wait, count and stop', () => {
+		const { said, wait } = play(`
+			function onLoad()
+				local n = 0
+				Wait.time(function() n = n + 1 printToAll('tick ' .. n) end, 1, 3)
+				Wait.condition(|| printToAll('two'), || n == 2)
+				Timer.create({ identifier = 't', function_name = 'late', delay = 5, parameters = { a = 7 } })
+				local stopped = Wait.time(|| printToAll('never'), 1)
+				Wait.stop(stopped)
+				startLuaCoroutine(self, 'steps')
+			end
+			function late(given) printToAll('late ' .. given.a) end
+			function steps() coroutine.yield(0) printToAll('stepped') return 1 end`);
+		wait(6000);
+		expect(said().toSorted()).toEqual(['late 7', 'stepped', 'tick 1', 'tick 2', 'tick 3', 'two']);
+	});
+
+	it('hear of what people do at the table', () => {
+		const { runner, said, named, pieces } = play(
+			`function onObjectDrop(color, obj) printToAll(color .. ' dropped ' .. obj.getName()) end
+			function onObjectEnterScriptingZone(zone, obj) printToAll(zone.getGUID() .. ' has ' .. obj.getName() .. ' of ' .. #zone.getObjects()) end
+			function onObjectLeaveContainer(box, obj) printToAll(obj.getName() .. ' left ' .. box.getName()) end
+			function onObjectDestroy(obj) printToAll('no more ' .. obj.getName()) end`,
+			[
+				DECK,
+				BLOCK,
+				{
+					Name: 'ScriptingTrigger',
+					GUID: 'zone01',
+					Transform: at(-10, 5, { scaleX: 4, scaleZ: 4 })
+				}
+			]
+		);
+		const block = named('Block');
+		runner.receive({
+			type: 'change',
+			by: 'bo',
+			set: [{ ...block, x: block.x - 15 * 4.5 }],
+			gone: []
+		});
+		const deck = [...pieces.values()].find((p) => p.pile.length === 3)!;
+		const top = deck.pile[2];
+		runner.receive({
+			type: 'change',
+			by: 'ann',
+			set: [
+				{ ...deck, pile: deck.pile.slice(0, 2), rev: 5 },
+				{ id: 'taken', shape: 'card', x: 9, y: 9, z: 99, turn: 0, pile: [top] }
+			],
+			gone: []
+		});
+		runner.receive({ type: 'change', by: 'bo', set: [], gone: [block.id] });
+		expect(said()).toEqual([
+			'Red dropped Block',
+			'zone01 has Block of 1',
+			'Card 1 left The deck',
+			'White dropped Card 1',
+			'no more Block'
+		]);
+	});
+
+	it('keep their own globals, and call and read each other', () => {
+		const { said } = play(
+			`total = 1
+			function onLoad()
+				local block = getObjectFromGUID('block1')
+				printToAll(block.call('twice', { n = 4 }) .. ' ' .. block.getVar('mine'))
+			end
+			function add(p) return total + p.n end`,
+			[
+				{
+					...BLOCK,
+					LuaScript: "mine = 'own' function twice(p) return Global.call('add', p) * 2 end"
+				}
+			]
+		);
+		expect(said()).toEqual(['10 own']);
+	});
+
+	it('keep what they save for the next time', () => {
+		const lua = `function onLoad(kept) printToAll('had ' .. kept) end
+			function onSave() return JSON.encode({ round = 2, [5] = { 'a' } }) end`;
+		const { wait, out } = play(lua);
+		wait(25_000);
+		const saved = out.findLast((o) => o.type === 'saved')?.saved;
+		expect(JSON.parse(saved!['-1'])).toEqual({ round: 2, 5: ['a'] });
+		expect(play(lua, [], saved).said()).toEqual([`had ${saved!['-1']}`]);
+	});
+
+	it('go on past a mistake and past commands that do nothing here, and the host is told', () => {
+		const { out, said } = play(
+			`function onLoad()
+				self.UI.setAttribute('a', 'b', 'c')
+				Lighting.setAmbientColor({ 1, 1, 1 })
+				getObjectFromGUID('block1').setInvisibleTo({ 'Red' })
+				WebRequest.get('https://example.com', function(r) printToAll(tostring(r.is_error)) end)
+				printToAll('here')
+				local none = nil
+				none.x = 1
+			end`
+		);
+		expect(said()).toEqual(['here', expect.stringMatching(/^Global:8: /)]);
+		expect(out.flatMap((o) => (o.type === 'missing' ? [o.name] : []))).toEqual([
+			'UI.setAttribute',
+			'Lighting.setAmbientColor',
+			'setInvisibleTo',
+			'WebRequest.get'
+		]);
+	});
+
+	it('name colours of their own, and go on past the parts of a model', () => {
+		const { out, said } = play(`function onLoad()
+			Color.Add('inn_gold', Color(1, 0.8, 0))
+			printToAll(Color.inn_gold:toHex() .. #Color.list .. Color.fromString('Red').r)
+			getObjectFromGUID('block1').getComponentInChildren('Light').set('enabled', false)
+			printToAll('on')
+		end`);
+		expect(said()).toEqual(['ffcc00130.856', 'on']);
+		expect(out).toContainEqual({ type: 'missing', name: 'getComponentInChildren' });
+	});
+
+	it('put a thing under the table out of sight, and bring it back', () => {
+		const { pieces, named, runner, buttons } = play(`
+			function onLoad()
+				local block = getObjectFromGUID('block1')
+				self.createButton = nil
+				block.setPosition({ 5, -5, 5 })
+				getObjectFromGUID('deck01').createButton({ label = 'Show', click_function = 'show', width = 500, height = 500 })
+			end
+			function show() getObjectFromGUID('block1').setPosition({ 0, 1, 5 }) end`);
+		expect(named('Block')).toBeUndefined();
+		expect(pieces.size).toBe(1);
+		runner.receive({ type: 'press', by: 'ann', id: buttons()[0].id });
+		expect(named('Block')).toBeDefined();
+	});
+
+	it("isn't started for a table with none", () => {
+		expect(hasScripts({ LuaScript: ' ', ObjectStates: [DECK] })).toBe(false);
+		const inBag = { ...BLOCK, Name: 'Bag', ContainedObjects: [{ ...BLOCK, LuaScript: 'x = 1' }] };
+		expect(hasScripts({ ObjectStates: [inBag] })).toBe(true);
+	});
+});

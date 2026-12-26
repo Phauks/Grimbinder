@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { Layer } from '#lib/core/backgrounds/layers.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import type { GameLog } from '#lib/core/engine/index.ts';
 	import { charactersInPlay, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
@@ -34,8 +35,9 @@
 		layout: PublicSeatLayout;
 		corner: PublicCorner;
 		look?: PublicLook;
-		/** The board's own background picture, or the room it comes from (PlayerGrim). */
+		/** The board's own background picture or layers, or the room they come from (PlayerGrim). */
 		picture?: Blob;
+		layers?: readonly Layer[];
 		pictureRoom?: string;
 		/**
 		 * Where notes and guesses are kept: the Storyteller's own unless given (the grim cover
@@ -57,6 +59,7 @@
 		corner,
 		look,
 		picture,
+		layers,
 		pictureRoom,
 		notebook,
 		watched,
@@ -128,6 +131,7 @@
 		corner: town.corner,
 		look,
 		picture,
+		layers,
 		pictureRoom,
 		guessKey,
 		final

@@ -51,9 +51,9 @@ function list(env: Env, key: string): ScheduleList | undefined {
 	return env.DATA ? remote<ScheduleList>(env.DATA, 'schedule-list', key) : undefined;
 }
 
-const accountList = (id: string) => `account:${id}`;
-const groupList = (code: string) => `group:${code}`;
-const PUBLIC_LIST = 'public';
+export const accountList = (id: string) => `account:${id}`;
+export const groupList = (code: string) => `group:${code}`;
+export const PUBLIC_LIST = 'public';
 
 /** The lists a game shows in, from its visibility. */
 function shownLists(visibility: string[]): string[] {
@@ -70,7 +70,7 @@ async function account(env: Env, id: string): Promise<ScheduleAccount | undefine
 	return user ? { id, username: user.username, icon: user.icon } : undefined;
 }
 
-function roleOf(record: GameRecord, viewer: string | undefined): ScheduleRole {
+export function roleOf(record: GameRecord, viewer: string | undefined): ScheduleRole {
 	if (!viewer) return 'signed-out';
 	if (record.host === viewer) return 'host';
 	if (record.people.some((p) => p.id === viewer)) return 'going';
@@ -105,11 +105,7 @@ function summary(
 }
 
 /** The games on a list, soonest first; ids whose game is gone are taken off it. */
-async function readList(
-	env: Env,
-	key: string,
-	viewer: string | undefined
-): Promise<ScheduleSummary[]> {
+export async function listed(env: Env, key: string): Promise<{ id: string; record: GameRecord }[]> {
 	const store = list(env, key);
 	if (!store) return [];
 	const now = Date.now();
@@ -120,11 +116,25 @@ async function readList(
 				await store.remove(id);
 				return undefined;
 			}
+			return { id, record };
+		})
+	);
+	return found
+		.filter((each) => each !== undefined)
+		.sort((a, b) => a.record.draft.at - b.record.draft.at);
+}
+
+async function readList(
+	env: Env,
+	key: string,
+	viewer: string | undefined
+): Promise<ScheduleSummary[]> {
+	return Promise.all(
+		(await listed(env, key)).map(async ({ id, record }) => {
 			const host = record.host ? ((await account(env, record.host)) ?? null) : null;
 			return summary(id, record, host, viewer);
 		})
 	);
-	return found.filter((s) => s !== undefined).sort((a, b) => a.at - b.at);
 }
 
 /** The games scheduled in a group, for its posts on Discord (discord/games.ts). */
@@ -146,7 +156,7 @@ export async function groupSchedule(
 const groupsIn = (visibility: readonly string[]) =>
 	visibility.filter((entry) => entry !== PUBLIC_VISIBILITY);
 
-async function view(
+export async function view(
 	env: Env,
 	id: string,
 	record: GameRecord,
@@ -233,7 +243,7 @@ async function checkVisibility(
 	return out;
 }
 
-async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleChange> {
+export async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleChange> {
 	const now = Date.now();
 	const draft = parseDraft(raw, now);
 	if (!draft || draft.at < now) return { ok: false, reason: 'invalid' };
@@ -316,7 +326,7 @@ async function unlist(env: Env, id: string, people: string[], visibility: string
 	]);
 }
 
-async function act(
+export async function act(
 	env: Env,
 	accountId: string,
 	id: string,

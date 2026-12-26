@@ -273,6 +273,7 @@ import ph_stack_thin from '~icons/ph/stack-thin';
 import ph_stamp_thin from '~icons/ph/stamp-thin';
 import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
+import ph_stethoscope_thin from '~icons/ph/stethoscope-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
 import ph_storefront_thin from '~icons/ph/storefront-thin';
@@ -283,6 +284,7 @@ import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
 import ph_tag_thin from '~icons/ph/tag-thin';
 import ph_tag_simple_thin from '~icons/ph/tag-simple-thin';
+import ph_terminal_window_thin from '~icons/ph/terminal-window-thin';
 import ph_text_aa_thin from '~icons/ph/text-aa-thin';
 import ph_text_align_left_thin from '~icons/ph/text-align-left-thin';
 import ph_text_t_thin from '~icons/ph/text-t-thin';
@@ -601,6 +603,7 @@ const icons: IconMap = {
 	'ph:stamp-thin': ph_stamp_thin,
 	'ph:star-thin': ph_star_thin,
 	'ph:star-half-thin': ph_star_half_thin,
+	'ph:stethoscope-thin': ph_stethoscope_thin,
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
 	'ph:storefront-thin': ph_storefront_thin,
@@ -611,6 +614,7 @@ const icons: IconMap = {
 	'ph:swap-thin': ph_swap_thin,
 	'ph:tag-thin': ph_tag_thin,
 	'ph:tag-simple-thin': ph_tag_simple_thin,
+	'ph:terminal-window-thin': ph_terminal_window_thin,
 	'ph:text-aa-thin': ph_text_aa_thin,
 	'ph:text-align-left-thin': ph_text_align_left_thin,
 	'ph:text-t-thin': ph_text_t_thin,

@@ -260,6 +260,25 @@ describe('taking an item down', () => {
 		expect((await author.get(`${ITEMS}/${id}/file`)).status).toBe(404);
 	});
 
+	it('picked by an admin, it says so in the list until it is taken off', async () => {
+		const author = await signedIn('picked@example.com', 'Picked');
+		const { id } = await published(author);
+		const linked = await published(author, { access: 'link' });
+		const picked = async () =>
+			((await (await new Device().get(ITEMS)).json()) as WorkshopList).items.find(
+				(item) => item.id === id
+			)?.picked;
+		expect((await author.post(itemPath(id, 'pick'), { picked: true })).status).toBe(404);
+		expect(await picked()).toBeUndefined();
+		const admin = await signedIn(ADMIN_EMAIL);
+		expect((await admin.post(itemPath(id, 'pick'), { picked: 'yes' })).status).toBe(400);
+		expect((await admin.post(itemPath(linked.id, 'pick'), { picked: true })).status).toBe(404);
+		expect((await admin.post(itemPath(id, 'pick'), { picked: true })).status).toBe(200);
+		expect(await picked()).toBeGreaterThan(0);
+		expect((await admin.post(itemPath(id, 'pick'), { picked: false })).status).toBe(200);
+		expect(await picked()).toBeUndefined();
+	});
+
 	it('happens to every item and favourite of a deleted account', async () => {
 		const author = await signedIn('leaver@example.com', 'Leaver');
 		const { id } = await published(author);

@@ -164,12 +164,14 @@ import ph_stack from '~icons/ph/stack';
 import ph_stamp from '~icons/ph/stamp';
 import ph_star from '~icons/ph/star';
 import ph_star_half from '~icons/ph/star-half';
+import ph_stethoscope from '~icons/ph/stethoscope';
 import ph_stop_circle from '~icons/ph/stop-circle';
 import ph_storefront from '~icons/ph/storefront';
 import ph_sun from '~icons/ph/sun';
 import ph_sun_dim from '~icons/ph/sun-dim';
 import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
+import ph_terminal_window from '~icons/ph/terminal-window';
 import ph_text_aa from '~icons/ph/text-aa';
 import ph_text_t from '~icons/ph/text-t';
 import ph_thumbs_down from '~icons/ph/thumbs-down';
@@ -357,12 +359,14 @@ const icons: IconMap = {
 	'ph:stamp': ph_stamp,
 	'ph:star': ph_star,
 	'ph:star-half': ph_star_half,
+	'ph:stethoscope': ph_stethoscope,
 	'ph:stop-circle': ph_stop_circle,
 	'ph:storefront': ph_storefront,
 	'ph:sun': ph_sun,
 	'ph:sun-dim': ph_sun_dim,
 	'ph:swap': ph_swap,
 	'ph:tag': ph_tag,
+	'ph:terminal-window': ph_terminal_window,
 	'ph:text-aa': ph_text_aa,
 	'ph:text-t': ph_text_t,
 	'ph:thumbs-down': ph_thumbs_down,

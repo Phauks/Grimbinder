@@ -30,7 +30,6 @@
 {#if ongoing.length > 0}
 	<SettingSelect
 		label={t('modes.campaign.choose')}
-		description={t('modes.campaign.chooseHint')}
 		value={campaignId}
 		options={[
 			{ value: 'new', label: t('modes.campaign.new') },

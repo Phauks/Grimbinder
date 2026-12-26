@@ -1,5 +1,6 @@
-import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
+import { handleAccount, isKeyRequest, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAct } from './admin-act.ts';
+import { versionedRequest, type ApiVersionEnv } from './api-version.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminGroups } from './admin-groups.ts';
 import { handleAdminCopies } from './admin-copies.ts';
@@ -20,6 +21,7 @@ import { handleForum } from './forum/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDiscord } from './discord/routes.ts';
+import { handleKeySchedule } from './schedule-keys.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleAppFiles } from './app-files.ts';
@@ -28,7 +30,7 @@ import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
-import { noStore } from './http.ts';
+import { handleHealth } from './health.ts';
 import { closedAnswer, tellMaintenance } from './maintenance.ts';
 import { currentMaintenance } from './room-maintenance.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
@@ -74,7 +76,8 @@ export interface Env
 		RecordEnv,
 		MessagesRoutesEnv,
 		VoiceRoutesEnv,
-		SpeedEnv {
+		SpeedEnv,
+		ApiVersionEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -98,9 +101,8 @@ async function route(
 	if (url.pathname === '/service-worker.js') {
 		return isFormerHost(url.hostname) ? retiringServiceWorkerResponse() : env.ASSETS.fetch(request);
 	}
-	if (url.pathname === '/api/health') {
-		return Response.json({ ok: true }, { headers: noStore });
-	}
+	const health = await handleHealth(request, env, url);
+	if (health) return health;
 	const speed = await handleSpeed(request, env, url);
 	if (speed) return speed;
 	const program = await handleCallProgram(request, env, url);
@@ -166,7 +168,8 @@ async function route(
 	if (shop) return shop;
 	const forum = await handleForum(request, env, url);
 	if (forum) return forum;
-	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
+	const schedule = isKeyRequest(request) ? handleKeySchedule : handleSchedule;
+	const scheduled = await schedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const discord = await handleDiscord(request, env, url);
 	if (discord) return discord;
@@ -191,7 +194,13 @@ async function route(
 }
 
 export default {
-	async fetch(request, env, ctx): Promise<Response> {
+	async fetch(asked, env, ctx): Promise<Response> {
+		const inVersion = await versionedRequest(asked, env, new URL(asked.url));
+		if (inVersion instanceof Response) {
+			logRefusal(asked, new URL(asked.url).pathname, inVersion.status);
+			return withAnswerHeaders(inVersion);
+		}
+		const request = inVersion ?? asked;
 		const url = new URL(request.url);
 		if (foreignSocket(request, url)) {
 			logRefusal(request, url.pathname, 403);

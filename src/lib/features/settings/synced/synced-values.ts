@@ -5,8 +5,6 @@
  * shares. An uploaded background picture also stays on the device that added it (an account
  * document is at most 1 MB); other devices only learn that a picture was chosen.
  */
-import { parseMoving, type MovingChoice } from '#lib/core/backgrounds/moving.ts';
-import { parseStill, type StillChoice } from '#lib/core/backgrounds/still.ts';
 import type { BackgroundChoice } from '#lib/features/board/backgrounds.ts';
 import { parseBoardLooks, type BoardLooks } from '#lib/features/board/board-looks.svelte.ts';
 import { parseStepFocus, type StepFocus } from '#lib/features/board/step-focus.svelte.ts';
@@ -69,9 +67,7 @@ export type BackgroundRef =
 	| { kind: 'plain' }
 	| { kind: 'script' }
 	| { kind: 'image' }
-	| { kind: 'layers' }
-	| ({ kind: 'preset' } & StillChoice)
-	| ({ kind: 'moving' } & MovingChoice);
+	| { kind: 'layers' };
 
 export interface SyncedValues {
 	preferences: Omit<Preferences, DevicePreference | 'tokenAppearance'>;
@@ -99,8 +95,6 @@ function without<T extends object, K extends keyof T>(value: T, keys: readonly K
 export function backgroundRef(choice: BackgroundChoice | undefined): BackgroundRef {
 	if (!choice || choice.kind === 'game') return { kind: 'none' };
 	if (choice.kind === 'none') return { kind: 'plain' };
-	if (choice.kind === 'preset') return { kind: 'preset', id: choice.id, params: choice.params };
-	if (choice.kind === 'moving') return { kind: 'moving', id: choice.id, params: choice.params };
 	return { kind: choice.kind };
 }
 
@@ -113,10 +107,7 @@ function parseBackgroundRef(raw: unknown): BackgroundRef {
 		case 'layers':
 			return { kind: value.kind };
 	}
-	const still = value.kind === 'preset' ? parseStill(value) : undefined;
-	if (still) return { kind: 'preset', ...still };
-	const moving = value.kind === 'moving' ? parseMoving(value) : undefined;
-	return moving ? { kind: 'moving', ...moving } : { kind: 'none' };
+	return { kind: 'none' };
 }
 
 /** The shared part of this device's settings. */

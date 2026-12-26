@@ -117,6 +117,12 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The slow game's next moment the alarm is set for, as `keptMs`. */
 	private nextAt: number | undefined;
 
+	/** That a room can wake and read what it keeps, for the status page's checks (health.ts). */
+	async answers(): Promise<boolean> {
+		await this.ctx.storage.get('room');
+		return true;
+	}
+
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
 		return loadRoomState(room);
@@ -250,6 +256,13 @@ export class Room extends DurableObject<RoomEnv> {
 		return reportedRoom(this.ctx, await this.load(), requester, person);
 	}
 
+	/** A picture on its open table and whose room it is, for an admin with the picture's link. */
+	async tablePicture(hash: string) {
+		const room = await this.load();
+		const picture = room && (await this.table.picture(hash));
+		return picture && { ...picture, account: (await reportedRoom(this.ctx, room))?.account };
+	}
+
 	/** What an admin does to the room; false when it has nothing to do it to. */
 	async byAdmin(act: RoomAct) {
 		return actOnRoom(this.parts, await this.load(), act, () => this.close());
@@ -293,13 +306,11 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
 		if (program) return program;
-		const file = roomFile(
-			this.ctx.storage,
-			request,
-			room,
-			async () => room && this.touch(room),
-			(bytes, hash) => pictureState(this.env, bytes, hash)
-		);
+		const touch = async () => room && this.touch(room);
+		const checked = (bytes: ArrayBuffer, hash: string) => pictureState(this.env, bytes, hash);
+		const table = await this.table.request(request, room, touch, checked);
+		if (table) return table;
+		const file = roomFile(this.ctx.storage, request, room, touch, checked);
 		if (file) return file;
 		if (request.headers.get('Upgrade') !== 'websocket')
 			return previewResponse(this.ctx.storage, request, room);
@@ -421,7 +432,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await dropOldCopy(given, this.ctx.storage);
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
-		await this.table.keepOnly(room.lobby?.table);
+		await this.table.follow(room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or its
 		// next moment is another one.
 		if (roomIdleMs(room) !== this.keptMs || nextSlowMoment(room) !== this.nextAt)

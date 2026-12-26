@@ -22,16 +22,17 @@ export async function loadRoomFile(path: string, hash: string): Promise<string |
 	}
 }
 
-/** Uploads a pack's file to the room whose host key is `key`; whether the room took it. */
+/** Uploads a file to the room whose host key is `key`; whether the room took it. */
 export async function uploadRoomFile(
 	path: string,
 	key: string,
-	bytes: Uint8Array<ArrayBuffer>
+	bytes: Uint8Array<ArrayBuffer>,
+	type = 'application/json'
 ): Promise<boolean> {
 	const response = await fetchWithTimeout(path, {
 		method: 'PUT',
 		timeoutMs: SLOW_FETCH_TIMEOUT_MS,
-		headers: { 'Content-Type': 'application/json' },
+		headers: { 'Content-Type': type },
 		// The key goes ahead of the file in the body, never in the address or a header.
 		body: new Blob([`${key}\n`, bytes])
 	}).catch(() => undefined);

@@ -1,3 +1,4 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { openNotes, openTab, frameNames } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addNote, leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
@@ -272,16 +273,17 @@ test('the cover shows the game background, dimmed, and holds it still with anima
 	// Trevor, 2026-11-16: "when using grim cover, it should still show the background of the
 	// game"; his pick, C: the cover as it was over the background, dimmed.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await addBackgrounds(page);
 	await startGame(page);
 	const theme = await openBoardTheme(page, 'Background');
-	await theme.getByRole('button', { name: 'Stars' }).tap();
+	await theme.getByRole('button', { name: 'Night snow' }).tap();
 	await closePane(page);
 
 	await page.getByTestId('cover-button').first().tap();
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });
 	await expect(cover).toBeVisible();
 	const background = cover.getByTestId('board-background');
-	await expect(background).toHaveAttribute('data-moving', 'stars');
+	await expect(background).toHaveAttribute('data-layers', '2');
 	await expect(cover.getByTestId('cover-dim')).toBeAttached();
 	// The script's logo and name stay, over the background.
 	await expect(cover.getByRole('heading', { name: 'Trouble Brewing' })).toBeVisible();

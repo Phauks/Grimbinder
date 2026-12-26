@@ -315,6 +315,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'clearable-field.e2e.ts',
 			'credits.e2e.ts',
 			'desktop.e2e.ts',
+			'developers.e2e.ts',
 			'dialog-scroll.e2e.ts',
 			'downloads.e2e.ts',
 			'focus-ring.e2e.ts',
@@ -347,6 +348,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-settings',
 			'shell',
 			'about',
+			'developers',
 			'downloads',
 			'plans',
 			'reports',
@@ -429,6 +431,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
 			'workshop.e2e.ts',
+			'workshop-discover.e2e.ts',
 			'workshop-loading.e2e.ts',
 			'workshop-numbers.e2e.ts',
 			'workshop-pictures.e2e.ts'

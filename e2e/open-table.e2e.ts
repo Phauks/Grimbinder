@@ -172,3 +172,48 @@ test('a locked piece stays put, and dragging it moves the table instead', async 
 	expect(whole.width).toBeLessThanOrEqual(surface.width + 1);
 	expect(whole.height).toBeLessThanOrEqual(surface.height + 1);
 });
+
+test('cards are dealt into hands only their owners see, and played from them', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/table#${code}$`));
+	await page.getByTestId('open-table-add').tap();
+	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
+	await sheet.getByText('Deck', { exact: true }).tap();
+	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+
+	const actions = await choose(page, '52 cards');
+	await actions.getByRole('button', { name: 'Deal to all' }).tap();
+	const held = (device: Page) => device.getByTestId('open-table-held');
+	for (const device of [page, bob]) {
+		await expect(held(device)).toHaveCount(1);
+		await expect(device.getByText('Ann, 1 in hand')).toBeAttached();
+	}
+	const card = (await held(bob).getAttribute('aria-label'))!;
+	expect(await held(page).getAttribute('aria-label')).not.toBe(card);
+
+	// Only who looks inside sees what is there.
+	await actions.getByRole('button', { name: 'Look inside' }).tap();
+	const look = page.getByTestId('open-table-look');
+	await expect(look.getByRole('listitem')).toHaveCount(50);
+	await expectAccessible(page);
+	await look.getByRole('button').first().tap();
+	await look.getByRole('button', { name: 'To my hand' }).tap();
+	await expect(held(page)).toHaveCount(2);
+	await expect(bob.getByTestId('open-table-look')).toHaveCount(0);
+	await closeSheet(page);
+
+	await held(bob).tap();
+	await expectAccessible(bob);
+	await bob.getByRole('button', { name: 'Play face up' }).tap();
+	await expect(piece(page, card)).toBeVisible();
+	await expect(held(bob)).toHaveCount(0);
+
+	await openTableSession(page);
+	await page.getByRole('button', { name: 'Collect every hand' }).tap();
+	await expect(held(page)).toHaveCount(0);
+});
