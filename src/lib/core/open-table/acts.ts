@@ -53,12 +53,15 @@ export type TableAct =
 	| { do: 'undo' };
 
 export type TableDeed =
-	Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck'> | 'stack' | 'put-in' | 'draw' | 'unlock';
+	| Exclude<TableAct['do'], 'undo' | 'pick' | 'add-deck'>
+	| ('stack' | 'put-in' | 'draw' | 'unlock')
+	/** Nobody's act: an imported table's scripts were let run, which see every hand, or stopped. */
+	| ('scripts-on' | 'scripts-off');
 
 /** A line of the table's log, as everyone may read it. */
 export interface TableLine {
 	id: string;
-	/** Who did it, by name, as they were called then. */
+	/** Who did it, by name, as they were called then; empty when it is the table's own line. */
 	by: string;
 	at: number;
 	did: TableDeed;
@@ -68,6 +71,8 @@ export interface TableLine {
 	words?: string;
 	/** How many it was of, when more than one. */
 	count?: number;
+	/** The table's scripts have changed its pieces since, so it can't be undone. */
+	final?: true;
 }
 
 /** A line with what it takes to undo it: the pieces as they were, and the ones it added. */
@@ -98,6 +103,8 @@ export interface TableChange {
 	/** The line it wrote, or the one an undo took out. */
 	line?: TableDone;
 	undone?: string;
+	/** Lines that can't be undone any more. */
+	final?: string[];
 }
 
 const isId = (value: unknown): value is string =>
@@ -161,14 +168,20 @@ export function changedTable(table: OpenTable, change: TableChange): OpenTable {
 	const pieces = new Map(table.pieces);
 	for (const id of change.gone) pieces.delete(id);
 	for (const piece of change.set) pieces.set(piece.id, piece);
-	const kept = table.log.filter((line) => line.id !== change.undone);
+	const kept = table.log
+		.filter((line) => line.id !== change.undone)
+		.map((line) =>
+			change.final?.includes(line.id)
+				? { ...line, final: true as const, before: [], added: [] }
+				: line
+		);
 	const log = change.line ? [...kept, change.line].slice(-MAX_LOG) : kept;
 	return { ...table, seq: table.seq + 1, pieces, log };
 }
 
 /** The line without what undoes it, which holds the hidden sides of its pieces. */
 export function shownLine(line: TableDone): TableLine {
-	const { id, by, at, did, shape, words, count } = line;
+	const { id, by, at, did, shape, words, count, final } = line;
 	return {
 		id,
 		by,
@@ -176,9 +189,10 @@ export function shownLine(line: TableDone): TableLine {
 		did,
 		...(shape ? { shape } : {}),
 		...(words ? { words } : {}),
-		...(count ? { count } : {})
+		...(count ? { count } : {}),
+		...(final ? { final } : {})
 	};
 }
 
 /** Whether Undo has something to take back: a look inside leaves nothing to. */
-export const canUndo = (line: TableLine): boolean => line.did !== 'look';
+export const canUndo = (line: TableLine): boolean => line.did !== 'look' && !line.final;

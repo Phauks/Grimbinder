@@ -82,6 +82,9 @@ export const openTable = {
 	'open-table.did.deal': 'dealt {what}',
 	'open-table.did.collect': 'collected every hand',
 	'open-table.did.remove': 'removed {what}',
+	'open-table.did.scripts-on':
+		"This table's scripts are on, so the host's device gets every hidden card, even the ones in your hand.",
+	'open-table.did.scripts-off': "This table's scripts are off.",
 	'open-table.back': 'Go to Room',
 	'open-table.opening': 'Opening {name}',
 	'open-table.openingLine': 'Copying pictures, {done} of {all}',
@@ -99,6 +102,24 @@ export const openTable = {
 	'open-table.replace': 'Open {name} on this table?',
 	'open-table.replaceLine':
 		"This takes everything that's on the table now off it, for everyone. This can't be undone.",
+	'open-table.scripts.ask': "Run this table's scripts?",
+	'open-table.scripts.askLine':
+		"They run sealed off on this device, which then gets everyone's hidden cards. Everyone at the table is told.",
+	'open-table.scripts.run': 'Run scripts',
+	'open-table.scripts.status': 'Host can see all hidden cards',
+	'open-table.scripts.note': "Buttons and deals the table's maker wrote.",
+	'open-table.scripts.waiting':
+		'Scripts can start once everyone holding cards is back: {names}. You can also collect every hand.',
+	'open-table.scripts.failed': 'They stopped working. Switch them on to start again.',
+	'open-table.scripts.missing': {
+		one: "{count} thing the scripts can't do",
+		other: "{count} things the scripts can't do"
+	},
+	'open-table.scripts.missingTitle': "What the scripts can't do",
+	'open-table.scripts.commands': 'Commands that do nothing here',
+	'open-table.scripts.commandsLine': 'The rest of a script goes on without them.',
+	'open-table.scripts.problems': 'Scripts that went wrong',
+	'open-table.scripts.write': 'Write here',
 	'open-table.putAway': 'Put the table away',
 	'open-table.putAwayTitle': 'Put the table away?',
 	'open-table.putAwayText':

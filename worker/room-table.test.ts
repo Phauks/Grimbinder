@@ -14,6 +14,7 @@ import {
 	MAX_TABLE_PICTURE_BYTES,
 	roomTablePath,
 	roomTablePicturePath,
+	type TableScriptFeed,
 	type TableServerMessage
 } from '../src/lib/core/sync/room-table.ts';
 import { ADMIN_EMAIL, Device, openRoom, RoomPhone, signedIn, testEnv } from './testing/client.ts';
@@ -355,5 +356,190 @@ describe('a table opened from a file', () => {
 		const bare = await openRoom();
 		const answer = await put(roomTablePath(bare.code), bare.host.key, table('a'.repeat(64)));
 		expect(answer.status).toBe(404);
+	});
+});
+
+describe("an imported table's scripts, on the device that runs the room", () => {
+	const feeds = (phone: RoomPhone) =>
+		(phone.messages as unknown as TableScriptFeed[]).flatMap((m) =>
+			m.type === 'table-script' ? [m.feed] : []
+		);
+	async function running() {
+		const at = await atTable('Ana', 'Ben');
+		const { host, people } = at;
+		act(people[0], card('Secret'));
+		const { id } = (await people[1].until(() => changes(people[1])[0], 'the card')).set[0];
+		say(host, { type: 'table-script-start' });
+		const all = await host.until(() => feeds(host).find((f) => f.type === 'all'), 'every piece');
+		return { ...at, id, turn: all.turn, piece: all.pieces[0] };
+	}
+
+	it('are told of every piece and change, and nobody else is', async () => {
+		const { host, people, id, piece } = await running();
+		expect(piece).toMatchObject({ id, pile: [{ front: { words: 'Secret' } }] });
+		act(people[1], { do: 'turn-over', id });
+		const heard = await host.until(
+			() => feeds(host).find((f) => f.type === 'change'),
+			'the change'
+		);
+		expect(heard).toMatchObject({ set: [{ id, down: true }] });
+		expect(people.flatMap(feeds)).toEqual([]);
+		// Everyone is told that it is, once.
+		say(host, { type: 'table-script-start' });
+		expect((await come(people[0])).scripts).toBe(true);
+		say(host, { type: 'table-script-stop' });
+		await people[0].until(
+			() => changes(people[0]).find((m) => m.line?.did === 'scripts-off'),
+			'that they stopped'
+		);
+		const { log, scripts } = await come(people[0]);
+		expect(scripts).toBeUndefined();
+		// Nothing more is sent once they have stopped.
+		const sent = feeds(host).length;
+		act(people[1], card('Later'));
+		await people[0].until(
+			() => changes(people[0]).find((m) => JSON.stringify(m.set).includes('Later')),
+			'a card after they stopped'
+		);
+		expect(feeds(host)).toHaveLength(sent);
+		expect(log.map(({ did, by }) => [did, by])).toEqual([
+			['add', 'Ana'],
+			['scripts-on', ''],
+			['turn-over', 'Ben'],
+			['scripts-off', '']
+		]);
+		say(host, { type: 'table-script-start' });
+		// Only that device starts them.
+		say(people[0], { type: 'table-script-start' });
+		act(people[1], { do: 'turn-over', id });
+		await host.until(() => feeds(host).filter((f) => f.type === 'change')[1], 'the next one');
+		expect(people.flatMap(feeds)).toEqual([]);
+	});
+
+	it("don't start while someone who holds cards is away, so everyone is told first", async () => {
+		const { host, people } = await atTable('Ana', 'Ben');
+		const [ana, ben] = people;
+		act(ana, card('Ace'));
+		const { id } = (await ben.until(() => changes(ben)[0], 'the card')).set[0];
+		act(ben, { do: 'take', id, to: 'hand' });
+		await ana.until(() => changes(ana)[1], 'the card taken');
+		ben.close();
+		await ana.until(
+			() =>
+				(ana.last('player-view') as { lobby?: { people: unknown[] } })?.lobby?.people.length === 1,
+			'Ben gone'
+		);
+		say(host, { type: 'table-script-start' });
+		await host.until(() => feeds(host)[0], 'who it waits for');
+		expect(feeds(host)).toEqual([{ type: 'waiting', names: ['Ben'] }]);
+		expect(JSON.stringify(host.messages)).not.toContain('Ace');
+		expect((await come(ana)).scripts).toBeUndefined();
+	});
+
+	it('are heard only by the device running them, and end when another takes the room over', async () => {
+		const { code, host, people, id } = await running();
+		const [ana, ben] = people;
+		const ended = (phone: RoomPhone) => changes(phone).find((m) => m.line?.did === 'scripts-off');
+		// The same host's device, back without its scripts.
+		const other = await RoomPhone.connect(code, 'host', host.key);
+		await other.until(() => other.last('host-view'), 'the room');
+		act(ben, { do: 'turn-over', id });
+		await host.until(() => feeds(host).find((f) => f.type === 'change'), 'the change');
+		await other.until(() => other.last('host-view'));
+		expect(feeds(other)).toEqual([]);
+		expect(ended(ana)).toBeUndefined();
+
+		const { me } = ana.last('player-view') as unknown as { me: { memberId: string } };
+		const codeHash = await sha256Hex('123456');
+		host.send({ type: 'open-transfer', codeHash, bringGame: false, to: me.memberId });
+		await ana.until(() => ana.last('transfer-offer'), 'the offer');
+		const claim = await RoomPhone.connect(code, 'claim', undefined, new Device(), {
+			member: ana.key
+		});
+		claim.send({ type: 'take-room', offer: true });
+		await ben.until(() => ended(ben), 'the end of the scripts');
+		expect((await come(ben)).scripts).toBeUndefined();
+		const next = await RoomPhone.connect(code, 'host', claim.key);
+		await next.until(() => next.last('host-view'), 'the room');
+		act(ben, card('Later'));
+		await ana.until(
+			() => changes(ana).find((m) => JSON.stringify(m.set).includes('Later')),
+			'a card after it'
+		);
+		expect(feeds(next)).toEqual([]);
+	});
+
+	it('change pieces for everyone, which nobody can undo', async () => {
+		const { host, people, piece, turn } = await running();
+		const [ana] = people;
+		const moved = { ...piece, x: 20, y: 30, down: true };
+		const change = { set: [{ piece: moved, was: 0 }], gone: [] };
+		say(host, { type: 'table-script-change', turn, n: 1, change });
+		const seen = await ana.until(() => changes(ana)[2], 'the move');
+		expect(seen).toMatchObject({ set: [{ x: 20, y: 30, face: {} }], final: [expect.any(String)] });
+		expect(JSON.stringify(seen)).not.toContain('Secret');
+		await host.until(() => feeds(host).find((f) => f.type === 'done' && f.n === 1), 'its answer');
+		const now = await come(ana);
+		expect(now.log).toMatchObject([{ did: 'add', final: true }, { did: 'scripts-on' }]);
+	});
+
+	it('are sent the table again when a pile changed first, and what they made before is void', async () => {
+		const { host, people, piece, turn } = await running();
+		const [ana] = people;
+		act(ana, { do: 'turn-over', id: piece.id });
+		await host.until(() => feeds(host).find((f) => f.type === 'change'), 'the change');
+		const change = { set: [{ piece: { ...piece, x: 1 }, was: 0 }], gone: [] };
+		say(host, { type: 'table-script-change', turn, n: 1, change });
+		say(host, { type: 'table-script-change', turn, n: 2, change: { set: [], gone: [] } });
+		const again = await host.until(
+			() => feeds(host).filter((f) => f.type === 'all')[1],
+			'the table again'
+		);
+		expect(again).toMatchObject({ turn: turn + 1, pieces: [{ x: 50, down: true }] });
+		expect(feeds(host).some((f) => f.type === 'done')).toBe(false);
+	});
+
+	it('put out buttons, hear who presses them, and talk to one person or all', async () => {
+		const { code, host, people, id } = await running();
+		const [ana, ben] = people;
+		const button = {
+			...{ id: 'abc123:button:0', kind: 'button' as const, on: id, x: 0, y: 0 },
+			...{ width: 9, height: 4, turn: 0, label: 'Deal', size: 2 }
+		};
+		say(host, { type: 'table-script-buttons', set: [button, { id: 'nonsense' }], gone: [] });
+		const shown = await ben.until(
+			() => heard(ben).find((m) => m.type === 'table-buttons'),
+			'the button'
+		);
+		expect(shown).toMatchObject({ set: [button], gone: [] });
+		say(ben, { type: 'table-press', id: button.id });
+		say(ben, { type: 'table-press', id: 'abc123:button:7' });
+		const pressed = await host.until(
+			() => feeds(host).find((f) => f.type === 'press'),
+			'the press'
+		);
+		const view = ben.last('player-view') as unknown as { me: { memberId: string } };
+		expect(pressed).toEqual({ type: 'press', by: view.me.memberId, id: button.id });
+
+		say(host, { type: 'table-script-say', words: 'Only Ben', to: view.me.memberId });
+		say(host, { type: 'table-script-say', words: 'Everyone', loud: true });
+		for (const phone of [ana, ben])
+			await phone.until(
+				() => heard(phone).find((m) => m.type === 'table-said' && m.loud),
+				'the words'
+			);
+		const said = (phone: RoomPhone) =>
+			heard(phone).flatMap((m) => (m.type === 'table-said' ? [m.words] : []));
+		expect(said(ana)).toEqual(['Everyone']);
+		expect(said(ben)).toEqual(['Only Ben', 'Everyone']);
+
+		// Someone who comes later sees the buttons too, until the scripts stop.
+		const late = await sit(code, 'Cy');
+		expect((await come(late)).buttons).toEqual([button]);
+		say(host, { type: 'table-script-stop' });
+		await late.until(
+			() => heard(late).find((m) => m.type === 'table-buttons' && m.all && !m.set.length),
+			'no buttons'
+		);
 	});
 });

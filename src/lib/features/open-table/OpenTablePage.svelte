@@ -31,6 +31,11 @@
 	import LookSheet from './LookSheet.svelte';
 	import OpeningTable from './OpeningTable.svelte';
 	import { setTableRoom } from './piece-look.ts';
+	import ScriptSwitch from './ScriptSwitch.svelte';
+	import ScriptWriting from './ScriptWriting.svelte';
+	import { tableScripts } from './table-scripts.svelte.ts';
+	import type { ScriptSource } from '#lib/core/tabletop-simulator/scripts/source.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import PieceActions from './PieceActions.svelte';
 	import { pieceName } from './piece-words.ts';
 	import { SurfaceView } from './surface-view.svelte.ts';
@@ -67,6 +72,7 @@
 	$effect(() => {
 		if (!player) return;
 		const link = new TableLink(player);
+		link.onSaid = (words) => toast(words);
 		table = link;
 		return () => {
 			link.stop();
@@ -106,6 +112,30 @@
 		});
 		return () => (moved = true);
 	});
+
+	// The scripts of an imported table run here, on the device that runs the room.
+	let asking = $state(false);
+	const outHere = $derived(
+		room.hosting && room.host.status === 'open' && lobby?.open ? { table: lobby.table } : undefined
+	);
+	$effect(() => {
+		if (outHere) void tableScripts.at(room.host, outHere.table);
+	});
+	$effect(() => {
+		if (!room.hosting) return;
+		const own = player?.view?.me.memberId;
+		tableScripts.seat(room.people.map(({ id, name }) => ({ member: id, name, host: id === own })));
+	});
+	async function opened(source: ScriptSource | undefined) {
+		if (!lobby?.table) return;
+		await tableScripts.opened(room.host, lobby.table, source);
+		asking = !!source;
+	}
+	let writing = $state<string>();
+	function press(id: string) {
+		if (table?.buttons.find((button) => button.id === id)?.kind === 'input') writing = id;
+		else table?.press(id);
+	}
 
 	$effect.pre(() => {
 		view.table = table?.size ?? TABLE_SIZE;
@@ -149,7 +179,10 @@
 	}
 	const status = $derived.by(() => {
 		if (room.host.problem && !room.code) return t('room.openFailed');
-		return online ? t('open-table.status', { count: room.people.length }) : t('room.connecting');
+		if (!online) return t('room.connecting');
+		// Stays for as long as they run, for whoever comes later too.
+		if (table?.scripts) return t('open-table.scripts.status');
+		return t('open-table.status', { count: room.people.length });
 	});
 </script>
 
@@ -165,6 +198,7 @@
 			{view}
 			{chosen}
 			onchoose={(id) => choose(id, beside)}
+			onbutton={press}
 			offline={disabled}
 			{coming}
 			bind:overHand
@@ -205,7 +239,7 @@
 			onplay={(down) => playOut(held.id, down)}
 		/>{:else}<NoneState icon="deal" text={t('open-table.choose')} fill />{/if}
 {/snippet}
-{#snippet log()}<TableLog log={table?.log ?? []} />{/snippet}
+{#snippet log()}<TableLog log={table?.log ?? []} said={table?.said ?? []} />{/snippet}
 {#snippet people()}<RoomPeople {room} onRename={() => (naming = true)} />{/snippet}
 {#snippet session()}
 	<RoomSession {room}>
@@ -215,6 +249,7 @@
 			disabled={disabled || !Object.keys(table?.hands ?? {}).length}
 			onclick={() => table?.act({ do: 'collect', ...middle() })}>{t('open-table.collect')}</Button
 		>
+		<ScriptSwitch disabled={!online} />
 		<Button variant="quiet" disabled={!online} onclick={() => (puttingAway = true)}
 			>{t('open-table.putAway')}</Button
 		>
@@ -244,6 +279,18 @@
 <OpeningTable
 	code={room.hosting && table?.pieces ? room.code : undefined}
 	taken={!!table?.pieces?.size}
+	onopened={(source) => void opened(source)}
+/>
+<ConfirmDialog
+	bind:open={asking}
+	title={t('open-table.scripts.ask')}
+	description={t('open-table.scripts.askLine')}
+	onConfirm={() => void tableScripts.start()}
+/>
+<ScriptWriting
+	box={table?.buttons.find((button) => button.id === writing)}
+	onwrite={(text) => writing !== undefined && table?.press(writing, text)}
+	onclose={() => (writing = undefined)}
 />
 <AddPieceSheet bind:open={adding} onadd={add} />
 {#if piece}<BottomSheet bind:open={sheet} title={pieceName(piece)}

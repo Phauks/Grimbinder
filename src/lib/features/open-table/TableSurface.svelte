@@ -11,6 +11,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PieceFace from './PieceFace.svelte';
+	import ScriptButtons from './ScriptButtons.svelte';
 	import { cornersOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
 	import type { SurfaceView } from './surface-view.svelte.ts';
@@ -29,6 +30,8 @@
 		chosen: string | undefined;
 		/** A piece was chosen, or with none the table between them pressed. */
 		onchoose: (id: string | undefined) => void;
+		/** A button of the table's scripts was pressed. */
+		onbutton: (id: string) => void;
 		/** Cut off from the room, so nothing can be moved. */
 		offline: boolean;
 		/** Where a card dragged from the hand is over the table now, to mark what it would join. */
@@ -36,7 +39,16 @@
 		/** A piece is held under the table, over the hand. */
 		overHand: boolean;
 	}
-	let { table, view, chosen, onchoose, offline, coming, overHand = $bindable() }: Props = $props();
+	let {
+		table,
+		view,
+		chosen,
+		onchoose,
+		onbutton,
+		offline,
+		coming,
+		overHand = $bindable()
+	}: Props = $props();
 
 	/** How far a finger moves, in CSS pixels, before it drags rather than presses. */
 	const SLIP = 6;
@@ -50,10 +62,19 @@
 	const down = new Map<number, { x: number; y: number }>();
 	/** The press under way: on a piece or between them, and whether it has become a drag. */
 	let press:
-		| { pointer: number; id?: string; x: number; y: number; dx: number; dy: number; moved: boolean }
+		| {
+				pointer: number;
+				id?: string;
+				button?: string;
+				x: number;
+				y: number;
+				dx: number;
+				dy: number;
+				moved: boolean;
+		  }
 		| undefined;
 	/** What was pressed without a drag, until the click that comes of it. */
-	let pressed: { id?: string } | undefined;
+	let pressed: { id?: string; button?: string } | undefined;
 	let dragged = $state.raw<{ id: string; x: number; y: number }>();
 
 	const pieces = $derived([...(table.pieces?.values() ?? [])].sort(drawnOrder));
@@ -88,6 +109,7 @@
 		press = {
 			pointer: event.pointerId,
 			id: piece?.id,
+			button: (event.target as Element).closest<HTMLElement>('[data-script]')?.dataset.script,
 			...at,
 			dx: piece ? piece.x - under.x : 0,
 			dy: piece ? piece.y - under.y : 0,
@@ -122,7 +144,7 @@
 		if (!down.delete(event.pointerId) || press?.pointer !== event.pointerId) return;
 		if (dragged && overHand) table.act({ do: 'take', id: dragged.id, to: 'hand' });
 		else if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
-		else if (!press.moved) pressed = { id: press.id };
+		else if (!press.moved) pressed = { id: press.id, button: press.button };
 		letGo();
 	}
 
@@ -163,8 +185,13 @@
 	 * click land on one of its buttons. A screen reader's or the keyboard's has no press before it.
 	 */
 	function click(event: MouseEvent) {
-		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
-		if (pressed) onchoose(pressed.id);
+		const target = event.target as Element;
+		const id = target.closest<HTMLElement>('[data-piece]')?.dataset.piece;
+		const button = pressed
+			? pressed.button
+			: event.detail === 0 && target.closest<HTMLElement>('[data-script]')?.dataset.script;
+		if (button) onbutton(button);
+		else if (pressed) onchoose(pressed.id);
 		else if (event.detail === 0 && id !== undefined) onchoose(id);
 		pressed = undefined;
 	}
@@ -225,6 +252,12 @@
 					>{/if}
 			</button>
 		{/each}
+		{#if table.pieces}<ScriptButtons
+				buttons={table.buttons}
+				pieces={table.pieces}
+				{placeOf}
+				{offline}
+			/>{/if}
 	</div>
 	{#if table.pieces && !pieces.length}<div class="none">
 			<NoneState icon="deal" text={t('open-table.empty')} fill />
