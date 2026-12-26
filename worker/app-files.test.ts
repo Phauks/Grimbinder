@@ -4,6 +4,7 @@ import {
 	APP_KEY_PATH,
 	APP_UPDATE_PATH,
 	APP_VERSION_HEADER,
+	APP_VERSIONS_PATH,
 	appFilePath,
 	FILE_HASH_HEADER
 } from '../src/lib/core/protocol/app-files.ts';
@@ -86,4 +87,27 @@ it('offers an older app the newest version, and nothing to one that has it', asy
 	expect(about.headers.get(FILE_HASH_HEADER)).toBe(
 		'ecf6410c21e70b6249f59badba275ed326c3043ff2a39f08b88373ead8932dbc'
 	);
+});
+
+it('lists the versions before the newest, and gives each one', async () => {
+	const keep = (version: string, file: string, bytes: string) =>
+		keepFile(
+			env.BUILD_FILES,
+			`app-versions/${version}/${file}`,
+			new TextEncoder().encode(bytes).buffer,
+			{ version }
+		);
+	expect(await (await ask(APP_VERSIONS_PATH)).json()).toEqual([]);
+	await keep('1.0.10', 'windows.exe', 'newest');
+	await keep('1.0.9', 'windows.exe', 'before');
+	await keep('1.0.9', 'mac.dmg', 'for a Mac');
+	await keep('1.0.2', 'windows.exe', 'first');
+	const said = await (await ask(APP_VERSIONS_PATH)).json<{ version: string; files: object[] }[]>();
+	expect(said.map(({ version }) => version)).toEqual(['1.0.9', '1.0.2']);
+	expect(said[0].files).toMatchObject([
+		{ file: 'mac', size: 9 },
+		{ file: 'windows', size: 6 }
+	]);
+	expect(await (await ask(appFilePath('windows', '1.0.9'))).text()).toBe('before');
+	expect((await ask(appFilePath('windows', '1.0.3'))).status).toBe(404);
 });
