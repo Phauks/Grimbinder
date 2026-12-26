@@ -4,9 +4,11 @@ import {
 	APP_KEY_PATH,
 	APP_UPDATE_PATH,
 	APP_VERSION_HEADER,
-	appFilePath
+	appFilePath,
+	FILE_HASH_HEADER
 } from '../src/lib/core/protocol/app-files.ts';
 import { fromBase64 } from '../src/lib/core/codes/base64.ts';
+import { keepFile } from './kept-files.ts';
 import { handleAppFiles, type AppFilesEnv } from './app-files.ts';
 import { makeSigningKey, publicSigningKey, signFile } from './app-signing.ts';
 
@@ -55,8 +57,10 @@ it('takes files only from the workflow that builds them', async () => {
 
 it('offers an older app the newest version, and nothing to one that has it', async () => {
 	expect((await ask(`${APP_UPDATE_PATH}windows/1.0.1`)).status).toBe(204);
-	await env.BUILD_FILES.put('app/windows.exe', 'the app', {
-		customMetadata: { version: '1.0.10', signature: 'c2lnbmVk' }
+	const bytes = new TextEncoder().encode('the app').buffer;
+	await keepFile(env.BUILD_FILES, 'app/windows.exe', bytes, {
+		version: '1.0.10',
+		signature: 'c2lnbmVk'
 	});
 	const offered = await ask(`${APP_UPDATE_PATH}windows/1.0.9`);
 	expect(await offered.json()).toEqual({
@@ -75,4 +79,11 @@ it('offers an older app the newest version, and nothing to one that has it', asy
 	const file = await ask(appFilePath('windows'));
 	expect(await file.text()).toBe('the app');
 	expect(file.headers.get(APP_VERSION_HEADER)).toBe('1.0.10');
+	// The Downloads page asks without downloading: `printf 'the app' | sha256sum`.
+	const about = await ask(appFilePath('windows'), { method: 'HEAD' });
+	expect(await about.text()).toBe('');
+	expect(about.headers.get('Content-Length')).toBe('7');
+	expect(about.headers.get(FILE_HASH_HEADER)).toBe(
+		'ecf6410c21e70b6249f59badba275ed326c3043ff2a39f08b88373ead8932dbc'
+	);
 });

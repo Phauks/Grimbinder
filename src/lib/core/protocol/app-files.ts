@@ -5,6 +5,8 @@
 export const APP_FILES = {
 	/** Windows' installer, which is also its update. */
 	windows: 'exe',
+	/** The same app to unzip and run, which keeps its data beside it. */
+	'windows-zip': 'zip',
 	mac: 'dmg',
 	/** What a Mac's app is replaced with. */
 	'mac-update': 'tar.gz'
@@ -16,12 +18,20 @@ export const appFilePath = (file: AppFile): string => `/api/app/file/${file}`;
 /** The app's version, as the workflow sends each file. */
 export const APP_VERSION_HEADER = 'App-Version';
 
+/** A kept file's SHA-256 in hex, on any of our installers. */
+export const FILE_HASH_HEADER = 'File-SHA256';
+
 /** The public half of what the server signs updates with, as an app is built to know it. */
 export const APP_KEY_PATH = '/api/app/key';
 
 /** What an app asks for: `<this><its system>/<its version>`, in the updater's own words. */
 export const APP_UPDATE_PATH = '/api/app/update/';
-export const UPDATE_FILES: Record<string, AppFile> = { windows: 'windows', darwin: 'mac-update' };
+export const UPDATE_FILES: Record<string, AppFile> = {
+	windows: 'windows',
+	/** An unzipped copy: it swaps its own files for the zip's. */
+	'windows-zip': 'windows-zip',
+	darwin: 'mac-update'
+};
 
 /** `version` as numbers, or undefined when it isn't one of ours. */
 function parts(version: string): number[] | undefined {

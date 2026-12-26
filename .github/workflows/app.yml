@@ -91,6 +91,24 @@ jobs:
       - run: cargo test
       - name: Build the installers
         run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
+      # The same app to unzip and run. portable.txt is how it knows (src/lib.rs).
+      - name: Pack the zip for Windows, and run it
+        if: runner.os == 'Windows'
+        run: |
+          built="target/${{ matrix.target }}/release"
+          name=$(node -p "require('./tauri.conf.json').productName")
+          folder="$RUNNER_TEMP/zip/$name"
+          mkdir -p "$folder" "$built/bundle/zip"
+          cp "$built/saloon-app.exe" "$folder/$name.exe"
+          cp "$built/call-engine.exe" portable.txt "$folder"
+          zip="$PWD/$built/bundle/zip/${name}_${APP_VERSION}_x64.zip"
+          (cd "$RUNNER_TEMP/zip" && 7z a "$(cygpath -w "$zip")" "$name")
+          (cd "$RUNNER_TEMP" && 7z x -ounzipped "$(cygpath -w "$zip")")
+          app="$RUNNER_TEMP/unzipped/$name"
+          "$app/$name.exe" &
+          sleep 20
+          kill %1
+          ls "$app/data/EBWebView"
       # What a Mac that has the app already replaces it with.
       - name: Pack the Mac's update
         if: runner.os == 'macOS'
@@ -113,6 +131,7 @@ jobs:
           name: app-${{ matrix.name }}
           path: |
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.exe
+            programs/app/target/${{ matrix.target }}/release/bundle/zip/*.zip
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.dmg
             programs/app/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
             programs/app/target/${{ matrix.target }}/release/bundle/**/*.deb
