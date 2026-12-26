@@ -1,4 +1,5 @@
 import { installRoute, type BrowserInfo } from '#lib/core/install/install-route.ts';
+import { ownApp } from '#lib/ui/own-app.ts';
 
 /**
  * Keeping this device's saved data (Storage plan, Trevor 2026-10-18: "follow your
@@ -45,6 +46,7 @@ export function needsHomeScreen(browser: BrowserInfo): boolean {
 /** This browser, for needsHomeScreen and the Install app dialog. */
 export function thisBrowser(): BrowserInfo {
 	const standalone =
+		!!ownApp() ||
 		(navigator as Navigator & { standalone?: boolean }).standalone === true ||
 		matchMedia('(display-mode: standalone)').matches;
 	return { userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone };

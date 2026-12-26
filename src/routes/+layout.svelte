@@ -55,6 +55,7 @@
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
+	import { followAppLinks } from '#lib/ui/own-app.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
@@ -138,6 +139,10 @@
 
 	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
 	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
+
+	// In our own app: a room's link pressed in a message opens here (own-app.ts).
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
+	$effect(() => followAppLinks((url) => void goto(url)));
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());

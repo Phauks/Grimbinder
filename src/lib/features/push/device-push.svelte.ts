@@ -9,6 +9,7 @@
  */
 import { parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
 import { needsHomeScreen, thisBrowser } from '#lib/features/settings/data/keep-data.ts';
+import { ownApp } from '#lib/ui/own-app.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson } from '#lib/ui/fetch.ts';
 import { parsePushUses, USES_KEY, type PushUse } from './push-uses.ts';
@@ -23,6 +24,8 @@ const wantedByAnother = async (): Promise<boolean> =>
 function canPush(): boolean {
 	return (
 		typeof window !== 'undefined' &&
+		// No web engine an app can use gets notifications this way, though Windows' says it does.
+		!ownApp() &&
 		'serviceWorker' in navigator &&
 		'PushManager' in window &&
 		'Notification' in window

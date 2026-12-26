@@ -1,15 +1,28 @@
 //! The app for Android, iPhone, Windows, Mac and Linux: our site in a window of its own, in each
 //! system's own web engine, with what a web page can't do by itself in `../native`.
 
+use std::sync::Mutex;
+
 use tauri::{
-    Url, WebviewUrl, WebviewWindowBuilder,
-    webview::{NewWindowResponse, PermissionKind, PermissionResponse},
+    AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder,
+    webview::{NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse},
 };
+use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
 /// The only site this window shows. Every other link opens in the browser.
 const SITE: &str = "https://themidnightsaloon.com"; // brand: site
 const NAME: &str = "Midnight Saloon"; // brand: name
+
+/// Links that open this app from anywhere on a computer: `games.grim.saloon://open/join/670214`.
+const SCHEME: &str = "games.grim.saloon";
+
+/// What the site may ask `../native` for here, so a site newer than the app knows what it can use.
+const CAN: &[&str] = if cfg!(target_os = "android") {
+    &["call", "save", "share"]
+} else {
+    &[]
+};
 
 /// What runs in the page before its own code: it says which system this is, and tells `../native`
 /// when a call starts and stops.
@@ -19,7 +32,52 @@ const BRIDGE: &str = include_str!("bridge.js");
 fn stays(url: &Url) -> bool {
     let start_page = url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost");
     let in_page = matches!(url.scheme(), "about" | "blob" | "data");
-    start_page || in_page || url.origin() == Url::parse(SITE).unwrap().origin()
+    start_page || in_page || on_site(url)
+}
+
+fn on_site(url: &Url) -> bool {
+    url.origin() == Url::parse(SITE).unwrap().origin()
+}
+
+/// The page of our site a link opened in this app asks for.
+fn page_of(link: &Url) -> Option<Url> {
+    if link.scheme() != SCHEME {
+        return on_site(link).then(|| link.clone());
+    }
+    let mut page = Url::parse(SITE).unwrap();
+    page.set_path(link.path());
+    page.set_query(link.query());
+    page.set_fragment(link.fragment());
+    Some(page)
+}
+
+/// A link that opened the app, until the site is there to follow it.
+#[derive(Default)]
+struct Wanted(Mutex<Option<Url>>);
+
+/// Goes to the page the last link asked for. The site follows it itself, so a game can ask before
+/// it's left and a call goes on; a site that doesn't answer is sent there.
+fn follow(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    if !window.url().is_ok_and(|url| on_site(&url)) {
+        return;
+    }
+    let Some(page) = app.state::<Wanted>().0.lock().unwrap().take() else {
+        return;
+    };
+    let page = serde_json::json!(page.as_str());
+    let _ = window.eval(format!(
+        "if (dispatchEvent(new CustomEvent('saloon-open', {{ detail: {page}, cancelable: true }}))) location.href = {page};"
+    ));
+}
+
+fn open_links(app: &AppHandle, links: &[Url]) {
+    if let Some(page) = links.iter().find_map(page_of) {
+        *app.state::<Wanted>().0.lock().unwrap() = Some(page);
+        follow(app);
+    }
 }
 
 /// What the site may use without the web engine asking in its own words first. The system still asks.
@@ -35,6 +93,7 @@ fn bridge() -> String {
         "system": std::env::consts::OS,
         "version": env!("CARGO_PKG_VERSION"),
         "site": SITE,
+        "can": CAN,
     });
     let bridge = BRIDGE.replace("__SYSTEM__", &system.to_string());
     if cfg!(feature = "probe") {
@@ -63,7 +122,6 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        use tauri::Manager;
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.unminimize();
             let _ = window.set_focus();
@@ -72,7 +130,16 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_saloon::init())
+        .plugin(tauri_plugin_deep_link::init())
+        .manage(Wanted::default())
         .setup(|app| {
+            app.deep_link().on_open_url({
+                let app = app.handle().clone();
+                move |event| open_links(&app, &event.urls())
+            });
+            if let Ok(Some(links)) = app.deep_link().get_current() {
+                open_links(app.handle(), &links);
+            }
             let outside = {
                 let app = app.handle().clone();
                 move |url: &Url| {
@@ -87,6 +154,11 @@ pub fn run() {
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                     .initialization_script(bridge())
                     .on_permission_request(|_, kind| allowed(&kind))
+                    .on_page_load(|window, load| {
+                        if load.event() == PageLoadEvent::Finished {
+                            follow(window.app_handle());
+                        }
+                    })
                     .on_navigation({
                         let outside = outside.clone();
                         move |url| {
@@ -107,8 +179,14 @@ pub fn run() {
                 .inner_size(1280.0, 832.0)
                 .min_inner_size(380.0, 560.0)
                 .background_color(tauri::window::Color(20, 11, 11, 255))
+                // Into the Downloads folder, under the name the site gives.
+                .on_download(|_, _| true)
                 // The site has its own places to drop a file on.
                 .disable_drag_drop_handler();
+            // Apple's engine sleeps in a hidden window, and a call would sleep with it.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            let window = window
+                .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
             // iPhones keep the site for when there's no internet only for the app's own sites
             // (Info.ios.plist lists them).
             #[cfg(target_os = "ios")]
@@ -142,6 +220,23 @@ mod tests {
         assert!(!shown_here(&format!("{SITE}.example.com/")));
         assert!(!shown_here(&SITE.replace("https", "http")));
         assert!(!shown_here("mailto:someone@example.com"));
+    }
+
+    #[test]
+    fn follows_links_to_our_own_site_only() {
+        let page = |link: &str| page_of(&Url::parse(link).unwrap()).map(String::from);
+        let room = format!("{SITE}/join/670214?as=player#k=1");
+        assert_eq!(page(&room), Some(room.clone()));
+        assert_eq!(
+            page(&format!("{SCHEME}://open/join/670214?as=player#k=1")),
+            Some(room)
+        );
+        assert_eq!(
+            page(&format!("{SCHEME}://open//example.com/")),
+            Some(format!("{SITE}//example.com/"))
+        );
+        assert_eq!(page("https://example.com/join/670214"), None);
+        assert_eq!(page("javascript:alert(1)"), None);
     }
 
     #[test]

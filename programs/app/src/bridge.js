@@ -2,7 +2,7 @@
 	if (window !== window.top) return;
 	const app = Object.freeze(__SYSTEM__);
 	Object.defineProperty(window, 'saloonApp', { value: app });
-	if (location.origin !== app.site || app.system !== 'android') return;
+	if (location.origin !== app.site || !app.can.includes('call')) return;
 
 	// Which of the page's microphones and cameras are on, so a call goes on behind other apps.
 	// Only the page itself knows, and the site needs no change for it.
