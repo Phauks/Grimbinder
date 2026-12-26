@@ -10,9 +10,9 @@
  * the moon is a crescent, and a lit one that adds to it past the quarters.
  */
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
-import { LOGO_ART } from '../../src/lib/features/shell/logo-art.ts';
+import { LOGO_ART } from '../../src/lib/core/logo/logo-art.ts';
+import { lightOn } from '../../src/lib/core/logo/moon-light.ts';
 import {
-	lightOn,
 	moonTransform,
 	poseAt,
 	standing,

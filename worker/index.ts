@@ -27,7 +27,7 @@ import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
-import { noStore } from './http.ts';
+import { handleHealth } from './health.ts';
 import { closedAnswer, tellMaintenance } from './maintenance.ts';
 import { currentMaintenance } from './room-maintenance.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
@@ -97,9 +97,8 @@ async function route(
 	if (url.pathname === '/service-worker.js') {
 		return isFormerHost(url.hostname) ? retiringServiceWorkerResponse() : env.ASSETS.fetch(request);
 	}
-	if (url.pathname === '/api/health') {
-		return Response.json({ ok: true }, { headers: noStore });
-	}
+	const health = await handleHealth(request, env, url);
+	if (health) return health;
 	const speed = await handleSpeed(request, env, url);
 	if (speed) return speed;
 	const program = await handleCallProgram(request, env, url);

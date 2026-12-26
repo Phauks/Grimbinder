@@ -1,7 +1,7 @@
-import { LOGO_ART } from '../logo-art.ts';
+import { LOGO_ART } from '#lib/core/logo/logo-art.ts';
 import { MOON_PHASES, type MoonEase, type MoonMove } from './moves.ts';
 
-/** Turns a move into shapes: how each moon stands at a time, and how that is drawn. */
+/** Turns a move into how each moon stands at a time; its lit part is drawn by core/logo/moon-light.ts. */
 
 /** How a moon stands: `phase` counts months from new moon, and goes on past 1 as months pass. */
 export interface Pose {
@@ -51,28 +51,6 @@ export function poseAt(move: MoonMove, ms: number, index: number): Pose {
 	const [a, b] = [poses[next - 1], poses[next]];
 	const between = (key: keyof Pose) => a[key] + (b[key] - a[key]) * part;
 	return { sunk: between('sunk'), turn: between('turn'), phase: between('phase') };
-}
-
-/**
- * Where the line between light and dark crosses the middle of a moon, and which half is lit.
- * That line is a circle seen at an angle, so half an ellipse, as wide as the cosine of how far
- * round the moon has gone. `bulge` is 1 at new moon (all dark), 0 at the quarters (a straight
- * line) and -1 at full.
- */
-export function lightOn(phase: number): { waxing: boolean; bulge: number } {
-	const part = phase - Math.floor(phase);
-	return { waxing: part < 0.5, bulge: Math.cos(2 * Math.PI * part) };
-}
-
-/** The lit part of a moon: the half that faces the sun, less or plus the ellipse's half. */
-export function litPath(moon: Moon, { phase }: Pose): string {
-	const { moonRadius: r, moonsY: y } = LOGO_ART;
-	const { waxing, bulge } = lightOn(phase);
-	const [top, bottom] = [(y - r).toFixed(2), (y + r).toFixed(2)];
-	const outer = waxing ? 1 : 0;
-	const inner = waxing === bulge > 0 ? 0 : 1;
-	const across = (Math.abs(bulge) * r).toFixed(2);
-	return `M${moon.x} ${top}A${r} ${r} 0 0 ${outer} ${moon.x} ${bottom}A${across} ${r} 0 0 ${inner} ${moon.x} ${top}Z`;
 }
 
 /** Where a moon is and how it has swung, as a CSS transform in the logo's own units. */

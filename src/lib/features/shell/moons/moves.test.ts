@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LOGO_ART } from '../logo-art.ts';
-import { lengthOf, lightOn, litPath, moonTransform, poseAt, standing } from './draw.ts';
+import { LOGO_ART } from '#lib/core/logo/logo-art.ts';
+import { lightOn, litPath } from '#lib/core/logo/moon-light.ts';
+import { lengthOf, moonTransform, poseAt, standing } from './draw.ts';
 import { MOON_MOVES, moveAt, type MoonMove } from './moves.ts';
 
 const moves = Object.entries<MoonMove>(MOON_MOVES);
