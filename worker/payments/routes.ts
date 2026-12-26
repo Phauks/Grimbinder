@@ -46,7 +46,12 @@ import type { BookEnv } from '../friends/routes.ts';
 import { followShared } from '../friends/shared-plan.ts';
 import { noStore, text } from '../http.ts';
 import type { ReportBoxEnv } from '../report-box.ts';
-import { creditAfterRefund, handleCreditsName, publicCredits } from './credits.ts';
+import {
+	creditAfterMoneyBack,
+	creditAfterRefund,
+	handleCreditsName,
+	publicCredits
+} from './credits.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
 import { adminsOnly, onSale, paymentProviders, type PaymentEnv } from './providers.ts';
 import { changeShared, sharedOf } from './shared.ts';
@@ -123,6 +128,7 @@ async function takeNotice(
 		if (found?.trial && found.state === 'active') await settleTrial(env, url, provider, found, now);
 	}
 	if (notice.giftId) await takeGiftNotice(env, url, provider, notice.giftId);
+	if (notice.moneyBackId) await creditAfterMoneyBack(env, provider, notice.moneyBackId);
 	return new Response(null, { status: 204, headers: noStore });
 }
 

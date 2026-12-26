@@ -230,6 +230,23 @@ describe('names on the Credits page', () => {
 		expect(await shown()).not.toContain('Once Back');
 	});
 
+	it('goes when the money goes back outside the app, unless they also gave once', async () => {
+		const [month, both] = [await adult(), await adult()];
+		await giveOnce(both, 500);
+		for (const [person, as] of [
+			[month, 'Sent Back'],
+			[both, 'Gave Twice']
+		] as const) {
+			const page = await person.post(CHECKOUT_API, { plan: 'support-10' });
+			const id = ((await page.json()) as PaymentsPage).url.split('#paid/')[1];
+			await told(person, { id });
+			expect((await name(person, as)).status).toBe(200);
+			expect((await told(person, { moneyBack: id })).status).toBe(204);
+		}
+		expect(await shown()).not.toContain('Sent Back');
+		expect(await shown()).toContain('Gave Twice');
+	});
+
 	it('goes when a monthly payment is refunded, and stays when it only stops', async () => {
 		const [back, stopped] = [await adult(), await adult()];
 		for (const [person, as] of [

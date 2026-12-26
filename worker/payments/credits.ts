@@ -10,12 +10,12 @@ import {
 	type CreditsNameStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import { creditsName } from '../../src/lib/core/payments/support.ts';
+import { creditsName, isSupport } from '../../src/lib/core/payments/support.ts';
 import { directoryStub, userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
 import { refuseWords } from '../stopped-words.ts';
-import { planMark, supports } from './plan-mark.ts';
+import { gaveOnce, planMark, supports } from './plan-mark.ts';
 import type { PaymentRoutesEnv } from './routes.ts';
 
 /** Everyone's names; undefined for any other request. */
@@ -75,4 +75,24 @@ export async function creditAfterRefund(
 ): Promise<void> {
 	if (await supports(env, providers, accountId, now)) return;
 	await directoryStub(env)?.setCredit(accountId, null);
+}
+
+/**
+ * The same for a monthly payment that went back outside the app: a refund we sent from the payment
+ * company's own site, or one the bank is deciding on. The subscription may go on, so its owner can
+ * put the name back.
+ */
+export async function creditAfterMoneyBack(
+	env: PaymentRoutesEnv,
+	provider: PaymentProvider,
+	paymentId: string
+): Promise<void> {
+	const id = await provider.subscriptionOf(paymentId);
+	const sold = id && (await provider.find(id));
+	if (!sold || !sold.accountId || !isSupport(sold.plan)) return;
+	const last = await provider.lastPayment(sold.id);
+	if (!last || last.refunded < last.paid) return;
+	// What they gave once, and kept that way, still counts.
+	if (await gaveOnce(env, sold.accountId)) return;
+	await directoryStub(env)?.setCredit(sold.accountId, null);
 }

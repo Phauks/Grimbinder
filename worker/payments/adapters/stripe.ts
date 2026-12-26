@@ -105,6 +105,9 @@ interface StripeInvoice {
 	lines: { data: { period: { start: number; end: number } }[] };
 	payments?: { data: { status: string; payment: { payment_intent?: string } }[] };
 }
+interface StripeInvoicePayment {
+	invoice: { parent: { subscription_details: { subscription: string } | null } | null };
+}
 interface StripeIntent {
 	id: string;
 	status: string;
@@ -196,7 +199,8 @@ export class StripePayments implements PaymentProvider {
 			return { genuine: true, ...(object.metadata?.[GIFT_ORDER] && { giftId: object.id }) };
 		}
 		if (event.type.startsWith('charge.')) {
-			return { genuine: true, ...(object.payment_intent && { giftId: object.payment_intent }) };
+			const id = object.payment_intent;
+			return { genuine: true, ...(id && { giftId: id, moneyBackId: id }) };
 		}
 		// Renewing, failing to, cancelling and ending all send one of these
 		// (docs.stripe.com/billing/subscriptions/webhooks).
@@ -287,6 +291,20 @@ export class StripePayments implements PaymentProvider {
 			from: Math.min(...periods.map(({ start }) => start)) * 1000,
 			until: Math.max(...periods.map(({ end }) => end)) * 1000
 		};
+	}
+
+	async subscriptionOf(paymentId: string): Promise<string | undefined> {
+		// docs.stripe.com/api/invoice-payment/list
+		const query = new URLSearchParams({
+			'payment[type]': 'payment_intent',
+			'payment[payment_intent]': paymentId,
+			'expand[]': 'data.invoice'
+		});
+		const found = await this.#ask<{ data: StripeInvoicePayment[] }>(
+			'GET',
+			`/invoice_payments?${query}`
+		);
+		return found?.data[0]?.invoice.parent?.subscription_details?.subscription;
 	}
 
 	async refund(

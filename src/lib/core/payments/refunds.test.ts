@@ -73,6 +73,7 @@ describe('giving it back', () => {
 		const it = {
 			id: 'one',
 			lastPayment: async () => paid && { ...paid },
+			subscriptionOf: async () => undefined,
 			refund: vi.fn(async (_payment: LastPayment, amount: number) => {
 				done.push(amount);
 				paid!.refunded += amount;
