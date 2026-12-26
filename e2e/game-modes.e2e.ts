@@ -369,7 +369,7 @@ test(
 		// choosing (Trevor, 2026-10-29); the list shows the game's characters all the same.
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await expect(page.getByTestId('setup-dealt')).toHaveText(
-			"Whale Buffet: each player chooses their own character, so there's no bag to build here."
+			"Whale Buffet: players choose their own characters, so there's no bag."
 		);
 		await expect(page.getByTestId('setup-next')).toHaveText('Choose characters');
 		const list = page.getByTestId('character-picker');
@@ -1532,7 +1532,7 @@ test('a campaign whose game mode is gone from this device says to add it again',
 	await page.goto(`/campaigns/${campaignId}`);
 	await expect(page.getByRole('heading', { name: 'Campaign', level: 1 })).toBeVisible();
 	await expect(page.getByTestId('campaign-next-hint')).toHaveText(
-		'This campaign’s game mode isn’t on this device. Add it from the Workshop to carry on.'
+		'Add this campaign’s game mode from the Workshop to carry on.'
 	);
 	await expect(page.getByRole('button', { name: 'Next game' })).toBeDisabled();
 });
@@ -2098,9 +2098,7 @@ test(
 		// Conflicts come first, in plain words, with each side's description, Inspect and switch
 		// (Trevor, 2026-10-22).
 		const conflicts = dialog.getByTestId('rule-conflicts');
-		await expect(conflicts).toContainText(
-			'Both change “Character pool” in different ways, so only one can apply.'
-		);
+		await expect(conflicts).toContainText('Both change “Character pool” in different ways.');
 		await expect(conflicts).toContainText('Game mode: Whale Buffet');
 		await expect(conflicts.getByRole('button', { name: 'Inspect Whale Buffet' })).toBeVisible();
 		const infinite = conflicts.getByRole('checkbox', {

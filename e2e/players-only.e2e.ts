@@ -81,7 +81,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	await expect(host).toHaveText(/Storyteller/);
 	// A line under Host says when to use each (Trevor, 2026-11-06), and nothing moves with it.
 	const hint = page.getByTestId('host-hint');
-	await expect(hint).toHaveText(/You run the game on this device/);
+	await expect(hint).toHaveText(/You run the game here/);
 	// Host sits below the Game card's three lines (2026-12-18), so it is scrolled to first:
 	// tapping it would scroll the page and move Modes and rules on its own.
 	await host.scrollIntoViewIfNeeded();
@@ -95,7 +95,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	const modeTop = (await picks.boundingBox())!.y;
 	await host.tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
-	await expect(hint).toHaveText(/The Storyteller runs the game outside the app/);
+	await expect(hint).toHaveText(/The Storyteller isn’t using the app/);
 	// Within a pixel: the line box rounds differently with other words in it.
 	expect((await picks.boundingBox())!.y).toBeCloseTo(modeTop, 0);
 	// The same screen: Modes and rules, Room vote and the script preview all stay.

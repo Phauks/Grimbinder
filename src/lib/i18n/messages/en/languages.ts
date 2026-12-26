@@ -15,29 +15,27 @@ export const languages = {
 	'languages.checked': 'Checked',
 	'languages.checkedOf': '{checked} of {total} checked',
 	'languages.inLanguage': '{field} in {language}',
-	'languages.changed': 'The original has changed since you translated it',
+	'languages.changed': 'The original has changed since your translation',
 	'languages.helper.translate': "Translate what's missing",
 	'languages.helper.by': 'Translated by the Helper',
-	'languages.helper.note':
-		"The Helper is an AI. It fills in the empty translations and never changes what you've written.",
+	'languages.helper.note': 'The Helper is an AI. It only fills in empty translations.',
 	'languages.helper.takes': {
-		one: 'The Helper is an AI, so check what it writes. This uses {count} of the {left} requests you have left this month.',
+		one: 'The Helper is an AI, so check what it writes. This uses {count} of your {left} requests left.',
 		other:
-			'The Helper is an AI, so check what it writes. This uses {count} of the {left} requests you have left this month.'
+			'The Helper is an AI, so check what it writes. This uses {count} of your {left} requests left.'
 	},
 	'languages.helper.tooFew': {
-		one: 'This needs {count} request to the Helper, and you have {left} of your {most} left this month.',
-		other:
-			'This needs {count} requests to the Helper, and you have {left} of your {most} left this month.'
+		one: 'This needs {count} request, and you have {left} of your {most} left this month.',
+		other: 'This needs {count} requests, and you have {left} of your {most} left this month.'
 	},
-	'languages.helper.busy': 'The Helper is translating. You can carry on, or leave this page.',
+	'languages.helper.busy': 'The Helper is translating. You can leave this page.',
 	'languages.helper.pro':
-		"The Helper can fill in the empty translations for you. It's part of Pro, and typing your own is free.",
+		'The Helper can fill in the empty translations with Pro. Typing your own is free.',
 	'languages.item': 'About the item',
 	'languages.remove': 'Remove {language}',
 	'languages.removeTitle': 'Remove {language}?',
 	'languages.removeBody':
-		"This deletes everything you've translated into {language}. This can't be undone.",
+		"This deletes everything you've translated into {language}. You can't undo this.",
 	'languages.gone': "This isn't in your Library any more.",
 	'languages.listed': '{language} ({progress})',
 	'languages.part.script': 'Script details',

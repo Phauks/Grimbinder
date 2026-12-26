@@ -69,7 +69,7 @@ test('feedback posted in the forum opens as a request, and an admin says how far
 	await expectNothingCovered(page);
 	await form.getByRole('button', { name: 'Post', exact: true }).tap();
 
-	await expect(form.getByTestId('feedback-sent')).toContainText('Posted in App requests.');
+	await expect(form.getByTestId('feedback-sent')).toContainText('Posted in App requests');
 	await form.getByRole('button', { name: 'Open' }).tap();
 	await expect(page).toHaveURL(/\/forum\/\d+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
@@ -228,7 +228,7 @@ test('feedback sent signed out goes to the admins, and something harmful to Repo
 	await expect(posts(page)).toContainText('Signed out');
 	await posts(page).getByRole('link', { name: title }).tap();
 	await expect(page.getByTestId('request-sent')).toContainText('me on Discord');
-	await expect(page.getByText('nobody would see a reply here')).toBeVisible();
+	await expect(page.getByText('nobody would see a reply')).toBeVisible();
 	await expect(page.getByRole('textbox', { name: 'Your reply' })).toHaveCount(0);
 });
 

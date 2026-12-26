@@ -18,7 +18,7 @@ const SUBSCRIPTION_KEPT =
 	'We couldn’t cancel your subscription, so we haven’t deleted your account. Try again in a minute.';
 /** Why an account wasn't deleted while a slow game's room still has what it wrote. */
 const MESSAGES_KEPT =
-	'We couldn’t delete everything you wrote in your slow games, so we haven’t deleted your account yet. Try again in a minute.';
+	'Couldn’t delete everything yet, so your account is still here. Try again in a minute.';
 
 /**
  * Deletes an account and everything stored for it, and frees its email and username: from

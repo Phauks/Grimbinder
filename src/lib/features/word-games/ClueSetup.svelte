@@ -18,7 +18,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { untrack } from 'svelte';
 	import type { ClueStore } from './clue-games.svelte.ts';
-	import { wanted } from './clue-text.ts';
 	import { problemText } from './problem-text.ts';
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
@@ -97,7 +96,7 @@
 		{#if rules.word.grid}
 			<Toggle
 				label={t('word-games.grid')}
-				description={t('word-games.gridLine', { count: rules.word.grid, role: wanted(rules) })}
+				description={t('word-games.gridLine', { count: rules.word.grid })}
 				checked={grid}
 				onChange={(v) => (grid = v)}
 			/>

@@ -23,9 +23,9 @@ export const joinRules = {
 	'join-rules.standIn':
 		'If the {Host} is away for 3 days, the players can choose someone else to run the game.',
 	'join-rules.stay': 'Stay in the game',
-	'join-rules.saveFailed': 'Couldn’t save the rules. Check the connection and try again.',
+	'join-rules.saveFailed': 'Couldn’t save the rules. Check your connection.',
 	'join-rules.changed': 'The rules have changed. Read them again before you join.',
-	'join-rules.loadFailed': 'Couldn’t load the rules. Check the connection and try again.',
+	'join-rules.loadFailed': 'Couldn’t load the rules. Check your connection.',
 	'join-rules.template.short': 'Short and kind',
 	'join-rules.template.table': 'At the table',
 	'join-rules.template.fair-play': 'Fair play',

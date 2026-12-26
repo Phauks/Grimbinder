@@ -15,7 +15,7 @@ export const voice = {
 	'voice.discord.link': 'Discord invite or channel link',
 	'voice.discord.bad': 'That isn’t a Discord invite or channel link.',
 	'voice.discord.note':
-		'Discord calls stay on Discord. They don’t come into the app. You won’t have faces, private talks or captions here, but you’ll still have chat.',
+		'Your group talks on Discord, so there’s no video, private talks or captions here. Chat still works.',
 	// A call on the Storyteller's own computer (Trevor, 2026-12-25, as pictured): what they choose
 	// it with in Change call, and what each player is asked first.
 	'voice.mine': 'Your computer',
@@ -42,18 +42,18 @@ export const voice = {
 	'voice.mine.first.windows':
 		'Windows warns you the first time. Choose More info, then Run anyway.',
 	'voice.mine.first.mac':
-		'Your Mac blocks it the first time. In System Settings, open Privacy & Security and choose Open Anyway.',
+		'Your Mac blocks it at first. In System Settings, open Privacy & Security and choose Open Anyway.',
 	'voice.mine.first.linux': 'It’s a .deb file, for Ubuntu, Debian, Mint and others like them.',
 	'voice.mine.hd': 'You get HD for free, and players install nothing.',
 	'voice.mine.address':
-		'You and each player can see each other’s internet address, so use it with people you know.',
+		'You and your players can see each other’s internet address, so use it with people you know.',
 	'voice.mine.awake':
-		'Keep this computer plugged in and awake. If it stops, the call moves to our servers in a few seconds.',
+		'Keep this computer plugged in and awake. If it stops, the call moves to our servers.',
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
-		'The {Host} can see your internet address, which shows roughly where you are. Nobody else in the call can. Their computer can’t hear or see the call. If you’d rather not share it, hide it below or play without the call.',
+		'The {Host} can see your internet address, which shows roughly where you are. You can hide it below.',
 	'voice.host.hide': 'Hide my internet address',
-	'voice.host.hideHint': 'Your call goes through our server first, which can add a short delay.',
+	'voice.host.hideHint': 'Can add a short delay.',
 	'voice.host.cantHide': 'This isn’t available right now.',
 	'voice.call.title': 'Call',
 	'voice.call.voice': 'Voice',
@@ -66,7 +66,7 @@ export const voice = {
 	'voice.record.onHost': 'Only when the call is on our servers',
 	'voice.record.mark': 'Recording',
 	'voice.record.full':
-		'The Pro member’s recordings have used all of their {limit}. They need to delete one in Your recordings before they can start another.',
+		'The Pro member has used all {limit}. They need to delete a recording first.',
 	'voice.record.title': 'Record you in this game?',
 	'voice.record.body':
 		'After the game, {name} can download everything that was recorded, including private and night talks, and may share it. We delete our copy after 30 days.',
@@ -88,8 +88,7 @@ export const voice = {
 	// The Recordings page and its player.
 	'voice.recordings.title': 'Recordings',
 	'voice.recordings.open': 'Your recordings',
-	'voice.recordings.storage':
-		'{used} of {limit} used. Each recording is deleted 30 days after its game.',
+	'voice.recordings.storage': '{used} of {limit} used. Recordings are deleted after 30 days.',
 	'voice.recordings.game': 'Game of {date}',
 	'voice.recordings.left': { one: 'Deleted in {count} day', other: 'Deleted in {count} days' },
 	'voice.recordings.gone': 'No longer here',
@@ -99,11 +98,11 @@ export const voice = {
 	'voice.recordings.deleteMine': 'Delete recordings of me',
 	'voice.recordings.deleteTitle': 'Delete recordings of you?',
 	'voice.recordings.deleteBody':
-		'This removes your voice and camera from the recording for everyone. We can’t delete a copy the Pro member has already downloaded. To stop being recorded, turn it off in Call.',
+		'This removes your voice and camera for everyone, but not from copies already downloaded.',
 	'voice.recordings.deleteWhole': 'Delete this recording',
 	'voice.recordings.deleteWholeTitle': 'Delete this recording for everyone?',
 	'voice.recordings.deleteWholeBody':
-		'This deletes every voice, every camera and the game’s timeline, and nobody will be able to play it again. It frees up the space. You’ll keep any copy you’ve already downloaded.',
+		'This deletes the whole recording for everyone. You’ll keep any copy you’ve downloaded.',
 	'voice.recordings.deleted': { one: '{count} file deleted', other: '{count} files deleted' },
 	'voice.recordings.deleteFailed': 'Couldn’t delete. Try again when you’re online.',
 	'voice.recordings.download': 'Download everything recorded',
@@ -165,7 +164,7 @@ export const voice = {
 	'voice.float.open': 'Open the small window',
 	'voice.float.close': 'Close the small window',
 	'voice.float.onLeave': 'Small window when you leave',
-	'voice.float.onLeaveHint': 'Your call stays on screen over your other tabs.',
+	'voice.float.onLeaveHint': 'Your call stays on screen over other tabs.',
 	'voice.call.talkLook': 'In a private talk',
 	'voice.call.talkLook.grim': 'On the grim',
 	'voice.call.talkLook.big': 'Big faces',
@@ -209,11 +208,11 @@ export const voice = {
 	'voice.setup.captions': 'Show captions',
 	'voice.setup.captionsHint': 'Read what people say',
 	'voice.setup.captionMe': 'Caption my voice',
-	'voice.setup.captionMeHint': 'People who can hear you can read it on their own device',
-	'voice.setup.captionMeKept': 'People who can hear you can read it, and their devices keep it',
+	'voice.setup.captionMeHint': 'People who hear you can read it',
+	'voice.setup.captionMeKept': 'People who hear you can read it, and keep it',
 	'voice.captions.title': 'Captions',
 	'voice.captions.from': 'Captions on for {names}',
-	'voice.captions.none': 'Nobody else has turned on captions for their voice yet',
+	'voice.captions.none': 'Nobody else has captions on for their voice',
 	'voice.captions.missed': '(missed, because this device is too slow)',
 	// What captions need on this device (CaptionsDownload).
 	'voice.captions.download': 'Captions download',
@@ -237,7 +236,7 @@ export const voice = {
 	'voice.who.count': 'Who’s captioned · {on} of {others}',
 	'voice.who.title': 'Captions in this call',
 	'voice.who.micOn': 'Your microphone is on.',
-	'voice.who.micOff': 'Your microphone is off, so your words aren’t written.',
+	'voice.who.micOff': 'Your microphone is off, so there are no captions.',
 	'voice.who.on': 'Captioned · {count}',
 	'voice.who.off': 'Not captioned · {count}',
 	'voice.who.nobody': 'Nobody',
@@ -267,13 +266,11 @@ export const voice = {
 	'voice.screen.board': 'Show the board',
 	'voice.screen.again': 'Show the shared screen',
 	'voice.screen.stopped': "Your screen isn't being shared any more",
-	'voice.screen.advice':
-		"Share a window or tab, not your whole screen, so private messages don't show.",
+	'voice.screen.advice': "Share a window or tab, so private messages don't show.",
 	'voice.screen.report': "Report {name}'s screen",
 	'voice.screen.reported': "You reported {name}'s screen",
 	'voice.screen.ask': 'Report this screen?',
-	'voice.screen.explain':
-		"The {Host} decides whether it stays on. They won't be told who reported it.",
+	'voice.screen.explain': "The {Host} decides whether it stays on. We won't say who reported it.",
 	'voice.screen.title': 'Reported screen',
 	'voice.screen.now': "{name}'s screen now",
 	'voice.screen.turnOff': 'Turn off screen and camera',
@@ -292,8 +289,7 @@ export const voice = {
 	'voice.health.mic': 'Microphone',
 	'voice.health.camera': 'Camera',
 	'voice.health.mirror': 'Mirror my camera',
-	'voice.health.mirrorHint':
-		'Others will see you the way you see yourself, with left and right swapped.',
+	'voice.health.mirrorHint': 'Others see you mirrored, as you see yourself.',
 	'voice.health.check': 'Check microphone',
 	'voice.health.level': 'Microphone level',
 	'voice.sensitivity.title': 'Sensitivity',
@@ -301,7 +297,7 @@ export const voice = {
 	'voice.sensitivity.all': 'Everything is sent',
 	'voice.noise.title': 'Noise removal',
 	'voice.noise.strong': 'Strong',
-	'voice.noise.strongHint': 'Lets only your voice through. Runs on this device.',
+	'voice.noise.strongHint': 'Lets only your voice through.',
 	'voice.noise.strongNot': 'This device is too slow or too old for this.',
 	'voice.noise.standard': 'Standard',
 	'voice.noise.standardHint': "Your browser's own",
@@ -310,10 +306,8 @@ export const voice = {
 	'voice.health.reconnecting': 'Reconnecting to the call.',
 	'voice.health.hear': 'Hear the others',
 	'voice.slow.title': 'Your connection is slow',
-	'voice.slow.camera':
-		'Your camera is off for now, so your voice keeps up. It comes back when your connection does.',
-	'voice.slow.others':
-		'You see no cameras for now, so you hear everyone on time. They come back when your connection does.',
+	'voice.slow.camera': 'Slow connection, so your camera is off for now.',
+	'voice.slow.others': 'Slow connection, so cameras are off for now.',
 	'voice.moderation.menu': '{name} in the call',
 	'voice.moderation.mute': 'Mute',
 	'voice.moderation.unmute': 'Unmute',
@@ -335,7 +329,7 @@ export const voice = {
 	'voice.report.done': "You reported {name}'s camera",
 	'voice.report.ask': 'Report this camera?',
 	'voice.report.explain':
-		'The {Host} will look at the camera and decide if it stays on. We’ll never tell them who reported it.',
+		'The {Host} decides whether the camera stays on. We won’t say who reported it.',
 	'voice.report.title': 'Reported camera',
 	'voice.report.count': {
 		one: 'Reported by {count} player',
@@ -364,7 +358,7 @@ export const voice = {
 	'voice.chat.townKept': 'Everyone in Town. Kept until a week after the game.',
 	'voice.chat.off.title': 'Turn off chat?',
 	'voice.chat.off.text':
-		'This deletes every message in this game, private ones too, for everyone. This can’t be undone.',
+		'This deletes every message in this game for everyone, private ones too. You can’t undo this.',
 	// The rules accepted for the room, under its chats (Trevor, 2026-12-22).
 	'voice.chat.conduct': 'Rules of conduct',
 	'voice.chat.conductAccepted': 'Accepted {date}',
@@ -404,10 +398,9 @@ export const voice = {
 	'voice.chat.covered': 'You blocked this person',
 	'voice.chat.uncover': 'Show message',
 	'voice.chat.cover': 'Hide message',
-	'voice.chat.block.text':
-		"They won't be told. You'll see when they write in this game, but not what, unless you press Show message.",
+	'voice.chat.block.text': "You won't see what they write unless you press Show message.",
 	'voice.chat.block.account':
-		"They won't be told. You'll see when they write in this game, but not what, unless you press Show message. If they have an account, you'll stop being friends, and they can't send you a request until you unblock them.",
+		"You won't see what they write unless you press Show message. You'll stop being friends.",
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',
 	'voice.chat.historySent': '{time}, sent',

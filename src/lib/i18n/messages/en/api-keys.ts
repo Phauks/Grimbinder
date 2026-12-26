@@ -13,8 +13,7 @@ export const apiKeys = {
 	'api-keys.keys': 'Keys',
 	'api-keys.adminKeys': 'Admin keys',
 	'api-keys.mostDays': '{count} days at most',
-	'api-keys.noSecondStep':
-		'It works without your second step, so keep it as safe as your password.',
+	'api-keys.noSecondStep': 'It skips your second step, so keep it as safe as your password.',
 	'api-keys.feedbackWords':
 		"Feedback holds what people wrote. Don't pass it to another company or an outside AI service.",
 	'api-keys.keysOn': 'Keys on @{name}',
@@ -32,7 +31,7 @@ export const apiKeys = {
 	'api-keys.editTitle': 'Edit {name}',
 	'api-keys.revokeKey': 'Revoke {name}',
 	'api-keys.revokeTitle': 'Revoke {name}?',
-	'api-keys.revokeText': 'Apps and scripts that use this key will stop working straight away.',
+	'api-keys.revokeText': 'Anything using this key stops working straight away.',
 	'api-keys.name': 'Name',
 	'api-keys.permissions': 'Permissions',
 	'api-keys.workshopItems': 'Workshop items',
@@ -54,7 +53,7 @@ export const apiKeys = {
 	'api-keys.allItems': 'All your items, including new ones',
 	'api-keys.make': 'Make key',
 	'api-keys.save': 'Save',
-	'api-keys.shownOnce': "Copy the key now. You won't be able to see it again.",
+	'api-keys.shownOnce': "Copy the key now. You won't see it again.",
 	'api-keys.copy': 'Copy key',
 	'api-keys.copyFailed': "Couldn't copy. Select the key and copy it yourself.",
 	'api-keys.done': 'Done',

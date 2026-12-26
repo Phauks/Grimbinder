@@ -33,7 +33,7 @@ export const account = {
 	'account.signIn.usernameGone':
 		'Someone just took that username. Choose another in Account settings.',
 	'account.signIn.passwordKept':
-		"This email already has an account, so we've signed you in to it. Its password hasn't changed.",
+		"You already had an account, so we've signed you in. Its password hasn't changed.",
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',
@@ -59,26 +59,24 @@ export const account = {
 	'account.you.passwordSet': 'Set',
 	'account.password.title': 'Set password',
 	'account.password.label': 'New password',
-	'account.password.rules':
-		'Use {min} to {max} characters. Changing your password signs out your other devices. You can always sign in with an emailed code instead.',
+	'account.password.rules': '{min} to {max} characters. Changing it signs out your other devices.',
 	'account.password.saved': 'Your password is set',
 	'account.username.title': 'Change username',
 	'account.username.label': 'Username',
 	'account.username.rules':
-		'Use {min} to {max} characters: letters A-Z, digits, dots, dashes or underscores.',
-	'account.username.oldKept': 'Nobody else can take your old username for 90 days.',
+		'{min} to {max} characters: letters A-Z, digits, dots, dashes or underscores.',
+	'account.username.oldKept': 'Your old username stays yours for 90 days.',
 	'account.username.saved': 'Your username is now {name}',
 	'account.changeEmail.title': 'Change email',
 	'account.changeEmail.newEmail': 'New email address',
 	'account.changeEmail.code': 'Code',
 	'account.changeEmail.howItWorks':
-		"We'll email a code to your new address. Once it changes, we'll let your old address know.",
+		"We'll email a code to your new address, and tell your old one.",
 	'account.changeEmail.done': 'Your email is now {email}',
 	'account.switch.accounts': 'Accounts',
 	'account.switch.admin': 'Admin',
 	'account.switch.signIn': 'Sign in',
-	'account.switch.signInReason':
-		'Your games, scripts and settings will follow you to every device.',
+	'account.switch.signInReason': 'Your games, scripts and settings on every device.',
 	'account.switch.add': 'Add another account',
 	'account.switch.addReason': "You'll stay signed in to {name} too.",
 	'account.switch.addTitle': 'Add another account?',
@@ -87,26 +85,24 @@ export const account = {
 	'account.switch.signOutTitle': 'Sign out of {name}?',
 	'account.switch.signOutOfAll': 'Sign out of all',
 	'account.switch.next': "You'll switch to {name}, which is still signed in here.",
-	'account.switch.leavesGame':
-		'{name} will leave this game and its call first. You can rejoin after you switch back.',
+	'account.switch.leavesGame': '{name} will leave this game and its call. You can rejoin later.',
 	'account.signOut': 'Sign out',
 	'account.signedOut': 'Signed out on this device',
 	'account.failed': 'Something went wrong',
 	'account.loading': 'Loading…',
 	'account.privacy.title': 'Terms and Privacy policy',
-	'account.privacy.creating': 'To create your account, accept the Terms and Privacy policy.',
-	'account.privacy.signIn': 'Before you sign in, accept the Terms and Privacy policy.',
+	'account.privacy.creating': 'Accept the Terms and Privacy policy to create your account.',
+	'account.privacy.signIn': 'Accept the Terms and Privacy policy to sign in.',
 	// Before joining a room without an account (Trevor, 2026-12-25).
 	'account.privacy.joinTitle': 'Before you join',
 	'account.privacy.guest':
-		'You can play without an account. You only have to accept these once on this device.',
+		'You don’t need an account to play. We’ll only ask this once on this device.',
 	'account.privacy.read': 'Read the Privacy policy',
 	'account.privacy.readTerms': 'Read the Terms',
 	'account.privacy.accept': 'I’m {age} or over and accept the Terms and Privacy policy',
 	'account.privacy.declined': 'You need to accept the Terms and Privacy policy to sign in.',
 	'account.identity.title': 'Confirm it’s you',
-	'account.identity.why':
-		'We ask this before you change your email, password or API keys, or delete your account.',
+	'account.identity.why': 'We ask before you change how you sign in, or delete your account.',
 	'account.identity.declined': 'Nothing was changed.',
 	// An admin's second step at sign-in (Trevor, 2026-12-22).
 	'account.step.title': 'Second step',
@@ -118,7 +114,7 @@ export const account = {
 	'account.step.setUp': 'Set up',
 	'account.step.enter': 'Enter code',
 	'account.step.replace': 'Set up a new app',
-	'account.step.enterText': 'Enter the code shown in your authenticator app.',
+	'account.step.enterText': 'Enter the code from your authenticator app.',
 	'account.step.enterBackup': 'Enter one of your backup codes. Each code works once.',
 	'account.step.code': 'Code from the app',
 	'account.step.backupCode': 'Backup code',
@@ -132,35 +128,29 @@ export const account = {
 	'account.step.copyFailed': "Couldn't copy",
 	'account.step.codesTitle': 'Your backup codes',
 	'account.step.codesText':
-		"If you lose the app, you can sign in with one of these codes. Each code works once. Keep them somewhere safe, because you won't see them again.",
+		'If you lose the app, sign in with one of these. Each works once, and you won’t see them again.',
 	'account.step.copyCodes': 'Copy codes',
 	'account.step.codesCopied': 'Backup codes copied',
 	'account.step.saved': "I've saved them",
 	// Asked once, before the first thing for adults; the ages are core/ages.ts's.
 	'account.adult.title': 'Are you {age} or over?',
-	'account.adult.publicGames':
-		"In public games you play with people you don't know, so they're for adults only.",
-	'account.adult.storytellerRating':
-		'Anyone can see how players rate you, so this is for adults only.',
+	'account.adult.publicGames': "You'll be playing with people you don't know.",
+	'account.adult.storytellerRating': 'Anyone can see how players rate you.',
 	'account.adult.profileLinks':
-		"Your links can lead people you don't know to your other accounts, so only adults can show them to everyone. Your friends see them either way.",
+		"Links can lead people you don't know to your other accounts. Friends see them either way.",
 	'account.adult.profileFlags':
-		"A flag can tell people you don't know something personal about you, so only adults can show flags to everyone. You can show them to friends at any age.",
-	'account.adult.callHost':
-		'Running a call on your own computer is for adults, because every player can see its internet address.',
+		"A flag can tell people you don't know something personal. You can show flags to friends at any age.",
+	'account.adult.callHost': 'Every player can see your computer’s internet address.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.streaming':
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
-	'account.adult.forum':
-		'You’ll be reading and writing with people you don’t know, so the forum is for adults only.',
-	'account.adult.publicRulings':
-		"Questions to and from the general public are between people who don't know each other, so they're for adults only.",
-	'account.adult.helper':
-		"The Helper's AI comes from other companies, and they ask for extra safeguards for anyone younger.",
-	'account.adult.pro': "Paying for Pro is a contract, so it's for adults only.",
-	'account.adult.accountKeeps': "We'll only ask once. Your answer is saved to your account.",
-	'account.adult.deviceKeeps': "We'll only ask once. Your answer is saved on this device.",
+	'account.adult.forum': 'You’ll be reading and writing with people you don’t know.',
+	'account.adult.publicRulings': "You'll be asking and answering people you don't know.",
+	'account.adult.helper': "The companies behind the Helper's AI ask for this.",
+	'account.adult.pro': 'Paying for Pro is a contract.',
+	'account.adult.accountKeeps': "We'll only ask once, and save your answer to your account.",
+	'account.adult.deviceKeeps': "We'll only ask once, and save your answer on this device.",
 	'account.adult.confirm': 'I’m {age} or over',
 	'account.adult.row': '{age} or over',
 	'account.adult.said': 'Confirmed on {date}',
@@ -168,11 +158,10 @@ export const account = {
 	// In the Profile, where most rows are seen by others.
 	'account.adult.onProfile': '{answer}. Not shown on your profile.',
 	'account.adult.takeBackTitle': 'Withdraw your answer?',
-	'account.adult.takeBackText':
-		"We'll ask you again before anything that's for people {age} or over.",
+	'account.adult.takeBackText': "We'll ask again when something is for people {age} or over.",
 	'account.offline': "You're offline.",
 	'account.firstSync.title': "Add this device's data to your account?",
-	'account.firstSync.text': 'Nothing will be deleted from this device or your account.',
+	'account.firstSync.text': 'Nothing on this device or in your account will be deleted.',
 	'account.firstSync.script': { one: '{count} script', other: '{count} scripts' },
 	'account.firstSync.library-labels': {
 		one: '{count} Library folder, tag or name',
@@ -205,7 +194,7 @@ export const account = {
 	},
 	'account.sync.full': 'Your account is full',
 	'account.sync.fullDetail':
-		"There's no room for more pictures and sounds. New ones will stay on this device only.",
+		'Your account is full. New pictures and sounds will stay on this device.',
 	'account.sync.gameTwice': 'A game was changed on two devices',
 	'account.sync.gameTwiceDetail': 'Both versions are in your saved games.',
 	'account.sync.otherDevice': '{name} (other device)',
@@ -230,33 +219,31 @@ export const account = {
 	'account.import.same': 'Already in your account',
 	'account.import.skipped': 'Not imported',
 	'account.import.notExport': "This isn't a “Download my data” file.",
-	'account.import.newer':
-		'This file is from a newer version of the app. Refresh the app, then try again.',
+	'account.import.newer': 'This file is from a newer version of the app. Refresh, then try again.',
 	'account.import.done': { one: '{count} item imported', other: '{count} items imported' },
 	'account.data.delete': 'Delete account',
 	'account.data.deleteLine':
-		'Deletes your account, profile scripts, friends, Workshop items and reports, and signs you out on every device. Games and scripts saved on this device will stay.',
+		'Deletes your account and everything in it. Games and scripts on this device will stay.',
 	'account.data.workshopGoes': {
-		one: 'Your {count} Workshop item will be taken down. Copies people have downloaded will stay on their devices.',
-		other:
-			'Your {count} Workshop items will be taken down. Copies people have downloaded will stay on their devices.'
+		one: 'We’ll take down your {count} Workshop item. People keep the copies they’ve downloaded.',
+		other: 'We’ll take down your {count} Workshop items. People keep the copies they’ve downloaded.'
 	},
 	'account.data.workshopHandOver':
-		'Your Workshop items will be taken down unless you hand them over to a collaborator here. Copies people have downloaded will stay on their devices.',
+		'We’ll take down your Workshop items unless you hand them to a collaborator here.',
 	'account.data.confirmTitle': 'Delete your account?',
 	'account.data.confirmText':
-		"This deletes your account and every script saved to your profile, and signs you out on all your devices. Scripts and games saved on this device will stay. This can't be undone.",
+		"This deletes your account and everything in it, but nothing saved on this device. You can't undo this.",
 	'account.data.keep': 'Keep my account',
-	'account.data.deleted': 'Your account and all its data have been deleted',
+	'account.data.deleted': 'Your account and all its data are deleted',
 
-	'account.api.offline': "You're offline. Your account will be back when you reconnect.",
+	'account.api.offline': "You're offline. Your account will be back when you are.",
 	'account.api.unreachable': "Couldn't reach the server. Try again.",
 	'account.api.httpStatus': 'The server returned an error (HTTP {status}).',
 
 	'account.scripts.title': 'Your scripts',
 	'account.scripts.loadFailed': "Couldn't load your scripts: {reason}",
 	'account.scripts.retry': 'Try again',
-	'account.scripts.none': 'No scripts yet. Scripts you add on the Scripts page are saved here.',
+	'account.scripts.none': 'Scripts you add on the Scripts page show up here.',
 	'account.scripts.untitled': 'Untitled script',
 	'account.scripts.dialogTitle': 'Script',
 	'account.scripts.online': 'Online',
@@ -270,13 +257,11 @@ export const account = {
 	'account.scripts.linkChanged': 'The link has changed',
 	'account.scripts.latest': 'This is the latest version.',
 	'account.scripts.updated': 'Updated to the latest version.',
-	'account.scripts.unlinked':
-		"This is now a local copy. It won't update from the online version any more.",
-	'account.scripts.unknownCharacters':
-		"This app doesn't recognise any of the characters in this script.",
+	'account.scripts.unlinked': "This is now your own copy, and won't update.",
+	'account.scripts.unknownCharacters': "We don't recognise any of this script's characters.",
 	'account.scripts.notAScript': 'The online version is no longer a script.',
 	'account.scripts.onlineUnknownCharacters':
-		"This app doesn't recognise any of the characters in the online version.",
+		"We don't recognise any characters in the online version.",
 	'account.scripts.nowCurrent': '{name} is now the current script',
 	'account.scripts.removed': '{name} was removed from your profile',
 	'account.scripts.remove': 'Remove',
@@ -289,7 +274,7 @@ export const account = {
 	'account.admin.title': 'Accounts',
 	'account.admin.listFailed': "Couldn't load the accounts",
 	'account.admin.actionFailed': "Couldn't change the account",
-	'account.loadFailed': "This page didn't load. Check your connection, then try again.",
+	'account.loadFailed': "Couldn't load this page. Check your connection.",
 	'account.admin.adminsOnly': 'Only admins can see accounts.',
 	'account.admin.devices': 'Signed-in devices',
 	'account.admin.lastUsed': 'Last used',
@@ -297,8 +282,7 @@ export const account = {
 	'account.admin.devicesColumn': 'Devices',
 	'account.admin.signOut': 'Sign out everywhere',
 	'account.admin.signOutTitle': 'Sign out every device?',
-	'account.admin.signOutText':
-		"This signs {email} out on every device. They'll need a new code to sign in again.",
+	'account.admin.signOutText': 'This signs {email} out on every device.',
 	'account.admin.reports': 'Reports about them',
 	'account.admin.acts': 'What admins did',
 	'account.admin.newest': 'Newest {date}',
@@ -347,20 +331,20 @@ export const account = {
 	'account.notice.reported': 'Someone reported this.',
 	'account.notice.found': 'We found this ourselves.',
 	'account.notice.person':
-		"A person made this decision. If you think we got it wrong, write to us and we'll look at it again.",
+		"A person made this decision. If you think it's wrong, write to us and we'll look again.",
 	'account.notice.again': 'Write to us',
 	'account.notice.ok': 'Done',
 	'account.notice.suspend': 'Your account is suspended',
 	'account.notice.suspendText':
-		"While you're suspended, you can’t send messages to other accounts, ask for or answer rulings, join calls, list or join public games, write in a public game’s chat, post in the forum or the Workshop, or put pictures online for Tabletop Simulator. You can still play on this device, and download or delete your account.",
+		'You can’t use calls, messages, rulings, public games, the forum or the Workshop. You can still play on this device, and download or delete your account.',
 	'account.notice.lift': 'Your account is no longer suspended',
 	'account.notice.liftText':
-		'You can send messages, ask for and answer rulings, join calls, use Public games, post in the forum and the Workshop, and put pictures online for Tabletop Simulator again.',
+		'You can use calls, messages, Public games, rulings, the forum and the Workshop again.',
 	'account.notice.clear-profile': 'We cleared your profile',
 	'account.notice.clear-profileText':
-		'Your picture, pronouns, tag-line, details, links, flags and any name on the Credits page are gone. You can add new ones.',
+		'We cleared your picture, pronouns, tag-line, details, links, flags and Credits name. You can add new ones.',
 	'account.notice.remove-username': 'We removed your username',
-	'account.notice.remove-usernameText': 'You can choose another one on your Account page.',
+	'account.notice.remove-usernameText': 'You can choose another on your Account page.',
 	'account.notice.delete-message': 'We deleted something you wrote',
 	'account.notice.delete-messageText': 'Nobody can see it any more.',
 	'account.notice.delete-recording': 'We deleted a recording of yours',
@@ -370,66 +354,65 @@ export const account = {
 	'account.notice.delete-postText': "Nobody can see it now. Other people's replies will stay.",
 	'account.notice.put-back': 'What you wrote in the forum is back',
 	'account.notice.put-backText':
-		'People reported it, so it was hidden. An admin looked at it and found nothing that breaks our rules, and everyone in the forum can see it again.',
+		'People reported it, so it was hidden. An admin looked and found nothing against our rules.',
 	'account.notice.hidden': 'Something you wrote in the forum is hidden',
 	'account.notice.hiddenText':
-		'{count} people reported it, so only you and the admins see it for now. An admin will look at it and decide whether it comes back, and you will hear what they decide. Write to us if there is something they should know.',
+		'{count} people reported it, so only you and the admins see it. We’ll tell you what an admin decides.',
 	'account.notice.delete-recordingText':
-		"Nobody who was in it can play it in the app any more. If you downloaded a copy, please delete it and don't share it.",
+		"Nobody can play it any more. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',
 	'account.notice.end-listingText': 'The game itself will continue.',
 	'account.notice.close-room': 'We closed your room',
-	'account.notice.close-roomText': 'The game has ended for everyone who was in it.',
+	'account.notice.close-roomText': 'The game has ended for everyone in it.',
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
-		'Everyone in your games gets HD, and you have {size} for your Workshop items, pictures and sounds. There is nothing to pay.',
+		'Everyone in your games gets HD, and you have {size} for your files. There’s nothing to pay.',
 	'account.notice.give-proGroup': 'You have Pro from {group}',
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',
 	'account.notice.take-proGroup': 'Your Pro from {group} has ended',
 	'account.notice.trialEnds': 'Your free trial ends soon',
 	'account.notice.trialEndsText':
-		'From {date}, Pro is {price} a month before tax. If you don’t want to pay, cancel before then.',
+		'From {date}, Pro is {price} a month before tax. Cancel before then if you don’t want it.',
 	'account.notice.trialUsed': 'Your free trial has ended',
 	'account.notice.trialUsedText':
-		'This card or email address has already had a free trial. Your card wasn’t charged, and you can still get Pro on the Plans page.',
+		'This card or email has already had a free trial. We didn’t charge you.',
 	'account.notice.give-proShared': '{name} added you to their Pro plan',
 	'account.notice.give-proSharedHow':
-		'You have it for as long as {name} pays for the plan and keeps you on it. You can leave it on your Account page.',
+		'{name} pays for it. You can leave their plan on your Account page.',
 	'account.notice.take-proShared': 'You’re not on {name}’s Pro plan any more',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
 	'account.notice.give-proSupport': 'Thank you for supporting us',
 	'account.notice.take-proSupport': 'The Pro you got for supporting us has ended',
 	'account.notice.giftUntil': '{length}, until {date}',
-	'account.notice.giftWaits': '{length}, starting when the Pro you have now ends',
+	'account.notice.giftWaits': '{length}, after your current Pro',
 	'account.notice.thanks': 'Thank you for',
 	'account.notice.howLong': 'How long',
 	'account.notice.take-pro': 'The Pro we gave you has ended',
-	'account.notice.take-proText':
-		'Your files stay. If you pay for a plan yourself, it continues as before.',
+	'account.notice.take-proText': 'Your files stay, and so does any plan you pay for.',
 	'account.notice.rename-group': 'We renamed your group',
 	'account.notice.rename-groupText': 'Everyone in it will see the new name.',
 	'account.notice.delete-group': 'We deleted your group',
-	'account.notice.delete-groupText': 'Its chat and polls were deleted for everyone who was in it.',
+	'account.notice.delete-groupText': 'Its chat and polls were deleted.',
 	'account.notice.pictureHeld': 'Other people can’t see a picture of yours',
 	'account.notice.pictureHeldText':
-		'Our automatic check thinks your profile picture might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Open your profile to remove the picture or ask an admin.',
+		'Our automatic check thinks your profile picture might be sexual, but it can be wrong. Open your profile to remove it or ask an admin.',
 	'account.notice.pictureHeldItemText':
-		'Our automatic check thinks a picture on {item} might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Publish a new version to remove the picture or ask an admin.',
+		'Our automatic check thinks a picture on {item} might be sexual, but it can be wrong. Publish a new version to remove it or ask an admin.',
 	'account.notice.pictureHeldTableText':
-		'Our automatic check thinks a picture you put online for Tabletop Simulator might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Download the game again to use a plain icon or ask an admin.',
+		'Our automatic check thinks one of your Tabletop Simulator pictures might be sexual, but it can be wrong. Download the game again to replace it or ask an admin.',
 	'account.notice.pictureRemoved': 'An admin removed a picture of yours',
 	'account.notice.pictureRemovedTableText':
-		'An admin looked at a picture from one of your Tabletop Simulator tables, and removed it because it breaks our terms. Nobody can load it now. If you think that’s wrong, write to us.',
+		'An admin removed one of your Tabletop Simulator pictures because it breaks our terms. If you think that’s wrong, write to us.',
 	'account.notice.pictureRemovedText':
-		'An admin looked at a picture of yours, and removed it because it breaks our terms. Nobody can see it now. If you think that’s wrong, write to us.',
+		'An admin removed your picture because it breaks our terms. If you think that’s wrong, write to us.',
 	'account.notice.groupClosed': 'A group you were in was closed',
 	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',
 	'account.notice.reportActedText':
-		'What you told us about in report #{id} broke our rules, and we dealt with it on {date}. We don’t say what we did about someone else’s account. Thank you for telling us.',
+		'What you reported in #{id} broke our rules, and we dealt with it on {date}. Thank you for telling us.',
 	'account.notice.reportNothing': 'We looked at your report',
 	'account.notice.reportNothingText':
-		'We looked at report #{id} on {date} and didn’t find anything that breaks our rules. Write to us if there’s more we should know.'
+		'We looked at report #{id} on {date} and found nothing against our rules. Write to us if there’s more.'
 } as const;

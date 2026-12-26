@@ -29,7 +29,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 		.getByTestId('character-ability')
 		.fill('Each night, learn something. [Swap two players]');
 	await expect(page.getByRole('status', { name: 'Before you can save' })).toHaveText(
-		"The app doesn't understand the setup text “Swap two players”. Use “Add a setup change” instead."
+		"We don't understand the setup text “Swap two players”. Use “Add a setup change” instead."
 	);
 	await expect(save).toBeDisabled();
 	await page.getByTestId('character-ability').fill('Each night, learn something. [+1 Outsider]');

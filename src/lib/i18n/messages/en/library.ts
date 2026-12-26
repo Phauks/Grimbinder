@@ -65,10 +65,9 @@ export const library = {
 	'library.kindName.connector': 'Connector',
 	'library.kindName.converter': 'Converter',
 	'library.deleteItemConfirm': 'Delete {name}?',
-	'library.deleteBackgroundBody':
-		'This deletes it from your Library. Boards that already use it will keep it.',
+	'library.deleteBackgroundBody': 'Boards that already use it will keep it.',
 	'library.deleteConnectorBody':
-		'Search will stop listing its scripts. Scripts you saved from it will stay in your Library.',
+		'Search will stop listing its scripts. Scripts you saved will stay.',
 	'library.connectorSite': 'Site',
 	'library.connectorOn': 'Search its scripts',
 	'library.characterCount': { one: '{count} character', other: '{count} characters' },
@@ -104,7 +103,7 @@ export const library = {
 		other: 'This deletes them from this device and from your account.'
 	},
 	'library.selected.keepsCards':
-		'Your own cards will stay. You can delete each one on the Info tokens page, where you made it.',
+		'Your own cards will stay. You can delete those on the Info tokens page.',
 	'library.addMenu': 'Add',
 	'library.add.import': 'Import a file or link',
 	'library.add.find': 'Find in the Workshop',
@@ -123,7 +122,7 @@ export const library = {
 		one: '{count} character was deleted from the Character builder.',
 		other: '{count} characters were deleted from the Character builder.'
 	},
-	'library.deleteBundleBody': 'This deletes {name} from your Library. The items in it will stay.',
+	'library.deleteBundleBody': 'This deletes {name}. The items in it will stay.',
 	'library.removeFromBundle': 'Remove {name}',
 	'library.deleteCollectionConfirm': 'Delete collection?',
 	'library.deleteCollectionBody': 'This deletes {name}. The characters in it will stay.',
@@ -150,10 +149,9 @@ export const library = {
 		other: "Only one character is kept. {count} others won't be."
 	},
 	'library.changeKind.keptCharacter':
-		"The character also stays in the Library, because it's part of the collection.",
+		'The character also stays in the Library, as part of the collection.',
 	'library.changeKind.no-characters': 'It has no characters in it.',
-	'library.changeKind.no-homebrew':
-		'It has no custom characters. Official characters are already in the game.',
+	'library.changeKind.no-homebrew': 'It has no custom characters.',
 	'library.renameScript': 'Rename script',
 	'library.showFoldersIn': 'Folders in {name}',
 	'library.add': 'Add',
@@ -167,8 +165,8 @@ export const library = {
 	'library.deleteFolderConfirm': 'Delete folder?',
 	'library.deleteTagConfirm': 'Delete tag?',
 	'library.deleteLabelBody': {
-		one: 'This removes {name} from {count} item. The item will stay in your Library.',
-		other: 'This removes {name} from {count} items. The items will stay in your Library.'
+		one: 'This removes {name} from {count} item. The item stays in your Library.',
+		other: 'This removes {name} from {count} items. The items stay in your Library.'
 	},
 	'library.details': 'Script',
 	'library.author': 'Author',
@@ -185,6 +183,5 @@ export const library = {
 	'library.change.other': 'Other script details',
 	'library.change.otherChanged': 'Changed',
 	'library.removeConfirm': 'Remove script?',
-	'library.removeBody':
-		'This removes {name} from your saved scripts on this device and from your account.'
+	'library.removeBody': 'This removes {name} from this device and your account.'
 } as const;

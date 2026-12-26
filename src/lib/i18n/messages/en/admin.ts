@@ -79,10 +79,10 @@ export const admin = {
 	'server.copies.putBack': 'Restore',
 	'server.copies.confirmTitle': 'Restore these?',
 	'server.copies.confirmText':
-		"They'll go back to how they were in the backup from {date}. Nothing else will change, and we'll make a backup of how things are now first.",
+		"They'll go back to how they were on {date}. We'll back up how things are now first.",
 	'server.copies.replace': 'Undo changes too',
 	'server.copies.replaceHelp':
-		"For accounts that still exist, this puts back everything as it was in the backup, not just what's missing.",
+		"For existing accounts, replaces everything, not only what's missing.",
 	'server.copies.done': 'Restored',
 	'server.copies.failed': "Couldn't restore them",
 	'server.copies.notBack': 'Not restored',
@@ -99,7 +99,7 @@ export const admin = {
 	'act.newName': 'New name',
 	'act.reason': "What happened (they'll see this)",
 	'act.reasonHelp':
-		'Keep it short and factual, with no names and no words from a message. It stays in the admin log for a year.',
+		'Short and factual, with no names or quotes. The admin log keeps it for a year.',
 	'act.deleteMessage': 'Delete what they wrote too',
 	'act.failed': 'Something went wrong, so nothing was changed',
 	'act.notEmailed': "We couldn't email {name} about this. Write to them yourself if you can.",
@@ -123,34 +123,30 @@ export const admin = {
 	'act.title.take-pro': 'Take Pro back from {name}?',
 
 	'act.what.suspend':
-		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games, post in the forum or the Workshop, or put pictures online for Tabletop Simulator. They'll get a notice and an email.",
+		"No calls, messages, rulings, Public games, posts or uploads. We'll tell them and send an email.",
 	'act.what.lift':
-		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games, post in the forum and the Workshop, and put pictures online for Tabletop Simulator again.",
+		'They can use calls, messages, rulings, Public games, the forum and the Workshop again.',
 	'act.what.clear-profile':
-		"This deletes their picture, pronouns, tag-line, details, links, flags and name on the Credits page. This can't be undone.",
-	'act.what.remove-username':
-		'Anyone will be able to take it. Everything else in the account stays.',
+		"This deletes their picture, pronouns, tag-line, details, links, flags and Credits name. You can't undo this.",
+	'act.what.remove-username': 'Anyone can take it. The rest of the account stays.',
 	'act.what.delete-message': 'This deletes it for everyone who can see it.',
 	'act.what.end-stream':
-		'The stream stops for everyone watching, and the room’s Streaming switch turns off. The game continues.',
-	'act.what.delete-post':
-		"This deletes it for everyone in the forum and closes every report about it. Other people's replies will stay.",
-	'act.what.put-back':
-		"It didn't break a rule. Everyone in the forum will see it again, and every report about it will close.",
+		'The stream stops and the room’s Streaming switch turns off. The game continues.',
+	'act.what.delete-post': 'This deletes it for everyone and closes its reports. Replies will stay.',
+	'act.what.put-back': 'Everyone in the forum will see it again, and its reports will close.',
 	'act.what.delete-recording':
-		"This deletes the whole recording for everyone in it. If its owner downloaded a copy, they'll still have it.",
+		'This deletes the whole recording for everyone, but not copies already downloaded.',
 	'act.what.end-listing': "The game will continue, but won't be in Public games.",
 	'act.what.close-room': 'This ends the game for everyone in it.',
 	'act.what.rename-group':
-		'Everyone in it sees the new name. Its owner is told which rule was broken and why.',
+		'Everyone in it sees the new name. We tell its owner which rule was broken and why.',
 	'act.what.delete-group':
-		"This deletes the group for everyone in it, with its chat and polls. This can't be undone. We'll tell its owner which rule was broken and why, and tell its members that it was closed.",
+		"This deletes the group, its chat and polls. We tell its owner why. You can't undo this.",
 	'act.what.delete-account':
-		"This deletes the account and everything saved to it. It can't be undone. They'll get an email that says why.",
+		"This deletes the account and everything in it. We email them why. You can't undo this.",
 	'act.what.nothing':
-		"It didn't break a rule. If the person who reported it was signed in, we'll tell them. If it was hidden in the forum, it will show again.",
-	'act.what.take-pro':
-		"They keep their files, and any plan they pay for themselves. They'll get a notice.",
+		"It didn't break a rule. We'll tell whoever reported it, and show it again if it was hidden.",
+	'act.what.take-pro': "They keep their files and any plan they pay for. We'll tell them.",
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, rulings, calls, public games or posts',

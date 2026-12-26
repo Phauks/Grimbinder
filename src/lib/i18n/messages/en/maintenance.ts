@@ -8,8 +8,7 @@ export const maintenance = {
 	'maintenance.stillDown': 'Still down for maintenance',
 	'maintenance.noAnswer': "Couldn't reach the server",
 	'maintenance.offline': 'Continue offline',
-	'maintenance.offlineHelp':
-		'Offline, you can still run games and read scripts saved on this device.',
+	'maintenance.offlineHelp': 'You can still run games and read scripts saved on this device.',
 	'maintenance.admin': 'Admin sign-in',
 	'maintenance.adminReason': 'Only admins can use the whole site during maintenance.',
 	'maintenance.ok': 'OK',
@@ -18,8 +17,8 @@ export const maintenance = {
 	'maintenance.soonUntil': 'The site will be closed until around {time}.',
 	'maintenance.soonDetail': 'The site will be closed for a while.',
 	'maintenance.finishUntil':
-		"This game can finish. New online games can't start until around {time}.",
-	'maintenance.finish': "This game can finish. New online games can't start until we're back.",
+		"You can finish this game. New online games can't start until around {time}.",
+	'maintenance.finish': "You can finish this game. New online games can't start until we're back.",
 	'maintenance.willPauseUntil': 'This game will pause then, until around {time}.',
 	'maintenance.willPause': "This game will pause then, until we're back.",
 	'maintenance.paused': 'This game is paused for maintenance',
@@ -30,10 +29,9 @@ export const maintenance = {
 	'maintenance.isOff': 'Maintenance is off',
 	'maintenance.isPlanned': 'Maintenance is planned',
 	'maintenance.isOn': 'Maintenance is on',
-	'maintenance.offHelp':
-		"While it's on, everyone but admins sees a message instead of the site. It stays on until you turn it off.",
+	'maintenance.offHelp': 'Everyone but admins sees a message instead of the site.',
 	'maintenance.onHelp':
-		'Everyone but admins sees the maintenance message. It stays on until you turn it off. A change can take a minute to reach everyone.',
+		'Everyone but admins sees the maintenance message. Changes can take a minute.',
 	'maintenance.since': 'On since',
 	'maintenance.startsAt': 'Starts at',
 	'maintenance.backAt': 'Back around',
@@ -59,12 +57,11 @@ export const maintenance = {
 	'maintenance.saved': 'Changes saved',
 	'maintenance.failed': "Couldn't change maintenance",
 	'maintenance.askOn': 'Turn on maintenance?',
-	'maintenance.askOnNow':
-		'The site closes to everyone but admins now. It can take a minute to reach everyone.',
+	'maintenance.askOnNow': 'The site closes to everyone but admins, within about a minute.',
 	'maintenance.askOnAt':
 		'The site closes to everyone but admins at {time}. People in online games are told now.',
 	'maintenance.askFinish': 'Online games already going can finish.',
 	'maintenance.askPause': "Online games pause until it's over.",
 	'maintenance.askOff': 'Turn off maintenance?',
-	'maintenance.askOffDetail': 'The site opens to everyone again within about a minute.'
+	'maintenance.askOffDetail': 'The site opens to everyone within about a minute.'
 } as const;

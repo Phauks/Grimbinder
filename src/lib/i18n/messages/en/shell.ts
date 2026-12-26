@@ -14,12 +14,10 @@ export const shell = {
 	'shell.lastGameDeleteBody': 'This deletes it from this device. You can’t undo this.',
 	'shell.lastGameLeave': 'Leave room',
 	'shell.lastGameLeaveTitle': 'Leave the room?',
-	'shell.lastGameLeaveBody':
-		'This device will leave the room, and give up its seat if it has one. You can join again with the room code.',
+	'shell.lastGameLeaveBody': 'You’ll give up your seat. You can rejoin with the room code.',
 	'shell.lastGameDeleteTown': 'Delete town',
 	'shell.lastGameDeleteTownTitle': 'Delete this town?',
-	'shell.lastGameDeleteTownBody':
-		'This deletes its seats from this device. You can’t undo this. Your notes will stay.',
+	'shell.lastGameDeleteTownBody': 'This deletes its seats from this device. Your notes will stay.',
 	'shell.home.games': 'Games',
 	'shell.home.moreGames': 'More in the Workshop',
 	'shell.home.players': '{min} to {max} players',
@@ -101,18 +99,16 @@ export const shell = {
 	'shell.submitFeedback': 'Submit feedback',
 	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
-	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
-	'shell.uiIconCredit': 'The other icons in the app are Phosphor Icons, under the MIT License.',
-	'shell.flagCredit':
-		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
-	'shell.voiceCredit':
-		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
+	'shell.iconCredit': 'Character icons: Noto Emoji by Google, Apache License 2.0.',
+	'shell.uiIconCredit': 'Other icons: Phosphor Icons, MIT License.',
+	'shell.flagCredit': 'Country flags: flag-icons by Panayiotis Lipiridis, MIT License.',
+	'shell.voiceCredit': 'Narrator: the voice Bella of Kokoro-82M by hexgrad, Apache License 2.0.',
 	'shell.noiseCredit':
-		'Strong noise removal in calls is GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, under the MIT License.',
+		'Strong noise removal: GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, MIT License.',
 	'shell.captionsCredit':
-		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
+		'Call captions: Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both MIT License.',
 	'shell.scriptsCredit':
-		'Table scripts run on Fengari by Benoit Giannangeli and Daurnimator, and Lua by PUC-Rio, under the MIT License.',
+		'Table scripts: Fengari by Benoit Giannangeli and Daurnimator, and Lua by PUC-Rio, MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
 	'shell.checkUpdates': 'Check for updates',
@@ -127,11 +123,10 @@ export const shell = {
 	'shell.updateCheckFailed': "Couldn't check",
 	'shell.updateUnsupported': 'Not available in this browser',
 	'shell.updateReady': 'Update ready',
-	'shell.updateSaved': 'Your game is saved and reopens after refreshing.',
+	'shell.updateSaved': 'Your game is saved and will reopen.',
 	'shell.updateNewFormat': "This update can't open the game in progress.",
 	'shell.updateLosesGameTitle': 'Update now?',
-	'shell.updateLosesGame':
-		"The game in progress won't open after this update. Finish it first, or update and start a new game.",
+	'shell.updateLosesGame': "Your game in progress won't open after this. You can finish it first.",
 	'shell.updateLater': 'Later',
 	'shell.updateRefresh': 'Update',
 	'shell.updateNow': 'Update now',

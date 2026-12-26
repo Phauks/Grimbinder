@@ -52,7 +52,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Make key' }).tap();
 
 	const made = page.getByRole('dialog', { name: 'Agent' });
-	await expect(made).toContainText("Copy the key now. You won't be able to see it again.");
+	await expect(made).toContainText("Copy the key now. You won't see it again.");
 	const key = (await made.getByTestId('made-key').textContent()) ?? '';
 	expect(key).toMatch(/^key\.[^.]+\.[\w-]{12}\.[\w-]{43}$/);
 	await made.getByRole('button', { name: 'Done' }).tap();
@@ -130,7 +130,7 @@ test('an admin makes an admin key apart from other keys, and the admin log has i
 	await make.tap();
 
 	const made = page.getByRole('dialog', { name });
-	await expect(made).toContainText('It works without your second step');
+	await expect(made).toContainText('It skips your second step');
 	await expect(made).toContainText("Don't pass it to another company");
 	await made.getByRole('button', { name: 'Done' }).tap();
 	const card = page.getByTestId('key-card').filter({ hasText: name });

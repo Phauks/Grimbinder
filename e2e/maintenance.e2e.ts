@@ -111,7 +111,7 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 	await expect(card(page)).toBeHidden();
 
 	await hostRoom(page, 'Out of Place', 'place-games/wildheart-out-of-place');
-	await expect(card(page)).toContainText('This game can finish.');
+	await expect(card(page)).toContainText('You can finish this game.');
 	await card(page).getByRole('button', { name: 'OK' }).tap();
 	// It has begun: the game goes on.
 	site.plan = planned();

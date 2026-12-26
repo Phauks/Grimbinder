@@ -13,8 +13,7 @@ export const player = {
 	'player.offline.hereTitle': 'On this device',
 	'player.offline.here': 'The script, the night order, {overrides}, your notes and your own grim.',
 	'player.offline.notHereTitle': 'What you won’t see here',
-	'player.offline.notHere':
-		'The town, votes, the timer, your character and the final grimoire. The {Host} can tell everyone, or players can join the room once they have internet.',
+	'player.offline.notHere': 'The town, votes, the timer, your character and the final grimoire.',
 	'player.tab.script': 'Script',
 	'player.tab.night': 'Night',
 	'player.tab.grim': 'Grim',
@@ -29,7 +28,7 @@ export const player = {
 	'player.history.nobodyDied': 'Nobody died',
 	'player.history.gone': 'A seat that’s no longer in the game',
 	'player.leaveTitle': 'Leave the script?',
-	'player.leaveBody': 'Your notes, scratch pads and guesses will stay on this device.',
+	'player.leaveBody': 'Your notes and guesses will stay on this device.',
 	'player.grim.you': 'you',
 	'player.grim.dead': 'dead',
 	'player.grim.voteUnused': 'ghost vote not used',
@@ -72,14 +71,11 @@ export const player = {
 	'player.local.host': 'Host',
 	'player.local.storyteller': '{Host}',
 	'player.local.local': 'Local',
-	'player.local.storytellerHint':
-		'You run the game on this device. Players can join on their own devices.',
-	'player.local.localHint':
-		'The {Host} runs the game outside the app, and you keep track of the town on this device.',
+	'player.local.storytellerHint': 'You run the game here. Players can join on their own devices.',
+	'player.local.localHint': 'The {Host} isn’t using the app. You keep track of the town.',
 	'player.local.newGame': 'New game',
 	'player.local.newGameTitle': 'Start a new game?',
-	'player.local.newGameBody':
-		'This clears the board and your notes for a new game with this script.',
+	'player.local.newGameBody': 'This clears the board and your notes.',
 	'player.grim.seats': 'Seats',
 	'player.grim.playerName': 'Name',
 	'player.grim.markDead': 'Dead',
@@ -112,7 +108,7 @@ export const player = {
 	'player.noteText': 'Text',
 	'player.deleteNote': 'Delete note',
 	'player.deleteNoteConfirm': 'Delete this note?',
-	'player.deleteNoteBody': '“{title}” will be deleted from this device.',
+	'player.deleteNoteBody': 'This deletes “{title}” from this device.',
 	'player.keep': 'Keep',
 	'player.delete': 'Delete',
 
@@ -134,8 +130,7 @@ export const player = {
 	'player.pronouns': 'Pronouns',
 	'player.pronouns.edit': 'Edit pronouns',
 	'player.pronouns.own': 'Your pronouns',
-	'player.pronouns.who':
-		'People in your games can see this, including in public games. You can clear it any time.',
+	'player.pronouns.who': 'People in your games can see this, public games included.',
 	'player.pronouns.share': 'Also show to friends and on my profile page',
 	'player.nameColour': 'Name colour',
 	'player.nameColour.custom': 'Any other colour',
@@ -150,7 +145,7 @@ export const player = {
 	'player.flags': 'Flags',
 	'player.flags.edit': 'Edit flags',
 	'player.flags.who':
-		'A flag can say something personal about you. People in your games can see it, including in public games. You can clear it any time.',
+		'People in your games can see it, public games included. A flag can say something personal about you.',
 	'player.flags.place': 'Where it shows',
 	'player.flags.place.name': 'Beside your name',
 	'player.flags.place.ring': 'Around your picture',
@@ -190,21 +185,19 @@ export const player = {
 	'player.links.remove': 'Remove {address}',
 	'player.links.website': 'Website',
 	'player.links.who':
-		'Add up to {max} pages of your own, such as your channel. Your friends can see them. If you’re 18 or over and show your profile to everyone, so can everyone else. People in your games don’t see them there.',
-	'player.links.bad': 'We can’t add that link. Use the site’s full address, starting with https.',
+		'Add up to {max} pages of your own. Friends see them, and so does everyone if your profile is public.',
+	'player.links.bad': 'Use the site’s full address, starting with https.',
 	'player.links.twice': 'You’ve already added that link.',
 	'player.publicProfile': 'Show my profile to everyone',
 	'player.signInToShare': 'Sign in to show this on your profile.',
 	'player.publicProfile.who':
 		'Your picture, laurel, tag-line, details and links. Otherwise, only friends.',
 	'player.shareRating': 'Show my {Host} rating',
-	'player.shareRating.who':
-		'Shows after {ratings} ratings from {players} players over {games} games.',
+	'player.shareRating.who': 'Everyone sees it after {ratings} ratings from {players} players.',
 	'player.shareRating.soFar': 'Ratings so far: {count}.',
-	'player.seenBy':
-		'People in your games can see this, including in public games, and so can your friends.',
+	'player.seenBy': 'People in your games can see this, and so can your friends.',
 	'player.seenByAll':
-		'People in your games can see your profile, including in public games. Your friends can see it too, but not your pronouns or flags unless you share them.',
+		'People in your games can see your profile. Friends see it too, without pronouns or flags unless you share them.',
 	'player.flavour': 'Tag-line',
 	'player.characterIcon': 'Character token',
 	'player.editCharacterIcon': 'Change character token',
@@ -268,8 +261,7 @@ export const player = {
 	'player.pictureRemove': 'Remove picture',
 	'player.pictureFile': 'Picture for your seat',
 	'player.pictureCrop': 'Your picture',
-	'player.pictureCropDetail':
-		'Drag and zoom the picture until the circle shows the part you want on your seat.',
+	'player.pictureCropDetail': 'Drag and zoom until the circle shows what you want.',
 	'player.pictureCropArea': 'The part of the picture inside the circle',
 	'player.pictureZoom': 'Zoom',
 	'player.pictureError': 'Couldn’t read or save that picture.',
