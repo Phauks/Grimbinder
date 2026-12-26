@@ -9,6 +9,7 @@
 		shownTags,
 		type PublicGame
 	} from '#lib/core/sync/public-games.ts';
+	import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -51,6 +52,8 @@
 	let missing = $state<'gone' | 'failed'>();
 	let ping = $state<number>();
 	let streamedBy = $state<string>();
+	/** What a slow game keeps (plan M198), agreed to with the rules. */
+	let slow = $state.raw<SlowTerms>({});
 	let now = $state(Date.now());
 	let sharing = $state(false);
 	/** Asking about the Workshop items the game uses that this player lacks (room-needs.ts). */
@@ -69,6 +72,8 @@
 			]);
 			game = listed;
 			streamedBy = room?.streamedBy;
+			const { slow: isSlow, standIn } = room?.joinRules ?? {};
+			slow = { ...(isSlow && { slow: isSlow }), ...(standIn && { standIn }) };
 			missing = game ? undefined : 'gone';
 			now = Date.now();
 		} catch {
@@ -104,7 +109,8 @@
 	async function join() {
 		if (!(await ensureSignedIn(t('public-games.signInBody')))) return;
 		if (!(await ensureAdult('public-games'))) return;
-		else if (termsToAgree(code, { rules, recorded: recorded || undefined })) accepting = true;
+		else if (termsToAgree(code, { rules, recorded: recorded || undefined, ...slow }))
+			accepting = true;
 		else accepted();
 	}
 
@@ -114,7 +120,7 @@
 	}
 
 	function accept(rules: JoinRules | undefined) {
-		acceptRoomRules(code, { rules, recorded: recorded || undefined });
+		acceptRoomRules(code, { rules, recorded: recorded || undefined, ...slow });
 		accepting = false;
 		accepted();
 	}
@@ -203,6 +209,7 @@
 	name={game?.listing.name ?? ''}
 	{rules}
 	{recorded}
+	{slow}
 	onAccept={accept}
 />
 <NeedsDialog bind:open={asking} {code} needs={lacking} {own} onDone={enter} />

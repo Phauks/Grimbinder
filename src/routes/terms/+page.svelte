@@ -131,9 +131,10 @@
 			Children can come across other people here, so what is not allowed applies to everyone,
 			everywhere in the app. You can report any message, ruling question or answer, forum post,
 			profile, group, public game or Workshop item, and block anyone who writes to you. Only friends
-			can send you messages directly, and you join a chat with several people, or a group's chat,
-			only if you say yes. Friends and groups can ask you about a ruling only if you say yes to that
-			too. Asking the general public about a ruling, and answering them, is for people of
+			can send you messages directly, except that players in the same game can write to each other
+			privately in its chat, and you join a chat with several people, or a group's chat, only if you
+			say yes. Friends and groups can ask you about a ruling only if you say yes to that too. Asking
+			the general public about a ruling, and answering them, is for people of
 			{AGES['public-rulings']} or over who said yes to it, and can't hold links. Public games are for
 			people of {AGES['public-games']} or over, and the forum for people of
 			{AGES.forum} or over.
@@ -164,8 +165,8 @@
 		</ul>
 		<p>
 			If someone is in danger, contact the emergency services first. Calls are not stored unless
-			someone chose to be recorded, and room chat only until the game ends, so a report about them
-			needs to say what happened.
+			someone chose to be recorded, and room chat only until the game ends (a week after it in a
+			slow game), so a report about them needs to say what happened.
 		</p>
 	</PageSection>
 	<PageSection title="What we may do">

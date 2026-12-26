@@ -27,7 +27,7 @@ test('a private message waits for a player who is away, and its writer deletes i
 	await makeSlow(page, board, { standIn: true });
 	await page.goto(board);
 	const call = await openPane(page, 'Call');
-	await call.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	// On from the start: a slow game is played by text.
 	const chatOn = call.getByRole('checkbox', { name: 'Chat', exact: true });
 	await expect(chatOn).toBeChecked();
 

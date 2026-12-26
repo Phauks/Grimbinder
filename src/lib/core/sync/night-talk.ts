@@ -16,6 +16,7 @@ import {
 	type NightWay,
 	type PrivateWith
 } from '#lib/core/data/ruleset/parts/communication.ts';
+import type { SlowGame } from './slow-game.ts';
 import type { Communication, VoicePhase } from './room-voice.ts';
 
 /** The Storyteller's own choices; one left out is as the game says. */
@@ -78,17 +79,30 @@ export interface TalkChoices {
 	privateWith?: PrivateWith;
 }
 
+/** The game's rules for one played by text over days: it has no call, so no private talks either. */
+export function byText(rules: Communication): Communication {
+	const typed = { voice: 'off', video: 'off' } as const;
+	return {
+		...rules,
+		day: { ...rules.day, ...typed },
+		night: { ...rules.night, ...typed },
+		talksDay: 'off',
+		talksNight: 'off'
+	};
+}
+
 /**
  * How people may talk in one game: its own rules, then whom a game mode or special rule lets
- * players message (`byRule`), then the Storyteller's choices.
+ * players message (`byRule`), then the Storyteller's choices. A slow game is by text (plan M198).
  */
 export function chosenRules(
 	rules: Communication,
-	choices: TalkChoices,
+	choices: TalkChoices & { readonly slow?: SlowGame },
 	byRule?: PrivateWith
 ): Communication {
 	const who = choices.privateWith ?? byRule;
-	return withNightChoices(withPrivateWith(rules, who), choices.atNight);
+	const all = choices.slow ? byText(rules) : rules;
+	return withNightChoices(withPrivateWith(all, who), choices.atNight);
 }
 
 /** Whom players may message, read from storage; none when it isn't one of the choices. */

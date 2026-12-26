@@ -287,6 +287,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="new-game-vote"]'
 			},
 			{
+				// Played by text over weeks (plan M198).
+				id: 'slow-games',
+				icon: 'timer',
+				title: 'showcase.slowGames',
+				line: 'showcase.slowGamesLine',
+				target: { page: '/new' },
+				spot: '[data-testid="new-game-pace"]'
+			},
+			{
 				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
 				id: 'waiting-room',
 				icon: 'join',

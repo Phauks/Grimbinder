@@ -29,7 +29,7 @@ export async function join(
 	{ trust = false, slow = false } = {}
 ): Promise<Page> {
 	const phone = await (await browser.newContext(use)).newPage();
-	await enter(phone, code, name, { trust });
+	await enter(phone, code, name, { trust, slow });
 	return phone;
 }
 
@@ -38,7 +38,7 @@ export async function enter(
 	phone: Page,
 	code: string,
 	name: string,
-	{ trust = false } = {}
+	{ trust = false, slow = false } = {}
 ): Promise<void> {
 	await phone.goto(`/join/${code}`);
 	if (slow) await agreeToSlow(phone);
