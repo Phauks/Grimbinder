@@ -5,7 +5,7 @@ import { lookupOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'cardsOnLines',
 	about:
-		"Where `character`'s night step on the `first` or `other` nights shows its info cards, in the game when there is a cast: `onLine`, the cards on each line of its text, and the `rest`.",
+		"Where `character`'s night step shows its info cards on the `first` or `other` nights: `onLine`, the cards on each line, and the `rest`.",
 	game: false,
 	args: {
 		character: { kind: 'character' },

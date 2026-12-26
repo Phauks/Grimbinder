@@ -25,7 +25,7 @@ export const publicGames = {
 		one: 'Show {count}',
 		other: 'Show {count}'
 	},
-	'public-games.loadFailed': 'Couldn’t load Public games. Check your connection and try again.',
+	'public-games.loadFailed': 'Couldn’t load Public games. Check your connection.',
 	// The list's columns.
 	'public-games.colHost': 'Host',
 	'public-games.colCode': 'Code',
@@ -85,7 +85,7 @@ export const publicGames = {
 	'public-games.backToList': 'Public games',
 	// Public games need an account, so players can report and block each other.
 	'public-games.signInBody':
-		'You need an account to play public games, so that players can report and block each other. You don’t need one to join a friend’s game with a code.',
+		'You need an account to play public games. A friend’s game only needs its code.',
 	// The Storyteller's listing, from New game and the game's Session.
 	'public-games.listing': 'Public listing',
 	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
@@ -97,11 +97,10 @@ export const publicGames = {
 	'public-games.description': 'Description',
 	'public-games.table': 'Table',
 	'public-games.listRefusedAge': 'Public games are for people {age} or over.',
-	'public-games.listRefusedSuspended':
-		'Your account is suspended, so you can’t list games in Public games.',
-	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
-	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
-	'public-games.listOffline': 'You’re offline. We’ll list the game when the room reconnects.',
+	'public-games.listRefusedSuspended': 'Your account is suspended, so you can’t list games.',
+	'public-games.listRefusedSignIn': 'Sign in to list this game.',
+	'public-games.listRefusedInvalid': 'Give the game a name first.',
+	'public-games.listOffline': 'You’re offline. We’ll list the game when you’re back.',
 	'public-games.alerts': 'Game alerts',
 	'public-games.alerts.tell': 'Tell me when a game opens',
 	'public-games.alerts.games': 'Games',

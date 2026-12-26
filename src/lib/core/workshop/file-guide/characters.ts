@@ -55,7 +55,7 @@ const ENTRY = rows<Entry>({
 	imageColour: {
 		type: '{ colour, strength, noTeam, teams }',
 		optional: true,
-		about: `A colour to show its picture in. colour is "team" for its player’s team’s, or one such as "${ICON_COLOURS.blue}". strength is 0.1 to 1, or left out for all of it. noTeam is for a player with no team, or a team with no colour, which are purple and grey otherwise: "original" to keep the picture’s own colours, or a colour. teams sets some teams apart, each by its id: "team", "original" or a colour, such as { "evil": "${ICON_COLOURS.purple}" }.`
+		about: `Its picture’s colour. colour is "team" or one such as "${ICON_COLOURS.blue}", and strength is 0.1 to 1. noTeam and teams set others apart, such as { "evil": "${ICON_COLOURS.purple}" }.`
 	},
 	flavor: { type: 'text', optional: true, about: 'A line of story, shown with its details.' },
 	setup: {
@@ -107,13 +107,13 @@ const ENTRY = rows<Entry>({
 	almanac: {
 		type: '{ overview, howToRun, examples, tips }',
 		optional: true,
-		about: `What its maker wrote about it, shown with its details. Each section is plain text of up to ${ALMANAC_SECTION_MAX} characters, a new line for each paragraph, and may be left out.`
+		about: `What its maker wrote about it, shown with its details. Each section is plain text of up to ${ALMANAC_SECTION_MAX} characters, and may be left out.`
 	},
 	credit: {
 		type: '{ by, art, page, people }',
 		optional: true,
 		about:
-			'Who made it (by), whose art it uses (art) and the https page it came from (page), shown with its details. A download also has everyone its Workshop item credits for it (people), which Publish takes from Credits and never from the file.'
+			'Who made it (by), whose art it uses (art) and its https page (page). Downloads add everyone the item credits (people), which Publish takes from Credits, not the file.'
 	}
 });
 
@@ -186,7 +186,7 @@ const SEER = {
 export const CHARACTER_GUIDE: FileGuide = {
 	about: 'One character of your own, for any script of its game.',
 	notes: [
-		'The format is the one other script tools write, so a character made elsewhere usually reads as it is. The rules block is this app’s own, and other tools pass over it.',
+		'Characters made in other script tools usually work as they are. Those tools ignore the rules block, which is this app’s own.',
 		RULES_NOTE
 	],
 	limits: [],
@@ -280,7 +280,7 @@ const META = rows<Omit<ScriptMeta, 'textOff'> & { id: string }>({
 export const SCRIPT_GUIDE: FileGuide = {
 	about: 'The characters a game is played with, and how the script looks.',
 	notes: [
-		'A script is a list. One entry says what the script is, with the id _meta. Every other entry is the id of a character the app has, or a character written out whole.',
+		'A script is a list. The entry with the id _meta describes the script. Every other entry is a character’s id, or a character written out whole.',
 		'The format is the one other script tools write, so a script made elsewhere usually reads as it is.',
 		RULES_NOTE
 	],

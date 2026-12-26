@@ -79,7 +79,7 @@ export const electionDesigner = {
 	'election-designer.page.enactLine': 'It goes on its track, and the rest are discarded',
 	'election-designer.page.veto': 'Veto',
 	'election-designer.page.vetoLine':
-		'After {count} {card} cards, the {partner} can ask to discard them all. If the {leader} agrees, it counts as a failed vote.',
+		'After {count} {card} cards, the {partner} can ask to discard them all. The {leader} has to agree.',
 	'election-designer.page.space': 'Space',
 	'election-designer.page.spaceOf': '{card} {number}',
 	'election-designer.page.noPowers': 'No powers with {count} players',

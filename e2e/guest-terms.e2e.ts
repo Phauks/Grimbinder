@@ -82,9 +82,7 @@ test('a guest who came by a link and said no can still accept and join', async (
 	await guest.goto(`/join/${code}`);
 	const ask = question(guest);
 	await ask.getByRole('button', { name: 'Cancel', exact: true }).tap();
-	await expect(guest.getByRole('alert')).toHaveText(
-		'To join a game, accept the Terms and Privacy policy.'
-	);
+	await expect(guest.getByRole('alert')).toHaveText('Accept the Terms and Privacy policy to join.');
 	await expect(page.getByTestId('room-status')).toHaveText('1 person');
 	await guest.evaluate(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
 	await guest.reload();

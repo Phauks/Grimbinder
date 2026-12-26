@@ -2,7 +2,7 @@
 export const support = {
 	'support.title': 'Support us',
 	'support.intro':
-		'The app is free, and it stays free. If you want to give more, it helps pay for calls, storage and new games.',
+		'The app is free, and stays free. Giving helps pay for calls, storage and new games.',
 	'support.give': 'Become a Supporter',
 	'support.often': 'How often',
 	'support.monthly': 'Monthly',
@@ -16,9 +16,8 @@ export const support = {
 	'support.signIn': 'Sign in to support the app',
 	'support.paid': 'Thank you! Your Pro starts once your payment comes through.',
 	'support.small.month':
-		"It renews each month until you cancel, which you can do any time. You can get a full refund within 14 days of any payment. This pays for the app. It isn't a gift to a charity, so you can't deduct it from your taxes.",
-	'support.small.once':
-		"You can get a full refund within 14 days. After that, nothing comes back, and you keep the Pro. This pays for the app. It isn't a gift to a charity, so you can't deduct it from your taxes.",
+		'Renews monthly until you cancel, with a full refund within 14 days of any payment. Not tax deductible.',
+	'support.small.once': 'Full refund within 14 days. Not tax deductible.',
 	'support.get': 'What Supporters get',
 	'support.pro': 'Everything in Pro',
 	'support.pro.detail':
@@ -40,15 +39,14 @@ export const support = {
 	'support.name.edit': 'Edit your Credits page name',
 	'support.name.field': 'Name',
 	'support.name.about':
-		'Anyone can open the Credits page. It lists Supporters by name, without amounts. You can change your name or remove it any time, and it stays until you do.',
+		'The Credits page is public. It lists your name, without the amount, until you remove it.',
 	'support.name.show': 'Show this name',
 	'support.name.remove': 'Remove my name',
 	'support.name.failed': 'Couldn’t change your name on the Credits page',
 	'support.supporters': 'Supporters',
-	'support.supporters.thanks':
-		'These people help pay for the app, so it stays free for everyone. Thank you!',
+	'support.supporters.thanks': 'These people help keep the app free for everyone. Thank you!',
 	'support.supporters.none': 'No names yet',
-	'support.same': "Every amount gets the same. Giving more doesn't unlock anything more.",
+	'support.same': 'Every amount gets the same.',
 	'support.notOpen': "You can't support the app here yet.",
 	'support.more': 'Want to give more?'
 } as const;

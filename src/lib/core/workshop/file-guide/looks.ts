@@ -145,7 +145,7 @@ export const BACKGROUND_GUIDE: FileGuide = {
 	about: 'What shows behind the board, drawn in layers from the bottom up.',
 	notes: [
 		'The app draws every layer from its settings, except a shader, which holds code of your own. A picture layer holds its picture in the file.',
-		'A shader is written in a small part of GLSL: vec4 draw(vec2 p, float t) gives the colour of one dot, from its place and the time in seconds. It can have functions, if, and for loops with their count written as a number. It can’t have while loops, lists or pictures.',
+		'A shader is GLSL: vec4 draw(vec2 p, float t) gives one dot’s colour from its place and the time. For loops need a fixed count, and while loops aren’t allowed.',
 		`A shader can call ${[...SHADER_CALLS].join(', ')}.`,
 		'However fast a shader changes, the app shows the change slowly enough that it can’t flash.',
 		'A setting outside its limits is moved to the nearest one it allows, and one the layer doesn’t have is left out.',
@@ -396,7 +396,7 @@ export const LAUREL_MOTION_GUIDE: FileGuide = {
 				move: {
 					type: 'text',
 					about:
-						'A band of light crossing the laurel (sweep), a light going round it (orbit), the laurel turning (turn), swelling (pulse), dimming slowly (breathe), sparkling (twinkle), growing in (regrow), or glowing unevenly like a candle (flicker).',
+						'Light crossing the laurel (sweep) or going round it (orbit), or the laurel turning (turn), swelling (pulse), dimming (breathe), sparkling (twinkle), growing in (regrow) or glowing like a candle (flicker).',
 					values: MOTION_MOVES
 				},
 				seconds: {

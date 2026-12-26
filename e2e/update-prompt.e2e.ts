@@ -661,7 +661,7 @@ test('a waiting build that opens the same games still takes a board over from th
 	await fakeTakeOver(page, SAVED_GAME_VERSION);
 	await page.reload();
 	const card = page.getByTestId('update-banner');
-	await expect(card.getByText('Your game is saved and reopens after refreshing.')).toBeVisible();
+	await expect(card.getByText('Your game is saved and will reopen.')).toBeVisible();
 
 	await setVisibility(page, 'hidden');
 	const loaded = page.waitForEvent('load');

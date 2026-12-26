@@ -26,5 +26,5 @@ export const scratch = {
 	'scratch.redo': 'Redo',
 	'scratch.delete': 'Delete pad',
 	'scratch.deleteConfirm': 'Delete this pad?',
-	'scratch.deleteBody': '“{title}” and everything drawn on it will be deleted from this device.'
+	'scratch.deleteBody': 'This deletes “{title}” from this device.'
 } as const;

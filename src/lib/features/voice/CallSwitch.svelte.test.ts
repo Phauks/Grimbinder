@@ -33,11 +33,7 @@ describe("Record, when the Pro member's recordings are full", () => {
 		call.recording.full = Date.now();
 		await expect
 			.poll(() => vi.mocked(toast).mock.calls)
-			.toEqual([
-				[
-					'The Pro member’s recordings have used all of their 15 GB. They need to delete one in Your recordings before they can start another.'
-				]
-			]);
+			.toEqual([['The Pro member has used all 15 GB. They need to delete a recording first.']]);
 	});
 
 	it('says nothing of a refusal from before this screen opened, or on a device that only sees', async () => {

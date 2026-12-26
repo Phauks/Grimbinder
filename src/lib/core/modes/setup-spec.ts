@@ -373,7 +373,7 @@ const DEATHS = about(
 );
 
 const PRIVATE_MESSAGES = about(
-	'Whom players may message privately in an online game, by day and on any night the game has private messages. The Storyteller can always be messaged, and can choose otherwise for a game.',
+	'Whom players may message privately in an online game. The Storyteller can always be messaged, and can change this for a game.',
 	variants(
 		kind('none', 'Nobody.', {}),
 		kind('neighbours', 'The players seated either side.', {}),

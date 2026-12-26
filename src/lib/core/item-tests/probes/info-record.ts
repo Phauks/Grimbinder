@@ -4,7 +4,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'infoRecord',
 	about:
-		'What giving `seat` waking as `character` the info `choice` tonight (or on `night`) records: { text, reminders: [{ seatId, reminder }], abnormal? }, seats and characters named by id; null when the character learns nothing.',
+		'What giving `seat` waking as `character` the info `choice` tonight (or on `night`) records: { text, reminders, abnormal? }; null when the character learns nothing.',
 	game: true,
 	args: {
 		seat: { kind: 'seat' },

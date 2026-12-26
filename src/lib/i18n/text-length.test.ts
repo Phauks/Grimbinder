@@ -32,13 +32,21 @@ const KEPT = [
 	/^forum\.rules\.text$/,
 	/^account\.adult\./,
 	/^voice\.record\./,
+	/^join-rules\.recorded$/,
+	/^pictures\.childAbuseLine$/,
 	/^stream\.(?:agree|ask)\./
 ];
 const KEPT_FILES = [
 	/^src\/routes\/(?:privacy|terms|security)\//,
 	// What the AI Helper is told, which nobody reads in the app.
-	/^src\/lib\/core\/helper\//
+	/^src\/lib\/core\/helper\//,
+	// Evil info's three steps, each shown beside its own cards (EvilInfoCards.svelte).
+	/^src\/lib\/core\/rules\/night\/team-info\.ts$/
 ];
+
+/** Reference for people who write a file or a test by hand: each field's note is whole on its own. */
+const REFERENCE =
+	/^src\/lib\/core\/(?:modes|item-tests|workshop\/file-guide|data\/parts|data\/ruleset)\//;
 
 const messages = Object.entries(en).map(([key, message]) => ({
 	key,
@@ -93,7 +101,7 @@ describe('text length', () => {
 	it('keeps every other message short', () => {
 		const long = messages
 			.filter(({ key }) => !KEPT.some((kept) => kept.test(key)))
-			.filter(({ texts }) => texts.some(isLong))
+			.filter(({ key, texts }) => texts.some((text) => isLong(text, key)))
 			.map(({ key }) => key);
 		expect(long.sort()).toEqual([...LONG_MESSAGES_TODO]);
 	});
@@ -107,7 +115,9 @@ describe('text length', () => {
 			const texts = file.endsWith('.svelte')
 				? findHardcodedText(source).map(({ text }) => text)
 				: findCodeTexts(source);
-			const count = texts.filter(isLong).length;
+			const count = texts.filter((text) =>
+				isLong(text, REFERENCE.test(file) ? 'reference' : '')
+			).length;
 			if (count) long[file] = count;
 		}
 		expect(long).toEqual(LONG_IN_FILES_TODO);

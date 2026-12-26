@@ -16,8 +16,7 @@ export const elections = {
 	'elections.learnedTop': 'The top cards: {cards}',
 	'elections.nominate': 'Nominate a {partner}.',
 	'elections.nominateButton': 'Nominate',
-	'elections.votedCount':
-		'{voted} of {voters} have voted. The votes are shown once everyone has voted.',
+	'elections.votedCount': '{voted} of {voters} have voted. Votes show once everyone has.',
 	'elections.yourVote': 'You voted {vote}.',
 	'elections.discard': 'Discard one. The rest go to the {partner}.',
 	'elections.discardButton': 'Discard',
@@ -87,8 +86,8 @@ export const elections = {
 	'elections.playOn': 'Play on',
 	'elections.playOn.own': "Each player's own device",
 	'elections.playOn.shared': 'This device, passed around',
-	'elections.watching': "You joined after the deal, so you're watching this one.",
+	'elections.watching': "You joined after the deal, so you're watching.",
 	'elections.missing':
-		'This game isn’t in your Library. Add it again from the Workshop, or join a room that plays it.',
+		'This game isn’t in your Library. Add it from the Workshop, or join a room that plays it.',
 	'elections.lobbyWait': 'Waiting for the game to start.'
 } as const;

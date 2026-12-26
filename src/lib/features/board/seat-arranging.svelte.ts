@@ -151,10 +151,7 @@ export class SeatArranging {
 	start(hint = true) {
 		this.arranging = true;
 		if (!hint) return;
-		toast(
-			'Seating',
-			'Drag a seat anywhere to space the table, onto another seat to swap the two players, or onto an empty spot on the room map.'
-		);
+		toast('Seating', 'Drag a seat to move it, or onto another to swap.');
 	}
 
 	/**

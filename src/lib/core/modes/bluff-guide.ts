@@ -9,12 +9,12 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { exampleFile } from './table-example.ts';
 
 export const BLUFF_GUIDE_INTRO = [
-	'In a game of made-up answers, each turn asks a strange question, everyone but one player answers it, one of them truly, and the player guessing picks out the made-up answers. The app asks the questions, so nobody hosts it.',
+	'Each turn asks a strange question. One player answers truly, the others make answers up, and the player guessing picks out the fakes. Nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the five parts below: types, setup, answers, turns and points.',
-	'Everyone plays for themselves, so there are no alignments. There are two roles: one is the rest, everyone who makes an answer up, and one player has the other. setup is free and says how many can play.',
+	'There are no alignments, and two roles: one player has the real answer, and the rest make one up. setup is free and says how many can play.',
 	'The questions come from the app’s own lists. The file only says which kind setup starts with, and every kind when it names none.',
 	'Points add up from turn to turn, so the file says what each answer picked out or missed is worth.',
-	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
+	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens.',
 	'Import checks that a table can always finish: for example, that there is a made-up answer to find at the smallest table.'
 ];
 
