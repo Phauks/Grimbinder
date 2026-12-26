@@ -177,6 +177,7 @@ export class BluffSets {
 		const { script, characters, chosen } = this.#context();
 		const set = this.sets[this.at];
 		if (!set || set.off || !characters) return;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once
 		const locked = new Set(this.locked);
 		const good = script
 			.filter(canBluff)

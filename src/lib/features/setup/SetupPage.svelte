@@ -53,7 +53,6 @@
 	import GameOptions from './GameOptions.svelte';
 	import { DEMON_SET } from '#lib/features/bluffs/bluffs.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
 	import SetupBar from './SetupBar.svelte';
