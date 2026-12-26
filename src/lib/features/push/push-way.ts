@@ -53,7 +53,8 @@ const browserPush: PushWay = {
 /** What the app says of its notifications (programs/app/native). */
 interface AppPushState {
 	permission: NotificationPermission;
-	address?: PushAddress;
+	/** Without `keys` on a computer, whose address is our own Worker's (worker/app-line.ts). */
+	address?: Pick<PushAddress, 'endpoint'> & Partial<PushAddress>;
 }
 
 let appPermission: NotificationPermission = 'default';
