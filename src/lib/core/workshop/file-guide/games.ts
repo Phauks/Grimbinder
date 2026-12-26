@@ -35,6 +35,7 @@ const ONLY: Readonly<Record<string, readonly ('game' | 'game-mode' | 'special-ru
 	scripts: ['game'],
 	infoTokens: ['game'],
 	modesAndRules: ['game'],
+	background: ['game'],
 	game: ['game', 'game-mode'],
 	group: ['special-rule'],
 	token: ['special-rule'],

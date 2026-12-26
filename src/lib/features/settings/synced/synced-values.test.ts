@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOARD_LOOKS } from '#lib/features/board/board-looks.svelte.ts';
+import type { BackgroundChoice } from '#lib/features/board/backgrounds.ts';
 import { DEFAULT_STEP_FOCUS } from '#lib/features/board/step-focus.svelte.ts';
 import { DEFAULT_PREFERENCES, type Preferences } from '#lib/ui/preferences.ts';
 import {
@@ -52,6 +53,15 @@ describe('synced settings', () => {
 	it('keeps an animated background whole', () => {
 		const values = parseSyncedValues({ background: { kind: 'moving', id: 'vortex', params: {} } });
 		expect(values.background.kind).toBe('moving');
+	});
+
+	it('tells a plain board someone chose from no choice, which shows a game’s own', () => {
+		const ref = (choice?: BackgroundChoice) =>
+			parseSyncedValues(syncedValues(prefs(), DEFAULT_BOARD_LOOKS, DEFAULT_STEP_FOCUS, choice))
+				.background;
+		expect(ref()).toEqual({ kind: 'none' });
+		expect(ref({ kind: 'game' })).toEqual({ kind: 'none' });
+		expect(ref({ kind: 'none' })).toEqual({ kind: 'plain' });
 	});
 
 	it('lays the account’s settings over a device that keeps its own sizes', () => {

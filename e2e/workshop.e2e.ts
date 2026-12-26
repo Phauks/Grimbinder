@@ -824,7 +824,7 @@ test('a background is tried on its page, then used on the board from the Library
 
 	await page.getByRole('button', { name: 'Use on the board' }).tap();
 	await expect(
-		page.getByText('This is now the background of every game that doesn’t have its own')
+		page.getByText('This is now the background of every game you haven’t chosen another for')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 

@@ -24,6 +24,7 @@ import {
 } from '#lib/core/modes/index.ts';
 import { idFollows, idFor, waitsForName } from '#lib/core/modes/entry-ids.ts';
 import type { TeamHalf } from '#lib/core/modes/team-parts.ts';
+import { readGameBackground } from '#lib/core/backgrounds/background-file.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { boardGames } from '#lib/features/modes/board-games.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
@@ -281,6 +282,11 @@ export class Designer {
 	readonly cards = $derived(gameCards(this.file));
 	/** The fonts the game shows in. */
 	readonly fonts = $derived(readMadeFonts(this.file.fonts) ?? {});
+	/** The background its board shows, while it reads. */
+	readonly background = $derived.by(() => {
+		const read = readGameBackground(this.file.background);
+		return read.ok ? read.background : undefined;
+	});
 	/** The game's characters as the app shows them. */
 	readonly cast = $derived(this.characters.map(contentCharacter));
 	/** The game's character types, once the file has them; none in a mode or rule. */

@@ -4,6 +4,7 @@
  * against `known` when it is given.
  */
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
+import { readGameBackground } from '#lib/core/backgrounds/background-file.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
@@ -133,7 +134,7 @@ export function parseTableGame(value: unknown): ParsedTable {
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
 	checkHeader(value, add);
-	for (const key of ['setup', 'rules', 'unconfirmed', 'fonts', ...CONTENT_FIELDS])
+	for (const key of ['setup', 'rules', 'unconfirmed', 'fonts', 'background', ...CONTENT_FIELDS])
 		if (value[key] !== undefined) add(key, 'the app runs this game, so it has none');
 	const read = new Issues();
 	const game = TABLE_READERS[tableKind(value) ?? 'election'].parts(value.game, 'game', read);
@@ -175,6 +176,9 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	const categories = checkGameHeader(value, add);
 	if (value.fonts !== undefined && !isObject(value.fonts))
 		add('fonts', 'must be the fonts by part, { "heading": …, "character": …, "ability": … }');
+	const background =
+		value.background === undefined ? undefined : readGameBackground(value.background);
+	if (background?.ok === false) add(`background${background.where}`, background.problem);
 	// A setup section or rule of the game's may name the game's own characters.
 	const named = knownIn(value, known);
 	checkFile(value, FILE_SECTIONS, add, named);
@@ -216,6 +220,7 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	const fonts = readMadeFonts(value.fonts);
 	if (fonts) file.fonts = fonts;
 	else delete file.fonts;
+	if (background?.ok) file.background = background.background;
 	if (held.length) file.modesAndRules = held;
 	for (const field of CONTENT_FIELDS)
 		if (field === 'modesAndRules' ? !held.length : !contents[field]) delete file[field];
@@ -463,6 +468,7 @@ const FILE_FIELDS: readonly string[] = [
 	'fitsFrom',
 	'categories',
 	'fonts',
+	'background',
 	...CONTENT_FIELDS,
 	'game',
 	'group',
@@ -506,6 +512,8 @@ function checkHeader(
 			add('fitsFrom', 'only a game of its own has versions that fit');
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
 		if (value.fonts !== undefined) add('fonts', 'only a game of its own has fonts');
+		if (value.background !== undefined)
+			add('background', 'only a game of its own has a background');
 		for (const field of CONTENT_FIELDS)
 			if (value[field] !== undefined) add(field, 'only a game of its own holds these');
 	}

@@ -1,3 +1,4 @@
+import type { GameBackground } from '#lib/core/backgrounds/background-file.ts';
 import type { BackgroundChoice } from './backgrounds.ts';
 
 /**
@@ -12,7 +13,9 @@ export interface BoardBackgroundContext {
 	/** The script's logo and name as the board shows them, for the Board settings preview. */
 	readonly scriptLogo?: string | undefined;
 	readonly scriptName?: string | undefined;
-	/** What the board shows now. */
+	/** The background the game brings, if it does. */
+	readonly gameOwn?: GameBackground | undefined;
+	/** The choice the board follows now (`shownChoice` says what it shows). */
 	readonly current: BackgroundChoice;
 	/** A choice was saved: the board reads it again. */
 	onChange(): void;

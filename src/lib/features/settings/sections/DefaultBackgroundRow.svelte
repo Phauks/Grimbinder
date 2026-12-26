@@ -51,7 +51,7 @@
 		<BackgroundTiles
 			{current}
 			labelledBy={labelId}
-			onChoose={(choice) => choose(choice.kind === 'none' ? undefined : choice)}
+			onChoose={(choice) => choose(choice.kind === 'game' ? undefined : choice)}
 		/>
 		<div class="choices">
 			<BackgroundCustomise {current} onSave={choose} />

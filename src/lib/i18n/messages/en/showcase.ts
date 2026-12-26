@@ -275,7 +275,7 @@ export const showcase = {
 	'showcase.cardSetsLine': 'Sets of info token cards for any game. You can use several at once.',
 	'showcase.buildBackground': 'Background builder',
 	'showcase.buildBackgroundLine':
-		'Make a board background out of clouds, light, particles, your own pictures or a shader you write, then share it on the Workshop.',
+		'Make a board background out of clouds, light, particles, your own pictures or a shader you write. Share it on the Workshop, or give it to a game you make.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make your own game, or change one with a mode or rule, and open each step to see how it plays.',
