@@ -28,9 +28,11 @@ import { accountById } from '../report-about.ts';
 import { reportBox } from '../report-box.ts';
 import { fromApp, tellAdmins, type ReportsEnv } from '../reports.ts';
 import {
-	parseTablePictureLink,
+	parseTablePicturePath,
 	tablePictureType
 } from '../../src/lib/core/tabletop-simulator/pictures.ts';
+import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
+import { parseRoomTablePath } from '../../src/lib/core/sync/room-table.ts';
 import { findTablePicture } from '../table-pictures.ts';
 import { pictureState } from './state.ts';
 import { tellOwner } from './tell-owner.ts';
@@ -92,6 +94,38 @@ export async function handlePictures(
 	return answer('asked');
 }
 
+interface LinkedPicture {
+	hash: string;
+	type: string;
+	bytes: ArrayBuffer;
+	/** Who put it online, or runs the room it is in; none when they aren't signed in. */
+	account?: string;
+}
+
+/**
+ * The picture at a link: one of an exported table (worker/table-pictures.ts), or one on the open
+ * table of a room (worker/room-table.ts).
+ */
+async function linkedPicture(
+	env: PictureRoutesEnv,
+	link: string
+): Promise<LinkedPicture | undefined> {
+	const text = link.trim();
+	// As it stands in a table's file or a report, whichever address the site has.
+	const path = URL.canParse(text) ? new URL(text).pathname : text;
+	const exported = parseTablePicturePath(path);
+	if (exported) {
+		const found = await findTablePicture(env, exported);
+		const type = found && tablePictureType(new Uint8Array(found.bytes));
+		return type && { ...found, type, hash: exported.hash };
+	}
+	const { code: typed = '', hash } = parseRoomTablePath(path) ?? {};
+	const code = normaliseRoomCode(typed);
+	if (!code || !hash) return undefined;
+	const found = await env.ROOMS.get(env.ROOMS.idFromName(code)).tablePicture(hash);
+	return found && { ...found, hash };
+}
+
 /**
  * An admin opens a picture of a Tabletop Simulator table by the link someone reported: it is
  * hidden at once, and waits in a report about whoever put it online for the same decision as any
@@ -103,17 +137,16 @@ async function pictureByLink(request: Request, env: PictureRoutesEnv, url: URL):
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!fromApp(request, url)) return text('This request must come from the app', 403);
 	const { link } = ((await readCappedJson(request, 1000)) ?? {}) as Partial<PictureLink>;
-	const named = typeof link === 'string' ? parseTablePictureLink(link) : undefined;
-	const found = named && (await findTablePicture(env, named));
-	const type = found && tablePictureType(new Uint8Array(found.bytes));
+	const found = typeof link === 'string' ? await linkedPicture(env, link) : undefined;
 	const box = reportBox(env);
 	const reply = (report?: number) =>
 		Response.json({ report } satisfies PictureLinkAnswer, { headers: noStore });
-	if (!named || !type || (await box.pictureState(named.hash)) === 'removed') return reply();
-	const waiting = await box.askingReport(named.hash);
+	if (!found || (await box.pictureState(found.hash)) === 'removed') return reply();
+	const { hash, type, bytes, account } = found;
+	const waiting = await box.askingReport(hash);
 	if (waiting !== undefined) return reply(waiting);
 	const id = await box.askAboutPicture(
-		{ hash: named.hash, type, bytes: found.bytes },
+		{ hash, type, bytes },
 		{
 			kind: 'picture',
 			title: 'A Tabletop Simulator picture',
@@ -121,7 +154,7 @@ async function pictureByLink(request: Request, env: PictureRoutesEnv, url: URL):
 		},
 		Date.now(),
 		undefined,
-		found.account ? await accountById(env, found.account) : undefined
+		account ? await accountById(env, account) : undefined
 	);
 	return id === undefined ? text('Full', 503) : reply(id);
 }

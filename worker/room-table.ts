@@ -231,12 +231,15 @@ export class RoomTable {
 		const id = room?.lobby?.open ? room.lobby.table : undefined;
 		if (!room || !id) return refuse(404, 'No such table');
 		if (path.hash && request.method === 'GET') {
-			const picture = await this.#ctx.storage.get<StoredPicture>(PICTURE + path.hash);
-			if (!picture) return refuse(404, 'No such picture');
+			const picture = await this.picture(path.hash);
+			// Checked as it is sent too, as an admin may have said no to it since it came.
+			if (!picture || (await checked(picture.bytes, path.hash)) !== 'fine')
+				return refuse(404, 'No such picture');
 			return new Response(picture.bytes, {
 				headers: {
 					'Content-Type': picture.type,
-					'Cache-Control': 'private, max-age=86400, immutable',
+					// Its address names its bytes, so it never changes; an hour, so a removed one goes.
+					'Cache-Control': 'private, max-age=3600',
 					'X-Content-Type-Options': 'nosniff'
 				}
 			});
@@ -259,6 +262,11 @@ export class RoomTable {
 				checked
 			);
 		return this.#open(id, upload.image);
+	}
+
+	/** One of the table's pictures, whatever is thought of it. */
+	picture(hash: string): Promise<StoredPicture | undefined> {
+		return this.#ctx.storage.get<StoredPicture>(PICTURE + hash);
 	}
 
 	async #keepPicture(
