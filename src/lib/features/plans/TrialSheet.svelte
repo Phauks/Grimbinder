@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { AGES } from '#lib/core/ages.ts';
 	import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
 	import { FILE_ROOM, TRIAL_HELPER_ASKS } from '#lib/core/payments/plans.ts';
 	import { TRIAL_DAYS, TRIAL_REMIND_DAYS, trialEnds } from '#lib/core/payments/trials.ts';
@@ -29,7 +30,10 @@
 	const rows = $derived([
 		[t('plans.trial.video'), t('plans.trial.videoFor')],
 		[t('plans.trial.record'), t('plans.record.pro')],
-		[t('plans.trial.helper'), t('plans.trial.asks', { count: TRIAL_HELPER_ASKS })]
+		[
+			t('plans.trial.helper', { age: AGES.helper }),
+			t('plans.trial.asks', { count: TRIAL_HELPER_ASKS })
+		]
 	]);
 
 	async function start(): Promise<void> {
