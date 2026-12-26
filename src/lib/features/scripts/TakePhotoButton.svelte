@@ -20,6 +20,11 @@
 	interface Props {
 		/** Called with the script the photo was read as, once its review is confirmed. */
 		onconfirm: (script: LoadedScript, source: ScriptSource) => void;
+		/**
+		 * Called with the hash of the script link in a sheet's QR code: the caller adds that
+		 * exact script its own way, so there is no review.
+		 */
+		onlink: (hash: string) => void;
 		/** Called as the photo's review opens, so a dialog the button sits in can close. */
 		onopen?: () => void;
 		disabled?: boolean;
@@ -31,7 +36,14 @@
 		button?: boolean;
 	}
 
-	let { onconfirm, onopen, disabled = false, variant = 'solid', button = true }: Props = $props();
+	let {
+		onconfirm,
+		onlink,
+		onopen,
+		disabled = false,
+		variant = 'solid',
+		button = true
+	}: Props = $props();
 
 	let camera: HTMLInputElement | undefined = $state();
 	let library: HTMLInputElement | undefined = $state();
@@ -130,6 +142,7 @@
 	load={() => import('./live-scan/LiveScan.svelte')}
 	bind:open={scanning}
 	onscanned={(scan: Scanned) => void scanned(scan)}
+	{onlink}
 	onfallback={() => {
 		scanning = false;
 		camera?.click();
@@ -139,6 +152,7 @@
 		bind:this={dialog}
 		bind:open
 		{issues}
+		{onlink}
 		onrescan={rescan}
 		onconfirm={(script) => onconfirm(script, { kind: 'photo' })}
 	/>{/if}

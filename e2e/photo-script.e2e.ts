@@ -1,4 +1,5 @@
-import { openImport } from './library-actions.ts';
+import { libraryItem, openImport } from './library-actions.ts';
+import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
@@ -130,12 +131,36 @@ test('a custom sheet keeps only what is ticked and names it from its title', asy
 	);
 });
 
-test("a sheet with its script's QR code loads that exact script", async ({ page, browser }) => {
+test("Import takes a sheet's QR code as that exact script, and stays on the Library", async ({
+	page,
+	browser
+}) => {
+	const own = new URL(test.info().project.use.baseURL ?? '').origin;
+	const link = `${own}/play#s=${await encodeSharedScript([
+		{ id: '_meta', name: 'Night Shift' },
+		'washerwoman',
+		'chef',
+		'imp'
+	])}`;
+	const rows = tb.slice(0, 4).map((r) => ({ name: r.name, ability: r.ability ?? '' }));
+	await takePhoto(page, await photo(browser, 'Printed Sheet', rows, link));
+	await expect(libraryItem(page, 'Night Shift')).toBeVisible({ timeout: 30_000 });
+	await expect(page).toHaveURL(/\/library/);
+});
+
+test("a sheet's QR code loads its script on the play screen too", async ({ page, browser }) => {
 	const own = new URL(test.info().project.use.baseURL ?? '').origin;
 	const rows = tb.slice(0, 4).map((r) => ({ name: r.name, ability: r.ability ?? '' }));
-	await takePhoto(page, await photo(browser, 'Printed Sheet', rows, `${own}/play#e=bmr`));
-	await expect(page).toHaveURL(/\/play/, { timeout: 30_000 });
-	await expect(page.getByRole('heading', { name: 'Bad Moon Rising' }).first()).toBeVisible();
+	await page.goto('/play');
+	await expect(
+		page.getByRole('region', { name: 'Choose a script' }).getByRole('button', {
+			name: 'Choose a Photo'
+		})
+	).toBeVisible();
+	await readPhoto(page, await photo(browser, 'Printed Sheet', rows, `${own}/play#e=bmr`));
+	await expect(page.getByRole('heading', { name: 'Bad Moon Rising' }).first()).toBeVisible({
+		timeout: 30_000
+	});
 });
 
 test('a player with no script yet starts from a photo on the play screen', async ({

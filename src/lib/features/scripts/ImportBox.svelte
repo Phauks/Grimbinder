@@ -75,12 +75,13 @@
 	import type { FetchedScript } from './fetch-script.ts';
 	import { ScriptFetchError } from './script-fetch-error.ts';
 	import type { Imported } from './imported.ts';
-	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
+	import { parseRelaxed, relaxJson } from '#lib/core/data/relaxed-json.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 	import TakePhotoButton from './TakePhotoButton.svelte';
 	import { isPdf } from './pdf-reader.ts';
 	import { describeFile, failureText, importLog } from './import-log.svelte.ts';
 	import { resolveLink } from './script-links.ts';
+	import { sharedRefFromHash } from './share.ts';
 
 	/**
 	 * Import (Trevor, 2026-12-22, one box for everything): one box takes a link or pasted JSON,
@@ -186,17 +187,9 @@
 		);
 	}
 
-	function parsed(text: string): unknown {
-		try {
-			return JSON.parse(relaxJson(text.replace(/^\uFEFF/, '').trim()));
-		} catch {
-			return undefined;
-		}
-	}
-
 	async function settle(fetched: FetchedScript) {
 		if (!onloaded) {
-			const json = parsed(fetched.text);
+			const json = parseRelaxed(fetched.text);
 			const modeKind = modeFileKind(json);
 			if (modeKind) return addMode(json, modeKind, fetched);
 			if (isArtPackFile(json)) return addArt(json);
@@ -530,6 +523,13 @@
 		return run(() => Promise.resolve(fetched));
 	}
 
+	/** A sheet's QR code: that exact script, added like its link. */
+	const addScanned = (hash: string) =>
+		void run(async () => {
+			const { fetchSharedRef } = await import('./share-codes.ts');
+			return fetchSharedRef(sharedRefFromHash(hash)!);
+		});
+
 	/** Counts enter/leave pairs, since dragging over child elements fires both repeatedly. */
 	let dragDepth = $state(0);
 	const dragging = $derived(dragDepth > 0);
@@ -719,6 +719,7 @@
 	button={false}
 	onopen={() => (addOpen = false)}
 	onconfirm={(script, source) => void save(script, source)}
+	onlink={addScanned}
 />
 
 <LazyDialog
