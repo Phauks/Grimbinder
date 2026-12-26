@@ -16,7 +16,7 @@ import { nameStub, userStub } from '../account/objects.ts';
 import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';
 import type { AccountLook } from '../account/objects/look.ts';
-import { planMark } from '../payments/plan-mark.ts';
+import { markSeen } from '../payments/plan-mark.ts';
 import { pictureState } from '../pictures/state.ts';
 import { tellOwner } from '../pictures/tell-owner.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
@@ -45,7 +45,7 @@ async function marked(
 	look: ProfileLook
 ): Promise<ProfileLook> {
 	if (!url || !own.showMark) return look;
-	const mark = await planMark(env, url, accountId).catch(() => undefined);
+	const mark = await markSeen(env, url, accountId).catch(() => undefined);
 	return mark ? { ...look, mark } : look;
 }
 

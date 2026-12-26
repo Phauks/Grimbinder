@@ -4,11 +4,12 @@ import type { PaymentProvider } from '../../src/lib/core/payments/payment-provid
 import {
 	currentSubscriptions,
 	ofProviders,
-	pays
+	pays,
+	type KeptSubscription
 } from '../../src/lib/core/payments/subscriptions.ts';
 import { isSupport } from '../../src/lib/core/payments/support.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
-import { paymentProviders, planOf, type PaymentEnv } from './providers.ts';
+import { keptPlan, paymentProviders, planOf, type PaymentEnv } from './providers.ts';
 
 /** Whether the account gives monthly now, or gave once and kept it that way. */
 export async function supports(
@@ -22,8 +23,17 @@ export async function supports(
 	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
 		ofProviders(await account.subscriptions(), providers)
 	);
-	if (mine.some((each) => isSupport(each.plan) && pays(each, now))) return true;
-	const given = await account.giftsGiven();
+	return supportsBy(env, mine, accountId, now);
+}
+
+async function supportsBy(
+	env: AccountEnv,
+	subscriptions: readonly KeptSubscription[],
+	accountId: string,
+	now: number
+): Promise<boolean> {
+	if (subscriptions.some((each) => isSupport(each.plan) && pays(each, now))) return true;
+	const given = await userStub(env, accountId).giftsGiven();
 	return given.some(({ toId, paid, refunded }) => toId === accountId && refunded < paid);
 }
 
@@ -36,4 +46,16 @@ export async function planMark(
 	if ((await planOf(env, url, userStub(env, accountId))) !== 'pro') return undefined;
 	const providers = paymentProviders(env, url);
 	return (await supports(env, providers, accountId, Date.now())) ? 'supporter' : 'pro';
+}
+
+/** The same for someone else who looks at the account: it only reads what is kept there. */
+export async function markSeen(
+	env: AccountEnv & PaymentEnv,
+	url: URL,
+	accountId: string
+): Promise<PlanMark | undefined> {
+	const account = userStub(env, accountId);
+	if ((await keptPlan(env, url, account)) !== 'pro') return undefined;
+	const kept = ofProviders(await account.subscriptions(), paymentProviders(env, url));
+	return (await supportsBy(env, kept, accountId, Date.now())) ? 'supporter' : 'pro';
 }
