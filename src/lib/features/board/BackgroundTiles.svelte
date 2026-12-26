@@ -83,7 +83,7 @@
 					<span>{background.name}</span>
 				</button>
 			{:else}
-				<NoneState icon="photo" text={t('none.backgrounds')} />
+				<div class="empty"><NoneState icon="photo" text={t('none.backgrounds')} /></div>
 			{/each}
 		</div>
 		<Button icon="search" onclick={findInWorkshop}>{t('settings.backgroundFind')}</Button>
@@ -109,6 +109,9 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(calc(6 * var(--u)), 1fr));
 		gap: var(--space-2);
+	}
+	.empty {
+		grid-column: 1 / -1;
 	}
 	.preset {
 		display: grid;
