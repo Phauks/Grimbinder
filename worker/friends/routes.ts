@@ -29,6 +29,7 @@ import {
 	usernameKey,
 	type ApiError
 } from '../../src/lib/features/account/account-protocol.ts';
+import type { ReportBoxEnv } from '../report-box.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { nameStub, userStub, type AccountEnv } from '../account/objects.ts';
 import type { DiscordEnv } from '../discord/group-posts.ts';
@@ -49,7 +50,7 @@ import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
 
-export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv {
+export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'> {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;

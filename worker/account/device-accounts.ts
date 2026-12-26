@@ -111,7 +111,7 @@ async function waitingPicture(
 ): Promise<Response> {
 	const session = waitingSessions(request).find(({ userId }) => userId === id);
 	const found = session && (await look(env, session));
-	return found ? sendPicture(env, found.userId, rev) : fail(404, 'Not found');
+	return found ? sendPicture(env, found.userId, rev, true) : fail(404, 'Not found');
 }
 
 /** `GET /api/auth/accounts`: the account in use and the waiting ones. Ended ones are dropped. */

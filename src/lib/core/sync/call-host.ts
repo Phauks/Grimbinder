@@ -9,6 +9,9 @@
  * call (`voice-program`), which shows them first whether this computer's upload is enough.
  */
 
+/** The program's version, as its installers have it (programs/call-host/app/tauri.conf.json). */
+export const PROGRAM_VERSION = '0.1.0';
+
 /** Goes up when a program of the older format can no longer carry a call. */
 export const CALL_HOST_FORMAT = 1;
 /** The header the program says its format in, as it connects. */

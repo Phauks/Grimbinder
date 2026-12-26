@@ -8,6 +8,7 @@ import {
 	HELPER_LIMITS,
 	type HelperAnswer,
 	type HelperAsk,
+	type HelperChoice,
 	type HelperKind,
 	type HelperResponse,
 	type HelperStatus
@@ -17,6 +18,7 @@ import { account } from '#lib/features/account/account.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import type { CharacterDraft } from '#lib/features/character-builder/draft.ts';
 import type { ModeDraft } from '#lib/features/game-designer/draft.svelte.ts';
+import { chosenModel } from './helper-choice.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Shown to everyone once Pro is sold; to admins until then, as the Plans page is. */
@@ -27,7 +29,14 @@ export const helperStatus = async (): Promise<HelperStatus> =>
 	account.user ? await call<HelperStatus>(HELPER_API) : { allowed: false, left: 0 };
 
 type Draft = Record<string, unknown>;
-type Said = { by: 'person'; text: string } | ({ by: 'helper'; text: string } & HelperAnswer);
+type Said =
+	| { by: 'person'; text: string }
+	| ({
+			by: 'helper';
+			text: string;
+			/** The model chosen, when it didn't answer and the backup wrote this. */
+			insteadOf?: HelperChoice;
+	  } & HelperAnswer);
 
 /** `Form`: what the builder keeps, put back by Undo. */
 export class HelperTalk<Form> {
@@ -88,6 +97,7 @@ export class HelperTalk<Form> {
 		const draft = last?.by === 'helper' && this.#put?.at !== at ? last.draft : form;
 		const before = this.#said;
 		const owner = this.#owner;
+		const model = chosenModel.current;
 		this.#said = [...before, { by: 'person', text }];
 		this.text = '';
 		this.#problem = '';
@@ -95,14 +105,18 @@ export class HelperTalk<Form> {
 		try {
 			const ask: HelperAsk = {
 				kind: this.kind,
+				model,
 				...(game ? { game } : {}),
 				turns: this.#said.slice(-HELPER_LIMITS.turns).map(({ by, text }) => ({ by, text })),
 				...(draft ? { draft } : {})
 			};
-			const { answer, ...status } = await call<HelperResponse>(HELPER_API, 'POST', ask);
+			const { answer, backup, ...status } = await call<HelperResponse>(HELPER_API, 'POST', ask);
 			if (owner !== this.#owner) return;
 			this.#status = status;
-			this.#said = [...this.#said, { ...answer, by: 'helper', text: answer.reply }];
+			this.#said = [
+				...this.#said,
+				{ ...answer, by: 'helper', text: answer.reply, ...(backup ? { insteadOf: model } : {}) }
+			];
 		} catch (error) {
 			if (owner !== this.#owner) return;
 			// What was typed goes back in the field, to send again.

@@ -18,6 +18,7 @@
 		'call-host': 'account.adult.callHost',
 		forum: 'account.adult.forum',
 		'public-rulings': 'account.adult.publicRulings',
+		helper: 'account.adult.helper',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 

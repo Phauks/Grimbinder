@@ -5,6 +5,7 @@
  */
 import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
 import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { SvelteSet } from 'svelte/reactivity';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export const DOWNLOADS_KEY = 'grim-games:workshop:downloads:v1';
@@ -71,6 +72,12 @@ class StoredRecord<T> {
 		writeStored(this.key, next);
 	}
 }
+
+/**
+ * The items just taken out of the Library, while Undo can still put them back: they count as
+ * gone, and are deleted once it can't (`library-removal.svelte.ts`).
+ */
+export const leaving = new SvelteSet<string>();
 
 /** What was downloaded, by Workshop item id. */
 export const downloads = new StoredRecord<Downloaded>(DOWNLOADS_KEY);

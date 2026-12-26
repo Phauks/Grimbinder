@@ -108,6 +108,16 @@
 		min-width: 0;
 		line-height: calc(1.3 * var(--line-spacing));
 	}
+	/* A link or button takes the row's full height, a thumb's worth of target. */
+	a.what,
+	button.what {
+		align-self: stretch;
+		justify-content: center;
+		margin-block: calc(
+			-1 * var(--space-2)
+		); /* overlap-ok: gives back the row's own padding, so it covers no neighbour */
+		padding-block: var(--space-2);
+	}
 	button.what:focus-visible {
 		outline: 0.2em solid var(--focus);
 		outline-offset: 0.15em;
