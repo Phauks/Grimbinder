@@ -17,7 +17,7 @@ test('someone tries Pro free with a card, and cancels before it is charged', asy
 	const sheet = page.getByTestId('trial');
 	await expect(sheet).toContainText(/From .+ \d+, each month, before tax\s*\$5\.00/);
 	await expect(sheet.getByTestId('receipt-total')).toHaveText(/To pay today\s*\$0\.00/);
-	await expect(sheet).toContainText('We’ll remind you by email and in the app 2 days before.');
+	await expect(sheet).toContainText('We’ll remind you 2 days before.');
 
 	// The practice page to add a card on is the way back; the company says so a moment later.
 	const back = page.waitForURL(/#paid\//);
@@ -39,7 +39,7 @@ test('someone tries Pro free with a card, and cancels before it is charged', asy
 	await expect(page.getByRole('button', { name: 'Try Pro free for 7 days' })).toBeDisabled();
 	await page.goto('/account#cancel-plan');
 	const asked = page.getByRole('alertdialog', { name: 'Cancel your trial?' });
-	await expect(asked).toContainText('your card won’t be charged');
+	await expect(asked).toContainText('Your card won’t be charged');
 	await asked.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(asked).toBeHidden();
 	await page.getByRole('button', { name: 'Cancel trial' }).tap();

@@ -36,8 +36,7 @@ export const nominationVote = {
 	'nomination-vote.talk.choice.nominator': 'Only the nominator',
 	'nomination-vote.talk.choice.nominee': 'Only the nominated player',
 	'nomination-vote.talk.choice.host': 'Only the {Host}',
-	'nomination-vote.talk.help':
-		'The {Host} can always talk. Everyone else can still listen and use Chat.',
+	'nomination-vote.talk.help': 'Everyone else can listen and use Chat.',
 	'nomination-vote.talk.now': 'Who can talk now',
 	'nomination-vote.talk.only': 'Only {names} can talk in this nomination',
 	'nomination-vote.talk.onlyIn': '{part}: only {names} can talk',
@@ -65,8 +64,7 @@ export const nominationVote = {
 	/** What a player of a slow game plans ahead (plan M198). */
 	'nomination-vote.plan.button': 'Plan',
 	'nomination-vote.plan.title': 'Your plans',
-	'nomination-vote.plan.note':
-		'Only you can see your plans. They happen even if you don’t have the app open.',
+	'nomination-vote.plan.note': 'Only you can see these. They happen even with the app closed.',
 	'nomination-vote.plan.nominate': 'Plan a nomination',
 	'nomination-vote.plan.answer': 'Plan a night answer',
 	'nomination-vote.plan.voteTitle': 'Plan your vote',
@@ -78,8 +76,7 @@ export const nominationVote = {
 	'nomination-vote.plan.who': 'Nominate',
 	'nomination-vote.plan.choose': 'Choose',
 	'nomination-vote.plan.choosePlaceholder': 'Choose players',
-	'nomination-vote.plan.answerNote':
-		'The Storyteller gets this when they ask you to choose tonight. If they ask for a different number of players, you choose then.',
+	'nomination-vote.plan.answerNote': 'The Storyteller gets this if they ask you to choose tonight.',
 	'nomination-vote.plan.when': 'When',
 	'nomination-vote.plan.when.short': 'When they’re one vote short',
 	'nomination-vote.plan.when.dayEnds': 'As the day ends',

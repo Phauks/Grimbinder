@@ -6,7 +6,7 @@ export const narrator = {
 	'narrator.title': 'Narrator',
 	'narrator.step': 'Step {number} of {count}',
 	'narrator.ready':
-		'Put this device where everyone can hear it. When everyone knows their character, press Start.',
+		'Put this device where everyone can hear it. Press Start when everyone knows their character.',
 	'narrator.start': 'Start',
 	'narrator.pause': 'Pause',
 	'narrator.resume': 'Resume',
@@ -35,12 +35,11 @@ export const narrator = {
 	'narrator.design.stopLine': 'Stop this line',
 	'narrator.design.reset': 'Reset',
 	'narrator.design.hosted':
-		'No one hears these lines while a {Host} runs every game. To have the app read them, change Who runs it.',
+		'The app doesn’t read these while a {Host} runs the game. Change Who runs it to hear them.',
 	'narrator.design.noNight': 'This game has no night to read aloud.',
 	'narrator.design.ownVoice': 'Couldn’t load the narrator’s voice',
 	'narrator.design.ownVoiceLine': 'This device’s own voice will read instead, without your pauses.',
 	'narrator.hostApp': 'The app (Beta)',
-	'narrator.hostAppHint':
-		'The app reads each night step aloud, so everyone plays. For games that need no {Host}.',
+	'narrator.hostAppHint': 'The app reads each night step aloud, so everyone plays.',
 	'narrator.hostAppNeedsGame': '{game} needs a {Host}.'
 } as const;

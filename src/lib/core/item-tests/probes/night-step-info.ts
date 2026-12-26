@@ -5,7 +5,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'nightStepInfo',
 	about:
-		"What `character`'s night step works out for each player who wakes for it (or for `seats`): { kind: 'answer', answers } (each as `nightAnswer` gives it), { kind: 'picker', pickers } or { kind: 'death', checks }; `today` is { died, revived? }, the seats that died or were revived since the day began, and `night` picks a first-night answer; null when nothing is worked out.",
+		"What `character`'s night step works out for each player who wakes (or for `seats`): { kind: 'answer', 'picker' or 'death', ... }. `today` is { died, revived? }; null when nothing.",
 	game: true,
 	args: {
 		character: { kind: 'character' },

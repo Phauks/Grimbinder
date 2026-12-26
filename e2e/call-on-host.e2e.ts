@@ -103,7 +103,7 @@ test('the Storyteller moves the call to their computer, and a player is asked fi
 	const call = await changeCall(page);
 	await pickPlace(page, 'Your computer');
 	const adult = page.getByRole('alertdialog');
-	await expect(adult).toContainText('Running a call on your own computer is for adults');
+	await expect(adult).toContainText('Every player can see your computer’s internet address');
 	await adult.getByText('I’m 18 or over').tap();
 	await adult.getByRole('button', { name: 'Confirm' }).tap();
 	const mine = call.getByTestId('call-mine');

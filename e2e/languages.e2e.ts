@@ -112,7 +112,7 @@ test('an original that changed asks for its translation again', async ({ page })
 	await keepCharacter(page, 'Each day, light one lantern.');
 	await openLanguages(page);
 	const changed = line(page, 'Each day, light one lantern.');
-	await expect(changed).toContainText('The original has changed since you translated it');
+	await expect(changed).toContainText('The original has changed since your translation');
 	await expect(changed.getByRole('textbox')).toHaveValue('Jede Nacht.');
 	const tick = changed.getByRole('checkbox', { name: 'Checked' });
 	await expect(tick).not.toBeChecked();
@@ -215,7 +215,7 @@ test('an admin has the Helper translate what is missing', async ({ page }, testI
 	await pickOption(page, page.getByTestId('languages-language'), 'Español');
 	await line(page, name).first().getByRole('textbox').fill('Guardián');
 	const note = page.getByTestId('languages-helper');
-	await expect(note).toContainText('uses 1 of the 74');
+	await expect(note).toContainText('uses 1 of your 74');
 	await button.tap();
 
 	// Only what was empty, and nothing it wrote counts as checked.

@@ -142,7 +142,7 @@ test('a Storyteller hands the room and the game to another device, and the playe
 	// Nothing changes hands until the Storyteller's device allows it, showing the same match
 	// check as the asking device (a Profile name can be anyone's).
 	const ask = page.getByRole('alertdialog', { name: 'Room transfer' });
-	await expect(ask).toContainText('Pat wants to take over this room as its Storyteller.');
+	await expect(ask).toContainText('Pat wants to take over as Storyteller.');
 	await expect(ask.getByTestId('transfer-ask-check')).toContainText(check);
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 
@@ -216,9 +216,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	const other = await otherContext.newPage();
 	const take = await claim(other, code);
 	await typeTransferCode(other, first);
-	await expect(take.getByTestId('transfer-status')).toHaveText(
-		'Nobody is handing over this room right now.'
-	);
+	await expect(take.getByTestId('transfer-status')).toHaveText('Nobody is handing over this room.');
 
 	// A new transfer, without the game: the new device starts a New game in the same room.
 	const second = await openTransfer(page, board, code);
@@ -228,7 +226,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	// Turned down: the other device is told, and can ask again with the same code.
 	await take.getByRole('button', { name: 'Take over' }).tap();
 	const ask = page.getByRole('alertdialog', { name: 'Room transfer' });
-	await expect(ask).toContainText('Another device wants to take over this room');
+	await expect(ask).toContainText('Another device wants to take over');
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(ask).toBeHidden();
 	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller said no.');

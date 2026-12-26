@@ -21,43 +21,37 @@ export const discord = {
 	'discord.sample.join': 'Join',
 	'discord.does': 'What it does',
 	'discord.does.open': 'Open games',
-	'discord.does.open.text':
-		'A post with a Join button when someone in the group opens a game. It says so when the game is over.',
+	'discord.does.open.text': 'Posts with a Join button when someone in the group opens a game.',
 	'discord.does.scheduled': 'Scheduled games',
 	'discord.does.scheduled.text':
-		'A post with the date in each reader’s own time zone, the host and how many are going. It changes when they do.',
+		'Posts the date in each reader’s time zone, the host and how many are going.',
 	'discord.does.events': 'Server events',
 	'discord.does.events.text':
-		'If you like, scheduled games also go in the server’s Events list, which everyone on the server can see.',
+		'Scheduled games can also go in the server’s Events list, which everyone there can see.',
 	'discord.does.command': '/games',
-	'discord.does.command.text':
-		'Type it in the channel to see what’s open and coming up. Only you see the answer.',
+	'discord.does.command.text': 'Type it to see what’s open and coming up. Only you see the answer.',
 	'discord.does.choose': 'Your choice',
-	'discord.does.choose.text':
-		'You choose the channel and what goes there. Disconnect whenever you like.',
+	'discord.does.choose.text': 'You choose the channel. Disconnect any time.',
 	'discord.does.calls': 'No calls',
-	'discord.does.calls.text':
-		'The bot only posts about games. Discord calls stay on Discord. They don’t come into the app.',
+	'discord.does.calls.text': 'The bot only posts about games. It doesn’t connect calls.',
 	'discord.setUp': 'Setting it up',
 	'discord.setUp.choose': 'Choose one of your groups and press Add to Discord.',
 	'discord.setUp.server': 'Discord asks which server. You need permission to manage it.',
 	'discord.setUp.channel': 'Back here, choose the channel to post in.',
 	'discord.sees': 'What it sees and shares',
 	'discord.sees.messages': 'Your messages',
-	'discord.sees.messages.text': 'It doesn’t read them. It only posts in the channel you choose.',
+	'discord.sees.messages.text': 'It never reads them. It only posts in your channel.',
 	'discord.sees.join': 'Who can join',
-	'discord.sees.join.text':
-		'Anyone who can read the channel can press Join, even if they aren’t in the group.',
+	'discord.sees.join.text': 'Anyone who can read the channel can join, even outside the group.',
 	'discord.sees.going': 'Who is going',
 	'discord.sees.going.text':
-		'Posts show the host’s username and how many are going. They never name anyone else or give an address.',
+		'Posts show the host’s username and how many are going, but nobody else’s name.',
 	'discord.section': 'Discord',
 	'discord.connect': 'Connect',
 	'discord.reconnect': 'Connect again',
 	'discord.disconnect': 'Disconnect',
 	'discord.confirmDisconnect': 'Disconnect from Discord?',
-	'discord.confirmDisconnect.text':
-		'This deletes the posts about games that are still on. You can connect again later.',
+	'discord.confirmDisconnect.text': 'This deletes posts about games that are still on.',
 	'discord.channel': 'Channel',
 	'discord.channelName': '#{name}',
 	'discord.chooseChannel': 'Choose a channel',
@@ -74,5 +68,5 @@ export const discord = {
 	'discord.alsoJoin': 'Also posted on Discord, where anyone can join',
 	'discord.alsoPosted': 'Also posted on Discord',
 	'discord.failed': 'Discord wasn’t connected',
-	'discord.failed.text': 'Try again, and stay in the same browser until you’re back here.'
+	'discord.failed.text': 'Try again in the same browser.'
 } as const;

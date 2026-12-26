@@ -5,7 +5,7 @@ import { gameOf, type Probe } from './probe.ts';
 export const probe: Probe = {
 	id: 'learnedRoles',
 	about:
-		'The rows of players and characters `seat` waking as `character` may be shown tonight (or on `night`), for a picker that shows two players and a character: { rows: [{ target, other, characterIds, marked }] }; null for another picker.',
+		'The players and characters `seat` waking as `character` may be shown tonight (or on `night`): { rows: [{ target, other, characterIds, marked }] }; null without such a picker.',
 	game: true,
 	args: {
 		seat: { kind: 'seat' },
