@@ -25,6 +25,9 @@ export const about = {
 	'about.does.offline.text':
 		'Once the app is open, games on one device keep going without a connection.',
 	'about.version': 'This version',
+	'about.installUpdates': 'Install updates',
+	'about.installBefore': 'Before opening',
+	'about.installAfter': 'After opening',
 	'about.updated': 'Updated {date}',
 	'about.number': 'Version {version}',
 	'about.whatsNew': "What's new",

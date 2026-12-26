@@ -728,7 +728,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/downloads' }
 			},
 			{
-				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
+				// The screen as the app opens, the menu's button and About's choice of when (Trevor, 2026-12-26).
 				id: 'app-updates',
 				icon: 'refresh',
 				title: 'showcase.appUpdates',
@@ -743,6 +743,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.diagnostics',
 				line: 'showcase.diagnosticsLine',
 				target: { page: '/diagnostics' }
+			},
+			{
+				// A site of its own (worker/status/), linked from About and the menu (Trevor, 2026-12-26).
+				id: 'status',
+				icon: 'status',
+				title: 'showcase.status',
+				line: 'showcase.statusLine',
+				target: { page: '/about' },
+				spot: '[data-testid="status-link"]'
 			}
 		]
 	}
