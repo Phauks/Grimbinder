@@ -193,6 +193,12 @@ export interface VoiceRecording {
 	full?: number;
 }
 
+/** The computer that carries a call instead of our servers, as each device hears of it. */
+export interface CallComputer {
+	id: string;
+	lent?: true;
+}
+
 export type VoiceServerMessage =
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
@@ -220,6 +226,11 @@ export type VoiceServerMessage =
 			type: 'voice-ice';
 			iceServers: { urls: string[]; username?: string; credential?: string }[];
 			locked?: true;
+			/**
+			 * Whose computer that is: `id` tells one person's from the next one's, and `lent` says
+			 * its person no longer runs the room, so whoever runs it now is asked like everyone.
+			 */
+			computer?: CallComputer;
 	  }
 	/** What this device locks its voice and camera with, and opens the others' with. */
 	| ({ type: 'voice-keys' } & DeviceKeys)

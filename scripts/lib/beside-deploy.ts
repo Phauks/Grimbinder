@@ -9,7 +9,7 @@ export const BESIDE = [
 	{ config: 'wrangler.pictures.jsonc', needed: true },
 	{ config: 'wrangler.data.jsonc', needed: true },
 	{ config: 'wrangler.closed.jsonc', needed: false },
-	{ config: 'wrangler.status.jsonc', needed: false }
+	{ config: 'wrangler.status.jsonc', needed: true }
 ] as const;
 
 /**

@@ -18,15 +18,14 @@ export const backgroundBuilder = {
 	'background-builder.pictureFile': 'Picture for this layer',
 	'background-builder.limit.particles': 'That’s too many particles. Lower “How many” on one layer.',
 	'background-builder.limit.cover': 'The particles are too big for how many there are.',
-	'background-builder.limit.work':
-		'The two shaders are too much work together. Make one of them simpler.',
+	'background-builder.limit.work': 'The two shaders are too much work together. Make one simpler.',
 	'background-builder.shaderTabs': 'This shader',
 	'background-builder.code': 'Code',
 	'background-builder.settings': 'Settings',
 	'background-builder.shaderProblem': 'Line {line}: {problem}',
 	'background-builder.shaderWork': 'It works, and does {share}% of the work allowed.',
 	'background-builder.shaderStopped':
-		'This shader stopped your device from drawing, so it’s left out. Change it to try again.',
+		'This shader stopped your device from drawing. Change it to try again.',
 	'background-builder.shaderGuide': 'What a shader can use',
 	'background-builder.addSetting': 'Add a setting',
 	'background-builder.changeSetting': 'Change a setting',
@@ -46,17 +45,17 @@ export const backgroundBuilder = {
 	'background-builder.unit.count': 'As a whole number, 2',
 	'background-builder.unit.degrees': 'As degrees, 90°',
 	'background-builder.settingNameWrong':
-		'The name in the code needs letters and numbers only, and can’t be a word shaders already use.',
+		'Use only letters and numbers, and not a word shaders already use.',
 	'background-builder.settingNameTaken': 'Another setting is already named {name}.',
 	'background-builder.settingNumbersWrong':
-		'The highest has to be above the lowest, with a step bigger than 0.',
+		'The highest has to be above the lowest, with a step above 0.',
 	'background-builder.seats': 'Show seats',
 	'background-builder.open': 'Open a saved background',
 	'background-builder.openTitle': 'Your backgrounds',
 	'background-builder.download': 'Download background',
 	'background-builder.new': 'New background',
 	'background-builder.saved': '{name} is in your Library',
-	'background-builder.notSaved': 'Couldn’t save the background. This device may be out of storage.',
+	'background-builder.notSaved': 'Couldn’t save the background. This device may be full.',
 	'background-builder.replaceTitle': 'Open {name}?',
 	'background-builder.clearTitle': 'Start a new background?',
 	'background-builder.replaceBody': 'You’ll lose the changes you haven’t saved.'

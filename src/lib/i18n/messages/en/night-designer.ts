@@ -130,8 +130,7 @@ export const nightDesigner = {
 	'night-designer.page.rollLine': 'In secret, for the hour they wake at',
 	'night-designer.page.hours': 'Players wake at their hour',
 	'night-designer.page.hoursOne': 'They see who else is awake',
-	'night-designer.page.hoursTwo':
-		'Each picks one of their dice. The {taker} wakes at both. They see who else is awake',
+	'night-designer.page.hoursTwo': 'Each picks one of their dice. The {taker} wakes at both.',
 	'night-designer.page.hoursLabel': 'Hours',
 	'night-designer.page.takes': '{taker} takes {takes}',
 	'night-designer.page.takesLine': 'Anyone awake then sees who did it',

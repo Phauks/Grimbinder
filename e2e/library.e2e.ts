@@ -296,6 +296,7 @@ test('+ adds anything: a file, a new script, character or game, a folder', async
 		'New background',
 		'New collection',
 		'New nomination clock',
+		'New data pack',
 		'New folder'
 	]);
 	// A character is made over the Library, then listed and opened there.
@@ -632,6 +633,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the list starts near
 		'Themes',
 		'Nomination clocks',
 		'Sound packs',
+		'Data packs',
 		'Backgrounds',
 		'Connectors',
 		'Converters',
@@ -918,7 +920,7 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 test('a script made in the Script builder opens there from the Library', async ({ page }) => {
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Built here');
-	for (const name of ['Chef', 'Imp']) {
+	for (const name of ['Barkeep', 'Outlaw']) {
 		await page.getByTestId('character-picker').getByRole('button', { name, exact: true }).tap();
 	}
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();

@@ -21,6 +21,7 @@
 		modeAt,
 		motionAt,
 		soundAt,
+		dataAt,
 		themeAt
 	} from './item-files.ts';
 	import LaurelPane from './LaurelPane.svelte';
@@ -28,11 +29,12 @@
 	import MotionPane from './MotionPane.svelte';
 	import SoundPane from './SoundPane.svelte';
 	import ThemePane from './ThemePane.svelte';
+	import DataPane from './DataPane.svelte';
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
 	 * pack, an achievements set, a laurel, a laurel motion, an info token set, a theme, a nomination
-	 * clock, a sound pack, a background, a connector, a converter or a collection, whichever
+	 * clock, a sound pack, a data pack, a background, a connector, a converter or a collection, whichever
 	 * `itemKey` names.
 	 */
 	interface Props {
@@ -53,6 +55,7 @@
 	const theme = $derived(themeAt(itemKey));
 	const clock = $derived(clockAt(itemKey));
 	const sounds = $derived(soundAt(itemKey));
+	const words = $derived(dataAt(itemKey));
 	const background = $derived(backgroundAt(itemKey));
 	const connector = $derived(connectorAt(itemKey));
 	const converter = $derived(converterAt(itemKey));
@@ -78,6 +81,8 @@
 	<ClockPane bind:open {clock} {inline} />
 {:else if sounds}
 	<SoundPane bind:open pack={sounds} {inline} />
+{:else if words}
+	<DataPane bind:open pack={words} {inline} />
 {:else if background}
 	<BackgroundPane bind:open {background} {inline} />
 {:else if connector}

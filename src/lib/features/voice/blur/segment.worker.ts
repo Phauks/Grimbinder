@@ -14,10 +14,14 @@ import { alphaFor } from './pace.ts';
 /** Sent once, then a picture each time the last one is answered. */
 export type SegmentJob = { model: string } | { picture: ImageBitmap };
 
-/** Where the person is, as the alpha of a picture; or that it can't be found. */
-export type SegmentAnswer = { mask: ImageData; cost: number } | { failed: string };
+/**
+ * Where the person is, as a picture whose red says how sure the model is and whose alpha is the
+ * edge to draw them with (alphaFor), and whether a graphics chip found them; or that it can't.
+ */
+export type SegmentAnswer = { mask: ImageData; cost: number; chip: boolean } | { failed: string };
 
-let segmenter: Promise<ImageSegmenter> | undefined;
+type Loaded = { segmenter: ImageSegmenter; chip: boolean };
+let loading: Promise<Loaded> | undefined;
 
 /** A real graphics chip: a drawn-in-software one is slower than the processor's own path. */
 function graphicsChip(): boolean {
@@ -37,9 +41,10 @@ function create(model: string, delegate: 'GPU' | 'CPU'): Promise<ImageSegmenter>
 	);
 }
 
-async function load(model: string): Promise<ImageSegmenter> {
-	if (!graphicsChip()) return create(model, 'CPU');
-	return create(model, 'GPU').catch(() => create(model, 'CPU'));
+async function load(model: string): Promise<Loaded> {
+	const onProcessor = async () => ({ segmenter: await create(model, 'CPU'), chip: false });
+	if (!graphicsChip()) return onProcessor();
+	return create(model, 'GPU').then((segmenter) => ({ segmenter, chip: true }), onProcessor);
 }
 
 function find(using: ImageSegmenter, picture: ImageBitmap): ImageData {
@@ -49,7 +54,10 @@ function find(using: ImageSegmenter, picture: ImageBitmap): ImageData {
 		if (!found) return;
 		const values = found.getAsFloat32Array();
 		mask = new ImageData(found.width, found.height);
-		for (let i = 0; i < values.length; i++) mask.data[i * 4 + 3] = alphaFor(values[i]);
+		for (let i = 0; i < values.length; i++) {
+			mask.data[i * 4] = Math.round(values[i] * 255);
+			mask.data[i * 4 + 3] = alphaFor(values[i]);
+		}
 	});
 	if (!mask) throw new Error('no mask');
 	return mask;
@@ -57,10 +65,10 @@ function find(using: ImageSegmenter, picture: ImageBitmap): ImageData {
 
 async function answer(picture: ImageBitmap): Promise<void> {
 	try {
-		const using = await segmenter!;
+		const { segmenter, chip } = await loading!;
 		const from = performance.now();
-		const mask = find(using, picture);
-		const sent: SegmentAnswer = { mask, cost: performance.now() - from };
+		const mask = find(segmenter, picture);
+		const sent: SegmentAnswer = { mask, cost: performance.now() - from, chip };
 		self.postMessage(sent, { transfer: [mask.data.buffer] });
 	} catch (error) {
 		const sent: SegmentAnswer = { failed: String(error) };
@@ -72,7 +80,7 @@ async function answer(picture: ImageBitmap): Promise<void> {
 
 self.onmessage = ({ data }: MessageEvent<SegmentJob>) => {
 	if ('picture' in data) return void answer(data.picture);
-	segmenter = load(data.model);
+	loading = load(data.model);
 	// Said by the first picture's answer.
-	segmenter.catch(() => {});
+	loading.catch(() => {});
 };

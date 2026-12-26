@@ -135,6 +135,9 @@ export const intl = {
 		new Intl.NumberFormat(locale.current, options).format(value),
 	list: (items: readonly string[], options?: Intl.ListFormatOptions) =>
 		new Intl.ListFormat(locale.current, options).format(items),
+	/** The same in its parts, so an item in it can be a link. */
+	listParts: (items: readonly string[], options?: Intl.ListFormatOptions) =>
+		new Intl.ListFormat(locale.current, options).formatToParts(items),
 	date: (value: Date | number, options?: Intl.DateTimeFormatOptions) =>
 		new Intl.DateTimeFormat(locale.current, options).format(value),
 	relative: (value: number, unit: Intl.RelativeTimeFormatUnit) =>

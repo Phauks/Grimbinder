@@ -1,14 +1,17 @@
 <script lang="ts">
-	import { ALL_KINDS, QUESTION_KINDS } from '#lib/core/word-games/questions.ts';
+	import { ALL_KINDS } from '#lib/core/word-games/questions.ts';
 	import type { BluffTableSetup } from '#lib/core/word-games/bluff-party.ts';
 	import { usualTurns, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 	import { bluffProblem, type BluffSetup } from '#lib/core/word-games/bluff.ts';
+	import { openSearch } from '#lib/features/workshop/search-kind.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { untrack } from 'svelte';
 	import type { BluffStore } from './bluff-games.svelte.ts';
+	import { wordSources } from './word-sources.svelte.ts';
 	import { problemText } from './problem-text.ts';
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
@@ -33,8 +36,10 @@
 	const seated = $derived(room?.players ?? players);
 	const turns = $derived(chosenTurns ?? usualTurns(rules, seated.length));
 	const setup = $derived<BluffSetup>({ players: seated, turns, kind });
+	// Drawn as the game starts, not as the screen changes: a game takes some of each kind's.
+	const asked = () => wordSources.withQuestions($state.snapshot(setup));
 	const problem = $derived(
-		problemText(bluffProblem(rules, setup), rules.name, {
+		problemText(bluffProblem(rules, wordSources.withQuestions(setup)), rules.name, {
 			least: rules.setup.min,
 			most: rules.setup.max
 		})
@@ -43,8 +48,8 @@
 	const turnsTitle = $derived(t('word-games.guesserTurns', { role: rules.answers.guesser.one }));
 
 	function start() {
-		if (room) room.onstart({ turns, kind });
-		else store.start($state.snapshot(setup));
+		if (room) room.onstart(wordSources.withQuestions({ turns, kind }));
+		else store.start(asked());
 	}
 </script>
 
@@ -62,11 +67,16 @@
 			value={kind}
 			options={[
 				{ value: ALL_KINDS, label: t('word-games.allKinds') },
-				...QUESTION_KINDS.map((k) => ({ value: k.id, label: k.name }))
+				...wordSources.questionKinds.map((k) => ({ value: k.id, label: k.name }))
 			]}
 			onChange={(v) => (kind = v)}
 			testid="{rules.id}-kind"
 		/>
+		{#if !room}
+			<Button icon="search" onclick={() => openSearch('data-pack')}>
+				{t('word-games.findPacks')}
+			</Button>
+		{/if}
 	</PageSection>
 	<PageSection title={turnsTitle}>
 		<NumberSelect

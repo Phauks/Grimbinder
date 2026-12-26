@@ -40,7 +40,7 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 		'The file holds its own pictures, each as data:image/…;base64,… One that links to them is refused.',
 		'New nomination clock in the Library makes this file from your pictures and sounds, and finds the ends of the hand and the name plate by itself.',
 		'A clock needs only its face, hand and colours. A part left out stays the app’s own.',
-		'A scene has pictures for the stages of the vote instead, and none of a clock’s own parts but marks and sounds. The app writes the count under it and lights up the seat being counted.'
+		'A scene has pictures for the stages of the vote instead, and only marks and sounds from a clock. The app writes the count under it.'
 	],
 	limits: [
 		PICTURE_LIMIT,

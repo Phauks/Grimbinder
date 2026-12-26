@@ -12,6 +12,18 @@ export const CONFIRM_LINE = 20;
 /** Everything else, in at most `MOST_SENTENCES`. */
 export const ANY_TEXT = 20;
 export const MOST_SENTENCES = 2;
+/**
+ * An FAQ answer, a notice of a decision about someone's account, or a field's note in the file
+ * guides and tests (`reference`): people came to read it.
+ */
+export const ANSWER_TEXT = 30;
+const ANSWERS = [
+	/^faq\..+\.answer$/,
+	/^account\.notice\./,
+	/^act\.what\./,
+	/^obs\./,
+	/^reference$/
+];
 
 /** The words of a text. A symbol on its own is none, a `{value}` is one. */
 export const wordCount = (text: string): number =>
@@ -20,8 +32,14 @@ export const wordCount = (text: string): number =>
 export const sentenceCount = (text: string): number =>
 	text.split(/(?<=\S)[.!?]\s+/).filter((part) => /\p{L}/u.test(part)).length;
 
-export const isLong = (text: string): boolean =>
-	wordCount(text) > ANY_TEXT || sentenceCount(text) > MOST_SENTENCES;
+/** A few words can be three sentences ("You were caught. What is the word? One try."). */
+export const isLong = (text: string, key = ''): boolean => {
+	const answer = ANSWERS.some((kind) => kind.test(key));
+	return (
+		wordCount(text) > (answer ? ANSWER_TEXT : ANY_TEXT) ||
+		(sentenceCount(text) > MOST_SENTENCES && !answer && wordCount(text) > SETTING_LINE + 2)
+	);
+};
 
 /** The limit on each component's `description`. */
 const SLOTS: Record<string, number> = {

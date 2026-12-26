@@ -5,7 +5,7 @@ export const tableImport = {
 	'table-import.from': 'From Tabletop Simulator',
 	'table-import.empty': 'No table to sort',
 	'table-import.emptyLine':
-		'Save your game in Tabletop Simulator, then import its file here to play it on the open table or turn its cards into a game.',
+		'Save your game in Tabletop Simulator, then import its file to play it here or make a game from it.',
 	'table-import.toLibrary': 'Go to Library',
 	'table-import.nothing': 'This table has no pieces to bring in.',
 	'table-import.noCards': 'No cards to sort',
@@ -51,8 +51,7 @@ export const tableImport = {
 		one: 'Couldn’t copy {count} picture, so that character has the usual icon.',
 		other: 'Couldn’t copy {count} pictures, so those characters have the usual icon.'
 	},
-	'table-import.rights':
-		'The pictures belong to whoever made them, so check you may use them before you publish.',
+	'table-import.rights': 'Check you may use the pictures before you publish.',
 	'table-import.replace': 'Sort {name} instead?',
 	'table-import.replaceLine': 'You’ll lose the sorting you’ve done on {name}.'
 } as const;

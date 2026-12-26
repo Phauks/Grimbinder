@@ -231,6 +231,7 @@ import ph_printer_bold from '~icons/ph/printer-bold';
 import ph_prohibit_bold from '~icons/ph/prohibit-bold';
 import ph_prohibit_inset_bold from '~icons/ph/prohibit-inset-bold';
 import ph_projector_screen_bold from '~icons/ph/projector-screen-bold';
+import ph_pulse_bold from '~icons/ph/pulse-bold';
 import ph_push_pin_bold from '~icons/ph/push-pin-bold';
 import ph_push_pin_slash_bold from '~icons/ph/push-pin-slash-bold';
 import ph_puzzle_piece_bold from '~icons/ph/puzzle-piece-bold';
@@ -561,6 +562,7 @@ const icons: IconMap = {
 	'ph:prohibit-bold': ph_prohibit_bold,
 	'ph:prohibit-inset-bold': ph_prohibit_inset_bold,
 	'ph:projector-screen-bold': ph_projector_screen_bold,
+	'ph:pulse-bold': ph_pulse_bold,
 	'ph:push-pin-bold': ph_push_pin_bold,
 	'ph:push-pin-slash-bold': ph_push_pin_slash_bold,
 	'ph:puzzle-piece-bold': ph_puzzle_piece_bold,

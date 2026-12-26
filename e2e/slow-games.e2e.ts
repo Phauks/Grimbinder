@@ -125,9 +125,7 @@ test('someone watching offers to run a slow game whose Storyteller is away, and 
 
 	// A seated player is asked about someone else's offer.
 	tell({ since, offer: { name: 'Dan', agreed: 1, needed: 3 }, asked: { agreed: false } });
-	await expect(card).toContainText(
-		'Dan offers to run it. Players who agree so far: 1 of the 3 needed.'
-	);
+	await expect(card).toContainText('Dan offers to run it. 1 of 3 players agreed.');
 	await card.getByRole('button', { name: 'Agree' }).tap();
 	expect(said.at(-1)).toEqual({ type: 'stand-in-agree', to: 'Dan', on: true });
 	// Closed, it stays closed until there is something new to say.
@@ -137,7 +135,7 @@ test('someone watching offers to run a slow game whose Storyteller is away, and 
 	tell({ since, offer: { name: 'Me', agreed: 3, needed: 3, mine: true }, take: true });
 	await card.getByRole('button', { name: 'Take over' }).tap();
 	await expect(phone.getByRole('dialog', { name: 'Room transfer' })).toContainText(
-		'Most players agreed.'
+		'You’re running the game now.'
 	);
 	await context.close();
 });

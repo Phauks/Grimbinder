@@ -70,18 +70,29 @@ export function playersProblem(
 	return undefined;
 }
 
+/**
+ * A list that data packs add to (`data-pack.ts`), as a game carries it: its name and words are
+ * in the setup, as a room's server can't see the host's Library.
+ */
+export interface PackList {
+	name: string;
+	words: readonly string[];
+}
+
 /** The words a source offers: a list's, or the host's own; none for an unknown list. */
 export function sourceWords(
 	list: string,
-	ownWords: readonly string[] | undefined
+	ownWords: readonly string[] | undefined,
+	pack?: PackList
 ): readonly string[] | undefined {
 	if (list === OWN_WORDS) return cleanWords(ownWords ?? []);
-	return WORD_LISTS.find((l) => l.id === list)?.words;
+	return pack?.words ?? WORD_LISTS.find((l) => l.id === list)?.words;
 }
 
 /** A source's name, which every player sees; none for the host's own words. */
-export function sourceName(list: string): string | undefined {
-	return list === OWN_WORDS ? undefined : WORD_LISTS.find((l) => l.id === list)?.name;
+export function sourceName(list: string, pack?: PackList): string | undefined {
+	if (list === OWN_WORDS) return undefined;
+	return pack?.name ?? WORD_LISTS.find((l) => l.id === list)?.name;
 }
 
 /**

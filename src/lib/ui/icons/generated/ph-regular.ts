@@ -137,6 +137,7 @@ import ph_polygon from '~icons/ph/polygon';
 import ph_printer from '~icons/ph/printer';
 import ph_prohibit from '~icons/ph/prohibit';
 import ph_projector_screen from '~icons/ph/projector-screen';
+import ph_pulse from '~icons/ph/pulse';
 import ph_push_pin from '~icons/ph/push-pin';
 import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
@@ -332,6 +333,7 @@ const icons: IconMap = {
 	'ph:printer': ph_printer,
 	'ph:prohibit': ph_prohibit,
 	'ph:projector-screen': ph_projector_screen,
+	'ph:pulse': ph_pulse,
 	'ph:push-pin': ph_push_pin,
 	'ph:push-pin-slash': ph_push_pin_slash,
 	'ph:puzzle-piece': ph_puzzle_piece,

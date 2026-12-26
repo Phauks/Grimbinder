@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { slotOf } from '#lib/core/sound/pack-edit.ts';
 	import type { PackSound } from '#lib/core/sound/sound-pack.ts';
+	import CreditNames from '#lib/features/credits/CreditNames.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { PackPlayer } from './pack-player.svelte.ts';
@@ -35,9 +36,13 @@
 						.filter(Boolean)
 						.join(' · ')}</span
 				>
-				<span class="muted"
-					>{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}</span
-				>
+				<span class="muted">
+					{#if sound.people?.length}
+						{sound.licence ? `${sound.licence} · ` : ''}<CreditNames people={sound.people} />
+					{:else}
+						{[sound.licence ?? '', sound.credit ?? ''].filter(Boolean).join(' · ')}
+					{/if}
+				</span>
 				{#if sound.tags}
 					<!-- Seen before the pack is added, by whoever would rather not hear it. -->
 					<span class="muted"

@@ -42,8 +42,7 @@ function readKeyRequest(
 	return { name, scopes, items, addresses, ...times };
 }
 
-const BAD_KEY =
-	'An API key needs a name, at least one permission, an end date after its start date, and any addresses written as ranges.';
+const BAD_KEY = 'Check the key’s name, permissions, dates and addresses.';
 
 const BAD_ADMIN_KEY =
 	'An admin key can only have admin permissions, and must expire within 90 days.';

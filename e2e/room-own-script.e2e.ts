@@ -76,7 +76,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 	await own.getByRole('button', { name: `Inspect ${name}` }).tap();
 	const inspect = phone.getByRole('dialog', { name });
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
-		'The same as when the Storyteller offered it'
+		'Unchanged since the Storyteller offered it'
 	);
 	await expect(inspect.getByTestId('own-file-text')).toContainText('"id": "lamplighter"');
 	await phone.keyboard.press('Escape');

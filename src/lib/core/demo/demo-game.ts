@@ -1,38 +1,50 @@
 /**
  * The demo game the Features page opens (plan M95, Trevor 2026-12-16: "see a game in progress
- * without having to figure out how to set it all up"): Trouble Brewing with eight players,
+ * without having to figure out how to set it all up"): Last Orders with eight players,
  * played to the middle of day 2, then a copy played on to the end. It is a list of the
  * engine's own commands, so it is saved, opened and changed like any other game.
  */
-import type { CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
+import {
+	loadScript,
+	toScript,
+	type CharacterId,
+	type GameData,
+	type ReminderLabel,
+	type Script
+} from '#lib/core/data/index.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { gameScriptJson, gameScripts, type GameFile } from '#lib/core/modes/index.ts';
 import type { Game, SeatId } from '#lib/core/model/index.ts';
 import type { GuessResult } from '#lib/core/sync/room-guesses.ts';
 
-/** The edition the demo game plays. */
-export const DEMO_EDITION = 'tb';
+/** The demo game's script: the first of the game that comes with the app (its `file`). */
+export function demoScript(file: GameFile, data: GameData): Script {
+	const { script, problems } = loadScript(gameScriptJson(file, gameScripts(file)[0]), data);
+	if (!script) throw new Error(problems.map((p) => p.message).join('; '));
+	return toScript(script);
+}
 
 interface DemoSeat {
 	name: string;
 	characterId: CharacterId;
-	/** The character this player thinks they are (a Drunk's token). */
+	/** The character this player thinks they are (an Impostor's token). */
 	shows?: CharacterId;
 }
 
 /** Who sits where, clockwise from the top. */
 export const DEMO_SEATS: readonly DemoSeat[] = [
-	{ name: 'Ana', characterId: 'washerwoman' },
-	{ name: 'Ben', characterId: 'empath' },
-	{ name: 'Cat', characterId: 'fortuneteller' },
-	{ name: 'Dev', characterId: 'drunk', shows: 'monk' },
-	{ name: 'Eve', characterId: 'slayer' },
-	{ name: 'Fay', characterId: 'poisoner' },
-	{ name: 'Gus', characterId: 'imp' },
-	{ name: 'Hal', characterId: 'virgin' }
+	{ name: 'Ana', characterId: 'barkeep' },
+	{ name: 'Ben', characterId: 'pianoplayer' },
+	{ name: 'Cat', characterId: 'cardreader' },
+	{ name: 'Dev', characterId: 'impostor', shows: 'deputy' },
+	{ name: 'Eve', characterId: 'gunfighter' },
+	{ name: 'Fay', characterId: 'apothecary' },
+	{ name: 'Gus', characterId: 'outlaw' },
+	{ name: 'Hal', characterId: 'newlywed' }
 ];
 
-/** How the finished copy ends: the Slayer shoots the Imp on day 3. */
+/** How the finished copy ends: the Gunfighter shoots the Outlaw on day 3. */
 export const DEMO_END: { winner: 'good'; reason: EndReason } = {
 	winner: 'good',
 	reason: 'demon-dead'
@@ -69,7 +81,7 @@ const votes =
 
 /**
  * The steps that play the demo game from its empty seats (`seats`, in seating order):
- * `day2` stops with a nomination on day 2; `over` plays on until the Imp dies on day 3. The
+ * `day2` stops with a nomination on day 2; `over` plays on until the Outlaw dies on day 3. The
  * game ends on the device, not in the log (`endedGames`), with `DEMO_END`.
  */
 export function demoGameSteps(seats: readonly SeatId[], upTo: 'day2' | 'over'): DemoStep[] {
@@ -87,76 +99,86 @@ export function demoGameSteps(seats: readonly SeatId[], upTo: 'day2' | 'over'): 
 					{
 						type: 'AddReminder',
 						seatId: seats[i],
-						reminder: reminder(characterId, 'Is The Drunk')
+						reminder: reminder(characterId, 'Is The Impostor')
 					} satisfies Command
 				]
 			: [])
 	]);
 	steps.push(
-		{ type: 'SetBluffs', set: 0, characterIds: ['chef', 'ravenkeeper', 'mayor'] },
+		{
+			type: 'SetBluffs',
+			set: 0,
+			characterIds: ['cardcounter', 'telegraphoperator', 'saloonowner']
+		},
 		{
 			type: 'AddReminder',
-			seatId: at('washerwoman'),
-			reminder: reminder('fortuneteller', 'Red Herring')
+			seatId: at('barkeep'),
+			reminder: reminder('cardreader', 'Red Herring')
 		},
 		// The first night.
-		{ type: 'AddReminder', seatId: at('slayer'), reminder: reminder('poisoner', 'Poisoned') },
+		{ type: 'AddReminder', seatId: at('gunfighter'), reminder: reminder('apothecary', 'Poisoned') },
 		{
 			type: 'RecordNightInfo',
-			seatId: at('washerwoman'),
-			characterId: 'washerwoman',
-			text: 'Eve or Hal is the Slayer',
+			seatId: at('barkeep'),
+			characterId: 'barkeep',
+			text: 'Eve or Hal is the Gunfighter',
 			reminders: [
-				{ seatId: at('slayer'), reminder: reminder('washerwoman', 'Townsfolk') },
-				{ seatId: at('virgin'), reminder: reminder('washerwoman', 'Wrong') }
+				{ seatId: at('gunfighter'), reminder: reminder('barkeep', 'Citizen') },
+				{ seatId: at('newlywed'), reminder: reminder('barkeep', 'Wrong') }
 			]
 		},
-		{ type: 'RecordNightInfo', seatId: at('empath'), characterId: 'empath', text: '0' },
+		{ type: 'RecordNightInfo', seatId: at('pianoplayer'), characterId: 'pianoplayer', text: '0' },
 		{
 			type: 'RecordNightInfo',
-			seatId: at('fortuneteller'),
-			characterId: 'fortuneteller',
+			seatId: at('cardreader'),
+			characterId: 'cardreader',
 			text: 'Fay and Gus: Yes'
 		},
-		{ type: 'SetSeatNote', seatId: at('imp'), title: 'Claims', text: 'Chef, 0', hidden: false },
+		{
+			type: 'SetSeatNote',
+			seatId: at('outlaw'),
+			title: 'Claims',
+			text: 'Card Counter, 0',
+			hidden: false
+		},
 		{
 			type: 'SetGameNote',
 			title: 'Bluffs',
-			text: 'Gus was shown Chef, Ravenkeeper and Mayor.',
+			text: 'Gus was shown Card Counter, Telegraph Operator and Saloon Owner.',
 			hidden: false
 		},
-		// Day 1: Gus nominates Hal, the Virgin, and Hal is executed.
+		// Day 1: Gus nominates Hal, the Newlywed, and Hal is executed.
 		{ type: 'NewDay' },
-		{ type: 'Nominate', nominator: at('imp'), nominee: at('virgin') },
-		votes([at('imp'), at('poisoner'), at('washerwoman'), at('fortuneteller'), at('slayer')]),
-		{ type: 'AddReminder', seatId: at('virgin'), reminder: reminder('virgin', 'No Ability') },
-		{ type: 'Execute', seatId: at('virgin') },
-		// The second night: the Poisoner picks Cat and the Imp kills Ben.
+		{ type: 'Nominate', nominator: at('outlaw'), nominee: at('newlywed') },
+		votes([at('outlaw'), at('apothecary'), at('barkeep'), at('cardreader'), at('gunfighter')]),
+		{ type: 'AddReminder', seatId: at('newlywed'), reminder: reminder('newlywed', 'No Ability') },
+		{ type: 'Execute', seatId: at('newlywed') },
+		// The second night: the Apothecary picks Cat and the Outlaw kills Ben.
 		{ type: 'Dusk' },
 		{
 			type: 'AddReminder',
-			seatId: at('fortuneteller'),
-			reminder: reminder('poisoner', 'Poisoned')
+			seatId: at('cardreader'),
+			reminder: reminder('apothecary', 'Poisoned')
 		},
-		{ type: 'SetDead', seatId: at('empath'), dead: true, cause: 'demon' },
-		{ type: 'AddReminder', seatId: at('empath'), reminder: reminder('imp', 'Dead') },
+		{ type: 'SetDead', seatId: at('pianoplayer'), dead: true, cause: 'demon' },
+		{ type: 'AddReminder', seatId: at('pianoplayer'), reminder: reminder('outlaw', 'Dead') },
 		// Day 2, under way: Eve had too few votes, Ana has nominated Fay.
 		{ type: 'NewDay' },
-		{ type: 'Nominate', nominator: at('drunk'), nominee: at('slayer') },
-		votes([at('drunk'), at('imp')]),
-		{ type: 'Nominate', nominator: at('washerwoman'), nominee: at('poisoner') }
+		{ type: 'Nominate', nominator: at('impostor'), nominee: at('gunfighter') },
+		votes([at('impostor'), at('outlaw')]),
+		{ type: 'Nominate', nominator: at('barkeep'), nominee: at('apothecary') }
 	);
 	if (upTo === 'day2') return steps;
 	return [
 		...steps,
-		// Fay is executed; that night the Imp kills Cat; on day 3 Eve shoots Gus.
-		votes([at('washerwoman'), at('fortuneteller'), at('drunk'), at('slayer'), at('imp')]),
-		{ type: 'Execute', seatId: at('poisoner') },
+		// Fay is executed; that night the Outlaw kills Cat; on day 3 Eve shoots Gus.
+		votes([at('barkeep'), at('cardreader'), at('impostor'), at('gunfighter'), at('outlaw')]),
+		{ type: 'Execute', seatId: at('apothecary') },
 		{ type: 'Dusk' },
-		{ type: 'SetDead', seatId: at('fortuneteller'), dead: true, cause: 'demon' },
-		{ type: 'AddReminder', seatId: at('fortuneteller'), reminder: reminder('imp', 'Dead') },
+		{ type: 'SetDead', seatId: at('cardreader'), dead: true, cause: 'demon' },
+		{ type: 'AddReminder', seatId: at('cardreader'), reminder: reminder('outlaw', 'Dead') },
 		{ type: 'NewDay' },
-		{ type: 'UseAbility', seatId: at('slayer'), characterId: 'slayer', on: at('imp') },
-		{ type: 'SetDead', seatId: at('imp'), dead: true, cause: 'slayer', day: true }
+		{ type: 'UseAbility', seatId: at('gunfighter'), characterId: 'gunfighter', on: at('outlaw') },
+		{ type: 'SetDead', seatId: at('outlaw'), dead: true, cause: 'slayer', day: true }
 	];
 }

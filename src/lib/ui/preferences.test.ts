@@ -120,6 +120,7 @@ describe('parsePreferences', () => {
 			dayForPlayers: false,
 			coverPin: true,
 			streamerMode: true,
+			updateOrder: 'after',
 			qrCentre: 'picture',
 			qrPictureWhole: true,
 			qrPictureZoom: 1.5,
