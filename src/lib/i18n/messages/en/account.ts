@@ -6,6 +6,12 @@ export const account = {
 	'account.title': 'Account',
 	'account.card.signedOut': 'Not signed in',
 
+	// The first time our own app opens (Trevor, 2026-12-26).
+	'account.firstOpen.title': 'Sign in, or continue as a guest',
+	'account.firstOpen.account':
+		'For public games, friends and groups, with your games and scripts on all your devices.',
+	'account.firstOpen.guest': 'Continue as a guest',
+	'account.firstOpen.guestCan': 'Run a game, or join one with its code. You can sign in later.',
 	'account.signIn.title': 'Sign in',
 	'account.signIn.pageTitle': `Sign in · ${APP_NAME}`,
 	'account.signIn.orUp': 'Sign in or sign up',

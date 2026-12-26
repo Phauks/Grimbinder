@@ -81,9 +81,12 @@ describe('our own app', () => {
 		const open = vi.fn();
 		const stop = followAppLinks(open);
 		const link = () =>
-			new CustomEvent('saloon-open', { detail: 'https://example.com/join/1', cancelable: true });
+			new CustomEvent('saloon-open', {
+				detail: { url: 'https://example.com/join/1' },
+				cancelable: true
+			});
 		expect(page.dispatchEvent(link())).toBe(false);
-		expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/join/1');
+		expect(open).toHaveBeenCalledExactlyOnceWith({ url: 'https://example.com/join/1' });
 		stop();
 		expect(page.dispatchEvent(link())).toBe(true);
 	});

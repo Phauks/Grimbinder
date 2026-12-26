@@ -11,6 +11,11 @@
 		"saloon:allow-save-start",
 		"saloon:allow-save-part",
 		"saloon:allow-save-end",
-		"saloon:allow-share"
+		"saloon:allow-share",
+		"saloon:allow-push-state",
+		"saloon:allow-push-ask",
+		"saloon:allow-push-on",
+		"saloon:allow-push-off",
+		"saloon:allow-push-words"
 	]
 }

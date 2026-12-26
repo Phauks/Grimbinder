@@ -1,0 +1,31 @@
+/**
+ * For the workflow: sends a real notification to the app on GitHub's Android emulator, the way
+ * the site's Worker does.
+ *   node push-probe.ts keys <keys.json>               makes signing keys, and prints the public one
+ *   node push-probe.ts send <keys.json> <probe.json>  pushes to the address the app was given
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import {
+	makePushKeys,
+	parsePushAddress,
+	publicPushKey,
+	pushRequest
+} from '../../src/lib/core/sync/web-push.ts';
+
+const [what, keysFile, probeFile] = process.argv.slice(2);
+
+if (what === 'keys') {
+	const keys = await makePushKeys();
+	writeFileSync(keysFile, JSON.stringify(keys));
+	console.log(await publicPushKey(keys));
+} else {
+	const keys = JSON.parse(readFileSync(keysFile, 'utf8'));
+	const { address } = JSON.parse(readFileSync(probeFile, 'utf8')).news ?? {};
+	const to = parsePushAddress(address);
+	if (!to) throw new Error('The app was given no address');
+	const news = { title: 'Fog night', body: 'Starts {when}', at: Date.now(), tag: 'try', open: '/faq' };
+	const { url, init } = await pushRequest(to, JSON.stringify(news), keys, Date.now(), 60);
+	const response = await fetch(url, init);
+	console.log('push', response.status, await response.text());
+	if (!response.ok) process.exitCode = 1;
+}

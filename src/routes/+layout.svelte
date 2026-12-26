@@ -20,6 +20,7 @@
 	import { unlocks } from '#lib/features/achievements/unlocks.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
+	import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -55,11 +56,12 @@
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
+	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
 	import { followAppLinks } from '#lib/ui/own-app.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Announcer from '#lib/ui/primitives/Announcer.svelte';
-	import { signInCovers } from '#lib/features/account/sign-in-page.ts';
+	import { atSignIn, signInCovers } from '#lib/features/account/sign-in-page.ts';
 	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -138,11 +140,23 @@
 	$effect(() => trackPointer());
 
 	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
-	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
+	$effect(() => {
+		void markStreamerMode(globalThis.caches, preferences.current.streamerMode);
+		tellAppStreaming(preferences.current.streamerMode);
+	});
 
-	// In our own app: a room's link pressed in a message opens here (own-app.ts).
-	// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
-	$effect(() => followAppLinks((url) => void goto(url)));
+	// In our own app: a room's link or a notification pressed opens here (own-app.ts).
+	$effect(() =>
+		followAppLinks(async ({ url, account: whose }) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
+			await goto(url);
+			// Staying in a game keeps the account that plays it.
+			if (!whose || location.href !== new URL(url).href) return;
+			const { deviceAccounts } = await import('#lib/features/account/device-accounts.ts');
+			// Refused when it is in use already, or was signed out of since.
+			await deviceAccounts.switchTo(whose).catch(() => {});
+		})
+	);
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
@@ -278,9 +292,11 @@
 	// The sign-in page takes the place of the page that asked for it, which stays loaded under it
 	// with its dialogs (sign-in-page.ts).
 	const signIn = $derived(page.state.signIn);
+	// Our own app's first question covers the page too, but not the sign-in page it leads to.
+	const asksFirst = $derived(firstOpen.asking && !signIn && !atSignIn());
 	$effect.pre(() => {
 		if (signIn) signInCovers(signIn.from);
-		overlaysAside.current = !!signIn;
+		overlaysAside.current = !!signIn || asksFirst;
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
@@ -314,7 +330,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed || asksFirst}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main" class:covered={signIn}>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
@@ -325,6 +341,12 @@
 		{/if}
 	</div>
 </div>
+
+<!-- Our own app, opened for the first time: sign in or go on as a guest, before anything else. -->
+{#if asksFirst}
+	{#await import('#lib/features/account/FirstOpen.svelte') then { default: FirstOpen }}<FirstOpen
+		/>{/await}
+{/if}
 
 <!-- None of the app's own dialogs, messages and prompts over what viewers of a stream see. -->
 {#if !isBroadcast(page.data)}
