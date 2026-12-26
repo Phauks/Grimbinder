@@ -52,7 +52,7 @@
 		event.preventDefault();
 		// An address still in the field counts as added; one that can't be is said, not lost.
 		if (typed.trim() && !full && !add()) return;
-		if (!stoppedWords.allow(links)) return;
+		if (!links.every((link) => stoppedWords.allow(link))) return;
 		playerSettings.update({ links: links.length ? [...links] : undefined });
 		open = false;
 		// The page is open to everyone already: links need 18 or over for that (core/ages.ts), and
