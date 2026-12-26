@@ -1,3 +1,5 @@
+import { ownApp } from './own-app.ts';
+
 /**
  * The part of the page that fills the screen, if any (Trevor, 2026-10-26: Public Town's town,
  * and the player screen's Grim, 2026-10-27). One at a time; `FullScreenStage` draws it over the
@@ -35,6 +37,7 @@ class AppFullScreen {
 		return (
 			typeof document !== 'undefined' &&
 			document.fullscreenEnabled === true &&
+			!ownApp() &&
 			!matchMedia('(display-mode: standalone)').matches
 		);
 	}
