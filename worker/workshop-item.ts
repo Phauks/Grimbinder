@@ -31,6 +31,10 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	languages: string | null;
 	/** `ItemPictures` as JSON; null when no publish said anything of pictures. */
 	pictures: string | null;
+	/** `PartCredits` as JSON, one for each part; null when no publish said anything of credits. */
+	credits: string | null;
+	/** The names taken off its credits, folded, as JSON. */
+	taken_off: string;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 	/** When an admin picked it for the top of Discover; 0 while it isn't picked. */
@@ -69,14 +73,16 @@ export function toItem(row: ItemRow): WorkshopItem {
 		needs: JSON.parse(row.needs),
 		...(row.picked === 0 ? {} : { picked: row.picked }),
 		...(row.pictures === null ? {} : JSON.parse(row.pictures)),
+		...(row.credits === null ? {} : { credits: JSON.parse(row.credits) }),
 		...JSON.parse(row.facets)
 	};
 }
 
-/** The item as Search's list has it: its pictures and other languages' text are left to its page. */
+/** The item as Search's list has it: its pictures, credits and other languages' text are left to its page. */
 export function toListed(row: ItemRow): WorkshopItem {
 	const item = toItem(row);
 	delete item.pictures;
+	delete item.credits;
 	if (!item.languages) return item;
 	const { original, others } = item.languages;
 	const names = Object.entries(others).map(([language, { name }]) => [

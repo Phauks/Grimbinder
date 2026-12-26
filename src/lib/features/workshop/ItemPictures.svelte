@@ -2,16 +2,22 @@
 	import { picturePath } from '#lib/core/workshop/workshop-pictures.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { picturePlace } from '#lib/core/workshop/item-credits.ts';
+	import PictureDialog from './PictureDialog.svelte';
 
 	/**
 	 * An item's pictures under its description, in one row that scrolls sideways; each opens full
 	 * size (Trevor, 2026-12-24, mockups-15 B).
 	 */
-	let { item }: { item: Pick<WorkshopItem, 'id' | 'pictures'> } = $props();
+	let { item }: { item: Pick<WorkshopItem, 'id' | 'pictures' | 'credits'> } = $props();
 
 	let open = $state(false);
 	let shown = $state(0);
+	/** Who made the one that is open. */
+	const people = $derived(
+		item.credits?.find(({ place }) => place === picturePlace(item.pictures?.[shown] ?? ''))
+			?.people ?? []
+	);
 	const pictures = $derived((item.pictures ?? []).map((hash) => picturePath(item.id, hash)));
 </script>
 
@@ -30,14 +36,12 @@
 			</li>
 		{/each}
 	</ul>
-	<Dialog bind:open size="max" title={t('workshop.pictures.one', { n: shown + 1 })}>
-		<img
-			class="full"
-			src={pictures[shown]}
-			alt={t('workshop.pictures.one', { n: shown + 1 })}
-			data-testid="workshop-picture-full"
-		/>
-	</Dialog>
+	<PictureDialog
+		bind:open
+		name={t('workshop.pictures.one', { n: shown + 1 })}
+		src={pictures[shown]}
+		{people}
+	/>
 {/if}
 
 <style>

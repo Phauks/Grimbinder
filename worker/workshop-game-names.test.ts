@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import tavern from '../src/lib/core/testing/games/last-orders.game.json' with { type: 'json' };
+import tavern from '../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import {
 	WORKSHOP_GAME_NAMES_API,
 	type WorkshopGameNamesList

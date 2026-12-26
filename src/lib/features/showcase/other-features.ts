@@ -139,6 +139,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// On the Publish dialog and an item's page (Trevor, 2026-12-26, "Credit every part, as drawn").
+				id: 'item-credits',
+				icon: 'players',
+				title: 'showcase.itemCredits',
+				line: 'showcase.itemCreditsLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// On the Publish dialog and the Versions tab (Trevor, 2026-12-24, mockups-15).
 				id: 'version-numbers',
 				icon: 'refresh',
