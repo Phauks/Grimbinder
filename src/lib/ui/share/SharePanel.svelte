@@ -5,6 +5,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import QrCode, { fitsQrCode } from '#lib/ui/primitives/QrCode.svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
+	import { appCan, shareInApp } from '#lib/ui/own-app.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { streamerMode } from '#lib/ui/streamer-mode.ts';
@@ -113,13 +114,18 @@
 	const id = $props.id();
 	const urlId = `${id}-url`;
 
-	const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-	const canShareFile = $derived(!!file && canShare && !!navigator.canShare?.({ files: [file] }));
+	const browserShares = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+	/** Android's web view can't share by itself; our own app does it there. */
+	const canShare = browserShares || appCan('share');
+	const canShareFile = $derived(
+		!!file && browserShares && !!navigator.canShare?.({ files: [file] })
+	);
 
 	async function share() {
 		if (!url) return;
 		try {
-			await navigator.share(text ? { title, text, url } : { title, url });
+			if (browserShares) await navigator.share(text ? { title, text, url } : { title, url });
+			else await shareInApp(title, text ? `${text}\n${url}` : url);
 		} catch (e) {
 			// Closing the share sheet is not a failure.
 			if (!(e instanceof DOMException && e.name === 'AbortError'))

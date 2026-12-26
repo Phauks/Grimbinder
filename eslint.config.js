@@ -428,9 +428,15 @@ export default defineConfig(
 	},
 	{
 		// Every Share opens the one share screen (Trevor, 2026-10-23); only it calls
-		// navigator.share. SHARE_TODO only shrinks.
+		// navigator.share. SHARE_TODO only shrinks. ui/own-app.ts saves a file with it on iPhone,
+		// where an app's page has no other way to.
 		files: ['src/**/*.ts', 'src/**/*.svelte'],
-		ignores: ['src/lib/ui/share/SharePanel.svelte', 'src/**/*.test.ts', ...SHARE_TODO],
+		ignores: [
+			'src/lib/ui/share/SharePanel.svelte',
+			'src/lib/ui/own-app.ts',
+			'src/**/*.test.ts',
+			...SHARE_TODO
+		],
 		plugins: { grim },
 		rules: { 'grim/share-panel': 'error' }
 	},

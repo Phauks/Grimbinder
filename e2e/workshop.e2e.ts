@@ -20,7 +20,7 @@ import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { goTo, partsOf } from './shell.ts';
+import { goTo, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
@@ -758,6 +758,19 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await expect.poll(shown).toBe(accent);
 	await page.reload();
 	await expect.poll(shown).toBe(accent);
+});
+
+// The app has a dark theme and a light one; the rest are the Workshop's (Trevor, 2026-12-26).
+test('Settings finds more themes in the Workshop', async ({ page }) => {
+	await page.goto('/play');
+	const settings = await openSettingsDialog(page);
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Theme', exact: true })
+		.tap();
+	await expect(settings.getByRole('radio', { name: 'Daylight' })).toBeVisible();
+	await settings.getByRole('button', { name: 'Find in Workshop' }).tap();
+	await expect(page).toHaveURL(/\/scripts#kind=theme$/);
 });
 
 // A download keeps its version until Update, which shows What's new first and replaces the

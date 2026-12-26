@@ -12,6 +12,7 @@ import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { cameraSize } from './call-pictures.ts';
 import { browserCleans } from './voice-cleaner.ts';
+import { ownApp } from '#lib/ui/own-app.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 
 /** Why voice can't be used, in words. */
@@ -30,6 +31,11 @@ export const UNAVAILABLE: Record<
 /** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
 export const NO_CAMERAS =
 	'This browser can only use voice in calls. Update it to send and see cameras.';
+/** Said where calls can't work at all: our own app on Linux, whose web engine has none (M205). */
+export const noCallsHere = (): string =>
+	ownApp()
+		? 'Calls don’t work in the app on Linux yet. Open the game in your browser to talk.'
+		: 'This browser can’t do calls. Open the game in another one to talk.';
 export const CAMERAS_OFF =
 	'Cameras are off for now: this month’s video allowance is nearly used up.';
 
