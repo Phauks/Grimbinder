@@ -221,6 +221,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "whether a call through the Storyteller's computer may show it this device's address"
 	},
+	'grim-games:own-app:v1': {
+		home: 'device',
+		why: 'that this computer downloaded our own app, so a room offers to open in it'
+	},
 	'grim-games:call-program:v1': {
 		home: 'device',
 		why: 'that this computer downloaded the program that carries a call'

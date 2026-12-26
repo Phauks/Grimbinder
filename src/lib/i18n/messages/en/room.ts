@@ -319,6 +319,7 @@ export const room = {
 	'room.closedOrWrong': 'This room is closed, or the code is wrong.',
 	'room.codeLabel': 'Room Code',
 	'room.join': 'Join as player',
+	'room.openInApp': 'Open in app',
 	'room.moreWays': 'More ways to join',
 	'room.scanNotRoom': 'That code isn’t for a room or a script.',
 	'room.gameToJoin': 'Game to join',

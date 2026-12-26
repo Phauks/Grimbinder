@@ -31,7 +31,8 @@
 	import { refusedText } from './refused-text.ts';
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
-	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
+	import { isCodeFrame, roomInJoinHash, roomJoinPath } from './join-link.ts';
+	import { offersApp, openInApp } from '#lib/ui/app-here.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -286,6 +287,8 @@
 	const found = $derived(lookup?.state === 'found' && !blocked ? lookup.game : undefined);
 	/** Joining goes ahead when the lookup fails (offline Worker, too many tries): the room page says why. */
 	const canJoin = $derived(!blocked && (lookup?.state === 'found' || lookup?.state === 'failed'));
+	/** This computer downloaded our own app, so the game can open there instead. */
+	const inApp = offersApp();
 	const lookupText = $derived(
 		blocked
 			? t('room.removedYou')
@@ -597,6 +600,16 @@
 							]}
 						/>
 					</div>
+					{#if inApp}
+						<Button
+							variant="quiet"
+							icon="openInNewTab"
+							disabled={!canJoin}
+							onclick={() => lookup && openInApp(roomJoinPath(lookup.code))}
+						>
+							{t('room.openInApp')}
+						</Button>
+					{/if}
 				</form>
 			</div>
 			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}
