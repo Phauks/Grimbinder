@@ -16,7 +16,6 @@ import {
 	type StatusRecord
 } from '../../src/lib/core/status/status.ts';
 import { checkSite } from './check.ts';
-import { zoneOf } from './days.ts';
 import { statusPage } from './page.ts';
 
 const KEY = 'record';
@@ -75,6 +74,18 @@ async function read(env: StatusEnv): Promise<StatusRecord | undefined> {
 		last = { record: (await book(env).read()) as StatusRecord | undefined, readAt: Date.now() };
 	}
 	return last.record;
+}
+
+/** The reader's time zone, as Cloudflare tells it; nothing keeps it. */
+function zoneOf(request: Request): string {
+	const zone = request.cf?.timezone;
+	if (typeof zone !== 'string') return 'UTC';
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone: zone });
+		return zone;
+	} catch {
+		return 'UTC';
+	}
 }
 
 export default {
