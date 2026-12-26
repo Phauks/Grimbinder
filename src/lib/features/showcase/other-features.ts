@@ -657,6 +657,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/join' }
 			},
 			{
+				// Installing the app, and the program that hosts calls (2026-12-25).
+				id: 'downloads',
+				icon: 'download',
+				title: 'showcase.downloads',
+				line: 'showcase.downloadsLine',
+				target: { page: '/downloads' }
+			},
+			{
 				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
 				id: 'app-updates',
 				icon: 'refresh',

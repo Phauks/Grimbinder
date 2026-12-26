@@ -377,6 +377,9 @@ export const showcase = {
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Keep your saved games, history, scripts and settings the same on every device.',
+	'showcase.downloads': 'Downloads',
+	'showcase.downloadsLine':
+		'Put the app on your Home Screen or computer, and get the program that hosts a call from your own computer.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine':
 		'Let apps, scripts and AI agents work with your Workshop items and Library.'
