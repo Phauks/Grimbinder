@@ -67,6 +67,7 @@
 							})}{/if}{#if character}<CharacterPiece
 								template="badge"
 								characterId={character}
+								character={finished?.characters.get(character)}
 								interactive={false}
 							/>{/if}</span
 					>
