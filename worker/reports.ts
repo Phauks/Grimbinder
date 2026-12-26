@@ -255,6 +255,9 @@ export async function handleReports(
 			: text('Not found', 404);
 	}
 	if (request.method === 'DELETE') {
+		// Without its report an undecided picture is forgotten, and one the check found nothing
+		// wrong with would be online again.
+		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
 		return (await box.remove(id))
 			? new Response(null, { status: 204, headers: noStore })
 			: text('Not found', 404);

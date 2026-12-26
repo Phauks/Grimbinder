@@ -8,8 +8,11 @@ import {
 	PICTURE_ASK_API,
 	PICTURE_CHECK_API,
 	PICTURE_DECISIONS,
+	PICTURE_LINK_API,
 	type PictureAnswer,
 	type PictureDecision,
+	type PictureLink,
+	type PictureLinkAnswer,
 	type PictureState,
 	type PictureVerdict
 } from '../../src/lib/core/protocol/pictures/picture-check.ts';
@@ -23,6 +26,11 @@ import { clientAddress, noStore, text } from '../http.ts';
 import { accountById } from '../report-about.ts';
 import { reportBox } from '../report-box.ts';
 import { fromApp, tellAdmins, type ReportsEnv } from '../reports.ts';
+import {
+	parseTablePictureLink,
+	tablePictureType
+} from '../../src/lib/core/tabletop-simulator/pictures.ts';
+import { findTablePicture } from '../table-pictures.ts';
 import { pictureState } from './state.ts';
 import { tellOwner } from './tell-owner.ts';
 import type { PictureAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
@@ -44,6 +52,7 @@ export async function handlePictures(
 ): Promise<Response | undefined> {
 	const report = parseReportPicturePath(url.pathname);
 	if (report !== undefined) return adminPicture(request, env, url, report);
+	if (url.pathname === PICTURE_LINK_API) return pictureByLink(request, env, url);
 	const asks = url.pathname === PICTURE_ASK_API;
 	if (!asks && url.pathname !== PICTURE_CHECK_API) return undefined;
 	if (request.method !== 'POST') return text('Method not allowed', 405);
@@ -82,6 +91,40 @@ export async function handlePictures(
 	return answer('asked');
 }
 
+/**
+ * An admin opens a picture of a Tabletop Simulator table by the link someone reported: it is
+ * hidden at once, and waits in a report about whoever put it online for the same decision as any
+ * other. That account isn't the sender, so its Download my data never shows the report.
+ */
+async function pictureByLink(request: Request, env: PictureRoutesEnv, url: URL): Promise<Response> {
+	const auth = await getUser(request, env);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
+	if (request.method !== 'POST') return text('Method not allowed', 405);
+	if (!fromApp(request, url)) return text('This request must come from the app', 403);
+	const { link } = ((await readCappedJson(request, 1000)) ?? {}) as Partial<PictureLink>;
+	const named = typeof link === 'string' ? parseTablePictureLink(link) : undefined;
+	const found = named && (await findTablePicture(env, named));
+	const type = found && tablePictureType(new Uint8Array(found.bytes));
+	const box = reportBox(env);
+	const reply = (report?: number) =>
+		Response.json({ report } satisfies PictureLinkAnswer, { headers: noStore });
+	if (!named || !type || (await box.pictureState(named.hash)) === 'removed') return reply();
+	const waiting = await box.askingReport(named.hash);
+	if (waiting !== undefined) return reply(waiting);
+	const id = await box.askAboutPicture(
+		{ hash: named.hash, type, bytes: found.bytes },
+		{
+			kind: 'picture',
+			title: 'A Tabletop Simulator picture',
+			body: 'An admin opened this picture by its link. Nobody else can see it until you decide.'
+		},
+		Date.now(),
+		undefined,
+		found.account ? await accountById(env, found.account) : undefined
+	);
+	return id === undefined ? text('Full', 503) : reply(id);
+}
+
 const LOGGED = {
 	allow: 'picture-allowed',
 	remove: 'picture-removed',
@@ -116,7 +159,7 @@ async function adminPicture(
 	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
 	if (!decision) return text('Bad decision', 400);
 	const now = Date.now();
-	const { account } = (await box.answering(report)) ?? {};
+	const { account, sender } = (await box.answering(report)) ?? {};
 	const user =
 		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
 	const hash = await box.decidePicture(
@@ -130,6 +173,9 @@ async function adminPicture(
 	// authorities must not learn it from us: that line names the report alone.
 	const named = account && decision !== 'child-abuse' ? { account } : {};
 	await box.addLog({ at: now, admin: auth.userId, action: LOGGED[decision], report, ...named });
-	if (account && decision !== 'allow') await tellOwner(env, hash, { account }, 'removed');
+	if (account && decision !== 'allow') {
+		// Its owner asked about any other; one opened by its link has no sender.
+		await tellOwner(env, hash, { account, ...(!sender && { table: true }) }, 'removed');
+	}
 	return new Response(null, { status: 204, headers: noStore });
 }

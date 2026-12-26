@@ -22,7 +22,7 @@ export function sameOriginFile(request: Request, url: URL): boolean {
 }
 
 /** What a refused upload answers. */
-const FILE_REFUSED: Record<FileRefusal, [status: number, error: string]> = {
+export const FILE_REFUSED: Record<FileRefusal, [status: number, error: string]> = {
 	'too-large': [413, 'This file is too large to save.'],
 	full: [507, 'Your account is full.'],
 	'wrong-hash': [400, 'Bad file.'],

@@ -179,6 +179,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// A game saved as a table for Tabletop Simulator, from its ⋯ (2026-12-25).
+				id: 'table-export',
+				icon: 'download',
+				title: 'showcase.tableExport',
+				line: 'showcase.tableExportLine',
+				target: { page: '/library' }
+			},
+			{
 				// Collections or Custom, and one Import box (2026-12-22).
 				id: 'import',
 				icon: 'uploadFile',

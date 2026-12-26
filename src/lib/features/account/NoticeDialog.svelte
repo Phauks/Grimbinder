@@ -100,7 +100,13 @@
 				</p>
 			{:else if 'picture' in notice}
 				<p>
-					{#if notice.picture === 'removed'}
+					{#if notice.table}
+						{t(
+							notice.picture === 'removed'
+								? 'account.notice.pictureRemovedTableText'
+								: 'account.notice.pictureHeldTableText'
+						)}
+					{:else if notice.picture === 'removed'}
 						{t('account.notice.pictureRemovedText')}
 					{:else if notice.item}
 						{t('account.notice.pictureHeldItemText', { item: notice.item })}

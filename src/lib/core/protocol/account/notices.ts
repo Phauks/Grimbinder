@@ -71,9 +71,10 @@ export type NewNotice =
 	| { at: number; hidden: number }
 	/**
 	 * A picture of theirs others can no longer see: the automatic check held it, or an admin
-	 * removed it. `item` names the Workshop item it is on, when it is on one.
+	 * removed it. `item` names the Workshop item it is on, when it is on one;
+	 * `table` says it was put online for Tabletop Simulator.
 	 */
-	| { at: number; picture: 'held' | 'removed'; item?: string }
+	| { at: number; picture: 'held' | 'removed'; item?: string; table?: true }
 	/** A group they were in that an admin deleted, never why or whose fault. */
 	| { at: number; closedGroup: string };
 export type AccountNotice = NewNotice & { id: number };
