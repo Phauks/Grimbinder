@@ -67,6 +67,21 @@ it('keeps only the newest with the same tag for an app that is closed', async ()
 	expect(heard.map(({ id }) => id)).toEqual([2]);
 });
 
+it('keeps news for a week at most, however long it may matter', async () => {
+	const { open, line } = await app('week');
+	(await open()).socket.close();
+	await settled();
+	const days = 24 * 60 * 60 * 1000;
+	const from = Date.now();
+	await line.tell('slow', {}, 30 * 24 * 60 * 60);
+	await runInDurableObject(line, async (_, { storage }) => {
+		const { news } = (await storage.get<{ news: { until: number }[] }>('kept'))!;
+		expect(news).toHaveLength(1);
+		expect(news[0].until - from).toBeLessThan(7 * days + 60_000);
+		expect(news[0].until - from).toBeGreaterThan(6 * days);
+	});
+});
+
 it('says an address is gone when its app never was, turned it off or stayed away', async () => {
 	expect(await (await app('never')).push('ABC')).toEqual(['me']);
 	const off = await app('off');

@@ -6,6 +6,7 @@
 import { APP_NAME } from '#lib/core/brand.ts';
 import { APP_PUSH_MARK, parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { toast } from '#lib/ui/primitives/toaster.ts';
 import { appCan, askApp, ownApp } from '#lib/ui/own-app.ts';
 
 export interface PushWay {
@@ -20,6 +21,8 @@ export interface PushWay {
 	/** A new address, for pushes signed with the Worker's key. */
 	subscribe(key: string): Promise<PushAddress | undefined>;
 	unsubscribe(): Promise<void>;
+	/** Tells the person what turning notifications on changes on this device. */
+	turnedOn?(): void;
 }
 
 const addressOf = (subscription: PushSubscription | null | undefined) =>
@@ -75,7 +78,11 @@ const ownAppPush: PushWay = {
 	},
 	current: async () => appAddress((await askApp('push_state')) as AppPushState),
 	subscribe: async (key) => appAddress((await askApp('push_on', { key })) as AppPushState),
-	unsubscribe: async () => void (await askApp('push_off'))
+	unsubscribe: async () => void (await askApp('push_off')),
+	turnedOn() {
+		// Linux's app ends with its window (programs/app/src/background.rs).
+		if (['windows', 'macos'].includes(ownApp()!.system)) toast(t('messages.push.staysOn'));
+	}
 };
 
 export const pushWay = (): PushWay => (appCan('push') ? ownAppPush : browserPush);

@@ -15,6 +15,9 @@ const MAX_KEPT = 20;
 /** An app away this long is taken for gone, and whoever had its address forgets it. */
 const AWAY_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** The longest that news waits, which the privacy page promises. */
+const MAX_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+
 interface Kept {
 	/** When the app last opened its line. */
 	seen: number;
@@ -46,7 +49,8 @@ export class AppLine extends DurableObject {
 	async tell(tag: string, news: unknown, ttlSeconds: number): Promise<boolean> {
 		const kept = await this.#kept();
 		if (!kept) return false;
-		const one = { id: kept.next, tag, news, until: Date.now() + ttlSeconds * 1000 };
+		const until = Date.now() + Math.min(ttlSeconds * 1000, MAX_WAIT_MS);
+		const one = { id: kept.next, tag, news, until };
 		await this.#keep({
 			...kept,
 			next: kept.next + 1,
