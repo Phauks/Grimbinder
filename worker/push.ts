@@ -17,7 +17,7 @@ import {
 	type PushAddresses,
 	type PushMessage
 } from '../src/lib/core/sync/room-push.ts';
-import { appPush } from '../src/lib/features/push/shown.ts';
+import { appPush } from '../src/lib/core/protocol/push/shown.ts';
 
 export interface PushEnv {
 	PUSH_KEYS: DurableObjectNamespace<PushKeyStore>;

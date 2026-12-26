@@ -73,7 +73,7 @@ import { isChatPath } from '#lib/core/sync/message-push.ts';
 import { isSchedulePagePath } from '#lib/core/schedule/schedule-push.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { couldNotOpen } from '#lib/features/shell/could-not-open.ts';
-import { CALL_TOWN_TAG, shownPush, STREAMING_PUSH } from '#lib/features/push/shown.ts';
+import { CALL_TOWN_TAG, shownPush, STREAMING_PUSH } from '#lib/core/protocol/push/shown.ts';
 import { isSlowNewsPath } from '#lib/core/sync/slow-news.ts';
 
 const CACHE = `${BUILD_CACHE_PREFIX}${version}`;

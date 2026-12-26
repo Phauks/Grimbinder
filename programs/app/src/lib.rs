@@ -12,6 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 
 /// The only site this window shows. Every other link opens in the browser.
 const SITE: &str = "https://themidnightsaloon.com"; // brand: site
+#[cfg(desktop)]
 const NAME: &str = "Midnight Saloon"; // brand: name
 
 /// Links that open this app from anywhere on a computer: `games.grim.saloon://open/join/670214`.
