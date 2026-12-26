@@ -6,7 +6,7 @@
  * and the town see them on the player's profile.
  */
 
-import { stoppedIn } from '../words/stopped-words.ts';
+import { stoppedIn, stoppedInTyped } from '../words/stopped-words.ts';
 
 /** One detail a player adds to their profile: a label and their own words. */
 export interface ProfileDetail {
@@ -114,7 +114,7 @@ export function parseShownAchievements(raw: unknown): ShownAchievement[] | undef
  * says so when it is saved; this is for one saved some other way.
  */
 export function mayShow<T>(part: T | undefined): T | undefined {
-	return stoppedIn(part) ? undefined : part;
+	return stoppedInTyped(part) ? undefined : part;
 }
 
 /** Everything a profile says, from anything sent; unknown or empty parts are left out. */
@@ -127,7 +127,9 @@ export function parseProfileWords(raw: {
 	const pronouns = mayShow(parsePronouns(raw.pronouns));
 	const tagline = mayShow(parseTagline(raw.tagline));
 	const details = mayShow(parseDetails(raw.details));
-	const achievements = mayShow(parseShownAchievements(raw.achievements));
+	// The ids in these aren't words.
+	const shown = parseShownAchievements(raw.achievements);
+	const achievements = stoppedIn(shown) ? undefined : shown;
 	return {
 		...(pronouns ? { pronouns } : {}),
 		...(tagline ? { tagline } : {}),
