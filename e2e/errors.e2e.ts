@@ -337,10 +337,7 @@ test('Diagnostics gathers build, device and problems on the device, without game
 
 	await page.goto('/diagnostics');
 	const panel = page.getByTestId('diagnostics');
-	// The About page's Details for a problem report, which /diagnostics opens (Trevor, 2026-10-18 and 2026-10-23).
-	await expect(
-		page.getByRole('main').getByRole('heading', { name: 'Details for a problem report' })
-	).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Diagnostics' })).toBeVisible();
 	await expect(panel).toHaveAttribute('aria-busy', 'false');
 	for (const name of [
 		'Build',
@@ -351,32 +348,36 @@ test('Diagnostics gathers build, device and problems on the device, without game
 		'Settings',
 		'Live room'
 	]) {
-		await expect(panel.getByRole('heading', { level: 3, name })).toBeVisible();
+		await expect(panel.getByRole('heading', { level: 2, name })).toBeVisible();
 	}
 	await expect(panel).toContainText('1 problem');
-	// The version and commit show once, in About above; times carry the time of day.
-	await expect(panel.locator('dt:text-is("Version")')).toHaveCount(0);
-	await expect(panel.getByRole('link', { name: /^[0-9a-f]{7,}$/ })).toHaveCount(0);
-	await expect(
-		page.getByRole('main').getByRole('link', { name: /^[0-9a-f]{7,}$/ })
-	).toHaveAttribute('href', new RegExp(`^${REPOSITORY_URL.replaceAll('.', '\\.')}/commit/`));
+	// The version and commit are here, and times carry the time of day.
+	await expect(panel.locator('dt:text-is("Version")')).toHaveCount(1);
+	await expect(panel.getByRole('link', { name: /^[0-9a-f]{7,}$/ })).toHaveAttribute(
+		'href',
+		new RegExp(`^${REPOSITORY_URL.replaceAll('.', '\\.')}/commit/`)
+	);
 	await expect(panel.locator('dt:text-is("Timestamp") + dd')).toHaveText(/\d{1,2}:\d{2}:\d{2}/);
 	await expect(panel.getByRole('link', { name: 'Manage data' })).toHaveCount(0);
+	// The settings, one long line, start closed; the copy carries them all the same.
+	await expect(panel.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+		'aria-expanded',
+		'false'
+	);
 
-	// Copy and Download are icons beside the heading, with no Refresh (Trevor, 2026-10-19).
-	const about = page.getByRole('main');
-	const heading = about.getByRole('heading', { name: 'Details for a problem report' });
-	const h = (await heading.boundingBox())!;
+	// Copy and Download are icons on the title's row, with no Refresh (Trevor, 2026-10-19).
+	const main = page.getByRole('main');
+	const h = (await main.getByRole('heading', { level: 1 }).boundingBox())!;
 	for (const name of ['Copy diagnostics', 'Download diagnostics']) {
-		const icon = (await about.getByRole('button', { name, exact: true }).boundingBox())!;
+		const icon = (await main.getByRole('button', { name, exact: true }).boundingBox())!;
 		expect(icon.height).toBeGreaterThanOrEqual(44);
 		expect(Math.abs(icon.y + icon.height / 2 - (h.y + h.height / 2))).toBeLessThan(12);
 	}
-	await expect(about.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
+	await expect(main.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
 	await expect(panel.getByRole('button', { name: /Copy|Download/ })).toHaveCount(0);
 
-	// About's Submit feedback attaches the same diagnostics as the menu's (Trevor, 2026-12-23).
-	await about.getByRole('button', { name: 'Submit feedback' }).tap();
+	// The page's Submit feedback attaches the same diagnostics as the menu's (Trevor, 2026-12-23).
+	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	const sent = await sendReport(page);
 	expect(sent.details).toContain('diagnostics test at example.com/room');
 	expect(JSON.stringify(sent)).not.toContain('SECRET');
@@ -384,7 +385,7 @@ test('Diagnostics gathers build, device and problems on the device, without game
 
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
-		about.getByRole('button', { name: 'Download diagnostics' }).tap()
+		main.getByRole('button', { name: 'Download diagnostics' }).tap()
 	]);
 	expect(download.suggestedFilename()).toMatch(
 		new RegExp(`^${BRAND.fileSlug}-diagnostics-\\d{4}-\\d{2}-\\d{2}-\\d{6}\\.txt$`)

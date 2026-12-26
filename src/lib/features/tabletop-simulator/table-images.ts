@@ -4,8 +4,8 @@
  * working when their maker removes them, so each is cut out and kept in the file.
  */
 import type { TablePicture } from '#lib/core/tabletop-simulator/table-file.ts';
-import { SLOW_FETCH_TIMEOUT_MS, fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { fitting, written } from '#lib/ui/kept-picture.ts';
+import { cutOut, loadedPicture } from './sheet.ts';
 
 /** For all of them, in characters: a game must fit in an account's document (MAX_DOC_BYTES). */
 const ROOM = 800_000;
@@ -15,33 +15,14 @@ const LEAST = 3_000;
 const SIDES = [320, 256, 192, 128, 96];
 
 async function unpacked(url: string): Promise<ImageBitmap | undefined> {
-	try {
-		const answer = await fetchWithTimeout(url, {
-			credentials: 'omit',
-			referrerPolicy: 'no-referrer',
-			timeoutMs: SLOW_FETCH_TIMEOUT_MS
-		});
-		return answer.ok ? await createImageBitmap(await answer.blob()) : undefined;
-	} catch {
-		// Gone, offline, or on a site that doesn't let another page read it.
-		return undefined;
-	}
+	const picture = await loadedPicture(url);
+	return picture && createImageBitmap(picture).catch(() => undefined);
 }
 
 function cut(sheet: ImageBitmap, { square }: TablePicture, side: number): HTMLCanvasElement {
 	const { columns, rows, at } = square ?? { columns: 1, rows: 1, at: 0 };
-	const width = sheet.width / columns;
-	const height = sheet.height / rows;
-	const scale = Math.min(1, side / Math.max(width, height));
-	const canvas = document.createElement('canvas');
-	canvas.width = Math.max(1, Math.round(width * scale));
-	canvas.height = Math.max(1, Math.round(height * scale));
-	const left = (at % columns) * width;
-	const top = Math.floor(at / columns) * height;
-	canvas
-		.getContext('2d')!
-		.drawImage(sheet, left, top, width, height, 0, 0, canvas.width, canvas.height);
-	return canvas;
+	const [column, row] = [at % columns, Math.floor(at / columns)];
+	return cutOut(sheet, { columns, rows, column, row, across: 1, down: 1 }, side);
 }
 
 /**

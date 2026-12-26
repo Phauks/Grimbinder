@@ -7,6 +7,8 @@ export const themes = {
 	'themes.preview': 'Preview',
 	'themes.save': 'Save theme',
 	'themes.yours': 'Your changes',
+	'themes.more': 'More themes',
+	'themes.find': 'Find in Workshop',
 	'themes.styles': 'Styles',
 	'themes.styles.buttons': 'Buttons',
 	'themes.styles.tabs': 'Tabs',

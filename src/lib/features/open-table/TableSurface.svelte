@@ -1,16 +1,18 @@
 <script lang="ts">
 	import {
+		canHold,
 		drawnOrder,
 		onTable,
-		PIECE_SIZE,
+		sizeOfPiece,
 		pileUnder,
-		TABLE_SIZE,
 		type ShownPiece
 	} from '#lib/core/open-table/pieces.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PieceFace from './PieceFace.svelte';
+	import ScriptButtons from './ScriptButtons.svelte';
+	import { cornersOf } from './piece-look.ts';
 	import { pieceName } from './piece-words.ts';
 	import type { SurfaceView } from './surface-view.svelte.ts';
 	import type { TableLink } from './table-link.svelte.ts';
@@ -18,7 +20,8 @@
 	/**
 	 * The table itself: a piece is dragged to move it and pressed to choose it, and the table
 	 * between them is dragged, pinched or scrolled to look around. A piece let go over one of its
-	 * shape joins it as a pile. With a keyboard, Enter chooses a piece and the arrows move it.
+	 * shape joins it as a pile, one let go over a bag goes in, and one let go under the table goes
+	 * into this person's hand. With a keyboard, Enter chooses a piece and the arrows move it.
 	 */
 	interface Props {
 		table: TableLink;
@@ -27,10 +30,25 @@
 		chosen: string | undefined;
 		/** A piece was chosen, or with none the table between them pressed. */
 		onchoose: (id: string | undefined) => void;
+		/** A button of the table's scripts was pressed. */
+		onbutton: (id: string) => void;
 		/** Cut off from the room, so nothing can be moved. */
 		offline: boolean;
+		/** Where a card dragged from the hand is over the table now, to mark what it would join. */
+		coming: { x: number; y: number; shape: ShownPiece['shape'] } | undefined;
+		/** A piece is held under the table, over the hand. */
+		overHand: boolean;
 	}
-	let { table, view, chosen, onchoose, offline }: Props = $props();
+	let {
+		table,
+		view,
+		chosen,
+		onchoose,
+		onbutton,
+		offline,
+		coming,
+		overHand = $bindable()
+	}: Props = $props();
 
 	/** How far a finger moves, in CSS pixels, before it drags rather than presses. */
 	const SLIP = 6;
@@ -39,29 +57,38 @@
 	/** What an arrow key moves a piece, in the table's units. */
 	const STEP = 2;
 
-	let surface = $state<HTMLElement>();
 	/** The fingers or the mouse down on the table now, where each was last. */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nothing is drawn from it
 	const down = new Map<number, { x: number; y: number }>();
 	/** The press under way: on a piece or between them, and whether it has become a drag. */
 	let press:
-		| { pointer: number; id?: string; x: number; y: number; dx: number; dy: number; moved: boolean }
+		| {
+				pointer: number;
+				id?: string;
+				button?: string;
+				x: number;
+				y: number;
+				dx: number;
+				dy: number;
+				moved: boolean;
+		  }
 		| undefined;
 	/** What was pressed without a drag, until the click that comes of it. */
-	let pressed: { id?: string } | undefined;
+	let pressed: { id?: string; button?: string } | undefined;
 	let dragged = $state.raw<{ id: string; x: number; y: number }>();
 
 	const pieces = $derived([...(table.pieces?.values() ?? [])].sort(drawnOrder));
 	/** The pile the dragged piece would join if it were let go now. */
 	const onto = $derived.by(() => {
+		if (coming) return pileUnder({ id: '', shape: coming.shape, count: 1 }, coming, pieces)?.id;
 		const piece = dragged && table.pieces?.get(dragged.id);
-		return piece && dragged ? pileUnder(piece, dragged, pieces)?.id : undefined;
+		return piece && dragged && !overHand ? pileUnder(piece, dragged, pieces)?.id : undefined;
 	});
 	const placeOf = (piece: ShownPiece) =>
 		dragged?.id === piece.id ? dragged : (table.held[piece.id] ?? piece);
 
 	const point = (event: { clientX: number; clientY: number }) => {
-		const box = surface!.getBoundingClientRect();
+		const box = view.element!.getBoundingClientRect();
 		return { x: event.clientX - box.left, y: event.clientY - box.top };
 	};
 
@@ -70,10 +97,10 @@
 		pressed = undefined;
 		const at = point(event);
 		down.set(event.pointerId, at);
-		surface!.setPointerCapture(event.pointerId);
+		view.element!.setPointerCapture(event.pointerId);
 		if (down.size > 1) {
 			// A second finger zooms, so what the first one held goes back where it was.
-			press = dragged = undefined;
+			letGo();
 			return;
 		}
 		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
@@ -82,6 +109,7 @@
 		press = {
 			pointer: event.pointerId,
 			id: piece?.id,
+			button: (event.target as Element).closest<HTMLElement>('[data-script]')?.dataset.script,
 			...at,
 			dx: piece ? piece.x - under.x : 0,
 			dy: piece ? piece.y - under.y : 0,
@@ -104,7 +132,8 @@
 			const piece = press.id === undefined ? undefined : table.pieces?.get(press.id);
 			if (piece && !piece.locked && !offline) {
 				const under = view.at(at.x, at.y);
-				dragged = { id: piece.id, ...onTable(under.x + press.dx, under.y + press.dy) };
+				dragged = { id: piece.id, ...onTable(under.x + press.dx, under.y + press.dy, view.table) };
+				overHand = canHold(piece.shape) && at.y > view.height;
 				table.hold(dragged.id, dragged.x, dragged.y);
 			} else view.pan(at.x - before.x, at.y - before.y);
 		}
@@ -113,14 +142,20 @@
 
 	function pointerup(event: PointerEvent) {
 		if (!down.delete(event.pointerId) || press?.pointer !== event.pointerId) return;
-		if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
-		else if (!press.moved) pressed = { id: press.id };
+		if (dragged && overHand) table.act({ do: 'take', id: dragged.id, to: 'hand' });
+		else if (dragged) table.act({ do: 'move', ...dragged, ...(onto ? { onto } : {}) });
+		else if (!press.moved) pressed = { id: press.id, button: press.button };
+		letGo();
+	}
+
+	function letGo() {
 		press = dragged = undefined;
+		overHand = false;
 	}
 
 	function pointercancel(event: PointerEvent) {
 		down.delete(event.pointerId);
-		if (press?.pointer === event.pointerId) press = dragged = undefined;
+		if (press?.pointer === event.pointerId) letGo();
 	}
 
 	function wheel(event: WheelEvent) {
@@ -139,15 +174,24 @@
 		const by = ARROWS[event.key];
 		if (!by || piece.locked || offline) return;
 		event.preventDefault();
-		table.act({ do: 'move', id: piece.id, ...onTable(piece.x + by[0], piece.y + by[1]) });
+		table.act({
+			do: 'move',
+			id: piece.id,
+			...onTable(piece.x + by[0], piece.y + by[1], view.table)
+		});
 	}
 	/**
 	 * Chooses on the click, not as the finger lifts: a phone's sheet would open under it, and the
 	 * click land on one of its buttons. A screen reader's or the keyboard's has no press before it.
 	 */
 	function click(event: MouseEvent) {
-		const id = (event.target as Element).closest<HTMLElement>('[data-piece]')?.dataset.piece;
-		if (pressed) onchoose(pressed.id);
+		const target = event.target as Element;
+		const id = target.closest<HTMLElement>('[data-piece]')?.dataset.piece;
+		const button = pressed
+			? pressed.button
+			: event.detail === 0 && target.closest<HTMLElement>('[data-script]')?.dataset.script;
+		if (button) onbutton(button);
+		else if (pressed) onchoose(pressed.id);
 		else if (event.detail === 0 && id !== undefined) onchoose(id);
 		pressed = undefined;
 	}
@@ -156,7 +200,7 @@
 <div
 	class="surface"
 	role="presentation"
-	bind:this={surface}
+	bind:this={view.element}
 	bind:clientWidth={view.width}
 	bind:clientHeight={view.height}
 	onpointerdown={pointerdown}
@@ -174,12 +218,12 @@
 		style:--unit="{view.scale}px"
 		style:left="{view.left}px"
 		style:top="{view.top}px"
-		style:width="{TABLE_SIZE.width * view.scale}px"
-		style:height="{TABLE_SIZE.height * view.scale}px"
+		style:width="{view.table.width * view.scale}px"
+		style:height="{view.table.height * view.scale}px"
 	>
 		{#each pieces as piece (piece.id)}
 			{@const place = placeOf(piece)}
-			{@const size = PIECE_SIZE[piece.shape]}
+			{@const size = sizeOfPiece(piece)}
 			<button
 				type="button"
 				class="piece"
@@ -189,7 +233,7 @@
 				style:height="calc({size.height} * var(--unit))"
 				style:rotate="{piece.turn * 90}deg"
 				data-piece={piece.id}
-				data-shape={piece.shape}
+				data-shape={cornersOf(piece)}
 				data-moving={(!dragged && !!table.held[piece.id]) || undefined}
 				data-dragged={dragged?.id === piece.id || undefined}
 				data-onto={onto === piece.id || undefined}
@@ -208,6 +252,12 @@
 					>{/if}
 			</button>
 		{/each}
+		{#if table.pieces}<ScriptButtons
+				buttons={table.buttons}
+				pieces={table.pieces}
+				{placeOf}
+				{offline}
+			/>{/if}
 	</div>
 	{#if table.pieces && !pieces.length}<div class="none">
 			<NoneState icon="deal" text={t('open-table.empty')} fill />

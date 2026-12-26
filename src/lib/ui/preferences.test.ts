@@ -96,8 +96,8 @@ describe('parsePreferences', () => {
 			timerVibrate: false,
 			ambienceOn: true,
 			ambienceLevel: 0.3,
-			nightAmbience: 'night-loons',
-			dayAmbience: 'weather-rain-wood',
+			nightAmbience: 'pack:wildheart-night-recordings-1:night-loons',
+			dayAmbience: 'pack:wildheart-rain-and-thunder:weather-rain-wood',
 			momentSounds: {
 				...DEFAULT_PREFERENCES.momentSounds,
 				dusk: 'none',
@@ -197,12 +197,12 @@ describe('parsePreferences', () => {
 		const chosen = parsePreferences({
 			ambienceOn: true,
 			ambienceLevel: 9,
-			nightAmbience: 'fire-crackle',
-			dayAmbience: 'night-loons'
+			nightAmbience: 'pack:wildheart-fires:fire-crackle',
+			dayAmbience: 'night-meadow'
 		});
 		expect(chosen.ambienceOn).toBe(true);
 		expect(chosen.ambienceLevel).toBe(1);
-		expect(chosen.nightAmbience).toBe('fire-crackle');
+		expect(chosen.nightAmbience).toBe('pack:wildheart-fires:fire-crackle');
 		// A night recording is not offered in the day.
 		expect(chosen.dayAmbience).toBe('day-forest');
 	});

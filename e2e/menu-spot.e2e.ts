@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
-import { menuButton } from './shell.ts';
+import { menuButton, theMenu } from './shell.ts';
 
 // Trevor (2026-10-23): the sidebar's hamburger was not where the board's was. It now has one
 // spot on every screen (--menu-inset from the top left), and the drawer's close button takes
@@ -45,6 +45,22 @@ test('the hamburger is in one spot on every screen', async ({ page }) => {
 
 	await startGame(page);
 	expect(await spot(page)).toEqual(home);
+});
+
+// Trevor (2026-12-26): the menu's icons sat "a little far from the left side" of the hamburger.
+test("the menu's rail sits under its hamburger", async ({ page }) => {
+	await page.goto('/library');
+	const menu = await theMenu(page);
+	const middle = async (of: Locator) => {
+		const box = (await of.boundingBox())!;
+		return box.x + box.width / 2;
+	};
+	const hamburger = menu.getByRole('button', { name: /^(Menu|Close menu)$/ });
+	const tile = menu.getByRole('tab', { name: 'Play' });
+	// Once the drawer, where it is one, has slid in.
+	await expect
+		.poll(async () => Math.abs((await middle(tile)) - (await middle(hamburger))))
+		.toBeLessThanOrEqual(4.5);
 });
 
 test.describe('on a computer', () => {

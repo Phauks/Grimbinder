@@ -1,3 +1,4 @@
+import type { Layer } from '#lib/core/backgrounds/layers.ts';
 import type { PublicLook } from '#lib/core/sync/public-projection.ts';
 import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 import { drawnLook } from '#lib/features/board/shared-look.ts';
@@ -11,6 +12,7 @@ import type { Grimoire } from './grimoire.svelte.ts';
 export class ShownLook {
 	#own = $state<PublicLook>();
 	#picture = $state.raw<Blob>();
+	#layers = $state.raw<readonly Layer[]>();
 	readonly #board: () => { grimoire: Grimoire; watching: boolean };
 
 	constructor(board: () => { grimoire: Grimoire; watching: boolean }) {
@@ -22,14 +24,14 @@ export class ShownLook {
 		return watching ? grimoire.look : this.#own;
 	}
 
-	/** Its own background's picture; a watched board's comes through its room. */
-	get picture(): Blob | undefined {
-		return this.#board().watching ? undefined : this.#picture;
-	}
-
-	/** Both, as the players' screen takes them. */
-	get shown(): { look?: PublicLook; picture?: Blob } {
-		return { look: this.look, picture: this.picture };
+	/**
+	 * The look with its own background's picture or layers, as the players' screen takes them; a
+	 * watched board's come through its room.
+	 */
+	get shown(): { look?: PublicLook; picture?: Blob; layers?: readonly Layer[] } {
+		return this.#board().watching
+			? { look: this.look }
+			: { look: this.look, picture: this.#picture, layers: this.#layers };
 	}
 
 	/** How strongly the script's logo shows, or undefined when it doesn't. */
@@ -39,9 +41,11 @@ export class ShownLook {
 		return boardLooks.current.logo ? boardLooks.current.logoOpacity : undefined;
 	}
 
-	share = (shown: PublicLook, picture?: Blob): void => {
+	/** The board's look now, with what the room holds of its background: a picture, or its `layers`' file. */
+	share = (shown: PublicLook, file?: Blob, layers?: readonly Layer[]): void => {
 		this.#own = shown;
-		this.#picture = picture;
-		roomHost().table.showLook(this.#board().grimoire.open.game.gameId, shown, picture);
+		this.#picture = layers ? undefined : file;
+		this.#layers = layers;
+		roomHost().table.showLook(this.#board().grimoire.open.game.gameId, shown, file);
 	};
 }

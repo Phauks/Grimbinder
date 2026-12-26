@@ -1,3 +1,4 @@
+import { NIGHT_SNOW } from './backgrounds.ts';
 import { itemAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -82,7 +83,7 @@ test('a background is a Library item: added from its file, put on the board and 
 	const opened = await addFile(page, 'Ember Hearth', {
 		id: 'ember-hearth',
 		name: 'Ember Hearth',
-		scene: { kind: 'moving', id: 'fire', params: {} }
+		scene: NIGHT_SNOW.scene
 	});
 	await expect(opened.getByTestId('library-background-preview')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
@@ -98,17 +99,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 	// A new game and the Theme: longer than a test's usual 30 seconds.
 	test.setTimeout(90_000);
 	await page.goto('/library');
-	const opened = await addFile(page, 'Night snow', {
-		id: 'night-snow',
-		name: 'Night snow',
-		scene: {
-			kind: 'layers',
-			layers: [
-				{ kind: 'colour', name: 'Sky', params: { top: '#1c2a44', bottom: '#0a1020' } },
-				{ kind: 'particles', name: 'Snow', params: { look: 'dot', count: 300, size: 12 } }
-			]
-		}
-	});
+	const opened = await addFile(page, 'Night snow', NIGHT_SNOW);
 	await expect(opened.getByTestId('preview-background')).toHaveAttribute('data-layers', '2');
 	await expect(opened.locator('canvas')).toBeVisible();
 	await opened.getByRole('button', { name: 'Use on the board' }).tap();
@@ -116,7 +107,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 		page.getByText('This is now the background of every game you haven’t chosen another for')
 	).toBeVisible();
 
-	// Kept on this device, offered beside the app's own with a picture of itself, and on the board.
+	// Kept on this device, offered with a picture of itself, and on the board.
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();

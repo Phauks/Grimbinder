@@ -63,7 +63,7 @@
 				"alignment": "outlaw",
 				"ability": "Wake with the other Outlaws. If you are the only one, look at a centre card.",
 				"most": 2,
-				"image": "/data/icons/before-sunup/outlaw.svg"
+				"image": "/data/icons/emoji/cowboy-hat-face.svg"
 			},
 			{
 				"id": "accomplice",
@@ -84,7 +84,7 @@
 						}
 					]
 				],
-				"image": "/data/icons/before-sunup/accomplice.svg"
+				"image": "/data/icons/emoji/handshake.svg"
 			},
 			{
 				"id": "tracker",
@@ -92,7 +92,7 @@
 				"many": "Trackers",
 				"alignment": "town",
 				"ability": "Look at another player’s card, or at two centre cards.",
-				"image": "/data/icons/before-sunup/tracker.svg"
+				"image": "/data/icons/emoji/footprints.svg"
 			},
 			{
 				"id": "pickpocket",
@@ -100,7 +100,7 @@
 				"many": "Pickpockets",
 				"alignment": "town",
 				"ability": "You may swap your card with another player’s, then see your new card.",
-				"image": "/data/icons/before-sunup/pickpocket.svg"
+				"image": "/data/icons/emoji/purse.svg"
 			},
 			{
 				"id": "card-sharp",
@@ -108,7 +108,7 @@
 				"many": "Card Sharps",
 				"alignment": "town",
 				"ability": "You may swap two other players’ cards without looking.",
-				"image": "/data/icons/before-sunup/card-sharp.svg"
+				"image": "/data/icons/emoji/joker.svg"
 			},
 			{
 				"id": "barfly",
@@ -116,7 +116,7 @@
 				"many": "Barflies",
 				"alignment": "town",
 				"ability": "Swap your card with a centre card without looking.",
-				"image": "/data/icons/before-sunup/barfly.svg"
+				"image": "/data/icons/emoji/beer-mug.svg"
 			},
 			{
 				"id": "night-owl",
@@ -124,7 +124,7 @@
 				"many": "Night Owls",
 				"alignment": "town",
 				"ability": "At the end of the night, see your own card.",
-				"image": "/data/icons/before-sunup/night-owl.svg"
+				"image": "/data/icons/emoji/owl.svg"
 			},
 			{
 				"id": "copycat",
@@ -132,7 +132,7 @@
 				"many": "Copycats",
 				"alignment": "town",
 				"ability": "Look at another player’s card and become a copy of it, first of anyone.",
-				"image": "/data/icons/before-sunup/copycat.svg"
+				"image": "/data/icons/emoji/cat-face.svg"
 			},
 			{
 				"id": "old-partner",
@@ -141,7 +141,7 @@
 				"alignment": "town",
 				"ability": "Wake with the other Old Partner.",
 				"most": 2,
-				"image": "/data/icons/before-sunup/old-partner.svg"
+				"image": "/data/icons/emoji/people-hugging.svg"
 			},
 			{
 				"id": "quick-draw",
@@ -150,7 +150,7 @@
 				"alignment": "town",
 				"ability": "If you die, the player you voted for dies too.",
 				"takesOne": true,
-				"image": "/data/icons/before-sunup/quick-draw.svg"
+				"image": "/data/icons/emoji/high-voltage.svg"
 			},
 			{
 				"id": "glory-hound",
@@ -165,7 +165,7 @@
 						}
 					]
 				],
-				"image": "/data/icons/before-sunup/glory-hound.svg"
+				"image": "/data/icons/emoji/trophy.svg"
 			},
 			{
 				"id": "settler",
@@ -174,7 +174,7 @@
 				"alignment": "town",
 				"ability": "No night action. Find an Outlaw.",
 				"most": 3,
-				"image": "/data/icons/before-sunup/settler.svg"
+				"image": "/data/icons/emoji/house-with-garden.svg"
 			}
 		],
 		"setup": {

@@ -12,8 +12,7 @@
 		versions: readonly WorkshopVersion[];
 		testid: string;
 		/**
-		 * The version everyone gets, marked as the latest; then each also shows who published it
-		 * and, while its file is kept, its checksum.
+		 * The version everyone gets, marked as the latest; then each also shows who published it.
 		 */
 		latest?: number;
 		/** Releases a beta version to everyone, for whoever works on the item. */
@@ -46,12 +45,6 @@
 					<Button icon="check" onclick={() => onRelease(version.version)}
 						>{t('workshop.release')}</Button
 					>
-				</span>
-			{/if}
-			{#if full && version.checksum}
-				<span class="muted checksum" data-testid="workshop-checksum">
-					{t('workshop.checksum')}
-					<code>{version.checksum.replace(/^sha256-/, '')}</code>
 				</span>
 			{/if}
 		</li>
@@ -93,16 +86,10 @@
 		letter-spacing: 0;
 	}
 	.notes,
-	.release,
-	.checksum {
+	.release {
 		grid-column: 1 / -1;
 	}
 	.release {
 		padding-block: var(--space-2);
-	}
-	.checksum code {
-		font-family: var(--font-code);
-		font-size: 0.85em;
-		overflow-wrap: anywhere;
 	}
 </style>

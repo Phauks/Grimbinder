@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
+	import StageArt from '#lib/ui/icons/StageArt.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { HomeGame } from './home-games.ts';
@@ -26,13 +26,7 @@
 </script>
 
 {#snippet face(game: HomeGame)}
-	<span class="art">
-		{#each game.pictures as src, i (src)}
-			<img {src} alt="" class:middle={i === 1 || game.pictures.length === 1} />
-		{:else}
-			<span class="icon"><Icon name={game.icon} /></span>
-		{/each}
-	</span>
+	<span class="art"><StageArt pictures={game.pictures} icon={game.icon} /></span>
 	<span class="words">
 		<span class="name">{game.name}</span>
 		<span class="players">{t('shell.home.players', game.players)}</span>
@@ -123,28 +117,8 @@
 		}
 	}
 	.art {
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		display: block;
 		height: calc(5.5 * var(--u));
-		background:
-			radial-gradient(ellipse at 50% 110%, var(--stage-light), transparent 70%), var(--surface);
-	}
-	img {
-		width: calc(2.6 * var(--u));
-		height: calc(2.6 * var(--u));
-		margin-inline: calc(-0.2 * var(--u));
-		object-fit: contain;
-	}
-	img.middle {
-		z-index: var(--z-above);
-		width: calc(3.8 * var(--u));
-		height: calc(3.8 * var(--u));
-	}
-	.icon {
-		display: grid;
-		color: var(--heading);
-		--icon-size: calc(3.2 * var(--u));
 	}
 	.words {
 		display: grid;
