@@ -198,7 +198,7 @@ export async function tellCallHost(
 	ctx: DurableObjectState,
 	room: RoomState,
 	pubs: Record<string, { sessionId: string }>,
-	/** The pages the game is streamed through (room-stream.ts): not whose they are. */
+	/** The pages the game is streamed through (room-stream.ts): not who streams. */
 	pages: Record<string, { sessionId: string }>
 ): Promise<void> {
 	const program = callHostId(ctx) && connected(ctx);
