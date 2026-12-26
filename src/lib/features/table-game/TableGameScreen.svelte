@@ -89,6 +89,14 @@
 		 * by finger). A wide table keeps its ring and middle.
 		 */
 		stage?: Snippet;
+		/**
+		 * All of the room under the top bar on every screen, in place of the ring and what is under
+		 * it (the open table, whose people are a row of its own). It fits the room it is given, so
+		 * nothing scrolls. The turn is then only the pane's, beside a wide one.
+		 */
+		board?: Snippet<[wide: boolean]>;
+		/** The game's own buttons in the top bar. */
+		tools?: Snippet;
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
@@ -116,6 +124,8 @@
 		centre,
 		screenInCentre = false,
 		stage,
+		board,
+		tools,
 		turn,
 		views = [],
 		people,
@@ -317,13 +327,13 @@
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
-		scroll
+		scroll={!board}
 		{pane}
 		foot={gameCall?.captioned ? captions : undefined}
 		barMiddle={call?.reachable ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
-		<div class="table">
+		<div class="table" class:fits={!!board}>
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				{#if wide}<GameLogo fixed {night} />{/if}
@@ -332,14 +342,14 @@
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
-				{#if !wide}<GameLogo end {night} />{/if}
+				{#if tools}{@render tools()}{:else if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
 				{#if wide}<PaneWindowButton own={choice.own} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
-					{#if stage && !wide}
+					{#if board}{@render board(wide)}{:else if stage && !wide}
 						<div class="stage words">{@render stage()}</div>
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
@@ -359,7 +369,7 @@
 							</CallBeside>
 						</div>
 					{/if}
-					{#if !wide}<div class="turn under words">{@render turn(false)}</div>{/if}
+					{#if !wide && !board}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
 		</div>
@@ -372,11 +382,19 @@
 		flex-direction: column;
 		min-height: var(--panel-room, var(--screen-height));
 	}
+	.table.fits {
+		height: var(--panel-room, var(--screen-height));
+		min-height: 0;
+	}
+	.fits .play {
+		min-height: 0;
+	}
 	.title {
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
 	}
-	.title.wide {
+	.title.wide,
+	.fits .title {
 		flex: 1;
 	}
 	.title > * {

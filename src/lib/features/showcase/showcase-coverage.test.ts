@@ -73,6 +73,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/workshop/categories/[game]/[kind]': 'one kind in Categories, which is shown',
 	'/room-map/[id]': "one room's page, opened from its card; Rooms is shown",
 	'/play': "a player's own screen, in a room; Your own screen shows how to get there",
+	'/table': "a room's open table; its row shows where the Room opens it",
 	'/vote': "a room's vote; Room vote shows where it starts",
 	'/town/[code]': "a room's town; Public Town shows where it opens",
 	'/towns/[groupId]': 'needs two games side by side; Several towns shows where they start',
