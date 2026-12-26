@@ -112,7 +112,7 @@ export const shell = {
 	'shell.captionsCredit':
 		'Captions in calls are written by Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both under the MIT License.',
 	'shell.scriptsCredit':
-		"An imported table's scripts are run by Fengari by Benoit Giannangeli and Daurnimator, on Lua by PUC-Rio, under the MIT License.",
+		'Table scripts run on Fengari by Benoit Giannangeli and Daurnimator, and Lua by PUC-Rio, under the MIT License.',
 	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
 	'shell.checkUpdates': 'Check for updates',

@@ -83,7 +83,7 @@ export const openTable = {
 	'open-table.did.collect': 'collected every hand',
 	'open-table.did.remove': 'removed {what}',
 	'open-table.did.scripts-on':
-		"This table's scripts are on. While they run, the host's device is sent every hidden card, even the ones in your hand.",
+		"This table's scripts are on, so the host's device gets every hidden card, even the ones in your hand.",
 	'open-table.did.scripts-off': "This table's scripts are off.",
 	'open-table.back': 'Go to Room',
 	'open-table.opening': 'Opening {name}',
@@ -104,14 +104,13 @@ export const openTable = {
 		"This takes everything that's on the table now off it, for everyone. This can't be undone.",
 	'open-table.scripts.ask': "Run this table's scripts?",
 	'open-table.scripts.askLine':
-		"Its maker wrote small programs for it, such as buttons that deal. They run on this device, sealed off: they can change this table and talk to the people at it, but can't reach the internet, your account or anything else in the app. While they run, this device is sent every hidden card, other people's hands too, and everyone at the table is told.",
+		"They run sealed off on this device, which then gets everyone's hidden cards. Everyone at the table is told.",
 	'open-table.scripts.run': 'Run scripts',
 	'open-table.scripts.status': 'Host can see all hidden cards',
-	'open-table.scripts.note':
-		"Buttons and deals that the table's maker wrote. They stop while this device is away.",
+	'open-table.scripts.note': "Buttons and deals the table's maker wrote.",
 	'open-table.scripts.waiting':
-		"The scripts didn't start. {names} must be here first, to be told that this device is sent their cards. You can also collect every hand.",
-	'open-table.scripts.failed': 'The scripts stopped working. Switch them on to start again.',
+		'Scripts can start once everyone holding cards is back: {names}. You can also collect every hand.',
+	'open-table.scripts.failed': 'They stopped working. Switch them on to start again.',
 	'open-table.scripts.missing': {
 		one: "{count} thing the scripts can't do",
 		other: "{count} things the scripts can't do"
