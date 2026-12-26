@@ -122,15 +122,19 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	};
 }
 
-/** What admins did about the account, without which admin it was. */
+/**
+ * What admins did about the account, newest first, without which admin it was. A picture of theirs
+ * that was reported as child abuse reads as any other removal, as in the notice they were given
+ * (worker/pictures/routes.ts): they must not learn from us that it was reported.
+ */
 async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
-	return (await reportBox(env).log(userId)).map(({ at, action, rule, reason, days }) => ({
-		at,
-		action,
-		rule,
-		reason,
-		days
-	}));
+	const box = reportBox(env);
+	const [log, locked] = await Promise.all([box.log(userId), box.lockedAndTold(userId)]);
+	const removed = locked.map((at) => ({ at, action: 'picture-removed', rule: 'sexual' }));
+	return [
+		...log.map(({ at, action, rule, reason, days }) => ({ at, action, rule, reason, days })),
+		...removed
+	].sort((a, b) => b.at - a.at);
 }
 
 /** The reports the account sent, each with its script and game when it had one. */

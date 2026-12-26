@@ -4,6 +4,7 @@
  */
 import {
 	MAX_CHECKED_BYTES,
+	isPictureRule,
 	parseReportPicturePath,
 	PICTURE_ASK_API,
 	PICTURE_CHECK_API,
@@ -158,20 +159,23 @@ async function adminPicture(
 	const body = (await readCappedJson(request, 100)) as Partial<PictureDecision> | undefined;
 	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
 	if (!decision) return text('Bad decision', 400);
+	if (decision === 'remove' && !isPictureRule(body?.rule)) return text('Bad rule', 400);
+	// The owner of one reported as child abuse must not learn that, so they read what most removals
+	// say, whatever was sent.
+	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'sexual' as const }[decision];
 	const now = Date.now();
 	const { account, sender } = (await box.answering(report)) ?? {};
 	const user =
 		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
-	const hash = await box.decidePicture(
-		report,
-		decision,
-		now,
-		account ? { account, username: user?.username, email: user?.email } : undefined
-	);
+	const hash = await box.decidePicture(report, decision, now, {
+		rule,
+		...(account && { sender: { account, username: user?.username, email: user?.email } })
+	});
 	if (!hash) return text('Not found', 404);
 	// The log's lines about an account are in its Download my data, and someone reported to the
 	// authorities must not learn it from us: that line names the report alone.
-	const named = account && decision !== 'child-abuse' ? { account } : {};
+	const named =
+		decision === 'child-abuse' ? {} : { ...(account && { account }), ...(rule && { rule }) };
 	await box.addLog({ at: now, admin: auth.userId, action: LOGGED[decision], report, ...named });
 	if (account && decision !== 'allow') {
 		// Its owner asked about any other; one opened by its link has no sender.

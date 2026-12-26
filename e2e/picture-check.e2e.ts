@@ -56,10 +56,9 @@ test('a profile picture that doesn’t pass is taken out, or waits for an admin'
 	await expect(face).not.toHaveAttribute('data-picture', 'true');
 });
 
-test('an admin sees the picture only when they choose to, and decides', async ({
-	page
-}, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 11));
+/** A report that asks an admin about a picture, and what they decided about it. */
+async function pictureReport(page: Page, admin: string) {
+	await signIn(page, admin);
 	const report = {
 		id: 41,
 		kind: 'picture',
@@ -86,7 +85,13 @@ test('an admin sees the picture only when they choose to, and decides', async ({
 		.getByRole('button', { name: /Dana asked/ })
 		.first()
 		.tap();
-	const dialog = page.getByRole('dialog', { name: /Dana asked/ });
+	return { decided, dialog: page.getByRole('dialog', { name: /Dana asked/ }) };
+}
+
+test('an admin sees the picture only when they choose to, and decides', async ({
+	page
+}, testInfo) => {
+	const { decided, dialog } = await pictureReport(page, listedAdmin(testInfo, 11));
 	const picture = dialog.getByRole('img', { name: 'The picture' });
 	await expect(picture).toHaveCSS('filter', /blur/);
 	await dialog.getByRole('button', { name: 'Show picture' }).tap();
@@ -102,4 +107,19 @@ test('an admin sees the picture only when they choose to, and decides', async ({
 	expect(decided).toEqual([{ decision: 'allow' }]);
 	await expect(dialog.getByRole('button', { name: 'Remove it' })).toBeDisabled();
 	await expect(dialog.getByRole('link', { name: 'Report child abuse' })).toBeVisible();
+});
+
+test('an admin removes a picture for the rule it broke', async ({ page }, testInfo) => {
+	const { decided, dialog } = await pictureReport(page, listedAdmin(testInfo, 10));
+	await dialog.getByRole('button', { name: 'Remove it' }).tap();
+	const asks = page.getByRole('dialog', { name: 'Remove this picture?' });
+	const remove = asks.getByRole('button', { name: 'Remove', exact: true });
+	await expect(remove).toBeDisabled();
+	await asks.getByRole('combobox', { name: 'Rule broken' }).tap();
+	await expect(page.getByRole('option', { name: 'someone under 18' })).toHaveCount(0);
+	await page.getByRole('option', { name: "Illegal, or someone else's work" }).tap();
+	await remove.tap();
+	await expect(asks).toBeHidden();
+	expect(decided).toEqual([{ decision: 'remove', rule: 'ownership' }]);
+	await expect(dialog.getByText('already decided')).toBeVisible();
 });

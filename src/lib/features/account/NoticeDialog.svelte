@@ -114,6 +114,12 @@
 						{t('account.notice.pictureHeldText')}
 					{/if}
 				</p>
+				{#if notice.rule}
+					<dl>
+						<dt>{t('act.rule')}</dt>
+						<dd>{reasonWords(notice.rule)}</dd>
+					</dl>
+				{/if}
 			{:else if 'closedGroup' in notice}
 				<p>{t('account.notice.groupClosedText', { name: notice.closedGroup })}</p>
 			{:else}

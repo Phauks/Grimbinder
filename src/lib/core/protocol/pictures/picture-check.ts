@@ -10,6 +10,7 @@
  *   POST /api/reports/<id>/picture   (admin) PictureDecision      -> 204
  */
 import { MAX_ROOM_IMAGE_BYTES } from '../../sync/room-images.ts';
+import { REPORT_RULES, type ReportRule } from '../reports/report-rules.ts';
 
 export const PICTURE_CHECK_API = '/api/pictures/check';
 export const PICTURE_ASK_API = '/api/pictures/ask';
@@ -37,8 +38,19 @@ export interface PictureAnswer {
 export const PICTURE_DECISIONS = ['allow', 'remove', 'child-abuse'] as const;
 export type PictureVerdict = (typeof PICTURE_DECISIONS)[number];
 
+/**
+ * The rules an admin removes a picture for. Not the one about people under 18: removing deletes
+ * the picture, and one that breaks that rule must be locked away and reported (`child-abuse`).
+ */
+export type PictureRule = Exclude<ReportRule, 'minors'>;
+export const PICTURE_RULES = REPORT_RULES.filter((rule): rule is PictureRule => rule !== 'minors');
+export const isPictureRule = (value: unknown): value is PictureRule =>
+	(PICTURE_RULES as readonly unknown[]).includes(value);
+
 export interface PictureDecision {
 	decision: PictureVerdict;
+	/** With `remove`, which must name it: the rule the picture broke, as its owner is told. */
+	rule?: PictureRule;
 }
 
 /** The link of a picture in someone's Tabletop Simulator table, which nobody can list. */

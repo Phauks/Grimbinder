@@ -135,6 +135,10 @@ test('an admin hides a picture by its link, and decides about it as a report', a
 	const drop = report.getByRole('button', { name: 'Delete report' });
 	await expect(drop).toBeDisabled();
 	await report.getByRole('button', { name: 'Remove it' }).tap();
+	const removing = page.getByRole('dialog', { name: 'Remove this picture?' });
+	await removing.getByRole('combobox', { name: 'Rule broken' }).tap();
+	await page.getByRole('option', { name: "Illegal, or someone else's work" }).tap();
+	await removing.getByRole('button', { name: 'Remove', exact: true }).tap();
 	await expect(report).toContainText('An admin has already decided about this picture.');
 	await expect(drop).toBeEnabled();
 	expect((await page.request.get(path)).status()).toBe(404);

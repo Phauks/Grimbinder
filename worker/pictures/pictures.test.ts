@@ -16,7 +16,7 @@ import type { ReportList } from '../../src/lib/core/protocol/reports/reports-pro
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from '../testing/client.ts';
 import { HELD_MARK } from '../testing/picture-checker.ts';
 import { published } from '../testing/publish.ts';
-import { dropChecked, dropLocked } from './book.ts';
+import { dropChecked, dropLocked, openPictureTables } from './book.ts';
 import { tellOwner } from './tell-owner.ts';
 
 /** A picture's bytes: a PNG's first ones, then `rest`. */
@@ -42,7 +42,10 @@ async function newestAsk() {
 	return report;
 }
 const decide = (admin: Device, id: number, decision: PictureVerdict) =>
-	admin.post(reportPicturePath(id), { decision });
+	admin.post(reportPicturePath(id), {
+		decision,
+		...(decision === 'remove' && { rule: 'sexual' })
+	});
 
 /** What an account waits to be told. */
 const noticesOf = async (device: Device) => (await device.session()).user?.notices;
@@ -124,7 +127,26 @@ describe('a picture that doesn’t pass the check', () => {
 			}
 		]);
 		expect(await box.log(eve.id)).toEqual([]);
-		expect(await noticesOf(eve)).toMatchObject([{ picture: 'removed' }]);
+
+		// Told just what the owner of a picture removed for sexual content is.
+		const ivy = await signedIn('pictures-ivy@example.com', 'PicturesIvy');
+		await stateOf(ivy, PICTURE_ASK_API, held('ivy'));
+		await decide(admin, (await newestAsk()).id, 'remove');
+		const told = async (device: Device) => {
+			const saved = (await (await device.get('/api/account/export')).json()) as {
+				user: { notices: object[] };
+				adminActions: object[];
+			};
+			return [await noticesOf(device), saved.user.notices, saved.adminActions].map((list) =>
+				list?.map((line) => ({ ...line, at: undefined }))
+			);
+		};
+		expect(await told(eve)).toEqual(await told(ivy));
+		expect(await told(eve)).toMatchObject([
+			[{ picture: 'removed', rule: 'sexual' }],
+			[{ picture: 'removed', rule: 'sexual' }],
+			[{ action: 'picture-removed', rule: 'sexual' }]
+		]);
 		expect(await locked(Date.now() + 1)).toEqual([]);
 	});
 
@@ -140,6 +162,26 @@ describe('a picture that doesn’t pass the check', () => {
 		expect(await noticesOf(flo)).toBeUndefined();
 		await tellOwner(testEnv, 'flo', { account: flo.id }, 'held');
 		expect(await noticesOf(flo)).toMatchObject([{ picture: 'held' }]);
+	});
+
+	it('is removed only with the rule it broke, which its owner is told', async () => {
+		const gil = await signedIn('pictures-gil@example.com', 'PicturesGil');
+		const picture = held('gil');
+		await stateOf(gil, PICTURE_ASK_API, picture);
+		const { id } = await newestAsk();
+		const remove = (rule?: string) =>
+			admin.post(reportPicturePath(id), { decision: 'remove', rule });
+		expect((await remove()).status).toBe(400);
+		expect((await remove('ugly')).status).toBe(400);
+		// One about someone under 18 must be locked away and reported, never only deleted.
+		expect((await remove('minors')).status).toBe(400);
+		expect((await admin.get(reportPicturePath(id))).status).toBe(200);
+		expect(await stateOf(gil, PICTURE_CHECK_API, picture)).toBe('asked');
+
+		expect((await remove('ownership')).status).toBe(204);
+		expect(await noticesOf(gil)).toMatchObject([{ picture: 'removed', rule: 'ownership' }]);
+		const box = testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all'));
+		expect(await box.log(gil.id)).toMatchObject([{ action: 'picture-removed', rule: 'ownership' }]);
 	});
 
 	it('has its report closed by a decision, never by its status', async () => {
@@ -258,6 +300,20 @@ describe('what is kept of pictures checked', () => {
 				.toArray()
 		);
 		expect(accounts).toEqual([{ account: 'stays' }]);
+	});
+
+	it('keeps what was decided before admins named the rule', async () => {
+		const guest = new Device();
+		await stateOf(guest, PICTURE_ASK_API, held('before'));
+		await decide(admin, (await newestAsk()).id, 'remove');
+		const box = testEnv.REPORTS.get(testEnv.REPORTS.idFromName('all'));
+		const hash = await sha256Hex(held('before'));
+		await runInDurableObject(box, (_box, { storage: { sql } }) => {
+			sql.exec('ALTER TABLE picture DROP COLUMN rule');
+			openPictureTables(sql);
+		});
+		expect(await box.brokenRule(hash)).toBeUndefined();
+		expect(await stateOf(guest, PICTURE_CHECK_API, held('before'))).toBe('removed');
 	});
 
 	it('goes after a while, but never what an admin decided', async () => {

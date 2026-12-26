@@ -6,15 +6,17 @@ import type {
 	PictureState,
 	PictureVerdict
 } from '../../src/lib/core/protocol/pictures/picture-check.ts';
+import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 
-export const PICTURE_TABLE = `
+const PICTURE_TABLE = `
 	CREATE TABLE IF NOT EXISTS picture (
 		hash TEXT PRIMARY KEY,
 		state TEXT NOT NULL,
 		at INTEGER NOT NULL,
 		report INTEGER,
 		type TEXT,
-		bytes BLOB
+		bytes BLOB,
+		rule TEXT
 	);
 	-- Pictures reported as child abuse. No route reads this: only whoever holds the Cloudflare
 	-- account can, to answer the authorities.
@@ -38,6 +40,15 @@ export const PICTURE_TABLE = `
 	);
 `;
 
+export function openPictureTables(sql: SqlStorage): void {
+	sql.exec(PICTURE_TABLE);
+	// The rule a removed picture broke (2026-12-26); one removed before then has none.
+	const columns = sql.exec<{ name: string }>('PRAGMA table_info(picture)').toArray();
+	if (!columns.some(({ name }) => name === 'rule')) {
+		sql.exec('ALTER TABLE picture ADD COLUMN rule TEXT');
+	}
+}
+
 /** Whose picture it was, kept with a locked one as the account may be gone by the time it matters. */
 export interface PictureSender {
 	account: string;
@@ -56,6 +67,17 @@ export function pictureState(sql: SqlStorage, hash: string): PictureState | unde
 	return sql
 		.exec<{ state: PictureState }>('SELECT state FROM picture WHERE hash = ?', hash)
 		.toArray()[0]?.state;
+}
+
+/** The rule an admin said a removed picture broke; undefined for one removed before they said. */
+export function brokenRule(sql: SqlStorage, hash: string): ReportRule | undefined {
+	return (
+		sql
+			.exec<{
+				rule: ReportRule | null;
+			}>("SELECT rule FROM picture WHERE hash = ? AND state = 'removed'", hash)
+			.toArray()[0]?.rule ?? undefined
+	);
 }
 
 /** Keeps what the checker said, unless something is known already; what holds now. */
@@ -99,6 +121,21 @@ export function isLocked(sql: SqlStorage, hash: string): boolean {
 	return sql.exec('SELECT 1 FROM locked_picture WHERE hash = ?', hash).toArray().length > 0;
 }
 
+/**
+ * When pictures of an account's were reported as child abuse, of those its owner was told are
+ * removed. The admin log names no account for one, which its owner could otherwise tell it by.
+ */
+export function lockedAndTold(sql: SqlStorage, account: string): number[] {
+	return sql
+		.exec<{ at: number }>(
+			`SELECT locked_picture.at FROM locked_picture JOIN picture_told USING (hash, account)
+			 WHERE account = ? AND state = 'removed'`,
+			account
+		)
+		.toArray()
+		.map(({ at }) => at);
+}
+
 /** The picture a report asks about, while no admin has decided. */
 export function askedPicture(
 	sql: SqlStorage,
@@ -114,14 +151,15 @@ export function askedPicture(
 
 /**
  * An admin's decision: the picture itself goes, but for a locked copy of child abuse, and what
- * was decided stays. The picture's hash, or undefined when none waits in `report`.
+ * was decided stays, with the `rule` a removed one broke. The picture's hash, or undefined when
+ * none waits in `report`.
  */
 export function decidePicture(
 	sql: SqlStorage,
 	report: number,
 	decision: PictureVerdict,
 	now: number,
-	sender?: PictureSender
+	{ sender, rule }: { sender?: PictureSender; rule?: ReportRule } = {}
 ): string | undefined {
 	if (decision === 'child-abuse') {
 		sql.exec(
@@ -136,10 +174,11 @@ export function decidePicture(
 	}
 	return sql
 		.exec<{ hash: string }>(
-			`UPDATE picture SET state = ?, at = ?, type = NULL, bytes = NULL
+			`UPDATE picture SET state = ?, at = ?, rule = ?, type = NULL, bytes = NULL
 			 WHERE report = ? AND state = 'asked' RETURNING hash`,
 			decision === 'allow' ? 'fine' : 'removed',
 			now,
+			rule ?? null,
 			report
 		)
 		.toArray()[0]?.hash;
