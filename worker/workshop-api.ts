@@ -143,6 +143,7 @@ export interface WorkshopApi {
 	): Promise<boolean>;
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
+	pick(id: string, picked: boolean): Promise<boolean>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
 	written(account: string): Promise<WorkshopWritten>;
 	/** Whether `account` follows the creator (worker/workshop-follows.ts). */

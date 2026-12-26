@@ -214,6 +214,8 @@ export const showcase = {
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine':
 		'New versions of your Workshop items, and new items from creators you follow.',
+	'showcase.discover': 'Discover',
+	'showcase.discoverLine': 'Suggestions from the Workshop for your table and the games you play.',
 	'showcase.categories': 'Categories',
 	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
 	'showcase.charts': 'Charts',

@@ -386,6 +386,7 @@
 			<ItemAdmin
 				page={shown}
 				onHidden={(hidden) => (page = page && { ...page, hidden })}
+				onPicked={(picked) => (page = page && { ...page, item: { ...page.item, picked } })}
 				onChanged={load}
 				onLeft={() => {
 					tab = 'overview';

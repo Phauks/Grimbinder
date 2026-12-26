@@ -595,6 +595,14 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return true;
 	}
 
+	/** An admin puts an item at the top of Discover, or takes it off; false when it isn't listed. */
+	async pick(id: string, picked: boolean): Promise<boolean> {
+		const row = this.row(id);
+		if (!row || (picked && (row.listed === 0 || row.hidden === 1))) return false;
+		this.sql.exec('UPDATE item SET picked = ? WHERE id = ?', picked ? Date.now() : 0, id);
+		return true;
+	}
+
 	/** `name` is the account's username now, which its places take on. */
 	async mine(account: string, name: string | null): Promise<WorkshopMine> {
 		if (name !== null) renamePerson(this.sql, { account, name });

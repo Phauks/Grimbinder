@@ -246,6 +246,11 @@ export async function setHidden(id: string, hidden: boolean): Promise<void> {
 	await callItem(id, itemPath(id, 'hide'), 'POST', { hidden });
 }
 
+/** An admin puts an item at the top of Discover, or takes it off. */
+export async function setPicked(id: string, picked: boolean): Promise<void> {
+	await callItem(id, itemPath(id, 'pick'), 'POST', { picked });
+}
+
 /**
  * The scripts a connector's list holds, read by our server from the link the published version
  * holds (`worker/workshop-connector.ts`); each is checked like any script before it is listed.

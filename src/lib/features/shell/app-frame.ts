@@ -44,13 +44,14 @@ export type FrameTarget =
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
 
-/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers, the Library's Import for a Tabletop Simulator table. Achievements is in the menu, but past what NavItem's paths hold. */
+/** A page that is not in the menu but opens from one that is: Profile's Account and its API keys, the Room's New game, My items' numbers, Discover's Categories, the Library's Import for a Tabletop Simulator table. Achievements is in the menu, but past what NavItem's paths hold. */
 export type SubPage =
 	| '/account'
 	| '/account/api-keys'
 	| '/new'
 	| '/achievements'
 	| '/import-table'
+	| '/workshop/categories'
 	| '/workshop/mine/numbers';
 const SUB_PAGES: readonly SubPage[] = [
 	'/account',
@@ -58,6 +59,7 @@ const SUB_PAGES: readonly SubPage[] = [
 	'/new',
 	'/achievements',
 	'/import-table',
+	'/workshop/categories',
 	'/workshop/mine/numbers'
 ];
 
@@ -72,6 +74,8 @@ export function pagePath(to: FramePage | MenuItem['path']): string {
 			return resolve('/import-table');
 		case '/new':
 			return resolve('/new');
+		case '/workshop/categories':
+			return resolve('/workshop/categories');
 		case '/workshop/mine/numbers':
 			return resolve('/workshop/mine/numbers');
 		default:

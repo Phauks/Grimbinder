@@ -55,6 +55,8 @@ describe('navigation', () => {
 		// Join game and Resume game are one page (Trevor, 2026-10-28).
 		// Public games are Join game's Public tab (Trevor, 2026-12-18).
 		expect(NAV_SECTIONS[0].items.map((item) => item.id)).toEqual(['home', 'room', 'join']);
+		// Discover is the Workshop's front page (Trevor, 2026-12-26).
+		expect(NAV_SECTIONS[1].items[0].id).toBe('discover');
 	});
 
 	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {

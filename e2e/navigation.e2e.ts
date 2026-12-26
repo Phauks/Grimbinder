@@ -32,7 +32,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
 		Play: ['Home', 'Create room', 'Join game'],
-		Workshop: ['Search', 'Categories', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
+		Workshop: ['Discover', 'Search', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [
 			'Script builder',

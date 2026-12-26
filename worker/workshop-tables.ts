@@ -33,7 +33,9 @@ const ADDED: Readonly<Record<string, readonly (readonly [name: string, type: str
 		// The languages it is in (Trevor, 2026-12-23); unknown for those before it.
 		['languages', 'TEXT'],
 		// Its logo and pictures, `ItemPictures` as JSON (Trevor, 2026-12-24).
-		['pictures', 'TEXT']
+		['pictures', 'TEXT'],
+		// When an admin made it Discover's pick (Trevor, 2026-12-26); 0 while it isn't one.
+		['picked', 'INTEGER NOT NULL DEFAULT 0']
 	],
 	version: [
 		// Each version's tests file (M100, 2026-12-18).
@@ -77,7 +79,8 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			ai TEXT,
 			languages TEXT,
 			pictures TEXT,
-			hidden INTEGER NOT NULL DEFAULT 0
+			hidden INTEGER NOT NULL DEFAULT 0,
+			picked INTEGER NOT NULL DEFAULT 0
 		);
 		CREATE INDEX IF NOT EXISTS item_author ON item (author);
 		CREATE TABLE IF NOT EXISTS version (
