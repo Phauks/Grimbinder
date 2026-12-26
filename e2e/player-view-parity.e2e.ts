@@ -1,4 +1,3 @@
-import { addBackgrounds } from './backgrounds.ts';
 import { frameNames, openTab, playerFrame } from './tabs.ts';
 import { paneDay, closePane, paneIsSheet } from './players.ts';
 import { walkThrough } from './night-step.ts';
@@ -226,8 +225,6 @@ async function grimLayout(screen: Locator) {
 	await openTab(screen, 'Grim');
 	const town = screen.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
-	// The board's own layers, with no room to load them from, once they are drawn.
-	await expect(town.locator('[data-layers="1"] canvas')).toBeVisible();
 	const buttons = await screen
 		.getByTestId('full-screen-corner')
 		.getByRole('button')
@@ -269,7 +266,8 @@ async function grimLayout(screen: Locator) {
 			return [
 				e.tagName,
 				s.backgroundColor,
-				s.backgroundImage,
+				// Each copy has its own link to the one picture.
+				s.backgroundImage.replace(/blob:[^")]+/, 'blob:'),
 				s.outlineStyle,
 				s.filter,
 				s.backdropFilter,
@@ -285,7 +283,6 @@ async function grimLayout(screen: Locator) {
 // "going into player view from the grim cover screen looks different than if you go into it
 // from the normal grim screen").
 test("the grim cover's Player view is the board's Script, seat for seat", async ({ page }) => {
-	await addBackgrounds(page);
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -293,12 +290,16 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	// Over a background, where the toolbar's buttons get a backing that the cover, a dialog
 	// inside the toolbar, passed on to every seat (Trevor, 2026-10-31).
 	const settings = await openBoardTheme(page, 'Background');
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Green cloth', exact: true })
-		.tap();
+	await settings.getByLabel('Background image file').setInputFiles({
+		name: 'table.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUFAAIgYIBQAWjgMBwmTFJwAAAABJRU5ErkJggg==',
+			'base64'
+		)
+	});
 	await closePane(page);
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('style', /blob:/);
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });

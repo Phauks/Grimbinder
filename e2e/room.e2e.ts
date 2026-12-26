@@ -1,4 +1,3 @@
-import { addBackgrounds } from './backgrounds.ts';
 import { expectInRoom, expectRoomClosed } from './player-status.ts';
 import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
@@ -1807,7 +1806,6 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// Players, in place of a password (2026-11-16, option A).
 	// It walks every Grim view control on top (2026-11-15): 24s on a laptop, more on CI.
 	test.setTimeout(90_000);
-	await addBackgrounds(page);
 	const board = await startGame(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -1959,12 +1957,7 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// The board's background is the Storyteller's, not the viewer's own (Trevor, 2026-10-26).
 	await expect(viewer.getByTestId('board-background')).toHaveCount(0);
 	const settings = await openBoardTheme(page, 'Background');
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Green cloth', exact: true })
-		.tap();
-	await expect(viewer.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
-	// A picture of the Storyteller's own reaches it through the room too.
+	// It comes through the room; one made of layers does in public-town.e2e.ts.
 	await settings.getByLabel('Background image file').setInputFiles({
 		name: 'table.png',
 		mimeType: 'image/png',

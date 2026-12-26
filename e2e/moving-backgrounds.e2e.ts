@@ -2,6 +2,7 @@ import { addBackgrounds } from './backgrounds.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
+import { openTab } from './tabs.ts';
 import { openBoardTheme } from './theme.ts';
 
 // These tests are about animations, so the device starts with Reduce motion off.
@@ -63,6 +64,16 @@ test('a moving background is picked, customised and shown on the board', async (
 	await expect(count).toHaveValue('500');
 	await editor.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(editor).toBeHidden();
+
+	// The Storyteller's own Player view has it too, with no room to load it from.
+	await closePane(page);
+	await page.getByRole('button', { name: 'Script', exact: true }).tap();
+	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	await openTab(script, 'Grim');
+	await expect(script.getByTestId('player-grim').getByTestId('preview-background')).toHaveAttribute(
+		'data-layers',
+		'2'
+	);
 });
 
 test('a board starts plain, and backgrounds come from the Workshop', async ({ page }) => {
