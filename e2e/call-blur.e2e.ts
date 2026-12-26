@@ -110,6 +110,28 @@ test('Blur my background blurs what is sent, stays on, and lets the camera go', 
 	await expect(blur).toBeChecked();
 });
 
+// Headless Chromium has a graphics chip as far as a page can tell, so the tests above draw on
+// it; here there is none, and the picture is drawn on 2D canvases instead.
+test('the blur is drawn without a graphics chip too', async ({ page, context }) => {
+	test.setTimeout(90_000);
+	await context.grantPermissions(['microphone', 'camera']);
+	await page.addInitScript(() => {
+		const get = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (
+			this: HTMLCanvasElement,
+			...wanted: Parameters<typeof get>
+		) {
+			const needsChip = (wanted[1] as WebGLContextAttributes)?.failIfMajorPerformanceCaveat;
+			return needsChip ? null : get.apply(this, wanted);
+		} as typeof get;
+	});
+	const setup = await openCamera(page);
+	await expect.poll(() => edges(page)).toBeGreaterThan(100);
+	await setup.getByText('Blur my background', { exact: true }).tap();
+	await expect.poll(() => edges(page)).toBeLessThan(20);
+	await expect(setup.getByTestId('call-problem')).toHaveText('');
+});
+
 test('a blur that can’t load blurs the whole picture and says so', async ({ page, context }) => {
 	test.setTimeout(90_000);
 	await context.grantPermissions(['microphone', 'camera']);

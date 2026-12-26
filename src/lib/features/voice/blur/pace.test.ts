@@ -4,8 +4,14 @@ import { alphaFor, lookGap, modelFor } from './pace.ts';
 
 describe('background blur', () => {
 	it('looks for the person less often on a device that is slow at it', () => {
-		expect(lookGap(10)).toBe(80);
-		expect(lookGap(100)).toBe(200);
+		expect(lookGap(10, false)).toBe(80);
+		expect(lookGap(100, false)).toBe(200);
+	});
+
+	it('looks at every picture when a graphics chip finds the person quickly', () => {
+		// A picture at 24 a second is 42 ms after the last.
+		expect(lookGap(8, true)).toBeLessThan(42);
+		expect(lookGap(100, true)).toBe(200);
 	});
 
 	it('has the model for each shape of picture', () => {
