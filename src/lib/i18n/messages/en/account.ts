@@ -421,7 +421,7 @@ export const account = {
 		'Our automatic check thinks a picture you put online for Tabletop Simulator might be sexual, which our terms don’t allow. A program decided this, and it can be wrong. Download the game again to use a plain icon or ask an admin.',
 	'account.notice.pictureRemoved': 'An admin removed a picture of yours',
 	'account.notice.pictureRemovedTableText':
-		'An admin looked at a picture you put online for Tabletop Simulator, and removed it because it breaks our terms. Nobody can load it now. If you think that’s wrong, write to us.',
+		'An admin looked at a picture from one of your Tabletop Simulator tables, and removed it because it breaks our terms. Nobody can load it now. If you think that’s wrong, write to us.',
 	'account.notice.pictureRemovedText':
 		'An admin looked at a picture of yours, and removed it because it breaks our terms. Nobody can see it now. If you think that’s wrong, write to us.',
 	'account.notice.groupClosed': 'A group you were in was closed',
