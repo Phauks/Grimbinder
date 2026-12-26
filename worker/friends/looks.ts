@@ -16,6 +16,9 @@ import { nameStub, userStub } from '../account/objects.ts';
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import type { ProfileLink } from '../../src/lib/core/profile/links.ts';
 import type { AccountLook } from '../account/objects/look.ts';
+import { pictureState } from '../pictures/state.ts';
+import { tellOwner } from '../pictures/tell-owner.ts';
+import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import type { BookEntry } from './book.ts';
 import { fail, friendBook, type FriendsEnv } from './routes.ts';
 
@@ -88,10 +91,19 @@ export async function publicLinks(
 export async function sendPicture(
 	env: FriendsEnv,
 	accountId: string,
-	rev: number
+	rev: number,
+	/** For the account itself, which sees its picture while it waits. */
+	own = false
 ): Promise<Response> {
 	const found = await userStub(env, accountId).lookPicture(rev);
 	if (!found) return fail(404, 'Not found');
+	const hash = await sha256Hex(new Uint8Array(found.bytes));
+	const state = await pictureState(env, found.bytes, hash);
+	// Its owner still sees one that waits, but nobody one an admin removed.
+	if (state === 'removed' || (!own && state !== 'fine')) {
+		if (!own) await tellOwner(env, hash, { account: accountId }, state);
+		return fail(404, 'Not found');
+	}
 	return new Response(found.bytes, {
 		headers: {
 			'Content-Type': found.type,

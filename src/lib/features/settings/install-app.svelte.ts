@@ -28,6 +28,11 @@ class InstallApp {
 	/** The Install app dialog, drawn once in the layout. */
 	dialog = $state(false);
 
+	/** Installed from this browser, or this is the installed app. */
+	get installed(): boolean {
+		return this.#installed;
+	}
+
 	/** How this browser installs the app; null hides every Install app button. */
 	get route(): InstallRoute {
 		if (!this.#browser || this.#installed) return null;

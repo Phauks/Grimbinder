@@ -7,10 +7,11 @@
  */
 import type { PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import { avatarCheck } from '#lib/features/player/avatar-check.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import { hostRoom } from './host-storage.ts';
-import { uploadRoomImage } from './room-images.ts';
+import { PictureRefused, uploadRoomImage } from './room-images.ts';
 
 /** The picture's name in the room it went up to, for the picture it was. */
 let uploaded = $state.raw<{ url: string; code: string; hash: string }>();
@@ -25,7 +26,9 @@ function upload(url: string, code: string): void {
 			if (avatarPicture.url === url) uploaded = { url, code, hash };
 		})
 		// Not shared until the next publish tries again: the initials stand in.
-		.catch(() => undefined);
+		.catch((error: unknown) => {
+			if (error instanceof PictureRefused) void avatarCheck.refused(error.state);
+		});
 }
 
 /** The Storyteller's look for the room `code`, starting the picture's upload if it isn't up. */

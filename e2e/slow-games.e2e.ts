@@ -246,10 +246,13 @@ test('players nominate and vote while the Storyteller is away, who records it al
 	for (const phone of [cat, eve, hal]) await openTab(phone, 'Votes');
 	const [catVotes, eveVotes, halVotes] = [cat, eve, hal].map((p) => p.getByTestId('slow-votes'));
 	await expect(eveVotes).toContainText(/Gus.*0 votes.*Cat/s);
-	const before = await eveVotes.getByRole('button').boundingBox();
+	const before = await eveVotes.getByRole('button').last().boundingBox();
 	await eveVotes.getByRole('button', { name: 'Vote', exact: true }).tap();
 	await expect(catVotes).toContainText('1 vote');
-	expect((await eveVotes.getByRole('button').boundingBox())!.width).toBeCloseTo(before!.width, 0);
+	expect((await eveVotes.getByRole('button').last().boundingBox())!.width).toBeCloseTo(
+		before!.width,
+		0
+	);
 	await halVotes.getByRole('button', { name: 'Use ghost vote' }).tap();
 	await catVotes.getByRole('button', { name: 'Vote', exact: true }).tap();
 	await catVotes.getByRole('button', { name: 'Voted. Take back your vote' }).tap();
@@ -273,4 +276,74 @@ test('players nominate and vote while the Storyteller is away, who records it al
 	await openTab(eve, 'History');
 	await expect(eve.getByTestId('player-history')).toContainText(/Gus.*2 votes/s);
 	await Promise.all([cat, eve, hal].map((phone) => phone.context().close()));
+});
+
+test('a player plans a vote, a nomination and a night answer, which only they see', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const board = new URL(page.url()).pathname;
+	await makeSlow(page, board);
+	await page.goto(board);
+	const [cat, eve] = await Promise.all(
+		['Cat', 'Eve'].map((name) => join(browser, testInfo.project.use, code, name))
+	);
+	await expect(cat.getByTestId('players-status')).toHaveText('Day 2 48 h');
+	await cat.getByTestId('grim-seat').nth(6).tap();
+	await cat.getByTestId('nominate').tap();
+	await cat
+		.getByRole('alertdialog', { name: 'Nominate Gus?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	for (const phone of [cat, eve]) await openTab(phone, 'Votes');
+	const plans = eve.getByTestId('slow-plans');
+	await expect(plans).toContainText('No plans');
+
+	await eve.getByTestId('slow-votes').getByRole('button', { name: 'Plan' }).tap();
+	const vote = eve.getByRole('dialog', { name: 'Plan your vote' });
+	await expect(vote).toContainText(/Your vote on\s+Gus/);
+	await vote.getByLabel('When').tap();
+	await eve.getByRole('option', { name: '1 hour before the day ends' }).tap();
+	await vote.getByLabel('Only if').tap();
+	await eve.getByRole('option', { name: 'Cat' }).tap();
+	await eve.screenshot({ path: `/tmp/plan-${testInfo.project.name}.png` });
+	await vote.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(vote).toBeHidden();
+	await expect(plans).toContainText(
+		/Vote for\s+Gus\s+1 hour before the day ends, if it has a vote from\s+Cat/
+	);
+
+	await eve.getByRole('button', { name: 'Plan a night answer' }).tap();
+	const answer = eve.getByRole('dialog', { name: 'Plan a night answer' });
+	const confirm = answer.getByRole('button', { name: 'Confirm' });
+	await expect(confirm).toBeDisabled();
+	await answer.getByLabel('Choose').tap();
+	await eve.getByRole('option', { name: 'Dev' }).tap();
+	await eve.keyboard.press('Escape');
+	await confirm.tap();
+	await expect(plans).toContainText(/Tonight, choose\s+Dev\s+When the Storyteller asks you/);
+
+	await eve.getByRole('button', { name: 'Plan a nomination' }).tap();
+	const nominate = eve.getByRole('dialog', { name: 'Plan a nomination' });
+	await expect(nominate.getByLabel('When')).toContainText('As nominations close');
+	await nominate.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(plans.getByRole('listitem')).toHaveCount(3);
+	await eve.screenshot({ path: `/tmp/plans-${testInfo.project.name}.png` });
+	await plans.getByRole('button', { name: 'Remove this plan' }).nth(2).tap();
+	await expect(plans.getByRole('listitem')).toHaveCount(2);
+	await expect(cat.getByTestId('slow-plans')).toContainText('No plans');
+
+	// The day ends with Eve's app closed, and her vote is in.
+	await cat.getByTestId('slow-votes').getByRole('button', { name: 'Vote', exact: true }).tap();
+	await expect(cat.getByTestId('slow-votes')).toContainText('1 vote');
+	await eve.goto('about:blank');
+	await page.locator('[data-tray]').getByRole('button', { name: 'Close votes' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'End the day’s time now?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(cat.getByTestId('slow-votes')).toContainText(/2 votes.*Cat.*Eve/s);
+	await Promise.all([cat, eve].map((phone) => phone.context().close()));
 });

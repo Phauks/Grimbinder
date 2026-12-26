@@ -220,6 +220,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
 			'guest-terms.e2e.ts',
+			'picture-check.e2e.ts',
 			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
@@ -259,7 +260,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'voice',
 			'public-games',
 			'schedule',
-			'two-rooms'
+			'two-rooms',
+			'pictures'
 		]
 	},
 	// The day, nominations and executions, starting and ending a game, late players.
@@ -310,6 +312,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'credits.e2e.ts',
 			'desktop.e2e.ts',
 			'dialog-scroll.e2e.ts',
+			'downloads.e2e.ts',
 			'focus-ring.e2e.ts',
 			'bottom-bar-room.e2e.ts',
 			'frames.e2e.ts',
@@ -335,7 +338,16 @@ export const E2E_AREAS: E2eArea[] = [
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'maintenance']
+		features: [
+			'settings',
+			'game-settings',
+			'shell',
+			'about',
+			'downloads',
+			'plans',
+			'reports',
+			'maintenance'
+		]
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{

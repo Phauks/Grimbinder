@@ -296,8 +296,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		{ account, admin = false }: Reader = {}
 	): Promise<ServedPicture | undefined> {
 		const row = this.row(id);
-		if (!row || (row.hidden === 1 && !admin && !this.role(row, account))) return undefined;
-		return readPicture(this.stores, row, hash);
+		const theirs = row !== undefined && this.role(row, account) !== undefined;
+		if (!row || (row.hidden === 1 && !admin && !theirs)) return undefined;
+		return readPicture(this.stores, row, hash, theirs);
 	}
 
 	/** The bytes of kept files and pictures an account's items hold. */

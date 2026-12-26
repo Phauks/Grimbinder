@@ -29,7 +29,7 @@ import { workshop, type WorkshopEnv } from './workshop-api.ts';
 export type AboutEnv = FriendsEnv & WorkshopEnv;
 type Found = Promise<StoredAbout | undefined>;
 
-async function accountById(env: AboutEnv, id: string): Found {
+export async function accountById(env: AboutEnv, id: string): Found {
 	const profile = await userStub(env, id).profile();
 	return profile && { kind: 'account', id, name: profile.username ?? '', account: id };
 }

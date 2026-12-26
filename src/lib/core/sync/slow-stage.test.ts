@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import { gameOver, newRoom, publish, type RoomState } from './room.ts';
-import { passStageMoment, followStage, moveStageEnd, nextStageMoment } from './slow-stage.ts';
+import { moveSlowEnd } from './slow-room.ts';
+import { passStageMoment, followStage, nextStageMoment } from './slow-stage.ts';
 
 const HOUR = 3_600_000;
 const seats = [{ seatId: 's1' as SeatId, seatNumber: 1, dead: false }];
@@ -67,14 +68,14 @@ describe('a slow game’s days and nights', () => {
 
 	it('get more or less time from the Storyteller, up to a week', () => {
 		const room = at(newRoom('hash'), day, 0);
-		expect(moveStageEnd(room, 5 * HOUR, HOUR).stage?.endsAt).toBe(5 * HOUR);
-		const now = moveStageEnd(room, 0, HOUR);
+		expect(moveSlowEnd(room, 5 * HOUR, HOUR).stage?.endsAt).toBe(5 * HOUR);
+		const now = moveSlowEnd(room, 0, HOUR);
 		expect(now.stage).toMatchObject({ endsAt: HOUR, over: true });
-		const more = moveStageEnd(now, 60 * HOUR, 2 * HOUR);
+		const more = moveSlowEnd(now, 60 * HOUR, 2 * HOUR);
 		expect(more.stage?.over).toBeUndefined();
 		expect(nextStageMoment(more)).toBe(45 * HOUR);
-		expect(moveStageEnd(room, 999 * HOUR, HOUR).stage?.endsAt).toBe(7 * 24 * HOUR);
-		expect(moveStageEnd(room, 'soon', HOUR)).toBe(room);
+		expect(moveSlowEnd(room, 999 * HOUR, HOUR).stage?.endsAt).toBe(7 * 24 * HOUR);
+		expect(moveSlowEnd(room, 'soon', HOUR)).toBe(room);
 	});
 
 	it('are none in a game at the usual pace, or once it is over', () => {

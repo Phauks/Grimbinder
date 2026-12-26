@@ -13,6 +13,7 @@ export const reports = {
 	'reports.kind.removal': 'Harmful or private content',
 	'reports.kind.security': 'Security problem',
 	'reports.kind.word': 'Word stopped by mistake',
+	'reports.kind.picture': 'Picture to check',
 	'reports.rule': 'What is wrong',
 	'reports.rule.choose': 'Choose one',
 	'reports.rule.minors': 'Sexual content with someone under 18',

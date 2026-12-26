@@ -2,27 +2,42 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { SlowVotesView } from '#lib/core/sync/slow-votes.ts';
-	import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
+	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import NominationRow from './NominationRow.svelte';
+	import PlanDialog, { type PlanAbout } from './PlanDialog.svelte';
+	import SlowPlans from './SlowPlans.svelte';
 
 	/**
 	 * A slow game's votes on a player's device (plan M198): today's nominations, all open until the
-	 * day's time is up, each with the hands so far and this player's own vote to give or take back.
+	 * day's time is up, each with the hands so far and this player's own vote to give, take back or plan ahead, then
+	 * what they have planned.
 	 */
 	interface Props {
+		player: RoomPlayer;
 		view: SlowVotesView;
-		seats: readonly PublicSeat[];
-		/** This player's seat; someone watching only reads. */
-		mine?: SeatId;
-		onVote: (voteId: string, up: boolean) => void;
+		/** The game has nights, when the Storyteller may ask a player to choose. */
+		nights: boolean;
 	}
 
-	let { view, seats, mine, onVote }: Props = $props();
+	let { player, view, nights }: Props = $props();
+
+	const seats = $derived(player.view?.public?.seats ?? []);
+	/** This player's seat; someone watching only reads. */
+	const mine = $derived(player.view?.me.seatId);
+	/** The day's own clock, while it is running. */
+	const day = $derived.by(() => {
+		const { now, timer } = player.view?.public ?? {};
+		return timer?.slow && timer.startedAt !== undefined && now?.kind !== 'night' && !view.over
+			? { startedAt: timer.startedAt, endsAt: timer.startedAt + timer.durationMs }
+			: undefined;
+	});
+	const nominees = $derived((day && player.view?.nominate) || []);
+	let planning = $state<PlanAbout>();
 
 	const nameOf = (id: SeatId): PlayerName => {
 		const seat = seats.find((s) => s.seatId === id);
@@ -57,11 +72,19 @@
 				{#if mine}
 					<div class="own">
 						<Button
+							icon="timer"
+							variant="quiet"
+							disabled={!day}
+							onclick={() =>
+								(planning = { kind: 'vote', voteId, nominee, voted, secret: !!hidden })}
+							>{t('nomination-vote.plan.button')}</Button
+						>
+						<Button
 							variant={voted ? undefined : 'accent'}
 							icon={voted ? 'check' : dead ? 'ghostVote' : 'vote'}
 							aria-label={voted ? t('nomination-vote.slow.takeBack') : undefined}
 							disabled={!view.mayVote}
-							onclick={() => onVote(voteId, !voted)}
+							onclick={() => player.slowVote(voteId, !voted)}
 							>{voted
 								? t('nomination-vote.slow.voted')
 								: t(dead ? 'nomination-vote.ghost' : 'nomination-vote.slow.vote')}</Button
@@ -72,6 +95,31 @@
 		{:else}<NoneState as="li" icon="vote" text={t('none.nominations')} />{/each}
 	</ol>
 </Collapsible>
+
+{#if mine}
+	<SlowPlans
+		plans={view.plans ?? []}
+		votes={view.votes}
+		{nameOf}
+		{nights}
+		onNominate={nominees.length ? () => (planning = { kind: 'nominate' }) : undefined}
+		onAnswer={() => (planning = { kind: 'answer' })}
+		onDrop={(id) => player.dropPlan(id)}
+	/>
+	{#if planning}
+		<PlanDialog
+			about={planning}
+			{seats}
+			{mine}
+			{nameOf}
+			{nominees}
+			day={day ?? { startedAt: 0, endsAt: 0 }}
+			hasNeeded={view.needed !== undefined}
+			onPlan={(plan) => player.plan(plan)}
+			onClose={() => (planning = undefined)}
+		/>
+	{/if}
+{/if}
 
 <style>
 	ol {
@@ -84,6 +132,8 @@
 	}
 	.own {
 		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
 		padding: 0 var(--space-2) var(--space-3);
 	}
 </style>

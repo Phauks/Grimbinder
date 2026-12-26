@@ -16,6 +16,7 @@ import type { PlayerView, SharedGrimoire, WaitingView } from '#lib/core/sync/roo
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
+import type { PlanDoes } from '#lib/core/sync/slow-plans.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
@@ -31,10 +32,11 @@ import {
 import { RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
+import { avatarCheck } from '#lib/features/player/avatar-check.svelte.ts';
 import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 import { ensureTerms } from '#lib/features/account/guest-terms.svelte.ts';
 import { ownHostKey } from './host-storage.ts';
-import { putRoomImage } from './room-images.ts';
+import { PictureRefused, putRoomImage } from './room-images.ts';
 import { callTownPush } from './call-town-push.svelte.ts';
 import { dealtSeats } from '#lib/core/town/dealt-seats.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
@@ -367,9 +369,11 @@ export class RoomPlayer {
 			const hash = putRoomImage(this.code, this.#key, image);
 			this.#uploaded = { game, image, hash };
 			return await hash;
-		} catch {
-			// Offline or turned down: the initials stand in, and the next connect tries again.
-			this.#uploaded = undefined;
+		} catch (error) {
+			// Offline or turned down: the initials stand in, and the next connect tries again. One
+			// the check held is not sent again this game.
+			if (error instanceof PictureRefused) void avatarCheck.refused(error.state);
+			else this.#uploaded = undefined;
 			return undefined;
 		}
 	}
@@ -435,6 +439,15 @@ export class RoomPlayer {
 	/** This player's own hand in one of a slow game's votes. */
 	slowVote(voteId: string, up: boolean): boolean {
 		return this.#socket.send({ type: 'raise-hand', voteId, up });
+	}
+
+	/** Plans one action ahead in a slow game, for the room to do at its moment. */
+	plan(plan: PlanDoes): boolean {
+		return this.#socket.send({ type: 'plan', id: crypto.randomUUID(), plan });
+	}
+
+	dropPlan(id: string): boolean {
+		return this.#socket.send({ type: 'drop-plan', id });
 	}
 
 	/** Nominates `nominee`, whom the room says this phone may (`view.nominate`). */

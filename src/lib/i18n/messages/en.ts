@@ -41,6 +41,7 @@ import { support } from '#lib/i18n/messages/en/support.ts';
 import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
+import { downloads } from '#lib/i18n/messages/en/downloads.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
@@ -66,6 +67,7 @@ import { callHost } from '#lib/i18n/messages/en/call-host.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { discord } from '#lib/i18n/messages/en/discord.ts';
 import { forum } from '#lib/i18n/messages/en/forum.ts';
+import { pictures } from '#lib/i18n/messages/en/pictures.ts';
 import { words } from '#lib/i18n/messages/en/words.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
@@ -139,6 +141,7 @@ export const en = {
 	...plans,
 	...support,
 	...showcase,
+	...downloads,
 	...publicGames,
 	...schedule,
 	...wordGames,
@@ -159,6 +162,7 @@ export const en = {
 	...narrator,
 	...voice,
 	...stream,
+	...pictures,
 	...words,
 	...workshop,
 	...art,

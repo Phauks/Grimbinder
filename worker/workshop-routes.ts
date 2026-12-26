@@ -69,6 +69,8 @@ import { connectorScripts } from './workshop-connector.ts';
 import { linkedScript } from './workshop-linked.ts';
 import { fileProblem } from './workshop-check.ts';
 import { handleAchievements } from './workshop-achievement-routes.ts';
+import { pictureState } from './pictures/state.ts';
+import { tellOwner } from './pictures/tell-owner.ts';
 import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
@@ -426,7 +428,16 @@ async function picture(
 	{ id, hash }: { id: string; hash: string }
 ): Promise<Response> {
 	let found = await store.picture(id, hash);
-	if (!found) {
+	const state = found && (await pictureState(env, found.bytes, hash));
+	// One the picture check held shows to who works on the item, and to nobody once an admin said no.
+	const held = state !== undefined && state !== 'fine';
+	if (found && held) await tellOwner(env, hash, found.owner, state);
+	if (state === 'removed') found = undefined;
+	else if (held) {
+		const auth = await getUser(request, env);
+		const theirs = auth && (await store.picture(id, hash, { account: auth.userId }));
+		found = theirs?.theirs ? theirs : undefined;
+	} else if (!found) {
 		const auth = await getUser(request, env);
 		if (auth) {
 			found =
@@ -443,7 +454,7 @@ async function picture(
 			'X-Content-Type-Options': 'nosniff',
 			'Content-Security-Policy': "default-src 'none'",
 			// Its address names its bytes, so it never changes; a day, so a hidden one goes.
-			'Cache-Control': found.open ? 'public, max-age=86400' : 'private, no-store'
+			'Cache-Control': found.open && !held ? 'public, max-age=86400' : 'private, no-store'
 		}
 	});
 }

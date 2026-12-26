@@ -364,12 +364,7 @@
 							{@render history?.()}
 						{:else if view === 'votes'}
 							{#if room?.view?.slowVotes}
-								<SlowVotes
-									view={room.view.slowVotes}
-									seats={room.view.public?.seats ?? []}
-									mine={room.view.me.seatId}
-									onVote={(voteId, up) => room.slowVote(voteId, up)}
-								/>
+								<SlowVotes player={room} view={room.view.slowVotes} nights={gameHasNights()} />
 							{/if}
 						{:else if view === 'guess'}
 							{#if room}

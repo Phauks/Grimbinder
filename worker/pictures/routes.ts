@@ -1,0 +1,135 @@
+/**
+ * The picture check's routes (core/protocol/pictures/picture-check.ts): asked as someone chooses
+ * a picture, and for an admin to decide about one that didn't pass.
+ */
+import {
+	MAX_CHECKED_BYTES,
+	parseReportPicturePath,
+	PICTURE_ASK_API,
+	PICTURE_CHECK_API,
+	PICTURE_DECISIONS,
+	type PictureAnswer,
+	type PictureDecision,
+	type PictureState,
+	type PictureVerdict
+} from '../../src/lib/core/protocol/pictures/picture-check.ts';
+import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
+import { readCappedBytes, readCappedJson } from '../../src/lib/core/sync/request-body.ts';
+import { isRoomImageType } from '../../src/lib/core/sync/room-images.ts';
+import { userStub } from '../account/objects.ts';
+import { getUser } from '../account/routes.ts';
+import { isAdmin } from '../admins.ts';
+import { clientAddress, noStore, text } from '../http.ts';
+import { accountById } from '../report-about.ts';
+import { reportBox } from '../report-box.ts';
+import { fromApp, tellAdmins, type ReportsEnv } from '../reports.ts';
+import { pictureState } from './state.ts';
+import { tellOwner } from './tell-owner.ts';
+import type { PictureAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+
+export interface PictureRoutesEnv extends ReportsEnv {
+	/** Per-address limit on pictures checked (wrangler.jsonc). */
+	PICTURE_CHECKS: RateLimit;
+}
+
+const answer = (state: PictureState): Response =>
+	Response.json({ state } satisfies PictureAnswer, { headers: noStore });
+
+/** Handles `/api/pictures/` and `/api/reports/<id>/picture`; undefined for other paths. */
+export async function handlePictures(
+	request: Request,
+	env: PictureRoutesEnv,
+	url: URL,
+	later: (work: Promise<unknown>) => void
+): Promise<Response | undefined> {
+	const report = parseReportPicturePath(url.pathname);
+	if (report !== undefined) return adminPicture(request, env, url, report);
+	const asks = url.pathname === PICTURE_ASK_API;
+	if (!asks && url.pathname !== PICTURE_CHECK_API) return undefined;
+	if (request.method !== 'POST') return text('Method not allowed', 405);
+	if (request.headers.get('Origin') !== url.origin) {
+		return text('This request must come from the app', 403);
+	}
+	const limit = asks ? env.REPORT_CREATES : env.PICTURE_CHECKS;
+	if (env.SHARE_LIMITS !== 'off' && !(await limit.limit({ key: clientAddress(request) })).success) {
+		return text('Slow down', 429);
+	}
+	const type = request.headers.get('Content-Type');
+	if (!isRoomImageType(type)) return text('Not a picture', 415);
+	const bytes = await readCappedBytes(request, MAX_CHECKED_BYTES);
+	if (!bytes) return text('Too large', 413);
+	const hash = await sha256Hex(bytes);
+	const state = await pictureState(env, bytes.buffer, hash);
+	if (!asks || state !== 'held') return answer(state);
+
+	const box = reportBox(env);
+	const sender = await getUser(request, env);
+	const about = sender && (await accountById(env, sender.userId));
+	const now = Date.now();
+	const id = await box.askAboutPicture(
+		{ hash, type, bytes: bytes.buffer },
+		{
+			kind: 'picture',
+			title: `${about?.name || 'Someone'} asked about a picture`,
+			body: 'The automatic check stopped this picture. Only the person who added it can see it until you decide.'
+		},
+		now,
+		sender?.userId,
+		about
+	);
+	if (id === undefined) return text('Full', 503);
+	later(tellAdmins(env, url, box, id, now));
+	return answer('asked');
+}
+
+const LOGGED = {
+	allow: 'picture-allowed',
+	remove: 'picture-removed',
+	'child-abuse': 'picture-locked'
+} as const satisfies Record<PictureVerdict, PictureAction>;
+
+/** What a report asks an admin to look at, and the decision about it. Anyone else gets a 404. */
+async function adminPicture(
+	request: Request,
+	env: PictureRoutesEnv,
+	url: URL,
+	report: number
+): Promise<Response> {
+	const auth = await getUser(request, env);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
+	const box = reportBox(env);
+	if (request.method === 'GET') {
+		const found = await box.askedPicture(report);
+		if (!found) return text('Not found', 404);
+		return new Response(found.bytes, {
+			headers: {
+				...noStore,
+				'Content-Type': found.type,
+				'X-Content-Type-Options': 'nosniff',
+				'Content-Security-Policy': "default-src 'none'"
+			}
+		});
+	}
+	if (request.method !== 'POST') return text('Method not allowed', 405);
+	if (!fromApp(request, url)) return text('This request must come from the app', 403);
+	const body = (await readCappedJson(request, 100)) as Partial<PictureDecision> | undefined;
+	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
+	if (!decision) return text('Bad decision', 400);
+	const now = Date.now();
+	const { account } = (await box.answering(report)) ?? {};
+	const user =
+		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
+	const hash = await box.decidePicture(
+		report,
+		decision,
+		now,
+		account ? { account, username: user?.username, email: user?.email } : undefined
+	);
+	if (!hash) return text('Not found', 404);
+	// The log's lines about an account are in its Download my data, and someone reported to the
+	// authorities must not learn it from us: that line names the report alone.
+	const named = account && decision !== 'child-abuse' ? { account } : {};
+	await box.addLog({ at: now, admin: auth.userId, action: LOGGED[decision], report, ...named });
+	if (account && decision !== 'allow') await tellOwner(env, hash, { account }, 'removed');
+	return new Response(null, { status: 204, headers: noStore });
+}
