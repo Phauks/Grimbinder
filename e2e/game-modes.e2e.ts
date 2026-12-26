@@ -235,7 +235,7 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	// The first mode is the game's: its About and settings show.
 	await expect(
 		modesPanel(page).getByTestId('mode-about').getByTestId('inspect-about')
-	).toContainText('three drafted characters');
+	).toContainText('keep one of three');
 	// The dialog lists the conflicts first, each side with its own switch.
 	const picks = await openModesAndRules(page);
 	const conflicts = picks.getByTestId('rule-conflicts');
@@ -962,12 +962,12 @@ test(
 		await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
 		// Its About names the source, with Trevor's approved description (2026-10-18).
 		const about = modesPanel(page).getByTestId('mode-about');
-		await expect(about.getByTestId('inspect-about')).toContainText('three drafted characters');
+		await expect(about.getByTestId('inspect-about')).toContainText('keep one of three');
 		await expect(about.locator('a[href="https://grimbits.com/draft-buffet/"]')).toHaveCount(1);
 		// The description wraps so it reads whole, never cut off (Trevor, 2026-10-18).
 		const description = about.getByTestId('inspect-about');
 		expect(await description.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-		await expect(description).toContainText('The demon gets no bluffs.');
+		await expect(description).toContainText('The Demon gets no bluffs.');
 
 		// Role Recycling is the Storyteller's choice (Trevor, 2026-10-18): off by default.
 		const recycling = modesPanel(page).getByRole('checkbox', { name: 'Role Recycling' });
@@ -2061,11 +2061,11 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	const about = page.getByTestId('game-about');
 	await chooseClocktower(page);
 	// Trevor approved each game's summary word for word ("Those are fine for now").
-	await expect(about).toContainText('A social deduction game run by a Storyteller.');
+	await expect(about).toContainText('Good hunts the Demon, while evil hides it and lies.');
 	// The wiki is never linked (Trevor, 2026-12-17), so Clocktower has no source page.
 	await expect(about.getByRole('link')).toHaveCount(0);
 	await chooseGame(page, 'Werewolf');
-	await expect(about).toContainText('Werewolves secretly kill a villager each night');
+	await expect(about).toContainText('Werewolves kill a villager each night');
 	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
 });
 
@@ -2621,7 +2621,7 @@ test('New game previews the script as it will play, beside the settings', async 
 	const preview = page.getByRole('complementary', { name: 'Script preview' });
 	await expect(preview.getByRole('heading', { name: 'Script preview' })).toBeVisible();
 	await expect(preview).toContainText('Washerwoman');
-	await expect(preview).not.toContainText('One seat is dealt a character but has no player');
+	await expect(preview).not.toContainText('One seat has a character but no player');
 	await chooseScript(page, 'Bad Moon Rising', modesPanel(page));
 	await expect(preview).toContainText('Grandmother');
 	await expect(preview).not.toContainText('Washerwoman');
