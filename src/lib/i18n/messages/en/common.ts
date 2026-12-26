@@ -10,7 +10,7 @@ export const common = {
 	'common.slowConnection': 'Slow connection',
 	'common.planMark.supporter': 'Supporter',
 	'common.planMark.pro': 'Pro',
-	'common.noVoice': 'This device can’t read aloud',
+	'common.noVoice': 'Read aloud: this device has no voice',
 	'common.moreTabs': 'More tabs',
 	'common.searchShortcut': 'Search (press /)',
 	'common.searchReminders': 'Search reminders',
