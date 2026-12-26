@@ -10,7 +10,7 @@
 			"url": "https://www.eblong.com/zarf/werewolf.html"
 		}
 	],
-	"about": "Werewolves are hiding in a small town. They kill somebody every night, and every day the town votes on who to execute. Choose from 58 roles, with Vampires and loners who play for themselves.",
+	"about": "Werewolves kill every night, and the town votes every day. 58 roles, with Vampires and loners who play for themselves.",
 	"version": 1,
 	"categories": ["Execution games"],
 	"game": {
@@ -400,9 +400,9 @@
 			"id": "townwitch",
 			"name": "Witch",
 			"team": "villager",
-			"ability": "You have one cure and one poison for the whole game. At night the cure rescues the Werewolves' victim, and the poison kills anyone you like. Both can go on one night.",
-			"firstNightReminder": "Show the Witch who the Werewolves picked. For the cure, put Saved there and No Save on the Witch. For the poison, put Dead on the player the Witch picks and No Kill on the Witch. Wake the Witch every night, even with nothing left to use.",
-			"otherNightReminder": "Show the Witch who the Werewolves picked. For the cure, put Saved there and No Save on the Witch. For the poison, put Dead on the player the Witch picks and No Kill on the Witch. Wake the Witch every night, even with nothing left to use.",
+			"ability": "You have one cure and one poison. At night, the cure saves the Werewolves' victim, and the poison kills anyone. You may use both together.",
+			"firstNightReminder": "Show the Witch the Werewolves' pick. Cure: Saved there, No Save on the Witch. Poison: Dead on their pick, No Kill on the Witch. Wake them every night.",
+			"otherNightReminder": "Show the Witch the Werewolves' pick. Cure: Saved there, No Save on the Witch. Poison: Dead on their pick, No Kill on the Witch. Wake them every night.",
 			"reminders": ["Saved", "Dead", "No Save", "No Kill"],
 			"rules": {
 				"protects": {
@@ -456,8 +456,8 @@
 			"name": "Hedge Wizard",
 			"team": "villager",
 			"ability": "A second Witch: one cure for the Werewolves' victim and one poison for anyone, each used on a night you choose, or both together.",
-			"firstNightReminder": "Show the Hedge Wizard who the Werewolves picked. For the cure, put Saved there and No Save on the Hedge Wizard. For the poison, put Dead on the player they pick and No Kill on the Hedge Wizard. Wake the Hedge Wizard every night, even with nothing left to use.",
-			"otherNightReminder": "Show the Hedge Wizard who the Werewolves picked. For the cure, put Saved there and No Save on the Hedge Wizard. For the poison, put Dead on the player they pick and No Kill on the Hedge Wizard. Wake the Hedge Wizard every night, even with nothing left to use.",
+			"firstNightReminder": "Show them the Werewolves' pick. Cure: Saved there, No Save on the Hedge Wizard. Poison: Dead on their pick, No Kill on the Hedge Wizard. Wake them every night.",
+			"otherNightReminder": "Show them the Werewolves' pick. Cure: Saved there, No Save on the Hedge Wizard. Poison: Dead on their pick, No Kill on the Hedge Wizard. Wake them every night.",
 			"reminders": ["Saved", "Dead", "No Save", "No Kill"],
 			"rules": {
 				"protects": {
@@ -512,7 +512,7 @@
 			"id": "hunter",
 			"name": "Hunter",
 			"team": "villager",
-			"ability": "Your last shot never misses: the moment you die, name somebody to die with you. After a death at night, you name them when morning comes.",
+			"ability": "The moment you die, name somebody to die with you. If you die at night, you name them in the morning.",
 			"reminders": ["Dead"],
 			"rules": {
 				"actsWhenDead": true,
@@ -548,9 +548,9 @@
 			"id": "dowser",
 			"name": "Dowser",
 			"team": "villager",
-			"ability": "On one night of your choice, hold your rod over somebody. You learn if a Werewolf is there or in either seat beside them, but not which seat.",
-			"firstNightReminder": "If the rod is unused, the Dowser may pick somebody: put Seen there. Nod if a Werewolf sits in that seat or one beside it, and shake your head if not. Then put No Ability on the Dowser.",
-			"otherNightReminder": "If the rod is unused, the Dowser may pick somebody: put Seen there. Nod if a Werewolf sits in that seat or one beside it, and shake your head if not. Then put No Ability on the Dowser.",
+			"ability": "Once, at night, pick somebody. You learn if they or either neighbour is a Werewolf, but not which.",
+			"firstNightReminder": "Unless the rod is used, the Dowser may pick somebody: put Seen there. Nod if a Werewolf is there or beside it. Then put No Ability on the Dowser.",
+			"otherNightReminder": "Unless the rod is used, the Dowser may pick somebody: put Seen there. Nod if a Werewolf is there or beside it. Then put No Ability on the Dowser.",
 			"reminders": ["Seen", "No Ability"],
 			"rules": {
 				"learns": {
@@ -628,7 +628,7 @@
 			"id": "schoolteacher",
 			"name": "Schoolteacher",
 			"team": "villager",
-			"ability": "Every night, you may tell somebody to hush, even yourself. All the next day they say nothing, though they can point and vote. Nobody gets hushed by you twice.",
+			"ability": "Every night, you may hush somebody new, even yourself: all the next day they can't speak, only point and vote.",
 			"firstNightReminder": "The Schoolteacher may pick somebody they have not hushed yet: put Hushed there. That player says nothing tomorrow, but can point and vote.",
 			"otherNightReminder": "The Schoolteacher may pick somebody they have not hushed yet: put Hushed there. That player says nothing tomorrow, but can point and vote.",
 			"reminders": ["Hushed"],
@@ -698,7 +698,7 @@
 			"id": "coachdriver",
 			"name": "Coach Driver",
 			"team": "villager",
-			"ability": "Every night, pick somebody else to take on a trip. They miss the whole next day: no talking, no voting, no part in the game, and nothing in town can kill them.",
+			"ability": "Every night, pick somebody else to leave town. All the next day, they can't talk or vote, and nothing in town can kill them.",
 			"firstNightReminder": "The Coach Driver picks somebody else: put Out Of Town there. That player misses tomorrow.",
 			"otherNightReminder": "The Coach Driver picks somebody else: put Out Of Town there. That player misses tomorrow.",
 			"reminders": ["Out Of Town"],
@@ -854,7 +854,7 @@
 			"id": "ghost",
 			"name": "Ghost",
 			"team": "villager",
-			"ability": "The first night kills you. From then on, that night included, you may leave the town a single letter of the alphabet each night. Never spell out a name or initials, and give no other hints.",
+			"ability": "You die on the first night. Every night, you may give the town one letter. Never spell a name or initials, or give other hints.",
 			"firstNightReminder": "The Ghost dies: put Dead there. Hand them paper for one letter of the alphabet, never a name or initials.",
 			"otherNightReminder": "Hand the Ghost paper for one letter of the alphabet, never a name or initials.",
 			"reminders": ["Dead"],
@@ -905,7 +905,7 @@
 			"id": "matchmaker",
 			"name": "Matchmaker",
 			"team": "villager",
-			"ability": "On the first night, pair up two players as Lovers. When one dies, so does the other. Lovers from different teams win only by being the last two alive.",
+			"ability": "On the first night, pair two Lovers. When one dies, so does the other. From different teams, they win only as the last two alive.",
 			"firstNightReminder": "The Matchmaker picks two players: put Lover on both. Then wake the pair so that each knows the other.",
 			"reminders": ["Lover", "Lover"],
 			"rules": {
@@ -941,7 +941,7 @@
 			"id": "heir",
 			"name": "Heir",
 			"team": "villager",
-			"ability": "On the first night, pick somebody to inherit from. You side with the Settlers while they live. When they die, their role and their team pass to you, and you hear what you are the following night.",
+			"ability": "On the first night, pick somebody. You side with the Settlers until they die, then get their role and team. You're told the following night.",
 			"firstNightReminder": "The Heir picks somebody: put Benefactor there.",
 			"reminders": ["Benefactor"],
 			"rules": {
@@ -1117,7 +1117,7 @@
 			"id": "keyholekid",
 			"name": "Keyhole Kid",
 			"team": "villager",
-			"ability": "You may sneak a look while the Werewolves are up. Don't get caught: the pack can point out who it thinks you are, and a right guess kills you.",
+			"ability": "You may peek while the Werewolves are awake. They can point out who they think you are, and a right guess kills you.",
 			"firstNightReminder": "The Keyhole Kid may have looked while the Werewolves were up. If the pack pointed out the right player, put Dead on the Keyhole Kid.",
 			"otherNightReminder": "The Keyhole Kid may have looked while the Werewolves were up. If the pack pointed out the right player, put Dead on the Keyhole Kid.",
 			"reminders": ["Dead"],
@@ -1230,7 +1230,7 @@
 			"id": "lamplighter",
 			"name": "Lamplighter",
 			"team": "villager",
-			"ability": "Every night, you may light the Werewolves to the wrong door: their attack lands on a player next to the one they picked. You can also leave it be.",
+			"ability": "Every night, you may move the Werewolves' attack to a player next to the one they picked.",
 			"firstNightReminder": "Show the Lamplighter who the Werewolves picked. They may point to a player next to that one: if so, move Dead there, and the first player is safe.",
 			"otherNightReminder": "Show the Lamplighter who the Werewolves picked. They may point to a player next to that one: if so, move Dead there, and the first player is safe.",
 			"rules": {
@@ -1254,7 +1254,7 @@
 			"id": "foundling",
 			"name": "Foundling",
 			"team": "villager",
-			"ability": "On the first night, pick somebody to look up to. While they live, you are a Settler. When they die, the pack takes you in and you are a Werewolf.",
+			"ability": "On the first night, pick somebody to look up to. You're a Settler until they die, then you're a Werewolf and join the pack.",
 			"firstNightReminder": "The Foundling picks somebody: put Guardian there.",
 			"otherNightReminder": "If the player with Guardian has died, put Werewolf on the Foundling. They belong to the pack now, and wake with it from tonight.",
 			"reminders": ["Guardian", "Werewolf"],
@@ -1334,7 +1334,7 @@
 			"id": "bookmaker",
 			"name": "Bookmaker",
 			"team": "villager",
-			"ability": "On the first night, bet on the team you think will win. If your bet comes good and you live to see it, you win on your own. Until then you side with the Settlers.",
+			"ability": "On the first night, bet on a team to win. If you're right and alive, you win alone. Until then, you side with the Settlers.",
 			"firstNightReminder": "The Bookmaker bets on a team. Put Settlers Win, Werewolves Win or Vampires Win on them.",
 			"reminders": ["Settlers Win", "Werewolves Win", "Vampires Win"],
 			"rules": {
@@ -1532,7 +1532,7 @@
 			"id": "stray",
 			"name": "Stray",
 			"team": "werewolf",
-			"ability": "You run with the pack and wake with it, but its win isn't yours. You win as the last one alive, or with one other survivor who isn't a Werewolf.",
+			"ability": "You wake with the pack, but don't win with it. You win as the last one alive, or with one other who isn't a Werewolf.",
 			"rules": {
 				"evilInfo": {
 					"none": true
@@ -1575,7 +1575,7 @@
 			"id": "lateriser",
 			"name": "Late Riser",
 			"team": "werewolf",
-			"ability": "You are a Werewolf who sleeps too soundly to hunt. The first death in the pack wakes you, and you hunt with it every night after.",
+			"ability": "You're a Werewolf, but you don't wake with the pack until one of its members dies.",
 			"otherNightReminder": "A Werewolf has died, so the Late Riser wakes with the pack from tonight on.",
 			"rules": {
 				"evilInfo": {
@@ -1599,9 +1599,9 @@
 			"id": "glutton",
 			"name": "Glutton",
 			"team": "werewolf",
-			"ability": "You belong to the pack and wake with it. When its victim is sitting next to you, you may kill the player on your left, on your right, or both. If the Lamplighter moved the attack, you go hungry.",
-			"firstNightReminder": "If the pack's victim sits next to the Glutton, they may pick one or both of the players beside them: put Dead on each. Skip this if the Lamplighter moved the attack.",
-			"otherNightReminder": "If the pack's victim sits next to the Glutton, they may pick one or both of the players beside them: put Dead on each. Skip this if the Lamplighter moved the attack.",
+			"ability": "You're in the pack. If its victim sits beside you, you may kill either neighbour or both, unless the Lamplighter moved the attack.",
+			"firstNightReminder": "If the pack's victim sits next to the Glutton, they may pick either neighbour or both: put Dead on each. Skip this if the Lamplighter moved the attack.",
+			"otherNightReminder": "If the pack's victim sits next to the Glutton, they may pick either neighbour or both: put Dead on each. Skip this if the Lamplighter moved the attack.",
 			"reminders": ["Dead"],
 			"rules": {
 				"evilInfo": {
@@ -1647,7 +1647,7 @@
 			"id": "turncoat",
 			"name": "Turncoat",
 			"team": "werewolf",
-			"ability": "You wake with the pack, but you want everyone dead. Every second night you get up again alone, and may kill anyone, even a Werewolf. You win only as the last one alive.",
+			"ability": "You wake with the pack. Every second night, you wake again and may kill anyone, even a Werewolf. You win only if you're last alive.",
 			"otherNightReminder": "Every second night, wake the Turncoat alone. They may pick anyone, even a Werewolf: put Dead there.",
 			"reminders": ["Dead"],
 			"rules": {
@@ -1692,7 +1692,7 @@
 			"id": "tagalong",
 			"name": "Tagalong",
 			"team": "werewolf",
-			"ability": "You belong to the pack and wake with it, but you have never hunted alone. When you are the only Werewolf left, there are no more kills at night.",
+			"ability": "You're in the pack. When you're the only Werewolf left, there are no more kills at night.",
 			"firstNightReminder": "If no other Werewolf is alive, put Harmless on the Tagalong: the pack kills nobody tonight.",
 			"otherNightReminder": "If no other Werewolf is alive, put Harmless on the Tagalong: the pack kills nobody tonight.",
 			"reminders": ["Harmless"],
@@ -1728,7 +1728,7 @@
 			"id": "muzzler",
 			"name": "Muzzler",
 			"team": "werewolf",
-			"ability": "You belong to the pack and wake with it. Every night, you may also muzzle somebody: all the next day they say nothing, though they can point and vote. Nobody gets muzzled by you twice.",
+			"ability": "You're in the pack. Every night, you may muzzle somebody new: all the next day they can't speak, only point and vote.",
 			"firstNightReminder": "The Muzzler may pick somebody they have not muzzled yet: put Hushed there. That player says nothing tomorrow, but can point and vote.",
 			"otherNightReminder": "The Muzzler may pick somebody they have not muzzled yet: put Hushed there. That player says nothing tomorrow, but can point and vote.",
 			"reminders": ["Hushed"],
@@ -1801,7 +1801,7 @@
 			"id": "devotedwolf",
 			"name": "Devoted Wolf",
 			"team": "werewolf",
-			"ability": "You belong to the pack and wake with it. On the first night, lose your heart to somebody. If they die, you die of grief. If you die, they carry on.",
+			"ability": "You're in the pack. On the first night, fall for somebody. If they die, you die too, but not the other way round.",
 			"firstNightReminder": "The Devoted Wolf picks somebody: put Beloved there.",
 			"reminders": ["Beloved"],
 			"rules": {
@@ -1841,7 +1841,7 @@
 			"id": "blacksmith",
 			"name": "Blacksmith",
 			"team": "villager",
-			"ability": "You are too tough to go quickly. When the Werewolves pick you, you last through that night and the next day, and die the night after.",
+			"ability": "When the Werewolves pick you, you live through that night and the next day, and die the night after.",
 			"firstNightReminder": "If the Werewolves picked the Blacksmith, put Wounded there. They live through tonight.",
 			"otherNightReminder": "If the Blacksmith has been Wounded since last night, they die: put Dead there. If the Werewolves picked them tonight, put Wounded there instead.",
 			"reminders": ["Wounded", "Dead"],
@@ -1882,7 +1882,7 @@
 			"id": "oldtimer",
 			"name": "Old-Timer",
 			"team": "villager",
-			"ability": "Your time is nearly up. You get as many nights as there are Werewolves, and one more; on the next night you die, whoever else does. Every Werewolf that dies costs you one of those nights.",
+			"ability": "You live as many nights as there are Werewolves, plus one, then die the next night. Each Werewolf that dies costs you a night.",
 			"otherNightReminder": "Count the living Werewolves and add one. If more nights than that have gone by, the Old-Timer dies: put Dead there.",
 			"reminders": ["Dead"],
 			"rules": {
@@ -1943,7 +1943,7 @@
 					"reminders": [
 						{
 							"label": "Is The Late Bloomer",
-							"text": "Put [Is The Late Bloomer] on the Late Bloomer. Mix a Werewolf, a Settler and all the roles not otherwise in play, and draw one without revealing it: it becomes the Late Bloomer's role",
+							"text": "Put [Is The Late Bloomer] on the Late Bloomer. Secretly draw their role from a Werewolf, a Settler and every role not in play",
 							"target": {
 								"self": true
 							},
@@ -1967,7 +1967,7 @@
 			"id": "accomplice",
 			"name": "Accomplice",
 			"team": "werewolf-team",
-			"ability": "You win with the Werewolves. You know each of them by sight, but you stay in bed while they hunt, and the Seer takes you for a Settler.",
+			"ability": "You win with the Werewolves and know who they are, but you don't wake with them. The Seer sees you as a Settler.",
 			"firstNightReminder": "Wake the Accomplice. The Werewolves keep their eyes shut and put a hand up, so the Accomplice can see who they are.",
 			"rules": {
 				"evilInfo": {
@@ -2003,7 +2003,7 @@
 			"id": "rivalseer",
 			"name": "Rival Seer",
 			"team": "werewolf-team",
-			"ability": "You win with the Werewolves, though you don't know them and they don't know you. Every night, pick somebody and learn if they are the Seer.",
+			"ability": "You win with the Werewolves, but none of you know each other. Every night, pick somebody and learn if they're the Seer.",
 			"firstNightReminder": "The Rival Seer picks somebody: put Seen there. Nod for the Seer, and shake your head for anyone else.",
 			"otherNightReminder": "The Rival Seer picks somebody: put Seen there. Nod for the Seer, and shake your head for anyone else.",
 			"reminders": ["Seen"],
@@ -2053,7 +2053,7 @@
 			"id": "vampire",
 			"name": "Vampire",
 			"team": "vampire",
-			"ability": "Every night, you and the other Vampires wake and agree on somebody to bite. The bite takes a day: they die tomorrow, after the town has voted. Werewolves can't kill you.",
+			"ability": "Every night, the Vampires wake and agree on somebody to bite, who dies the next day after the vote. Werewolves can't kill you.",
 			"firstNightReminder": "Wake the Vampires so they can find each other. They agree on somebody who isn't a Vampire: put Bitten there. That player dies tomorrow, after the vote.",
 			"otherNightReminder": "Wake the Vampires. They agree on somebody who isn't a Vampire: put Bitten there. That player dies tomorrow, after the vote.",
 			"reminders": ["Bitten"],
@@ -2166,7 +2166,7 @@
 			"id": "grudgeholder",
 			"name": "Grudge Holder",
 			"team": "other-team",
-			"ability": "On the first night, pick two players you can't stand. You win if you outlive them both and are alive when the game ends. That doesn't stop another team from winning too.",
+			"ability": "On the first night, pick two players you can't stand. You also win if they're dead and you're alive when the game ends.",
 			"firstNightReminder": "The Grudge Holder picks two players: put Target on both.",
 			"reminders": ["Target", "Target"],
 			"rules": {
@@ -2217,7 +2217,7 @@
 			"id": "recruiter",
 			"name": "Recruiter",
 			"team": "other-team",
-			"ability": "Every night, sign somebody up for your secret club. They are never told. You win if everyone alive when the game ends is a member, whether you lived or not. That doesn't stop another team from winning too.",
+			"ability": "Every night, secretly sign somebody up for your club. You also win, even dead, if everyone alive at the end is a member.",
 			"firstNightReminder": "The Recruiter picks somebody: put Member there. Don't tell that player.",
 			"otherNightReminder": "The Recruiter picks somebody: put Member there. Don't tell that player.",
 			"reminders": ["Member"],
@@ -2275,7 +2275,7 @@
 			"id": "midnightcaller",
 			"name": "Midnight Caller",
 			"team": "other-team",
-			"ability": "When the Werewolves can't settle on a victim, you settle it. You win if nobody else who gets up at night is alive when the game ends. That doesn't stop another team from winning too.",
+			"ability": "You settle the Werewolves' ties. You also win if nobody else who wakes at night is alive at the end.",
 			"firstNightReminder": "If the Werewolves couldn't settle on a victim, the Midnight Caller picks one: put the Werewolves' Dead there.",
 			"otherNightReminder": "If the Werewolves couldn't settle on a victim, the Midnight Caller picks one: put the Werewolves' Dead there.",
 			"rules": {
@@ -2319,7 +2319,7 @@
 			"id": "luckyhorseshoe",
 			"name": "Lucky Horseshoe",
 			"team": "villager",
-			"ability": "An extra card, dealt on top of somebody's role. While they hold it, no vote and no attack can kill them. On each later night they may hand it to somebody who hasn't held it yet. If they keep it instead, it leaves the game.",
+			"ability": "An extra card. No vote or attack can kill its holder. Each later night, they pass it to somebody new or it leaves the game.",
 			"remindersGlobal": ["Horseshoe"],
 			"special": [
 				{

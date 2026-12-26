@@ -1,10 +1,10 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 15,
+	"version": 16,
 	"fitsFrom": 9,
 	"source": "",
-	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
+	"about": "Good hunts the Demon, while evil hides it and lies. Everyone has a character with an ability.",
 	"categories": ["Execution games"],
 	"terms": {
 		"host": "Storyteller",
@@ -102,7 +102,7 @@
 			"id": "drunk",
 			"term": "Drunk",
 			"variants": ["drunkenness"],
-			"text": "Like poisoned: the ability does nothing and its information may be false, and the player is not told. A character that is drunk for the whole game thinks it is something else."
+			"text": "The ability does nothing and its information may be false, but the player isn't told. Some drunk characters think they're something else."
 		},
 		{
 			"id": "sober",
@@ -113,7 +113,7 @@
 			"id": "mad",
 			"term": "Mad",
 			"variants": ["madness"],
-			"text": "Trying to convince the group of something. A player who must be mad about a claim has to act as if it is true, or the Storyteller may punish them as their ability says."
+			"text": "Trying to convince the group of something. A mad player must act as if it's true, or the Storyteller may punish them."
 		},
 		{
 			"id": "might",
@@ -124,7 +124,7 @@
 			"id": "register",
 			"term": "Register",
 			"variants": ["registers", "registered", "registering"],
-			"text": "How a player shows up to other abilities. A player can register as a different character, character type or alignment than they are, as the Storyteller chooses, while their ability allows it."
+			"text": "How a player shows up to other abilities. Some can register as a different character, type or alignment, as the Storyteller chooses."
 		},
 		{
 			"id": "alive-neighbors",
@@ -186,7 +186,7 @@
 		{
 			"id": "dead",
 			"term": "Dead",
-			"text": "A dead player has no ability, cannot nominate, and has one vote left for the rest of the game. They are still in the game and win or lose with their team."
+			"text": "A dead player has no ability, can't nominate, and has one vote left. They still win or lose with their team."
 		},
 		{
 			"id": "execution",

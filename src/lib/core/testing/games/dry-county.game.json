@@ -5,7 +5,7 @@
 	"id": "wildheart-dry-county",
 	"name": "Dry County",
 	"sources": [],
-	"about": "Bootleggers send a truck out five times, and Informants on the truck can bust the delivery. Only the Lookout knows who the Informants are, and the Marshal gets one chance to name the Lookout at the end.",
+	"about": "Send a truck out five times, and keep the hidden Informants off it. Only the Lookout knows who they are.",
 	"version": 2,
 	"categories": ["Election games"],
 	"game": {
