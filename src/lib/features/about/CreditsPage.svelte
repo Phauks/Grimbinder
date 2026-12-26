@@ -1,13 +1,29 @@
 <script lang="ts">
 	import { AMBIENCE_MIXES } from '#lib/core/sound/ambience.ts';
 	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
+	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
 	import SoundCredits from '#lib/features/sound/SoundCredits.svelte';
 	import FontCredits from './FontCredits.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { FONT_IDS } from '#lib/core/data/fonts.ts';
+	import { payments } from '#lib/features/plans/payments-client.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+
+	/** Admins only, with the Support page, until that opens (plan M196). */
+	const supporters = $derived(SUPPORT_OPEN || account.admin);
+	let names = $state.raw<readonly string[]>();
+	$effect(() => {
+		if (!supporters) return;
+		// None while the device is offline or payments are off.
+		payments.credits().then(
+			(found) => (names = found?.names ?? []),
+			() => (names = [])
+		);
+	});
 </script>
 
 <!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the icons' emoji
@@ -24,24 +40,28 @@
 	<p class="icon-credit">{t('shell.noiseCredit')}</p>
 	<p class="icon-credit">{t('shell.captionsCredit')}</p>
 	<p class="icon-credit">{t('shell.voiceCredit')}</p>
-	<SectionStack edge>
-		<PageSection
-			title={t('shell.soundCredits')}
-			collapsible
-			storageKey="credits-sound"
-			count={AMBIENCE_MIXES.length + BOARD_SOUNDS.length}
-		>
-			<SoundCredits />
-		</PageSection>
-		<PageSection
-			title={t('shell.fontCredits')}
-			collapsible
-			storageKey="credits-fonts"
-			count={FONT_IDS.length}
-		>
-			<FontCredits />
-		</PageSection>
-	</SectionStack>
+	<!-- The lists come with the names above them, so nothing moves when those arrive. -->
+	{#if !supporters || names}
+		<SectionStack edge>
+			{#if names}<SupporterCredits {names} />{/if}
+			<PageSection
+				title={t('shell.soundCredits')}
+				collapsible
+				storageKey="credits-sound"
+				count={AMBIENCE_MIXES.length + BOARD_SOUNDS.length}
+			>
+				<SoundCredits />
+			</PageSection>
+			<PageSection
+				title={t('shell.fontCredits')}
+				collapsible
+				storageKey="credits-fonts"
+				count={FONT_IDS.length}
+			>
+				<FontCredits />
+			</PageSection>
+		</SectionStack>
+	{/if}
 </Page>
 
 <style>

@@ -18,7 +18,7 @@ import { liveGameIndex } from '../live-games.ts';
 import { workshop } from '../workshop-api.ts';
 import { accountRecordings } from '../record/export.ts';
 import { giftNames, withGiverNames } from './gift-names.ts';
-import { userStub } from './objects.ts';
+import { directoryStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
 export async function accountExport(env: Env, userId: string): Promise<object> {
@@ -52,7 +52,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		polls,
 		posted,
 		requestReplies,
-		recordings
+		recordings,
+		creditsName
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
@@ -66,7 +67,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		exportPolls(env, userId),
 		forum(env)?.written(userId),
 		reportBox(env).requestRepliesBy(userId),
-		accountRecordings(env.RECORDINGS, userId)
+		accountRecordings(env.RECORDINGS, userId),
+		directoryStub(env)?.credit(userId)
 	]);
 	const names = await giftNames(env, userId, [
 		...account.gifts.received.map(({ from }) => from),
@@ -81,6 +83,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			given: account.gifts.given,
 			received: account.gifts.received.map(named)
 		},
+		creditsName: creditsName ?? null,
 		planPeople: account.planPeople.map(({ id, at }) => ({ username: names.get(id)!, at })),
 		onPlans: account.onPlans.map(named),
 		rulings: rulings ?? {},

@@ -358,7 +358,7 @@ export const account = {
 		'You can send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.',
 	'account.notice.clear-profile': 'We cleared your profile',
 	'account.notice.clear-profileText':
-		'Your picture, pronouns, tag-line, details, links and flags are gone. You can add new ones.',
+		'Your picture, pronouns, tag-line, details, links, flags and any name on the Credits page are gone. You can add new ones.',
 	'account.notice.remove-username': 'We removed your username',
 	'account.notice.remove-usernameText': 'You can choose another one on your Account page.',
 	'account.notice.delete-message': 'We deleted something you wrote',

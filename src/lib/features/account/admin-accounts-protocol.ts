@@ -28,6 +28,8 @@ export interface AdminAccount {
 	hasPassword: boolean;
 	/** Its Profile holds a picture, pronouns, a tag-line or details. */
 	hasProfile: boolean;
+	/** The name it shows on the Credits page, so a reported one leads here. */
+	creditsName?: string;
 	createdAt: number;
 	/** Devices signed in now. */
 	devices: number;
