@@ -4,7 +4,7 @@ import { goTo } from './shell.ts';
 // The Features page (plan M95, Trevor 2026-12-16: "one page people can go to to see all the
 // features"; M169, 2026-12-23, option A): the app's parts in eight groups with a search, and the
 // real app showing the one picked with a gold ring round it, beside the list on a computer and
-// in a sheet on a phone or an upright tablet. The demo game is Trouble Brewing under way, eight
+// in a sheet on a phone or an upright tablet. The demo game is Last Orders under way, eight
 // players, day 2 (src/lib/core/demo/demo-game.ts).
 
 /**

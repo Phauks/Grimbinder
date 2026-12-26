@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STATUS_URL } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import { buildInfo as info } from '#lib/build-info.ts';
 	import { REPOSITORY_URL, shortCommit } from '#lib/features/about/report-issue.ts';
@@ -165,6 +166,11 @@
 					<li class="link"><a href={resolve('/terms')}>{t('shell.terms')}</a></li>
 					<li class="link"><a href={resolve('/security')}>{t('shell.security')}</a></li>
 					<li class="link"><a href={resolve('/ages')}>{t('shell.ages')}</a></li>
+					<li class="link">
+						<a data-testid="status-link" href={STATUS_URL} target="_blank" rel="external noopener"
+							>{t('shell.status')}</a
+						>
+					</li>
 				</ul>
 			</PageSection>
 		{/snippet}

@@ -1,3 +1,4 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { newFolder } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
@@ -5,6 +6,8 @@ import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { expectPageAction, pageAction } from './page-actions.ts';
 import { addGameModes } from './game-mode-files.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // The Script builder in Prepare (Trevor, 2026-10-16): pick official characters, see the
 // script check (jinxed pairs, no Djinn line: Trevor 2026-10-17), save into the saved scripts New game uses.

@@ -743,6 +743,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.diagnostics',
 				line: 'showcase.diagnosticsLine',
 				target: { page: '/diagnostics' }
+			},
+			{
+				// A site of its own (worker/status/), linked from About and the menu (Trevor, 2026-12-26).
+				id: 'status',
+				icon: 'status',
+				title: 'showcase.status',
+				line: 'showcase.statusLine',
+				target: { page: '/about' },
+				spot: '[data-testid="status-link"]'
 			}
 		]
 	}

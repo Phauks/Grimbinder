@@ -7,6 +7,7 @@ import {
 	withGameType
 } from './draft.ts';
 import { parseSavedCharacters } from './saved-characters.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
@@ -59,6 +60,10 @@ describe("a character's game", () => {
 		const fields = emptyCharacterDraft().fields;
 		expect(withGameType({ ...fields, team: 'werewolf' }, BAR_THE_DOORS.id).team).toBe('werewolf');
 		expect(withGameType({ ...fields, team: 'minion' }, BAR_THE_DOORS.id).team).toBe('villager');
+	});
+
+	it('starts on the first game when nothing is stored', () => {
+		expect(parseCharacterDraft(undefined).game).toBe(FIRST_GAME.id);
 	});
 
 	it('starts a new character for the game, and reads it back', () => {

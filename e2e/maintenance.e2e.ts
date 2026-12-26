@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STATUS_URL } from '../src/lib/core/brand.ts';
 import {
 	MAINTENANCE_HEADER,
 	MAINTENANCE_OVER,
@@ -57,6 +58,7 @@ test('a closed site says so over the whole app, which still opens offline', asyn
 	// It names the day when that is tomorrow, as late in the evening.
 	await expect(screen(page)).toContainText(/We expect to be back around (\w+ )?\d+:\d\d/);
 	await expect(screen(page)).toContainText('faster server');
+	await expect(page.getByRole('link', { name: 'Status page' })).toHaveAttribute('href', STATUS_URL);
 	const again = page.getByRole('button', { name: 'Try again' });
 	await again.tap();
 	await expect(screen(page).getByRole('status')).toHaveText('Still down for maintenance');

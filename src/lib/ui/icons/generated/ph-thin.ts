@@ -231,6 +231,7 @@ import ph_printer_thin from '~icons/ph/printer-thin';
 import ph_prohibit_thin from '~icons/ph/prohibit-thin';
 import ph_prohibit_inset_thin from '~icons/ph/prohibit-inset-thin';
 import ph_projector_screen_thin from '~icons/ph/projector-screen-thin';
+import ph_pulse_thin from '~icons/ph/pulse-thin';
 import ph_push_pin_thin from '~icons/ph/push-pin-thin';
 import ph_push_pin_slash_thin from '~icons/ph/push-pin-slash-thin';
 import ph_puzzle_piece_thin from '~icons/ph/puzzle-piece-thin';
@@ -561,6 +562,7 @@ const icons: IconMap = {
 	'ph:prohibit-thin': ph_prohibit_thin,
 	'ph:prohibit-inset-thin': ph_prohibit_inset_thin,
 	'ph:projector-screen-thin': ph_projector_screen_thin,
+	'ph:pulse-thin': ph_pulse_thin,
 	'ph:push-pin-thin': ph_push_pin_thin,
 	'ph:push-pin-slash-thin': ph_push_pin_slash_thin,
 	'ph:puzzle-piece-thin': ph_puzzle_piece_thin,

@@ -40,4 +40,4 @@ export { PictureChecker } from './picture-checker.ts';
 export { default as VoiceService } from '../voice/service.ts';
 // No container runs here, so a stand-in says each phrase (worker/voice/voice.test.ts).
 export { SpokenByTests as VoiceMaker } from './voice.ts';
-export { StatusBook } from '../status/index.ts';
+export { StatusBook, StatusDesk } from '../status/index.ts';

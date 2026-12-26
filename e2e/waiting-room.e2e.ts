@@ -226,7 +226,7 @@ test('during a game people wait too, and the Storyteller sees to them from its P
 	await flip(await sessionSection(page, 'Players’ devices'));
 
 	const bob = await arrives(browser, testInfo, code, 'Bob');
-	await expect(bob.getByTestId('waiting-game')).toHaveText('Trouble Brewing');
+	await expect(bob.getByTestId('waiting-game')).toHaveText('First Round');
 	const players = await openPane(page, 'Players');
 	await expect(players.getByTestId('waiting-person')).toHaveText(/Bob/);
 	await players.getByTestId('waiting-enter').tap();

@@ -121,7 +121,7 @@ test('a linked picture is copied once coloured, where its site allows it', async
 
 test('each team has its own colour, and so does having no team', async ({ page }) => {
 	await page.goto('/build-character');
-	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Traveller');
+	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Stranger');
 	const window = await openIcon(page);
 	const teams = window.getByRole('radiogroup', { name: 'Colour for' });
 	const looks = window.getByTestId('icon-looks');
