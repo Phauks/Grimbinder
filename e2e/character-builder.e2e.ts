@@ -1,5 +1,6 @@
 import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { addGameFiles } from './game-files.ts';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -13,7 +14,9 @@ import { expectPageAction, pageAction } from './page-actions.ts';
 const GIVEN_NAME = /^[A-Z][a-z]+$/;
 
 test('makes a character, saves it, and puts it on a script', async ({ page }) => {
+	await leaveBuildersOnClocktower(page);
 	await page.goto('/build-character');
+	await pickOption(page, page.getByTestId('character-game'), 'Blood on the Clocktower');
 	await expect(page.getByRole('heading', { name: 'Character builder', level: 1 })).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	await expect(save).toBeDisabled();
@@ -598,12 +601,12 @@ test("shows what the chosen type is, from its game's file", async ({ page }) => 
 	const height = async () => (await about.boundingBox())?.height;
 	await expect(about).toContainText('How many');
 
-	await pickOption(page, type, 'Minion');
+	await pickOption(page, type, 'Henchman');
 	const shown = (text: string) => about.getByText(text, { exact: true }).filter({ visible: true });
 	await expect(shown('Evil')).toBeVisible();
 	await expect(shown('1 to 3, with 5 to 15 players')).toBeVisible();
 	const before = await height();
-	await pickOption(page, type, 'Traveller');
+	await pickOption(page, type, 'Stranger');
 	await expect(shown('The Storyteller picks')).toBeVisible();
 	await expect(shown('Evil')).toHaveCount(0);
 	expect(await height()).toBe(before);
