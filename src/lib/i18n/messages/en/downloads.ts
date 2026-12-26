@@ -5,15 +5,17 @@ export const downloads = {
 	'downloads.onDevice': 'The app on this device',
 	'downloads.installed': 'Installed on this device',
 	'downloads.ownVersion': 'You’re in it now. Version {version}',
-	// What each download gives over the website (Trevor, 2026-12-26).
+	// What each download gives over the website in a browser's tab (Trevor, 2026-12-26: "Verify
+	// the actual benefits vs browser or PWA"). Only what a tab doesn't do; checked that day.
 	'downloads.gives': 'What you get',
 	'downloads.gives.hd': 'Free HD calls in rooms you host',
+	'downloads.gives.builtIn': 'No second program to host them',
 	'downloads.gives.links': 'Room links open in the app',
-	'downloads.gives.updates': 'Updates by itself',
 	'downloads.gives.window': 'Its own window, away from your tabs',
 	'downloads.gives.fullScreen': 'The whole screen, with no address bar',
 	'downloads.gives.notify': 'Notifications, which Safari doesn’t allow',
 	'downloads.gives.home': 'Opens from your Home Screen',
+	'downloads.gives.kept': 'Saved games Safari won’t clear',
 	'downloads.gives.players': 'Players install nothing',
 	'downloads.gives.browser': 'You stay in your browser',
 	'downloads.zipName': 'Zip, nothing to install',

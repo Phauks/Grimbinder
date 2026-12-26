@@ -74,10 +74,10 @@
 
 	/** What each way of getting the app gives over the website, and the program for hosts. */
 	const APP_GIVES: Record<Device | 'own', MessageKey[]> = {
-		own: ['downloads.gives.hd', 'downloads.gives.links', 'downloads.gives.updates'],
-		ios: ['downloads.gives.notify', 'downloads.gives.fullScreen', 'downloads.gives.home'],
+		own: ['downloads.gives.hd', 'downloads.gives.builtIn', 'downloads.gives.window'],
+		ios: ['downloads.gives.notify', 'downloads.gives.kept', 'downloads.gives.fullScreen'],
 		android: ['downloads.gives.fullScreen', 'downloads.gives.home'],
-		computer: ['downloads.gives.window']
+		computer: ['downloads.gives.window', 'downloads.gives.links']
 	};
 	const HOST_GIVES: MessageKey[] = [
 		'downloads.gives.hd',
