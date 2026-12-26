@@ -19,7 +19,10 @@ case $on in
 		done
 		adb logcat -c
 		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
-		adb shell am start -W -n "$id/.MainActivity"
+		# A link to one of our pages opens the app, and the app goes to that page.
+		wanted=/downloads
+		site=$(node -p "require('./tauri.conf.json').plugins['deep-link'].mobile[0].host")
+		adb shell am start -W -n "$id/.MainActivity" -a android.intent.action.VIEW -d "https://$site$wanted"
 		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
 		;;
 	iphone)
@@ -83,8 +86,9 @@ node -e '
 	const probe = JSON.parse(decodeURIComponent(said));
 	fs.writeFileSync(process.argv[2], JSON.stringify(probe, null, "\t"));
 	console.log(probe);
+	if (probe.page !== process.argv[3]) throw new Error(`It opened ${probe.page}, not ${process.argv[3]}`);
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
-' "$said" "$out/probe.json"
+' "$said" "$out/probe.json" "${wanted:-/}"
 
 # A real notification, sent through Google the way the site's Worker sends one.
 if [ -n "${PROBE_PUSH_KEYS:-}" ]; then
