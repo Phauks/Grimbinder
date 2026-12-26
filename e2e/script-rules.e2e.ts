@@ -1,3 +1,4 @@
+import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
@@ -9,6 +10,8 @@ import {
 	pickScript,
 	toBoard
 } from './new-game.ts';
+
+test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // A script's own rules (`_meta.bootlegger`) show on the Bootlegger, and a new game starts with
 // the script's Fabled and Loric in play (Trevor, 2026-10-18). The World Cup 2025 scripts carry
