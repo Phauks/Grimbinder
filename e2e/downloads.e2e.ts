@@ -47,7 +47,9 @@ test.describe('on a computer', () => {
 		deviceScaleFactor: 1
 	});
 
-	test('offers our own app, then this system’s program, with their sizes', async ({ page }) => {
+	test('offers the browser’s install, then our own app to hosts, with its sizes', async ({
+		page
+	}) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
 		const HASH = 'ab12'.repeat(16);
 		const file =
@@ -66,6 +68,17 @@ test.describe('on a computer', () => {
 		await page.route('**/api/app/file/windows-zip', file(12_100_000, ofApp));
 		await page.route('**/api/call-host/program/*', file(9_800_000));
 		await page.goto('/downloads');
+		// Trevor (2026-12-26) picked "Browser install first, app for hosts", and "Lead with hosting
+		// free hd" for the app's own part.
+		await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+			'The app on this computer',
+			'On another device',
+			'The app, if you host calls',
+			/, beside your browser$/
+		]);
+		await expect(
+			page.getByRole('list', { name: 'What you get' }).nth(1).getByRole('listitem').first()
+		).toHaveText('Free HD calls in rooms you host');
 		await expect(page.getByTestId('downloads-app').getByRole('listitem')).toHaveText([
 			/Version 1\.0\.7 · 11\.4 MB · \.exe file/,
 			/Zip, nothing to install Version 1\.0\.7 · 12\.1 MB · \.zip/

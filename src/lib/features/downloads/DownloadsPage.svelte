@@ -26,8 +26,10 @@
 	/**
 	 * Downloads (Trevor, 2026-12-25: "Mock it, call it Downloads", picked "A: This device
 	 * first"): the app on the device in hand, then how other devices get it, and beside them the
-	 * program that carries a call on the host's computer, for this computer's system first. Windows
-	 * and Mac get our own app (plan M205), which carries calls itself.
+	 * program that carries a call on the host's computer, for this computer's system first. On
+	 * Windows and Mac our own app (plan M205) does that too, so it is offered to hosts: anyone
+	 * else has more from the browser's install, with its notifications and room links (Trevor,
+	 * 2026-12-26, picked "Browser install first, app for hosts").
 	 */
 	type Device = 'ios' | 'android' | 'computer';
 
@@ -73,12 +75,12 @@
 		: PROGRAM_SYSTEMS;
 
 	/** What each way of getting the app gives over the website, and the program for hosts. */
-	const APP_GIVES: Record<Device | 'own', MessageKey[]> = {
-		own: ['downloads.gives.hd', 'downloads.gives.builtIn', 'downloads.gives.window'],
+	const APP_GIVES: Record<Device, MessageKey[]> = {
 		ios: ['downloads.gives.notify', 'downloads.gives.kept', 'downloads.gives.fullScreen'],
 		android: ['downloads.gives.fullScreen', 'downloads.gives.home'],
 		computer: ['downloads.gives.window', 'downloads.gives.links']
 	};
+	const OWN_GIVES: MessageKey[] = ['downloads.gives.hd', 'downloads.gives.builtIn'];
 	const HOST_GIVES: MessageKey[] = [
 		'downloads.gives.hd',
 		'downloads.gives.players',
@@ -116,8 +118,8 @@
 		get: () => downloadProgram(each),
 		testid: `download-${each}`
 	}));
-	/** The one most people here want. */
-	const best = computer ? (appFiles[0] ?? programs[0]) : undefined;
+	/** The one most hosts here want, where the browser's install isn't offered above it. */
+	const best = computer && !own ? programs[0] : undefined;
 
 	let about = $state<Record<string, Installer>>({});
 	onMount(() => {
@@ -213,15 +215,9 @@
 					/>
 				</ul>
 			{/if}
-			{#if !inOwn}{@render gives(APP_GIVES[own ? 'own' : device])}{/if}
-			{#if own}
-				<ul data-testid="downloads-app">
-					{#each appFiles as each (each.path)}{@render fileRow(each, 'installApp')}{/each}
-				</ul>
-				<p>{t(`voice.mine.first.${own}`)}</p>
-				{@render checksums(appFiles)}
-			{:else if inOwn}
-				<!-- Phones and Linux get theirs from a store or the browser. -->
+			{#if !inOwn}{@render gives(APP_GIVES[device])}{/if}
+			{#if inOwn}
+				<!-- Nothing more to get. -->
 			{:else if installApp.installed}
 				<ul>
 					<ItemRow icon="check" name={APP_NAME} line={t('downloads.installed')} />
@@ -234,7 +230,7 @@
 				<InstallSteps route="android-menu" />
 			{:else}
 				{@render installRow('downloads.fromBrowser')}
-				<p class="note">{t('downloads.byHand')}</p>
+				<p class="note">{t(system === 'mac' ? 'downloads.byHandMac' : 'downloads.byHand')}</p>
 			{/if}
 		</PageSection>
 		<PageSection title={t('downloads.other')} card>
@@ -253,10 +249,20 @@
 			</ul>
 		</PageSection>
 		{#snippet second()}
+			{#if own}
+				<PageSection title={t('downloads.forHosts')} card>
+					{@render gives(OWN_GIVES)}
+					<ul data-testid="downloads-app">
+						{#each appFiles as each (each.path)}{@render fileRow(each, 'installApp')}{/each}
+					</ul>
+					<p>{t(`voice.mine.first.${own}`)}</p>
+					<p class="note">{t('downloads.appLacks')}</p>
+					{@render checksums(appFiles)}
+				</PageSection>
+			{/if}
 			<PageSection title={t('downloads.host', { program: `${BRAND.shortName} Host` })} card>
 				<p>{t('downloads.hostWhat')}</p>
 				{@render gives(HOST_GIVES)}
-				{#if own}<p class="note">{t('downloads.hostOr')}</p>{/if}
 				{#if !computer}<p><strong>{t('downloads.onlyComputer')}</strong></p>{/if}
 				<ul data-testid="downloads-programs">
 					{#each programs as each (each.path)}
@@ -274,7 +280,6 @@
 <Dialog bind:open title={words(shown.name)}>
 	{#if shown.id === 'computer'}
 		<p>{t('downloads.onIt')}</p>
-		<p>{t('downloads.onLinux')}</p>
 	{:else}
 		<InstallSteps route={STEPS[shown.id]} />
 	{/if}
