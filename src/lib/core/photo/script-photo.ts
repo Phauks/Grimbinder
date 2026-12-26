@@ -20,6 +20,8 @@ import type {
 	CharacterType,
 	NightMarker
 } from '#lib/core/data/index.ts';
+import type { LibraryGame } from '#lib/core/data/ruleset/moved-games.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /** One line of text as the reader found it, top to bottom. */
 export interface PhotoLine {
@@ -227,6 +229,47 @@ const NIGHT_STEPS: Record<string, NightMarker> = {
 	'demon info': 'demoninfo'
 };
 
+/** The words one game's sheets print that name no character. */
+export interface SheetWords {
+	/** Type headings, and the character type each starts. */
+	headings: Readonly<Record<string, CharacterType>>;
+	/** Night steps a printed night order names. */
+	steps: Readonly<Record<string, NightMarker>>;
+	/** Words never taken as a character's name. */
+	skip: ReadonlySet<string>;
+}
+
+const PLAIN_WORDS: SheetWords = { headings: TYPE_HEADINGS, steps: NIGHT_STEPS, skip: SHEET_WORDS };
+
+/**
+ * A game's own headings and night steps, beside the usual ones: its sheets say "Henchmen" and
+ * "Beast info" where Clocktower's say "Minions" and "Demon info". A type's name in the singular
+ * is left alone when a character has it (Werewolf's Werewolf).
+ */
+export function sheetWords(
+	ruleset: Pick<Ruleset, 'types'>,
+	characters: readonly Character[]
+): SheetWords {
+	const headings: Record<string, CharacterType> = { ...TYPE_HEADINGS };
+	const steps: Record<string, NightMarker> = { ...NIGHT_STEPS };
+	const skip = new Set(SHEET_WORDS);
+	const names = new Set(characters.map((c) => plainText(c.name)));
+	for (const type of ruleset.types) {
+		for (const word of [plainText(type.many), plainText(type.one)]) {
+			if (!word || names.has(word)) continue;
+			headings[word] = type.id as CharacterType;
+			skip.add(word);
+		}
+		const info =
+			type.id === 'minion' ? 'minioninfo' : type.id === 'demon' ? 'demoninfo' : undefined;
+		if (!info) continue;
+		const step = `${plainText(type.one)} info`;
+		steps[step] = info;
+		skip.add(step);
+	}
+	return { headings, steps, skip };
+}
+
 /** A title is at most this many words. */
 const TITLE_WORDS = 8;
 /** A night order's lines are a name or a step: a longer line carries an ability. */
@@ -305,12 +348,12 @@ function named(candidate: Candidate, score: number) {
 }
 
 /** A line that reads like a name the app doesn't know: one to three capitalised words. */
-function looksLikeName(text: string): boolean {
+function looksLikeName(text: string, skip: ReadonlySet<string>): boolean {
 	const words = text.trim().split(/\s+/);
 	if (words.length < 1 || words.length > NAME_WORDS) return false;
 	if (!words.every((w) => NAME_WORD.test(w))) return false;
 	const plain = plainText(text);
-	return plain.replace(/ /g, '').length >= 4 && !SHEET_WORDS.has(plain);
+	return plain.replace(/ /g, '').length >= 4 && !skip.has(plain);
 }
 
 const NAME_WORD = /^[A-Z][a-zA-Z'’-]+$/;
@@ -329,7 +372,8 @@ function abilityOpeners(characters: readonly Character[]): Set<string> {
  */
 function nameAndAbility(
 	text: string,
-	openers: ReadonlySet<string>
+	openers: ReadonlySet<string>,
+	skip: ReadonlySet<string>
 ): { name: string; ability: string } | undefined {
 	const words = text.trim().split(/\s+/);
 	for (let n = 1; n <= Math.min(NAME_WORDS, words.length - 5); n++) {
@@ -337,10 +381,35 @@ function nameAndAbility(
 		const next = words[n];
 		if (!/^[A-Z]/.test(next) || !openers.has(plainText(next))) continue;
 		const name = words.slice(0, n).join(' ');
-		if (!looksLikeName(name)) return undefined;
+		if (!looksLikeName(name, skip)) return undefined;
 		return { name, ability: words.slice(n).join(' ') };
 	}
 	return undefined;
+}
+
+/** The end of an ability that ran onto a line of its own ("poisoned.") names no one. */
+const endsAbility = (text: string) => /[.)\]]$/.test(text) && text.split(/\s+/).length <= 2;
+
+/**
+ * The characters whose own name a sheet's lines carry, leaving abilities aside: how well a
+ * game's cast fits the sheet (`scan-games.ts`).
+ */
+export function namedCharacters(
+	lines: readonly PhotoLine[],
+	characters: readonly Character[]
+): Map<CharacterId, PhotoMatchKind> {
+	const pool = candidates(characters);
+	const found = new Map<CharacterId, PhotoMatchKind>();
+	for (const line of lines) {
+		const text = line.text.trim();
+		if (!text || endsAbility(text) || bylineAuthor(text)) continue;
+		const name = nameMatch(text, pool);
+		if (!name) continue;
+		const { id } = name.candidate.character;
+		if (name.score >= MATCHED) found.set(id, 'matched');
+		else if (!found.has(id)) found.set(id, 'close');
+	}
+	return found;
 }
 
 /**
@@ -351,7 +420,9 @@ export function readScriptLines(
 	lines: readonly PhotoLine[],
 	characters: readonly Character[],
 	/** Hears how each line was read, in order (the import log). */
-	trace?: (line: PhotoLineTrace) => void
+	trace?: (line: PhotoLineTrace) => void,
+	/** The game's own headings and night steps (`sheetWords`). */
+	words: SheetWords = PLAIN_WORDS
 ): PhotoReading {
 	const pool = candidates(characters);
 	const openers = abilityOpeners(characters);
@@ -380,8 +451,7 @@ export function readScriptLines(
 			traces.push({ index, text, outcome: 'author', author: by });
 			return;
 		}
-		// The end of an ability that ran onto a line of its own ("poisoned.") names no one.
-		const tail = /[.)\]]$/.test(text) && text.split(/\s+/).length <= 2;
+		const tail = endsAbility(text);
 		const name = tail ? undefined : nameMatch(text, pool);
 		const ability = abilityMatch(text, pool);
 		if (name && name.score >= MATCHED) {
@@ -402,9 +472,9 @@ export function readScriptLines(
 			return;
 		}
 		if (tail) traces.push({ index, text, outcome: 'tail' });
-		else if (looksLikeName(text) || nameAndAbility(text, openers)) {
+		else if (looksLikeName(text, words.skip) || nameAndAbility(text, openers, words.skip)) {
 			// A name the app doesn't know, alone or with its ability on the line.
-			const read = nameAndAbility(text, openers)?.name ?? text;
+			const read = nameAndAbility(text, openers, words.skip)?.name ?? text;
 			unmatched.push(read);
 			const near = nearestName(read, pool);
 			traces.push({
@@ -424,7 +494,7 @@ export function readScriptLines(
 			l.index < Math.max(3, lines.length / 4) &&
 			/[a-z]{4}/i.test(l.text) &&
 			l.text.split(/\s+/).length <= TITLE_WORDS &&
-			!SHEET_WORDS.has(plainText(l.text))
+			!words.skip.has(plainText(l.text))
 	);
 	const title = top.reduce<(typeof top)[number] | undefined>(
 		(best, l) => (!best || l.height > best.height ? l : best),
@@ -441,7 +511,7 @@ export function readScriptLines(
 		unmatched: unmatched.filter((u) => u !== titleText),
 		title: titleOf(titleText),
 		author,
-		...sheetExtras(told, characters, pool, openers)
+		...sheetExtras(told, characters, pool, openers, words)
 	};
 }
 
@@ -465,7 +535,8 @@ function sheetExtras(
 	traces: readonly PhotoLineTrace[],
 	characters: readonly Character[],
 	pool: readonly Candidate[],
-	openers: ReadonlySet<string>
+	openers: ReadonlySet<string>,
+	words: SheetWords
 ): Pick<PhotoReading, 'customs' | 'customReads' | 'night'> {
 	const byName = new Map(characters.map((c) => [c.name, c]));
 	const reads: Reading[] = [];
@@ -479,8 +550,8 @@ function sheetExtras(
 
 	for (const t of traces) {
 		const plain = plainText(t.text);
-		if (TYPE_HEADINGS[plain]) {
-			section = TYPE_HEADINGS[plain];
+		if (words.headings[plain]) {
+			section = words.headings[plain];
 			list = current = undefined;
 			continue;
 		}
@@ -493,7 +564,7 @@ function sheetExtras(
 			// A step of the night order: a known character, one read above, or a night step.
 			const custom = reads.find((r) => likeness(plainText(r.name), plain) >= MATCHED);
 			const entry =
-				NIGHT_STEPS[plain] ??
+				words.steps[plain] ??
 				(custom ? customId(custom.name) : undefined) ??
 				('name' in t ? byName.get(t.name)?.id : undefined);
 			if (entry && !list.includes(entry)) list.push(entry);
@@ -506,7 +577,7 @@ function sheetExtras(
 			if (type) known.push({ index: t.index, type });
 			current = undefined;
 		} else if (t.outcome === 'unmatched') {
-			const both = nameAndAbility(t.text, openers);
+			const both = nameAndAbility(t.text, openers, words.skip);
 			const name = both?.name ?? t.text;
 			const ability = both ? [both.ability] : [];
 			reads.push((current = { name, ability, type: section, index: t.index }));
@@ -596,7 +667,9 @@ export function photoScriptJson(
 	author = '',
 	version = '',
 	/** The sheet's own night order, kept as the script's (`_meta.firstNight`, `otherNight`). */
-	night?: PhotoNight
+	night?: PhotoNight,
+	/** The Library's game it is a script for, carried whole as that game's own scripts are. */
+	game?: LibraryGame
 ): unknown[] {
 	const kept = new Set<string>(characters.map((c) => c.id));
 	const order = (steps: readonly string[] = []) => {
@@ -605,12 +678,13 @@ export function photoScriptJson(
 	};
 	const firstNight = order(night?.first);
 	const otherNight = order(night?.other);
-	return scriptToJson({
+	const json = scriptToJson({
 		name,
 		meta: {
 			name,
 			...(author && { author }),
 			...(version && { version }),
+			...(game && { game: game.ruleset }),
 			...(firstNight && { firstNight }),
 			...(otherNight && { otherNight })
 		},
@@ -619,4 +693,8 @@ export function photoScriptJson(
 		homebrewJinxes: [],
 		renamedIds: {}
 	});
+	if (!game) return json;
+	// Its own characters as its file writes them, so nothing of theirs is lost in the copy.
+	const entries = new Map(game.characters.map((entry) => [entry.id, entry]));
+	return json.map((entry, i) => (i === 0 ? entry : (entries.get(characters[i - 1].id) ?? entry)));
 }

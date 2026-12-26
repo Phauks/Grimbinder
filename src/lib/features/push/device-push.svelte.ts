@@ -7,12 +7,12 @@
  * A browser keeps one subscription per app, so each use claims it and lets it go; it is cancelled
  * only once no use wants it, and turning one on never turns the other on.
  */
-import { parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
+import type { PushAddress } from '#lib/core/sync/web-push.ts';
 import { needsHomeScreen, thisBrowser } from '#lib/features/settings/data/keep-data.ts';
-import { ownApp } from '#lib/ui/own-app.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson } from '#lib/ui/fetch.ts';
 import { parsePushUses, USES_KEY, type PushUse } from './push-uses.ts';
+import { pushWay } from './push-way.ts';
 
 /** Why a push switch can't be turned on here; undefined when it can. */
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
@@ -21,16 +21,8 @@ export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 const wantedByAnother = async (): Promise<boolean> =>
 	(await import('./push-others.ts')).wantedByAnother();
 
-function canPush(): boolean {
-	return (
-		typeof window !== 'undefined' &&
-		// No web engine an app can use gets notifications this way, though Windows' says it does.
-		!ownApp() &&
-		'serviceWorker' in navigator &&
-		'PushManager' in window &&
-		'Notification' in window
-	);
-}
+const way = pushWay();
+const canPush = (): boolean => typeof window !== 'undefined' && way.offered();
 
 /** The key phones subscribe with, from the Worker (worker/push.ts). */
 async function serverKey(): Promise<string> {
@@ -44,7 +36,7 @@ class DevicePush {
 	/** This device's push address while any use has it. */
 	address = $state.raw<PushAddress>();
 	#uses = $state.raw<PushUse[]>([]);
-	#permission = $state<NotificationPermission>(canPush() ? Notification.permission : 'default');
+	#permission = $state<NotificationPermission>(canPush() ? way.permission() : 'default');
 	readonly #listeners = new Set<() => void>();
 
 	/** Settled once this device's uses are read. */
@@ -56,12 +48,12 @@ class DevicePush {
 		this.#ready = Promise.resolve().then(async () => {
 			if (!canPush()) return;
 			try {
-				const registration = await navigator.serviceWorker.getRegistration();
-				const subscription = (await registration?.pushManager?.getSubscription()) ?? undefined;
+				const address = await way.current();
+				this.#permission = way.permission();
 				const stored = readStored(USES_KEY);
-				const mine = !!subscription && !stored && !(await wantedByAnother());
+				const mine = !!address && !stored && !(await wantedByAnother());
 				this.#uses = parsePushUses(stored, mine);
-				this.#set(subscription);
+				this.#set(address);
 			} catch {
 				// No service worker yet: every use shows as off.
 			}
@@ -96,18 +88,13 @@ class DevicePush {
 	async claim(use: PushUse): Promise<PushAddress | undefined> {
 		if (this.blocked) return undefined;
 		try {
-			this.#permission = await Notification.requestPermission();
+			this.#permission = await way.ask();
 			if (this.#permission !== 'granted') return undefined;
-			const registration = await navigator.serviceWorker.ready;
-			const subscription =
-				(await registration.pushManager.getSubscription()) ??
-				(await registration.pushManager.subscribe({
-					userVisibleOnly: true,
-					applicationServerKey: await serverKey()
-				}));
+			const address = (await way.current()) ?? (await way.subscribe(await serverKey()));
+			if (!address) return undefined;
 			const added = !this.has(use);
 			if (added) this.#setUses([...this.#uses, use]);
-			this.#set(subscription, added);
+			this.#set(address, added);
 			return this.address;
 		} catch {
 			return undefined;
@@ -133,16 +120,10 @@ class DevicePush {
 			this.#notify();
 			return;
 		}
-		let next: PushSubscription | undefined;
+		let next: PushAddress | undefined;
 		try {
-			const registration = await navigator.serviceWorker.getRegistration();
-			await (await registration?.pushManager.getSubscription())?.unsubscribe();
-			if (rest.length && registration && this.granted) {
-				next = await registration.pushManager.subscribe({
-					userVisibleOnly: true,
-					applicationServerKey: await serverKey()
-				});
-			}
+			await way.unsubscribe();
+			if (rest.length && this.granted) next = await way.subscribe(await serverKey());
 		} catch {
 			// Off here all the same; whoever kept the address forgets it at the next push.
 		}
@@ -154,8 +135,7 @@ class DevicePush {
 		writeStored(USES_KEY, uses);
 	}
 
-	#set(subscription: PushSubscription | undefined, changed = false): void {
-		const address = subscription ? parsePushAddress(subscription.toJSON()) : undefined;
+	#set(address: PushAddress | undefined, changed = false): void {
 		if (address?.endpoint !== this.address?.endpoint) {
 			this.address = address;
 			changed = true;

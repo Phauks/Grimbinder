@@ -140,7 +140,7 @@
 	     hidden, while nothing changed: no reflow. -->
 	<SettingRow
 		label={t(colour.label)}
-		description={t(colour.description)}
+		description={'description' in colour ? t(colour.description) : undefined}
 		onReset={() => setColour(colour.key, undefined)}
 		isDefault={!value.colours[colour.key]}
 	>

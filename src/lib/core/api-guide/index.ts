@@ -4,7 +4,8 @@
  * people's scripts gets an entry here; `api-guide.test.ts` fails for a permission no call uses. The calls of an admin key are in docs/api-keys.md alone.
  */
 import type { ApiCall, ApiCallGroup } from './guide.ts';
-import { HISTORY_CALL } from './history.ts';
+import { ANSWER_CALL, ASK_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL } from './friends.ts';
+import { FEEDBACK_CALL, HISTORY_CALL } from './history.ts';
 import {
 	FILE_READ_CALL,
 	FILE_WRITE_CALL,
@@ -12,6 +13,12 @@ import {
 	LIBRARY_WRITE_CALL
 } from './library.ts';
 import { KEY_CALL, OPEN_GAMES_CALL } from './open.ts';
+import {
+	PROFILE_READ_CALL,
+	PROFILE_WRITE_CALL,
+	SETTINGS_READ_CALL,
+	SETTINGS_WRITE_CALL
+} from './profile.ts';
 import {
 	CANCEL_GAME_CALL,
 	CHANGE_GAME_CALL,
@@ -53,8 +60,15 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 			GOING_CALL
 		]
 	},
-	{ id: 'friends', calls: [GROUPS_CALL] },
-	{ id: 'history', calls: [HISTORY_CALL] },
+	{
+		id: 'friends',
+		calls: [GROUPS_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL, ASK_CALL, ANSWER_CALL]
+	},
+	{ id: 'history', calls: [HISTORY_CALL, FEEDBACK_CALL] },
+	{
+		id: 'profile',
+		calls: [PROFILE_READ_CALL, PROFILE_WRITE_CALL, SETTINGS_READ_CALL, SETTINGS_WRITE_CALL]
+	},
 	{
 		id: 'library',
 		calls: [LIBRARY_READ_CALL, LIBRARY_WRITE_CALL, FILE_READ_CALL, FILE_WRITE_CALL]

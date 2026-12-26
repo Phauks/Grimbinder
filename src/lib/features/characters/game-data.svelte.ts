@@ -21,7 +21,9 @@ function read(): Promise<GameData> {
 		import('#lib/core/data/game-data.ts'),
 		fetchJson('/data/roles.json'),
 		fetchJson('/data/jinxes.json'),
-		fetchJson('/data/nightsheet.json')
+		fetchJson('/data/nightsheet.json'),
+		// The game that comes with the app, whose characters the same screens show.
+		import('#lib/features/modes/included-game.ts').then((m) => m.loadIncludedGame())
 	]).then(
 		([{ loadGameData }, roles, jinxes, nightsheet]) =>
 			(data = loadGameData({ roles, jinxes, nightsheet }))

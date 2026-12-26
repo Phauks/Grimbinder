@@ -1,4 +1,11 @@
-/** The call that reads the games an account played in (Trevor, 2026-12-26). */
+/** The calls that read the games an account played in, and what players said of those it ran. */
+import { ACCOLADES, MAX_RATING } from '#lib/core/feedback/index.ts';
+import {
+	FEEDBACK_API,
+	type KeyedFeedback,
+	type KeyedFeedbackGame,
+	type KeyedFeedbackGames
+} from '#lib/core/protocol/history/keyed-feedback.ts';
 import {
 	PLAYED_API,
 	type KeyedPlayed,
@@ -55,5 +62,55 @@ export const HISTORY_CALL: ApiCall = {
 				}
 			]
 		} satisfies KeyedPlayedGames
+	}
+};
+
+const STARS = `Half stars, up to ${MAX_RATING}.`;
+
+export const FEEDBACK_CALL: ApiCall = {
+	id: 'feedback',
+	name: 'Feedback you got',
+	method: 'GET',
+	path: versioned(FEEDBACK_API),
+	about: 'What players said of the games you ran as Storyteller.',
+	needs: 'history.feedback:read',
+	notes: ['It never says who wrote it. A comment can still give them away, so share it with care.'],
+	fields: [
+		{
+			title: 'The answer',
+			fields: rows<KeyedFeedbackGames>({
+				games: { type: 'list of games', about: 'Newest first. It doesn’t say which game each was.' }
+			})
+		},
+		{
+			title: 'Each game',
+			fields: rows<KeyedFeedbackGame>({
+				feedback: { type: 'list of feedback', about: 'One for each player who sent some.' }
+			})
+		},
+		{
+			title: 'Each player’s feedback',
+			fields: rows<KeyedFeedback>({
+				rating: { type: 'number', optional: true, about: `The game. ${STARS}` },
+				storyteller: { type: 'number', optional: true, about: `The Storyteller. ${STARS}` },
+				accolades: {
+					type: 'list of text',
+					about: `Any of ${ACCOLADES.map(({ id }) => id).join(', ')}.`
+				},
+				comment: { type: 'text', optional: true, about: 'What they wrote.' }
+			})
+		}
+	],
+	example: {
+		path: versioned(FEEDBACK_API),
+		answer: {
+			games: [
+				{
+					feedback: [
+						{ rating: 4.5, storyteller: 5, accolades: ['pacing'], comment: 'What a final day!' }
+					]
+				}
+			]
+		} satisfies KeyedFeedbackGames
 	}
 };

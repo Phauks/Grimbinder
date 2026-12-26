@@ -2,11 +2,12 @@
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { PublicLook } from '#lib/core/sync/public-projection.ts';
+	import type { Layer } from '#lib/core/backgrounds/layers.ts';
 	import { roomBackgroundText } from '#lib/core/sync/room-background.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import {
 		backgroundFor,
-		drawnScene,
+		drawnLayers,
 		shownChoice,
 		type BackgroundChoice
 	} from '#lib/features/board/backgrounds.ts';
@@ -30,8 +31,8 @@
 		 * Storyteller shared, never this device's own background (Trevor, 2026-10-26).
 		 */
 		watched?: { look?: PublicLook; room?: string };
-		/** Told the look this board shows, and its picture or its layers' file, for every shared grim of the game. */
-		onlook?: (look: PublicLook, picture?: Blob) => void;
+		/** Told the look this board shows, and its picture or its layers with their file, for every shared grim of the game. */
+		onlook?: (look: PublicLook, file?: Blob, layers?: readonly Layer[]) => void;
 		/**
 		 * The grim cover's copy of the board's background (Trevor, 2026-11-16: the cover shows
 		 * the game's background): only drawn, so it never takes Settings' link from the board.
@@ -61,7 +62,7 @@
 	});
 	/** The one the game brings, from its file in the Library. */
 	const rulesetId = $derived(rulesetOf(game.script).id);
-	const gameOwn = $derived(customGames.list.find((g) => g.id === rulesetId)?.background);
+	const gameOwn = $derived(customGames.playable.find((g) => g.id === rulesetId)?.background);
 	const background = $derived(shownChoice(chosen, gameOwn));
 	/** The script's own background, only when it is a web link. */
 	const scriptBackground = $derived(
@@ -112,7 +113,8 @@
 				: undefined
 	);
 	$effect(() => {
-		if (!watched) onlook?.(lookOf(background, boardLooks.current), forRoom);
+		if (!watched)
+			onlook?.(lookOf(background, boardLooks.current), forRoom, drawnLayers(background));
 	});
 	const shared = $derived(watched && drawnLook(watched.look));
 </script>
@@ -124,8 +126,6 @@
 			: shared.script
 				? scriptBackground
 				: undefined}
-		preset={shared.preset}
-		moving={shared.moving}
 		layers={roomBackground.of(watched?.room, shared.layers)}
 		vignette={shared.vignette}
 		{cover}
@@ -133,7 +133,7 @@
 {:else}
 	<BoardBackdrop
 		url={backgroundUrl}
-		{...drawnScene(background)}
+		layers={drawnLayers(background)}
 		vignette={boardLooks.current.vignette ? boardLooks.current.vignetteStrength : undefined}
 		{cover}
 	/>

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-	import { drawnScene } from '#lib/features/board/backgrounds.ts';
 	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
 	import SceneThumb from '#lib/features/board/SceneThumb.svelte';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
@@ -27,7 +26,7 @@
 	{#if cover.kind === 'logo'}
 		<img src={cover.src} alt="" loading="lazy" decoding="async" draggable="false" />
 	{:else if cover.kind === 'scene' && live}
-		<BoardBackdrop contained {...drawnScene(cover.scene)} />
+		<BoardBackdrop contained layers={cover.scene.layers} />
 	{:else if cover.kind === 'scene'}
 		<SceneThumb scene={cover.scene} />
 	{:else}

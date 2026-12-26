@@ -13,6 +13,7 @@
  *   night sound turned on plays.
  * - Strong noise removal's speech model (0.2 MB), which only a call it is picked in uses.
  * - the fonts only some people or games choose (about 0.5 MB, `FONTS_ON_USE`).
+ * - background blur in calls (about 3 MB as sent), which only a device that turns it on needs.
  * - the photo text reader (`/ocr/`, about 6 MB, plan M54), which only reading a script from a
  *   photo needs.
  *
@@ -64,6 +65,9 @@ const OCR = '/ocr/';
 /** The captions model, and the runtime it runs in with the script that opens it. */
 const CAPTIONS = /^\/captions\/|\/ort-wasm[^/]*\.wasm$|\/captions-model\.worker[^/]*\.js$/;
 
+/** Background blur in calls (voice/blur/, about 3 MB sent), stored once a device turns it on. */
+const BLUR = /^\/blur\/|\/vision_wasm[^/]*\.(wasm|js)$|\/segment\.worker[^/]*\.js$/;
+
 /** True for a build file the service worker should store at install time. */
 export function precached(path: string): boolean {
 	// Cloudflare reads the headers file and never serves it.
@@ -76,6 +80,7 @@ export function precached(path: string): boolean {
 	if (path.startsWith(OCR)) return false;
 	if (NOISE_MODEL.test(path)) return false;
 	if (CAPTIONS.test(path)) return false;
+	if (BLUR.test(path)) return false;
 	return !OTHER_SUBSETS.test(path);
 }
 
@@ -90,7 +95,8 @@ export function cachedOnUse(path: string): boolean {
 		path.startsWith(FLAGS) ||
 		path.startsWith('/_app/immutable/') ||
 		path.startsWith(SOUNDS) ||
-		path.startsWith(OCR)
+		path.startsWith(OCR) ||
+		BLUR.test(path)
 	);
 }
 

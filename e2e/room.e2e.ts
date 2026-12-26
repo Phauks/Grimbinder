@@ -1246,7 +1246,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	// The same choice can't go on twice.
 	await sheet.getByTestId('vote-new-choice').tap();
 	const choice3 = page.getByRole('dialog', { name: 'Choice 3' });
-	await setChoice(page, choice3, { rules: ['+1'] });
+	await setChoice(page, choice3, { game: 'Blood on the Clocktower', rules: ['+1'] });
 	await expect(choice3.getByTestId('vote-choice-label')).toHaveText(/Trouble Brewing · \+1/);
 	await expect(choice3.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
 	await choice3.getByRole('button', { name: 'Cancel' }).tap();
@@ -1957,12 +1957,7 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// The board's background is the Storyteller's, not the viewer's own (Trevor, 2026-10-26).
 	await expect(viewer.getByTestId('board-background')).toHaveCount(0);
 	const settings = await openBoardTheme(page, 'Background');
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Felt', exact: true })
-		.tap();
-	await expect(viewer.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
-	// A picture of the Storyteller's own reaches it through the room too.
+	// It comes through the room; one made of layers does in public-town.e2e.ts.
 	await settings.getByLabel('Background image file').setInputFiles({
 		name: 'table.png',
 		mimeType: 'image/png',

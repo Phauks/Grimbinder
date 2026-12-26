@@ -24,15 +24,13 @@
 	interface Props {
 		fragment: string;
 		uniforms: Record<string, IUniform>;
-		/** Always full resolution, for a scene with crisp edges. */
-		sharp?: boolean;
 		/**
 		 * Drawn over what is already there, in place `order`, its colours multiplied by their own
 		 * alpha; without it, behind everything.
 		 */
 		over?: { order: number };
 	}
-	let { fragment, uniforms, sharp = false, over }: Props = $props();
+	let { fragment, uniforms, over }: Props = $props();
 	const { renderer, shouldRender } = useThrelte();
 	const clock = useClock();
 	const res = new Vector2(1, 1);
@@ -81,9 +79,8 @@
 		() => {
 			if (!shouldRender()) return;
 			renderer.getDrawingBufferSize(full);
-			const s = sharp ? 1 : clock.bgScale;
-			const w = Math.max(1, Math.round(full.x * s));
-			const h = Math.max(1, Math.round(full.y * s));
+			const w = Math.max(1, Math.round(full.x * clock.bgScale));
+			const h = Math.max(1, Math.round(full.y * clock.bgScale));
 			if (target.width !== w || target.height !== h) target.setSize(w, h);
 			res.set(w, h);
 			const before = renderer.getRenderTarget();

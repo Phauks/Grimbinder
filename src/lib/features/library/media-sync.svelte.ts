@@ -177,7 +177,7 @@ async function followMedia() {
 		docId: ({ ref }) => docIdFor(`${placeOf(ref).name}-`, placeOf(ref).id),
 		toBody: (item) => item,
 		fromBody: parseMedia,
-		// A built-in background chosen for one game isn't something people know they made.
+		// A plain board or the script's picture chosen for one game isn't something people know they made.
 		asked: ({ file }) => file !== undefined,
 		prepare: inTurn,
 		current: () => items,

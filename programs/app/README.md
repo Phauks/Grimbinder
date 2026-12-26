@@ -5,7 +5,7 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 - `src/lib.rs`: the window. It shows only our site; every other link opens in the browser.
 - `src/bridge.js`: runs in the page before its own code. It sets `window.saloonApp` (the system and the app's version), which is how the site knows it is in the app.
 - `www/`: the first page. It goes on to the site, or says so when there's no internet.
-- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps.
+- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications. `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
 - `capabilities/site.json`: what the site may ask of the app. Keep it narrow: the site is a web page, so a fault in it reaches everything listed there.
 
 `gen/` (the Android and Xcode projects) and `icons/` are made by the commands below and never edited or committed. What they need to say goes in `tauri.conf.json`, `Info*.plist`, `icons.json` or `native/`.
@@ -23,14 +23,20 @@ npx tauri ios init && npm run icons && npx tauri ios build   # on a Mac
 
 `cargo test` tests which links stay in the window. The App workflow (`.github/workflows/app.yml`) builds all five, opens each one with `open.sh`, and keeps a picture of it and what its web engine can do for a call.
 
+## Links and notifications
+
+A link to our site opens in the app: on phones through the system's own check that the app and the site belong together (`static/.well-known/`, which needs the stores' keys), and anywhere as `games.grim.saloon://open/<page>`. `src/lib.rs` hands the page to the site, which goes there itself (`followAppLinks`), so a game can still ask before it's left.
+
+No web engine an app can use has Web Push. On Android the app gets a Web Push address from Google's services with the site's own key, through [UnifiedPush's libraries](https://unifiedpush.org/developers/embedded_fcm/) (Apache 2.0), so there is no Firebase project and the Worker pushes as it does to a browser. The address ends in `#app`, and the Worker then sends what to show (`appPush` in `src/lib/features/push/shown.ts`). `push-probe.ts` sends one to GitHub's emulator.
+
 ## What each web engine can't do
 
 | System  | Engine    | Missing                                                                                                                                                                           |
 | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android | WebView   | Web Push; sharing its screen in a call                                                                                                                                            |
+| Android | WebView   | Sharing its screen in a call                                                                                                                                                      |
 | iPhone  | WKWebView | Web Push; sharing its screen in a call. The microphone may go quiet behind other apps ([WebKit bug 233419](https://bugs.webkit.org/show_bug.cgi?id=233419)): not tried on one yet |
 | Mac     | WKWebView | Web Push; keeping the site for when there's no internet                                                                                                                           |
-| Windows | WebView2  | Web Push                                                                                                                                                                          |
+| Windows | WebView2  | Web Push (it says it has it, and nothing arrives)                                                                                                                                 |
 | Linux   | WebKitGTK | Web Push; calls (it has no `RTCPeerConnection`, seen in 2.52)                                                                                                                     |
 
 ## Before a store takes it

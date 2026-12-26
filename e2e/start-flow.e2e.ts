@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseRulesOnSetup, pickScript } from './new-game.ts';
+import { chooseClocktower, chooseRulesOnSetup, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addSpecialRules } from './special-rules.ts';
 
@@ -39,6 +39,7 @@ test('special rules are chosen on Character selection, and Back and Create game 
 }) => {
 	// Trevor, 2026-10-29: special rules on the Character selection screen, not a step of their own.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await expect(page.getByRole('main').getByRole('button', { name: /^Special rules/ })).toHaveCount(
 		0
 	);
@@ -61,6 +62,7 @@ test('special rules are chosen on Character selection, and Back and Create game 
 
 test('Character selection goes on to the board without a bag', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('setup-to-board').tap();

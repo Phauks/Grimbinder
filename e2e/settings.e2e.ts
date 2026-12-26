@@ -1,3 +1,4 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
@@ -141,7 +142,7 @@ test('letter spacing, line spacing and bolder text change the text and stay afte
 }) => {
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Text');
-	const hint = dialog.getByText('Changes the size of text only', { exact: false });
+	const hint = dialog.getByText('Games and scripts can use their own fonts.');
 	const look = () =>
 		hint.evaluate((el) => {
 			const { letterSpacing, lineHeight, fontSize, fontWeight } = getComputedStyle(el);
@@ -194,18 +195,19 @@ test("a game's settings are a list of switches, saved on the device", async ({ p
 // Trevor (2026-10-17): settings appear where they act; these are the same values as the
 // board's own Background row. They left Settings for the game's Theme (Trevor, 2026-11-18).
 test('the board looks and background are in Theme, saved for the board', async ({ page }) => {
+	await addBackgrounds(page);
 	const theme = await openTheme(page, 'Background');
-	const felt = theme.getByRole('button', { name: 'Felt', exact: true });
-	await expect(felt).toHaveAttribute('aria-pressed', 'false');
-	await felt.tap();
-	await expect(felt).toHaveAttribute('aria-pressed', 'true');
+	const cloth = theme.getByRole('button', { name: 'Green cloth', exact: true });
+	await expect(cloth).toHaveAttribute('aria-pressed', 'false');
+	await cloth.tap();
+	await expect(cloth).toHaveAttribute('aria-pressed', 'true');
 	// None is the first background in the list, not a separate button (Trevor, 2026-10-18).
 	const backgrounds = theme.getByRole('group', { name: 'Background for all games' });
 	await expect(backgrounds.getByRole('button').first()).toHaveAccessibleName('None');
 	await expect(theme.getByRole('button', { name: 'None', exact: true })).toHaveCount(1);
 	// One band open at a time: Board closes Background.
 	await theme.getByRole('button', { name: 'Board', exact: true }).tap();
-	await expect(felt).toBeHidden();
+	await expect(cloth).toBeHidden();
 	const vignette = theme.getByRole('checkbox', { name: 'Vignette', includeHidden: true });
 	await expect(vignette).toBeChecked();
 	await slide(page, 'Vignette strength', 0.3);
@@ -241,7 +243,7 @@ test('the board looks and background are in Theme, saved for the board', async (
 
 	await page.reload();
 	const again = await openTheme(page, 'Background');
-	await expect(again.getByRole('button', { name: 'Felt', exact: true })).toHaveAttribute(
+	await expect(again.getByRole('button', { name: 'Green cloth', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
@@ -324,7 +326,7 @@ test("the rules term switch is with theme and text, not a game's settings", asyn
 	const terms = await openSettings(page, 'Text');
 	await expect(
 		terms.getByRole('checkbox', {
-			name: 'Underline rules terms with glossary definitions',
+			name: 'Underline rules terms',
 			includeHidden: true
 		})
 	).toBeChecked();
@@ -355,6 +357,7 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
 		'Hosting',
 		'Blood on the Clocktower',
+		'Last Orders',
 		// The Library's games come after the app's own.
 		'Werewolf'
 	]);
