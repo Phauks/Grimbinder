@@ -4,6 +4,7 @@
  * names them. Only what came from the Workshop is named; the game's own and built-in parts need
  * nothing.
  */
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import type { Game } from '#lib/core/model/index.ts';
 import { gameScripts } from '#lib/core/modes/index.ts';
@@ -63,14 +64,18 @@ export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script):
  * there; none for a script with characters someone added to it, which is the Storyteller's own.
  */
 function gameItem(script: Script): UsedItem | undefined {
-	const file = customGames.list.find((g) => g.id === script.meta?.game?.id);
+	const file = customGames.playable.find((g) => g.id === script.meta?.game?.id);
 	const ids = script.entries.map((e) => (e.kind === 'official' ? e.id : e.character.id));
 	const same = (listed: readonly string[]) =>
 		listed.length === ids.length && listed.every((id) => ids.includes(id));
 	return file && gameScripts(file).some((s) => same(s.characters))
-		? workshopItemOf('game', file.id)
+		? (workshopItemOf('game', file.id) ?? includedItem(file.id))
 		: undefined;
 }
+
+/** The Workshop item of the game that comes with the app, at the version it brings. */
+const includedItem = (id: string): UsedItem | undefined =>
+	id === FIRST_GAME.id ? { id: FIRST_GAME.item, version: FIRST_GAME.version } : undefined;
 
 /** Item pages read once per session: a room asks again only for items it hasn't named yet. */
 const pages = new Map<string, Promise<WorkshopPage | undefined>>();
@@ -103,6 +108,11 @@ export async function roomNeedsOf(used: readonly UsedItem[]): Promise<RoomNeed[]
 		if (!named.some((n) => n.id === need.id)) named.push(need);
 	};
 	for (const { id, version } of used) {
+		// Every device has this one, so it is named with no need to reach the Workshop.
+		if (id === FIRST_GAME.item && version === FIRST_GAME.version) {
+			add({ id, kind: 'game', name: FIRST_GAME.name, author: FIRST_GAME.author, version });
+			continue;
+		}
 		const page = await pageOf(id);
 		if (!page || !open(page, version)) continue;
 		for (const need of page.needs) {

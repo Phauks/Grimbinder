@@ -31,7 +31,10 @@ export async function chooseScript(
 	name: string,
 	scope: Page | Locator = page
 ): Promise<void> {
-	if (BASE_THREE.includes(name)) await chooseCollection(page, 'Starter', scope);
+	if (BASE_THREE.includes(name)) {
+		await chooseClocktower(scope);
+		await chooseCollection(page, 'Starter', scope);
+	}
 	const list = scope.getByTestId('script-list').filter({ visible: true }).first();
 	if (await list.count()) {
 		const line = list.getByText(name, { exact: true });
@@ -53,15 +56,29 @@ export async function chooseScript(
  * picks its first script: All games in the Category drop-down, then the game's line in the
  * list it loads (Trevor, 2026-12-18).
  */
-export async function chooseGame(page: Page, name: string): Promise<void> {
-	const chosen = page.getByTestId('new-game-game');
+export async function chooseGame(scope: Page | Locator, name: string): Promise<void> {
+	const page = 'goto' in scope ? scope : scope.page();
+	const chosen = scope.getByTestId('new-game-game');
 	if ((await chosen.textContent())?.trim() === name) return;
-	await chooseGameCategory(page, 'All games');
-	const line = page.getByTestId('new-game-games').getByText(name, { exact: true });
+	const line = scope.getByTestId('new-game-games').getByText(name, { exact: true });
+	if (!(await line.isVisible())) await chooseGameCategory(page, 'All games');
 	// A tap on touch screens, a click in a computer window.
 	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await line.tap();
 	else await line.click();
 	await expect(chosen).toHaveText(name);
+}
+
+/**
+ * New game opens on Last Orders (Trevor, 2026-12-26), so a test that plays Blood on the
+ * Clocktower's scripts picks it first. It is in the list New game opens on. Nothing to do where
+ * no game is picked. `scope` is the window it is picked in, or another device's page.
+ */
+export async function chooseClocktower(scope: Page | Locator): Promise<void> {
+	const chosen = scope.getByTestId('new-game-game');
+	const script = scope.getByTestId('script-collection').or(scope.getByTestId('script-list'));
+	await expect(chosen.or(script).first()).toBeVisible();
+	if ((await chosen.count()) === 0) return;
+	await chooseGame(scope, 'Blood on the Clocktower');
 }
 
 /** Sets New game's Category drop-down, which loads the list of its games. */

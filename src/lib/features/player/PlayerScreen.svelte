@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { provideCharacters } from '#lib/features/characters/character-context.ts';
 	import { shownScript } from '#lib/features/scripts/shown-script.ts';
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
@@ -79,6 +80,8 @@
 
 	/** In this reader's language. */
 	const script = $derived(shownScript(written));
+	const characters = $derived(new Map(script?.characters.map((c) => [c.id, c])));
+	provideCharacters(() => characters);
 
 	// The room's game has its chat beside the player's notes (Trevor, 2026-12-17: messages are
 	// foundational), on a phone and in the Storyteller's player view alike.

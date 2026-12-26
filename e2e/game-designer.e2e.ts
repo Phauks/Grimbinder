@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
-import { openModesAndRules, pickOption } from './new-game.ts';
+import { chooseClocktower, openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { addRule } from './table-designer.ts';
 import { addGameModes } from './game-mode-files.ts';
@@ -121,6 +121,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 		'dead-wake'
 	);
 	await page.goto('/new');
+	await chooseClocktower(page);
 	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
 	const picks = await openModesAndRules(page);
 	await expect(
