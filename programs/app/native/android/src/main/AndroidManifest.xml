@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
 	<uses-permission android:name="android.permission.CAMERA" />
 	<uses-permission android:name="android.permission.RECORD_AUDIO" />
 	<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
@@ -13,7 +14,12 @@
 	<!-- A device with neither can still play. -->
 	<uses-feature android:name="android.hardware.camera" android:required="false" />
 	<uses-feature android:name="android.hardware.microphone" android:required="false" />
-	<application>
+	<!-- Sign-ins, saved games and the push address stay on this device: neither Google's backup nor a
+	     move to a new device copies them (the rules say so for Android 12 and later). -->
+	<application
+		android:allowBackup="false"
+		android:dataExtractionRules="@xml/keep_here"
+		tools:targetApi="31">
 		<service
 			android:name=".CallService"
 			android:exported="false"
