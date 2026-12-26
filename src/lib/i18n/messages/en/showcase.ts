@@ -87,6 +87,8 @@ export const showcase = {
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
+	'showcase.callBlur': 'Blur my background',
+	'showcase.callBlurLine': 'Hide what’s behind you on camera.',
 	'showcase.callFloat': 'Call over your other tabs',
 	'showcase.callFloatLine': 'Keep whoever is talking on screen while you use another tab.',
 	'showcase.privateTalks': 'Private talks',

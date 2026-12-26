@@ -6,6 +6,7 @@ import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+	chooseClocktower,
 	addPlayers,
 	chooseGame,
 	chooseRulesOnSetup,
@@ -61,6 +62,7 @@ const modesPanel = (page: Page) => page.getByRole('main');
  * (Trevor, 2026-12-17); Standard is none picked.
  */
 async function chooseMode(page: Page, name: string) {
+	await chooseClocktower(page);
 	await pickModes(page, ...(name === 'Standard' ? [] : [betaName(name)]));
 	await expect(modesAndRules(page)).toContainText(name);
 }
@@ -85,6 +87,7 @@ async function inspectPick(page: Page, name: string): Promise<Locator> {
 /** Character selection's Special rules sheet for a new Standard game (Trevor, 2026-10-29). */
 async function openRulesOnSetup(page: Page) {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await page.getByTestId('setup-special-rules').tap();
@@ -104,6 +107,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	page
 }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await expect(modesAndRules(page)).toHaveText(/^\s*Standard\s*0$/);
 	await expect(page.getByRole('tab')).toHaveCount(0);
 	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta". Standard is
@@ -152,6 +156,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 // Teensyville is for 5 or 6 players, and opened at 8 with two Travellers to pick (2026-12-25).
 test('Teensyville opens at 6 players, and the other modes at 8', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const count = page.getByTestId('player-count');
 	await chooseMode(page, 'Teensyville');
 	await expect(count).toHaveText('6');
@@ -189,6 +194,7 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	// Visibility card's Language and Spectators (2026-12-23).
 	await page.setViewportSize({ width: 3024, height: 2160 });
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
 	const sizes = await page.evaluate(() => {
@@ -212,6 +218,7 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 // button and one dialog, option A).
 test('modes and rules stack on New game, which shows their conflicts', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const line = modesPanel(page).getByTestId('modes-conflicts');
 	// The line is kept, so nothing moves when a conflict shows.
 	await expect(line).toBeHidden();
@@ -269,6 +276,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 	// Trevor, 2026-10-19: a Game mode settings header beneath About and before the setup sheet,
 	// holding every mode setting (Role Recycling, Restricted characters), each described.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await expect(page.getByTestId('mode-settings')).toHaveCount(0);
 	await chooseMode(page, 'Sushi Buffet');
 	const settings = page.getByTestId('mode-settings');
@@ -286,6 +294,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 
 test('Inspect shows every part of a mode with its status and its file', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseMode(page, 'Whale Buffet');
 	const dialog = await inspectPick(page, 'Whale Buffet');
 	await expect(dialog.getByRole('link', { name: 'Whalebuffet', exact: true })).toHaveAttribute(
@@ -352,6 +361,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Whale Buffet');
 		const restricted = modesPanel(page).getByRole('button', { name: /^Restricted characters/ });
 		await expect(restricted.locator('.count-badge')).toHaveText('3');
@@ -947,6 +957,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Sushi Buffet');
 		await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
 		// Its About names the source, with Trevor's approved description (2026-10-18).
@@ -1023,6 +1034,7 @@ test(
 
 test('each mode shows its About description and Storyteller instructions', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseMode(page, 'Whale Buffet');
 	await expect(modesPanel(page).getByTestId('mode-about')).toContainText(
 		'Every character is on the script'
@@ -1074,6 +1086,7 @@ async function pick(page: Page, names: readonly string[]) {
 // Trevor, 2026-10-26: one game stops at 20 players; towns sharing their players go to 40.
 test('Two games at once takes more than 20 players', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await chooseMode(page, 'Two games at once');
 	await pickNumber(modesPanel(page), 'Players', 21);
 	await expect(modesPanel(page).getByTestId('player-count')).toHaveText('21');
@@ -1087,6 +1100,7 @@ test(
 		// Trevor, 2026-10-18: bag 1, then bag 2, then the draw, with no trip home in between;
 		// "The same one token will account for both pulls"; names are typed at the draw.
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Two games at once');
 		const panel = modesPanel(page);
 		await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
@@ -1204,6 +1218,7 @@ test(
 		];
 		await twoTownsScripts(page, town);
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
 		await expect(panel.getByRole('link', { name: /Zombuul/ })).toBeVisible();
@@ -1275,6 +1290,7 @@ test(
 test('a mode someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const panel = modesPanel(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
@@ -1492,6 +1508,7 @@ test('with no hidden character, Infinite Possibilities says how many are needed'
 	page
 }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
 	await expect(page).toHaveURL(/\/setup$/);
@@ -1607,6 +1624,7 @@ test(
 		// New game asks which campaign; an ongoing one plays a saved version, the latest unless
 		// changed (Trevor, 2026-10-18).
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Flesh and Bone');
 		const campaign = panel.getByRole('combobox', { name: 'Campaign' });
 		await expect(campaign).toContainText('New campaign');
@@ -1902,6 +1920,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	// drop-downs side by side); 2026-11-06, option B: one sheet with this device's scripts,
 	// online sources and Import, never leaving New game.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const collection = page.getByTestId('script-collection');
 	const script = page.getByTestId('script-choice');
 	await expect(collection).toHaveText('Starter');
@@ -1945,6 +1964,7 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
 	// for collection, script becomes a list, because it gets previewed next to it".
 	await page.goto('/new');
+	await chooseClocktower(page);
 	for (const name of ['Game', 'Host', 'Players', 'Modes and rules', 'Script', 'Script preview']) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
@@ -2039,6 +2059,7 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const about = page.getByTestId('game-about');
+	await chooseClocktower(page);
 	// Trevor approved each game's summary word for word ("Those are fine for now").
 	await expect(about).toContainText('A social deduction game run by a Storyteller.');
 	// The wiki is never linked (Trevor, 2026-12-17), so Clocktower has no source page.
@@ -2054,6 +2075,7 @@ test('How to win opens the Script preview: each team, the game mode and the scri
 	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
 	// or if special win cons are potentially in play based upon the game or script".
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
 	await expect(win.getByRole('button', { name: 'How to win' })).toBeVisible();
 	await expect(win).toContainText('Every Demon is dead.');
@@ -2090,6 +2112,7 @@ test(
 		// script, so the two set the character pool differently (format-design.md: warn, never
 		// stop the game).
 		await page.goto('/new');
+		await chooseClocktower(page);
 		await chooseMode(page, 'Whale Buffet');
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Stowed Away', 'A Script of Infinite Possibilities');
@@ -2144,6 +2167,7 @@ test('New game has no Special rules for any mode: they are chosen on Character s
 }) => {
 	// Trevor, 2026-10-29: special rules on the Character selection screen, Buffets too.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const rules = modesPanel(page).getByRole('button', { name: /^Special rules/ });
 	await expect(rules).toHaveCount(0);
 	await chooseMode(page, 'Whale Buffet');
@@ -2181,6 +2205,7 @@ test('special rules read plainly in Inspect, and Special rules looks like the co
 	page
 }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	// Trevor, 2026-10-19: "Special rules button looks different from other button on page".
 	const options = page.getByTestId('game-options');
@@ -2482,6 +2507,7 @@ test('a rule’s own switches sit under it in the list, usable while it is on', 
 	// Trevor (2026-10-31): no "In this game" section restating the chosen rules; a rule's own
 	// switches (Trevor, 2026-10-23) stay in place under it, disabled while it is off.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Binary Supernovae');
 	await page.getByTestId('setup-special-rules').tap();
@@ -2591,6 +2617,7 @@ test('New game previews the script as it will play, beside the settings', async 
 	// Trevor, 2026-10-22: always open, never collapsed, beside the settings on a computer and
 	// under them on a phone, with the game mode's and special rules' changes.
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const preview = page.getByRole('complementary', { name: 'Script preview' });
 	await expect(preview.getByRole('heading', { name: 'Script preview' })).toBeVisible();
 	await expect(preview).toContainText('Washerwoman');
@@ -2618,6 +2645,7 @@ test('the script preview’s background is a choice of neutral colours, also in 
 		}
 	});
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const copy = page.getByTestId('script-preview').getByTestId('script-copy');
 	await copy.getByText('Chef').first().waitFor();
 	// The script's name with its logo, above the author, as players see it (Trevor, 2026-10-24).
@@ -2781,6 +2809,7 @@ test('every special rule can be deleted, and is shared by a link that adds it on
 
 test('a game mode added on this device can be shared', async ({ page }) => {
 	await page.goto('/new');
+	await chooseClocktower(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const add = page.getByRole('dialog', { name: 'Import', exact: true });

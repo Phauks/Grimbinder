@@ -34,10 +34,10 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await page.getByRole('button', { name: 'New API key' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'New API key' });
 	await dialog.getByLabel('Name').fill('Agent');
-	// Categories the server doesn't serve yet show, switched off.
-	await expect(dialog.getByRole('checkbox', { name: 'All of Profile, read' })).toBeDisabled();
+	await expect(dialog.getByRole('checkbox', { name: 'All of Profile, read' })).toBeEnabled();
+	// What a key can't do shows, switched off.
 	await expect(dialog.getByRole('checkbox', { name: 'All of Game history, write' })).toBeDisabled();
-	// Friends and groups is never granted whole: only its Groups can be read.
+	// Friends and groups is never granted whole: each part is chosen by name.
 	await expect(
 		dialog.getByRole('checkbox', { name: 'All of Friends and groups, read' })
 	).toBeDisabled();

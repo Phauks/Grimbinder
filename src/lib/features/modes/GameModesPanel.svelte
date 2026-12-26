@@ -53,7 +53,7 @@
 	import DraftSettings from './DraftSettings.svelte';
 	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
-	import { firstChoiceOf, mainScript, playedAs } from './game-choice.ts';
+	import { firstChoiceOf, plainScript, playedAs } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -591,7 +591,7 @@
 							{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 								<Select
 									label={t('modes.townScript', { number: i + 1 })}
-									value={townScripts[i] ?? mainScript()}
+									value={townScripts[i] ?? plainScript()}
 									options={choices.map((c) => ({
 										value: c.value,
 										label: c.label,

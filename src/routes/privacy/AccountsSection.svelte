@@ -74,8 +74,9 @@
 			Players' feedback on games you told: when a player sends a rating, accolades or a comment
 			after a game in a live room, the room keeps a copy on the account of each signed-in
 			Storyteller of that game. It holds the player's name and seat only if they turned Anonymous
-			off, never their account. Deleting the game on a device removes it from your account; you can
-			stop a device syncing it in Settings, Data.
+			off, never their account. If you let an app read it with an API key, the app gets the stars,
+			accolades and comment, never the player's name. Deleting the game on a device removes it from
+			your account; you can stop a device syncing it in Settings, Data.
 		</li>
 		<li>
 			The games you save on a device you sign in on, being played or ended: the whole game and its
@@ -150,7 +151,9 @@
 			count towards that Storyteller's rating as above. They see them with the game, and your name
 			only if you turned Anonymous off, though in a small group they might guess. They stay after
 			you delete your account. We then keep nothing with them that says which account gave them, so
-			ask us before deleting it if you want them removed.
+			ask us before deleting it if you want them removed. A Storyteller can let an app read your
+			stars, accolades and comment with an API key, never your name. A comment can still show who
+			wrote it.
 		</li>
 		<li>
 			What you publish in the Workshop is public unless you share it privately: the game, game mode,
@@ -180,9 +183,11 @@
 		<li>
 			API keys you make, which let another app use your account: each key's name, what it may do,
 			any Workshop items and network addresses you limit it to, when it was made, starts and ends,
-			and when it was last used. An app with your key gets what the key covers. For a scheduled
-			game, that includes the usernames of the people going and waiting. The key itself is stored
-			only as a hash. Revoking a key deletes it.
+			and when it was last used. An app with your key gets what the key covers. That can include
+			other people's details: the usernames of the people going to a scheduled game or waiting for a
+			seat and, only if you choose them, your friends' usernames, your friend requests and the
+			feedback players sent you, without their names. The key itself is stored only as a hash.
+			Revoking a key deletes it.
 		</li>
 	</ul>
 	<p>

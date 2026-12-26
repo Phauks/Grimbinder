@@ -12,7 +12,7 @@
 		type PollDraft,
 		type PollKind
 	} from '#lib/core/polls/polls.ts';
-	import { gameOptions, ownGameIdOf } from '#lib/features/modes/game-choice.ts';
+	import { offeredGames } from '#lib/features/schedule/game-names.ts';
 	import { dayText, timeText } from '#lib/features/schedule/schedule-text.ts';
 	import {
 		dayKey,
@@ -57,8 +57,7 @@
 		words: string;
 	}
 
-	/** The app's own games: one made on a device is nothing the others could read. */
-	const games = $derived(gameOptions().filter(({ value }) => ownGameIdOf(value) === undefined));
+	const games = $derived(offeredGames());
 
 	let question = $state('');
 	let kind = $state<PollKind>('times');

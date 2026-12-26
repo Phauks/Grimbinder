@@ -114,6 +114,13 @@ jobs:
       - run: npm ci && npx tauri android init --ci && npm run icons
       # A bundle for Google Play, and a file to install by hand. Both still need signing.
       - run: npx tauri android build --apk --aab --ci --target aarch64 armv7 x86_64
+      - name: Its data stays on the device
+        run: |
+          apk=$(find gen/android/app/build/outputs/apk -path '*release*' -name '*.apk' | head -1)
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+          grep -E 'allowBackup.*=false' manifest.txt
+          grep -E 'dataExtractionRules' manifest.txt
       - uses: actions/upload-artifact@v6
         with:
           name: app-Android
@@ -122,6 +129,10 @@ jobs:
             programs/app/gen/android/app/build/outputs/bundle/**/*.aab
           if-no-files-found: error
           retention-days: 14
+      - name: Keys to send it a notification with
+        run: |
+          echo "PROBE_PUSH_KEY=$(node push-probe.ts keys "$RUNNER_TEMP/keys.json")" >> "$GITHUB_ENV"
+          echo "PROBE_PUSH_KEYS=$RUNNER_TEMP/keys.json" >> "$GITHUB_ENV"
       - run: npx tauri android build --debug --apk --ci --target x86_64 --features probe
       - name: Open it
         uses: reactivecircus/android-emulator-runner@v2

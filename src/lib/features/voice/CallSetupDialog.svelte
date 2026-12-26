@@ -9,6 +9,7 @@
 	import CallHealth from './CallHealth.svelte';
 	import TalkChoice from './TalkChoice.svelte';
 	import VolumeList from './VolumeList.svelte';
+	import { blur } from './blur/blur-state.svelte.ts';
 	import CaptionMyVoice from './captions/CaptionMyVoice.svelte';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { callAge } from './call-age.svelte.ts';
@@ -68,10 +69,22 @@
 		title={t('voice.setup.title')}
 	>
 		<div class="setup" data-testid="call-setup">
-			<CallHealth keeper={call.keeper} callProblem={call.problem}>
+			<CallHealth
+				keeper={call.keeper}
+				callProblem={call.problem ?? (blur.failed ? t('voice.blur.failed') : undefined)}
+			>
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
 				{#snippet talk()}<TalkChoice talk={gameCall.talk} />{/snippet}
 				{#snippet camera()}
+					<Toggle
+						label={t('voice.setup.blur')}
+						description={t('voice.setup.blurHint')}
+						checked={callSettings.current.blur}
+						onChange={(on) => {
+							callSettings.update({ blur: on });
+							void call.keeper.blurChanged();
+						}}
+					/>
 					<Toggle
 						label={t('voice.setup.signs')}
 						description={t('voice.setup.signsHint')}

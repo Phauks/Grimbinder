@@ -10,7 +10,9 @@ import {
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import { blurredCamera } from './blur/blurred-camera.ts';
 import { cameraSize } from './call-pictures.ts';
+import { callSettings } from './call-settings.svelte.ts';
 import { browserCleans } from './voice-cleaner.ts';
 import { ownApp } from '#lib/ui/own-app.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
@@ -96,16 +98,30 @@ function videoConstraints(camera: string | undefined, pro = false): MediaTrackCo
 	};
 }
 
+/** The stream with its camera's background blurred, while this device asks for that. */
+async function blurred(stream: MediaStream): Promise<MediaStream> {
+	const [camera] = stream.getVideoTracks();
+	if (!camera || !callSettings.current.blur) return stream;
+	try {
+		return new MediaStream([...stream.getAudioTracks(), await blurredCamera(camera)]);
+	} catch (error) {
+		// Never the sharp room in its place: nothing opens.
+		for (const track of stream.getTracks()) track.stop();
+		throw error;
+	}
+}
+
 async function open(wanted: MediaWanted): Promise<MediaStream> {
 	const kinds: MediaKind[] = [];
 	if (wanted.audio) kinds.push('audio');
 	if (wanted.video) kinds.push('video');
 	if (!navigator.mediaDevices?.getUserMedia) throw new MediaOpenError('insecure', kinds);
 	try {
-		return await navigator.mediaDevices.getUserMedia({
+		const stream = await navigator.mediaDevices.getUserMedia({
 			audio: wanted.audio ? await audioConstraints(wanted.mic) : false,
 			video: wanted.video ? videoConstraints(wanted.camera, wanted.pro) : false
 		});
+		return await blurred(stream);
 	} catch (error) {
 		const { name, message } = error instanceof Error ? error : { name: undefined, message: '' };
 		throw new MediaOpenError(mediaProblem(name, message), kinds, error);
