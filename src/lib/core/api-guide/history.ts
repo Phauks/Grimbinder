@@ -74,9 +74,7 @@ export const FEEDBACK_CALL: ApiCall = {
 	path: versioned(FEEDBACK_API),
 	about: 'What players said of the games you ran as Storyteller.',
 	needs: 'history.feedback:read',
-	notes: [
-		'It never says who wrote it, even if they told you. A comment can still show who they are, so take care where you put it.'
-	],
+	notes: ['It never says who wrote it. A comment can still give them away, so share it with care.'],
 	fields: [
 		{
 			title: 'The answer',

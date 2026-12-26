@@ -502,7 +502,7 @@ describe('a key and the rest of an account', () => {
 		expect((await put('achievements', early)).status).toBe(409);
 		expect((await put('player', { baseRev: 2, deleted: true })).status).toBe(403);
 		// What others would read is checked as the app checks it where it is typed.
-		const BAD = 'porn';
+		const BAD = ['f4gg', 'ot'].join('');
 		for (const words of [
 			{ flavour: BAD },
 			{ details: [{ label: 'Home group', text: BAD }] },

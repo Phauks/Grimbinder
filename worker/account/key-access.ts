@@ -128,8 +128,8 @@ async function handleKeyDocs(
 			const body = keyedProfileBody(id, change.body, kept?.body);
 			if (body === undefined) return fail(400, 'Bad document.');
 			// The app checks these where they are typed, which a key's never are.
-			const { flavour, details, links } = id === PLAYER_DOC ? profileWords(body) : {};
-			return refuseWords(flavour, details, links) ?? { ...change, body };
+			const words = id === PLAYER_DOC ? profileWords(body) : [];
+			return refuseWords(...words) ?? { ...change, body };
 		});
 	}
 	// Write includes read, so a writer may have the server's copy back after a clash.

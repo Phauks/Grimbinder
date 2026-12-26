@@ -97,7 +97,7 @@ export const PROFILE_WRITE_CALL: ApiCall = {
 		{ scope: 'settings.games:write', adds: 'favourites' }
 	],
 	notes: [
-		'Flags, pronouns, and who sees your profile, rating and Pro mark stay as they are. Only you can change those, in the app.',
+		'Flags, pronouns, and who sees your profile, rating and Pro mark can only be changed in the app.',
 		CLASH_NOTE,
 		BODY_NOTE
 	],
