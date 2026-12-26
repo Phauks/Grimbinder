@@ -2,14 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { demoRoom, join } from './demo-room.ts';
 import { closePane, openPane } from './players.ts';
+import { makeSlow } from './slow-game.ts';
 import { tapStartGame } from './start-game.ts';
 import { openTab, playerFrame } from './tabs.ts';
 
 // A slow game (plan M198; Trevor, 2026-12-25: "Slow games sound interesting") goes on for weeks,
 // so its room is its own: the Storyteller can run other games meanwhile, and nobody in the slow
-// one is moved. New game doesn't offer it yet, so the test marks the game slow in storage.
-
-const SLOW = { slow: { days: 2, nights: 1 }, requireName: false };
+// one is moved.
 
 async function newGame(page: Page): Promise<string> {
 	await page.goto('/new');
@@ -26,19 +25,6 @@ async function roomCode(page: Page, board: string): Promise<string> {
 	const code = page.getByTestId('share-code');
 	await expect(code).toHaveText(/^\d{3} \d{3}$/);
 	return (await code.textContent())!.replace(/\s/g, '');
-}
-
-/** Marks the game at `board` slow, its room now its own, as New game will. */
-async function makeSlow(page: Page, board: string): Promise<void> {
-	await page.evaluate(
-		([id, settings]) => {
-			localStorage.setItem(`grim-games:game-settings:v1:${id}`, settings!);
-			const room = localStorage.getItem('grim-games-room-host')!;
-			localStorage.setItem(`grim-games:slow-room:v1:${id}`, room);
-			localStorage.removeItem('grim-games-room-host');
-		},
-		[board.split('/').pop()!, JSON.stringify(SLOW)]
-	);
 }
 
 /** Deletes the game at the top of Home, once it is the one at `board`. */

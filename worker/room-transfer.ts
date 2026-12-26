@@ -24,8 +24,10 @@ import {
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
 import { allowsStandIn, mayStandIn, storytellerBack } from '../src/lib/core/sync/room-stand-in.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { friendBook, type FriendsEnv } from './friends/routes.ts';
 import { accountPhones, socketAccount } from './room-accounts.ts';
+import { setSlowNewsAddress } from './room-slow-news.ts';
 import { closeSocket, send, type Attachment } from './room-sockets.ts';
 
 /** The game on the table, sent while a transfer brings it (kept apart from Grim view's copy). */
@@ -273,6 +275,8 @@ async function handOver(
 		}
 	}
 	await host.ctx.storage.delete([TRANSFER_GAME, 'grimoire']);
+	// Whoever ran it until now hears no more of it.
+	await setSlowNewsAddress(host.ctx, STORYTELLER, undefined);
 	await host.save(storytellerBack(completeTransfer(room, keyHash)));
 	send(ws, {
 		type: 'transferred',

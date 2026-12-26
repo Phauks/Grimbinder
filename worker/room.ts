@@ -73,6 +73,7 @@ import type { RoomEnv } from './room-env.ts';
 import { notExpired, setRoomAlarm } from './room-alarm.ts';
 import { nextSlowMoment, passSlowMoment, slowMessage } from '../src/lib/core/sync/slow-room.ts';
 import { hello } from './room-hello.ts';
+import { tellSlowNews } from './room-slow-news.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
 import { storytellerSays } from './room-storyteller.ts';
@@ -380,6 +381,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Stores the room and sends every device its updated view. */
 	private async save(room: RoomState): Promise<void> {
+		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or its
 		// next moment is another one.
@@ -390,6 +392,7 @@ export class Room extends DurableObject<RoomEnv> {
 		stream.tellPagesNow(this.parts, room);
 		this.followPro();
 		tellViewsOf(this.ctx, room);
+		if (before) this.ctx.waitUntil(tellSlowNews(this.ctx, this.env, before, room));
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));
 	}

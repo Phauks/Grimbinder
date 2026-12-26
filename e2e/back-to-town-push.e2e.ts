@@ -46,6 +46,7 @@ test('a phone with alerts on gives the room its push address', async ({
 	page,
 	browser
 }, testInfo) => {
+	test.slow();
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -72,7 +73,8 @@ test('a phone with alerts on gives the room its push address', async ({
 	const label = dialog.getByText('Alert while locked or closed', { exact: true });
 	await expect(alert).not.toBeChecked();
 	await label.tap();
-	await expect(alert).toBeChecked();
+	// The switch waits for the service worker, which stores the whole app first.
+	await expect(alert).toBeChecked({ timeout: 30_000 });
 	await expect
 		.poll(() => sent.at(-1))
 		.toMatchObject({ type: 'push', address: { endpoint: ENDPOINT } });
