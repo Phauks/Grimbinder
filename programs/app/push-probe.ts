@@ -23,7 +23,13 @@ if (what === 'keys') {
 	const { address } = JSON.parse(readFileSync(probeFile, 'utf8')).news ?? {};
 	const to = parsePushAddress(address);
 	if (!to) throw new Error('The app was given no address');
-	const news = { title: 'Fog night', body: 'Starts {when}', at: Date.now(), tag: 'try', open: '/faq' };
+	const news = {
+		title: 'Fog night',
+		body: 'Starts {when}',
+		at: Date.now(),
+		tag: 'try',
+		open: '/faq'
+	};
 	const { url, init } = await pushRequest(to, JSON.stringify(news), keys, Date.now(), 60);
 	const response = await fetch(url, init);
 	console.log('push', response.status, await response.text());
