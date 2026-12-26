@@ -27,7 +27,6 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CloseRoom from '#lib/features/room/CloseRoom.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
@@ -276,7 +275,9 @@
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
-						<ThemePanel bands={['text', 'icons', 'colours']} />
+						{#await import('#lib/features/settings/ThemePanel.svelte') then { default: ThemePanel }}
+							<ThemePanel bands={['text', 'icons', 'colours']} />
+						{/await}
 					{:else if view === 'session'}
 						<div class="actions">
 							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
