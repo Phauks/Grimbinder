@@ -432,7 +432,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await dropOldCopy(given, this.ctx.storage);
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
-		await this.table.keepOnly(room.lobby?.table);
+		await this.table.follow(room);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or its
 		// next moment is another one.
 		if (roomIdleMs(room) !== this.keptMs || nextSlowMoment(room) !== this.nextAt)

@@ -38,7 +38,7 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Who may do what
 
-- Anyone with a room's code may join it. Only the device that opened it is its Storyteller, which it proves with a key made on that device. A player's phone gets only what its seat may know (`src/lib/core/sync/public-projection.ts`).
+- Anyone with a room's code may join it. Only the device that opened it is its Storyteller, which it proves with a key made on that device. A player's phone gets only what its seat may know (`src/lib/core/sync/public-projection.ts`). The one exception is an imported table's own scripts: while they run, the host's device is sent every hidden card, and the table says so (`worker/room-table.ts`).
 - An account's data is read and changed only with its session, or with an API key for what that key covers.
 - A group's owner decides who is in it. Chats are read only by the people in them, and an admin reads one message only when someone reported it.
 - Anyone signed in can read a public report's title and description. What it was sent with, and a private report, are for the admins and whoever sent it.

@@ -62,6 +62,8 @@ export interface PieceFace {
 export interface PieceSides {
 	front: PieceFace;
 	back: PieceFace;
+	/** What the file it was opened from calls it, for that table's own scripts; never shown. */
+	guid?: string;
 }
 
 /** What a bag holds: a piece, or a pile of them, as it was put in. */
@@ -71,6 +73,7 @@ export interface BagItem {
 	size?: Size;
 	square?: true;
 	pile: PieceSides[];
+	guid?: string;
 }
 
 export interface Piece {
@@ -98,12 +101,17 @@ export interface Piece {
 	endless?: true;
 	/** Whose hand it is in, by member id: always one card or token, and no longer on the table. */
 	holder?: string;
+	/** A deck's or a bag's own (`PieceSides.guid`). */
+	guid?: string;
 	/** Changes with what is in the pile or the bag, so a look inside is known to be out of date. */
 	rev?: number;
 }
 
 /** A piece as every device at the table sees it: the side that is up, and how many are under it. */
-export interface ShownPiece extends Omit<Piece, 'pile' | 'inside' | 'endless' | 'holder' | 'rev'> {
+export interface ShownPiece extends Omit<
+	Piece,
+	'pile' | 'inside' | 'endless' | 'holder' | 'guid' | 'rev'
+> {
 	/** How many are in the pile, or in the bag. */
 	count: number;
 	face: PieceFace;
