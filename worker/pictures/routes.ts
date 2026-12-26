@@ -34,6 +34,7 @@ import { findTablePicture } from '../table-pictures.ts';
 import { pictureState } from './state.ts';
 import { tellOwner } from './tell-owner.ts';
 import type { PictureAction } from '../../src/lib/features/admin/act-protocol.ts';
+import { isReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 
 export interface PictureRoutesEnv extends ReportsEnv {
 	/** Per-address limit on pictures checked (wrangler.jsonc). */
@@ -158,20 +159,23 @@ async function adminPicture(
 	const body = (await readCappedJson(request, 100)) as Partial<PictureDecision> | undefined;
 	const decision = PICTURE_DECISIONS.find((each) => each === body?.decision);
 	if (!decision) return text('Bad decision', 400);
+	if (decision === 'remove' && !isReportRule(body?.rule)) return text('Bad rule', 400);
+	// Child abuse breaks the rule about people under 18, which an admin may also name when removing
+	// a picture: its owner reads the same either way, and not that it was reported.
+	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'minors' as const }[decision];
 	const now = Date.now();
 	const { account, sender } = (await box.answering(report)) ?? {};
 	const user =
 		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
-	const hash = await box.decidePicture(
-		report,
-		decision,
-		now,
-		account ? { account, username: user?.username, email: user?.email } : undefined
-	);
+	const hash = await box.decidePicture(report, decision, now, {
+		rule,
+		...(account && { sender: { account, username: user?.username, email: user?.email } })
+	});
 	if (!hash) return text('Not found', 404);
 	// The log's lines about an account are in its Download my data, and someone reported to the
 	// authorities must not learn it from us: that line names the report alone.
-	const named = account && decision !== 'child-abuse' ? { account } : {};
+	const named =
+		decision === 'child-abuse' ? {} : { ...(account && { account }), ...(rule && { rule }) };
 	await box.addLog({ at: now, admin: auth.userId, action: LOGGED[decision], report, ...named });
 	if (account && decision !== 'allow') {
 		// Its owner asked about any other; one opened by its link has no sender.

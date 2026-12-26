@@ -164,7 +164,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
-		this.sql.exec(pictures.PICTURE_TABLE);
+		pictures.openPictureTables(this.sql);
 		// Gifts of Pro not paid for yet when their buyer's account went, by our own random id for
 		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
 		this.sql.exec(
@@ -691,6 +691,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return pictures.askingReport(this.sql, hash);
 	}
 
+	/** The rule a removed picture broke. */
+	async brokenRule(hash: string): Promise<ReportRule | undefined> {
+		return pictures.brokenRule(this.sql, hash);
+	}
+
 	async isLocked(hash: string): Promise<boolean> {
 		return pictures.isLocked(this.sql, hash);
 	}
@@ -704,9 +709,9 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		report: number,
 		decision: PictureVerdict,
 		now: number,
-		sender?: pictures.PictureSender
+		about?: { sender?: pictures.PictureSender; rule?: ReportRule }
 	): Promise<string | undefined> {
-		const hash = pictures.decidePicture(this.sql, report, decision, now, sender);
+		const hash = pictures.decidePicture(this.sql, report, decision, now, about);
 		if (hash) await this.setStatus(report, 'done');
 		return hash;
 	}

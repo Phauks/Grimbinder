@@ -15,6 +15,9 @@ export const pictures = {
 	'pictures.hide': 'Hide picture',
 	'pictures.toCheck': 'The picture',
 	'pictures.remove': 'Remove it',
+	'pictures.removeAsk': 'Remove this picture?',
+	'pictures.removeLine':
+		'This hides it from everyone. If its owner has an account, we tell them which rule it broke.',
 	'pictures.allow': 'Allow it',
 	'pictures.childAbuse': 'Report as child abuse',
 	'pictures.childAbuseAsk': 'Report this picture as child abuse?',

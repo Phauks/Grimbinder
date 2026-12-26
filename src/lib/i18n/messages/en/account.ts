@@ -423,7 +423,7 @@ export const account = {
 	'account.notice.pictureRemovedTableText':
 		'An admin looked at a picture you put online for Tabletop Simulator, and removed it because it breaks our terms. Nobody can load it now. If you think that’s wrong, write to us.',
 	'account.notice.pictureRemovedText':
-		'Our terms don’t allow sexual pictures. A person looked at it and decided. Nobody can see it now. If you think that’s wrong, write to us.',
+		'An admin looked at a picture of yours, and removed it because it breaks our terms. Nobody can see it now. If you think that’s wrong, write to us.',
 	'account.notice.groupClosed': 'A group you were in was closed',
 	'account.notice.groupClosedText': '{name} was closed, and its chat and polls were deleted.',
 	'account.notice.reportActed': 'We acted on your report',

@@ -1,7 +1,7 @@
 /**
  * Tells the owner of a picture others could already see that it is hidden from them now, and who
  * decided it: the check, which looks at pictures from before it the next time someone opens them,
- * or an admin. Once each; nothing is said of one its owner is deciding about, or that waits.
+ * or an admin, with the rule it broke. Once each; nothing is said of one its owner is deciding about, or that waits.
  */
 import type { PictureState } from '../../src/lib/core/protocol/pictures/picture-check.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
@@ -30,7 +30,12 @@ export async function tellOwner(
 		if (table && (await box.isLocked(hash))) return;
 		// Noted first, as several people may open the picture at once.
 		if (!(await box.firstTold(hash, account, state, at))) return;
-		const named = { ...(item === undefined ? {} : { item }), ...(table && { table }) };
+		const rule = state === 'removed' ? await box.brokenRule(hash) : undefined;
+		const named = {
+			...(item === undefined ? {} : { item }),
+			...(table && { table }),
+			...(rule && { rule })
+		};
 		try {
 			await userStub(env, account).moderate({ tell: { at, picture: state, ...named } });
 		} catch (error) {

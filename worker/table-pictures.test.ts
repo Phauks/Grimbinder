@@ -148,7 +148,10 @@ describe('an admin with the link of a table picture', () => {
 	const opened = async (link: string) =>
 		((await (await open(admin, link)).json()) as { report?: number }).report;
 	const decide = (report: number, decision: PictureVerdict) =>
-		admin.post(reportPicturePath(report), { decision });
+		admin.post(reportPicturePath(report), {
+			decision,
+			...(decision === 'remove' && { rule: 'ownership' })
+		});
 	const noticesOf = async (device: Device) => (await device.session()).user?.notices;
 
 	it('hides it at once, finds whose it is, and removes it, which its owner is told', async () => {
@@ -167,7 +170,9 @@ describe('an admin with the link of a table picture', () => {
 
 		expect((await decide(report, 'remove')).status).toBe(204);
 		expect((await owner.get(path)).status).toBe(404);
-		expect(await noticesOf(owner)).toMatchObject([{ picture: 'removed', table: true }]);
+		expect(await noticesOf(owner)).toMatchObject([
+			{ picture: 'removed', table: true, rule: 'ownership' }
+		]);
 		expect(await opened(path)).toBeUndefined();
 	});
 

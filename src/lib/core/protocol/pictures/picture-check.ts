@@ -10,6 +10,7 @@
  *   POST /api/reports/<id>/picture   (admin) PictureDecision      -> 204
  */
 import { MAX_ROOM_IMAGE_BYTES } from '../../sync/room-images.ts';
+import type { ReportRule } from '../reports/report-rules.ts';
 
 export const PICTURE_CHECK_API = '/api/pictures/check';
 export const PICTURE_ASK_API = '/api/pictures/ask';
@@ -39,6 +40,8 @@ export type PictureVerdict = (typeof PICTURE_DECISIONS)[number];
 
 export interface PictureDecision {
 	decision: PictureVerdict;
+	/** With `remove`, which must name it: the rule the picture broke, as its owner is told. */
+	rule?: ReportRule;
 }
 
 /** The link of a picture in someone's Tabletop Simulator table, which nobody can list. */
