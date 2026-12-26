@@ -21,7 +21,6 @@ export const modes = {
 	'modes.fit.newer': 'for newer rules',
 	'modes.fit.otherGame': 'for another game',
 	'modes.games': 'Games',
-	'modes.gameVersion': '{game}, version {version}',
 	'modes.gameVersionNow': '{game}, version {version} (this app plays version {current})',
 	'modes.info.title': 'Game info',
 	'modes.info.titleBefore': 'Game info: ',

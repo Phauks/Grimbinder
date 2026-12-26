@@ -29,6 +29,11 @@ export const MANAGE_API = `${PAYMENTS_API}/manage`;
  * `GiftsStatus`. `POST` `{ to, plan, coversFees? }`: starts the payment; answers `PaymentsPage`.
  */
 export const GIFTS_API = `${PAYMENTS_API}/gifts`;
+/**
+ * `POST` `{ amount }`, in cents: supports the app once (support.ts), a gift to the account itself;
+ * answers `PaymentsPage`.
+ */
+export const SUPPORT_API = `${GIFTS_API}/support`;
 /** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
 export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
 /**
@@ -45,6 +50,8 @@ export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 export const PAID_HASH = '#paid';
 /** The same after paying for a gift. */
 export const GAVE_HASH = '#gave';
+/** The same after supporting the app once. */
+export const THANKS_HASH = '#thanks';
 /** Ends the address in an email that opens "Cancel" on the Account page. */
 export const CANCEL_HASH = '#cancel-plan';
 
@@ -83,11 +90,13 @@ export interface PaymentsStatus {
 export interface GiftsStatus {
 	/** The plans as gifts, each paid once; none while new purchases are off. */
 	plans: readonly PlanOffer[];
-	/** What the account bought for friends, the newest first. */
+	/** What the account paid for once, for friends or to support the app, the newest first. */
 	given: readonly {
 		id: string;
 		/** The friend's username; '' when the account is gone or has none. */
 		to: string;
+		/** It supported the app, and the Pro is the account's own; `to` is ''. */
+		support?: true;
 		months: number;
 		paidAt: number;
 		/** In the currency's smallest unit (cents). */

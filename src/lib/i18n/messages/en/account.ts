@@ -397,6 +397,8 @@ export const account = {
 	'account.notice.take-proShared': 'You’re not on {name}’s Pro plan any more',
 	'account.notice.give-proGift': '{name} gave you Pro',
 	'account.notice.take-proGift': 'The Pro from {name} has ended',
+	'account.notice.give-proSupport': 'Thank you for supporting us',
+	'account.notice.take-proSupport': 'The Pro you got for supporting us has ended',
 	'account.notice.giftUntil': '{length}, until {date}',
 	'account.notice.giftWaits': '{length}, starting when the Pro you have now ends',
 	'account.notice.thanks': 'Thank you for',

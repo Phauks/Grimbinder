@@ -46,7 +46,9 @@
 			return t(notice.trial === 'ends' ? 'account.notice.trialEnds' : 'account.notice.trialUsed');
 		}
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
-		const { action, group, from, shared } = notice;
+		const { action, group, from, shared, support } = notice;
+		if (support && (action === 'give-pro' || action === 'take-pro'))
+			return t(`account.notice.${action}Support`);
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}${shared ? 'Shared' : 'Gift'}`, {
 				name: from || t('plans.gifts.friend')
