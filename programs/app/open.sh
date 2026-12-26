@@ -20,7 +20,7 @@ case $on in
 		adb logcat -c
 		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
 		adb shell am start -W -n "$id/.MainActivity"
-		picture() { adb exec-out screencap -p > "$out/window.png"; }
+		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
 		;;
 	iphone)
 		app=$(find gen/apple/build -name '*.app' -maxdepth 3 | head -1)
