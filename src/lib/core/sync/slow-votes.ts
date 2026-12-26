@@ -75,7 +75,7 @@ const withVotes = (room: RoomState, votes: SlowVote[]): RoomState => ({
 });
 
 /** How many hands this seat may have up at once: a dead player's are the votes they have left. */
-const votesLeft = (offer: NominationOffer | undefined, seatId: SeatId): number =>
+export const votesLeft = (offer: NominationOffer | undefined, seatId: SeatId): number =>
 	!offer?.seats.includes(seatId) || offer.barred.includes(seatId)
 		? 0
 		: (offer.left?.[seatId] ?? Infinity);

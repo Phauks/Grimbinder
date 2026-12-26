@@ -80,6 +80,9 @@ describe('what a player of a slow game plans ahead', () => {
 		expect(nextSlowMoment(room)).toBe(CLOSE);
 		room = passSlowMoment(room, CLOSE);
 		expect(hands(room)).toEqual([BEN]);
+		// Then whoever hasn't voted is told that the day ends soon.
+		expect(nextSlowMoment(room)).toBe(END - 3 * HOUR);
+		room = passSlowMoment(room, END - 3 * HOUR);
 		expect(nextSlowMoment(room)).toBe(END - HOUR);
 		room = passSlowMoment(room, END - HOUR);
 		expect(hands(room)).toEqual([]);

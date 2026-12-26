@@ -9,10 +9,10 @@ import type { ServerMessage } from '../src/lib/core/sync/room.ts';
  * every other device in the room shows that an admin is watching (`tellAdminWatching`).
  */
 export type Attachment =
+	/** `showing`: the app is on the device's screen, so nothing is pushed to it too. */
 	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
 	/** `waiting`: it is in the waiting room's call (room-waiting.ts), or the Storyteller is in it. */
-	| { role: 'host'; voice?: true; waiting?: { voice?: true; inside?: true } }
-	/** `showing`: the app is on the phone's screen, so Back to town isn't pushed to it too. */
+	| { role: 'host'; showing?: boolean; voice?: true; waiting?: { voice?: true; inside?: true } }
 	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
 	/**
 	 * Someone waiting to be let in (room-waiting.ts): not a member, so sent nothing meant for the

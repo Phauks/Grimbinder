@@ -17,6 +17,7 @@ import {
 } from '../src/lib/core/sync/room.ts';
 import { agreeStandIn, offerStandIn } from '../src/lib/core/sync/room-stand-in.ts';
 import { setRoomPushAddress } from './push.ts';
+import { setSlowNewsAddress } from './room-slow-news.ts';
 import { cryptoRandom } from './random.ts';
 import { keepFeedback } from './room-accounts.ts';
 import { guessMessage } from './room-guesses.ts';
@@ -87,7 +88,9 @@ export async function playerSays(
 		case 'party-act':
 			return change(partyAct(room, { memberId: id }, message.action, cryptoRandom, Date.now()));
 		case 'push':
-			return setRoomPushAddress(ctx.storage, id, message.address);
+			return message.slow
+				? setSlowNewsAddress(ctx, id, message.address)
+				: setRoomPushAddress(ctx.storage, id, message.address);
 		case 'showing': {
 			// Read afresh: `voice` may have been set since the message arrived.
 			const now = ws.deserializeAttachment() as Extract<Attachment, { role: 'player' }>;
