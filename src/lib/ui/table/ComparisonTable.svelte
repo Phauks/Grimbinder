@@ -1,6 +1,8 @@
 <script lang="ts" module>
-	/** A tick, "No", words of its own, or a tick with what it depends on. */
-	type Has = string | boolean | { when: string };
+	/** Not there yet: a star, and what it means under the table (Trevor, 2026-12-26). */
+	export const SOON = Symbol('soon');
+	/** A tick, "No", words of its own, a tick with what it depends on, or `SOON`. */
+	type Has = string | boolean | typeof SOON | { when: string };
 	/** What it is, then what each side has of it. */
 	export type ComparisonRow = readonly [label: string, first: Has, second: Has];
 	export interface ComparisonGroup {
@@ -29,10 +31,14 @@
 		strong?: boolean;
 	}
 	let { caption, first, second, groups, strong = false }: Props = $props();
+	const soon = $derived(groups.some(({ rows }) => rows.some((row) => row.includes(SOON))));
 </script>
 
 {#snippet has(what: Has)}
-	{#if typeof what === 'string'}
+	{#if what === SOON}
+		<span class="star" aria-hidden="true">★</span>
+		<span class="visually-hidden">{t('plans.soon')}</span>
+	{:else if typeof what === 'string'}
 		{what}
 	{:else if what}
 		<span class="tick"><Icon name="check" /></span>
@@ -63,6 +69,7 @@
 		</tbody>
 	{/each}
 </table>
+{#if soon}<p><span class="star" aria-hidden="true">★</span> {t('plans.soon')}</p>{/if}
 
 <style>
 	table {
@@ -102,6 +109,12 @@
 	td {
 		color: var(--on-surface-muted);
 	}
+	p {
+		margin: var(--space-2) 0 0;
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
+	}
+	.star,
 	.tick {
 		color: var(--heading);
 	}

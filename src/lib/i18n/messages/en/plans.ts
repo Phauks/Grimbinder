@@ -31,6 +31,7 @@ export const plans = {
 	'plans.mark.pro': 'Optional',
 	'plans.included': 'Included',
 	'plans.no': 'No',
+	'plans.soon': 'Coming soon',
 	'plans.get': 'Get Pro',
 	'plans.signIn': 'Sign in to get Pro.',
 	'plans.small':

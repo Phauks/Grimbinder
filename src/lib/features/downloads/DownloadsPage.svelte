@@ -24,6 +24,7 @@
 	} from '#lib/ui/installer.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import ComparisonTable, {
+		SOON,
 		type ComparisonGroup,
 		type ComparisonRow
 	} from '#lib/ui/table/ComparisonTable.svelte';
@@ -83,6 +84,9 @@
 	const onlyCalls = system === 'linux' && computer;
 	const hd: ComparisonRow = [t('downloads.has.hd'), false, { when: t('downloads.has.hdIf') }];
 	const webOnly = (key: MessageKey): ComparisonRow => [words(key), true, false];
+	/** Not in the desktop app yet (Trevor, 2026-12-26: "Add a star ... as a coming soon feature"). */
+	const soon = (key: MessageKey): ComparisonRow =>
+		onlyCalls ? webOnly(key) : [words(key), true, SOON];
 	const same: MessageKey[] = [
 		'downloads.has.games',
 		'downloads.has.calls',
@@ -98,9 +102,9 @@
 			title: t('downloads.differs'),
 			rows: [
 				hd,
-				webOnly('downloads.has.notify'),
+				soon('downloads.has.notify'),
 				// A Home Screen app on an iPhone leaves links to Safari.
-				...(device === 'ios' ? [] : [webOnly('downloads.has.links')]),
+				...(device === 'ios' ? [] : [soon('downloads.has.links')]),
 				...(onlyCalls ? same.map(webOnly) : [])
 			]
 		},

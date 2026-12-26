@@ -24,7 +24,10 @@ test.describe('on an iPhone', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Web app', 'Desktop app']);
-		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText(['Included', 'No']);
+		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText([
+			'Included',
+			/Coming soon/
+		]);
 		await expect(row(page, 'Keeps your saved games')).toBeVisible();
 		// A Home Screen app there leaves links to Safari.
 		await expect(row(page, 'Opens room links')).toHaveCount(0);
@@ -99,7 +102,10 @@ test.describe('on a computer', () => {
 			'No',
 			/With fast internet/
 		]);
-		await expect(row(page, 'Opens room links').getByRole('cell')).toHaveText(['Included', 'No']);
+		await expect(row(page, 'Opens room links').getByRole('cell')).toHaveText([
+			'Included',
+			/Coming soon/
+		]);
 		await expect(main.getByText('a call of 13 needs about 19 Mbps upload')).toBeVisible();
 		await expect(main.getByText('Version 1.0.7 · 11.4 MB · .exe')).toBeVisible();
 
