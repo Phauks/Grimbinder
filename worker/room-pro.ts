@@ -22,6 +22,10 @@ export interface ProHost {
 	env: AccountEnv & PaymentEnv;
 }
 
+/** The room's own address. */
+export const roomUrl = async (ctx: DurableObjectState): Promise<URL> =>
+	new URL((await ctx.storage.get<string>(ORIGIN_KEY)) ?? 'https://room');
+
 /** Whether `account` has Pro now, paid for or given. */
 export type Pays = (account: string) => Promise<boolean>;
 
@@ -90,7 +94,7 @@ export function followPro(
 	const look = async () => {
 		const room = await load();
 		if (!room) return;
-		const url = new URL((await ctx.storage.get<string>(ORIGIN_KEY)) ?? 'https://room');
+		const url = await roomUrl(ctx);
 		const ask = pays ?? ((account: string) => hasPlan(env, url, userStub(env, account)));
 		const playing = playingAccounts(ctx, room, going);
 		const paid = await Promise.all(playing.map((account) => asked(ctx, account, ask)));

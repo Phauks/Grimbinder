@@ -11,6 +11,7 @@ import { isAlignmentId, type Alignment } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
+import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
 import type { ProfileDetail, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
@@ -22,6 +23,7 @@ import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
 import { lookOf, seatWords, withStorytellerNameColour } from './room-look.ts';
 import { tableFlags, withStorytellerFlags } from './room-flags.ts';
+import { tableMarks, withStorytellerShowMark } from './room-marks.ts';
 import { statsOfMember, withSeatStats, type SeatStats } from './room-stats.ts';
 import {
 	pictureReports,
@@ -107,6 +109,9 @@ export interface RoomMember {
 	picture?: string;
 	/** The flags they show the people they play with (room-flags.ts); absent when none. */
 	flags?: ShownFlags;
+	/** Their device asks for `mark`, which only the room server sets (room-marks.ts). */
+	showMark?: true;
+	mark?: PlanMark;
 	/** The colour of their name where people talk (core/profile/name-colour.ts). */
 	nameColour?: string;
 	/** Their pronouns, as they wrote them (Trevor, 2026-12-22); absent when they wrote none. */
@@ -133,6 +138,8 @@ export interface RoomState extends SlowRoomState {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
+	storytellerShowMark?: true;
+	storytellerMark?: PlanMark;
 	/** The colour of the Storyteller's name where people talk. */
 	storytellerNameColour?: string;
 	/** Each seat's stats that only its own player is told, never part of `public` (room-stats.ts). */
@@ -432,6 +439,8 @@ export function playerView(
 	if (Object.keys(profiles).length) view.profiles = profiles;
 	const flags = tableFlags(room, me);
 	if (flags) view.flags = flags;
+	const marks = tableMarks(room, me);
+	if (marks) view.marks = marks;
 	const stats = statsOfMember(room, me);
 	if (stats) view.stats = stats;
 	if (mayMessage(room, me)) view.inbox = true;
@@ -586,13 +595,15 @@ export function publishTable(
 		nominating,
 		flags,
 		nameColour,
+		showMark,
 		stats
 	}: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
 	const named = { ...state, seats: withoutStoppedNames(state.seats) };
 	const table = withSeatStats(keepNightInfo(publish(room, gameId, named, present)), stats);
-	const shown = withStorytellerNameColour(withStorytellerFlags(table, flags), nameColour);
+	const look = withStorytellerNameColour(withStorytellerFlags(table, flags), nameColour);
+	const shown = withStorytellerShowMark(look, showMark);
 	const { nominating: _was, ...next } = shown;
 	void _was;
 	return nominating ? { ...next, nominating } : next;

@@ -19,7 +19,8 @@
 	import { swallowNextClick } from '#lib/ui/tap.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
 	import { flagLabels } from '#lib/ui/flags/flag-label.ts';
-	import { seatFlagsOf } from './seat-flags.svelte.ts';
+	import { planMarkLabel } from '#lib/ui/seating/plan-mark-label.ts';
+	import { seatShownOf } from './seat-flags.svelte.ts';
 	import { seatPictureOf } from './seat-picture.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import type { TrueCharacterMark } from './true-character-marks.ts';
@@ -142,9 +143,12 @@
 	/** The seated player's own picture in the room (2026-10-27), in place of their initials. */
 	const pictureOf = seatPictureOf();
 	const picture = $derived(seat.avatar ? pictureOf(seat.seatId) : undefined);
-	/** The flags they show the people they play with, in their name's pill or round the picture. */
-	const flagsOf = seatFlagsOf();
-	const flags = $derived(flagsOf(seat.seatId));
+	/**
+	 * What they show the people they play with: flags in their name's pill or round the picture,
+	 * and the band that says they support the app or have Pro.
+	 */
+	const shownOf = seatShownOf();
+	const { flags, mark } = $derived(shownOf(seat.seatId));
 	/** The call's faces on the seats (online play, the On the seats view). */
 	const gameCall = gameCallOf();
 	const slow = $derived(!!gameCall?.slowSeats.includes(seat.seatId));
@@ -192,6 +196,7 @@
 			seat.reminders.length
 				? `${seat.reminders.length} reminder${seat.reminders.length === 1 ? '' : 's'}`
 				: '',
+			mark ? planMarkLabel(mark) : '',
 			...flagLabels(flags)
 		]
 			.filter(Boolean)
@@ -370,6 +375,7 @@
 		avatar={seat.avatar}
 		{picture}
 		{flags}
+		{mark}
 		{slow}
 		{stats}
 		pressStats={!!onStats}

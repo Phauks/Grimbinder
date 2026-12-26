@@ -10,16 +10,12 @@ import {
 	type CreditsNameStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import {
-	currentSubscriptions,
-	ofProviders,
-	pays
-} from '../../src/lib/core/payments/subscriptions.ts';
-import { creditsName, isSupport } from '../../src/lib/core/payments/support.ts';
+import { creditsName } from '../../src/lib/core/payments/support.ts';
 import { directoryStub, userStub } from '../account/objects.ts';
 import { readBody } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
 import { refuseWords } from '../stopped-words.ts';
+import { planMark, supports } from './plan-mark.ts';
 import type { PaymentRoutesEnv } from './routes.ts';
 
 /** Everyone's names; undefined for any other request. */
@@ -35,34 +31,17 @@ export async function publicCredits(
 	return Response.json({ names } satisfies CreditsNames, { headers: noStore });
 }
 
-/** Whether the account gives monthly now, or gave once and kept it that way. */
-async function supports(
-	env: PaymentRoutesEnv,
-	providers: readonly PaymentProvider[],
-	accountId: string,
-	now: number
-): Promise<boolean> {
-	const account = userStub(env, accountId);
-	// A payment company that isn't answering changes nothing: what it said last still counts.
-	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
-		ofProviders(await account.subscriptions(), providers)
-	);
-	if (mine.some((each) => isSupport(each.plan) && pays(each, now))) return true;
-	const given = await account.giftsGiven();
-	return given.some(({ toId, paid, refunded }) => toId === accountId && refunded < paid);
-}
-
 /** The signed-in account's own name; undefined for any other path. */
 export async function handleCreditsName(
 	request: Request,
 	env: PaymentRoutesEnv,
-	path: string,
+	url: URL,
 	providers: readonly PaymentProvider[],
 	accountId: string,
 	now: number
 ): Promise<Response | undefined> {
 	const directory = directoryStub(env);
-	if (path !== CREDITS_NAME_API || !directory) return undefined;
+	if (url.pathname !== CREDITS_NAME_API || !directory) return undefined;
 	const raw = request.method === 'POST' ? (await readBody(request))?.name : undefined;
 	// Taking it off is always possible, and waits for nothing else.
 	if (raw === null) await directory.setCredit(accountId, null);
@@ -78,9 +57,11 @@ export async function handleCreditsName(
 		if (refused) return refused;
 		await directory.setCredit(accountId, name);
 	}
+	const mark = await planMark(env, url, accountId);
 	const answer: CreditsNameStatus = {
 		name: await directory.credit(accountId),
-		supports: able
+		supports: able,
+		...(mark ? { mark } : {})
 	};
 	return Response.json(answer, { headers: noStore });
 }

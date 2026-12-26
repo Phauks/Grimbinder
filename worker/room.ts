@@ -54,6 +54,7 @@ import { streamGone } from './stream-notes.ts';
 import { streamForReport, type ReportedStream } from './stream-report.ts';
 import type { TakenDown } from './room-record.ts';
 import { noteOrigin } from './room-transcribe.ts';
+import { followMarks } from './room-marks.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
@@ -389,6 +390,7 @@ export class Room extends DurableObject<RoomEnv> {
 		voice.followVoiceRoster(this.parts, room);
 		stream.tellPagesNow(this.parts, room);
 		this.followPro();
+		this.ctx.waitUntil(followMarks(this.parts));
 		tellViewsOf(this.ctx, room);
 		// After the views: the Storyteller's device acts on what it hears first.
 		this.ctx.waitUntil(tellWaiting(this.parts, room));

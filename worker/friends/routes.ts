@@ -44,13 +44,15 @@ import type { FriendGroup } from './group.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
+import type { PaymentEnv } from '../payments/providers.ts';
 import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
 
-export interface FriendsEnv extends AccountEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'> {
+export interface FriendsEnv
+	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'> {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
@@ -103,7 +105,12 @@ export async function describe(env: FriendsEnv, entries: BookEntry[]): Promise<F
 	return found.filter((account) => account !== undefined);
 }
 
-export async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
+export async function contents(
+	env: FriendsEnv,
+	accountId: string,
+	/** Without it friends' marks are left out, as in a download of the account's data. */
+	url?: URL
+): Promise<FriendsResponse> {
 	const mine = friendBook(env, accountId);
 	const book = await mine.contents(Date.now());
 	const [
@@ -125,7 +132,7 @@ export async function contents(env: FriendsEnv, accountId: string): Promise<Frie
 		recentPlayers(env, accountId, book),
 		friendInvites(env, accountId),
 		friendsPresence(env, book.friends),
-		friendLooks(env, book.friends),
+		friendLooks(env, book.friends, url),
 		showsPresence(env, accountId),
 		waitingCounts(env, accountId)
 	]);
@@ -203,7 +210,8 @@ async function sendRequest(
 	env: FriendsEnv,
 	accountId: string,
 	hasUsername: boolean,
-	username: string
+	username: string,
+	url: URL
 ): Promise<RequestResponse> {
 	if (!hasUsername) return { ok: false, reason: 'no-username' };
 	const other = await nameStub(env, usernameKey(username)).holder();
@@ -211,14 +219,15 @@ async function sendRequest(
 	if (!other || !(await friendBook(env, other).isFindable())) {
 		return { ok: false, reason: 'not-found' };
 	}
-	return requestAccount(env, accountId, other);
+	return requestAccount(env, accountId, other, url);
 }
 
 /** Asks `other`, already found and findable, on behalf of `accountId`. */
 async function requestAccount(
 	env: FriendsEnv,
 	accountId: string,
-	other: string
+	other: string,
+	url?: URL
 ): Promise<RequestResponse> {
 	const now = Date.now();
 	const sent = await friendBook(env, accountId).send(other, now);
@@ -235,7 +244,7 @@ async function requestAccount(
 	return {
 		ok: true,
 		outcome: friends ? 'friends' : 'sent',
-		friends: await contents(env, accountId)
+		friends: await contents(env, accountId, url)
 	};
 }
 
@@ -390,7 +399,7 @@ export async function handleFriends(
 	if (!auth) return fail(401, 'Sign in first.');
 	const accountId = auth.userId;
 
-	if (path === FRIENDS_API && method === 'GET') return json(await contents(env, accountId));
+	if (path === FRIENDS_API && method === 'GET') return json(await contents(env, accountId, url));
 
 	if (path === FRIEND_REQUESTS_API && method === 'POST') {
 		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success) {
@@ -398,7 +407,7 @@ export async function handleFriends(
 		}
 		const username = normaliseUsername((await readBody(request))?.username);
 		if (!username) return json({ ok: false, reason: 'not-found' } satisfies RequestResponse);
-		return json(await sendRequest(env, accountId, auth.user.username !== null, username));
+		return json(await sendRequest(env, accountId, auth.user.username !== null, username, url));
 	}
 
 	if ((path === FRIEND_SEAT_API || path === FRIEND_RECENT_API) && method === 'POST') {
@@ -430,7 +439,7 @@ export async function handleFriends(
 		const findable = (await readBody(request))?.findable;
 		if (typeof findable !== 'boolean') return fail(400, 'Bad setting.');
 		await friendBook(env, accountId).setFindable(findable);
-		return json(await contents(env, accountId));
+		return json(await contents(env, accountId, url));
 	}
 
 	const scripts = await handleFriendScripts(request, env, path, accountId);
@@ -446,7 +455,7 @@ export async function handleFriends(
 		const show = (await readBody(request))?.show;
 		if (typeof show !== 'boolean') return fail(400, 'Bad setting.');
 		await friendBook(env, accountId).setShowsPresence(show);
-		return json(await contents(env, accountId));
+		return json(await contents(env, accountId, url));
 	}
 
 	const picture = await handleFriendPicture(request, env, path, accountId);
@@ -469,7 +478,7 @@ export async function handleFriends(
 			const named = username && (await nameStub(env, usernameKey(username)).holder());
 			if (!named || named === accountId) return fail(404, 'Not found');
 			await act(env, accountId, action, named);
-			return json(await contents(env, accountId));
+			return json(await contents(env, accountId, url));
 		}
 		const other = body?.id;
 		if (typeof other !== 'string') return fail(404, 'Not found');
@@ -479,7 +488,7 @@ export async function handleFriends(
 			return fail(404, 'Not found');
 		}
 		await act(env, accountId, action, other);
-		return json(await contents(env, accountId));
+		return json(await contents(env, accountId, url));
 	}
 	return fail(404, 'Not found');
 }

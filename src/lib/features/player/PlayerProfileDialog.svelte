@@ -3,10 +3,12 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { FrameId } from '#lib/core/frames/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
+	import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import SeatFriendActions from '#lib/features/friends/SeatFriendActions.svelte';
 	import type { SeatFriendTarget } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import ProfileCard from './ProfileCard.svelte';
 
@@ -27,6 +29,8 @@
 		frame?: FrameId;
 		/** Their flags, where the reader plays with them. */
 		flags?: ShownFlags;
+		/** Their Supporter or Pro mark, likewise. */
+		mark?: PlanMark;
 		/** Their pronouns, tag-line, details and shown achievements, as their phone shared them. */
 		words?: ProfileWords;
 		friend?: SeatFriendTarget;
@@ -39,6 +43,7 @@
 		picture,
 		frame,
 		flags,
+		mark,
 		words,
 		friend
 	}: Props = $props();
@@ -47,7 +52,7 @@
 <!-- eslint-disable-next-line grim/names-as-badges -- the dialog's plain-text name; shown as a badge (heading) -->
 <Dialog bind:open title={name}>
 	{#snippet heading()}<span class="heading"
-			><PlayerBadge {name} {flags} />{#if words?.pronouns}<span
+			><PlayerBadge {name} {flags} /><PlanMarkPill {mark} />{#if words?.pronouns}<span
 					class="pronouns"
 					data-testid="player-profile-pronouns">{words.pronouns}</span
 				>{/if}</span
@@ -55,7 +60,7 @@
 	{#snippet headActions()}
 		{#if friend}<SeatFriendActions {open} target={friend} {name} {flags} />{/if}
 	{/snippet}
-	<ProfileCard {name} {avatar} {picture} {frame} {flags} {words} />
+	<ProfileCard {name} {avatar} {picture} {frame} {flags} {mark} {words} />
 </Dialog>
 
 <style>

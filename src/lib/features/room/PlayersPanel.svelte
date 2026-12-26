@@ -14,6 +14,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { roomHost } from './host.svelte.ts';
 	import { removeFromRoom } from './host-seating.ts';
@@ -188,12 +189,14 @@
 				picture={pictureOf(member)}
 				frame={member.frame}
 				flags={member.flags}
+				mark={member.mark}
 				words={wordsOf(member)}
 				friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
 				state={where(entry)}>{@render disc(entry)}</SeatAvatarButton
 			>{:else}<span class="disc">{@render disc(entry)}</span>{/if}
 		<span class="who">
 			{@render nameAndCharacter(entry)}
+			<PlanMarkPill mark={member?.mark} />
 			{#if !entry.seatId}<span class="muted">{t('room.noSeat')}</span>{/if}
 		</span>
 		{#if member}

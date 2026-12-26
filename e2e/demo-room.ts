@@ -28,6 +28,17 @@ export async function join(
 	{ trust = false } = {}
 ): Promise<Page> {
 	const phone = await (await browser.newContext(use)).newPage();
+	await enter(phone, code, name, { trust });
+	return phone;
+}
+
+/** The same on a device that is already open, as one signed in to an account is. */
+export async function enter(
+	phone: Page,
+	code: string,
+	name: string,
+	{ trust = false } = {}
+): Promise<void> {
 	await phone.goto(`/join/${code}`);
 	if (trust) {
 		const ask = phone.getByRole('dialog', { name: 'This game uses' });
@@ -39,5 +50,4 @@ export async function join(
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
-	return phone;
 }

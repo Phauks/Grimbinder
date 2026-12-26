@@ -11,12 +11,14 @@ import {
 	SUPPORT_API,
 	REFUND_API,
 	type CreditsNames,
+	type CreditsNameStatus,
 	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
 import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
+import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import {
 	ADMIN_ACCOUNTS_LIST,
 	type AdminAccountList
@@ -117,6 +119,39 @@ describe('supporting the app', () => {
 	});
 });
 
+describe('the mark by a name', () => {
+	const markOf = async (person: Device) =>
+		((await (await person.get(CREDITS_NAME_API)).json()) as CreditsNameStatus).mark;
+
+	it('says Supporter to who supports the app, Pro to who has Pro, and nothing else', async () => {
+		const free = await adult();
+		expect(await markOf(free)).toBeUndefined();
+		const pro = await adult();
+		await goPro(pro);
+		expect(await markOf(pro)).toBe('pro');
+		const once = await adult();
+		const id = await giveOnce(once, 500);
+		expect(await markOf(once)).toBe('supporter');
+		await once.post(GIFT_REFUND_API, { id, back: 500 });
+		expect(await markOf(once)).toBeUndefined();
+	});
+
+	it('reaches friends, and everyone on an open profile page, only once it is shown', async () => {
+		const once = await adult();
+		await giveOnce(once, 500);
+		const { username } = (await once.session()).user!;
+		const seen = async () =>
+			((await (await new Device().get(`/api/profiles/${username}`)).json()) as ProfileResponse).look
+				?.mark;
+		const keep = (item: object, baseRev: number) =>
+			once.put('/api/account/docs/profile/player', { baseRev, body: { store: 'player', item } });
+		await keep({ publicProfile: true }, 0);
+		expect(await seen()).toBeUndefined();
+		await keep({ publicProfile: true, showMark: true }, 1);
+		expect(await seen()).toBe('supporter');
+	});
+});
+
 describe('names on the Credits page', () => {
 	const shown = async () => {
 		// Nobody signs in to read it.
@@ -137,7 +172,8 @@ describe('names on the Credits page', () => {
 		await giveOnce(person, 500);
 		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
 			name: null,
-			supports: true
+			supports: true,
+			mark: 'supporter'
 		});
 		expect((await name(person, '   ')).status).toBe(400);
 		expect((await name(person, 'pornhub')).status).toBe(422);

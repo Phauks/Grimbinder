@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { NOTICES_API } from '../src/lib/core/payments/payments-api.ts';
+import { NOTICES_API, SUPPORT_API } from '../src/lib/core/payments/payments-api.ts';
 import { listedAdmin, signIn } from './admin.ts';
+import { demoRoom, enter, join } from './demo-room.ts';
 import { sayAdult } from './friends.ts';
+import { openPlayers, playerRow } from './players.ts';
 import { menuAt, goTo } from './shell.ts';
+import { openTab } from './tabs.ts';
 
 // The Support page (plan M196; Trevor, 2026-12-24). Admins only until everything it
 // promises works (core/payments/support.ts `SUPPORT_OPEN`).
@@ -90,4 +93,60 @@ test('Plans points an admin on to the Support page', async ({ page }, testInfo) 
 	await goTo(page, 'Admin', 'Plans');
 	await page.getByRole('link', { name: 'Want to give more?' }).click();
 	await expect(page).toHaveURL(/\/sponsor$/);
+});
+
+test('a Supporter shows a gold band over their seat, once they turn it on', async ({
+	browser,
+	page,
+	request
+}, testInfo) => {
+	const { use } = testInfo.project;
+	const board = await (await browser.newContext(use)).newPage();
+	const code = await demoRoom(board);
+	await page.goto('/account');
+	await signIn(page, listedAdmin(testInfo, 25));
+	// Paid for as in the first test, without the screens.
+	const gift = await page.evaluate(async (api) => {
+		const send = (path: string, method: string, body: object) =>
+			fetch(path, {
+				method,
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(body)
+			});
+		await send('/api/account/adult', 'PUT', { adult: true });
+		const paying = (await (await send(api, 'POST', { amount: 500 })).json()) as { url: string };
+		return paying.url.split('#thanks/')[1];
+	}, SUPPORT_API);
+	const notice = await request.post(`${NOTICES_API}practice-test`, {
+		headers: { 'Practice-Signature': 'practice' },
+		data: { gift }
+	});
+	expect(notice.status()).toBe(204);
+
+	await page.goto('/profile');
+	await page
+		.getByRole('dialog', { name: 'Thank you for supporting us' })
+		.getByRole('button', { name: 'Done' })
+		.click();
+	const own = page.getByTestId('profile-preview').getByTestId('plan-mark-band');
+	const show = page.getByRole('checkbox', { name: 'Show it by my name' });
+	await expect(show).toBeEnabled();
+	await expect(show).not.toBeChecked();
+	await expect(own).toHaveCount(0);
+	await page.getByText('Show it by my name', { exact: true }).click();
+	await expect(show).toBeChecked();
+	await expect(own).toHaveText('SUPPORTER');
+
+	// Someone who only calls themselves one has the words in their name, and no band.
+	await enter(page, code, 'Ana');
+	const ben = await join(browser, use, code, 'Ben');
+	const seat = board.locator('[data-testid="seat"][aria-label*=": Ana,"]');
+	await expect(seat.getByTestId('plan-mark-band')).toHaveText('SUPPORTER');
+	await expect(seat).toHaveAttribute('aria-label', /Supporter/);
+	await expect(board.getByTestId('plan-mark-band')).toHaveCount(1);
+	const row = playerRow(await openPlayers(board), 'Ana');
+	await expect(row.getByTestId('plan-mark')).toHaveText('Supporter');
+	await openTab(ben, 'Grim');
+	const seen = ben.getByTestId('grim-seat').filter({ hasText: 'Ana' });
+	await expect(seen.getByTestId('plan-mark-band')).toHaveText('SUPPORTER');
 });
