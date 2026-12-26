@@ -225,6 +225,10 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	await mine.getByRole('button', { name: 'Start' }).tap();
 	await call.getByRole('button', { name: 'Save' }).tap();
 	await expect(call).toBeHidden();
+	await page
+		.getByRole('dialog', { name: 'Voice and video' })
+		.getByRole('button', { name: 'Join the call' })
+		.tap();
 
 	// The app sends this when its window is closed with the call on it, and closes if nobody answers.
 	const answered = () =>
