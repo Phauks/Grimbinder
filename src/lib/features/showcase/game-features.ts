@@ -278,6 +278,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				// Cards and tokens moved by hand, for a game the app doesn't play (plan M204).
+				id: 'open-table',
+				icon: 'deal',
+				title: 'showcase.openTable',
+				line: 'showcase.openTableLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-open-table"]'
+			},
+			{
 				// The vote opens a room, which the demo never does.
 				id: 'room-vote',
 				icon: 'vote',

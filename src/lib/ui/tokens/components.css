@@ -254,6 +254,17 @@
 	   gold no longer reads on it (themes.test.ts). */
 	--chat-bubble: color-mix(in srgb, var(--on-surface) 9%, transparent);
 	--chat-bubble-own: color-mix(in srgb, var(--accent) 28%, transparent);
+	/* The open table (features/open-table): its cloth, a card's back, and a piece on it, one or a pile. */
+	--open-table: radial-gradient(circle at 50% 45%, var(--surface-hover), var(--surface));
+	--piece-back: repeating-linear-gradient(
+		45deg,
+		var(--surface-raised) 0 6%,
+		color-mix(in srgb, var(--accent) 35%, var(--surface-raised)) 6% 12%
+	);
+	--piece-shadow: 0 0.1rem 0.35rem rgb(0 0 0 / 60%);
+	--piece-pile-shadow:
+		0.12rem 0.12rem 0 rgb(0 0 0 / 50%), 0.24rem 0.24rem 0 rgb(255 255 255 / 25%),
+		0.3rem 0.35rem 0.5rem rgb(0 0 0 / 60%);
 	/* The line a reply answers, inside its bubble; a mention of you; a reaction's outline and yours. */
 	--chat-quote: color-mix(in srgb, var(--surface) 60%, transparent);
 	--chat-mention-you: color-mix(in srgb, var(--accent) 30%, transparent);

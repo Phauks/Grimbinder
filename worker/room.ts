@@ -89,6 +89,7 @@ import { talkByText } from './room-slow-talk.ts';
 import type { LiveRoom } from './room-live.ts';
 import { playerSays } from './room-player.ts';
 import { storytellerSays } from './room-storyteller.ts';
+import { isTableMessage, RoomTable } from './room-table.ts';
 import { tellHost, tellPlayers, tellViewsOf, tellWatchers } from './room-views.ts';
 
 /**
@@ -109,6 +110,8 @@ export class Room extends DurableObject<RoomEnv> {
 		chatOff: () => this.chatOff()
 	};
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
+	/** The open table its people move pieces on. */
+	private readonly table = new RoomTable(this.ctx);
 	/** How long the expiry last gave the room; undefined since the object woke. */
 	private keptMs: number | undefined;
 	/** The slow game's next moment the alarm is set for, as `keptMs`. */
@@ -347,6 +350,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const now = listed === undefined ? undefined : await this.load();
 			return now && followListing(live, now, listed!);
 		}
+		if (isTableMessage(message)) return this.table.receive(ws, who, message, room);
 		if (isLobbyMessage(message)) return lobbyMessage(live, ws, who, message, room);
 
 		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
@@ -417,6 +421,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await dropOldCopy(given, this.ctx.storage);
 		const before = room.public?.slow && (await this.load());
 		await this.ctx.storage.put('room', room);
+		await this.table.keepOnly(room.lobby?.table);
 		// A slow game came to the table or ended, so the room is kept for longer or less, or its
 		// next moment is another one.
 		if (roomIdleMs(room) !== this.keptMs || nextSlowMoment(room) !== this.nextAt)

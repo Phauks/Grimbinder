@@ -19,12 +19,16 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 		said.worker =
 			'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration());
 		said.push = 'PushManager' in window;
-		for (const kind of ['audio', 'video'])
-			said[kind] = await (
-				navigator.mediaDevices?.getUserMedia({ [kind]: true }) ?? Promise.reject(new Error('none'))
-			).then(
+		console.info('probe', JSON.stringify(said));
+		// GitHub's Android emulator has no real ones, and closed when this first opened them.
+		const kinds = said.system === 'android' ? [] : ['audio', 'video'];
+		for (const kind of kinds)
+			said[kind] = await Promise.race([
+				navigator.mediaDevices?.getUserMedia({ [kind]: true }) ?? Promise.reject(new Error('none')),
+				new Promise((_, late) => setTimeout(() => late(new Error('no answer')), 10_000))
+			]).then(
 				(stream) => stream.getTracks()[0].label || 'yes',
-				(e) => e.name
+				(e) => (e.name === 'Error' ? e.message : e.name)
 			);
 		location.href = `saloon-probe://said/${encodeURIComponent(JSON.stringify(said))}`;
 	});

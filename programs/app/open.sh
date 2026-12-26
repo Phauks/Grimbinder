@@ -20,7 +20,7 @@ case $on in
 		adb logcat -c
 		adb logcat -v raw RustStdoutStderr:V chromium:I AndroidRuntime:E '*:S' > "$said" &
 		adb shell am start -W -n "$id/.MainActivity"
-		picture() { adb exec-out screencap -p > "$out/window.png"; }
+		picture() { adb exec-out screencap -p > "$out/new.png" && mv "$out/new.png" "$out/window.png"; }
 		;;
 	iphone)
 		app=$(find gen/apple/build -name '*.app' -maxdepth 3 | head -1)
@@ -29,8 +29,13 @@ case $on in
 		xcrun simctl bootstatus "$phone" -b
 		xcrun simctl install "$phone" "$app"
 		for each in camera microphone; do xcrun simctl privacy "$phone" grant "$each" "$id" || true; done
-		xcrun simctl launch --console-pty "$phone" "$id" > "$said" 2>&1 &
-		picture() { xcrun simctl io "$phone" screenshot "$out/window.png"; }
+		# Added to the end, as what the app found is below.
+		xcrun simctl launch --console-pty "$phone" "$id" >> "$said" 2>&1 &
+		picture() {
+			xcrun simctl io "$phone" screenshot "$out/window.png"
+			xcrun simctl spawn "$phone" log show --last 5m --predicate 'process == "Midnight Saloon"' \
+				--style compact > "$out/log.txt" 2>&1 || true
+		}
 		;;
 	computer)
 		case $(uname) in
@@ -60,7 +65,11 @@ case $on in
 		;;
 esac
 
-for _ in $(seq 120); do
+for i in $(seq 120); do
+	# In case the emulator closes before it has said anything.
+	[ "$on-$i" = android-15 ] && { picture || true; }
+	[ "$on" = iphone ] &&
+		cat "$(xcrun simctl get_app_container "$phone" "$id" data)/tmp/probe.txt" >> "$said" 2> /dev/null || true
 	grep -q 'PROBE' "$said" && break
 	sleep 1
 done

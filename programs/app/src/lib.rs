@@ -108,6 +108,11 @@ fn is_probe(url: &Url) -> bool {
     let probe = cfg!(feature = "probe") && url.scheme() == "saloon-probe";
     if probe {
         println!("PROBE {}", url.path());
+        // An iPhone app's output goes to the system's log instead.
+        if cfg!(target_os = "ios") {
+            let file = std::env::temp_dir().join("probe.txt");
+            std::fs::write(file, format!("PROBE {}\n", url.path())).unwrap();
+        }
     }
     probe
 }

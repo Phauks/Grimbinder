@@ -1,0 +1,174 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { expectAccessible } from './accessible.ts';
+import { openTableSession } from './table-rooms.ts';
+
+/**
+ * The open table (plan M204; Trevor, 2026-12-26, picked "A Table fills the screen"): pieces
+ * people in a room move by hand. What each act does to the table is checked in
+ * src/lib/core/open-table/, and what each device is sent in worker/room-table.test.ts; this
+ * checks the screen.
+ */
+const NAME_KEY = 'grim-games-room-name';
+
+async function named(page: Page, name: string): Promise<Page> {
+	await page.addInitScript(
+		([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+		[NAME_KEY, name]
+	);
+	return page;
+}
+
+async function comes(
+	browser: Browser,
+	testInfo: TestInfo,
+	code: string,
+	name: string
+): Promise<Page> {
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const phone = await named(await context.newPage(), name);
+	await phone.goto(`/join/${code}`);
+	return phone;
+}
+
+/** Opens the table from this device's Room, and gives the room's code. */
+async function openTable(page: Page, name: string): Promise<string> {
+	await named(page, name);
+	await page.goto('/room');
+	const shown = page.getByTestId('room-code').first();
+	await expect(shown).toHaveText(/^\s*\d{3} \d{3}\s*$/);
+	const code = (await shown.textContent())!.replace(/\s/g, '');
+	await page.getByTestId('room-open-table').tap();
+	await expect(page).toHaveURL(/\/table$/);
+	return code;
+}
+
+const piece = (page: Page, name: string | RegExp) =>
+	page.getByTestId('open-table-surface').getByRole('button', { name });
+
+async function add(
+	page: Page,
+	words: string,
+	{ shape = 'Card', count = 1 }: { shape?: string; count?: number } = {}
+): Promise<void> {
+	await page.getByTestId('open-table-add').tap();
+	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
+	await sheet.getByText(shape, { exact: true }).tap();
+	await sheet.getByRole('textbox', { name: 'Words on it' }).fill(words);
+	if (count > 1) {
+		await sheet.getByTestId('open-table-count').tap();
+		await page.getByRole('option', { name: String(count), exact: true }).tap();
+	}
+	await sheet.getByRole('button', { name: 'Add', exact: true }).tap();
+	await expect(sheet).toBeHidden();
+	await expect(piece(page, words)).toBeVisible();
+}
+
+/** Drags a piece by hand to this share of the table's room, past the slip a press allows. */
+async function drag(page: Page, name: string, to: { x: number; y: number }): Promise<void> {
+	const from = (await piece(page, name).boundingBox())!;
+	const room = (await page.getByTestId('open-table-surface').boundingBox())!;
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(room.x + room.width * to.x, room.y + room.height * to.y, { steps: 5 });
+	await page.mouse.up();
+}
+
+/** Where a piece is, as a share of the table's own cloth, which is the same on every device. */
+const placeOn = (page: Page, name: string) =>
+	piece(page, name).evaluate((node) => {
+		const cloth = node.parentElement!.getBoundingClientRect();
+		const box = node.getBoundingClientRect();
+		const share = (at: number, start: number, size: number) =>
+			Math.round(((at - start) / size) * 100);
+		return [
+			share(box.x + box.width / 2, cloth.x, cloth.width),
+			share(box.y + box.height / 2, cloth.y, cloth.height)
+		];
+	});
+
+/** Chooses a piece: its actions are in the pane beside the table, or in a phone's sheet. */
+async function choose(page: Page, name: string) {
+	await piece(page, name).tap();
+	const actions = page.getByTestId('piece-actions');
+	await expect(actions).toBeVisible();
+	return actions;
+}
+const closeSheet = async (page: Page) => {
+	if (await page.getByRole('dialog').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+};
+
+test('everyone in the room moves, turns over and piles the same pieces', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openTable(page, 'Ann');
+	await expect(page.getByText('Nothing on the table')).toBeVisible();
+	// Someone who joins while the table is out comes straight to it.
+	const bob = await comes(browser, testInfo, code, 'Bob');
+	await expect(bob).toHaveURL(new RegExp(`/table#${code}$`));
+	for (const device of [page, bob])
+		await expect(device.getByTestId('open-table-people')).toContainText(/Ann.*Bob/s);
+
+	await add(page, 'Harbour');
+	await expect(piece(bob, 'Harbour')).toBeVisible();
+	await drag(bob, 'Harbour', { x: 0.3, y: 0.3 });
+	const there = await placeOn(bob, 'Harbour');
+	await expect.poll(() => placeOn(page, 'Harbour')).toEqual(there);
+
+	// A piece let go over one of its shape joins it.
+	await add(page, 'Lantern');
+	const onto = (await piece(page, 'Harbour').boundingBox())!;
+	const room = (await page.getByTestId('open-table-surface').boundingBox())!;
+	await drag(page, 'Lantern', {
+		x: (onto.x + onto.width / 2 - room.x) / room.width,
+		y: (onto.y + onto.height / 2 - room.y) / room.height
+	});
+	for (const device of [page, bob]) {
+		await expect(device.getByTestId('open-table-piece')).toHaveCount(1);
+		await expect(piece(device, 'Lantern')).toContainText('×2');
+	}
+
+	// Face down, neither device says what it is.
+	const actions = await choose(page, 'Lantern');
+	await expectAccessible(page);
+	await actions.getByRole('button', { name: 'Turn over' }).tap();
+	await expect(piece(bob, '2 cards')).toBeVisible();
+	await expect(bob.getByTestId('open-table-surface')).not.toContainText(/Lantern|Harbour/);
+	await actions.getByRole('button', { name: 'Take one' }).tap();
+	await expect(bob.getByTestId('open-table-piece')).toHaveCount(2);
+	await closeSheet(page);
+
+	// Undo takes back what anyone did last.
+	await bob.getByTestId('open-table-undo').tap();
+	await expect(page.getByTestId('open-table-piece')).toHaveCount(1);
+
+	// Put away, everyone is back in the Room.
+	await openTableSession(page);
+	await page.getByRole('button', { name: 'Put the table away' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page).toHaveURL(/\/room$/);
+	await expect(bob).toHaveURL(new RegExp(`/room#${code}$`));
+});
+
+test('a locked piece stays put, and dragging it moves the table instead', async ({ page }) => {
+	await openTable(page, 'Ann');
+	await add(page, 'Map', { shape: 'Board' });
+	const actions = await choose(page, 'Map');
+	await actions.getByRole('button', { name: 'Lock' }).tap();
+	await expect(actions.getByRole('button', { name: 'Unlock' })).toBeVisible();
+	await closeSheet(page);
+	const before = await placeOn(page, 'Map');
+	const cloth = page.getByRole('group', { name: /^The table\./ });
+	const start = (await cloth.boundingBox())!;
+	await drag(page, 'Map', { x: 0.7, y: 0.5 });
+	expect(await placeOn(page, 'Map')).toEqual(before);
+	expect((await cloth.boundingBox())!.x).not.toBe(start.x);
+	// The whole table again.
+	await page.getByRole('button', { name: 'Fit the whole table' }).tap();
+	const surface = (await page.getByTestId('open-table-surface').boundingBox())!;
+	const whole = (await cloth.boundingBox())!;
+	expect(whole.width).toBeLessThanOrEqual(surface.width + 1);
+	expect(whole.height).toBeLessThanOrEqual(surface.height + 1);
+});
