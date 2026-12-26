@@ -205,10 +205,11 @@ export type ClientMessage =
 	| NightInfoPlayerMessage
 	/**
 	 * Back to town reaches this phone while it is locked or the app is closed (plan U12), at this
-	 * push address; none turns that off.
+	 * push address; none turns that off. `slow`: for a slow game's news instead (slow-news.ts),
+	 * from the Storyteller's device too.
 	 */
-	| { type: 'push'; address?: PushAddress }
-	/** The app is (or no longer is) on this phone's screen, so a call isn't pushed too. */
+	| { type: 'push'; address?: PushAddress; slow?: true }
+	/** The app is (or no longer is) on this device's screen, so nothing is pushed too. */
 	| { type: 'showing'; on: boolean }
 	// From the Storyteller.
 	| {

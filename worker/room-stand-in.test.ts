@@ -1,51 +1,16 @@
-import { runInDurableObject } from 'cloudflare:test';
 import { expect, it } from 'vitest';
-import type { SeatId } from '../src/lib/core/model/index.ts';
-import type { PublicGameState } from '../src/lib/core/sync/public-projection.ts';
-import type { PlayerView } from '../src/lib/core/sync/room-protocol.ts';
 import { STORYTELLER_AWAY_MS } from '../src/lib/core/sync/room-stand-in.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { Device, memberId, openRoom, RoomPhone, testEnv } from './testing/client.ts';
+import { Device, RoomPhone } from './testing/client.ts';
+import { inRoom, SECRET, slowRoom, view } from './testing/slow-room.ts';
 
-const SEATS = ['s1', 's2'] as SeatId[];
-const GAME = 'game-1';
-const SECRET = 'the whole grimoire';
-
-const view = (phone: RoomPhone) => phone.last('player-view') as unknown as PlayerView | undefined;
-
-/** A slow game with Ana and Bo seated and Dan watching. */
-async function slowRoom() {
-	const { code, host } = await openRoom();
-	const state = {
-		seats: SEATS.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
-		slow: { days: 2, nights: 1, standIn: true }
-	} as unknown as PublicGameState;
-	host.send({ type: 'publish', gameId: GAME, state });
-	const phones: RoomPhone[] = [];
-	for (const [i, name] of ['Ana', 'Bo', 'Dan'].entries()) {
-		const phone = await RoomPhone.connect(code, 'player');
-		phones.push(phone);
-		phone.send({ type: 'request', name });
-		await phone.until(() => view(phone)?.me.name, 'its name');
-		if (!SEATS[i]) continue;
-		host.send({ type: 'seat', memberId: await memberId(phone.key), seatId: SEATS[i] });
-		await phone.until(() => view(phone)?.me.seatId === SEATS[i], 'a seat');
-	}
-	host.send({ type: 'grimoire', grimoire: { saved: { secret: SECRET } } });
-	return { code, host, phones };
-}
-
-const room = <T>(code: string, act: (storage: DurableObjectStorage) => Promise<T>) =>
-	runInDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)), (_room, { storage }) =>
-		act(storage)
-	);
-const stored = (code: string) => room(code, (storage) => storage.get<RoomState>('room'));
+const stored = (code: string) => inRoom(code, (storage) => storage.get<RoomState>('room'));
 
 /** The Storyteller closes the app, and three days go by. */
 async function storytellerGoes(code: string, host: RoomPhone): Promise<void> {
 	host.close();
 	await expect.poll(async () => (await stored(code))?.storytellerLeftAt).toBeDefined();
-	await room(code, async (storage) => {
+	await inRoom(code, async (storage) => {
 		const now = (await storage.get<RoomState>('room'))!;
 		const storytellerLeftAt = now.storytellerLeftAt! - STORYTELLER_AWAY_MS;
 		await storage.put('room', { ...now, storytellerLeftAt });

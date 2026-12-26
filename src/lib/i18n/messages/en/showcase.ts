@@ -249,6 +249,9 @@ export const showcase = {
 	'showcase.languages': 'Items in several languages',
 	'showcase.languagesLine':
 		'Choose Languages on something in your Library, translate its words side by side, and publish them all as one item.',
+	'showcase.tableExport': 'Download for Tabletop Simulator',
+	'showcase.tableExportLine':
+		'In the menu of a game in your Library: its cards, tokens and night order as a table to open there.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine':
 		'Everything you’ve saved, made or added from the Workshop: scripts, characters, games, themes and packs.',

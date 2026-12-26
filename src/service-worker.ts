@@ -81,7 +81,9 @@ import { groups } from '#lib/i18n/messages/en/groups.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
-import { errors } from '#lib/i18n/messages/en/errors.ts';
+import { couldNotOpen } from '#lib/features/shell/could-not-open.ts';
+import { slowNotification } from '#lib/features/push/slow-notification.ts';
+import { isSlowNewsPath } from '#lib/core/sync/slow-news.ts';
 
 const CACHE = `${BUILD_CACHE_PREFIX}${version}`;
 const SHELL = '/';
@@ -512,7 +514,8 @@ async function switchTo(id: string | undefined): Promise<void> {
  * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A
  * public game that suits an account's game alert (plan M173): on its devices for those. A new
  * message in a chat: to those in it who turned that on and have no app open. A question about a
- * ruling (plan M159): to the people it was sent to who turned that on. The service worker can't
+ * ruling (plan M159): to the people it was sent to who turned that on. A slow game's news (plan
+ * M198): from its room to the devices that turned it on there. The service worker can't
  * read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
@@ -657,12 +660,18 @@ sw.addEventListener('push', (event) => {
 		event.waitUntil(tellNotified());
 		return;
 	}
+	const slow = message?.type === 'slow-game' && slowNotification(message);
+	if (slow) {
+		event.waitUntil(sw.registration.showNotification(slow.title, slow.options));
+		event.waitUntil(tellNotified());
+		return;
+	}
 	const options: NotificationOptions & { renotify: boolean } = {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
 		renotify: true,
 		icon: BRAND.icons.small,
-		data: { code: message?.code }
+		data: message?.type === 'call-town' ? { code: message.code } : {}
 	};
 	event.waitUntil(sw.registration.showNotification(room['room.callTownHeard'], options));
 });
@@ -682,7 +691,8 @@ sw.addEventListener('notificationclick', (event) => {
 		opens === GROUP_PUSH_PATH ||
 		opens === RULING_PUSH_PATH ||
 		isSchedulePagePath(opens) ||
-		isPublicGamePagePath(opens);
+		isPublicGamePagePath(opens) ||
+		isSlowNewsPath(opens);
 	const target = invite ? opens : '/play';
 	const path = target.split('#')[0];
 	event.waitUntil(
@@ -704,26 +714,6 @@ sw.addEventListener('notificationclick', (event) => {
 		})()
 	);
 });
-
-/**
- * Shown for an app address when no copy of the app is stored and the network failed, instead
- * of the browser's own error page (Trevor, 2026-10-31: opening a game gave "Failed to fetch").
- * It loads the app again by itself once the device is back online. The service worker can't
- * read the app's language, so the words are the English error page's own.
- */
-function couldNotOpen(): Response {
-	const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${errors['errors.pageFailedDetail']}</title>
-<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-content:center;gap:1rem;text-align:center;font:1rem system-ui,sans-serif}button{font:inherit;min-height:2.75rem;padding:0 1.5rem}</style>
-</head><body><p>${errors['errors.pageFailedDetail']}</p>
-<button type="button" data-way-back onclick="location.reload()">${errors['errors.tryAgain']}</button>
-<script>addEventListener('online',()=>location.reload())</script></body></html>`;
-	return new Response(html, {
-		status: 503,
-		headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
-	});
-}
 
 /**
  * The page for an app address: every route is the same SPA shell, so this build's copy opens

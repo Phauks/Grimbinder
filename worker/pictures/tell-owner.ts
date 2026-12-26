@@ -11,21 +11,26 @@ export interface PictureOwner {
 	account: string;
 	/** The name of the Workshop item it is on; else it is their profile picture. */
 	item?: string;
+	/** It was put online for a Tabletop Simulator table (worker/table-pictures.ts). */
+	table?: true;
 }
 
 export async function tellOwner(
 	env: AccountEnv & ReportBoxEnv,
 	hash: string,
-	{ account, item }: PictureOwner,
+	{ account, item, table }: PictureOwner,
 	state: PictureState
 ): Promise<void> {
 	if (state !== 'held' && state !== 'removed') return;
 	const at = Date.now();
 	const box = reportBox(env);
 	try {
+		// Nobody asked them about it, so they must not learn from us that it was reported to the
+		// authorities.
+		if (table && (await box.isLocked(hash))) return;
 		// Noted first, as several people may open the picture at once.
 		if (!(await box.firstTold(hash, account, state, at))) return;
-		const named = item === undefined ? {} : { item };
+		const named = { ...(item === undefined ? {} : { item }), ...(table && { table }) };
 		try {
 			await userStub(env, account).moderate({ tell: { at, picture: state, ...named } });
 		} catch (error) {

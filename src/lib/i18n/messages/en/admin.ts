@@ -123,9 +123,9 @@ export const admin = {
 	'act.title.take-pro': 'Take Pro back from {name}?',
 
 	'act.what.suspend':
-		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games, or post in the forum or the Workshop. They'll get a notice and an email.",
+		"They can't send messages to other accounts, ask for or answer rulings, join calls, use Public games, post in the forum or the Workshop, or put pictures online for Tabletop Simulator. They'll get a notice and an email.",
 	'act.what.lift':
-		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games, and post in the forum and the Workshop again.",
+		"They'll be able to send messages, ask for and answer rulings, join calls, use Public games, post in the forum and the Workshop, and put pictures online for Tabletop Simulator again.",
 	'act.what.clear-profile':
 		"This deletes their picture, pronouns, tag-line, details, links, flags and name on the Credits page. This can't be undone.",
 	'act.what.remove-username':

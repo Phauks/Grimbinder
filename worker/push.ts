@@ -88,6 +88,9 @@ export async function pushToPhones(
 	return gone.filter((id) => id !== undefined);
 }
 
+/** A room's lists of addresses: for Back to town, and for a slow game's news (plan M198). */
+export type PushList = 'push' | 'slow-push';
+
 /**
  * Sets the push address Back to town reaches member `id` at in a room's storage (plan U12), or
  * forgets it when the phone sent none. An address that isn't a push service's is ignored.
@@ -95,13 +98,14 @@ export async function pushToPhones(
 export async function setRoomPushAddress(
 	storage: DurableObjectStorage,
 	id: string,
-	sent: unknown
+	sent: unknown,
+	key: PushList = 'push'
 ): Promise<void> {
 	const address = sent === undefined ? undefined : parsePushAddress(sent);
 	if (sent !== undefined && !address) return;
-	const addresses = (await storage.get<PushAddresses>('push')) ?? {};
+	const addresses = (await storage.get<PushAddresses>(key)) ?? {};
 	const next = setPushAddress(addresses, id, address);
-	if (next !== addresses) await storage.put('push', next);
+	if (next !== addresses) await storage.put(key, next);
 }
 
 /** Pushes a room's Back to town call to its phones not `showing` the app, and forgets gone ones. */

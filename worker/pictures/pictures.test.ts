@@ -152,13 +152,13 @@ describe('a picture that doesn’t pass the check', () => {
 		expect((await close()).status).toBe(204);
 	});
 
-	it('is no longer kept once its report is deleted', async () => {
-		const guest = new Device();
-		const picture = held('deleted');
-		await stateOf(guest, PICTURE_ASK_API, picture);
+	it('has a report that can be deleted only once it is decided', async () => {
+		await stateOf(new Device(), PICTURE_ASK_API, held('deleted'));
 		const { id } = await newestAsk();
-		await admin.fetch(`/api/reports/${id}`, { method: 'DELETE' });
-		expect(await stateOf(guest, PICTURE_CHECK_API, picture)).toBe('held');
+		const drop = () => admin.fetch(`/api/reports/${id}`, { method: 'DELETE' });
+		expect((await drop()).status).toBe(409);
+		await decide(admin, id, 'remove');
+		expect((await drop()).status).toBe(204);
 	});
 
 	it('can’t be reported as one without its picture', async () => {
