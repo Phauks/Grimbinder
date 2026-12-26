@@ -10,6 +10,7 @@
 	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
+	import { wordSources } from './word-sources.svelte.ts';
 
 	/**
 	 * The setup screen of a quick guessing game: the players, where the words come from, and how long each
@@ -28,12 +29,14 @@
 	let ownWords = $state<string[]>([...(last.ownWords ?? [])]);
 	let seconds = $state(last.seconds);
 
-	const setup = $derived<QuickSetup>({
-		players: room?.players ?? players,
-		seconds,
-		list,
-		ownWords
-	});
+	const setup = $derived(
+		wordSources.withList<QuickSetup>({
+			players: room?.players ?? players,
+			seconds,
+			list,
+			ownWords
+		})
+	);
 	const problem = $derived(
 		problemText(quickProblem(rules, setup), rules.name, {
 			least: rules.setup.min,
@@ -42,7 +45,8 @@
 	);
 
 	function start() {
-		if (room) room.onstart({ seconds, list, ownWords: $state.snapshot(ownWords) });
+		if (room)
+			room.onstart(wordSources.withList({ seconds, list, ownWords: $state.snapshot(ownWords) }));
 		else store.start($state.snapshot(setup));
 	}
 </script>
@@ -54,6 +58,6 @@
 	problem={room?.problem ?? problem}
 	onstart={start}
 >
-	<WordsSection bind:list bind:ownWords />
+	<WordsSection bind:list bind:ownWords find={!room} />
 	<ClockField bind:seconds title={t('word-games.eachTurn')} />
 </WordGameSetup>

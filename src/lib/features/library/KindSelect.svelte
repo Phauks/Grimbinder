@@ -45,6 +45,7 @@
 		{ value: 'theme', label: t('library.kind.themes') },
 		{ value: 'clock', label: t('library.kind.clocks') },
 		{ value: 'sound', label: t('library.kind.sounds') },
+		{ value: 'data', label: t('library.kind.data') },
 		{ value: 'background', label: t('library.kind.backgrounds') },
 		{ value: 'connector', label: t('library.kind.connectors') },
 		{ value: 'converter', label: t('library.kind.converters') },

@@ -231,7 +231,10 @@ export const showcase = {
 	'showcase.libraryLine': 'Everything you’ve saved, made or added from the Workshop.',
 	'showcase.skipSounds': 'Sounds to skip',
 	'showcase.skipSoundsLine':
-		'Leave out sounds tagged as heartbeats, screams and more on your device.',
+		'Leave out day and night sound, or sounds like heartbeats and screams, on your device.',
+	'showcase.dataPacks': 'Data packs',
+	'showcase.dataPacksLine':
+		'Word lists and questions for the word games, yours or from the Workshop.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
 		'Recordings for every moment of a game, from Search or your own files.',
