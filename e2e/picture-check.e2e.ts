@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 
 /** A small wide PNG, red on the left and blue on the right, as a picture from a device. */
@@ -57,8 +57,8 @@ test('a profile picture that doesn’t pass is taken out, or waits for an admin'
 });
 
 /** A report that asks an admin about a picture, and what they decided about it. */
-async function pictureReport(page: Page, testInfo: TestInfo) {
-	await signIn(page, listedAdmin(testInfo, 11));
+async function pictureReport(page: Page, admin: string) {
+	await signIn(page, admin);
 	const report = {
 		id: 41,
 		kind: 'picture',
@@ -91,7 +91,7 @@ async function pictureReport(page: Page, testInfo: TestInfo) {
 test('an admin sees the picture only when they choose to, and decides', async ({
 	page
 }, testInfo) => {
-	const { decided, dialog } = await pictureReport(page, testInfo);
+	const { decided, dialog } = await pictureReport(page, listedAdmin(testInfo, 11));
 	const picture = dialog.getByRole('img', { name: 'The picture' });
 	await expect(picture).toHaveCSS('filter', /blur/);
 	await dialog.getByRole('button', { name: 'Show picture' }).tap();
@@ -110,7 +110,7 @@ test('an admin sees the picture only when they choose to, and decides', async ({
 });
 
 test('an admin removes a picture for the rule it broke', async ({ page }, testInfo) => {
-	const { decided, dialog } = await pictureReport(page, testInfo);
+	const { decided, dialog } = await pictureReport(page, listedAdmin(testInfo, 10));
 	await dialog.getByRole('button', { name: 'Remove it' }).tap();
 	const asks = page.getByRole('dialog', { name: 'Remove this picture?' });
 	const remove = asks.getByRole('button', { name: 'Remove', exact: true });
