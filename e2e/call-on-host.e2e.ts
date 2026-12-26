@@ -235,7 +235,7 @@ test('our own app carries the call itself, and asks before it closes', async ({
 		page.evaluate(() => !dispatchEvent(new CustomEvent('saloon-close', { cancelable: true })));
 	expect(await answered()).toBe(true);
 	const closing = page.getByRole('alertdialog', { name: 'Close the app?' });
-	await expect(closing).toContainText('Your call is running on this computer');
+	await expect(closing).toContainText('This computer carries your call');
 	await closing.getByRole('button', { name: 'Cancel' }).tap();
 	expect(asked).not.toContain('close_app');
 	await answered();
