@@ -11,7 +11,12 @@
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import { searchHref, searchKindIn, type SearchKind } from '#lib/features/workshop/search-kind.ts';
+	import {
+		searchHref,
+		searchKindIn,
+		searchTermIn,
+		type SearchKind
+	} from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 	import { aiOptions, gameOptions } from '#lib/features/workshop/workshop-options.ts';
 	import WorkshopKindSelect from '#lib/features/workshop/WorkshopKindSelect.svelte';
@@ -36,7 +41,7 @@
 	 */
 	let picker: ScriptPicker | undefined = $state();
 	let adder: ImportBox | undefined = $state();
-	let term = $state('');
+	let term = $state(searchTermIn(page.url.hash));
 	let workshop = $state(storedWorkshop());
 	let kind = $derived<SearchKind>(searchKindIn(page.url.hash));
 	let game = $state('all');

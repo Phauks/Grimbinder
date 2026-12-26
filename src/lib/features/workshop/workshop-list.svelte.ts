@@ -15,9 +15,19 @@ class WorkshopList {
 	/** Why the last load failed; empty otherwise. */
 	error = $state('');
 
-	/** Fetches the list unless it is already here or on its way; `again` fetches it anyway. */
-	async load(again = false): Promise<void> {
-		if (this.status === 'loading' || (this.status === 'ready' && !again)) return;
+	#loading: Promise<void> | undefined;
+
+	/**
+	 * Fetches the list unless it is already here; `again` fetches it anyway. One already on its
+	 * way is waited for, so whoever asks has it once this is done.
+	 */
+	load(again = false): Promise<void> {
+		if (this.status === 'ready' && !again) return Promise.resolve();
+		this.#loading ??= this.#fetch().finally(() => (this.#loading = undefined));
+		return this.#loading;
+	}
+
+	async #fetch(): Promise<void> {
 		this.status = 'loading';
 		try {
 			// Together, so nothing shows and then goes.

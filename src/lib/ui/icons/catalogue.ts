@@ -223,6 +223,7 @@ export const ICON_SLOTS = {
 	/** Showing the same things as cards with icons, or as a list. */
 	asIcons: { label: 'Show as icons', choices: ['ph:grid-four'] },
 	asList: { label: 'Show as a list', choices: ['ph:list-bullets'] },
+	discover: { label: 'Discover', choices: ['ph:compass'] },
 	categories: { label: 'Categories', choices: ['ph:squares-four'] },
 	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },

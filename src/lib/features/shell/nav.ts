@@ -16,7 +16,7 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
-		| '/workshop/categories'
+		| '/workshop/discover'
 		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
@@ -108,13 +108,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		icon: 'publish',
 		items: [
+			// Suggestions for anyone who doesn't know what to look for, in Categories' place (Trevor,
+			// 2026-12-26, picked "A: Front page"); Categories opens from there.
+			{ id: 'discover', path: '/workshop/discover', label: 'shell.navDiscover', icon: 'discover' },
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
-			{
-				id: 'categories',
-				path: '/workshop/categories',
-				label: 'shell.navCategories',
-				icon: 'categories'
-			},
 			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },

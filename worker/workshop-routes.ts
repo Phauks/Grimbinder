@@ -416,6 +416,15 @@ export async function handleWorkshop(
 			: fail(404, 'This is no longer in the Workshop.');
 	}
 
+	if (target?.action === 'pick' && method === 'POST') {
+		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
+		const picked = (await readBody(request))?.picked;
+		if (typeof picked !== 'boolean') return fail(400, 'Bad request.');
+		return (await store.pick(target.id, picked))
+			? json({ picked })
+			: fail(404, 'Only an item that everyone can find in the Workshop can be picked.');
+	}
+
 	return fail(404, 'Not found');
 }
 

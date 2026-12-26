@@ -59,7 +59,7 @@ export const shell = {
 	'shell.navScripts': 'Search',
 	'shell.navLibrary': 'Library',
 	'shell.navUpdates': 'Updates',
-	'shell.navCategories': 'Categories',
+	'shell.navDiscover': 'Discover',
 	'shell.navCharts': 'Charts',
 	'shell.navMyItems': 'My items',
 	'shell.navFileGuide': 'File guide',

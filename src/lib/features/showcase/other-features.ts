@@ -32,6 +32,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupWorkshop',
 		items: [
 			{
+				id: 'discover',
+				icon: 'discover',
+				title: 'showcase.discover',
+				line: 'showcase.discoverLine',
+				target: { page: '/workshop/discover' }
+			},
+			{
 				id: 'scripts',
 				icon: 'search',
 				title: 'showcase.scripts',

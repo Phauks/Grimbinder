@@ -14,7 +14,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import AiChange from './AiChange.svelte';
 	import ItemPeople from './ItemPeople.svelte';
-	import { setHidden, takeDown } from './workshop-api.ts';
+	import { setHidden, setPicked, takeDown } from './workshop-api.ts';
 	import { aiText } from './workshop-text.ts';
 
 	/**
@@ -25,16 +25,22 @@
 	interface Props {
 		page: WorkshopPage;
 		onHidden: (hidden: boolean) => void;
+		/** An admin put it at the top of Discover just now, or took it off. */
+		onPicked: (picked: number | undefined) => void;
 		/** What it says about AI changed. */
 		onChanged: () => Promise<void>;
 		/** They stopped working on it. */
 		onLeft: () => void;
 	}
-	let { page, onHidden, onChanged, onLeft }: Props = $props();
+	let { page, onHidden, onPicked, onChanged, onLeft }: Props = $props();
 
 	const item = $derived(page.item);
 	/** An admin's correction stays until an admin changes it. */
 	const mayStateAi = $derived(account.admin || (page.role !== undefined && !item.ai?.admin));
+	/** One Search doesn't list can't be picked, but a pick can always be taken off. */
+	const pickable = $derived(
+		item.picked !== undefined || (item.access === 'everyone' && !page.hidden)
+	);
 	let busy = $state(false);
 	let showPeople = $state(false);
 	let takingDown = $state(false);
@@ -66,6 +72,20 @@
 			busy = false;
 		}
 	}
+
+	/** An admin makes it Discover's pick, or takes it off (Trevor, 2026-12-26). */
+	async function togglePicked() {
+		const picked = item.picked === undefined;
+		busy = true;
+		try {
+			await setPicked(item.id, picked);
+			onPicked(picked ? Date.now() : undefined);
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <div data-testid="workshop-manage">
@@ -86,6 +106,16 @@
 		{/snippet}
 	</SettingRow>
 	{#if account.admin}
+		<SettingRow
+			label={t('workshop.admin.pick')}
+			description={t(pickable ? 'workshop.admin.pickNote' : 'workshop.admin.pickHidden')}
+		>
+			{#snippet control()}
+				<Button icon="discover" disabled={busy || !pickable} onclick={() => void togglePicked()}
+					>{t(item.picked === undefined ? 'workshop.pick' : 'workshop.unpick')}</Button
+				>
+			{/snippet}
+		</SettingRow>
 		<SettingRow label={t('workshop.admin.hide')} description={t('workshop.admin.hideNote')}>
 			{#snippet control()}
 				<Button
