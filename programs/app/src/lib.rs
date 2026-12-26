@@ -37,7 +37,11 @@ fn bridge() -> String {
         "site": SITE,
     });
     let bridge = BRIDGE.replace("__SYSTEM__", &system.to_string());
-    if cfg!(feature = "probe") { bridge + include_str!("probe.js") } else { bridge }
+    if cfg!(feature = "probe") {
+        bridge + include_str!("probe.js")
+    } else {
+        bridge
+    }
 }
 
 /// What `probe.js` found, for the workflow to read.
@@ -45,6 +49,11 @@ fn is_probe(url: &Url) -> bool {
     let probe = cfg!(feature = "probe") && url.scheme() == "saloon-probe";
     if probe {
         println!("PROBE {}", url.path());
+        // An iPhone app's output goes to the system's log instead.
+        if cfg!(target_os = "ios") {
+            let file = std::env::temp_dir().join("probe.txt");
+            std::fs::write(file, format!("PROBE {}\n", url.path())).unwrap();
+        }
     }
     probe
 }
@@ -74,23 +83,24 @@ pub fn run() {
                     }
                 }
             };
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .initialization_script(bridge())
-                .on_permission_request(|_, kind| allowed(&kind))
-                .on_navigation({
-                    let outside = outside.clone();
-                    move |url| {
-                        let stay = stays(url);
-                        if !stay && !is_probe(url) {
-                            outside(url);
+            let window =
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .initialization_script(bridge())
+                    .on_permission_request(|_, kind| allowed(&kind))
+                    .on_navigation({
+                        let outside = outside.clone();
+                        move |url| {
+                            let stay = stays(url);
+                            if !stay && !is_probe(url) {
+                                outside(url);
+                            }
+                            stay
                         }
-                        stay
-                    }
-                })
-                .on_new_window(move |url, _| {
-                    outside(&url);
-                    NewWindowResponse::Deny
-                });
+                    })
+                    .on_new_window(move |url, _| {
+                        outside(&url);
+                        NewWindowResponse::Deny
+                    });
             #[cfg(desktop)]
             let window = window
                 .title(NAME)

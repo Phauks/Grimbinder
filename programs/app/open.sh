@@ -30,7 +30,11 @@ case $on in
 		xcrun simctl install "$phone" "$app"
 		for each in camera microphone; do xcrun simctl privacy "$phone" grant "$each" "$id" || true; done
 		xcrun simctl launch --console-pty "$phone" "$id" > "$said" 2>&1 &
-		picture() { xcrun simctl io "$phone" screenshot "$out/window.png"; }
+		picture() {
+			xcrun simctl io "$phone" screenshot "$out/window.png"
+			xcrun simctl spawn "$phone" log show --last 5m --predicate 'process == "Midnight Saloon"' \
+				--style compact > "$out/log.txt" 2>&1 || true
+		}
 		;;
 	computer)
 		case $(uname) in
@@ -61,6 +65,8 @@ case $on in
 esac
 
 for _ in $(seq 120); do
+	[ "$on" = iphone ] &&
+		cat "$(xcrun simctl get_app_container "$phone" "$id" data)/tmp/probe.txt" >> "$said" 2> /dev/null || true
 	grep -q 'PROBE' "$said" && break
 	sleep 1
 done

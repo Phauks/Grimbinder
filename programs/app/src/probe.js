@@ -18,11 +18,12 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 			'serviceWorker' in navigator && !!(await navigator.serviceWorker.getRegistration());
 		said.push = 'PushManager' in window;
 		for (const kind of ['audio', 'video'])
-			said[kind] = await (
-				navigator.mediaDevices?.getUserMedia({ [kind]: true }) ?? Promise.reject(new Error('none'))
-			).then(
+			said[kind] = await Promise.race([
+				navigator.mediaDevices?.getUserMedia({ [kind]: true }) ?? Promise.reject(new Error('none')),
+				new Promise((_, late) => setTimeout(() => late(new Error('no answer')), 10_000))
+			]).then(
 				(stream) => stream.getTracks()[0].label || 'yes',
-				(e) => e.name
+				(e) => (e.name === 'Error' ? e.message : e.name)
 			);
 		location.href = `saloon-probe://said/${encodeURIComponent(JSON.stringify(said))}`;
 	});
