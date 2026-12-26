@@ -1,22 +1,23 @@
 /**
- * Sends this device's small picture slower while its owner isn't talking, and at full the moment
+ * Sends this device's small picture slower while its owner isn't talking, and faster the moment
  * they are (core/sync/quiet-picture.ts). It only changes the limits of a picture already being
- * sent, so nothing is renegotiated. The large picture is a stream of its own, and stays full.
+ * sent, so nothing is renegotiated. The large picture is a stream of its own, and keeps its rate.
  */
 import {
-	isQuiet,
-	quietLimits,
+	pacedLimits,
+	paceOf,
 	type OwnVoice,
-	type PictureLimits
+	type PictureLimits,
+	type PicturePace
 } from '#lib/core/sync/quiet-picture.ts';
 
 type CameraSender = Pick<RTCRtpSender, 'getParameters' | 'setParameters'>;
 
 /**
- * Each small picture's sender, with the full limits it started with: kept past the screen that
- * slowed it, as the call goes on to the next one (held-call.ts). A rejoin brings a new sender.
+ * Each small picture's sender, with the steady limits it started with: kept past the screen that
+ * changed them, as the call goes on to the next one (held-call.ts). A rejoin brings a new sender.
  */
-const slowed = new WeakMap<CameraSender, { full: PictureLimits; quiet: boolean }>();
+const paced = new WeakMap<CameraSender, { steady: PictureLimits; pace: PicturePace }>();
 
 export class OwnPicture {
 	#busy = false;
@@ -35,22 +36,22 @@ export class OwnPicture {
 	): Promise<void> {
 		if (!sender || this.#busy) return;
 		const talkedAgo = this.#talkedAt === undefined ? undefined : now - this.#talkedAt;
-		const quiet = isQuiet({ ...voice, talkedAgo });
-		const sent = slowed.get(sender);
-		if ((sent?.quiet ?? false) === quiet) return;
+		const pace = paceOf({ ...voice, talkedAgo });
+		const sent = paced.get(sender);
+		if ((sent?.pace ?? 'steady') === pace) return;
 		const parameters = sender.getParameters();
 		const small = parameters.encodings?.[0];
 		// Not agreed with the SFU yet: left as it is.
 		if (!small) return;
-		const full = sent?.full ?? {
+		const steady = sent?.steady ?? {
 			maxBitrate: small.maxBitrate,
 			maxFramerate: small.maxFramerate
 		};
-		Object.assign(small, quiet ? quietLimits(full) : full);
+		Object.assign(small, pacedLimits(steady, pace));
 		this.#busy = true;
 		try {
 			await sender.setParameters(parameters);
-			slowed.set(sender, { full, quiet });
+			paced.set(sender, { steady, pace });
 		} catch {
 			// Changed under us, by a rejoin or a camera switch: the next call tries again.
 		} finally {

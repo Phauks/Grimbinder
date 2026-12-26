@@ -1,6 +1,7 @@
 /**
  * The pictures of its camera a device sends in a call, and how much each is scaled down.
  */
+import { fastestFramerate } from '#lib/core/sync/quiet-picture.ts';
 import { CAMERA } from '#lib/core/sync/room-voice-pulls.ts';
 
 /** A picture's or camera's size in pixels. */
@@ -11,9 +12,10 @@ interface Size {
 
 /**
  * Each camera sends two pictures, each a stream of its own (room-voice-pulls.ts CAMERA): a small
- * one for every tile and seat, 240 by 180 at 12 frames a second, the size of the faces it fills
- * (Trevor, 2026-12-18: "I wanna reduce that"); and a large one, 640 by 480 at 15, sent on only to
- * a phone that shows that face big. The limits are what a call costs. They are half of what they
+ * one for every tile and seat, 240 by 180, the size of the faces it fills (Trevor, 2026-12-18:
+ * "I wanna reduce that"), at 12 frames a second here and faster or slower as its owner talks
+ * (quiet-picture.ts); and a large one, 640 by 480 at 15, sent on only to a phone that shows that
+ * face big. The limits are what a call costs. They are half of what they
  * were in VP8 (100 and 500 kbps): measured on recorded calls, VP9 needs about 40% less than VP8
  * for the same picture (2026-12-22, camera-codec.ts). A camera that gives more is scaled down
  * before sending.
@@ -32,10 +34,10 @@ export const HD = { width: 960, height: 720, maxBitrate: 600_000, fps: 30 } as c
 
 const LARGE = PICTURES.findIndex((picture) => picture.name === CAMERA.large);
 
-/** What a camera is asked for: the largest picture it may have to send. */
+/** What a camera is asked for: the largest picture it may have to send, and the fastest. */
 export function cameraSize(pro: boolean): Size & { fps: number } {
 	const { width, height, fps } = pro ? HD : PICTURES[1];
-	return { width, height, fps };
+	return { width, height, fps: Math.max(fps, fastestFramerate(PICTURES[0].fps)) };
 }
 
 /** Taken as a camera's size until it says otherwise. */
