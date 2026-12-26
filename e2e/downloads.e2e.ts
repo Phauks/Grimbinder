@@ -46,22 +46,47 @@ test.describe('on a computer', () => {
 
 	test('offers our own app, then this system’s program, with their sizes', async ({ page }) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
-		const file = (size: number) => (route: Route) =>
-			route.fulfill({
-				headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(size) },
-				body: Buffer.alloc(size)
-			});
-		await page.route('**/api/app/file/windows', file(11_400_000));
+		const HASH = 'ab12'.repeat(16);
+		const file =
+			(size: number, headers: Record<string, string> = {}) =>
+			(route: Route) =>
+				route.fulfill({
+					headers: {
+						'Content-Type': 'application/octet-stream',
+						'Content-Length': String(size),
+						...headers
+					},
+					body: Buffer.alloc(size)
+				});
+		const ofApp = { 'App-Version': '1.0.7', 'File-SHA256': HASH };
+		await page.route('**/api/app/file/windows', file(11_400_000, ofApp));
+		await page.route('**/api/app/file/windows-zip', file(12_100_000, ofApp));
 		await page.route('**/api/call-host/program/*', file(9_800_000));
 		await page.goto('/downloads');
-		await expect(page.getByText('11.4 MB · .exe file')).toBeVisible();
+		await expect(page.getByTestId('downloads-app').getByRole('listitem')).toHaveText([
+			/Version 1\.0\.7 · 11\.4 MB · \.exe file/,
+			/Zip, nothing to install Version 1\.0\.7 · 12\.1 MB · \.zip/
+		]);
 		await expect(page.getByText('Windows warns you the first time.')).toBeVisible();
 		const programs = page.getByTestId('downloads-programs').getByRole('listitem');
-		await expect(programs).toHaveText([/Windows 9\.8 MB · \.exe file/, /Mac/, /Linux/]);
+		await expect(programs).toHaveText([
+			/Windows Version \d+\.\d+\.\d+ · 9\.8 MB · \.exe file/,
+			/Mac/,
+			/Linux: Ubuntu, Debian and Mint/
+		]);
+
+		// Trevor (2026-12-26): "Checksums". The app's files say theirs, and how to see your own.
+		await page.getByRole('button', { name: 'Checksums' }).first().click();
+		const dialog = page.getByRole('dialog', { name: 'Checksums' });
+		await expect(dialog.getByRole('listitem')).toHaveText([new RegExp(HASH), new RegExp(HASH)]);
+		await expect(dialog.getByText('Get-FileHash *')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
 
 		// A download goes past page.route, so this checks where it asks, not what comes back.
 		for (const [button, path] of [
-			['download-app', '/api/app/file/windows'],
+			['download-app-windows', '/api/app/file/windows'],
+			['download-app-windows-zip', '/api/app/file/windows-zip'],
 			['download-windows', '/api/call-host/program/windows']
 		]) {
 			const got = page.waitForEvent('download');
@@ -81,6 +106,6 @@ test.describe('on a Linux computer', () => {
 		await expect(
 			page.getByRole('main').getByRole('button', { name: 'Install app' })
 		).toBeDisabled();
-		await expect(page.getByTestId('download-app')).toHaveCount(0);
+		await expect(page.getByTestId('downloads-app')).toHaveCount(0);
 	});
 });

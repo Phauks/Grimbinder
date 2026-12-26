@@ -5,7 +5,10 @@ export const downloads = {
 	'downloads.onDevice': 'The app on this device',
 	'downloads.installed': 'Installed on this device',
 	'downloads.ownVersion': 'You’re in it now. Version {version}',
-	'downloads.appDoes': 'It updates itself, and it carries the call for rooms you host.',
+	'downloads.appDoes':
+		'It updates itself when you close it, and it carries the call for rooms you host.',
+	'downloads.zipName': 'Zip, nothing to install',
+	'downloads.zip': '.zip file',
 	'downloads.hostOr':
 		'The app does this too, so you only need this one if you’d rather stay in your browser.',
 	'downloads.ownWindow': 'Opens in its own window',
@@ -27,14 +30,24 @@ export const downloads = {
 	'downloads.onlyComputer': 'Open this page on a computer to download it.',
 	'downloads.windows': 'Windows',
 	'downloads.macName': 'Mac',
-	'downloads.linux': 'Linux',
+	'downloads.linux': 'Linux: Ubuntu, Debian and Mint',
 	'downloads.exe': '.exe file',
 	'downloads.dmg': '.dmg file',
-	'downloads.deb': '.deb for Ubuntu, Debian and Mint',
+	'downloads.deb': '.deb file',
 	'downloads.size': '{size} MB',
 	'downloads.download': 'Download',
 	'downloads.cantGet': 'Couldn’t download it. Try again in a moment.',
 	'downloads.then':
 		'Then in your room, choose Change call and Your computer. You need to be 18 or over to host.',
-	'downloads.version': 'Version {version}. Windows and Linux need an Intel or AMD processor.'
+	'downloads.version': 'Version {version}',
+	'downloads.processor': 'Windows and Linux need an Intel or AMD processor.',
+	'downloads.checksums': 'Checksums',
+	'downloads.checksumWhat':
+		'Each file’s SHA-256. If yours is the same, you have the file we built, whole and unchanged.',
+	'downloads.checksumHow.windows': 'To see yours, open PowerShell in its folder and run:',
+	'downloads.checksumHow.mac': 'To see yours, open Terminal in its folder and run:',
+	'downloads.checksumHow.linux': 'To see yours, open a terminal in its folder and run:',
+	'downloads.checksumNone': 'We don’t have this one yet. Try again later.',
+	'downloads.checksumCopy': 'Copy the checksum for {file}',
+	'downloads.checksumFailed': 'Couldn’t copy the checksum'
 } as const;

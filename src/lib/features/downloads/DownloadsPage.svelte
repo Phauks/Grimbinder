@@ -2,13 +2,8 @@
 	import { onMount } from 'svelte';
 	import { BRAND, APP_NAME } from '#lib/core/brand.ts';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
-	import { appFilePath } from '#lib/core/protocol/app-files.ts';
-	import {
-		programPath,
-		PROGRAM_SYSTEMS,
-		PROGRAM_VERSION,
-		type ProgramSystem
-	} from '#lib/core/sync/call-host.ts';
+	import { appFilePath, type AppFile } from '#lib/core/protocol/app-files.ts';
+	import { programPath, PROGRAM_SYSTEMS, PROGRAM_VERSION } from '#lib/core/sync/call-host.ts';
 	import { downloadProgram, thisSystem } from '#lib/features/call-host/program-here.svelte.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
@@ -22,8 +17,9 @@
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import { downloadInstaller, installerSize } from '#lib/ui/installer.ts';
+	import { aboutInstaller, downloadInstaller, type Installer } from '#lib/ui/installer.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
+	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 
 	/**
@@ -75,19 +71,65 @@
 		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
 		: PROGRAM_SYSTEMS;
 
-	let sizes = $state<Partial<Record<ProgramSystem, number>>>({});
-	let ownSize = $state<number>();
-	onMount(() => {
-		for (const each of PROGRAM_SYSTEMS) {
-			void installerSize(programPath(each)).then((size) => (sizes[each] = size));
-		}
-		if (own) void installerSize(appFilePath(own)).then((size) => (ownSize = size));
-	});
-	/** "9.8 MB · .exe file", the size once the server has said it. */
-	function fileLine(each: ProgramSystem, bytes = sizes[each]): string {
-		const file = words(PROGRAMS[each].file);
-		return bytes ? `${t('downloads.size', { size: (bytes / 1e6).toFixed(1) })} · ${file}` : file;
+	/** A file on this page, and what our server says of it. */
+	interface Kept {
+		path: string;
+		name: string;
+		/** What kind of file it is. */
+		file: MessageKey;
+		get: () => Promise<boolean>;
+		testid: string;
 	}
+	const appRow = (name: string, id: AppFile, file: MessageKey): Kept => ({
+		path: appFilePath(id),
+		name,
+		file,
+		get: () => downloadInstaller(appFilePath(id)),
+		testid: `download-app-${id}`
+	});
+	const appFiles: Kept[] = !own
+		? []
+		: own === 'mac'
+			? [appRow(APP_NAME, 'mac', 'downloads.dmg')]
+			: [
+					appRow(APP_NAME, 'windows', 'downloads.exe'),
+					appRow(t('downloads.zipName'), 'windows-zip', 'downloads.zip')
+				];
+	const programs = systems.map((each): Kept => ({
+		path: programPath(each),
+		name: words(PROGRAMS[each].name),
+		file: PROGRAMS[each].file,
+		get: () => downloadProgram(each),
+		testid: `download-${each}`
+	}));
+	/** The one most people here want. */
+	const best = computer ? (appFiles[0] ?? programs[0]) : undefined;
+
+	let about = $state<Record<string, Installer>>({});
+	onMount(() => {
+		for (const { path } of [...appFiles, ...programs])
+			void aboutInstaller(path).then((said) => (about[path] = said));
+	});
+	/** "Version 1.0.7 · 9.8 MB · .exe file", as much of it as the server has said. */
+	function fileLine({ path, file }: Kept, version = about[path]?.version): string {
+		const size = about[path]?.size;
+		return [
+			version && t('downloads.version', { version }),
+			size && t('downloads.size', { size: (size / 1e6).toFixed(1) }),
+			words(file)
+		]
+			.filter(Boolean)
+			.join(' · ');
+	}
+
+	/** The files whose checksums are open, and what shows them on this computer. */
+	let checked = $state<Kept[]>([]);
+	let checking = $state(false);
+	const CHECKS = {
+		windows: 'Get-FileHash *',
+		mac: 'shasum -a 256 *',
+		linux: 'sha256sum *'
+	} as const;
 
 	async function download(file: Promise<boolean>): Promise<void> {
 		if (!(await file)) toast(t('downloads.cantGet'));
@@ -109,6 +151,35 @@
 	</ul>
 {/snippet}
 
+{#snippet fileRow(each: Kept, icon: 'installApp' | 'download', version?: string)}
+	<ItemRow {icon} name={each.name} line={fileLine(each, version)} wrap>
+		{#snippet end()}
+			{#if computer}
+				<Button
+					variant={each === best ? 'accent' : 'quiet'}
+					icon="download"
+					data-testid={each.testid}
+					onclick={() => void download(each.get())}>{t('downloads.download')}</Button
+				>
+			{/if}
+		{/snippet}
+	</ItemRow>
+{/snippet}
+
+{#snippet checksums(files: Kept[])}
+	{#if computer}
+		<div>
+			<Button
+				variant="quiet"
+				onclick={() => {
+					checked = files;
+					checking = true;
+				}}>{t('downloads.checksums')}</Button
+			>
+		</div>
+	{/if}
+{/snippet}
+
 <Page title={t('shell.navDownloads')}>
 	{#snippet subtitle()}{t('downloads.sub')}{/snippet}
 	<Panel first>
@@ -121,20 +192,16 @@
 						line={t('downloads.ownVersion', { version: inOwn.version })}
 					/>
 				</ul>
-			{:else if own}
-				<ul>
-					<ItemRow icon="installApp" name={APP_NAME} line={fileLine(own, ownSize)} wrap>
-						{#snippet end()}<Button
-								variant="accent"
-								icon="download"
-								data-testid="download-app"
-								onclick={() => void download(downloadInstaller(appFilePath(own)))}
-								>{t('downloads.download')}</Button
-							>{/snippet}
-					</ItemRow>
+			{/if}
+			{#if own}
+				<ul data-testid="downloads-app">
+					{#each appFiles as each (each.path)}{@render fileRow(each, 'installApp')}{/each}
 				</ul>
 				<p>{t(`voice.mine.first.${own}`)}</p>
 				<p class="note">{t('downloads.appDoes')}</p>
+				{@render checksums(appFiles)}
+			{:else if inOwn}
+				<!-- Phones and Linux get theirs from a store or the browser. -->
 			{:else if installApp.installed}
 				<ul>
 					<ItemRow icon="check" name={APP_NAME} line={t('downloads.installed')} />
@@ -171,24 +238,13 @@
 				{#if own}<p>{t('downloads.hostOr')}</p>{/if}
 				{#if !computer}<p><strong>{t('downloads.onlyComputer')}</strong></p>{/if}
 				<ul data-testid="downloads-programs">
-					{#each systems as each (each)}
-						<ItemRow icon="download" name={words(PROGRAMS[each].name)} line={fileLine(each)} wrap>
-							{#snippet end()}
-								{#if computer}
-									<Button
-										variant={each === system && !own ? 'accent' : 'quiet'}
-										icon="download"
-										data-testid="download-{each}"
-										onclick={() => void download(downloadProgram(each))}
-										>{t('downloads.download')}</Button
-									>
-								{/if}
-							{/snippet}
-						</ItemRow>
+					{#each programs as each (each.path)}
+						{@render fileRow(each, 'download', PROGRAM_VERSION)}
 					{/each}
 				</ul>
 				<p class="note">{t('downloads.then')}</p>
-				<p class="note">{t('downloads.version', { version: PROGRAM_VERSION })}</p>
+				<p class="note">{t('downloads.processor')}</p>
+				{@render checksums(programs)}
 			</PageSection>
 		{/snippet}
 	</Panel>
@@ -203,7 +259,47 @@
 	{/if}
 </Dialog>
 
+<Dialog bind:open={checking} title={t('downloads.checksums')}>
+	<p>{t('downloads.checksumWhat')}</p>
+	<ul class="checksums" data-testid="downloads-checksums">
+		{#each checked as each (each.path)}
+			{@const hash = about[each.path]?.hash}
+			<li>
+				<div>
+					<strong>{each.name}</strong>
+					<code>{hash ?? t('downloads.checksumNone')}</code>
+				</div>
+				<CopyButton
+					label={t('downloads.checksumCopy', { file: each.name })}
+					text={hash}
+					failed={t('downloads.checksumFailed')}
+				/>
+			</li>
+		{/each}
+	</ul>
+	<p>{t(`downloads.checksumHow.${system}`)}</p>
+	<p><code>{CHECKS[system]}</code></p>
+</Dialog>
+
 <style>
+	.checksums {
+		margin-block: var(--space-3);
+	}
+	li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+		border-bottom: var(--card-border);
+	}
+	li div {
+		display: grid;
+		gap: var(--space-1);
+	}
+	code {
+		overflow-wrap: anywhere;
+	}
 	ul {
 		margin: 0;
 		padding: 0;

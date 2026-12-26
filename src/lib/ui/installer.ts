@@ -1,4 +1,5 @@
 /** Installers our server keeps: the app's (plan M205) and the call program's (plan M197). */
+import { APP_VERSION_HEADER, FILE_HASH_HEADER } from '#lib/core/protocol/app-files.ts';
 import { fetchWithTimeout } from './fetch.ts';
 
 /** Follows a link as if it was pressed, which leaves this page where it is. */
@@ -16,9 +17,24 @@ const look = async (path: string): Promise<Response | undefined> => {
 	return there?.ok ? there : undefined;
 };
 
-/** How big the file at `path` is, in bytes; undefined when our server can't say. */
-export const installerSize = async (path: string): Promise<number | undefined> =>
-	Number((await look(path))?.headers.get('Content-Length')) || undefined;
+/** What our server says of a file before anyone downloads it. */
+export interface Installer {
+	/** In bytes. */
+	size?: number;
+	version?: string;
+	/** Its SHA-256, in hex. */
+	hash?: string;
+}
+
+/** The file at `path`; nothing of it when our server can't say. */
+export async function aboutInstaller(path: string): Promise<Installer> {
+	const said = (await look(path))?.headers;
+	return {
+		size: Number(said?.get('Content-Length')) || undefined,
+		version: said?.get(APP_VERSION_HEADER) || undefined,
+		hash: said?.get(FILE_HASH_HEADER) || undefined
+	};
+}
 
 /** Downloads the file at `path`; false when our server has none to give. */
 export async function downloadInstaller(path: string): Promise<boolean> {
