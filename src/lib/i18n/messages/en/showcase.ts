@@ -271,6 +271,9 @@ export const showcase = {
 	'showcase.skipSounds': 'Sounds to skip',
 	'showcase.skipSoundsLine':
 		'Each device can leave out day and night sound, or sounds tagged as heartbeats, screams and more, in Settings under Sound.',
+	'showcase.dataPacks': 'Data packs',
+	'showcase.dataPacksLine':
+		'Word lists and questions for the word games, yours or from the Workshop.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
 		'Recordings for every moment of a game and the app, from Search or your own files. Play and edit them in Settings > Sound.',

@@ -15,24 +15,20 @@
 	} from '#lib/core/data/index.ts';
 	import { addAsCharacters, addAsCollection } from '#lib/features/library/add-as-kind.ts';
 	import {
-		achievementsKey,
 		artKey,
 		backgroundKey,
 		bundleKey,
 		clockKey,
 		converterKey,
-		laurelKey,
 		motionKey,
 		themeKey,
-		cardSetKey,
 		gameKey,
 		modeKey,
 		ruleKey,
 		soundKey
 	} from '#lib/features/library/library-items.ts';
-	import { isAchievementsFile, readAchievementSet } from '#lib/core/achievements/index.ts';
-	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
-	import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
+	import { isAchievementsFile } from '#lib/core/achievements/index.ts';
+	import { isInfoTokenSetFile } from '#lib/core/data/info-token-sets.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
 	import { isBundleFile, readBundleFile } from '#lib/core/workshop/bundle-file.ts';
 	import { bundles } from '#lib/features/workshop/bundles.svelte.ts';
@@ -47,16 +43,11 @@
 	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
+	import { isDataPackFile } from '#lib/core/word-games/data-pack.ts';
+	import { addAchievements, addCards, addDataPack, addLaurel, type Added } from './add-to-store.ts';
 	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
-	import {
-		isLaurelFile,
-		isMotionFile,
-		readLaurelFile,
-		readMotionFile
-	} from '#lib/core/frames/index.ts';
-	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { isLaurelFile, isMotionFile, readMotionFile } from '#lib/core/frames/index.ts';
 	import { libraryMotions } from '#lib/features/laurels/library-motions.svelte.ts';
-	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
 	import { readScriptRules } from '#lib/core/modes/script-files.ts';
@@ -193,15 +184,16 @@
 			const modeKind = modeFileKind(json);
 			if (modeKind) return addMode(json, modeKind, fetched);
 			if (isArtPackFile(json)) return addArt(json);
-			if (isAchievementsFile(json)) return addAchievements(json);
-			if (isLaurelFile(json)) return addLaurel(json);
+			if (isAchievementsFile(json)) return shelved(addAchievements(json));
+			if (isLaurelFile(json)) return shelved(addLaurel(json));
 			if (isMotionFile(json)) return addMotion(json);
 			if (isBundleFile(json)) return addBundle(json);
-			if (isInfoTokenSetFile(json)) return addCards(json);
+			if (isInfoTokenSetFile(json)) return shelved(addCards(json));
 			if (isThemeFile(json)) return addTheme(json);
 			if (isClockFile(json)) return addClock(json);
 			if (isConverterFile(json)) return addConverter(json);
 			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
+			if (isDataPackFile(json)) return shelved(addDataPack(json));
 			if (isBackgroundFile(json)) return addBackground(json);
 			if (isTableFile(json)) return sortTable(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
@@ -253,43 +245,11 @@
 		onadded?.({ kind: 'item', key: artKey(read.pack.id) });
 	}
 
-	/**
-	 * An info token set goes into this device's sets, in play for its game, and opens in the
-	 * Library (Trevor, 2026-12-18: info tokens become Workshop items).
-	 */
-	function addCards(json: unknown) {
-		const read = readInfoTokenSet(json);
-		if (!read.ok) {
-			fail([t(`info-tokens.problem.${read.problem}`, { where: read.where ?? '' })]);
-			return;
-		}
-		infoTokenSets.add(read.set);
+	/** A file that went into its own store opens in the Library. */
+	function shelved(added: Added) {
+		if ('problem' in added) return fail([added.problem]);
 		addOpen = false;
-		onadded?.({ kind: 'item', key: cardSetKey(read.set.id) });
-	}
-
-	/** An achievements set goes into this device's sets and opens in the Library (2026-12-18). */
-	function addAchievements(json: unknown) {
-		const read = readAchievementSet(json);
-		if (!read.ok) {
-			fail([t(`achievements.problem.${read.problem}`, { where: read.where ?? '' })]);
-			return;
-		}
-		achievementSets.add(read.set);
-		addOpen = false;
-		onadded?.({ kind: 'item', key: achievementsKey(read.set.id) });
-	}
-
-	/** A laurel goes into this device's laurels and opens in the Library (2026-12-18). */
-	function addLaurel(json: unknown) {
-		const read = readLaurelFile(json);
-		if (!read.ok) {
-			fail([t(`laurels.problem.${read.problem}`)]);
-			return;
-		}
-		libraryLaurels.add(read.laurel);
-		addOpen = false;
-		onadded?.({ kind: 'item', key: laurelKey(read.laurel.id) });
+		onadded?.({ kind: 'item', key: added.key });
 	}
 
 	/** A laurel motion goes into this device's motions and opens in the Library (2026-12-24). */
