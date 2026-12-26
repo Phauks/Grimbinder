@@ -52,6 +52,9 @@ export const voice = {
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
 		'The {Host} can see your internet address, which shows roughly where you are. Nobody else in the call can. Their computer can’t hear or see the call. If you’d rather not share it, hide it below or play without the call.',
+	'voice.host.lentTitle': 'This call runs on the last {Host}’s computer',
+	'voice.host.lentWhat':
+		'They can see your internet address, which shows roughly where you are. They can’t hear or see the call.',
 	'voice.host.hide': 'Hide my internet address',
 	'voice.host.hideHint': 'Your call goes through our server first, which can add a short delay.',
 	'voice.host.cantHide': 'This isn’t available right now.',
