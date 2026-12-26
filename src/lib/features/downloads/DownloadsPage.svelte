@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { BRAND, APP_NAME } from '#lib/core/brand.ts';
+	import { onMount, type ComponentProps, type Snippet } from 'svelte';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
 	import { appFilePath, type AppFile } from '#lib/core/protocol/app-files.ts';
 	import { programPath, PROGRAM_SYSTEMS, PROGRAM_VERSION } from '#lib/core/sync/call-host.ts';
@@ -12,25 +11,25 @@
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import { aboutInstaller, downloadInstaller, type Installer } from '#lib/ui/installer.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
-	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import AllFiles from './AllFiles.svelte';
+	import DownloadPicture from './DownloadPicture.svelte';
+	import type { Kept } from './kept.ts';
 
 	/**
-	 * Downloads (Trevor, 2026-12-25: "Mock it, call it Downloads", picked "A: This device
-	 * first"): the app on the device in hand, then how other devices get it, and beside them the
-	 * program that carries a call on the host's computer, for this computer's system first. On
-	 * Windows and Mac our own app (plan M205) does that too, so it is offered to hosts: anyone
-	 * else has more from the browser's install, with its notifications and room links (Trevor,
-	 * 2026-12-26, picked "Browser install first, app for hosts").
+	 * Downloads (Trevor, 2026-12-26: "front and center ... the real tangible benefits maybe with
+	 * visuals, and then just easy to download sections"): a card for everyone and a card for
+	 * hosts, each a picture, what it gives and one button. The browser's install comes first on a
+	 * computer, as it has the notifications and room links; our own app (plan M205) is for hosts
+	 * (Trevor, 2026-12-26, picked "Browser install first, app for hosts", "Lead with hosting free
+	 * hd"). Every file, its checksum and its older versions are in All files.
 	 */
+	type Picture = ComponentProps<typeof DownloadPicture>['kind'];
 	type Device = 'ios' | 'android' | 'computer';
 
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
@@ -42,18 +41,10 @@
 	const own = computer && system !== 'linux' ? system : undefined;
 	const inOwn = ownApp();
 
-	/** An app's own web view can't install: it gets the way out to a browser instead. */
-	const inApp = $derived(installApp.route === 'android-in-app');
-
 	const OTHERS = [
-		{ id: 'ios', icon: 'installApp', name: 'downloads.ios', line: 'downloads.iosLine' },
-		{ id: 'android', icon: 'installApp', name: 'downloads.android', line: 'downloads.browserLine' },
-		{
-			id: 'computer',
-			icon: 'browserMenu',
-			name: 'downloads.computer',
-			line: 'downloads.openThere'
-		}
+		{ id: 'ios', name: 'downloads.ios' },
+		{ id: 'android', name: 'downloads.android' },
+		{ id: 'computer', name: 'downloads.computer' }
 	] as const;
 	const others = OTHERS.filter((each) => each.id !== device);
 	const STEPS: Record<'ios' | 'android', InstallRoute> = {
@@ -74,28 +65,20 @@
 		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
 		: PROGRAM_SYSTEMS;
 
-	/** What each way of getting the app gives over the website, and the program for hosts. */
-	const APP_GIVES: Record<Device, MessageKey[]> = {
-		ios: ['downloads.gives.notify', 'downloads.gives.kept', 'downloads.gives.fullScreen'],
-		android: ['downloads.gives.fullScreen', 'downloads.gives.home'],
-		computer: ['downloads.gives.window', 'downloads.gives.links']
+	/** What each way of getting the app gives that a browser's tab doesn't. */
+	const GIVES: Record<Device, { title: MessageKey; lines: MessageKey[] }> = {
+		ios: {
+			title: 'downloads.onHome',
+			lines: ['downloads.gives.notify', 'downloads.gives.kept']
+		},
+		android: { title: 'downloads.onHome', lines: ['downloads.gives.noBar', 'downloads.gives.app'] },
+		computer: {
+			title: 'downloads.ownWindow',
+			lines: ['downloads.gives.tabs', 'downloads.gives.links']
+		}
 	};
-	const OWN_GIVES: MessageKey[] = ['downloads.gives.hd', 'downloads.gives.builtIn'];
-	const HOST_GIVES: MessageKey[] = [
-		'downloads.gives.hd',
-		'downloads.gives.players',
-		'downloads.gives.browser'
-	];
+	const HOST_GIVES: MessageKey[] = ['downloads.gives.carries', 'downloads.gives.players'];
 
-	/** A file on this page, and what our server says of it. */
-	interface Kept {
-		path: string;
-		name: string;
-		/** What kind of file it is. */
-		file: MessageKey;
-		get: () => Promise<boolean>;
-		testid: string;
-	}
 	const appRow = (name: string, id: AppFile, file: MessageKey): Kept => ({
 		path: appFilePath(id),
 		name,
@@ -106,9 +89,9 @@
 	const appFiles: Kept[] = !own
 		? []
 		: own === 'mac'
-			? [appRow(APP_NAME, 'mac', 'downloads.dmg')]
+			? [appRow(t('downloads.macName'), 'mac', 'downloads.dmg')]
 			: [
-					appRow(APP_NAME, 'windows', 'downloads.exe'),
+					appRow(t('downloads.windows'), 'windows', 'downloads.exe'),
 					appRow(t('downloads.zipName'), 'windows-zip', 'downloads.zip')
 				];
 	const programs = systems.map((each): Kept => ({
@@ -118,8 +101,9 @@
 		get: () => downloadProgram(each),
 		testid: `download-${each}`
 	}));
-	/** The one most hosts here want, where the browser's install isn't offered above it. */
-	const best = computer && !own ? programs[0] : undefined;
+	/** What a host here downloads: our own app, or on Linux the program beside the browser. */
+	const forHosts = appFiles[0] ?? programs[0];
+	const zip = appFiles[1];
 
 	let about = $state<Record<string, Installer>>({});
 	onMount(() => {
@@ -138,143 +122,93 @@
 			.join(' · ');
 	}
 
-	/** The files whose checksums are open, and what shows them on this computer. */
-	let checked = $state<Kept[]>([]);
-	let checking = $state(false);
-	const CHECKS = {
-		windows: 'Get-FileHash *',
-		mac: 'shasum -a 256 *',
-		linux: 'sha256sum *'
-	} as const;
+	let byHand = $state(false);
+	let opening = $state(false);
+	let files = $state(false);
 
-	async function download(file: Promise<boolean>): Promise<void> {
-		if (!(await file)) toast(t('downloads.cantGet'));
+	function install(): void {
+		if (installApp.route) installApp.start();
+		else byHand = true;
+	}
+
+	async function download(file: Kept): Promise<void> {
+		if (await file.get()) opening = true;
+		else toast(t('downloads.cantGet'));
 	}
 </script>
 
-<!-- The browser's own prompt where it offers one. The button keeps its place until it does, so
-     nothing moves when the offer arrives a moment after the page. -->
-{#snippet installRow(line: MessageKey)}
-	<ul>
-		<ItemRow icon="installApp" name={APP_NAME} line={words(line)} wrap>
-			{#snippet end()}<Button
-					variant="accent"
-					icon="installApp"
-					disabled={installApp.route !== 'prompt'}
-					onclick={() => installApp.start()}>{t('settings.installApp')}</Button
-				>{/snippet}
-		</ItemRow>
-	</ul>
+{#snippet card(title: string, lines: MessageKey[], picture: Picture, end: Snippet)}
+	<section class="card" aria-label={title}>
+		<DownloadPicture kind={picture} />
+		<h2>{title}</h2>
+		<ul class="gives">
+			{#each lines as line (line)}<li><Icon name="check" />{words(line)}</li>{/each}
+		</ul>
+		<div class="end">{@render end()}</div>
+	</section>
 {/snippet}
 
-{#snippet gives(lines: MessageKey[])}
-	<ul class="gives" aria-label={t('downloads.gives')}>
-		{#each lines as line (line)}<li><Icon name="check" />{words(line)}</li>{/each}
-	</ul>
+{#snippet everyone()}
+	{#if inOwn || installApp.installed}
+		<Button icon="check" disabled>{t('downloads.installed')}</Button>
+	{:else}
+		<Button variant="accent" icon="installApp" onclick={install}>{t('settings.installApp')}</Button>
+	{/if}
+	<p class="note">
+		{inOwn ? t('downloads.version', { version: inOwn.version }) : t('downloads.fromBrowser')}
+	</p>
 {/snippet}
 
-{#snippet fileRow(each: Kept, icon: 'installApp' | 'download', version?: string)}
-	<ItemRow {icon} name={each.name} line={fileLine(each, version)} wrap>
-		{#snippet end()}
-			{#if computer}
+{#snippet hosts()}
+	{#if computer}
+		<div class="buttons">
+			<Button
+				variant={own ? 'solid' : 'accent'}
+				icon="download"
+				data-testid={forHosts.testid}
+				onclick={() => void download(forHosts)}>{t('downloads.download')}</Button
+			>
+			{#if zip}
 				<Button
-					variant={each === best ? 'accent' : 'quiet'}
-					icon="download"
-					data-testid={each.testid}
-					onclick={() => void download(each.get())}>{t('downloads.download')}</Button
+					variant="quiet"
+					data-testid={zip.testid}
+					aria-label={t('downloads.zipName')}
+					onclick={() => void download(zip)}>{t('downloads.zipShort')}</Button
 				>
 			{/if}
-		{/snippet}
-	</ItemRow>
-{/snippet}
-
-{#snippet checksums(files: Kept[])}
-	{#if computer}
-		<div>
-			<Button
-				variant="quiet"
-				onclick={() => {
-					checked = files;
-					checking = true;
-				}}>{t('downloads.checksums')}</Button
-			>
 		</div>
+		<p class="note">{fileLine(forHosts, own ? undefined : PROGRAM_VERSION)}</p>
+		<p class="note">{t('downloads.adults')}</p>
+	{:else}
+		<p class="note">{t('downloads.onlyComputer')}</p>
 	{/if}
 {/snippet}
 
 <Page title={t('shell.navDownloads')}>
-	{#snippet subtitle()}{t('downloads.sub')}{/snippet}
-	<Panel first>
-		<PageSection title={t(computer ? 'downloads.onComputer' : 'downloads.onDevice')} card>
-			{#if inOwn}
-				<ul>
-					<ItemRow
-						icon="check"
-						name={APP_NAME}
-						line={t('downloads.ownVersion', { version: inOwn.version })}
-					/>
-				</ul>
-			{/if}
-			{#if !inOwn}{@render gives(APP_GIVES[device])}{/if}
-			{#if inOwn}
-				<!-- Nothing more to get. -->
-			{:else if installApp.installed}
-				<ul>
-					<ItemRow icon="check" name={APP_NAME} line={t('downloads.installed')} />
-				</ul>
-			{:else if device === 'ios' || inApp}
-				<InstallSteps route={installApp.route} />
-			{:else if device === 'android'}
-				{@render installRow('downloads.fromBrowser')}
-				<p class="note">{t('downloads.orMenu')}</p>
-				<InstallSteps route="android-menu" />
-			{:else}
-				{@render installRow('downloads.fromBrowser')}
-				<p class="note">{t(system === 'mac' ? 'downloads.byHandMac' : 'downloads.byHand')}</p>
-			{/if}
-		</PageSection>
-		<PageSection title={t('downloads.other')} card>
-			<ul>
-				{#each others as each (each.id)}
-					<ItemRow
-						icon={each.icon}
-						name={words(each.name)}
-						line={words(each.line)}
-						onclick={() => {
-							shown = each;
-							open = true;
-						}}
-					/>
-				{/each}
-			</ul>
-		</PageSection>
-		{#snippet second()}
-			{#if own}
-				<PageSection title={t('downloads.forHosts')} card>
-					{@render gives(OWN_GIVES)}
-					<ul data-testid="downloads-app">
-						{#each appFiles as each (each.path)}{@render fileRow(each, 'installApp')}{/each}
-					</ul>
-					<p>{t(`voice.mine.first.${own}`)}</p>
-					<p class="note">{t('downloads.appLacks')}</p>
-					{@render checksums(appFiles)}
-				</PageSection>
-			{/if}
-			<PageSection title={t('downloads.host', { program: `${BRAND.shortName} Host` })} card>
-				<p>{t('downloads.hostWhat')}</p>
-				{@render gives(HOST_GIVES)}
-				{#if !computer}<p><strong>{t('downloads.onlyComputer')}</strong></p>{/if}
-				<ul data-testid="downloads-programs">
-					{#each programs as each (each.path)}
-						{@render fileRow(each, 'download', PROGRAM_VERSION)}
-					{/each}
-				</ul>
-				<p class="note">{t('downloads.then')}</p>
-				<p class="note">{t('downloads.processor')}</p>
-				{@render checksums(programs)}
-			</PageSection>
-		{/snippet}
-	</Panel>
+	<div class="cards">
+		{@render card(
+			words(GIVES[device].title),
+			GIVES[device].lines,
+			computer ? 'window' : device === 'ios' ? 'phone-news' : 'phone',
+			everyone
+		)}
+		{@render card(t('downloads.gives.hd'), HOST_GIVES, 'call', hosts)}
+	</div>
+	<div class="more">
+		<span class="note">{t('downloads.other')}</span>
+		{#each others as each (each.id)}
+			<Button
+				variant="quiet"
+				onclick={() => {
+					shown = each;
+					open = true;
+				}}>{words(each.name)}</Button
+			>
+		{/each}
+		{#if computer}
+			<Button variant="quiet" onclick={() => (files = true)}>{t('downloads.files')}</Button>
+		{/if}
+	</div>
 </Page>
 
 <Dialog bind:open title={words(shown.name)}>
@@ -285,35 +219,50 @@
 	{/if}
 </Dialog>
 
-<Dialog bind:open={checking} title={t('downloads.checksums')}>
-	<p>{t('downloads.checksumWhat')}</p>
-	<ul class="checksums" data-testid="downloads-checksums">
-		{#each checked as each (each.path)}
-			{@const hash = about[each.path]?.hash}
-			<li>
-				<div>
-					<strong>{each.name}</strong>
-					<code>{hash ?? t('downloads.checksumNone')}</code>
-				</div>
-				<CopyButton
-					label={t('downloads.checksumCopy', { file: each.name })}
-					text={hash}
-					failed={t('downloads.checksumFailed')}
-				/>
-			</li>
-		{/each}
-	</ul>
-	<p>{t(`downloads.checksumHow.${system}`)}</p>
-	<p><code>{CHECKS[system]}</code></p>
+<Dialog bind:open={byHand} title={t('settings.installApp')}>
+	<p>{t(system === 'mac' ? 'downloads.byHandMac' : 'downloads.byHand')}</p>
 </Dialog>
 
+<Dialog bind:open={opening} title={t('downloads.opening')}>
+	<ol>
+		<li>{t('downloads.openFile')}</li>
+		<li>{t(`voice.mine.first.${system}`)}</li>
+		<li>{t('downloads.then')}</li>
+	</ol>
+	{#if own}<p class="note">{t('downloads.appLacks')}</p>{/if}
+</Dialog>
+
+<AllFiles bind:open={files} {system} {appFiles} {programs} {about} {fileLine} {download} />
+
 <style>
-	.checksums {
-		margin-block: var(--space-3);
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: var(--space-4);
+	}
+	.card {
+		display: grid;
+		grid-template-rows: auto auto auto 1fr;
+		justify-items: center;
+		gap: var(--space-3);
+		padding: var(--space-5) var(--space-4);
+		border: var(--card-border);
+		border-radius: var(--card-radius);
+		background: var(--card-background);
+		text-align: center;
+	}
+	h2 {
+		margin: 0;
+		font-size: 1.6rem;
 	}
 	.gives {
 		display: grid;
-		gap: var(--space-1);
+		align-content: start;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		text-align: start;
 	}
 	.gives li {
 		display: flex;
@@ -324,25 +273,28 @@
 		flex: none;
 		color: var(--heading);
 	}
-	.checksums li {
+	.end {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		align-content: start;
+		justify-items: center;
+		gap: var(--space-2);
+	}
+	.buttons,
+	.more {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-3);
-		padding-block: var(--space-2);
-		border-bottom: var(--card-border);
+		justify-content: center;
+		gap: var(--space-2);
 	}
-	.checksums div {
+	.more {
+		margin-top: var(--space-4);
+	}
+	ol {
 		display: grid;
-		gap: var(--space-1);
-	}
-	code {
-		overflow-wrap: anywhere;
-	}
-	ul {
+		gap: var(--space-2);
 		margin: 0;
-		padding: 0;
-		list-style: none;
+		padding-inline-start: 1.4em;
 	}
 	p {
 		margin: 0;
