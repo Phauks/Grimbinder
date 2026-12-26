@@ -130,6 +130,9 @@ jobs:
           arch: x86_64
           target: google_apis
           ram-size: 4096M
+          # The usual one, swiftshader_indirect, takes the emulator down when a page is drawn:
+          # https://github.com/sky-map-team/stardroid/issues/1112
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: programs/app
           script: ./open.sh "$RUNNER_TEMP/opened" android
       - uses: actions/upload-artifact@v6
