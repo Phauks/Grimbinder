@@ -41,6 +41,7 @@ import ph_book_open_text_bold from '~icons/ph/book-open-text-bold';
 import ph_bookmark_simple_bold from '~icons/ph/bookmark-simple-bold';
 import ph_bookmarks_simple_bold from '~icons/ph/bookmarks-simple-bold';
 import ph_books_bold from '~icons/ph/books-bold';
+import ph_brackets_curly_bold from '~icons/ph/brackets-curly-bold';
 import ph_broadcast_bold from '~icons/ph/broadcast-bold';
 import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_butterfly_bold from '~icons/ph/butterfly-bold';
@@ -77,6 +78,7 @@ import ph_closed_captioning_bold from '~icons/ph/closed-captioning-bold';
 import ph_cloud_bold from '~icons/ph/cloud-bold';
 import ph_cloud_fog_bold from '~icons/ph/cloud-fog-bold';
 import ph_club_bold from '~icons/ph/club-bold';
+import ph_code_bold from '~icons/ph/code-bold';
 import ph_coffee_bold from '~icons/ph/coffee-bold';
 import ph_coin_bold from '~icons/ph/coin-bold';
 import ph_compass_bold from '~icons/ph/compass-bold';
@@ -367,6 +369,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-bold': ph_bookmark_simple_bold,
 	'ph:bookmarks-simple-bold': ph_bookmarks_simple_bold,
 	'ph:books-bold': ph_books_bold,
+	'ph:brackets-curly-bold': ph_brackets_curly_bold,
 	'ph:broadcast-bold': ph_broadcast_bold,
 	'ph:bug-bold': ph_bug_bold,
 	'ph:butterfly-bold': ph_butterfly_bold,
@@ -403,6 +406,7 @@ const icons: IconMap = {
 	'ph:cloud-bold': ph_cloud_bold,
 	'ph:cloud-fog-bold': ph_cloud_fog_bold,
 	'ph:club-bold': ph_club_bold,
+	'ph:code-bold': ph_code_bold,
 	'ph:coffee-bold': ph_coffee_bold,
 	'ph:coin-bold': ph_coin_bold,
 	'ph:compass-bold': ph_compass_bold,

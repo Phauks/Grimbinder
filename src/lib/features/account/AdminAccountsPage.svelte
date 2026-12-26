@@ -81,7 +81,8 @@
 			sortable: true,
 			secondLine: true,
 			filterKind: 'text',
-			value: (a) => a.username
+			// Its filter finds the name it shows on the Credits page as well.
+			value: (a) => [a.username, a.creditsName].filter((name) => name != null)
 		},
 		{
 			id: 'type',
@@ -351,6 +352,8 @@
 			<dl>
 				<dt>{t('account.you.username')}</dt>
 				<dd data-testid="admin-account-username">{shown.username ?? none}</dd>
+				<dt>{t('support.name')}</dt>
+				<dd data-testid="admin-account-credits">{shown.creditsName ?? none}</dd>
 				<dt>{t('account.you.type')}</dt>
 				<dd>{accountType(shown)}</dd>
 				<dt>{t('account.you.password')}</dt>

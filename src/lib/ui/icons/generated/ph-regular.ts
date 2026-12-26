@@ -46,6 +46,7 @@ import ph_clock_clockwise from '~icons/ph/clock-clockwise';
 import ph_clock_counter_clockwise from '~icons/ph/clock-counter-clockwise';
 import ph_closed_captioning from '~icons/ph/closed-captioning';
 import ph_cloud from '~icons/ph/cloud';
+import ph_code from '~icons/ph/code';
 import ph_coffee from '~icons/ph/coffee';
 import ph_compass from '~icons/ph/compass';
 import ph_copy from '~icons/ph/copy';
@@ -238,6 +239,7 @@ const icons: IconMap = {
 	'ph:clock-counter-clockwise': ph_clock_counter_clockwise,
 	'ph:closed-captioning': ph_closed_captioning,
 	'ph:cloud': ph_cloud,
+	'ph:code': ph_code,
 	'ph:coffee': ph_coffee,
 	'ph:compass': ph_compass,
 	'ph:copy': ph_copy,

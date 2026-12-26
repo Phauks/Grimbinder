@@ -17,6 +17,8 @@
 		moving?: MovingChoice;
 		/** Someone's own layers (M201), when there is none of the others. */
 		layers?: readonly Layer[];
+		/** Its layers are being made on the builder (MovingBackdrop's `own`). */
+		own?: boolean;
 		/** The vignette's strength, or undefined while it is off. */
 		vignette?: number;
 		/** Fills its positioned parent (the preview) instead of the whole screen. */
@@ -28,7 +30,16 @@
 		cover?: boolean;
 	}
 
-	let { url, preset, moving, layers, vignette, contained = false, cover = false }: Props = $props();
+	let {
+		url,
+		preset,
+		moving,
+		layers,
+		own = false,
+		vignette,
+		contained = false,
+		cover = false
+	}: Props = $props();
 	const drawn = $derived(!!(url || preset || moving || layers));
 </script>
 
@@ -52,7 +63,7 @@
 		style:--dim={STILL_BACKGROUNDS[preset.id].dim}
 	></div>
 {:else if moving || layers}
-	<MovingBackdrop choice={moving} {layers} {contained} {cover} />
+	<MovingBackdrop choice={moving} {layers} {own} {contained} {cover} />
 {/if}
 {#if cover && drawn}
 	<div class="dim" data-testid="cover-dim" aria-hidden="true"></div>

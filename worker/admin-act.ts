@@ -23,7 +23,7 @@ import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
 import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
 import { deletedEmail, emailSender, suspendedEmail, type Email } from './account/email.ts';
-import { nameStub, userStub } from './account/objects.ts';
+import { directoryStub, nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
@@ -238,6 +238,7 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	},
 	'clear-profile': async ({ env, now, act }) => {
 		await userStub(env, act.account!).clearLook(now);
+		await directoryStub(env)?.setCredit(act.account!, null);
 		return act.account;
 	},
 	'remove-username': async ({ env, act }) => {

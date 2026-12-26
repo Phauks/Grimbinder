@@ -2,6 +2,8 @@
  * The layers being worked on, in the Background builder and in a board's Customise dialog (M201):
  * which one is chosen, which are hidden while someone works, and what can be done to the list.
  */
+import { shaderCheck } from '#lib/core/backgrounds/shader-layer.ts';
+import { compileProblem } from '#lib/features/board/moving/gl/shader-text.ts';
 import {
 	layerFrom,
 	LAYERS,
@@ -18,6 +20,22 @@ export interface WorkLayer {
 	layer: Layer;
 	/** Left out of the preview, never out of what is saved. */
 	hidden: boolean;
+	/** What the preview draws: the layer, or for a shader that no longer works, how it last did. */
+	drawn?: Layer;
+	/** What is wrong with its shader. */
+	problem?: ShaderProblem;
+}
+
+export interface ShaderProblem {
+	line: number;
+	problem: string;
+}
+
+/** What the check or the graphics card has against a layer's shader. */
+function problemOf({ shader }: Layer): ShaderProblem | undefined {
+	if (!shader) return undefined;
+	const check = shaderCheck(shader);
+	return check.ok ? compileProblem(shader) : { line: check.line, problem: check.problem };
 }
 
 export class LayerList {
@@ -28,17 +46,33 @@ export class LayerList {
 
 	readonly layers = $derived(this.items.map((item) => item.layer));
 	/** What the preview draws. */
-	readonly shown = $derived(this.items.flatMap((item) => (item.hidden ? [] : [item.layer])));
+	readonly shown = $derived(
+		this.items.flatMap((item) => (item.hidden || !item.drawn ? [] : [item.drawn]))
+	);
 	/** What stops these layers from being saved, or undefined. */
 	readonly limit = $derived(layersLimit(this.layers));
+	/** Whether a shader in it can't be drawn as it is written now. */
+	readonly broken = $derived(this.items.some((item) => item.problem));
+	/** Whether it can be saved: within every limit, with every shader working. */
+	readonly ready = $derived(!this.limit && !this.broken);
 	readonly chosen = $derived(this.items.find((item) => item.key === this.#chosen));
+	/** What is wrong with the chosen layer's shader. */
+	readonly shaderProblem = $derived(this.chosen?.problem);
 	readonly #at = $derived(this.items.findIndex((item) => item.key === this.#chosen));
 
 	constructor(layers: readonly Layer[]) {
 		this.open(layers);
 	}
 
-	#work = (layer: Layer): WorkLayer => ({ key: this.#next++, layer, hidden: false });
+	#work = (layer: Layer): WorkLayer => {
+		const problem = problemOf(layer);
+		return {
+			key: this.#next++,
+			layer,
+			hidden: false,
+			...(problem ? { problem } : { drawn: layer })
+		};
+	};
 
 	/** Starts on `layers`, with the top one chosen. */
 	open(layers: readonly Layer[]): void {
@@ -76,11 +110,18 @@ export class LayerList {
 	}
 
 	/** Changes the chosen layer. */
-	change(to: Partial<Pick<Layer, 'name' | 'params' | 'picture'>>): void {
+	change(to: Partial<Pick<Layer, 'name' | 'params' | 'picture' | 'shader'>>): void {
 		const at = this.#at;
 		if (at < 0) return;
 		const item = this.items[at];
-		this.items = this.items.with(at, { ...item, layer: { ...item.layer, ...to } });
+		const layer = { ...item.layer, ...to };
+		const problem = to.shader ? problemOf(layer) : item.problem;
+		this.items = this.items.with(at, {
+			...item,
+			layer,
+			problem,
+			drawn: problem ? item.drawn : layer
+		});
 	}
 
 	toggle(key: number): void {

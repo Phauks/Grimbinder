@@ -19,6 +19,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import AnimationsSetting from '../AnimationsSetting.svelte';
+	import ShadersSetting from '../ShadersSetting.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 
@@ -112,6 +113,7 @@
 	</SettingCollapsible>
 {/if}
 <AnimationsSetting />
+<ShadersSetting />
 {#each groups as [group, tokens] (group)}
 	{#if flat}
 		<SettingHeading title={t(`settings.colorGroup.${group}`)} />

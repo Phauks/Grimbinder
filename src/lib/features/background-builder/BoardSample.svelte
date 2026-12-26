@@ -23,7 +23,7 @@
 	bind:clientHeight={height}
 	data-testid="background-sample"
 >
-	<BoardBackdrop contained {layers} />
+	<BoardBackdrop contained own {layers} />
 	{#if seats && width}
 		{#each ids as id, i (id)}
 			<span

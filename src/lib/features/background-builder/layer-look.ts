@@ -11,7 +11,8 @@ export const LAYER_ICONS: Readonly<Record<LayerKind, IconSlot>> = {
 	particles: 'layerParticles',
 	lightning: 'layerLightning',
 	meteors: 'layerMeteors',
-	picture: 'layerPicture'
+	picture: 'layerPicture',
+	shader: 'layerShader'
 };
 
 /** Four of these, the most a background has, fit in one Workshop file with room to spare. */
