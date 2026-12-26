@@ -16,7 +16,7 @@
 	import { guideLimits, kindGuideText } from './kind-guide-text.ts';
 
 	/**
-	 * How to write one kind of file: what it is and its limits, every part field by field, and a
+	 * How to write one kind of file: its limits, every part field by field, and a
 	 * whole file to start from, beside the parts where there is room and after them on a phone.
 	 */
 	interface Props {
@@ -77,7 +77,6 @@
 		>
 			<div class="guide" data-testid="kind-guide">
 				<div class="intro">
-					<p>{guide.about}</p>
 					<dl class="facts">
 						{#each guideLimits(kind) as limit (limit.name)}
 							<div>

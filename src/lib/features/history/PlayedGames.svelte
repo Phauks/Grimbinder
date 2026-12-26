@@ -13,7 +13,7 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { ALL_GAMES, gameName, gameTeams, teamName, teamSide } from './history-games.ts';
-	import type { PlayedGame } from './played-game-list.ts';
+	import type { PlayedGame } from '#lib/core/protocol/history/played-game.ts';
 	import { forgetPlayed } from './played-games.ts';
 	import PlayedStoryDialog from './PlayedStoryDialog.svelte';
 

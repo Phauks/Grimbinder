@@ -33,6 +33,8 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	pictures: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
+	/** When an admin picked it for the top of Discover; 0 while it isn't picked. */
+	picked: number;
 }
 
 /** Who an item shows to, as its row keeps it. */
@@ -65,6 +67,7 @@ export function toItem(row: ItemRow): WorkshopItem {
 		favourites: row.favourites,
 		access: accessOf(row),
 		needs: JSON.parse(row.needs),
+		...(row.picked === 0 ? {} : { picked: row.picked }),
 		...(row.pictures === null ? {} : JSON.parse(row.pictures)),
 		...JSON.parse(row.facets)
 	};

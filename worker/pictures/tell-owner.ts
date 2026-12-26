@@ -11,7 +11,7 @@ export interface PictureOwner {
 	account: string;
 	/** The name of the Workshop item it is on; else it is their profile picture. */
 	item?: string;
-	/** It was put online for a Tabletop Simulator table (worker/table-pictures.ts). */
+	/** It is from a Tabletop Simulator table (worker/table-pictures.ts, worker/room-table.ts). */
 	table?: true;
 }
 

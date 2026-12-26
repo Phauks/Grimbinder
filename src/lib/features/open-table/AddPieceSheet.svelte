@@ -4,6 +4,7 @@
 	import {
 		MAX_COPIES,
 		MAX_WORDS,
+		canHold,
 		PIECE_SHAPES,
 		type PieceShape
 	} from '#lib/core/open-table/pieces.ts';
@@ -15,21 +16,25 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 
-	/** A new card, token or board for the open table: its words, its colour and how many. */
+	/** A new piece for the open table, its words, its colour and how many, or a deck of cards. */
 	interface Props {
 		open: boolean;
-		onadd: (piece: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'>) => void;
+		onadd: (piece: Omit<Extract<TableAct, { do: 'add' }>, 'do' | 'x' | 'y'> | 'deck') => void;
 	}
 	let { open = $bindable(), onadd }: Props = $props();
 
 	// What was added last stays, as the next one is often much the same.
-	let shape = $state<PieceShape>('card');
+	let shape = $state<PieceShape | 'deck'>('card');
 	let words = $state('');
 	let colour = $state<string>(PIECE_COLOURS[0].colour);
 	let count = $state(1);
 
+	/** Boards and bags are added one at a time, and a deck is what it is. */
+	const many = $derived(shape !== 'deck' && canHold(shape));
+
 	function add() {
-		onadd({ shape, words: words.trim(), colour, count: shape === 'board' ? 1 : count });
+		if (shape === 'deck') onadd('deck');
+		else onadd({ shape, words: words.trim(), colour, count: many ? count : 1 });
 		words = '';
 		open = false;
 	}
@@ -48,12 +53,16 @@
 			hideLabel
 			layout="joined"
 			value={shape}
-			options={PIECE_SHAPES.map((value) => ({ value, label: t(`open-table.shape.${value}`) }))}
+			options={([...PIECE_SHAPES, 'deck'] as const).map((value) => ({
+				value,
+				label: t(`open-table.shape.${value}`)
+			}))}
 			onChange={(value) => (shape = value)}
 		/>
 		<TextField
 			label={t('open-table.words')}
-			value={words}
+			value={shape === 'deck' ? t('open-table.deckText') : words}
+			disabled={shape === 'deck'}
 			maxlength={MAX_WORDS}
 			oninput={(value) => (words = value)}
 			testid="open-table-words"
@@ -74,7 +83,7 @@
 			bind:value={count}
 			min={1}
 			max={MAX_COPIES}
-			disabled={shape === 'board'}
+			disabled={!many}
 			testid="open-table-count"
 		/>
 		<ModalActions

@@ -20,7 +20,7 @@ import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { PlanDoes } from '#lib/core/sync/slow-plans.ts';
 import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
-import type { TableServerMessage } from '#lib/core/sync/room-table.ts';
+import { isForTheTable, type TableServerMessage } from '#lib/core/sync/room-table.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
 import { noteSlowRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
@@ -190,8 +190,12 @@ export class RoomPlayer {
 			},
 			(m) => {
 				this.onMessage?.(m);
-				if (m.type === 'table-all' || m.type === 'table-change' || m.type === 'table-hold')
+				if (isForTheTable(m)) {
+					// The host's device sees their hand from now on: told wherever they are in the app.
+					if (m.type === 'table-change' && m.line?.did === 'scripts-on')
+						toast(t('open-table.did.scripts-on'), undefined, 8000);
 					return this.onTable?.(m);
+				}
 				if (m.type === 'refused' || m.type === 'closed') {
 					this.waiting = undefined;
 					heardLines.leave(code);

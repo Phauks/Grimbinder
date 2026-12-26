@@ -245,10 +245,10 @@ async function scriptsSwitch(page: Page) {
 	return {
 		dialog,
 		input: dialog.getByRole('checkbox', {
-			name: 'Sync scripts with your account',
+			name: 'Sync scripts',
 			includeHidden: true
 		}),
-		label: dialog.getByText('Sync scripts with your account', { exact: true })
+		label: dialog.getByText('Sync scripts', { exact: true })
 	};
 }
 

@@ -2,7 +2,6 @@
 export const discord = {
 	'discord.title': 'Discord bot',
 	'discord.notOpen': 'The Discord bot isn’t ready yet.',
-	'discord.lead': 'Your group’s games, posted in your Discord server.',
 	'discord.group': 'Group',
 	'discord.noGroups': 'You don’t own a group yet',
 	'discord.add': 'Add to Discord',

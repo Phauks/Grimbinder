@@ -41,6 +41,7 @@
 		corner,
 		look,
 		picture,
+		layers,
 		pictureRoom,
 		watched,
 		notebook,
@@ -95,6 +96,7 @@
 				{corner}
 				{look}
 				{picture}
+				{layers}
 				{pictureRoom}
 				{notebook}
 				{watched}

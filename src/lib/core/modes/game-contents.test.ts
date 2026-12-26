@@ -318,7 +318,7 @@ describe('copying a character into a game', () => {
 		expect(entry).toMatchObject({
 			id: 'seer',
 			team: 'villager',
-			image: '/data/icons/bar-the-doors/seer.svg'
+			image: '/data/icons/emoji/crystal-ball.svg'
 		});
 		expect(entry.rules).toBeDefined();
 	});

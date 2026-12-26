@@ -34,10 +34,19 @@ describe('API key grants', () => {
 	it('grants nothing on categories the server does not serve yet', () => {
 		const grants = grantsOf([]);
 		grants.profile.all.read = true;
-		grants.history.parts.games.read = true;
+		grants.settings.parts.display.read = true;
 		expect(scopesOf(grants)).toEqual([]);
 		expect(grantable('profile', 'read')).toBe(false);
 		expect(grantable('workshop', 'write')).toBe(true);
+	});
+
+	it('grants the parts of a category that isn’t granted whole', () => {
+		const grants = grantsOf([]);
+		expect(grantable('friends', 'read')).toBe(false);
+		grants.friends.parts.groups.read = true;
+		grants.history.parts.games.read = true;
+		grants.history.parts.feedback.read = true;
+		expect(scopesOf(grants)).toEqual(['friends.groups:read', 'history.games:read']);
 	});
 
 	it('shows a part the server does not serve to keys switched off, even under its category', () => {

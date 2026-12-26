@@ -1,3 +1,4 @@
+import { addBackgrounds } from './backgrounds.ts';
 import { walkThrough } from './night-step.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openSoundSettings, playSound } from './board-menu.ts';
@@ -344,37 +345,19 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	page,
 	browser
 }, testInfo) => {
-	// A Library file, a new game, a second device and five backgrounds: longer than the usual 30 seconds.
+	// A new game, a second device and three backgrounds: longer than the usual 30 seconds.
 	test.setTimeout(60_000);
 	// Trevor (2026-10-26): "Even if player changes settings for their theme, the background for
 	// the shared grim should be the same. Although font settings may be different."
-	await page.goto('/library');
-	await page.getByLabel('Script file').setInputFiles({
-		name: 'night-snow.json',
-		mimeType: 'application/json',
-		buffer: Buffer.from(
-			JSON.stringify({
-				id: 'night-snow',
-				name: 'Night snow',
-				scene: {
-					kind: 'layers',
-					layers: [
-						{ kind: 'colour', name: 'Sky', params: { top: '#1c2a44', bottom: '#0a1020' } },
-						{ kind: 'particles', name: 'Snow', params: { look: 'dot', count: 300 } }
-					]
-				}
-			})
-		)
-	});
-	await expect(page.getByTestId('library-background-preview')).toBeVisible();
+	await addBackgrounds(page);
 	const board = await startGame(page);
 	let settings = await openBoardTheme(page, 'Background');
 	await settings
 		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Felt', exact: true })
+		.getByRole('button', { name: 'Green cloth', exact: true })
 		.tap();
 	await closePane(page);
-	await expect(page.getByTestId('board-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '1');
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
@@ -392,7 +375,7 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await tablet.goto(`/town/${code}`);
 	const town = tablet.getByTestId('player-grim');
 	await expect(town.getByTestId('grim-seat')).toHaveCount(8);
-	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-preset', 'felt');
+	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-layers', '1');
 	await expect(town.getByTestId('preview-vignette')).toBeAttached();
 	// The town keeps the board's colours, not the parchment around it.
 	const colours = await town.evaluate((el) => ({
@@ -404,12 +387,6 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 
 	// A change on the board reaches it.
 	settings = await openBoardTheme(page, 'Background');
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Velvet' })
-		.tap();
-	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-preset', 'velvet');
-
 	// A picture of the Storyteller's own goes up to the room for the table (Trevor, 2026-10-26:
 	// "Images should be uploaded and shared for background"). A 2×2 PNG, as if from the library.
 	const png = Buffer.from(
@@ -443,12 +420,6 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 		path
 	);
 	expect(refused).toBe(403);
-	// A moving background goes to the table by its id and settings (M43, Trevor 2026-11-05).
-	await settings
-		.getByRole('group', { name: 'Background', exact: true })
-		.getByRole('button', { name: 'Vortex' })
-		.tap();
-	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-moving', 'vortex');
 	// One made of layers goes up as a file of the room, which the look names (M201).
 	await settings.getByRole('button', { name: 'Night snow' }).tap();
 	await expect(town.getByTestId('preview-background')).toHaveAttribute('data-layers', '2');

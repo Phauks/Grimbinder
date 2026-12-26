@@ -273,6 +273,7 @@ import ph_stack_duotone from '~icons/ph/stack-duotone';
 import ph_stamp_duotone from '~icons/ph/stamp-duotone';
 import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
+import ph_stethoscope_duotone from '~icons/ph/stethoscope-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
 import ph_storefront_duotone from '~icons/ph/storefront-duotone';
@@ -283,6 +284,7 @@ import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
 import ph_tag_duotone from '~icons/ph/tag-duotone';
 import ph_tag_simple_duotone from '~icons/ph/tag-simple-duotone';
+import ph_terminal_window_duotone from '~icons/ph/terminal-window-duotone';
 import ph_text_aa_duotone from '~icons/ph/text-aa-duotone';
 import ph_text_align_left_duotone from '~icons/ph/text-align-left-duotone';
 import ph_text_t_duotone from '~icons/ph/text-t-duotone';
@@ -601,6 +603,7 @@ const icons: IconMap = {
 	'ph:stamp-duotone': ph_stamp_duotone,
 	'ph:star-duotone': ph_star_duotone,
 	'ph:star-half-duotone': ph_star_half_duotone,
+	'ph:stethoscope-duotone': ph_stethoscope_duotone,
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
 	'ph:storefront-duotone': ph_storefront_duotone,
@@ -611,6 +614,7 @@ const icons: IconMap = {
 	'ph:swap-duotone': ph_swap_duotone,
 	'ph:tag-duotone': ph_tag_duotone,
 	'ph:tag-simple-duotone': ph_tag_simple_duotone,
+	'ph:terminal-window-duotone': ph_terminal_window_duotone,
 	'ph:text-aa-duotone': ph_text_aa_duotone,
 	'ph:text-align-left-duotone': ph_text_align_left_duotone,
 	'ph:text-t-duotone': ph_text_t_duotone,

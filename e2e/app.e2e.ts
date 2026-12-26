@@ -61,8 +61,10 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
 		'Features',
 		'Downloads',
+		'API',
 		'FAQ',
 		'About',
+		'Diagnostics',
 		'Credits',
 		'Changelog',
 		'Roadmap',
@@ -81,6 +83,70 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 
 	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
+});
+
+// Trevor (2026-12-26): the chosen row turned bold, grew wider, and "Age requirements" wrapped.
+test("choosing a place in the menu doesn't change the size of any name", async ({ page }) => {
+	await page.goto('/about');
+	for (const section of ['Play', 'Workshop', 'Create', 'Social', 'You', 'App'] as const) {
+		const menu = await menuAt(page, section);
+		// Each name's size as a place that isn't chosen, then as the chosen one.
+		const changed = await menu
+			.getByRole('listitem')
+			.getByRole('link')
+			.evaluateAll((links) =>
+				links.flatMap((link) => {
+					const name = link.querySelector('span')!;
+					const size = () => `${name.offsetWidth} x ${name.offsetHeight}`;
+					const was = link.getAttribute('aria-current');
+					link.removeAttribute('aria-current');
+					const plain = size();
+					link.setAttribute('aria-current', 'page');
+					const chosen = size();
+					if (was) link.setAttribute('aria-current', was);
+					else link.removeAttribute('aria-current');
+					return plain === chosen ? [] : [`${name.textContent}: ${plain}, chosen ${chosen}`];
+				})
+			);
+		expect(changed).toEqual([]);
+		// The rail's own names, chosen and not.
+		const tiles = await menu.getByRole('tab').evaluateAll((all) =>
+			all.flatMap((tile) => {
+				const name = tile.querySelector(':scope > span:nth-of-type(2)') as HTMLElement;
+				const size = () => `${name.offsetWidth} x ${name.offsetHeight}`;
+				const was = tile.hasAttribute('data-selected');
+				tile.removeAttribute('data-selected');
+				const plain = size();
+				tile.setAttribute('data-selected', '');
+				const chosen = size();
+				tile.toggleAttribute('data-selected', was);
+				return plain === chosen ? [] : [`${name.textContent}: ${plain}, chosen ${chosen}`];
+			})
+		);
+		expect(tiles).toEqual([]);
+	}
+});
+
+// At large text the four names along the bottom ran into each other (2026-12-26).
+test("the menu's bottom row keeps each name in its button at the largest text", async ({
+	page
+}) => {
+	await page.addInitScript(() =>
+		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ textScale: 1.5 }))
+	);
+	await page.goto('/library');
+	const menu = await theMenu(page);
+	const spilling = await menu.locator('.actions > button').evaluateAll((buttons) =>
+		buttons.flatMap((button) => {
+			const name = button.children[1]!.getBoundingClientRect();
+			const own = button.getBoundingClientRect();
+			return name.left < own.left - 0.5 || name.right > own.right + 0.5
+				? [button.textContent!.trim()]
+				: [];
+		})
+	);
+	expect(spilling).toEqual([]);
+	await expect(menu.getByTestId('nav-action-settings')).toBeVisible();
 });
 
 // Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.
@@ -255,21 +321,13 @@ test('Credits and the privacy policy carry no affiliation notice', async ({ page
 });
 
 // About is its own page in the menu, not a Settings section, since it holds no settings
-// (2026-10-23). Diagnostics stays its Advanced part, closed until opened (Trevor, 2026-10-18).
-test('About is a page in the menu with Diagnostics closed under it; /diagnostics opens it', async ({
-	page
-}) => {
+// (2026-10-23). Diagnostics is its own page under App too (Trevor, 2026-12-26).
+test('About and Diagnostics are pages in the menu, neither in Settings', async ({ page }) => {
 	await page.goto('/');
 	await goTo(page, 'App', 'About');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
-	const main = page.getByRole('main');
-	const advanced = main.getByRole('button', { name: 'Details for a problem report' });
-	await expect(advanced).toHaveAttribute('aria-expanded', 'false');
-	await expect(main.getByTestId('diagnostics')).toBeHidden();
-	await advanced.tap();
-	await expect(main.getByTestId('diagnostics')).toBeVisible();
-	await advanced.tap();
+	await expect(page.getByRole('main').getByTestId('diagnostics')).toHaveCount(0);
 
 	// Settings no longer lists About.
 	const settings = await openSettingsDialog(page);
@@ -279,11 +337,11 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 			.getByRole('button', { name: 'About' })
 	).toHaveCount(0);
 
-	// The old page address opens About with the diagnostics open.
-	await page.goto('/diagnostics');
-	await expect(page).toHaveURL(/\/about$/);
-	await expect(main.getByTestId('diagnostics')).toBeVisible();
-	await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+	await page.goto('/');
+	await goTo(page, 'App', 'Diagnostics');
+	await expect(page).toHaveURL(/\/diagnostics$/);
+	await expect(page.getByRole('heading', { name: 'Diagnostics', level: 1 })).toBeVisible();
+	await expect(page.getByRole('main').getByTestId('diagnostics')).toBeVisible();
 });
 
 // Turned on by the board's +layout.ts ({ chrome: 'game' }); the board's toolbar opens the

@@ -50,11 +50,6 @@ describe('synced settings', () => {
 		expect(values.background).toEqual({ kind: 'image' });
 	});
 
-	it('keeps an animated background whole', () => {
-		const values = parseSyncedValues({ background: { kind: 'moving', id: 'vortex', params: {} } });
-		expect(values.background.kind).toBe('moving');
-	});
-
 	it('tells a plain board someone chose from no choice, which shows a game’s own', () => {
 		const ref = (choice?: BackgroundChoice) =>
 			parseSyncedValues(syncedValues(prefs(), DEFAULT_BOARD_LOOKS, DEFAULT_STEP_FOCUS, choice))

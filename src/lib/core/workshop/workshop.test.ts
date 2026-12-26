@@ -339,7 +339,7 @@ describe('backgrounds', () => {
 		game: undefined,
 		tags: ['Moving'],
 		needs: [],
-		file: { id: 'ember', name: 'Ember', scene: { kind: 'moving', id: 'fire', params: {} } }
+		file: { id: 'ember', name: 'Ember', scene: { kind: 'layers', layers: [{ kind: 'colour' }] } }
 	};
 
 	it('takes a background for any game, or one game', () => {

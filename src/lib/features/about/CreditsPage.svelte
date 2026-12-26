@@ -39,6 +39,7 @@
 	<p class="icon-credit">{t('shell.flagCredit')}</p>
 	<p class="icon-credit">{t('shell.noiseCredit')}</p>
 	<p class="icon-credit">{t('shell.captionsCredit')}</p>
+	<p class="icon-credit">{t('shell.scriptsCredit')}</p>
 	<p class="icon-credit">{t('shell.voiceCredit')}</p>
 	<!-- The lists come with the names above them, so nothing moves when those arrive. -->
 	{#if !supporters || names}

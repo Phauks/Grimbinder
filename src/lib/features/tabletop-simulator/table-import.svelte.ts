@@ -3,7 +3,14 @@
  * it changes, so leaving the page or a refresh loses nothing. One at a time: another table asks
  * before it takes the place of one that was worked on and never made into a draft.
  */
-import type { TableFile, TablePicture } from '#lib/core/tabletop-simulator/table-file.ts';
+import type { Json } from '#lib/core/tabletop-simulator/save-json.ts';
+import {
+	readTableFile,
+	type TableFile,
+	type TablePicture
+} from '#lib/core/tabletop-simulator/table-file.ts';
+import { layTable, type TableLayout } from '#lib/core/tabletop-simulator/to-table.ts';
+import { keepImported } from '#lib/features/open-table/kept-scripts.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:table-import:v1';
@@ -12,6 +19,8 @@ const PAUSE_MS = 400;
 
 interface Sorting {
 	table: TableFile;
+	/** Its pieces where they lie, for opening it on a room's table. */
+	layout: TableLayout;
 	/** Changed since it was opened or last made into a draft. */
 	unsaved: boolean;
 }
@@ -20,11 +29,15 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 function parse(raw: unknown): Sorting | undefined {
 	if (!isObject(raw) || !isObject(raw.table) || !Array.isArray(raw.table.groups)) return undefined;
+	if (!isObject(raw.layout)) return undefined;
 	return raw as unknown as Sorting;
 }
 
 let sorting = $state(readParsed(KEY, parse));
-let waiting = $state.raw<TableFile>();
+/** One just imported, with the file its scripts are read from. */
+type Offered = Omit<Sorting, 'unsaved'> & { json: Json };
+let waiting = $state.raw<Offered>();
+let opening = $state.raw<TableLayout>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function save() {
@@ -34,9 +47,10 @@ function save() {
 	writeStored(KEY, $state.snapshot(sorting));
 }
 
-function open(table: TableFile) {
-	sorting = { table, unsaved: false };
+function open({ table, layout, json }: Offered) {
+	sorting = { table, layout, unsaved: false };
 	waiting = undefined;
+	void keepImported(json);
 	save();
 }
 
@@ -46,11 +60,34 @@ export const tableImport = {
 	},
 	/** A table that waits for a yes, as the one being sorted would be lost. */
 	get waiting(): TableFile | undefined {
-		return waiting;
+		return waiting?.table;
 	},
-	offer(table: TableFile) {
-		if (sorting?.unsaved) waiting = table;
-		else open(table);
+	/** Takes the table in this JSON; false when there is nothing in it to bring in. */
+	offer(file: unknown): boolean {
+		const table = readTableFile(file);
+		if (!table) return false;
+		const json = file as Json;
+		const layout = layTable(json, table.name);
+		if (!table.groups.length && !layout.pieces.length) return false;
+		if (sorting?.unsaved) waiting = { table, layout, json };
+		else open({ table, layout, json });
+		return true;
+	},
+	/** Its pieces, when it has any the open table can hold. */
+	get layout(): TableLayout | undefined {
+		return sorting?.layout.pieces.length ? sorting.layout : undefined;
+	},
+	/** On its way to the open table, which takes it once the room is ready for it. */
+	toTable() {
+		if (sorting) opening = $state.snapshot(sorting.layout) as TableLayout;
+	},
+	get opening(): TableLayout | undefined {
+		return opening;
+	},
+	takeOpening(): TableLayout | undefined {
+		const layout = opening;
+		opening = undefined;
+		return layout;
 	},
 	answer(replace: boolean) {
 		if (replace && waiting) open(waiting);

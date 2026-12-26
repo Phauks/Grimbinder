@@ -125,3 +125,176 @@ test('a whole deck is set at once, and another table asks before it replaces thi
 	await asks.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(summary(page)).toContainText('0 characters');
 });
+
+test('a table opens in the room as its maker laid it out, with its pictures', async ({
+	page,
+	browser
+}, testInfo) => {
+	const [deck, bag] = table.ObjectStates;
+	// A sheet too large to be checked whole, so only the part with these cards is copied.
+	const sheet = { ...deck.CustomDeck![1], NumWidth: 4, NumHeight: 4 };
+	await importTable(page, {
+		...table,
+		ObjectStates: [
+			{
+				...deck,
+				CustomDeck: { 1: sheet },
+				Transform: { posX: -5, posZ: 3, rotY: 180, rotZ: 180 }
+			},
+			{ ...bag, Transform: { posX: 5, posZ: 3, rotY: 180 } },
+			{ Name: 'ScriptingTrigger' }
+		]
+	});
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.reload();
+	await page.getByRole('button', { name: 'Open on table' }).tap();
+	await page.waitForURL('**/table');
+	await expect(page.getByText('The table is ready')).toBeVisible();
+	// The reminder's picture and the cards' back are gone from where their maker put them.
+	await expect(page.getByText("Couldn't copy 2 pictures")).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'The Frozen Inn' })).toBeVisible();
+
+	const { code } = await page.evaluate(() => {
+		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
+		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
+	});
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const bob = await context.newPage();
+	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
+	await bob.goto(`/join/${code}`);
+	const pieces = bob.getByTestId('open-table-piece');
+	await expect(pieces).toHaveCount(2);
+	// The deck lies face down, so its cards are known to nobody until one is turned over.
+	const surface = bob.getByTestId('open-table-surface');
+	await expect(surface.getByRole('button', { name: /Innkeeper|Cook/ })).toHaveCount(0);
+	await surface.getByRole('button', { name: 'Roles' }).tap();
+	const picture = bob.waitForResponse((answer) => /\/table\/[0-9a-f]{64}$/.test(answer.url()));
+	await bob.getByTestId('piece-actions').getByRole('button', { name: 'Turn over' }).tap();
+	expect((await picture).status()).toBe(200);
+	const shape = await bob.evaluate(
+		async (url) => {
+			const part = await createImageBitmap(await (await fetch(url)).blob());
+			return part.width / part.height;
+		},
+		(await picture).url()
+	);
+	const { width, height } = page.viewportSize()!;
+	expect(shape).toBeCloseTo((width * 3) / (height * 2), 1);
+	// Whoever sees a picture can report it, and the form knows which room it is in.
+	await bob.getByTestId('piece-actions').getByRole('button', { name: 'Report' }).tap();
+	const form = bob.getByRole('dialog', { name: 'Report', exact: true });
+	await expect(form.getByLabel('Title')).toHaveValue('Picture of Cook on a table');
+	await expect(form).toContainText(code);
+	await form.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(form).toBeHidden();
+	if (await bob.getByRole('dialog').count()) await bob.keyboard.press('Escape');
+	// Turned over whole, what was at the bottom is on top.
+	await expect(surface.getByRole('button', { name: 'Cook' })).toBeVisible();
+	await context.close();
+});
+
+test("a table's own scripts run once the host says so, and people press their buttons", async ({
+	page,
+	browser
+}, testInfo) => {
+	const block = { Name: 'BlockSquare', GUID: 'b10c00', Nickname: 'Dealer' };
+	await importTable(page, {
+		...table,
+		LuaScript: `
+			function onLoad()
+				local box = getObjectFromGUID('b10c00')
+				box.createButton({ label = 'Deal one', click_function = 'deal', width = 3000, height = 1500, font_size = 600 })
+				box.setInvisibleTo({ 'Red' })
+			end
+			function deal(obj, color)
+				getObjectFromGUID('dec000').deal(1, color)
+				broadcastToAll(Player[color].steam_name .. ' has a card')
+			end`,
+		ObjectStates: [
+			{
+				...table.ObjectStates[0],
+				GUID: 'dec000',
+				Transform: { posX: -5, posZ: 3, rotY: 180, rotZ: 180 }
+			},
+			{ ...block, Transform: { posX: 5, posZ: -3, rotY: 180 } },
+			...['White', 'Red'].map((FogColor, i) => ({
+				Name: 'HandTrigger',
+				FogColor,
+				Transform: { posX: i * 20 - 10, posZ: -20, scaleX: 10, scaleZ: 5 }
+			}))
+		]
+	});
+	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
+	await page.reload();
+	await page.getByRole('button', { name: 'Open on table' }).tap();
+	const asks = page.getByRole('alertdialog', { name: "Run this table's scripts?" });
+	const starting = page.waitForEvent('worker');
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	// Where they run has no way to the internet, this site or what the app keeps here.
+	const reached = await (
+		await starting
+	).evaluate(async (site) => {
+		const tried: [string, () => unknown][] = [
+			['fetch', () => fetch(site)],
+			[
+				'script',
+				() => (globalThis as unknown as { importScripts(url: string): void }).importScripts(site)
+			],
+			[
+				'socket',
+				() =>
+					new Promise((open, fail) => {
+						const socket = new WebSocket(site.replace('http', 'ws'));
+						socket.onopen = open;
+						socket.onerror = fail;
+					})
+			],
+			[
+				'storage',
+				() =>
+					new Promise((open, fail) => {
+						const asked = indexedDB.open('grim-games-table-scripts');
+						asked.onsuccess = open;
+						asked.onerror = fail;
+					})
+			],
+			['caches', () => caches.keys()]
+		];
+		const through: string[] = [];
+		for (const [name, reach] of tried)
+			try {
+				await reach();
+				through.push(name);
+			} catch {
+				// As it should be.
+			}
+		return through;
+	}, new URL('/', page.url()).href);
+	expect(reached).toEqual([]);
+	await expect(page.getByRole('button', { name: 'Deal one' })).toBeVisible();
+
+	const { code } = await page.evaluate(() => {
+		const rooms = Object.values(localStorage).filter((value) => /"code":"\d{6}"/.test(value));
+		return JSON.parse(rooms.find((value) => value.startsWith('{'))!) as { code: string };
+	});
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const bob = await context.newPage();
+	await bob.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Bob"'));
+	await bob.goto(`/join/${code}`);
+	await bob.getByRole('button', { name: 'Deal one' }).tap();
+	await expect(page.getByText('Bob has a card').first()).toBeVisible();
+	// He came later, and is told all the same what the scripts let the host's device have.
+	await expect(bob.getByTestId('open-table-status')).toHaveText('Host can see all hidden cards');
+	// The card is Bob's alone to see.
+	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(1);
+	await expect(page.getByTestId('open-table-hand').getByRole('button')).toHaveCount(0);
+
+	// They start again by themselves when the host's page is loaded anew.
+	const button = bob.getByRole('button', { name: 'Deal one' });
+	const before = (await button.getAttribute('data-script'))!;
+	await page.reload();
+	await expect(button).not.toHaveAttribute('data-script', before);
+	await button.tap();
+	await expect(bob.getByTestId('open-table-hand').getByRole('button')).toHaveCount(2);
+	await context.close();
+});

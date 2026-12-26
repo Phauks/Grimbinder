@@ -147,6 +147,8 @@ export const ICON_SLOTS = {
 	random: { label: 'Random selection', choices: ['ph:shuffle', 'ph:dice-five'] },
 	/** Deal at random on the Draw page: the bag split out to the seats, not the shuffle of Random selection (Trevor, 2026-10-29). */
 	deal: { label: 'Deal at random', choices: ['ph:arrows-split', 'ph:cards'] },
+	/** Takes a card of the open table into your hand. */
+	takeInHand: { label: 'Take into hand', choices: ['ph:cards', 'ph:hand-grabbing'], later: true },
 	latePlayer: { label: 'Add late player', choices: ['ph:user-plus', 'ph:plus-circle'] },
 	clearSelection: { label: 'Clear selection', choices: ['ph:eraser', 'ph:x-circle'] },
 	/** Only what a change alters, before and after (the late player screen, Trevor 2026-10-31). */
@@ -221,6 +223,7 @@ export const ICON_SLOTS = {
 	/** Showing the same things as cards with icons, or as a list. */
 	asIcons: { label: 'Show as icons', choices: ['ph:grid-four'] },
 	asList: { label: 'Show as a list', choices: ['ph:list-bullets'] },
+	discover: { label: 'Discover', choices: ['ph:compass'] },
 	categories: { label: 'Categories', choices: ['ph:squares-four'] },
 	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
@@ -259,6 +262,9 @@ export const ICON_SLOTS = {
 	openBrowser: { label: 'Open in browser', choices: ['ph:compass'] },
 	browserMenu: { label: 'Browser menu', choices: ['ph:dots-three-vertical'] },
 	data: { label: 'Data', choices: ['ph:database', 'ph:hard-drives'] },
+	/** What apps and scripts may call. */
+	api: { label: 'API', choices: ['ph:terminal-window', 'ph:plugs-connected'] },
+	diagnostics: { label: 'Diagnostics', choices: ['ph:stethoscope', 'ph:heartbeat'] },
 	/** The scratch pad's drawing tool only; an edit button is `edit` (grim/icon-meaning). */
 	pen: { label: 'Pen', choices: ['ph:pen-nib', 'ph:pencil-simple-line'] },
 	eraser: { label: 'Eraser', choices: ['ph:eraser'] },

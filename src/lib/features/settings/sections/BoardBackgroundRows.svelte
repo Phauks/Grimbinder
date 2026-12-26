@@ -17,9 +17,7 @@
 	const shown = $derived(
 		board ? shownChoice(board.current, board.gameOwn) : defaultBackground.current
 	);
-	const moves = $derived(
-		shown?.kind === 'moving' || (shown?.kind === 'layers' && layersMove(shown.layers))
-	);
+	const moves = $derived(shown?.kind === 'layers' && layersMove(shown.layers));
 </script>
 
 {#if board}<BoardBackgroundRow {board} />{:else}<DefaultBackgroundRow />{/if}
