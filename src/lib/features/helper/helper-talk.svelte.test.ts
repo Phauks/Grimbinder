@@ -1,6 +1,6 @@
 import { flushSync } from 'svelte';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { AccountUser } from '#lib/features/account/account-protocol.ts';
+import type { AccountUser } from '#lib/core/protocol/account/account-protocol.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import * as api from '#lib/features/account/account-api.ts';
 import { HelperTalk } from './helper-talk.svelte.ts';

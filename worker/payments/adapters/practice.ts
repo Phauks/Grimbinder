@@ -111,19 +111,26 @@ export class PracticePayments implements PaymentProvider {
 	}
 
 	/**
-	 * `{ id, state?, card?, paidUntil? }` or `{ gift }`, "signed" with a header. What comes with an
-	 * `id` is what happened to it, such as `late`, or the card that pays for it.
+	 * `{ id, state?, card?, paidUntil? }`, `{ gift }` or `{ moneyBack }`, "signed" with a header.
+	 * What comes with an `id` is what happened to it, such as `late`, or the card that pays for it.
+	 * `moneyBack` is a subscription whose payment went back outside the app.
 	 */
 	async readNotice(headers: Headers, body: string): Promise<Notice> {
 		if (headers.get('Practice-Signature') !== 'practice') return { genuine: false };
-		const { id, state, card, paidUntil, gift } = JSON.parse(body) as {
+		const { id, state, card, paidUntil, gift, moneyBack } = JSON.parse(body) as {
 			id?: string;
 			state?: SubscriptionState;
 			card?: string;
 			paidUntil?: number;
 			gift?: string;
+			moneyBack?: string;
 		};
 		if (gift) return { genuine: true, giftId: gift };
+		const back = moneyBack && this.#paid.get(moneyBack);
+		if (back) {
+			back.refunded = back.paid;
+			return { genuine: true, moneyBackId: moneyBack };
+		}
 		const sold = id && this.#sold.get(id);
 		if (sold && state) sold.state = state;
 		if (sold && paidUntil) sold.paidUntil = paidUntil;
@@ -155,6 +162,11 @@ export class PracticePayments implements PaymentProvider {
 	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
 		const payment = this.#paid.get(subscriptionId);
 		return payment && { ...payment };
+	}
+
+	/** Each subscription is paid for once, under its own id. */
+	async subscriptionOf(paymentId: string): Promise<string | undefined> {
+		return this.#paid.has(paymentId) ? paymentId : undefined;
 	}
 
 	async refund(

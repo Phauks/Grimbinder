@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { ProfileDoc, SyncResponse } from '../../src/lib/features/account/account-protocol.ts';
+import type {
+	ProfileDoc,
+	SyncResponse
+} from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { signedIn, type Device } from '../testing/client.ts';
 
 const save = (device: Device, id: string, baseRev: number, body: unknown) =>

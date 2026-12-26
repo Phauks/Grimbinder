@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
 	ADMIN_CALL_DAYS_API,
 	type CallDays
-} from '../src/lib/features/admin/call-days-protocol.ts';
+} from '../src/lib/core/protocol/admin/call-days-protocol.ts';
 import { keepCallDays } from './call-days.ts';
 import type { GameLedgerEnv } from './game-ledger.ts';
 import { ADMIN_EMAIL, Device } from './testing/client.ts';

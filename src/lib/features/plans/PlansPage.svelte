@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { AGES } from '#lib/core/ages.ts';
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import {
 		FILE_ROOM,
@@ -64,7 +65,11 @@
 	const adds = $derived<Row[]>([
 		[t('plans.video'), t('plans.video.free'), t('plans.video.pro')],
 		[t('plans.record'), t('plans.no'), t('plans.record.pro')],
-		[t('plans.helper'), t('plans.no'), t('plans.helper.pro', { count: HELPER_ASKS })],
+		[
+			t('plans.helper', { age: AGES.helper }),
+			t('plans.no'),
+			t('plans.helper.pro', { count: HELPER_ASKS })
+		],
 		[t('plans.files'), formatBytes(FILE_ROOM.free), formatBytes(FILE_ROOM.pro)],
 		[t('plans.mark'), t('plans.no'), t('plans.mark.pro')]
 	]);

@@ -11,7 +11,7 @@ import type { GameId } from '#lib/core/model/types.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import { buildRecap, type RecapSource } from '#lib/features/history/recap.ts';
-import { resultRecap, type CreatedRecap } from '#lib/features/history/recap-share-api.ts';
+import { resultRecap, type CreatedRecap } from '#lib/core/protocol/history/recap-share-api.ts';
 import { deleteRecap, uploadRecap } from '#lib/features/history/recap-share.ts';
 
 interface StoredResult extends CreatedRecap {

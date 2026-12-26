@@ -1,4 +1,4 @@
-import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import { PRIVACY_VERSION } from '../src/lib/core/protocol/account/account-protocol.ts';
 
 /** What a device keeps once its guest accepted the Terms (guest-terms.svelte.ts). */
 export const ACCEPTED_TERMS = {

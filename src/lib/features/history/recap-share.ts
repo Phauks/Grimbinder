@@ -16,8 +16,8 @@ import {
 	recapApiPath,
 	type CreatedRecap,
 	type SharedRecap
-} from './recap-share-api.ts';
-import type { RecapParts } from './recap-html.ts';
+} from '#lib/core/protocol/history/recap-share-api.ts';
+import type { RecapParts } from '#lib/core/protocol/history/recap-share-api.ts';
 
 /** Why a shared recap couldn't be opened. */
 export type RecapFetchError = 'gone' | 'busy' | 'offline' | 'damaged';

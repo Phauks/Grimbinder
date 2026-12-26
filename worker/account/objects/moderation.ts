@@ -1,11 +1,11 @@
-/** What admins decided about an account, in its own storage (features/account/notices.ts). */
+/** What admins decided about an account, in its own storage (core/protocol/account/notices.ts). */
 import type { GivenPlan } from '../../../src/lib/core/payments/given-plan.ts';
-import type { AccountUser } from '../../../src/lib/features/account/account-protocol.ts';
+import type { AccountUser } from '../../../src/lib/core/protocol/account/account-protocol.ts';
 import type {
 	AccountNotice,
 	NewNotice,
 	Suspension
-} from '../../../src/lib/features/account/notices.ts';
+} from '../../../src/lib/core/protocol/account/notices.ts';
 
 import { giftsOf } from './gifts.ts';
 import { onPlans } from './plan-people.ts';

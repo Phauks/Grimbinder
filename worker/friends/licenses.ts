@@ -4,7 +4,7 @@
  * given; each holder's account holds that it has one, so whether it has Pro is asked of it alone.
  */
 import type { GroupLicenses } from '../../src/lib/core/payments/given-plan.ts';
-import type { NewNotice } from '../../src/lib/features/account/notices.ts';
+import type { NewNotice } from '../../src/lib/core/protocol/account/notices.ts';
 import { userStub } from '../account/objects.ts';
 import type { Moderation } from '../account/objects/moderation.ts';
 import { friendGroup } from './groups.ts';

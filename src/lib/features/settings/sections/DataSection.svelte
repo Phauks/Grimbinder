@@ -6,7 +6,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { deviceAccounts } from '#lib/features/account/device-accounts.ts';
-	import { DOC_KINDS, type DocKind } from '#lib/features/account/account-protocol.ts';
+	import { DOC_KINDS, type DocKind } from '#lib/core/protocol/account/account-protocol.ts';
 	import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
 	import { countsSwitch } from '#lib/features/errors/counts-switch.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';

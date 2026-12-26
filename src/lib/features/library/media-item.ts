@@ -1,6 +1,6 @@
 /** A picture or sound file as an account document (`media-sync.svelte.ts`). */
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import { isFileHash } from '#lib/features/account/account-files.ts';
+import { isFileHash } from '#lib/core/protocol/account/account-files.ts';
 import type { MediaItem } from '#lib/ui/media-index.ts';
 
 /** Text up to this many bytes stays in the document, so a small choice is not a file. */

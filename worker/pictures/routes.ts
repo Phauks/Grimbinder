@@ -34,7 +34,7 @@ import {
 import { findTablePicture } from '../table-pictures.ts';
 import { pictureState } from './state.ts';
 import { tellOwner } from './tell-owner.ts';
-import type { PictureAction } from '../../src/lib/features/admin/act-protocol.ts';
+import type { PictureAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 
 export interface PictureRoutesEnv extends ReportsEnv {
 	/** Per-address limit on pictures checked (wrangler.jsonc). */

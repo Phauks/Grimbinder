@@ -1,7 +1,7 @@
 import {
 	ADMIN_STATUS_API,
 	type AdminStatus
-} from '../src/lib/features/admin/admin-status-protocol.ts';
+} from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 import { forum } from './forum/api.ts';

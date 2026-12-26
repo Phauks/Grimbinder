@@ -1,7 +1,11 @@
 import { MAINTENANCE_HEADER, readMaintenance } from '#lib/core/maintenance/maintenance.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import { ADMIN_GROUPS_API, type AdminGroup, type AdminGroups } from './admin-groups-protocol.ts';
+import {
+	ADMIN_GROUPS_API,
+	type AdminGroup,
+	type AdminGroups
+} from '#lib/core/protocol/admin/admin-groups-protocol.ts';
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
@@ -9,7 +13,7 @@ import {
 	type ActRequest,
 	type SiteActRequest,
 	type AdminLog
-} from './act-protocol.ts';
+} from '#lib/core/protocol/admin/act-protocol.ts';
 
 const post = (path: string, body: unknown) =>
 	fetchWithTimeout(path, {

@@ -6,7 +6,7 @@
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import { recapHtml } from './recap-html.ts';
-	import { isRecapId, type SharedRecap } from './recap-share-api.ts';
+	import { isRecapId, type SharedRecap } from '#lib/core/protocol/history/recap-share-api.ts';
 	import { fetchSharedRecap, type RecapFetchError } from './recap-share.ts';
 
 	/**

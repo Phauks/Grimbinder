@@ -14,7 +14,7 @@ import { tablePicturePath } from '../../../src/lib/core/tabletop-simulator/pictu
 import {
 	MAX_FILE_BYTES,
 	type FileRefusal
-} from '../../../src/lib/features/account/account-files.ts';
+} from '../../../src/lib/core/protocol/account/account-files.ts';
 
 /** A file is uploaded before the document that names it: one nobody named by then goes. */
 const UNNAMED_MS = 24 * 60 * 60_000;

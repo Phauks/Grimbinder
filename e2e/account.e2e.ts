@@ -1,5 +1,5 @@
 import { libraryItem, openImport } from './library-actions.ts';
-import { SESSION_COOKIE } from '../src/lib/features/account/account-protocol.ts';
+import { SESSION_COOKIE } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openSettingsDialog, menuAt, goTo } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';

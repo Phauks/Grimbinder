@@ -22,8 +22,8 @@ import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend
 import {
 	ADMIN_ACCOUNTS_LIST,
 	type AdminAccountList
-} from '../../src/lib/features/account/admin-accounts-protocol.ts';
-import { ADMIN_ACT_API } from '../../src/lib/features/admin/act-protocol.ts';
+} from '../../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';
@@ -228,6 +228,23 @@ describe('names on the Credits page', () => {
 		await name(person, 'Once Back');
 		await person.post(GIFT_REFUND_API, { id });
 		expect(await shown()).not.toContain('Once Back');
+	});
+
+	it('goes when the money goes back outside the app, unless they also gave once', async () => {
+		const [month, both] = [await adult(), await adult()];
+		await giveOnce(both, 500);
+		for (const [person, as] of [
+			[month, 'Sent Back'],
+			[both, 'Gave Twice']
+		] as const) {
+			const page = await person.post(CHECKOUT_API, { plan: 'support-10' });
+			const id = ((await page.json()) as PaymentsPage).url.split('#paid/')[1];
+			await told(person, { id });
+			expect((await name(person, as)).status).toBe(200);
+			expect((await told(person, { moneyBack: id })).status).toBe(204);
+		}
+		expect(await shown()).not.toContain('Sent Back');
+		expect(await shown()).toContain('Gave Twice');
 	});
 
 	it('goes when a monthly payment is refunded, and stays when it only stops', async () => {
