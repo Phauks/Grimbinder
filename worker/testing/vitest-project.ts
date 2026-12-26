@@ -1,8 +1,8 @@
 /**
  * The Vitest project that runs `worker/**\/*.test.ts` inside workerd, Cloudflare's own runtime
  * (developers.cloudflare.com/workers/testing/vitest-integration/). Its bindings are read from
- * wrangler.jsonc, wrangler.data.jsonc and wrangler.voice.jsonc, so a Durable Object added there is here too. Nothing
- * reaches Cloudflare: every binding is a local copy, empty at the start of each test file.
+ * wrangler.jsonc, wrangler.data.jsonc, wrangler.voice.jsonc and wrangler.status.jsonc, so a Durable
+ * Object added there is here too. Nothing reaches Cloudflare: every binding is a local copy, empty at the start of each test file.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
@@ -27,6 +27,7 @@ function wrangler(file: string): Wrangler {
 const app = wrangler('wrangler.jsonc');
 const data = wrangler('wrangler.data.jsonc');
 const voice = wrangler('wrangler.voice.jsonc');
+const status = wrangler('wrangler.status.jsonc');
 
 /** Miniflare's `kCurrentWorker`: a service binding to the Worker that holds it. */
 const SAME_WORKER = Symbol.for('miniflare.kCurrentWorker') as unknown as string;
@@ -40,10 +41,10 @@ export const workerTests: TestProjectConfiguration = {
 				// As Wrangler reads them (the transcriber's Opus encoder, the picture checker's model).
 				modulesRules: [
 					{ type: 'CompiledWasm', include: ['**/*.wasm'] },
-					{ type: 'Data', include: ['**/*.bin', '**/*.jpg', '**/*.webp'] }
+					{ type: 'Data', include: ['**/*.bin', '**/*.jpg', '**/*.webp', '**/*.woff2'] }
 				],
 				durableObjects: Object.fromEntries(
-					[app, data, voice]
+					[app, data, voice, status]
 						.flatMap((worker) => worker.durable_objects.bindings)
 						.map((b) => [b.name, { className: b.class_name, useSQLite: true }])
 				),

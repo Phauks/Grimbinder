@@ -15,7 +15,7 @@ export const BRAND = {
 	/** The app's name wherever people see it (Trevor, 2026-12-19: matches the domain). */
 	name: 'The Midnight Saloon',
 	/**
-	 * The name the drawn logo says (`features/shell/logo-art.ts`). Leave it alone in a rename until
+	 * The name the drawn logo says (`core/logo/logo-art.ts`). Leave it alone in a rename until
 	 * the logo is drawn again: while it differs from `name`, the app writes its name out as text.
 	 */
 	logoSays: 'The Midnight Saloon',

@@ -20,7 +20,7 @@ export const LOGO_ART = {
 	 * The two moons, left then right: the middle, the outer edge a door would hang from, and the
 	 * phase it stands in, as the part of a month gone since new moon. The left one is a waning
 	 * crescent and the right one a waxing crescent, so they
-	 * face each other. Drawn by `moons/draw.ts`, moved by `moons/moves.ts`.
+	 * face each other. Drawn by `moon-light.ts`, moved by `features/shell/moons/moves.ts`.
 	 */
 	moons: [
 		{ x: 204.45, hinge: 165.1, phase: 0.81 },

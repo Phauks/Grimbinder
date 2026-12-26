@@ -10,6 +10,12 @@
 			"csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://themidnightsaloon.com"
 		}
 	},
+	"plugins": {
+		"deep-link": {
+			"mobile": [{ "scheme": ["https"], "host": "themidnightsaloon.com", "appLink": true }],
+			"desktop": { "schemes": ["games.grim.saloon"] }
+		}
+	},
 	"bundle": {
 		"active": true,
 		"targets": ["nsis", "dmg", "app", "appimage", "deb"],
