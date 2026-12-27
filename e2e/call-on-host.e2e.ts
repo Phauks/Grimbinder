@@ -184,7 +184,9 @@ test('a device that can’t host gets the way to Downloads, in a new tab', async
 	await expect(servers.getByText('Offer my computer')).toHaveCount(0);
 	const opened = page.waitForEvent('popup');
 	await servers.getByTestId('call-downloads').tap();
-	await expect((await opened).getByTestId('downloads-programs')).toBeVisible();
+	await expect(
+		(await opened).getByRole('table', { name: 'The web app and the desktop app' })
+	).toBeVisible();
 	await expect(servers).toBeVisible();
 });
 
