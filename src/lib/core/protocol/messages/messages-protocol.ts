@@ -17,7 +17,10 @@ export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
 
 /** What an account may do, as `POST /api/messages/<action>`. */
 export const MESSAGE_ACTIONS = [
-	/** `{ ids, name? }`: a chat with one friend, or a new one with several. -> StartedChat */
+	/**
+	 * `{ ids, name?, from? }`: a chat with one friend, or a new one with several. With `from`, a chat
+	 * with several people, everyone who joined that one is asked too. -> StartedChat
+	 */
 	'start',
 	/** `{ chat, before? }`: its newest lines, or those before a line. -> OpenedChat */
 	'open',
@@ -39,8 +42,13 @@ export const MESSAGE_ACTIONS = [
 	'read',
 	/** `{ chat, join }`: whether you join a chat a friend asked you into. */
 	'answer',
-	/** `{ chat, ids }`: asks more of your friends into a chat with several people. */
+	/**
+	 * `{ chat, ids }`: asks more of your friends into a chat with several people, who then see its
+	 * messages as far back as you do.
+	 */
 	'add',
+	/** `{ chat, name }`: names a chat with several people, or takes its name away. */
+	'name',
 	/** `{ chat }`: leaves a chat with several people. */
 	'leave',
 	/** `{ chat, line }`: blocks who wrote a line, a friend or not. */
@@ -84,6 +92,13 @@ export const MAX_PINS = 50;
 export const LINES_PER_PAGE = 60;
 /** A message is deleted this long after it was sent; the page and the privacy page say so. */
 export const MESSAGE_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+/**
+ * Nobody added to a chat sees a message sent before this: until then the privacy page said that
+ * they wouldn't, and people wrote by that.
+ */
+export const HISTORY_FROM = Date.UTC(2026, 11, 28);
+/** Chats one account may start a day with the people of another chat, who may not be friends. */
+export const CHATS_FROM_CHAT_PER_DAY = 10;
 /** `ChatLine.scope` of these lines; a game's own chats have others (room-chat.ts). */
 export const ACCOUNT_SCOPE = 'account';
 
@@ -133,8 +148,12 @@ export interface AccountChat {
 	waiting?: string[];
 	/** You haven't said yes to it: nothing said in it is sent to you. */
 	notJoined?: true;
-	/** The friend who asked you into it. A group's members may join its chat without that. */
+	/** Who asked you into it, a friend or someone in `sharedChat`. A group's members may join its chat without that. */
 	askedBy?: ChatPerson;
+	/** While you are asked: you'll see messages from before. */
+	history?: true;
+	/** While you are asked: the id of a chat you share with who asked you. */
+	sharedChat?: string;
 	/** Its newest line, and who wrote it. */
 	last?: ChatLine;
 	lastFrom?: ChatPerson;
@@ -165,7 +184,7 @@ export interface StartedChat extends MessagesResponse {
 export interface OpenedChat {
 	/** Oldest first. */
 	lines: ChatLine[];
-	/** Everyone who wrote or reacted in `lines`. */
+	/** Everyone who wrote, reacted or is named in `lines`. */
 	people: ChatPerson[];
 	/** There are earlier lines. */
 	more: boolean;
@@ -179,8 +198,11 @@ export interface SentLine {
 
 /** What an open app is told as it happens. */
 export type LiveEvent =
-	/** A line that is new, edited, pinned or reacted to, as it is now, and who wrote it or reacted. */
-	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson }
+	/**
+	 * A line that is new, edited, pinned or reacted to, as it is now, and who wrote it or reacted.
+	 * `about`: the others an event names.
+	 */
+	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson; about?: ChatPerson[] }
 	| { type: 'deleted'; chat: string; line: string }
 	| { type: 'typing'; chat: string; by: ChatPerson; stop?: true }
 	/** The chats or the people in them changed: ask for the list again. */

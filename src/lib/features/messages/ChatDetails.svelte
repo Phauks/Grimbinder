@@ -6,7 +6,11 @@
 	import PushToggle from '#lib/features/friends/PushToggle.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import { CHANNEL_NAME_LINE } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import ChatChannels from './ChatChannels.svelte';
 	import { chatTitle, nameOf } from './chat-view.ts';
@@ -22,7 +26,8 @@
 
 	/**
 	 * Chat details: who is in it, how long its messages stay, and what this account may change:
-	 * be notified of new messages, add friends, leave, mute a group's channels, or as its owner manage them and turn its chat off.
+	 * be notified of new messages, name a chat with several people, add friends, leave, mute a
+	 * group's channels, or as its owner manage them and turn its chat off.
 	 */
 	interface Props {
 		open: boolean;
@@ -33,7 +38,7 @@
 		onLeave: () => void;
 		onSwitch: (off: boolean) => Promise<void>;
 		run: (task: () => Promise<void>) => Promise<void>;
-		/** Asks for a channel's new name, or a new channel's. */
+		/** Asks for a channel's new name, a new channel's, or without a group the chat's own. */
 		onName: (channel?: ChatChannel) => void;
 	}
 	let {
@@ -51,6 +56,16 @@
 	const group = $derived(groupOfChat(chat.id));
 	const you = $derived<ChatPerson | undefined>(account.user);
 	const people = $derived(you ? [you, ...chat.people] : chat.people);
+
+	function reportName(): void {
+		open = false;
+		reportDialog.show({
+			kind: 'removal',
+			title: t('reports.about.chatName'),
+			body: t('reports.about.chatNameText', { text: chat.name }),
+			message: { chat: chat.id, line: CHANNEL_NAME_LINE }
+		});
+	}
 </script>
 
 {#snippet label(person: ChatPerson)}
@@ -94,6 +109,26 @@
 				>{t('messages.openGroup')}</Button
 			>
 		{:else}
+			{#if chat.kind === 'several'}
+				<h3>{t('messages.name')}</h3>
+				<div class="named" data-testid="chat-name">
+					<span class="name">
+						{#if chat.name}{chat.name}{:else}<NoneState inline />{/if}
+					</span>
+					<IconButton
+						icon="edit"
+						label={t('messages.name.change')}
+						disabled={busy}
+						onclick={() => onName()}
+					/>
+					<IconButton
+						icon="flag"
+						label={t('messages.name.report')}
+						disabled={!chat.name}
+						onclick={reportName}
+					/>
+				</div>
+			{/if}
 			<h3>{t('messages.people')}</h3>
 			<FriendRows
 				items={people}
@@ -103,14 +138,12 @@
 				person={(person) => person}
 				{label}
 			/>
-			{#if chat.kind === 'several'}
-				<Button
-					icon="add"
-					align="start"
-					disabled={busy || people.length >= MAX_CHAT_PEOPLE}
-					onclick={onAdd}>{t('messages.add')}</Button
-				>
-			{/if}
+			<Button
+				icon="add"
+				align="start"
+				disabled={busy || people.length >= MAX_CHAT_PEOPLE || chat.closed === 'not-friends'}
+				onclick={onAdd}>{t('messages.add')}</Button
+			>
 		{/if}
 		{#if chat.kind !== 'pair' && !chat.notJoined}
 			<Button icon="signOut" align="start" disabled={busy} onclick={onLeave}
@@ -120,6 +153,7 @@
 		<p class="muted">
 			{t('messages.kept')}
 			{#if group}{t('messages.groupHistory')}{/if}
+			{#if chat.kind === 'several'}{t('messages.later')}{/if}
 		</p>
 	</div>
 </MessagesPanel>
@@ -131,6 +165,18 @@
 	}
 	h3 {
 		margin: 0;
+	}
+	.named {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		border-block-end: 1px solid var(--border);
+	}
+	.name {
+		flex: 1;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+		font-weight: 600;
 	}
 	.muted {
 		display: block;

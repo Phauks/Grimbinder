@@ -227,6 +227,9 @@
 						{:else if thing === 'channel'}
 							<dt>{t('reports.channel')}</dt>
 							<dd>{t('reports.channelSent')}</dd>
+						{:else if thing === 'chat'}
+							<dt>{t('reports.chatName')}</dt>
+							<dd>{t('reports.chatNameSent')}</dd>
 						{:else}
 							<dt>{t('reports.message')}</dt>
 							<dd>{t('reports.messageSent')}</dd>

@@ -55,7 +55,7 @@ import {
 	type MessagesEnv,
 	type Place,
 	type Tell
-} from '../messages/messages.ts';
+} from '../messages/places.ts';
 import { devicesToPush } from '../friends/push-devices.ts';
 import type { RulingDesk } from './desk.ts';
 import type { RulingPool } from './pool.ts';

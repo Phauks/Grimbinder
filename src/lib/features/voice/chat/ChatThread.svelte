@@ -16,6 +16,8 @@
 		cardOver: (line: ChatLine) => boolean;
 		/** The line, for the admins to delete, in a report of it. */
 		refOf: (line: ChatLine) => MessageRef;
+		/** A line that isn't a message (`ChatLine.event`). */
+		event?: Snippet<[ChatLine]>;
 	}
 </script>
 
@@ -413,7 +415,9 @@
 			</li>
 		{/if}
 		{#each visible as line, i (line.id)}
-			{#if line.report && call.desk?.judge}
+			{#if line.event}
+				{@render kept?.event?.(line)}
+			{:else if line.report && call.desk?.judge}
 				{@const pictureReport = line.report}
 				<ChatReport
 					name={nameOf(line.from)}
@@ -423,7 +427,7 @@
 				/>
 			{:else}<ChatBubble
 					{line}
-					first={i === 0 || visible[i - 1].from !== line.from}
+					first={i === 0 || visible[i - 1].from !== line.from || !!visible[i - 1].event}
 					you={call.you}
 					people={named}
 					{nameOf}
