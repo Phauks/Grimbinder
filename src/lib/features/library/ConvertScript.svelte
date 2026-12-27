@@ -1,33 +1,29 @@
 <script lang="ts">
 	import { convertScript, wayFor } from '#lib/core/converters/convert-script.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
-	import { loadScript } from '#lib/core/data/index.ts';
+	import { loadScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
 	import PieceList from '#lib/features/converters/PieceList.svelte';
 	import PairList from '#lib/features/converters/PairList.svelte';
-	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { targetGame } from '#lib/features/converters/way-games.ts';
-	import { chooseScript, currentScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import type { ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import { libraryKey } from './library-labels.ts';
 
 	/**
 	 * Makes a script into the same one for another game, with a converter from the Library
 	 * (Trevor, 2026-12-24). What changes, stays and is left out is listed before Convert; the
-	 * new script is saved beside the old one, as a variation of it.
+	 * new script goes to `onconverted`, to be saved beside the old one as a variation of it.
 	 */
 	interface Props {
 		open?: boolean;
 		name: string;
-		json: unknown[];
+		json: readonly unknown[];
 		source: ScriptSource;
 		data: GameData | undefined;
-		/** The new script's Library key, to open it. */
-		onconverted?: (key: string) => void;
+		onconverted: (script: LoadedScript, source: ScriptSource) => void;
 	}
 
 	let { open = $bindable(false), name, json, source, data, onconverted }: Props = $props();
@@ -40,18 +36,11 @@
 	const game = $derived(way && targetGame(way.to));
 	const made = $derived(way && game ? convertScript(json, way, game) : undefined);
 
-	async function convert() {
-		if (!made || !data) return;
+	function convert() {
+		const script = made && data && loadScript(made.json, data).script;
+		if (!script) return;
 		open = false;
-		try {
-			const loaded = loadScript(made.json, data).script;
-			if (!loaded) return;
-			await chooseScript(loaded, { kind: 'built', variationOf: { name, source, json } });
-			const saved = currentScript.saved;
-			if (saved && saved.scriptId !== 'unsaved') onconverted?.(libraryKey({ json: saved.json }));
-		} catch (e) {
-			reportError(e, { area: 'library' });
-		}
+		onconverted(script, { kind: 'built', variationOf: { name, source, json: [...json] } });
 	}
 </script>
 
@@ -93,7 +82,7 @@
 				confirmLabel={t('converters.action')}
 				confirmIcon="convert"
 				onCancel={() => (open = false)}
-				onConfirm={() => void convert()}
+				onConfirm={convert}
 			/>
 		{/snippet}
 	</Dialog>

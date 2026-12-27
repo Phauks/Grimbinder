@@ -14,7 +14,8 @@ import {
 	editionScript,
 	loadScript,
 	type GameData,
-	type LoadedScript
+	type LoadedScript,
+	type ScriptLoadResult
 } from '#lib/core/data/index.ts';
 import { SCRIPT_TOOL_HOST } from './script-tool-link.ts';
 import { workshopItemHref } from '#lib/core/workshop/workshop.ts';
@@ -127,15 +128,22 @@ export function sameScript(a: Pick<SavedScript, 'edition' | 'json'>, b: typeof a
 	return JSON.stringify(a.json) === JSON.stringify(b.json);
 }
 
-/** Parses a stored record again with the current loader. */
+/**
+ * Parses a stored record again with the current loader; undefined for one whose characters no game
+ * on this device has, which can't be played until it is converted or its game is added.
+ */
 export function reloadSavedScript(
 	saved: Pick<SavedScript, 'edition' | 'json'>,
 	data: GameData
 ): LoadedScript | undefined {
 	if (saved.edition) return editionScript(saved.edition, data);
-	const { script } = loadScript(saved.json, data);
+	const script = wholeScript(loadScript(saved.json, data));
 	return script && withLanguages(script, saved);
 }
+
+/** The script a check read, unless no game here has its characters: only its own would be left. */
+export const wholeScript = (read: ScriptLoadResult): LoadedScript | undefined =>
+	read.unknown ? undefined : read.script;
 
 /** A script with the languages its Languages page keeps for it, or as it came with none kept. */
 export function withLanguages(

@@ -21,6 +21,7 @@ export const none = {
 	'none.choices': 'No choices',
 	'none.conflicts': 'No conflicts',
 	'none.connectors': 'No connectors',
+	'none.converters': 'No converters',
 	'none.copies': 'No records',
 	'none.credits': 'No credits',
 	'none.days': 'No days',

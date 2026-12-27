@@ -30,14 +30,20 @@ import {
 	type ScriptMeta,
 	type Special
 } from './types.ts';
-import { describe, Issues, isObject, type Json } from './validate.ts';
+import { coerceString, describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { missingGame } from './ruleset/moved-games.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
+import { withNamedCharacters } from './script-ids.ts';
 import { suggest } from './script-suggest.ts';
-import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
+import {
+	checkScriptJinxRules,
+	readHomebrewJinxes,
+	withReadableRules,
+	type PendingJinx
+} from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
 
@@ -84,6 +90,8 @@ export interface ScriptLoadResult {
 	problems: ScriptProblem[];
 	/** True when there are no `error` problems. Warnings and info do not count. */
 	ok: boolean;
+	/** The script as read, when no game on this device has any of the characters it names. */
+	unknown?: readonly unknown[];
 }
 
 /** The official editions that are playable scripts on their own. */
@@ -254,14 +262,22 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		return failed('Script', `A script is a list of characters, but this is a ${describe(json)}.`);
 	}
 
+	const given = metaRaw ? [...list, { ...metaRaw, id: '_meta' }] : list;
+	const written = withNamedCharacters(given, (id) => data.byId.has(id));
+	if (written !== given) [list, metaRaw] = [[...written], undefined];
+
 	const characters: Character[] = [];
 	const homebrew: CharacterId[] = [];
 	const pendingJinxes: PendingJinx[] = [];
+	const jinxWarn = (where: string, message: string) => void problems.push(warn(where, message));
 	const renamedIds: Record<string, CharacterId> = {};
 	const seen = new Map<CharacterId, string>();
 	let customCount = 0;
 	/** Each script-carried character's entry as written, to tell a game's own from custom. */
 	const raws = new Map<Character, Json>();
+	/** Characters only named, that nothing here has: where, and as the script writes them. */
+	const unknown: { where: string; id: string }[] = [];
+	let named = 0;
 
 	const add = (character: Character, where: string, isHomebrew: boolean) => {
 		const first = seen.get(character.id);
@@ -275,20 +291,29 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	};
 
 	const official = (rawId: string, where: string): Character | undefined => {
+		named++;
 		const id = normaliseCharacterId(rawId);
 		const character = data.byId.get(id);
 		if (character) {
 			if (id !== rawId) renamedIds[rawId] = id;
 			return character;
 		}
-		const near = id ? suggest(id, data) : undefined;
-		problems.push(
-			error(
-				where,
-				`“${rawId}” is not an official character id${near ? `. Did you mean ${near.name} (${near.id})?` : '.'} Skipped.`
-			)
-		);
+		unknown.push({ where, id: rawId });
 		return undefined;
+	};
+	/** Whether no game here has any of the characters it names. */
+	const noneHere = () => written === given && unknown.length > 0 && unknown.length === named;
+	/** What is wrong with the unknown ones: once for all of them, when that is every one. */
+	const unknownProblems = (): ScriptProblem[] => {
+		const ids = unknown.map((u) => u.id);
+		if (named > 1 && noneHere())
+			return [error('Script', `No game on this device has these characters: ${ids.join(', ')}.`)];
+		return unknown.map(({ where, id }) => {
+			const plain = normaliseCharacterId(id);
+			const near = plain ? suggest(plain, [...data.characters, ...characters]) : undefined;
+			const meant = near ? ` Did you mean ${near.name} (${near.id})?` : '';
+			return error(where, `“${id}” isn’t in any game on this device.${meant} Skipped.`);
+		});
 	};
 
 	const details =
@@ -344,7 +369,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 			if (!character) return;
 			add(character, where, false);
 			// An official character's entry may hold the script's own jinxes for it.
-			pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
+			pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, jinxWarn));
 			return;
 		}
 		const character = loadHomebrew(raw, index, where, problems, types, () => ++customCount);
@@ -353,7 +378,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		const same = data.byId.get(character.id);
 		if (same && raw.rules === undefined && sameText(character, same)) {
 			add(same, where, false);
-			pendingJinxes.push(...readHomebrewJinxes(raw, same.id, where, problems));
+			pendingJinxes.push(...readHomebrewJinxes(raw, same.id, where, jinxWarn));
 			return;
 		}
 		if (typeof raw.id === 'string' && raw.id !== character.id) renamedIds[raw.id] = character.id;
@@ -364,15 +389,17 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		}
 		add(character, where, true);
 		raws.set(character, raw);
-		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
+		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, jinxWarn));
 	});
+	problems.push(...unknownProblems());
+	const missed = noneHere() ? { unknown: given } : {};
 	const homebrewJinxes = checkScriptJinxRules(
 		pendingJinxes,
 		characters,
 		homebrew,
 		seen,
 		(a, b) => findJinx(data.jinxes, a, b)?.reason,
-		(where, message) => problems.push(warn(where, message))
+		jinxWarn
 	);
 
 	const meta = loadMeta(metaRaw, seen, problems);
@@ -382,8 +409,9 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	});
 
 	if (characters.length === 0) {
-		problems.push(error('Script', 'No characters could be loaded from this script.'));
-		return { problems, ok: false };
+		if (!unknown.length)
+			problems.push(error('Script', 'No characters could be loaded from this script.'));
+		return { problems, ok: false, ...missed };
 	}
 	// A Demon is needed only in a game that has one (Clocktower's or a game naming the type).
 	const hasDemonType = rulesetOf({ meta }).types.some((t) => t.id === 'demon');
@@ -408,17 +436,10 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		homebrewJinxes,
 		renamedIds
 	};
-	return { script, problems, ok: !problems.some((p) => p.severity === 'error') };
+	return { script, problems, ok: !problems.some((p) => p.severity === 'error'), ...missed };
 }
 
-/** Text fields that should be strings, with the repair for numbers and the like. */
 const sameText = (a: Character, b: Character) => a.name === b.name && a.ability === b.ability;
-
-function coerceString(value: unknown): string | undefined {
-	if (typeof value === 'string') return value;
-	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-	return undefined;
-}
 
 /**
  * Repairs a homebrew character into TPI's shape, then validates it with the same parser as
@@ -609,36 +630,6 @@ function loadHomebrew(
 			info(where, `${character.name}: name or ability is longer than TPI's tools allow.`)
 		);
 	return withSpecialParts(character);
-}
-
-function readHomebrewJinxes(
-	raw: Json,
-	id: CharacterId,
-	where: string,
-	problems: ScriptProblem[]
-): PendingJinx[] {
-	if (raw.jinxes === undefined) return [];
-	if (!Array.isArray(raw.jinxes)) {
-		problems.push(warn(where, 'Ignored jinxes: expected a list.'));
-		return [];
-	}
-	const out: PendingJinx[] = [];
-	for (const item of raw.jinxes) {
-		const other = isObject(item) ? coerceString(item.id) : undefined;
-		const reason = isObject(item) ? coerceString(item.reason) : undefined;
-		const otherId = other ? normaliseCharacterId(other) : '';
-		if (!otherId || reason === undefined) {
-			problems.push(warn(where, 'Ignored a jinx without both an id and a reason.'));
-			continue;
-		}
-		const jinx: Jinx = { characters: [id, otherId], reason };
-		out.push({
-			jinx,
-			where,
-			...(isObject(item) && item.rules !== undefined ? { rules: item.rules } : {})
-		});
-	}
-	return out;
 }
 
 function loadMeta(
