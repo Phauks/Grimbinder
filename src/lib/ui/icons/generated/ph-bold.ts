@@ -2,7 +2,6 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_bold from '~icons/ph/address-book-bold';
 import ph_anchor_bold from '~icons/ph/anchor-bold';
-import ph_app_window_bold from '~icons/ph/app-window-bold';
 import ph_archive_bold from '~icons/ph/archive-bold';
 import ph_armchair_bold from '~icons/ph/armchair-bold';
 import ph_arrow_arc_left_bold from '~icons/ph/arrow-arc-left-bold';
@@ -82,7 +81,6 @@ import ph_club_bold from '~icons/ph/club-bold';
 import ph_code_bold from '~icons/ph/code-bold';
 import ph_coffee_bold from '~icons/ph/coffee-bold';
 import ph_coin_bold from '~icons/ph/coin-bold';
-import ph_command_bold from '~icons/ph/command-bold';
 import ph_compass_bold from '~icons/ph/compass-bold';
 import ph_copy_bold from '~icons/ph/copy-bold';
 import ph_copy_simple_bold from '~icons/ph/copy-simple-bold';
@@ -336,7 +334,6 @@ import ph_youtube_logo_bold from '~icons/ph/youtube-logo-bold';
 const icons: IconMap = {
 	'ph:address-book-bold': ph_address_book_bold,
 	'ph:anchor-bold': ph_anchor_bold,
-	'ph:app-window-bold': ph_app_window_bold,
 	'ph:archive-bold': ph_archive_bold,
 	'ph:armchair-bold': ph_armchair_bold,
 	'ph:arrow-arc-left-bold': ph_arrow_arc_left_bold,
@@ -416,7 +413,6 @@ const icons: IconMap = {
 	'ph:code-bold': ph_code_bold,
 	'ph:coffee-bold': ph_coffee_bold,
 	'ph:coin-bold': ph_coin_bold,
-	'ph:command-bold': ph_command_bold,
 	'ph:compass-bold': ph_compass_bold,
 	'ph:copy-bold': ph_copy_bold,
 	'ph:copy-simple-bold': ph_copy_simple_bold,
