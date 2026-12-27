@@ -6,7 +6,7 @@ export const developers = {
 		'Version {version} isn’t final yet, so calls can still change. The Changelog says when they do.',
 	'developers.calls': 'Calls',
 	'developers.allCalls': 'All calls',
-	'developers.start': 'Start here',
+	'developers.intro': 'Introduction',
 	'developers.group.open': 'No key needed',
 	'developers.group.key': 'Your key',
 	'developers.group.scheduled': 'Scheduled games',
@@ -16,17 +16,50 @@ export const developers = {
 	'developers.group.library': 'Library',
 	'developers.group.workshop': 'Your Workshop items',
 	'developers.group.admin': 'Admin',
-	'developers.makeKey': 'Make a key',
-	'developers.makeKey.text':
-		'A key lets an app, a script or an AI agent do what you allow with your account.',
-	'developers.sendKey': 'Send it with each call',
-	'developers.sendKey.text':
+	'developers.openKeys': 'Open API keys',
+	'developers.keys': 'API Keys',
+	'developers.keys.text':
+		'An API key lets your own app, script or AI agent use your account, such as to schedule a game.',
+	'developers.keys.can': 'What a key can do',
+	'developers.keys.canText':
+		'Only what you allow. You choose Read or Write for each part, such as Library or Scheduled games.',
+	'developers.keys.cannot': 'What a key can’t reach',
+	'developers.keys.cannotText': 'Your messages, email, password and age.',
+	'developers.keys.without': 'Without a key',
+	'developers.keys.withoutText': 'The calls under No key needed work for anyone.',
+	'developers.creating': 'Creating API Keys',
+	'developers.creating.open': 'Open API keys and choose New API key.',
+	'developers.creating.access': 'Choose Read or Write for each part. Write includes Read.',
+	'developers.creating.limit':
+		'Limit it if you like, to some Workshop items, some addresses or an end date.',
+	'developers.creating.copy': 'Copy the key. You won’t see it again.',
+	'developers.creating.leaked': 'If someone else gets it',
+	'developers.creating.leakedText':
+		'Revoke it on API keys. Anything using it stops working straight away.',
+	'developers.sending': 'Sending a Call',
+	'developers.sending.address': 'Every address starts with',
+	'developers.sending.key': 'Your key',
+	'developers.sending.keyText':
 		'Put your key in this header. Never put it in an address, where it can end up in logs.',
-	'developers.sendKey.where':
+	'developers.sending.from': 'Where to call from',
+	'developers.sending.fromText':
 		'Call from a script, an app or a server. Another site’s page can only ask for open public games.',
-	'developers.readAnswer': 'Read the answer',
-	'developers.readAnswer.text':
-		'Answers are JSON unless a call says otherwise. When a call is refused, its status and error say why.',
+	'developers.sending.answerText': 'Answers are JSON unless a call says otherwise.',
+	'developers.errors': 'Error Codes',
+	'developers.errors.text': 'A refused call answers with one of these, and its error says why.',
+	'developers.limits': 'Limits',
+	'developers.limits.calls': 'Calls',
+	'developers.limits.callsText': '60 a minute from one address',
+	'developers.limits.publishing': 'Publishing',
+	'developers.limits.publishingText': '10 a minute from one account',
+	'developers.limits.keysText': '10 for each account',
+	'developers.limits.admin': 'Admin keys',
+	'developers.limits.adminText': '60 calls a minute, 90 days at most',
+	'developers.limits.over': 'Over a limit, a call answers 429. Wait a minute, then try again.',
+	'developers.versions': 'API Versions',
+	'developers.versions.now': 'In use now',
+	'developers.versions.keep':
+		'Keep v{version} in the address. Without it, a call can change any day.',
 	'developers.needs': 'Needs',
 	'developers.also': '{scope} adds {adds}.',
 	'developers.needsNone': 'No key',
