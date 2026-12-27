@@ -74,6 +74,8 @@ export class AccountChatRoom extends DurableObject {
 	private readonly sql: SqlStorage;
 	private readonly comings: Comings;
 	private readonly typingPace = new TypingPace();
+	/** The names given lately, for the pace: a new one takes the line of the last with it. */
+	private namings: { by: string; at: number }[] = [];
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
@@ -151,18 +153,20 @@ export class AccountChatRoom extends DurableObject {
 		});
 	}
 
-	/** Who wrote what `id`, asked in with earlier lines, would see of them. */
+	/** Who wrote the earlier lines that `id` was asked in with, or reacted to one. */
 	async writersFor(id: string): Promise<string[]> {
 		const member = this.member(id);
 		if (member?.with?.earlier === undefined) return [];
 		return this.sql
-			.exec<{ sender: string }>(
-				`SELECT DISTINCT sender FROM line WHERE at >= ? AND at < ? AND ${NOT_EVENT}`,
+			.exec<{ who: string }>(
+				`WITH before AS (SELECT id, sender FROM line WHERE at >= ? AND at < ? AND ${NOT_EVENT})
+				SELECT sender AS who FROM before
+				UNION SELECT who FROM reaction WHERE line IN (SELECT id FROM before)`,
 				member.with.earlier,
 				member.since
 			)
 			.toArray()
-			.map(({ sender }) => sender);
+			.map(({ who }) => who);
 	}
 
 	/** Someone asked joins, without `leftOut`'s earlier lines. Undefined when they weren't asked. */
@@ -192,7 +196,11 @@ export class AccountChatRoom extends DurableObject {
 		if (before === name) return undefined;
 		if (this.tooFast(me, now)) return 'slow';
 		// Only the newest name is said in the chat, so that a report of the name reaches all of it.
-		this.dropNamings(now - CHAT_WINDOW_MS);
+		this.dropNamings();
+		this.namings = [
+			...this.namings.filter(({ at }) => at > now - CHAT_WINDOW_MS),
+			{ by: me, at: now }
+		];
 		this.sql.exec('UPDATE info SET name = ?', name);
 		return this.happened(me, now, { kind: 'named' }, name);
 	}
@@ -200,17 +208,13 @@ export class AccountChatRoom extends DurableObject {
 	/** An admin takes the chat's name down, with the lines that say it. Returns those lines. */
 	async dropName(): Promise<string[]> {
 		this.sql.exec("UPDATE info SET name = ''");
-		return this.dropNamings(Number.MAX_SAFE_INTEGER);
+		return this.dropNamings();
 	}
 
-	/** Deletes the lines up to `until` that say someone named the chat; returns their ids. */
-	private dropNamings(until: number): string[] {
+	/** Deletes the lines that say someone named the chat; returns their ids. */
+	private dropNamings(): string[] {
 		const lines = this.sql
-			.exec<{ line: number }>(
-				`SELECT line FROM event JOIN line ON line.id = event.line
-				WHERE kind = 'named' AND at <= ?`,
-				until
-			)
+			.exec<{ line: number }>("SELECT line FROM event WHERE kind = 'named'")
 			.toArray()
 			.map(({ line }) => line);
 		for (const line of lines) this.dropLines('id = ?', line);
@@ -576,12 +580,13 @@ export class AccountChatRoom extends DurableObject {
 	private tooFast(me: string, now: number): boolean {
 		const { n } = this.sql
 			.exec<{ n: number }>(
-				'SELECT COUNT(*) AS n FROM line WHERE at > ? AND sender = ?',
+				`SELECT COUNT(*) AS n FROM line WHERE at > ? AND sender = ? AND ${NOT_EVENT}`,
 				now - CHAT_WINDOW_MS,
 				me
 			)
 			.one();
-		return n >= CHAT_BURST;
+		const named = this.namings.filter(({ by, at }) => by === me && at > now - CHAT_WINDOW_MS);
+		return n + named.length >= CHAT_BURST;
 	}
 
 	private async addLine(

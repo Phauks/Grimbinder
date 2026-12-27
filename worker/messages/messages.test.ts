@@ -404,6 +404,19 @@ describe('people added to a chat', () => {
 		expect(await texts(dan, chat)).toEqual(['From Ann', 'Hello all']);
 	});
 
+	it('don’t see that someone who blocks them reacted before, also when that is all they did', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		later();
+		const { id: line } = await say(ann, chat, 'From Ann');
+		await done(ben, 'react', { chat, line, emoji: '👍', on: true });
+		expect((await ben.post('/api/friends/block', { username: dan.name })).status).toBe(200);
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		await done(dan, 'answer', { chat, join: true });
+		const seen = (await open(dan, chat)).lines.find((each) => each.id === line);
+		expect(seen).toMatchObject({ text: 'From Ann', reactions: {} });
+	});
+
 	it('can’t open an invite from before they were asked', async () => {
 		const { ann, dan, chat } = await chatOfThree();
 		later();
@@ -553,6 +566,22 @@ describe('people added to a chat', () => {
 		const said = await happened(ann, chat);
 		expect(said.at(-1)).toBe(`${ann.name} named`);
 		expect(said.join()).not.toContain('Sunday crew');
+	});
+
+	it('leave no earlier name in the chat, however soon it changes, and only so many at once', async () => {
+		const { ann, ben, chat } = await chatOfThree();
+		later();
+		await done(ann, 'name', { chat, name: 'Rude words' });
+		later(3000);
+		await done(ben, 'name', { chat, name: 'Friday' });
+		expect(JSON.stringify(await open(ben, chat))).not.toContain('Rude');
+		for (let i = 0; i < 7; i++) await done(ben, 'name', { chat, name: `Name ${i}` });
+		expect((await act(ben, 'name', { chat, name: 'One more' })).status).toBe(429);
+		expect((await act(ben, 'send', { chat, text: 'Hi' })).status).toBe(429);
+		const file = await (await ben.get('/api/account/export')).json();
+		expect(file).toMatchObject({
+			messages: [{ events: [{}, {}, { what: 'named', by: 'you', name: 'Name 6' }] }]
+		});
 	});
 
 	it('can report the chat’s name, which an admin takes down everywhere', async () => {

@@ -29,8 +29,8 @@
 			count what is new to you. Nobody else is shown when you read something.
 		</li>
 		<li>
-			When people were asked, joined or left, shown as lines in the chat. These go after a year, or
-			when someone named in one deletes their account.
+			When people were asked, joined or left, and who last named the chat, shown as lines in the
+			chat. These go after a year. Deleting your account takes you out of them at once.
 		</li>
 		<li>
 			The channels in a group's chat, their names, and which ones you mute. Nobody else is shown
@@ -73,8 +73,9 @@
 		its storage, but not end to end.
 	</p>
 	<p>
-		"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote. Deleting
-		your account deletes everything you wrote, in every chat, and your chats with one friend.
+		"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote, and
+		when you were asked, joined or left. Deleting your account deletes everything you wrote, in every
+		chat, and your chats with one friend.
 	</p>
 </PageSection>
 

@@ -196,20 +196,23 @@ export class Comings {
 		return this.sql.exec('INSERT OR IGNORE INTO told_of_history (id) VALUES (1)').rowsWritten > 0;
 	}
 
-	/** What the chat says about `id`, for "Download my data". */
-	about(id: string): { what: ChatEvent['kind']; at: number; by: 'you' | 'someone else' }[] {
+	/** What the chat says about `id`, for "Download my data", with the name they gave it. */
+	about(
+		id: string
+	): { what: ChatEvent['kind']; at: number; by: 'you' | 'someone else'; name?: string }[] {
 		return this.sql
-			.exec<{ kind: ChatEvent['kind']; at: number; sender: string }>(
-				`SELECT kind, at, sender FROM event JOIN line ON line.id = event.line
+			.exec<{ kind: ChatEvent['kind']; at: number; sender: string; text: string }>(
+				`SELECT kind, at, sender, text FROM event JOIN line ON line.id = event.line
 				WHERE sender = ?1 OR line.id IN (SELECT line FROM event_who WHERE who = ?1)
 				ORDER BY line.id`,
 				id
 			)
 			.toArray()
-			.map(({ kind, at, sender }) => ({
+			.map(({ kind, at, sender, text }) => ({
 				what: kind,
 				at,
-				by: sender === id ? 'you' : 'someone else'
+				by: sender === id ? 'you' : 'someone else',
+				...(kind === 'named' && { name: text })
 			}));
 	}
 }
