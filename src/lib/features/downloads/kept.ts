@@ -17,5 +17,13 @@ export interface PastVersion {
 	version: string;
 	/** When it was built, as an ISO date and time. */
 	at: string;
-	files: (Kept & { size: number })[];
+	files: (Kept & { size: number; hash?: string })[];
+}
+
+/** A file of ours that a download can be checked against. */
+export interface Known {
+	/** Which file it is, with its version. */
+	name: string;
+	size?: number;
+	hash?: string;
 }

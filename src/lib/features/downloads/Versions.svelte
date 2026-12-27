@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
-	import { PROGRAM_VERSION, type ProgramSystem } from '#lib/core/sync/call-host.ts';
+	import { PROGRAM_VERSION } from '#lib/core/sync/call-host.ts';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -8,7 +8,8 @@
 	import type { Installer } from '#lib/ui/installer.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CopyButton from '#lib/ui/share/CopyButton.svelte';
-	import type { Kept, PastVersion } from './kept.ts';
+	import CheckFile from './CheckFile.svelte';
+	import type { Kept, Known, PastVersion } from './kept.ts';
 	import { megabytes } from './megabytes.ts';
 
 	/**
@@ -16,24 +17,19 @@
 	 * itself (Trevor, 2026-12-26: "No popup modal for versions, should be built into the page").
 	 */
 	interface Props {
-		system: ProgramSystem;
 		appFiles: Kept[];
 		programs: Kept[];
 		past: PastVersion[];
 		about: Record<string, Installer>;
 		download: (file: Kept) => Promise<void>;
 	}
-	let { system, appFiles, programs, past, about, download }: Props = $props();
+	let { appFiles, programs, past, about, download }: Props = $props();
 
-	const CHECKS = {
-		windows: 'Get-FileHash *',
-		mac: 'shasum -a 256 *',
-		linux: 'sha256sum *'
-	} as const;
 	const hostName = `${BRAND.shortName} Host`;
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium' }));
-	const sized = (files: Kept[]) => files.map((file) => ({ ...file, size: about[file.path]?.size }));
+	const sized = (files: Kept[]) =>
+		files.map((file) => ({ ...file, size: about[file.path]?.size, hash: about[file.path]?.hash }));
 	const products = $derived([
 		{
 			title: APP_NAME,
@@ -57,6 +53,18 @@
 			versions: [{ version: PROGRAM_VERSION, when: t('downloads.newest'), files: sized(programs) }]
 		}
 	]);
+	/** Every version's files, for a download to be checked against. */
+	const known = $derived(
+		products.flatMap(({ title, versions }): Known[] =>
+			versions.flatMap(({ version, files }) =>
+				files.map(({ name, size, hash }) => ({
+					name: [title, version, name].filter(Boolean).join(' · '),
+					size,
+					hash
+				}))
+			)
+		)
+	);
 </script>
 
 <PageSection title={t('downloads.versions')}>
@@ -94,6 +102,7 @@
 </PageSection>
 
 <PageSection title={t('downloads.checksums')}>
+	<CheckFile {known} />
 	<ul class="sums" data-testid="downloads-checksums">
 		{#each products as { title, files } (title)}
 			{#each files as file (file.path)}
@@ -113,7 +122,6 @@
 			{/each}
 		{/each}
 	</ul>
-	<p class="note">{t(`downloads.checksumHow.${system}`)} <code>{CHECKS[system]}</code></p>
 </PageSection>
 
 <style>
