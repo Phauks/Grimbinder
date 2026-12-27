@@ -16,20 +16,22 @@ const refuse = (error: string, status: number): Response =>
 
 /**
  * Undefined once the session may go on: it typed a code lately, or `code` is right, which then
- * counts for the next STEP_FRESH_MS. Only for a session `isAdmin` already let in, so an account
+ * counts for the next STEP_FRESH_MS. `once` wants a code for this act alone, whatever was typed
+ * lately. Only for a session `isAdmin` already let in, so an account
  * with no second step is the local server's.
  */
 export async function askForCode(
 	env: Env,
 	auth: AdminSession,
 	code: unknown,
-	now: number
+	now: number,
+	once?: 'once'
 ): Promise<Response | undefined> {
-	if (auth.secondStep === 'none' || auth.stepFresh) return undefined;
+	if (auth.secondStep === 'none' || (auth.stepFresh && !once)) return undefined;
 	if (typeof code !== 'string' || !code || code.length > 40) {
 		return refuse('Enter a code from your authenticator app.', 403);
 	}
-	const result = await userStub(env, auth.userId).enterSecondStep(code, auth.sessionId, now);
+	const result = await userStub(env, auth.userId).enterSecondStep(code, auth.sessionId, now, !once);
 	if (result.ok) {
 		logSecurity('second-step-passed', { account: auth.userId });
 		return undefined;

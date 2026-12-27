@@ -11,6 +11,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable from '#lib/ui/table/DataTable.svelte';
+	import type { ColumnFilter } from '#lib/ui/table/column-filter.ts';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { loadLog } from './act-api.ts';
 	import { aboutWords, byWords, doneWords, nameWords, sourceWords, whyWords } from './act-words.ts';
@@ -25,6 +26,11 @@
 	/** It didn't come, and there is none to show. */
 	let failed = $state(false);
 	let shown = $state.raw<LogLine>();
+	/** `/admin-log#<name>`, from the Team page, shows what that admin did. */
+	const linked = decodeURIComponent(location.hash.slice(1));
+	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>(
+		linked ? { by: { kind: 'pick', values: [linked] } } : {}
+	);
 
 	async function refresh() {
 		try {
@@ -64,6 +70,7 @@
 			flush: true,
 			width: 'minmax(5.5rem, 14fr)',
 			secondLine: true,
+			filterKind: 'pick',
 			value: byWords
 		},
 		{
@@ -136,6 +143,7 @@
 			narrow="hide"
 			fit="container"
 			hideKey="admin-log"
+			bind:columnFilters
 			pageSize={50}
 			none={lines ? { icon: 'day', text: t('none.entries') } : { text: t('account.loading') }}
 			testid="admin-log"

@@ -25,9 +25,9 @@ export class DeviceSockets {
 	/** Both ends of a device's socket, for a server that tells it something first. */
 	accept(request: Request, admin = false): { client: WebSocket; server: WebSocket } {
 		const [client, server] = Object.values(new WebSocketPair());
-		const account = admin ? [] : accountTags(requestAccount(request));
-		this.#ctx.acceptWebSocket(server, [openedTag(), ...account]);
-		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
+		const account = requestAccount(request);
+		this.#ctx.acceptWebSocket(server, [openedTag(), ...(admin ? [] : accountTags(account))]);
+		if (admin) server.serializeAttachment({ role: 'admin', account } satisfies Attachment);
 		return { client, server };
 	}
 

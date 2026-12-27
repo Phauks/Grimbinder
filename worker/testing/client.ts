@@ -218,6 +218,17 @@ export class RoomPhone {
 		return new RoomPhone(answer.webSocket!, '');
 	}
 
+	/** An admin's device, watching from Live games. */
+	static async watch(code: string, device: Device): Promise<RoomPhone> {
+		const headers = { Upgrade: 'websocket', Origin: SITE };
+		const answer = await device.get(`/api/admin/games/${code}`, headers);
+		expect(answer.status).toBe(101);
+		const phone = new RoomPhone(answer.webSocket!, '');
+		phone.send({ type: 'hello', role: 'town', key: newKey(), protocol: ROOM_PROTOCOL });
+		await phone.until(() => phone.last('town-view'), 'the town');
+		return phone;
+	}
+
 	send(message: ClientMessage): void {
 		this.sendRaw(JSON.stringify(message));
 	}

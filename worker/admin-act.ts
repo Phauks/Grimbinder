@@ -99,14 +99,19 @@ const roomOf = (env: ActEnv, code: string) => env.ROOMS.get(env.ROOMS.idFromName
 
 /** An admin stops being one before anyone can do this to their account. */
 async function refuseAdmin(env: ActEnv, url: URL, id: string, why: string): Promise<void> {
-	const email = (await userStub(env, id).profile())?.email;
-	if (email && (await isAdminAccount(env, url, email))) throw new Refused(why, 409);
+	const user = await userStub(env, id).profile();
+	if (user && (await isAdminAccount(env, url, user))) throw new Refused(why, 409);
 }
 
 async function suspend({ env, url, now, act }: Acting): Done {
 	const id = act.account!;
 	const user = userStub(env, id);
-	await refuseAdmin(env, url, id, 'Admin accounts can’t be suspended.');
+	await refuseAdmin(
+		env,
+		url,
+		id,
+		'Admins can’t be suspended. An owner removes them from the team first.'
+	);
 	if (!isReportRule(act.rule)) throw new Refused('Bad request', 400);
 	const { rule, reason = '' } = act;
 	await user.moderate({ suspend: { until: endOf(act, now), rule, reason, at: now } });
@@ -197,7 +202,12 @@ async function takeDownReported(acting: Acting, report: number, account: string)
 async function closeOne(acting: Acting): Done {
 	const { env, url, now, admin, act } = acting;
 	const id = act.account!;
-	await refuseAdmin(env, url, id, 'Admin accounts can’t be deleted here.');
+	await refuseAdmin(
+		env,
+		url,
+		id,
+		'Admins can’t be deleted. An owner removes them from the team first.'
+	);
 	const kept = await readyToGo(env, url, id);
 	if (kept) throw new Refused(kept, 502);
 	const worst = act.rule === 'minors' || act.rule === 'intimate';

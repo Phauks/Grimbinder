@@ -10,10 +10,26 @@ import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';
 import { logSecurity } from '../security-log.ts';
 import { withGiverNames } from './gift-names.ts';
+import { namesOwner, teamRole } from '../admins.ts';
 import { codeRefused } from './confirm-routes.ts';
 import { changeEmailCode, emailChangedNotice, emailSender } from './email.ts';
 import { emailStub, userStub, type Authenticated, type ChangeResult } from './objects.ts';
 import { readBody, type Env } from './routes.ts';
+
+/**
+ * An owner is named by address in Cloudflare, so the new one goes there first: otherwise the
+ * change would end their own role.
+ */
+async function ownerAway(
+	env: Env,
+	url: URL,
+	user: { id: string; email: string },
+	email: string
+): Promise<Response | undefined> {
+	if ((await teamRole(env, url, user)) !== 'owner') return undefined;
+	if (await namesOwner(env, email)) return undefined;
+	return fail(409, 'You’re an owner. Add the new address to OWNER_EMAILS in Cloudflare first.');
+}
 
 /** `POST /api/account/email/start`: sends a code to the new address. */
 export async function startEmailChange(
@@ -33,6 +49,8 @@ export async function startEmailChange(
 	const email = cleanEmail((await readBody(request))?.email);
 	if (!email) return fail(400, 'Enter a valid email address.');
 	if (email === auth.user.email) return fail(400, 'That’s already your email address.');
+	const away = await ownerAway(env, url, auth.user, email);
+	if (away) return away;
 	const result = await emailStub(env, email).startChange(auth.userId, Date.now());
 	if (!result.ok) {
 		return fail(429, 'We’ve sent too many codes to this address. Wait an hour, then try again.');
@@ -64,6 +82,8 @@ export async function verifyEmailChange(
 	const email = cleanEmail(body?.email);
 	const code = normaliseCode(body?.code);
 	if (!email || !code) return fail(400, 'Enter the code from the email.');
+	const away = await ownerAway(env, url, auth.user, email);
+	if (away) return away;
 	const result = (await emailStub(env, email).confirmChange(
 		auth.userId,
 		code,

@@ -19,6 +19,11 @@ export function listedAdmin(testInfo: TestInfo, n: number): string {
 	return `${testInfo.project.name}-admin-${n}@example.com`;
 }
 
+/** An owner, named in OWNER_EMAILS; one per test and project, as `listedAdmin`. */
+export function listedOwner(testInfo: TestInfo, n: number): string {
+	return `${testInfo.project.name}-owner-${n}@example.com`;
+}
+
 /** Fills in why on the sheet `title` that an admin action asks with, and does it. */
 export async function sayWhy(
 	page: Page,
