@@ -40,13 +40,16 @@
 
 	const me = $derived(account.user?.id);
 	const joined = $derived(!chat.notJoined);
+	// Derived, so it only changes with the id itself: the list it comes from is new each time a
+	// chat is opened, and following that would open this one again and again.
+	const id = $derived(thread);
 	$effect(() => {
-		messages.show(thread);
-		if (joined) void messages.open(thread).catch(failed);
+		messages.show(id);
+		if (joined) void messages.open(id).catch(failed);
 	});
 	// Off the screen, new lines count as unread again.
 	onDestroy(() => {
-		if (messages.shown === thread) messages.show(undefined);
+		if (messages.shown === id) messages.show(undefined);
 	});
 
 	/** The chat shared with whoever asks this account into this one. */
@@ -77,7 +80,7 @@
 	let deleting = $state<ChatLine>();
 	let confirmDelete = $state(false);
 	$effect(() => {
-		void thread;
+		void id;
 		refused = false;
 		changeRefused = false;
 	});

@@ -58,6 +58,12 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await ann.page.getByRole('button', message).tap();
 	await expect(lines(ann.page)).toContainText('Good game last night!');
 
+	// Opening a chat changes the list it is in, which must not open it again.
+	let opens = 0;
+	bob.page.on('request', (request) => {
+		if (request.url().endsWith('/api/messages/open')) opens++;
+	});
+
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');
 	const menu = await menuAt(bob.page, 'Social');
@@ -87,6 +93,8 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await expect(pinned(bob.page)).not.toContainText('Same time Friday?');
 	await bob.page.keyboard.press('Escape');
 	await expect(ann.page.getByTestId('chat-pins')).toBeDisabled();
+
+	expect(opens).toBeLessThan(10);
 
 	// A message deleted by who wrote it goes for both.
 	await lineAction(bob.page, 'Same time Friday?', 'Delete');
