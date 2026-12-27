@@ -15,17 +15,11 @@ The licence covers what the contributors made: the code, the tests, the document
 
 ## Not covered: Blood on the Clocktower
 
-Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. This project isn't affiliated with them, and nothing here gives you any right to their work:
-
-- `static/data/roles.json`, `jinxes.json`, `nightsheet.json`, `script-schema.json` and `static/data/logos/`, copied from their [botc-release](https://github.com/ThePandemoniumInstitute/botc-release).
-- The names, ability text and night text of their characters and scripts, wherever they appear, including `src/lib/core/data/rules/`, `src/lib/core/data/ruleset/botc.json`, `src/lib/core/data/official-pin.snap.json` and the tests.
-- The passages in the `quote` fields of `*.tests.json`, which are word for word from the [Blood on the Clocktower wiki](https://wiki.bloodontheclocktower.com).
-
-This content is being taken out of the project.
+Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. This project isn't affiliated with them, and nothing here gives you any right to their work. None of their characters, scripts or art comes with this version. What is left is mentions: code comments and tests name some of their characters, link to their wiki, and in a few places repeat a short ability word for word. Those names and words are theirs.
 
 ## Not covered: other people's game modes and rules
 
-The files in `src/lib/core/testing/game-modes/` and `src/lib/core/testing/special-rules/` describe modes and rules other people invented. The names and rules text are theirs, and each file's `sources` says whose.
+The files in `src/lib/core/testing/game-modes/` and `src/lib/core/testing/special-rules/`, and the older copies of them in `src/lib/core/modes/kept-files/`, describe modes and rules other people invented. The names and rules text are theirs, and each file's `sources` says whose.
 
 ## Not covered: our name and logo
 

@@ -173,7 +173,7 @@ Admins write the News page (`/news`) in the app, with no release: + on the page 
 
 The Midnight Saloon is free software under the [GNU Affero General Public License, version 3 only](LICENSE). If you run a changed version for other people, you must offer them its source (section 13).
 
-[NOTICE.md](NOTICE.md) lists what the licence doesn't cover: Blood on the Clocktower content, our name and logo, what people make with the app, and other people's work kept under its own licence. A new bundled asset or model gets a row there, a line on the Credits page and its licence text in `static/licences/`. [CONTRIBUTING.md](CONTRIBUTING.md) has the terms for contributions.
+[NOTICE.md](NOTICE.md) lists what the licence doesn't cover: our name and logo, modes and rules other people invented, what people make with the app, and other people's work kept under its own licence. A new bundled asset or model gets a row there, a line on the Credits page and its licence text in `static/licences/`. [CONTRIBUTING.md](CONTRIBUTING.md) has the terms for contributions.
 
 ## Data and acknowledgements
 
