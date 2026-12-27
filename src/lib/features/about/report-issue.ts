@@ -1,6 +1,15 @@
 import type { BuildInfo } from '#lib/build-info.ts';
 
-export { REPOSITORY_URL } from '#lib/core/brand.ts';
+import { REPOSITORY_URL } from '#lib/core/brand.ts';
+
+export { REPOSITORY_URL };
+
+/** The code this very build was made from, which the AGPL (section 13) has a site offer its users. */
+export const sourceUrl = (info: BuildInfo): string => `${REPOSITORY_URL}/tree/${info.commit}`;
+
+/** The licence of that code, with no warranty, as it stood in this build. */
+export const licenceUrl = (info: BuildInfo): string =>
+	`${REPOSITORY_URL}/blob/${info.commit}/NOTICE.md`;
 
 export function shortCommit(info: BuildInfo): string {
 	return info.commit.slice(0, 7);

@@ -104,6 +104,8 @@ export const shell = {
 	'shell.submitFeedback': 'Submit feedback',
 	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
+	'shell.codeCredit': 'Our own code: GNU AGPL 3.0, with no warranty.',
+	'shell.codeLicence': 'Read the licence',
 	'shell.iconCredit': 'Character icons: Noto Emoji by Google, Apache License 2.0.',
 	'shell.uiIconCredit': 'Other icons: Phosphor Icons, MIT License.',
 	'shell.flagCredit': 'Country flags: flag-icons by Panayiotis Lipiridis, MIT License.',

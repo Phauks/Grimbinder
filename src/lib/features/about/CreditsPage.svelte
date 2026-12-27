@@ -2,9 +2,11 @@
 	import { AMBIENCE_MIXES } from '#lib/core/sound/ambience.ts';
 	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
+	import { buildInfo } from '#lib/build-info.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
 	import SoundCredits from '#lib/features/sound/SoundCredits.svelte';
+	import { licenceUrl } from './report-issue.ts';
 	import FontCredits from './FontCredits.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -34,6 +36,11 @@
 <Page title={t('shell.credits')}>
 	<!-- Everything credited here ships with the app itself; a Workshop item carries its own
 	     credits. The licences travel with the app too, in static/licences/. -->
+	<p class="icon-credit">
+		{t('shell.codeCredit')}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+		<a href={licenceUrl(buildInfo)} target="_blank" rel="noopener">{t('shell.codeLicence')}</a>
+	</p>
 	<p class="icon-credit">{t('shell.iconCredit')}</p>
 	<p class="icon-credit">{t('shell.uiIconCredit')}</p>
 	<p class="icon-credit">{t('shell.flagCredit')}</p>
@@ -70,5 +77,11 @@
 		margin: 0;
 		font-size: 0.85rem;
 		color: var(--on-surface-muted);
+	}
+	.icon-credit a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap-target);
+		color: var(--heading);
 	}
 </style>
