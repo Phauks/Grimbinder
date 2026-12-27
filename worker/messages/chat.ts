@@ -290,8 +290,8 @@ export class AccountChatRoom extends DurableObject {
 		this.layout.arrange(sections);
 	}
 
-	async addChannel(name: string, most: number): Promise<number | undefined> {
-		return this.layout.addChannel(name, most);
+	async addChannel(name: string, most: number, voice?: boolean): Promise<number | undefined> {
+		return this.layout.addChannel(name, most, voice);
 	}
 
 	async nameChannel(channel: number, name: string): Promise<void> {

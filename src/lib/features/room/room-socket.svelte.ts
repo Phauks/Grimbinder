@@ -48,7 +48,7 @@ export class RoomSocket {
 	roundTrip = $state<number>();
 	readonly #code: string;
 	readonly #url: string;
-	readonly #hello: ClientMessage;
+	readonly #hello: ClientMessage | undefined;
 	readonly #onMessage: (message: ServerMessage) => void;
 	readonly #onOpen: (() => void) | undefined;
 	#ws: WebSocket | undefined;
@@ -79,11 +79,12 @@ export class RoomSocket {
 	/**
 	 * `onOpen` runs after each hello, to resend what the room may have missed. `path` is the
 	 * room's address, for another route to it (an admin's, plan J31). `before` is asked before
-	 * the first word to the room: false, and this device never connects (`terms`).
+	 * the first word to the room: false, and this device never connects (`terms`). A group's voice
+	 * channel (features/voice-channels) needs no `hello`: it knows the account.
 	 */
 	constructor(
 		code: string,
-		hello: ClientMessage,
+		hello: ClientMessage | undefined,
 		onMessage: (message: ServerMessage) => void,
 		onOpen?: () => void,
 		path = `/api/room/${code}`,
@@ -91,7 +92,7 @@ export class RoomSocket {
 	) {
 		this.#url = `${location.origin.replace(/^http/, 'ws')}${path}`;
 		this.#code = code;
-		const as = hello.type === 'hello' ? hello.role : undefined;
+		const as = hello?.type === 'hello' ? hello.role : undefined;
 		this.#hello = hello;
 		if (as === 'host' || as === 'player') {
 			const place = movedRooms.of(code)?.place;
@@ -183,7 +184,7 @@ export class RoomSocket {
 			this.#askedAt = undefined;
 			this.#missed = false;
 			this.#lookedAt = Date.now();
-			ws.send(JSON.stringify(this.#hello));
+			if (this.#hello) ws.send(JSON.stringify(this.#hello));
 			clearInterval(this.#pulse);
 			this.#pulse = setInterval(() => this.#check(ws), PULSE_MS);
 			if (this.#side) moving.opened(this.#side);

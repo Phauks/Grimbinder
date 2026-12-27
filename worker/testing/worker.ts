@@ -15,7 +15,8 @@ export {
 	Room,
 	RoomTranscriber,
 	ScheduleRinger,
-	SharedRecap
+	SharedRecap,
+	VoiceChannel
 } from '../index.ts';
 export {
 	AccountChatRoom,

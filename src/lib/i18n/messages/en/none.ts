@@ -37,6 +37,7 @@ export const none = {
 	'none.groups': 'No groups',
 	'none.earlierGuesses': 'No earlier guesses',
 	'none.guesses': 'No guesses',
+	'none.here': 'Nobody here',
 	'none.hosts': 'No other sites',
 	'none.info': 'No information',
 	'none.infoTokens': 'No info tokens',

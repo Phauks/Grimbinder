@@ -8,6 +8,7 @@ import {
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
+import type { ChannelsNow } from '#lib/core/sync/voice-channel.ts';
 import {
 	ACCOUNT_SCOPE,
 	channelId,
@@ -47,6 +48,8 @@ const TABLE = 'sample-chat-table';
 const CAFE = groupChatId(SAMPLE_GROUP);
 const CAFE_GAMES = channelId(CAFE, 1);
 const CAFE_SNACKS = channelId(CAFE, 2);
+const CAFE_TALK = channelId(CAFE, 3);
+const CAFE_CRAFT = channelId(CAFE, 4);
 
 const question = line(
 	'Ana',
@@ -122,13 +125,23 @@ let chats: AccountChat[] = [
 		channels: [
 			{ id: CAFE, name: 'welcome', unread: 0 },
 			{ id: CAFE_GAMES, name: 'this-week', unread: 2, heading: 1 },
-			{ id: CAFE_SNACKS, name: 'snacks', unread: 0, heading: 1 }
+			{ id: CAFE_SNACKS, name: 'snacks', unread: 0, heading: 1 },
+			{ id: CAFE_TALK, name: 'Lounge', unread: 0, voice: true, heading: 2 },
+			{ id: CAFE_CRAFT, name: 'Making scripts', unread: 0, voice: true, heading: 2 }
 		],
-		headings: [{ id: 1, name: 'Game nights' }]
+		headings: [
+			{ id: 1, name: 'Game nights' },
+			{ id: 2, name: 'Voice' }
+		]
 	})
 ];
 
 export const sampleChats = (): MessagesResponse => ({ chats });
+
+/** Who is in the group's voice channels. */
+export const sampleChannels = (): ChannelsNow => ({
+	[CAFE_TALK]: ['Ana', 'Ben', 'Dev'].map((name) => ({ username: name, icon: null }))
+});
 
 /** What the actions sample here are asked with; each uses its own part (`MESSAGE_ACTIONS`). */
 interface Asked {

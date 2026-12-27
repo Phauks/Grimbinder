@@ -45,6 +45,7 @@ import * as messages from './messages/messages.ts';
 import { listChats, type Tell } from './messages/places.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
+import * as voiceChannels from './messages/voice.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
@@ -248,6 +249,18 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	leaveGroupChat(code: string, account: string) {
 		return joining.leaveGroupChat(this.env, code, account);
+	}
+
+	voicePlace(channel: string) {
+		return voiceChannels.voicePlace(this.env, channel);
+	}
+
+	voiceChannels(account: string, chat: string) {
+		return voiceChannels.voiceChannels(this.env, account, chat);
+	}
+
+	voiceReaders(chat: string) {
+		return voiceChannels.voiceReaders(this.env, chat);
 	}
 
 	endGroupChat(code: string) {

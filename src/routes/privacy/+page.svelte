@@ -314,10 +314,10 @@
 	</PageSection>
 	<PageSection title="Voice, video and room chat (online play)">
 		<p>
-			Online play is off until the Storyteller turns it on for their live room. Then you choose
-			whether to join the call with your microphone, with your camera too, or to listen only. You
-			can turn your microphone or camera off at any time. Strong noise removal, if you pick it, runs
-			on your device; no sound is sent anywhere for it.
+			In a game, online play is off until the Storyteller turns it on for their live room. Then you
+			choose whether to join the call with your microphone, with your camera too, or to listen only.
+			You can turn your microphone or camera off at any time. Strong noise removal, if you pick it,
+			runs on your device; no sound is sent anywhere for it.
 		</p>
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
@@ -588,6 +588,15 @@
 				it; cancelling or leaving removes it. When a Storyteller shows their live game in a group,
 				the group keeps the room's code, the script's name and the Storyteller's username for up to
 				12 hours, and its members can see them and join the game.
+			</li>
+			<li>
+				A group can have voice channels: calls its members can join outside a game. Everyone who
+				joined the group's chat sees who is in one right now, even if you turned off "Let friends
+				see when I'm on". We keep only the channels' names, not who was in one or when. Your voice,
+				camera and shared screen travel as in a game's call (above), and can't be recorded or
+				streamed there. You must be {AGES['channel-camera']} or over to turn on your camera or share your
+				screen. If you blocked someone, or they blocked you, neither of you hears, sees or is shown the
+				other there. The group's owner can mute you, turn off your camera or take you out of the call.
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its

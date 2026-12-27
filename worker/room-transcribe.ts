@@ -17,7 +17,10 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { RealtimeEnv, Sfu } from './realtime-sfu.ts';
+import { avoids } from '../src/lib/core/sync/room-voice.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { sendText } from './room-sockets.ts';
+import { namesOf, rosterOf } from './room-voice-roster.ts';
 import type { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { recordedSpeakers } from '../src/lib/core/record/record-rules.ts';
 import {
@@ -86,14 +89,16 @@ async function loadTranscribe(ctx: DurableObjectState): Promise<TranscribeState>
 
 /**
  * Tells each voice socket whether it opted in to captions of its voice, and everyone who did;
- * and the same for recording (room-record.ts), with the room's `names` when they may have changed.
+ * and the same for recording (room-record.ts), with the `room` when its names may have changed.
+ * Nobody is told of someone they are kept from (a voice channel's blocks).
  */
 export async function tellTranscribing(
 	ctx: DurableObjectState,
 	env: TranscribeRoomEnv,
 	sockets: Sockets,
-	names?: Record<string, string>
+	room?: RoomState
 ): Promise<void> {
+	const roster = room ? rosterOf(room) : [];
 	const state = await loadTranscribe(ctx);
 	const streams = (await ctx.storage.get<Record<string, Stream>>(STREAMS_KEY)) ?? {};
 	for (const { ws, speaker } of sockets) {
@@ -102,10 +107,10 @@ export async function tellTranscribing(
 			kept: state.kept,
 			me: state.optedIn.includes(speaker),
 			// Their choice alone: whom each hears would tell everyone who the Storyteller talks to.
-			speakers: state.optedIn
+			speakers: state.optedIn.filter((id) => !avoids(roster, speaker, id))
 		});
 	}
-	await tellRecording(ctx, env, sockets, Object.keys(streams), names);
+	await tellRecording(ctx, env, sockets, Object.keys(streams), room && namesOf(room));
 }
 
 /** Someone's own choice; `true` when it changed. */

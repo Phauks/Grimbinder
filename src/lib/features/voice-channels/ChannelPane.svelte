@@ -1,0 +1,137 @@
+<script lang="ts">
+	import { MAX_CHANNEL_CAMERAS } from '#lib/core/sync/voice-channel.ts';
+	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
+	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { readStored, writeStored } from '#lib/ui/stored.ts';
+	import { channelCall } from './channel-call.svelte.ts';
+	import ChannelCallView from './ChannelCallView.svelte';
+	import ChannelTools from './ChannelTools.svelte';
+	import { whoIsIn } from './who-is-in.svelte.ts';
+
+	/**
+	 * A group's voice channel, open beside its channels: who is in it and Join, then the call
+	 * itself. The first time, it says who can see that someone is there.
+	 */
+	interface Props {
+		/** The channel's id. */
+		channel: string;
+		name: string;
+		/** The group's name. */
+		group: string;
+		wide: boolean;
+		back?: ChatBack;
+	}
+	let { channel, name, group, wide, back }: Props = $props();
+
+	const TOLD_KEY = 'grim-games:voice-channels-told:v1';
+	/** Said until they have joined one, on this device. */
+	let told = $state(readStored(TOLD_KEY) === true);
+
+	const here = $derived(whoIsIn.of(channel));
+	const joined = $derived(channelCall.in(channel));
+	const held = $derived(joined ? channelCall.held : undefined);
+
+	function join(): void {
+		writeStored(TOLD_KEY, true);
+		void channelCall.join({ channel, name, group }).then(() => (told = true));
+	}
+</script>
+
+<section aria-label={name} data-testid="channel-pane">
+	<ChatHead
+		title={name}
+		subtitle={here.length ? t('voice-channels.here', { group, count: here.length }) : group}
+		icon="sound"
+		{back}
+	>
+		{#snippet end()}{#if held?.main}<ChannelTools {held} call={held.main} />{/if}{/snippet}
+	</ChatHead>
+	{#if held?.main}
+		<ChannelCallView {held} call={held.main} {wide} />
+	{:else}
+		<div class="out">
+			{#if here.length}
+				<ul>
+					{#each here as { username, icon } (username)}
+						<li>
+							<span class="face"><PersonAvatar person={{ username, icon }} /></span>
+							<span class="name">{username}</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}<NoneState as="div" fill icon="sound" text={t('none.here')} />{/if}
+			<div class="join">
+				{#if !told}<p>{t('voice-channels.everyoneSees')}</p>{/if}
+				<Button variant="accent" icon="sound" disabled={joined} onclick={join}
+					>{t(joined ? 'voice.call.joining' : 'voice-channels.join')}</Button
+				>
+			</div>
+		</div>
+	{/if}
+	{#if channelCall.camerasFull && joined}
+		<p class="full" role="status">
+			{t('voice-channels.camerasFull', { count: MAX_CHANNEL_CAMERAS })}
+		</p>
+	{/if}
+</section>
+
+<style>
+	section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		min-block-size: 0;
+	}
+	.out {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		min-block-size: 0;
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: safe center;
+		justify-content: center;
+		gap: var(--space-4);
+		margin: 0;
+		padding: var(--space-4);
+		overflow-y: auto;
+		list-style: none;
+	}
+	li {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-1);
+		inline-size: 6rem;
+	}
+	.face {
+		display: grid;
+		inline-size: 3.5rem;
+		block-size: 3.5rem;
+		border-radius: 50%;
+		background: var(--chat-bubble);
+	}
+	.name {
+		max-inline-size: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.join {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--page-gutter) var(--space-5);
+	}
+	p {
+		margin: 0;
+		color: var(--on-surface-muted);
+		text-align: center;
+	}
+	.full {
+		padding: var(--space-2);
+	}
+</style>

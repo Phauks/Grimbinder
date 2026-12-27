@@ -212,6 +212,12 @@ export class RoomPhone {
 		return phone;
 	}
 
+	/** A socket some other route opened, such as a voice channel's. */
+	static on(answer: Response): RoomPhone {
+		expect(answer.status).toBe(101);
+		return new RoomPhone(answer.webSocket!, '');
+	}
+
 	send(message: ClientMessage): void {
 		this.sendRaw(JSON.stringify(message));
 	}

@@ -3,7 +3,8 @@
  * 2026-12-22: "a consolidated space to identify age requirements"). Every screen and message
  * that names an age reads it here, and the Age requirements page (/ages) lists them. His picks,
  * the same day: 13 for an account and for calls, 18 for public games, being recorded and paying;
- * 2026-12-23: 18 to show your links to everyone, and your flags; 2026-12-25: 18 for the Helper.
+ * 2026-12-23: 18 to show your links to everyone, and your flags; 2026-12-25: 18 for the Helper;
+ * 2026-12-27: 13 to talk in a group's voice channel, 18 for a camera there.
  */
 export const AGES = {
 	account: 13,
@@ -11,6 +12,10 @@ export const AGES = {
 	guest: 13,
 	/** Voice and video in a room, with or without an account. */
 	call: 13,
+	/** Talking in a group's voice channel, which any member of its chat can join. */
+	'voice-channel': 13,
+	/** A camera or shared screen there: a group's members may be strangers. */
+	'channel-camera': 18,
 	/** Listing or joining one: the others may be strangers. */
 	'public-games': 18,
 	/** Showing players' ratings of you to anyone. */
@@ -37,6 +42,7 @@ export const AGES = {
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
 export type AdultFeature =
+	| 'channel-camera'
 	| 'public-games'
 	| 'storyteller-rating'
 	| 'profile-links'

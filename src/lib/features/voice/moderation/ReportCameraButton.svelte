@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -23,8 +24,10 @@
 	}
 	let { call, member, name, screen }: Props = $props();
 	let asking = $state(false);
+	/** A voice channel has no Storyteller to judge it, so it goes to the app's admins (ReportDialog). */
+	const channel = gameCallOf()?.channel;
 	const shown = $derived(
-		member !== STORYTELLER && !call.moderation.all && !call.moderation.removed
+		member !== STORYTELLER && (channel || !call.moderation.all) && !call.moderation.removed
 	);
 	const done = $derived(screen ? call.screen.reported : call.reported.includes(member));
 	const text = $derived(
@@ -51,7 +54,7 @@
 		label={t(done ? text.done : text.button, { name })}
 		disabled={done}
 		data-testid={screen ? 'report-screen' : 'report-camera'}
-		onclick={() => (asking = true)}
+		onclick={() => (channel ? channel.report(member) : (asking = true))}
 	/>
 	<ConfirmDialog
 		bind:open={asking}

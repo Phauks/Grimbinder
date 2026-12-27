@@ -10,6 +10,7 @@
 	import {
 		MAX_CHANNELS,
 		MAX_HEADINGS,
+		MAX_VOICE_CHANNELS,
 		type AccountChat,
 		type ChatChannel,
 		type ChatHeading
@@ -41,6 +42,7 @@
 
 	const channels = $derived(chat.channels ?? []);
 	const headings = $derived(chat.headings ?? []);
+	const voices = $derived(channels.filter((channel) => channel.voice).length);
 
 	/** The order after moves the server hasn't answered yet. */
 	let moved = $state.raw<LayoutSection[]>();
@@ -136,7 +138,9 @@
 			{#each rows as row (row.key)}
 				{@const { heading, channel } = row}
 				<li class:heading>
-					{#if channel}<span class="mark"><Icon name="asksNumber" /></span>{/if}
+					{#if channel}<span class="mark"
+							><Icon name={channel.voice ? 'sound' : 'asksNumber'} /></span
+						>{/if}
 					<span class="name">{row.name}</span>
 					<IconButton
 						icon="moveUp"
@@ -179,8 +183,14 @@
 		<div class="add">
 			<Button
 				icon="add"
-				disabled={busy || channels.length >= MAX_CHANNELS}
+				disabled={busy || channels.length - voices >= MAX_CHANNELS}
 				onclick={() => name(channelNaming(chat, undefined))}>{t('messages.channel.add')}</Button
+			>
+			<Button
+				icon="add"
+				disabled={busy || voices >= MAX_VOICE_CHANNELS}
+				onclick={() => name(channelNaming(chat, undefined, true))}
+				>{t('messages.channel.addVoice')}</Button
 			>
 			<Button
 				icon="add"
@@ -200,7 +210,11 @@
 	danger
 	title={t('messages.channel.delete.title', { name: deleting?.name ?? '' })}
 	description={t(
-		deleting?.heading ? 'messages.heading.delete.text' : 'messages.channel.delete.text'
+		deleting?.heading
+			? 'messages.heading.delete.text'
+			: deleting?.channel?.voice
+				? 'messages.channel.delete.voice'
+				: 'messages.channel.delete.text'
 	)}
 	onConfirm={() => {
 		const { heading, channel } = deleting ?? {};

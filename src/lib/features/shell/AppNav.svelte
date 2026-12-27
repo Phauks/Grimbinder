@@ -3,6 +3,7 @@
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { channelCall } from '#lib/features/voice-channels/channel-call.svelte.ts';
 	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
@@ -32,6 +33,13 @@
 				>
 			</div>
 			<NavList />
+			{#if navDrawer.wide && channelCall.held?.main && channelCall.place}
+				{#await import('#lib/features/voice-channels/ChannelBar.svelte') then { default: ChannelBar }}<ChannelBar
+						held={channelCall.held}
+						call={channelCall.held.main}
+						place={channelCall.place}
+					/>{/await}
+			{/if}
 			<NavAccount />
 		</div>
 	</nav>

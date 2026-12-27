@@ -22,6 +22,7 @@ import type {
 import type { TablePicture } from './table-pictures.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { MessagesAnswer, Tell } from './messages/places.ts';
+import type { VoicePlace } from './messages/voice.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
@@ -85,6 +86,10 @@ export interface DataBinding {
 	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
 	takeDownMessage(chat: string, line: string): Promise<Tell[]>;
+	/** A group's voice channels (worker/messages/voice.ts); missing from an older data Worker. */
+	voicePlace(channel: string): Promise<VoicePlace | undefined>;
+	voiceChannels(account: string, chat: string): Promise<string[]>;
+	voiceReaders(chat: string): Promise<string[]>;
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;

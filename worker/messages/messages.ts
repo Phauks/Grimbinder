@@ -30,6 +30,7 @@ import {
 	groupOfChat,
 	MAX_CHANNEL_NAME,
 	MAX_CHANNELS,
+	MAX_VOICE_CHANNELS,
 	MAX_HEADINGS,
 	MAX_PINS,
 	normaliseChatName,
@@ -56,6 +57,7 @@ import {
 	person,
 	placeOf,
 	readersOf,
+	textChannels,
 	type MessagesAnswer,
 	type MessagesEnv,
 	type Place
@@ -129,7 +131,7 @@ export async function runMessages(
 		};
 	}
 	if (action === 'add-channel' || action === 'rename-channel' || action === 'delete-channel') {
-		return changeChannels(env, me, place, action, body.name);
+		return changeChannels(env, me, place, action, body);
 	}
 	if (
 		action === 'add-heading' ||
@@ -139,8 +141,9 @@ export async function runMessages(
 	) {
 		return changeHeadings(env, me, place, action, body);
 	}
-	// Nobody sees or does anything in a chat until they say yes to it.
-	if (!place.joined) return NOT_FOUND;
+	// Nobody sees or does anything in a chat until they say yes to it. Nothing is written in a
+	// voice channel.
+	if (!place.joined || place.channels.find((c) => c.id === place.channel)?.voice) return NOT_FOUND;
 	switch (action) {
 		case 'open': {
 			const before = lineIn(body.before);
@@ -246,7 +249,8 @@ export async function runMessages(
 	if (!line) return NOT_FOUND;
 	// A pin says who wrote the line, for an app that hasn't loaded it; not who pinned it.
 	const by = await person(env, action === 'pin' ? line.from : me);
-	const named = place.channels.length > 1 && place.channels.find((c) => c.id === place.channel);
+	const named =
+		textChannels(place.channels).length > 1 && place.channels.find((c) => c.id === place.channel);
 	return {
 		ok: true,
 		body: { line: asSeen(line, place.sight) } satisfies SentLine,
@@ -305,7 +309,7 @@ async function changeChannels(
 	me: string,
 	place: Place,
 	action: 'add-channel' | 'rename-channel' | 'delete-channel',
-	named: unknown
+	body: Record<string, unknown>
 ): Promise<MessagesAnswer> {
 	const { chat, channel, channels } = place;
 	if (!place.owner) return NOT_FOUND;
@@ -315,15 +319,18 @@ async function changeChannels(
 		if (!channel) return NOT_FOUND;
 		await chat.deleteChannel(channel);
 	} else {
-		const name = normaliseChatName(named).slice(0, MAX_CHANNEL_NAME).trim();
+		const name = normaliseChatName(body.name).slice(0, MAX_CHANNEL_NAME).trim();
 		if (!name) return NOT_FOUND;
 		const adding = action === 'add-channel';
+		const voice = body.voice === true;
 		const same = (other: Channel) => other.name.toLowerCase() === name.toLowerCase();
 		if (channels.some((other) => same(other) && (adding || other.id !== channel))) {
 			return { ok: false, status: 409, error: 'There’s already a channel with this name.' };
 		}
 		if (!adding) await chat.nameChannel(channel, name);
-		else if ((await chat.addChannel(name, MAX_CHANNELS)) === undefined) {
+		else if (
+			(await chat.addChannel(name, voice ? MAX_VOICE_CHANNELS : MAX_CHANNELS, voice)) === undefined
+		) {
 			return { ok: false, status: 409, error: 'This chat can’t have any more channels.' };
 		}
 	}

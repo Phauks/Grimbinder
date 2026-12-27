@@ -31,6 +31,7 @@ import {
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { StreamClientMessage, StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
@@ -96,6 +97,8 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	you = $state<string>();
 	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
 	noStoryteller = false;
+	/** Who is in a group's voice channel, by speaker id: their profile's icon stands in for a camera. */
+	people = $state.raw<Readonly<Record<string, ChannelFace>>>({});
 	/** This device sends in the call (it has a microphone), so its camera can be turned on and off. */
 	camera = $state(false);
 	/** This browser can send and show cameras (send-media.ts); one that can't has voice only. */

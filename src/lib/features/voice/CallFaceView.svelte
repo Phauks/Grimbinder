@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -95,6 +96,8 @@
 		></video>
 	{:else if face.picture}
 		<img src={face.picture} alt="" data-testid="call-face-picture" />
+	{:else if face.person}
+		<span class="person"><PersonAvatar person={face.person} /></span>
 	{:else}
 		<span class="initial" aria-hidden="true">{name.slice(0, 1)}</span>
 	{/if}
@@ -149,7 +152,7 @@
 		pointer-events: none;
 	}
 	/* Waiting to join: the face dims under what it waits on, in its middle. */
-	.face[data-waiting] > :is(video, img, .initial) {
+	.face[data-waiting] > :is(video, img, .person, .initial) {
 		opacity: 0.4;
 	}
 	.waiting {
@@ -193,6 +196,10 @@
 	   Mirror my camera (Trevor, 2026-12-17: everyone sees it mirrored). */
 	video.mirror {
 		transform: scaleX(-1);
+	}
+	.person {
+		block-size: 45%;
+		aspect-ratio: 1;
 	}
 	.initial {
 		font-family: var(--font-player);

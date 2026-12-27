@@ -29,7 +29,7 @@ import {
 import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { keepsPrivateChat } from '../src/lib/core/sync/slow-chat.ts';
-import { namesOf, rosterOf, shownOf, voiceRosterKey } from './room-voice-roster.ts';
+import { rosterOf, shownOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
@@ -109,7 +109,7 @@ import { LEVEL_MESSAGE, voiceBudget } from './voice-budget.ts';
 export { recordGone } from './room-record.ts';
 
 const VOICE_KEY = 'voice';
-const SFU_KEY = 'voice-sfu';
+export const SFU_KEY = 'voice-sfu';
 const MOVES_KEY = 'voice-moves';
 
 export type VoiceEnv = RealtimeEnv &
@@ -170,10 +170,10 @@ async function tellViews(
 	const paid = (await proPayer(ctx)) !== undefined;
 	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
 	const roster = rosterOf(room);
-	const shown = shownOf(room);
 	const keeps = keepsPrivateChat(room);
 	await tellPages(ctx, room, voice);
 	for (const { ws, speaker } of voiceSockets(ctx)) {
+		const shown = shownOf(room, speaker);
 		if (!voice) {
 			send(ws, { type: 'voice-view', on: false, ...shown, you: speaker });
 			continue;
@@ -301,7 +301,7 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 				const voice = off ? undefined : await loadVoice(host.ctx);
 				const { pubs } = await loadSfu(host.ctx);
 				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
-					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), room);
 			} catch (error) {
 				console.error('record sync', String(error));
 			}
@@ -342,8 +342,8 @@ async function drop(
 	const wasMirrored = state.mirrored?.[speaker];
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
-	if (wasMirrored) tellMirrors(host.ctx, state);
-	if (wasSlow) tellSlow(host.ctx, state);
+	if (wasMirrored) tellMirrors(host.ctx, room, state);
+	if (wasSlow) tellSlow(host.ctx, room, state);
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	if (voice?.screen === speaker) {
 		const next = stopScreen(voice, speaker);
@@ -432,7 +432,7 @@ async function switchedCall(
 	}
 	// Only chat left on: phones close their connections, and the room forgets them.
 	if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
-	if (voice && !hasMedia(next)) tellSlow(ctx, { pubs: {} });
+	if (voice && !hasMedia(next)) tellSlow(ctx, room, { pubs: {} });
 	await tellViews(ctx, next, room);
 	await tellModeration(ctx, room, voiceSockets(ctx));
 	// Voice or video turned off stops reaching anyone at once; on again, it comes back.
@@ -462,7 +462,7 @@ async function transcribeStep(
 	const sfu = callSfu(host);
 	if (!sfu || !(await loadVoice(host.ctx))) return;
 	if (!(await change())) return;
-	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+	await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), room);
 	await streamsFor(host, sfu, room);
 }
 
@@ -485,10 +485,10 @@ async function voiceStep(
 				await tellViews(ctx, voice, room);
 				await sendKeptChat(host, voice, room, { ws, speaker });
 				await tellModeration(ctx, room, [{ ws, speaker }]);
-				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
+				await tellTranscribing(ctx, host.env, [{ ws, speaker }], room);
 				const state = await loadSfu(ctx);
-				tellMirrors(ctx, state, ws);
-				tellSlow(ctx, state, ws);
+				tellMirrors(ctx, room, state, ws);
+				tellSlow(ctx, room, state, ws);
 				if (left && sfu) await syncAll(host, sfu, room);
 				return;
 			}
@@ -587,7 +587,7 @@ async function voiceStep(
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
 				await ctx.storage.put(SFU_KEY, state);
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
-				if (message.mirrored) tellMirrors(ctx, state);
+				if (message.mirrored) tellMirrors(ctx, room, state);
 				// Someone joining after cameras went off is told too, or back on while they were away.
 				send(ws, LEVEL_MESSAGE[level]);
 				await syncAll(host, sfu, room);
@@ -625,7 +625,7 @@ async function voiceStep(
 				if (message.on) pub.slow = true;
 				else delete pub.slow;
 				await ctx.storage.put(SFU_KEY, state);
-				tellSlow(ctx, state);
+				tellSlow(ctx, room, state);
 				await syncAll(host, sfu, room);
 				return;
 			}
@@ -656,7 +656,7 @@ async function voiceStep(
 				else delete mirrored[speaker];
 				state.mirrored = mirrored;
 				await ctx.storage.put(SFU_KEY, state);
-				tellMirrors(ctx, state);
+				tellMirrors(ctx, room, state);
 				return;
 			}
 			if (message.type === 'voice-history') {
@@ -746,7 +746,7 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 		const regame = await followRecordGame(host.ctx, host.env, room);
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
-		if (regame) await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+		if (regame) await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), room);
 		await computersFollow(callRoom(host, room), room);
 	});
 }
@@ -781,7 +781,7 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		// Recording listens on our call service, so its streams there stop with the call.
 		if (ours && callHostId(host.ctx)) await streamsFor(host, ours, room, true);
 		await host.ctx.storage.delete(SFU_KEY);
-		tellSlow(host.ctx, { pubs: {} });
+		tellSlow(host.ctx, room, { pubs: {} });
 		// A shared screen went over the connections that just ended.
 		const before = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		const voice = before?.screen ? stopScreen(before, before.screen) : before;
@@ -790,7 +790,7 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		await tellPages(host.ctx, room, voice, false);
 		await tellViews(host.ctx, voice, room);
 		// Recording waits while the program carries the call (room-record.ts), so its mark goes too.
-		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), room);
 		const ready = await callReady(host, room);
 		for (const { ws, speaker } of voiceSockets(host.ctx)) send(ws, ready(speaker));
 	});

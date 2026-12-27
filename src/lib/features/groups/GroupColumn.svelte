@@ -17,6 +17,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { fold, isFolded } from './folded-headings.svelte.ts';
 	import { ABOUT, PLAY } from './group-places.ts';
+	import ChannelFaces from '#lib/features/voice-channels/ChannelFaces.svelte';
+	import { whoIsIn } from '#lib/features/voice-channels/who-is-in.svelte.ts';
 
 	/**
 	 * What is in a group, beside whichever of it is open: its games and polls, its rules, and its
@@ -43,9 +45,14 @@
 			channels: ids.map((id) => byId.get(id)!)
 		}))
 	);
-	/** Under a folded heading, what is new and what is open still show. */
+	/** Under a folded heading, what is new, where people talk and what is open still show. */
 	const shown = (under: ChatChannel[], folded: boolean) =>
-		folded ? under.filter(({ id, unread }) => unread > 0 || id === open) : under;
+		folded
+			? under.filter(({ id, unread }) => unread > 0 || id === open || whoIsIn.of(id).length > 0)
+			: under;
+
+	const talks = $derived(channels.some(({ voice }) => voice) ? chat?.id : undefined);
+	$effect(() => (talks ? whoIsIn.watch(talks) : undefined));
 </script>
 
 {#snippet row(
@@ -77,6 +84,26 @@
 			<span aria-label={warn ? t('voice.chat.unread', { count }) : undefined}
 				><CountBadge {count} {warn} testid={warn ? 'chat-unread' : undefined} /></span
 			>
+		{/if}
+	</button>
+{/snippet}
+
+{#snippet talk(id: string, name: string)}
+	{@const here = whoIsIn.of(id)}
+	<button
+		type="button"
+		class="row"
+		class:current={id === open}
+		aria-current={id === open || undefined}
+		data-testid="group-place"
+		data-place={id}
+		onclick={() => onOpen(id)}
+	>
+		<span class="mark"><Icon name="sound" /></span>
+		<span class="name">{name}</span>
+		{#if here.length}
+			<span class="visually-hidden">{t('voice.call.here', { count: here.length })}</span>
+			<ChannelFaces people={here} />
 		{/if}
 	</button>
 {/snippet}
@@ -116,14 +143,15 @@
 					</button>
 				{/if}
 				{#each shown(under, folded) as channel (channel.id)}
-					{@render row(
-						channel.id,
-						'asksNumber',
-						channelName(chat, channel),
-						channel.unread,
-						true,
-						channel.muted
-					)}
+					{#if channel.voice}{@render talk(channel.id, channelName(chat, channel))}
+					{:else}{@render row(
+							channel.id,
+							'asksNumber',
+							channelName(chat, channel),
+							channel.unread,
+							true,
+							channel.muted
+						)}{/if}
 				{/each}
 			{/each}
 		{:else if chat}

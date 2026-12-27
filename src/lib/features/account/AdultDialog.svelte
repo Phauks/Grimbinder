@@ -16,6 +16,7 @@
 		recording: 'account.adult.recording',
 		streaming: 'account.adult.streaming',
 		'call-host': 'account.adult.callHost',
+		'channel-camera': 'account.adult.channelCamera',
 		forum: 'account.adult.forum',
 		'public-rulings': 'account.adult.publicRulings',
 		helper: 'account.adult.helper',

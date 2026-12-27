@@ -14,7 +14,8 @@ import {
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { isSuspended, userStub } from '../account/objects.ts';
 import { fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
-import { tellAll, type MessagesRoutesEnv } from '../messages/routes.ts';
+import { tellAll, type MessagesRoutesEnv } from '../messages/lines.ts';
+import { lookAgainFor } from '../voice-channel/look.ts';
 import { pushToPhones, type PushTarget } from '../push.ts';
 import type { RulingPushes, RulingRoom } from './rulings.ts';
 import { refuseWords } from '../stopped-words.ts';
@@ -96,6 +97,7 @@ export async function handleRulings(
 		const answer = await env.DATA.runRulings(auth.userId, action, body, room);
 		if (!answer.ok) return fail(answer.status, answer.error);
 		if (answer.tell) later(tellAll(env, answer.tell));
+		if (action === 'block') later(lookAgainFor(env, auth.userId));
 		if (answer.push) later(pushQuestion(env, auth.userId, answer.push));
 		return json(answer.body);
 	} catch (e) {

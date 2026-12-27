@@ -162,6 +162,8 @@ export const showcase = {
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
 	'showcase.groupChannels': 'Channels in groups',
 	'showcase.groupChannelsLine': 'Channels to chat in, sorted under headings the owner chooses.',
+	'showcase.voiceChannels': 'Voice channels in groups',
+	'showcase.voiceChannelsLine': 'Talk with your group while you do other things in the app.',
 	'showcase.polls': 'Polls in groups',
 	'showcase.pollsLine': 'Ask which night or game suits everyone, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',

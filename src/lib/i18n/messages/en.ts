@@ -64,6 +64,7 @@ import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { openTable } from '#lib/i18n/messages/en/open-table.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
+import { voiceChannels } from '#lib/i18n/messages/en/voice-channels.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
@@ -172,6 +173,7 @@ export const en = {
 	...none,
 	...narrator,
 	...voice,
+	...voiceChannels,
 	...stream,
 	...tableExport,
 	...tableImport,

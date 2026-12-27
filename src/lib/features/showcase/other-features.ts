@@ -662,6 +662,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/groups' }
 			},
 			{
+				// Calls a group's members join outside a game (plan M215).
+				id: 'voice-channels',
+				icon: 'sound',
+				title: 'showcase.voiceChannels',
+				line: 'showcase.voiceChannelsLine',
+				target: { page: '/groups' }
+			},
+			{
 				// A vote on nights, games or anything else, on a group's own page.
 				id: 'group-polls',
 				icon: 'charts',
