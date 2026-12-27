@@ -32,10 +32,10 @@ export async function aboutInstaller(path: string): Promise<Installer> {
 	};
 }
 
-/** The app's versions before the newest one; none when our server can't say. */
-export async function olderVersions(): Promise<AppVersion[]> {
+/** The app's versions before the newest one; undefined when our server can't say. */
+export async function olderVersions(): Promise<AppVersion[] | undefined> {
 	const said = await fetchWithTimeout(APP_VERSIONS_PATH).catch(() => undefined);
-	return said?.ok ? ((await said.json()) as AppVersion[]) : [];
+	return said?.ok ? ((await said.json()) as AppVersion[]) : undefined;
 }
 
 /** Downloads the file at `path`; false when our server has none to give. */
