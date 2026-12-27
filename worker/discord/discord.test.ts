@@ -223,7 +223,7 @@ describe('connecting a group to Discord', () => {
 		const state = page.searchParams.get('state')!;
 		const back = await comeBack(owner, { code: 'good', state, guild_id: '999' }, cookie);
 		expect(back.status).toBe(303);
-		expect(back.headers.get('Location')).toBe(`/groups/${code}`);
+		expect(back.headers.get('Location')).toBe(`/groups/${code}#discord`);
 		expect((await groupOf(owner, code))?.discord).toMatchObject({
 			server: 'Friday Night Games',
 			channel: null,

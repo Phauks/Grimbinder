@@ -8,6 +8,7 @@ import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.t
 import { normaliseGroupCode } from '../src/lib/core/protocol/groups/groups-protocol.ts';
 import {
 	CHANNEL_NAME_LINE,
+	headingOfLine,
 	RECORDING_CHAT,
 	STREAM_CHAT,
 	type MessageRef,
@@ -87,9 +88,10 @@ async function message(
 		const found = await forum(env)?.reported(post);
 		return found && { kind: 'post', id: String(post.n), name: found.title, account: found.account };
 	}
-	// A group's owner names its channels.
+	// A group's owner names its channels and headings.
 	const code = groupOfChat(chat);
-	if (line === CHANNEL_NAME_LINE) return code ? group(env, code) : undefined;
+	if (line === CHANNEL_NAME_LINE || headingOfLine(line) !== undefined)
+		return code ? group(env, code) : undefined;
 	const author = await env.DATA?.messageAuthor(chat, line);
 	return author ? accountById(env, author) : undefined;
 }

@@ -71,6 +71,16 @@ export const groups = {
 	'groups.shareTitle': 'Share',
 	'groups.notIn': 'You aren’t in this group.',
 	'groups.backToList': 'Groups',
+	// The group's own screen: its places beside what is open.
+	'groups.people': { one: '{count} person', other: '{count} people' },
+	'groups.places': 'In {name}',
+	'groups.play': 'Games and polls',
+	'groups.about': 'About and rules',
+	'groups.chat': 'Group chat',
+	'groups.backToGroup': 'Back to {name}',
+	'groups.arrange': 'Arrange channels',
+	'groups.moveUp': 'Move {name} up',
+	'groups.moveDown': 'Move {name} down',
 	// Each member's own switch, per group, off until turned on (plan M119).
 	'groups.notify': 'Notify me of new games',
 	// The push a member gets (plan M119): its title is the group's name.

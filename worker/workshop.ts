@@ -114,7 +114,7 @@ import {
 	teamsOf,
 	worksAt
 } from './workshop-people.ts';
-import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
+import * as space from './workshop-room.ts';
 import { countDownload, numbersOf, setFavourite, withLately } from './workshop-daily.ts';
 import { mineOf, worksOn } from './workshop-mine.ts';
 import type { WorkshopNumbers } from '../src/lib/core/workshop/workshop-numbers.ts';
@@ -333,11 +333,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** The bytes of kept files and pictures an account's items hold. */
 	async bytesOf(account: string): Promise<number> {
-		return bytesHeld(this.sql, account);
+		return space.bytesHeld(this.sql, account);
 	}
 
-	async whoseRoom(change: TakesRoom): Promise<string | undefined> {
-		return whoseRoom(this.sql, change);
+	async bytesByAuthor(): Promise<[author: string, bytes: number][]> {
+		return space.bytesByAuthor(this.sql);
+	}
+
+	async whoseRoom(change: space.TakesRoom): Promise<string | undefined> {
+		return space.whoseRoom(this.sql, change);
 	}
 
 	private itemsOf(author: string): number {
@@ -390,7 +394,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const body = JSON.stringify({ file, tests, languages: withWords(languages) });
 		const added = sent && bytesAdded(this.sql, row?.id, sent);
 		if (!sent || added === undefined) return { ok: false, reason: 'picture' };
-		if (bytesHeld(this.sql, owner) + body.length + added > room) {
+		if (space.bytesHeld(this.sql, owner) + body.length + added > room) {
 			return { ok: false, reason: 'no-room' };
 		}
 		if (row && creditsTakenOff(row, item.credits)) return { ok: false, reason: 'taken-off' };
@@ -688,16 +692,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (!next) return 'not-found';
 		const full =
 			this.itemsOf(next.account) >= MAX_ITEMS_PER_AUTHOR ||
-			bytesHeld(this.sql, next.account) + itemBytes(this.sql, row.id) > room;
+			space.bytesHeld(this.sql, next.account) + space.itemBytes(this.sql, row.id) > room;
 		if (full) return 'full';
 		removeNamed(this.sql, at, name);
 		place(this.sql, at, { account: row.author, name: row.author_name }, now);
-		this.sql.exec(
-			'UPDATE item SET author = ?, author_name = ? WHERE id = ?',
-			next.account,
-			next.name,
-			row.id
-		);
+		space.giveItem(this.sql, row.id, next);
 		return undefined;
 	}
 

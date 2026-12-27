@@ -62,6 +62,9 @@ export type GuardAction = 'delete-stopped' | 'step-replaced';
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
+/** An admin opened what one account used (worker/usage/routes.ts), once a day for each. */
+export type UsageAction = 'usage-seen';
+
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
 
@@ -195,6 +198,7 @@ export interface StoredLogLine {
 		| GuardAction
 		| PictureAction
 		| NewsAction
+		| UsageAction
 		| WorkshopAction
 		| ForumLogAction
 		| OtherAction

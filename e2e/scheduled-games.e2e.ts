@@ -1,3 +1,4 @@
+import { openPlace } from './group-page.ts';
 import { pageAction } from './page-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { adult, sayAdult, signedIn, unique } from './friends.ts';
@@ -153,6 +154,7 @@ test("a game scheduled from a group's page shows in that group's Coming up", asy
 
 	// Scheduled from the group's own Coming up, it shows in that group to begin with.
 	const name = unique('Cafe night ');
+	await openPlace(ann.page, 'Games and polls');
 	await ann.page.getByTestId('schedule-game').tap();
 	const form = ann.page.getByTestId('schedule-form');
 	await form.getByLabel('Name').fill(name);
@@ -162,6 +164,7 @@ test("a game scheduled from a group's page shows in that group's Coming up", asy
 	await expect(ann.page.locator('dl')).toContainText('Board Game Cafe');
 
 	await ann.page.goto(groupPage);
+	await openPlace(ann.page, 'Games and polls');
 	await expect(ann.page.getByTestId('coming-up')).toContainText(name);
 });
 
@@ -192,19 +195,23 @@ test(
 		await asking.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(asking).toBeHidden();
 		await ann.page.reload();
+		await openPlace(ann.page, 'About and rules');
 		await ann.page.getByTestId('group-requests').getByRole('button', { name: 'Approve' }).tap();
 		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
 
 		const name = unique('Cafe night ');
 		const path = await schedule(bob.page, name, { visibility: ['Board Game Cafe'] });
 		await ann.page.reload();
+		await openPlace(ann.page, 'Games and polls');
 		await expect(ann.page.getByTestId('coming-up')).toContainText(name);
 
+		await openPlace(ann.page, 'About and rules');
 		await ann.page.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
 		await ann.page.getByRole('menuitem', { name: 'Remove from the group' }).tap();
 		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(1);
 		await ann.page.reload();
-		await expect(ann.page.getByTestId('group-requests-none')).toBeVisible();
+		await openPlace(ann.page, 'Games and polls');
+		await expect(ann.page.getByTestId('group-games-none')).toBeVisible();
 		await expect(ann.page.getByText(name)).toHaveCount(0);
 
 		await bob.page.goto(path);

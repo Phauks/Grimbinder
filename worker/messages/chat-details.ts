@@ -42,6 +42,18 @@ export const CHAT_TABLES = `
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL
 	);
+	-- The headings a group's channels are under, and where its owner put each channel. One without
+	-- a row there comes last of those with no heading.
+	CREATE TABLE IF NOT EXISTS heading (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		position INTEGER NOT NULL
+	);
+	CREATE TABLE IF NOT EXISTS placed (
+		channel INTEGER PRIMARY KEY,
+		heading INTEGER,
+		position INTEGER NOT NULL
+	);
 	CREATE TABLE IF NOT EXISTS mute (
 		id TEXT NOT NULL,
 		channel INTEGER NOT NULL,

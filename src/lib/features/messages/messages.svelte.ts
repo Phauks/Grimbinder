@@ -24,6 +24,7 @@ import {
 } from './chat-changes.ts';
 import { rulingsLine } from '#lib/features/rulings/rulings-line.svelte.ts';
 import { LiveMessages } from './live.ts';
+import type { LayoutSection } from '#lib/core/protocol/messages/group-layout.ts';
 import {
 	chatAndChannel,
 	messageActionApi,
@@ -139,9 +140,16 @@ export const messages = {
 	get error(): string {
 		return error;
 	},
-	/** Chats with something unread, and those this account was asked into. */
+	/** Chats outside groups with something unread, and those this account was asked into. */
 	get waiting(): number {
-		return chats?.filter((chat) => chat.unread > 0 || chat.askedBy).length ?? 0;
+		return (
+			chats?.filter((chat) => chat.kind !== 'group' && (chat.unread > 0 || chat.askedBy)).length ??
+			0
+		);
+	},
+	/** Groups with something unread. */
+	get groupsWaiting(): number {
+		return chats?.filter((chat) => chat.kind === 'group' && chat.unread > 0).length ?? 0;
 	},
 	/** Who types in each chat now. */
 	typists,
@@ -269,6 +277,20 @@ export const messages = {
 	/** Deletes a channel with its messages; whoever has it open is left in the group's first. */
 	async deleteChannel(channel: string): Promise<void> {
 		await forNow(act<MessagesResponse>('delete-channel', { chat: channel }), keep);
+	},
+	async addHeading(chat: string, name: string): Promise<void> {
+		await forNow(act<MessagesResponse>('add-heading', { chat, name }), keep);
+	},
+	async renameHeading(chat: string, heading: number, name: string): Promise<void> {
+		await forNow(act<MessagesResponse>('rename-heading', { chat, heading, name }), keep);
+	},
+	/** Its channels stay, with no heading. */
+	async deleteHeading(chat: string, heading: number): Promise<void> {
+		await forNow(act<MessagesResponse>('delete-heading', { chat, heading }), keep);
+	},
+	/** Puts a group's channels and headings in this order. */
+	async arrange(chat: string, layout: readonly LayoutSection[]): Promise<void> {
+		await forNow(act<MessagesResponse>('arrange', { chat, layout }), keep);
 	},
 	async mute(channel: string, on: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('mute', { chat: channel, on }), keep);

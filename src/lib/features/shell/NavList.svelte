@@ -69,7 +69,8 @@
 
 	/**
 	 * What waits for an answer in a place: on Friends its Waiting for you card (plan F1, F4, F9),
-	 * on Groups the requests to join this account's own groups (plan M119).
+	 * on Groups the requests to join this account's own groups (plan M119) and the groups with
+	 * something unread.
 	 */
 	interface Waiting {
 		count: number;
@@ -89,7 +90,11 @@
 			warn: true,
 			testid: 'server-count'
 		},
-		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }
+		[GROUPS_ITEM.id]: {
+			count: friends.groupRequests + messagesWaiting.groups,
+			warn: messagesWaiting.groups > 0,
+			testid: 'groups-count'
+		}
 	});
 
 	/** The rail's tiles, each counting everything that waits in its places. */

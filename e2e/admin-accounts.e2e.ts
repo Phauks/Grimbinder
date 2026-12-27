@@ -1,11 +1,13 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
 import type { StartResponse } from '../src/lib/core/protocol/account/account-protocol.ts';
+import { openPlace } from './group-page.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
+import { openTab } from './tabs.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
@@ -345,6 +347,7 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 
 	// The owner gives it to the member, and has none left for themselves.
 	await page.goto(`/groups/${code}`);
+	await openPlace(page, 'About and rules');
 	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
 	const row = page
 		.getByTestId('group-members')
@@ -360,11 +363,13 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 	const told = theirs.getByRole('dialog', { name: `You have Pro from Cafe ${owner.name}` });
 	await expect(told).toContainText('can see that you have it');
 	await told.getByRole('button', { name: 'Done' }).tap();
+	await openPlace(theirs, 'About and rules');
 	const mine = theirs.getByTestId('group-pro');
 	await mine.getByRole('button', { name: 'Give it back' }).tap();
 	await theirs.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(mine).toHaveCount(0);
 	await page.reload();
+	await openPlace(page, 'About and rules');
 	await expect(pro(member.name)).not.toBeChecked();
 
 	// The admin takes them all back.
@@ -459,4 +464,37 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	await deleting.getByLabel(`Type ${id} to confirm`).fill(id);
 	await deleting.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('sign-in')).toBeVisible();
+});
+
+test('an admin sees what each account used and what it cost', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { email, name } = await someone(page, testInfo);
+	// The first code went to an address with no account yet; this one is the account's.
+	const origin = new URL(page.url()).origin;
+	const asked = await page.request.post('/api/auth/start', {
+		headers: { Origin: origin },
+		data: { email }
+	});
+	expect(asked.ok()).toBe(true);
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 17));
+	await admin.goto('/accounts');
+	await openTab(admin, 'Usage');
+	const usage = admin.getByTestId('account-usage');
+	expect(await crampedTables(admin)).toEqual([]);
+
+	await usage.getByRole('button', { name, exact: true }).tap();
+	const details = admin.getByRole('dialog', { name });
+	await expect(details).toContainText('Usage in ');
+	await expect(details.getByRole('listitem').filter({ hasText: 'Emails to them' })).toContainText(
+		'Under 1¢'
+	);
+	await details.getByRole('button', { name: 'Open account' }).tap();
+	await expect(admin.getByTestId('admin-account-username')).toHaveText(name);
+
+	// From the account, the same numbers.
+	await admin.getByRole('button', { name: /^Usage this month/ }).tap();
+	await expect(admin.getByRole('dialog', { name })).toContainText('Last six months');
 });

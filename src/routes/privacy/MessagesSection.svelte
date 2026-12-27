@@ -33,8 +33,8 @@
 			chat. These go after a year. Deleting your account takes you out of them at once.
 		</li>
 		<li>
-			The channels in a group's chat, their names, and which ones you mute. Nobody else is shown
-			what you mute.
+			The channels in a group's chat, the headings they sit under, their names, and which ones you
+			mute. Nobody else is shown what you mute.
 		</li>
 		<li>
 			What you send with the + button: a script, a Workshop item, or an invite to your live game.

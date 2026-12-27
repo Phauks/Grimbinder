@@ -7,6 +7,7 @@ import { MESSAGE_PUSH_AGAIN_MS } from '../../src/lib/core/sync/message-push.ts';
 import {
 	LINES_PER_PAGE,
 	MESSAGE_TTL_MS,
+	type ChatHeading,
 	type ChatKind
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { ASIDE_TABLE, bringBack, dropAside } from '../set-aside.ts';
@@ -28,6 +29,7 @@ import {
 	type CameWith,
 	type Sight
 } from './comings.ts';
+import { Layout, type Channel, type PlacedSection } from './layout.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,12 +52,6 @@ export const sightOf = ({ since, with: came }: ChatMember): Sight => ({
 	without: came?.leftOut ?? []
 });
 
-export interface Channel {
-	id: number;
-	/** Empty for none: the app then calls it by a name of its own. */
-	name: string;
-}
-
 /** A channel as one account's list shows it. */
 export interface ChannelSummary extends Channel {
 	unread: number;
@@ -67,8 +63,9 @@ export interface ChatInfo {
 	name: string;
 	/** A group's owner turned its chat off. */
 	off: boolean;
-	/** A group's channels, the first (0) first. Other chats have just that one. */
+	/** A group's channels in order, 0 its first. Other chats have just that one. */
 	channels: Channel[];
+	headings: ChatHeading[];
 	/** Empty for a group: its members are the group's own (worker/friends/group.ts). */
 	members: ChatMember[];
 }
@@ -81,6 +78,8 @@ export interface ChatInfo {
 export class AccountChatRoom extends DurableObject {
 	private readonly sql: SqlStorage;
 	private readonly comings: Comings;
+	/** A group's channels, and the headings they are under. */
+	private readonly layout: Layout;
 	private readonly typingPace = new TypingPace();
 	/** The names given lately, for the pace: a new one takes the line of the last with it. */
 	private namings: { by: string; at: number }[] = [];
@@ -89,6 +88,7 @@ export class AccountChatRoom extends DurableObject {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.comings = new Comings(this.sql);
+		this.layout = new Layout(this.sql);
 		this.createTables();
 	}
 
@@ -276,33 +276,34 @@ export class AccountChatRoom extends DurableObject {
 			kind: row.kind,
 			name: row.name,
 			off: row.off === 1,
-			channels: this.channels(),
+			channels: this.layout.channels(),
+			headings: this.layout.headings(),
 			members: this.members()
 		};
 	}
 
-	private channels(): Channel[] {
-		const named = this.sql
-			.exec<{ id: number; name: string }>('SELECT id, name FROM channel ORDER BY id')
-			.toArray();
-		return named[0]?.id === 0 ? named : [{ id: 0, name: '' }, ...named];
+	async addHeading(name: string, most: number): Promise<boolean> {
+		return this.layout.addHeading(name, most);
 	}
 
-	/** Adds a channel; undefined when there are `most` already. */
+	async nameHeading(heading: number, name: string): Promise<void> {
+		this.layout.nameHeading(heading, name);
+	}
+
+	async deleteHeading(heading: number): Promise<void> {
+		this.layout.deleteHeading(heading);
+	}
+
+	async arrange(sections: PlacedSection[]): Promise<void> {
+		this.layout.arrange(sections);
+	}
+
 	async addChannel(name: string, most: number): Promise<number | undefined> {
-		if (this.channels().length >= most) return undefined;
-		return this.sql
-			.exec<{ id: number }>('INSERT INTO channel (name) VALUES (?) RETURNING id', name)
-			.one().id;
+		return this.layout.addChannel(name, most);
 	}
 
 	async nameChannel(channel: number, name: string): Promise<void> {
-		this.sql.exec(
-			`INSERT INTO channel (id, name) VALUES (?, ?)
-			ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
-			channel,
-			name
-		);
+		this.layout.nameChannel(channel, name);
 	}
 
 	/** A channel goes, with everything written in it. */
@@ -311,7 +312,7 @@ export class AccountChatRoom extends DurableObject {
 		for (const table of ['seen', 'mute', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
 		}
-		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
+		this.layout.deleteChannel(channel);
 	}
 
 	async mute(me: string, channel: number, on: boolean): Promise<void> {
@@ -481,14 +482,15 @@ export class AccountChatRoom extends DurableObject {
 				.toArray()
 				.map(({ channel }) => channel)
 		);
-		const channels = this.channels().map(({ id, name }): ChannelSummary => {
+		const channels = this.layout.channels().map((channel): ChannelSummary => {
+			const { id } = channel;
 			this.sql.exec(
 				'INSERT OR IGNORE INTO seen (id, channel, at) VALUES (?, ?, ?)',
 				me,
 				id,
 				since - 1
 			);
-			if (muted.has(id)) return { id, name, unread: 0, muted: true };
+			if (muted.has(id)) return { ...channel, unread: 0, muted: true };
 			const { n } = this.sql
 				.exec<{ n: number }>(
 					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
@@ -502,7 +504,7 @@ export class AccountChatRoom extends DurableObject {
 					out
 				)
 				.one();
-			return { id, name, unread: n, muted: false };
+			return { ...channel, unread: n, muted: false };
 		});
 		const heard = channels.filter((channel) => !channel.muted);
 		const last = (heard.length ? heard : channels)

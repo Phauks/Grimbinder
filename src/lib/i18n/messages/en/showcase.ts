@@ -160,6 +160,8 @@ export const showcase = {
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
+	'showcase.groupChannels': 'Channels in groups',
+	'showcase.groupChannelsLine': 'Channels to chat in, sorted under headings the owner chooses.',
 	'showcase.polls': 'Polls in groups',
 	'showcase.pollsLine': 'Ask which night or game suits everyone, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',
@@ -309,7 +311,7 @@ export const showcase = {
 	'showcase.answerRulings': 'Rulings',
 	'showcase.answerRulingsLine': 'Say which games you know, then answer people running them.',
 	'showcase.profile': 'Profile',
-	'showcase.messagesLine': 'Chat with friends and groups outside a game.',
+	'showcase.messagesLine': 'Chat with friends outside a game.',
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'They can’t message you, and you won’t see their chat or their Workshop items.',

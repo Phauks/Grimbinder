@@ -61,6 +61,14 @@ export const MESSAGE_ACTIONS = [
 	'rename-channel',
 	/** `{ chat }`: its owner deletes a channel, with its messages; never the first. */
 	'delete-channel',
+	/** `{ chat, name }`: a group's owner adds a heading to sort its channels under. */
+	'add-heading',
+	/** `{ chat, heading, name }`: its owner renames a heading. */
+	'rename-heading',
+	/** `{ chat, heading }`: its owner deletes a heading; the channels under it stay, with none. */
+	'delete-heading',
+	/** `{ chat, layout }`: its owner puts channels and headings in order (group-layout.ts). */
+	'arrange',
 	/** `{ chat, on }`: whether a channel is left out of what you haven't read. Nobody else is told. */
 	'mute',
 	/** `{ chat, on }`: whether you are notified of new lines in it with the app closed. */
@@ -86,6 +94,8 @@ export const MAX_CHAT_NAME = 60;
 /** Channels in one group's chat, the first included. */
 export const MAX_CHANNELS = 20;
 export const MAX_CHANNEL_NAME = 40;
+/** Headings a group's channels are sorted under. */
+export const MAX_HEADINGS = 10;
 /** Lines pinned at once in one chat, or one channel of a group's. */
 export const MAX_PINS = 50;
 /** Lines sent at a time, the newest first asked for. */
@@ -121,8 +131,8 @@ export interface ChatPerson {
 export type ChatClosed = 'not-friends' | 'same-room' | 'off';
 
 /**
- * One channel of a group's chat (Trevor, 2026-12-22: "Allow channels in the groups as well"; he
- * picked rows in the chat list). Every member who said yes to the chat is in all of them.
+ * One channel of a group's chat (Trevor, 2026-12-22: "Allow channels in the groups as well"; on
+ * the group's own screen since 2026-12-27). Every member who said yes to the chat is in all of them.
  */
 export interface ChatChannel {
 	/** What its lines are opened and sent by, as a chat's id is. The first has the chat's own. */
@@ -132,6 +142,15 @@ export interface ChatChannel {
 	/** Lines from others since you last read it; 0 while you mute it. */
 	unread: number;
 	muted?: true;
+	/** The heading it is under; left out for none. */
+	heading?: number;
+}
+
+/** A heading in a group, with channels under it (group-layout.ts). */
+export interface ChatHeading {
+	id: number;
+	/** Empty when an admin took it down. */
+	name: string;
 }
 
 /** One chat in the list. */
@@ -161,8 +180,10 @@ export interface AccountChat {
 	lastIn?: string;
 	/** Lines from others since you last read it, in every channel you don't mute. */
 	unread: number;
-	/** A group's, the first one first, once you joined its chat, or for its owner. */
+	/** A group's, as its owner put them in order, once you joined its chat, or for its owner. */
 	channels?: ChatChannel[];
+	/** The headings they are under, in order; left out for none. */
+	headings?: ChatHeading[];
 	/** You said yes before the chat had channels, and haven't been told that it covers them. */
 	tellOfChannels?: true;
 	/** You are notified of its new lines with the app closed. */
