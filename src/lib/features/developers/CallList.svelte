@@ -17,10 +17,15 @@
 	const href = (call: string) => resolve('/developers/[call]', { call });
 </script>
 
+<!-- Where a row opens a page of its own, not beside the list. -->
+{#snippet chevron()}
+	{#if !current}<span class="chevron"><Icon name="forward" /></span>{/if}
+{/snippet}
+
 <nav class="list" aria-label={t('developers.calls')} data-testid="api-calls">
 	<a class="row" href={href('start')} aria-current={current === 'start' ? 'page' : undefined}>
 		<span class="name">{t('developers.start')}</span>
-		<span class="chevron"><Icon name="forward" /></span>
+		{@render chevron()}
 	</a>
 	{#each apiCallsFor(account.admin) as group (group.id)}
 		<h2>
@@ -36,7 +41,7 @@
 			>
 				<MethodName method={call.method} />
 				<span class="name">{call.name}</span>
-				<span class="chevron"><Icon name="forward" /></span>
+				{@render chevron()}
 			</a>
 		{/each}
 	{/each}
