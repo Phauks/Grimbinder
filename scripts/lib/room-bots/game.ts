@@ -5,34 +5,9 @@
  */
 import type { Script } from '#lib/core/data/index.ts';
 import { viewProblems } from './checks.ts';
-import { deal } from './deal.ts';
+import { deal, SCRIPT } from './deal.ts';
 import type { PhoneBot } from './phone-bot.ts';
 import type { FakeStoryteller } from './storyteller.ts';
-
-const TROUBLE_BREWING = [
-	'washerwoman',
-	'librarian',
-	'investigator',
-	'chef',
-	'empath',
-	'fortuneteller',
-	'undertaker',
-	'monk',
-	'ravenkeeper',
-	'virgin',
-	'slayer',
-	'soldier',
-	'mayor',
-	'butler',
-	'drunk',
-	'recluse',
-	'saint',
-	'poisoner',
-	'spy',
-	'scarletwoman',
-	'baron',
-	'imp'
-];
 
 const views = (bots: readonly PhoneBot[]) =>
 	new Map(bots.flatMap((b) => (b.view ? [[b.name, b.view] as const] : [])));
@@ -76,8 +51,8 @@ export async function playGame(
 		() => `${named().length} of ${bots.length}`
 	);
 	const script = {
-		name: 'Trouble Brewing',
-		entries: TROUBLE_BREWING.map((id) => ({ kind: 'official', id }))
+		name: SCRIPT.name,
+		entries: SCRIPT.characters.map((id) => ({ kind: 'official', id }))
 	} as unknown as Script;
 	await step(
 		'The script reaches every device',
@@ -212,9 +187,9 @@ export async function playGame(
 				voteId: `next-${Date.now()}`,
 				kind: 'ranked',
 				options: [
-					{ id: 'tb', name: 'Trouble Brewing' },
-					{ id: 'bmr', name: 'Bad Moon Rising' },
-					{ id: 'snv', name: 'Sects & Violets' }
+					{ id: 'first', name: 'First Round' },
+					{ id: 'second', name: 'Bad Blood' },
+					{ id: 'third', name: 'Loose Talk' }
 				],
 				showTally: true
 			});

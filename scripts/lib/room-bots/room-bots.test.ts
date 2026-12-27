@@ -125,10 +125,10 @@ describe('room bots', () => {
 		).toEqual(['C was sent a character with no seat', 'A and B all sit in s1']);
 	});
 
-	it('deals one Demon, and Travellers past 15 players', () => {
+	it('deals one Beast, and Strangers past 15 players', () => {
 		const roles = deal(20);
 		expect(roles).toHaveLength(20);
-		expect(roles.filter((r) => r.characterId === 'imp')).toHaveLength(1);
+		expect(roles.filter((r) => r.characterId === 'outlaw')).toHaveLength(1);
 		expect(roles.filter((r) => r.alignment === 'evil').length).toBeGreaterThanOrEqual(4);
 	});
 });

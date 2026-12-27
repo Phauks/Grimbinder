@@ -20,7 +20,7 @@ const report: Report = {
 	device: 'Pixel',
 	details: 'TypeError: x is undefined',
 	hasScript: true,
-	scriptName: 'Trouble Brewing'
+	scriptName: 'First Round'
 };
 
 describe('reports as Markdown (Trevor, 2026-10-27)', () => {
@@ -32,7 +32,7 @@ describe('reports as Markdown (Trevor, 2026-10-27)', () => {
 		expect(text).toContain('## #12 Bag forgets the Drunk');
 		expect(text).toContain('- reports.build: beta abc1234');
 		expect(text).toContain('- reports.sentAt: 2026-10-27T03:14:00.000Z');
-		expect(text).toContain('- reports.script: Trouble Brewing');
+		expect(text).toContain('- reports.script: First Round');
 		expect(text).toContain('TypeError: x is undefined');
 		expect(text).toContain('```json\n[{"id":"_meta"},"drunk"]\n```');
 		// The fence around the description is longer than the backticks inside it.

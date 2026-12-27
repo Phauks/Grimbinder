@@ -60,7 +60,7 @@ describe('describeWhen', () => {
 				{ name: 'Ghost Rider', type: 'townsfolk' }
 			)
 		).toBe(
-			'Ghost Rider is dead, killed by the Demon (shown, marked uncertain, when the cause was not recorded)'
+			'Ghost Rider is dead, killed by the Beast (shown, marked uncertain, when the cause was not recorded)'
 		);
 		const name = (id: string) => (id === 'hiredgun' ? 'Hired Gun' : id);
 		expect(describeCause('execution')).toBe('executed');

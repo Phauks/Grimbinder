@@ -282,13 +282,13 @@ export class ScriptSearch {
 		const { remote, connector } = this.#searched[0];
 		if (remote.count === undefined) return undefined;
 		if (remote.failure) return remote.failure;
-		if (remote.loading && remote.listings.length === 0) return t('scripts.botc.searching');
+		if (remote.loading && remote.listings.length === 0) return t('scripts.site.searching');
 		return remote.searched === undefined || !remote.count
 			? t('common.none')
-			: t('scripts.botc.count', {
+			: t('scripts.site.count', {
 					count: remote.count,
 					name: connector.file.name,
-					sort: t(`scripts.botc.sort.${this.siteSort}`).toLowerCase()
+					sort: t(`scripts.site.sort.${this.siteSort}`).toLowerCase()
 				});
 	});
 	readonly #failedNote = $derived(

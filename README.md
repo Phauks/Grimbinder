@@ -1,6 +1,6 @@
 # The Midnight Saloon
 
-A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
+A touch-first host's board for social deduction games, played at a table or online, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
 
 ## Stack
 
@@ -13,8 +13,9 @@ A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeS
 ```
 src/lib/core/      pure TypeScript game rules (no Svelte, no DOM; enforced by ESLint)
   protocol/        what the app and the server both read: addresses, messages and limits
-  data/ruleset/    the game as data: its ports (setup, day vote, wins, words); Blood on the
-                   Clocktower is the first ruleset (main-game.json)
+  data/games/      the game that comes with the app, Last Orders: the same file as on the Workshop
+  data/ruleset/    a game's rules as data: its ports (setup, day vote, wins, words); the main
+                   game's are in main-game.json
   rules/           game rules by area: night, day, setup, abilities, jinxes, game-end, savant,
                    reminders; import each file directly, there is no barrel
 src/lib/features/  Svelte feature modules (setup, grimoire, night, ...)
@@ -172,4 +173,4 @@ Admins write the News page (`/news`) in the app, with no release: + on the page 
 
 Character pictures come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The rules terms are the game's own `rulebook`, in our own words.
 
-The Midnight Saloon is not affiliated with The Pandemonium Institute. Blood on the Clocktower is a trademark of Steven Medway and The Pandemonium Institute.
+The Midnight Saloon is not affiliated with The Pandemonium Institute. Blood on the Clocktower is a trademark of Steven Medway and The Pandemonium Institute; none of its characters, scripts or art comes with the app.

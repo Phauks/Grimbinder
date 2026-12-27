@@ -1,8 +1,4 @@
-/**
- * The Character builder's standard ability parts. Setup brackets follow TPI's own ability
- * text and the wiki's Setup page; the openings
- * are TPI's Sort Order phrases (sort-order.ts).
- */
+/** The Character builder's standard ability parts. */
 import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
 import { gameData } from '#lib/core/model/fixtures.test-support.ts';
@@ -21,6 +17,7 @@ import {
 	withOpening,
 	withSetup,
 	writeAbility,
+	type Choice,
 	type SetupPart
 } from './ability-parts.ts';
 import { modifierFromText } from '#lib/core/rules/setup/setup-modifiers.ts';
@@ -47,7 +44,7 @@ const homebrew = (ability: string, name = 'Scholar'): Character => ({
 	special: []
 });
 
-describe('setup parts are written as TPI writes them', () => {
+describe('setup parts are written as abilities write them', () => {
 	const cases: [SetupPart, string][] = [
 		[{ kind: 'count', type: 'outsider', from: 2 }, '+2 Outcasts'],
 		[{ kind: 'count', type: 'outsider', from: 1 }, '+1 Outcast'],
@@ -134,11 +131,27 @@ describe('reading an ability into parts', () => {
 	});
 
 	it('changing the opening keeps the rest and the setup', () => {
+		expect(
+			withOpening('Every night: Pick 1 player. They die. [+1 Outcast]', 'Nights 2+', 'S')
+		).toBe('Nights 2+: Pick 1 player. They die. [+1 Outcast]');
+		expect(withOpening('Every night: Pick 1 player.', '', 'S')).toBe('Pick 1 player.');
 		expect(withOpening('Each night, choose a player. [+1 Outcast]', 'Each night*', 'S')).toBe(
 			'Each night*, choose a player. [+1 Outcast]'
 		);
 		expect(withOpening('choose a player.', 'Once per game, at night', 'S')).toBe(
-			'Once per game, at night choose a player.'
+			'Once per game, at night, choose a player.'
+		);
+	});
+
+	it('words the rest to match an opening the main game has', () => {
+		expect(
+			withOpening('Each night, choose an alive player: they are poisoned.', 'Every night', 'S')
+		).toBe('Every night: Pick 1 living player. They are poisoned.');
+		expect(withOpening('choose a player: they learn something.', 'Nights 2+', 'S')).toBe(
+			'Nights 2+: Pick 1 player. They learn something.'
+		);
+		expect(withOpening('Each night, you learn a number.', 'Every night', 'S')).toBe(
+			'Every night: Learn a number.'
 		);
 	});
 
@@ -164,29 +177,60 @@ describe('the action after the opening', () => {
 	it('reads who is chosen and what happens', () => {
 		expect(
 			abilityAction('Each night*, choose a player (not yourself): they are poisoned.', 'S')
-		).toEqual({ choice: 'choose a player (not yourself)', result: 'they are poisoned', tail: '.' });
+		).toEqual({
+			choice: 'choose a player (not yourself)',
+			result: 'they are poisoned',
+			tail: '.',
+			wording: 'long'
+		});
+		expect(abilityAction('Nights 2+: Pick 1 other player. They are poisoned.', 'S')).toEqual({
+			choice: 'Pick 1 other player',
+			result: 'They are poisoned',
+			tail: '.',
+			wording: 'short'
+		});
 		expect(abilityAction('Each night, you learn how many players are evil.', 'S')).toEqual({
 			choice: '',
 			result: 'you learn',
-			tail: ' how many players are evil.'
+			tail: ' how many players are evil.',
+			wording: 'long'
 		});
 	});
 
+	const ONE: Choice = { who: 'players', count: 1, rounded: 'up', notSelf: false };
+
 	it('changes one part and keeps the rest', () => {
-		expect(
-			withChoice('Each night, choose a player: they are drunk.', 'choose 2 players', 'S')
-		).toBe('Each night, choose 2 players: they are drunk.');
-		expect(
-			withResult('Each night, choose a player: they are drunk.', 'they are poisoned', 'S')
-		).toBe('Each night, choose a player: they are poisoned.');
-		expect(withChoice('Each night, you learn a number.', 'choose a player', 'S')).toBe(
+		const ability = 'Every night: Pick 1 player. They are drunk.';
+		expect(withChoice(ability, { ...ONE, count: 2 }, 'S')).toBe(
+			'Every night: Pick 2 players. They are drunk.'
+		);
+		expect(withResult(ability, 'They are poisoned', 'S')).toBe(
+			'Every night: Pick 1 player. They are poisoned.'
+		);
+		expect(withChoice('Every night: Learn a number.', ONE, 'S')).toBe(
+			'Every night: Pick 1 player. Learn a number.'
+		);
+		expect(withChoice('Every night: Pick 1 player. They die.', undefined, 'S')).toBe(
+			'Every night: They die.'
+		);
+		expect(withResult('Every night: Pick 1 player.', 'They are poisoned', 'S')).toBe(
+			'Every night: Pick 1 player. They are poisoned.'
+		);
+	});
+
+	it('keeps the wording of an ability written the other way', () => {
+		const ability = 'Each night, choose a player: they are drunk.';
+		expect(withChoice(ability, { ...ONE, count: 2 }, 'S')).toBe(
+			'Each night, choose 2 players: they are drunk.'
+		);
+		expect(withResult(ability, 'They are poisoned', 'S')).toBe(
+			'Each night, choose a player: they are poisoned.'
+		);
+		expect(withChoice('Each night, you learn a number.', ONE, 'S')).toBe(
 			'Each night, choose a player: you learn a number.'
 		);
-		expect(withChoice('Each night, choose a player: they die.', '', 'S')).toBe(
+		expect(withChoice('Each night, choose a player: they die.', undefined, 'S')).toBe(
 			'Each night, they die.'
-		);
-		expect(withResult('Each night*, choose a player.', 'they are poisoned', 'S')).toBe(
-			'Each night*, choose a player: they are poisoned.'
 		);
 	});
 
@@ -194,19 +238,18 @@ describe('the action after the opening', () => {
 	it('reads a living player as an alive one, and keeps the words', () => {
 		const ability = 'Each night, choose a living player: they are drunk.';
 		expect(abilityChoice(ability, 'S')).toMatchObject({ who: 'alive', count: 1 });
-		expect(withResult(ability, 'they are poisoned', 'S')).toBe(
+		expect(withResult(ability, 'They are poisoned', 'S')).toBe(
 			'Each night, choose a living player: they are poisoned.'
 		);
-		expect(withChoice(ability, 'choose a player', 'S')).toBe(
-			'Each night, choose a player: they are drunk.'
-		);
+		expect(withChoice(ability, ONE, 'S')).toBe('Each night, choose a player: they are drunk.');
 	});
 
 	it('leaves an ability with none of the parts as it is', () => {
 		expect(abilityAction('You start knowing 1 good player.', 'S')).toEqual({
 			choice: '',
 			result: '',
-			tail: ' 1 good player.'
+			tail: ' 1 good player.',
+			wording: 'short'
 		});
 	});
 
@@ -224,20 +267,35 @@ describe('the action after the opening', () => {
 describe('who an ability chooses and how many', () => {
 	const plain = { rounded: 'up', notSelf: false } as const;
 	it.each([
-		['choose a player', { ...plain, who: 'players', count: 1 }],
-		['choose a player (not yourself)', { ...plain, who: 'players', count: 1, notSelf: true }],
-		['choose an alive player', { ...plain, who: 'alive', count: 1 }],
-		['choose 7 dead players', { ...plain, who: 'dead', count: 7 }],
-		['choose 3 characters', { ...plain, who: 'characters', count: 3 }],
-		['choose any number of players', { ...plain, who: 'players', count: 'any' }],
-		['choose half the alive players (rounded up)', { ...plain, who: 'alive', count: 'half' }],
+		['Pick 1 player', 'choose a player', { ...plain, who: 'players', count: 1 }],
 		[
+			'Pick 1 other player',
+			'choose a player (not yourself)',
+			{ ...plain, who: 'players', count: 1, notSelf: true }
+		],
+		['Pick 1 living player', 'choose an alive player', { ...plain, who: 'alive', count: 1 }],
+		['Pick 7 dead players', 'choose 7 dead players', { ...plain, who: 'dead', count: 7 }],
+		['Pick 3 characters', 'choose 3 characters', { ...plain, who: 'characters', count: 3 }],
+		[
+			'Pick any number of players',
+			'choose any number of players',
+			{ ...plain, who: 'players', count: 'any' }
+		],
+		[
+			'Pick half the living players (rounded up)',
+			'choose half the alive players (rounded up)',
+			{ ...plain, who: 'alive', count: 'half' }
+		],
+		[
+			'Pick a third of the other players (rounded down)',
 			'choose a third of the players (rounded down, not yourself)',
 			{ who: 'players', count: 'third', rounded: 'down', notSelf: true }
 		]
-	] as const)('%s reads and writes back the same', (text, choice) => {
-		expect(readChoice(text)).toEqual({ ...choice, text });
-		expect(choiceText(choice)).toBe(text);
+	] as const)('%s, or %s, reads and writes back the same', (short, long, choice) => {
+		expect(readChoice(short)).toEqual({ ...choice, text: short });
+		expect(readChoice(long)).toEqual({ ...choice, text: long });
+		expect(choiceText(choice)).toBe(short);
+		expect(choiceText(choice, 'long')).toBe(long);
 	});
 
 	it('reads only the choice, and nothing it can not write', () => {

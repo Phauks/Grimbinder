@@ -449,7 +449,7 @@ test("Public Town shows the finished grimoire the Storyteller shares, as players
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 

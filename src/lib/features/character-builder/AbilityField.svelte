@@ -1,13 +1,14 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { SORT_ORDER_PHRASES, type Character } from '#lib/core/data/index.ts';
+	import { type Character } from '#lib/core/data/index.ts';
 	import {
+		OPENINGS,
 		RESULT_PHRASES,
-		choiceText,
 		readChoice,
 		readAbility,
 		readAction,
+		resultPhrase,
 		setupPartText,
 		withChoice,
 		withOpening,
@@ -23,9 +24,8 @@
 	import SetupPartDialog from './SetupPartDialog.svelte';
 
 	/**
-	 * The ability, from TPI's standard parts (Trevor, 2026-10-18): the Sort Order phrase it
-	 * opens with, who it chooses and how many, and what then happens (the clauses official
-	 * abilities use most), the rest in the user's words, and the [setup] bracket built clause by
+	 * The ability, from standard parts (Trevor, 2026-10-18): when it acts, who it chooses and
+	 * how many, and what then happens, the rest in the user's words, and the [setup] bracket built clause by
 	 * clause. The text field always holds the whole ability and can be typed freely; the part
 	 * controls read it and rewrite only their own part.
 	 */
@@ -33,7 +33,7 @@
 		ability: string;
 		/** The character's name, for "+0 to +2 [name]s". */
 		name: string;
-		/** Characters a setup change can link to ("+the King"). */
+		/** Characters a setup change can link to ("+the Cattle Baron"). */
 		characters: readonly Character[];
 		onchange: (ability: string) => void;
 	}
@@ -58,7 +58,13 @@
 		{ value: NONE, label: t('character-builder.openingNone') },
 		...phrases.map((phrase) => ({ value: phrase, label: phrase }))
 	];
-	const openingOptions = phraseOptions(SORT_ORDER_PHRASES);
+	/** Those offered, and the one this ability already has. */
+	const openingOptions = $derived(
+		phraseOptions([
+			...OPENINGS,
+			...(!parts.opening || OPENINGS.includes(parts.opening) ? [] : [parts.opening])
+		])
+	);
 	const resultOptions = phraseOptions(RESULT_PHRASES);
 	const picked = (value: string) => (value === NONE ? '' : value);
 
@@ -93,11 +99,11 @@
 	/>
 	<ChoiceFields
 		choice={readChoice(action.choice)}
-		onchange={(choice) => onchange(withChoice(ability, choice ? choiceText(choice) : '', name))}
+		onchange={(choice) => onchange(withChoice(ability, choice, name))}
 	/>
 	<Select
 		label={t('character-builder.result')}
-		value={action.result || NONE}
+		value={resultPhrase(action.result) || NONE}
 		options={resultOptions}
 		onChange={(result: string) => onchange(withResult(ability, picked(result), name))}
 	/>

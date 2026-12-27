@@ -150,7 +150,7 @@ export function setTable(code: string, table: RoomTable): void {
 /**
  * Stops following the last room on /play, but keeps it in Your games to join again: the phone
  * opened another script from a link or an offline code (Trevor, 2026-10-27: a scanned Fall of
- * Rome turned into the last room's Bad Moon Rising once that room reconnected).
+ * Rome turned into the last room's Bad Blood once that room reconnected).
  */
 export function leaveLastRoom(): void {
 	const code = lastRoom();

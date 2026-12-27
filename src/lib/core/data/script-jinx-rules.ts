@@ -53,7 +53,7 @@ export function readHomebrewJinxes(
 ): PendingJinx[] {
 	if (raw.jinxes === undefined) return [];
 	if (!Array.isArray(raw.jinxes)) {
-		warn(where, 'Ignored jinxes: expected a list.');
+		warn(where, 'Ignored "jinxes": expected a list.');
 		return [];
 	}
 	const out: PendingJinx[] = [];
@@ -62,7 +62,7 @@ export function readHomebrewJinxes(
 		const reason = isObject(item) ? coerceString(item.reason) : undefined;
 		const otherId = other ? normaliseCharacterId(other) : '';
 		if (!otherId || reason === undefined) {
-			warn(where, 'Ignored a jinx without both an id and a reason.');
+			warn(where, 'Ignored an entry in "jinxes" without both an id and a reason.');
 			continue;
 		}
 		const jinx: Jinx = { characters: [id, otherId], reason };
@@ -167,12 +167,12 @@ export function checkScriptJinxRules(
 		const [self, partner] = jinx.characters;
 		const checked = issuesOf(rules, self, partner, rulesFor);
 		if (checked.rules) {
-			warnNoOps(where, 'The rules of the jinx with', checked.rules, self, partner);
+			warnNoOps(where, 'The rules for the pair with', checked.rules, self, partner);
 			return [{ ...text, rules: checked.rules }];
 		}
 		warn(
 			where,
-			`The rules of the jinx with ${name(partner)} can't be used, so it is text only: ${plain(checked.issues, `rules.${partner}`)}.`
+			`The rules for the pair with ${name(partner)} can't be used, so it is text only: ${plain(checked.issues, `rules.${partner}`)}.`
 		);
 		return [text];
 	});
@@ -187,11 +187,11 @@ export function checkScriptJinxRules(
 			jinxPartnerIssues(c.id, { [partner]: rules }, lookup, 'rules', issues);
 			if (issues.list.length === 0) {
 				kept[partner] = rules;
-				warnNoOps(whereOf.get(c.id) ?? c.name, 'Its rules for the jinx with', rules, c.id, partner);
+				warnNoOps(whereOf.get(c.id) ?? c.name, 'Its rules for the pair with', rules, c.id, partner);
 			} else
 				warn(
 					whereOf.get(c.id) ?? c.name,
-					`Its rules for the jinx with ${name(partner)} can't be used, so they were left out: ${plain(issues.list, `rules.${partner}`)}.`
+					`Its rules for the pair with ${name(partner)} can't be used, so they were left out: ${plain(issues.list, `rules.${partner}`)}.`
 				);
 		}
 		if (Object.keys(kept).length === Object.keys(jinxes).length) return;
@@ -209,7 +209,7 @@ export function checkScriptJinxRules(
 export function withReadableJinxes(raw: unknown, where: string, warn: Warn): unknown {
 	if (!isObject(raw) || raw.jinxes === undefined) return raw;
 	const kept: Json = {};
-	if (!isObject(raw.jinxes)) warn(where, 'Ignored its rules for jinxes: expected an object.');
+	if (!isObject(raw.jinxes)) warn(where, 'Ignored its "jinxes" rules: expected an object.');
 	else
 		for (const [partner, entry] of Object.entries(raw.jinxes)) {
 			const issues = new Issues();
@@ -218,7 +218,7 @@ export function withReadableJinxes(raw: unknown, where: string, warn: Warn): unk
 			else
 				warn(
 					where,
-					`Its rules for the jinx with ${partner} can't be used, so they were left out: ${plain(issues.list, `rules.${partner}`)}.`
+					`Its rules for the pair with ${partner} can't be used, so they were left out: ${plain(issues.list, `rules.${partner}`)}.`
 				);
 		}
 	const rest = without(raw, 'jinxes');

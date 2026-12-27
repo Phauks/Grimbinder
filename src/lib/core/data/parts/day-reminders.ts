@@ -34,7 +34,7 @@ export const DAY_GROUP_TITLES: Record<DayGroup, string> = {
 	nomination: 'Nominations',
 	vote: 'Voting',
 	'execution-death': 'Executions and deaths',
-	madness: 'Madness',
+	madness: 'Bluffing',
 	announcement: 'Public knowledge'
 };
 

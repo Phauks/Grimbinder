@@ -28,7 +28,7 @@ it.each([
 	const watches: { watch: MutationObserver; title: Element }[] = [];
 	for (const seat of SEATS) {
 		const { container } = await render(BoardCorner, {
-			meta: { name: 'Trouble Brewing', author: 'The Pandemonium Institute' },
+			meta: { name: 'First Round', author: 'The Pandemonium Institute' },
 			storytellerName: 'Dana',
 			corner: corner(modes),
 			roomCode: '070601',

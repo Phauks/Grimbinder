@@ -42,8 +42,8 @@
 	onChange={(on) => set({ ivoryDraft: on })}
 />
 <SettingToggle
-	label={t('modes.marionette')}
-	description={t('modes.marionetteHint')}
+	label={t('modes.heldBack')}
+	description={t('modes.heldBackHint')}
 	checked={choices.marionette}
 	onChange={(on) => set({ marionette: on })}
 />

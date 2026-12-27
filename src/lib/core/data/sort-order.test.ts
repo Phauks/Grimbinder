@@ -1,6 +1,3 @@
-/**
- * TPI's Sort Order: https://bloodontheclocktower.com/blogs/news/sort-order-sao-update
- */
 import { describe, expect, it } from 'vitest';
 import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
@@ -22,11 +19,8 @@ describe('sortOrderRank', () => {
 		expect(sortOrderRank('Each night, choose a player')).toBe(
 			SORT_ORDER_PHRASES.indexOf('Each night')
 		);
-		expect(sortOrderRank('If you are “mad” about something')).toBe(
-			SORT_ORDER_PHRASES.indexOf('If you are "mad"')
-		);
-		expect(sortOrderRank('If the Demon dies, something')).toBe(
-			SORT_ORDER_PHRASES.indexOf('If the Demon dies')
+		expect(sortOrderRank('Once, at night: Pick 1 player.')).toBe(
+			SORT_ORDER_PHRASES.indexOf('Once, at night')
 		);
 	});
 

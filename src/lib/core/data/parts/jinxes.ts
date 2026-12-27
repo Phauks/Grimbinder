@@ -10,8 +10,8 @@ import type { Part } from './part.ts';
  */
 export const jinxes: Part<Readonly<Record<CharacterId, JinxRules>>> = {
 	group: 'setup',
-	label: 'Jinxes',
-	description: 'What each jinx with another character changes, while both are on the script.',
+	label: 'Pairs with other characters',
+	description: 'What changes with another character while both are on the script.',
 	field: JINX_FIELDS,
 	read: (block, key, path, issues) => readJinxRules(block[key], `${path}.${key}`, issues, block)
 };

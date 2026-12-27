@@ -311,7 +311,7 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 				endReason: {
 					type: 'text',
 					optional: true,
-					about: 'How the game ended, such as demon-dead or character:saint.'
+					about: 'How the game ended, such as demon-dead or character:outlaw.'
 				},
 				finalThree: {
 					type: 'true',
@@ -321,7 +321,7 @@ export const ACHIEVEMENTS_GUIDE: FileGuide = {
 				minPlayers: {
 					type: 'whole number',
 					optional: true,
-					about: 'At least this many players, not counting Travellers.'
+					about: 'At least this many players, not counting late arrivals.'
 				},
 				minDays: {
 					type: 'whole number',
@@ -500,7 +500,11 @@ export const CONNECTOR_GUIDE: FileGuide = {
 			rows<Partial<Record<ConnectorChoice, Record<string, string>>>>({
 				full: { type: ADDS, optional: true, about: 'Only full scripts.' },
 				teensyville: { type: ADDS, optional: true, about: 'Only Teensyville scripts.' },
-				oneDemon: { type: ADDS, optional: true, about: 'Only scripts with exactly one Demon.' },
+				oneDemon: {
+					type: ADDS,
+					optional: true,
+					about: 'Only scripts with exactly one of the `demon` type.'
+				},
 				officialOnly: { type: ADDS, optional: true, about: 'Only official characters.' },
 				votes: { type: ADDS, optional: true, about: 'Most votes first, the usual order.' },
 				newest: { type: ADDS, optional: true, about: 'Newest first.' },

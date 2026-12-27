@@ -36,7 +36,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### answers
 
-**Night answer.** A night answer worked out from the grimoire and today’s log.
+**Night answer.** A night answer worked out from the board and today’s log.
 
 - Part: `src/lib/core/data/parts/answers.ts`
 - Read by: `core/rules/night/info/abnormal-uses.ts`, `core/rules/night/info/answers.ts`, `core/rules/night/info/held-info.ts`, `core/rules/night/info/steps.ts`
@@ -337,14 +337,14 @@ Every key a character's rules block may have. Each is one file in
 
 ### jinxes
 
-**Jinxes.** What each jinx with another character changes, while both are on the script.
+**Pairs with other characters.** What changes with another character while both are on the script.
 
 - Part: `src/lib/core/data/parts/jinxes.ts`
 - Read by: `core/data/jinx-needs.ts`, `core/data/jinx-rules.ts`, `core/data/script-jinx-rules.ts`, `core/rules/jinxes/jinx-pairs.ts`, `core/rules/jinxes/jinx-setup.ts`, `core/rules/jinxes/jinxes.ts`, `features/game/game-jinxes.ts`, `features/player/player-settings.svelte.ts`, `features/setup/SetupPage.svelte`
 
 ### jinxesOnly
 
-**Only jinxes.** Its ability is only the jinxes, so a game never starts with it in play.
+**Only pairs.** It only matters with other characters, so a game never starts with it in play.
 
 - Part: `src/lib/core/data/parts/jinxes-only.ts`
 - Read by: `core/data/script-rules.ts`, `features/player/player-script.ts`
@@ -393,17 +393,17 @@ Every key a character's rules block may have. Each is one file in
 
 ### madAs
 
-**Mad as.** The character a player is mad as, found by its token.
+**Bluffing as.** The character a player must say they are, found by its token.
 
 - Part: `src/lib/core/data/parts/mad-as.ts`
-- Read by: `core/engine/decide/reminders.ts`, `core/rules/abilities/mad-as.ts`, `core/rules/jinxes/jinxes.ts`, `core/rules/night/info-token-characters.ts`
+- Read by: `core/engine/decide/reminders.ts`, `core/rules/abilities/mad-as.ts`, `core/rules/jinxes/jinxes.ts`, `core/rules/night/info-token-characters.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/savant/savant-templates.ts`
 
 ### madness
 
-**Madness.** A player it makes mad may be executed or die for breaking it.
+**Must bluff.** A player who must bluff may be executed or die for not doing it.
 
 - Part: `src/lib/core/data/parts/madness.ts`
-- Read by: `core/rules/day/madness.ts`, `core/rules/day/nominations.ts`
+- Read by: `core/rules/day/madness.ts`, `core/rules/day/nominations.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/savant/savant-templates.ts`
 
 ### makesExtraEvil
 

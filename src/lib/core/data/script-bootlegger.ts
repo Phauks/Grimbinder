@@ -20,16 +20,16 @@ export function loadBootlegger(raw: Json, meta: ScriptMeta, warn: (message: stri
 					? raw.bootlegger.filter((r): r is string => typeof r === 'string')
 					: [];
 		if (lines.length === 0 && raw.bootlegger !== '')
-			warn('Ignored the homebrew rules (bootlegger): expected a list of text.');
+			warn('Ignored "bootlegger": expected a list of text.');
 		else meta.bootlegger = lines;
 	}
 	if (raw.bootleggerRules === undefined) return;
 	if (!(meta.bootlegger ?? []).some((line) => line.trim() !== '')) {
-		warn('Ignored the homebrew rules block (bootleggerRules): it needs bootlegger lines.');
+		warn('Ignored "bootleggerRules": it needs "bootlegger" lines.');
 		return;
 	}
 	if (!isObject(raw.bootleggerRules)) {
-		warn('Ignored the homebrew rules block (bootleggerRules): expected an object.');
+		warn('Ignored "bootleggerRules": expected an object.');
 		return;
 	}
 	const { rules, dropped } = readableRules(raw.bootleggerRules);

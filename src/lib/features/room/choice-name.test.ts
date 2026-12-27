@@ -3,7 +3,7 @@ import { choiceName, mixesGames } from './choice-name.ts';
 
 const parts = {
 	scripts: [
-		{ value: 'tb', label: 'Trouble Brewing' },
+		{ value: 'tb', label: 'First Round' },
 		{ value: 'collection:classic-werewolf', label: 'Classic Werewolf' }
 	],
 	modes: [{ value: 'sushi-buffet', label: 'Sushi Buffet (Beta)' }],
@@ -25,7 +25,7 @@ describe('a room vote choice’s name', () => {
 		];
 		expect(mixesGames(ballot)).toBe(false);
 		expect(ballot.map((c) => choiceName(c, parts, false))).toEqual([
-			'Trouble Brewing · +1',
+			'First Round · +1',
 			'Sushi Buffet (Beta)'
 		]);
 	});
@@ -40,7 +40,7 @@ describe('a room vote choice’s name', () => {
 		];
 		expect(mixesGames(ballot)).toBe(true);
 		expect(ballot.map((c) => choiceName(c, parts, true))).toEqual([
-			'Trouble Brewing · +1',
+			'First Round · +1',
 			'Sushi Buffet (Beta)',
 			'Blood on the Clocktower · +1',
 			'Classic Werewolf',

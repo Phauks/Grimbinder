@@ -169,7 +169,7 @@ test('the character picker fades a character a jinx forbids, and asks before usi
 		return picker;
 	};
 	let picker = await open();
-	const heretic = picker.getByRole('button', { name: 'Jinxed Coin, Jinxed', exact: true });
+	const heretic = picker.getByRole('button', { name: 'Jinxed Coin, Clash', exact: true });
 	await expect(heretic).toBeEnabled();
 	await expect(picker.locator('.ring-row[data-type="outsider"][data-disabled]')).toHaveCount(1);
 	await expect(picker.getByRole('button', { name: 'Piano Player', exact: true })).toBeVisible();
@@ -188,7 +188,7 @@ test('the character picker fades a character a jinx forbids, and asks before usi
 
 	// Confirmed: the change goes ahead as usual.
 	picker = await open();
-	await picker.getByRole('button', { name: 'Jinxed Coin, Jinxed', exact: true }).tap();
+	await picker.getByRole('button', { name: 'Jinxed Coin, Clash', exact: true }).tap();
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	const change = page.getByRole('alertdialog', { name: 'Change character?' });
 	await change.getByRole('button', { name: 'Confirm', exact: true }).tap();

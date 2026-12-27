@@ -155,7 +155,7 @@ describe('Whale Buffet (https://whalebuffet.com/)', () => {
 	it('names its script after the mode', () => {
 		const script = modeScript(
 			whale,
-			{ meta: { name: 'Trouble Brewing' }, entries: [] },
+			{ meta: { name: 'First Round' }, entries: [] },
 			tb,
 			data.characters
 		);

@@ -75,13 +75,13 @@ describe('what a report is about (the Dec 22 admin review)', () => {
 
 describe('a report sent from a script (Trevor, 2026-10-22)', () => {
 	const base = { kind: 'data', title: 'x', body: 'y' };
-	const script = JSON.stringify([{ id: '_meta', name: 'Trouble Brewing' }, 'barkeep']);
+	const script = JSON.stringify([{ id: '_meta', name: 'First Round' }, 'barkeep']);
 
 	it('keeps the script as TPI JSON with its name', () => {
-		expect(parseReportDraft({ ...base, script, scriptName: 'Trouble Brewing' })).toEqual({
+		expect(parseReportDraft({ ...base, script, scriptName: 'First Round' })).toEqual({
 			...base,
 			script,
-			scriptName: 'Trouble Brewing'
+			scriptName: 'First Round'
 		});
 	});
 
@@ -94,7 +94,7 @@ describe('a report sent from a script (Trevor, 2026-10-22)', () => {
 	});
 
 	it('drops a script name without a script', () => {
-		expect(parseReportDraft({ ...base, scriptName: 'Trouble Brewing' })).toEqual(base);
+		expect(parseReportDraft({ ...base, scriptName: 'First Round' })).toEqual(base);
 	});
 
 	it('reads the id from the script path', () => {

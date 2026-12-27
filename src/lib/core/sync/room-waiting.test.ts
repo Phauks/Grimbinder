@@ -104,7 +104,7 @@ describe('what someone waiting sees', () => {
 	it('is each other, who runs the room, its game and how many are in it', () => {
 		const state = setWaitingHost(room('Bob', 'Cat'), 'ann');
 		expect(
-			waitingView(state, 'bob', all('bob', 'cat'), all('ann'), false, { name: 'Trouble Brewing' })
+			waitingView(state, 'bob', all('bob', 'cat'), all('ann'), false, { name: 'First Round' })
 		).toEqual({
 			type: 'waiting-view',
 			me: { memberId: 'bob', name: 'Bob' },
@@ -114,7 +114,7 @@ describe('what someone waiting sees', () => {
 			],
 			here: 1,
 			storyteller: { name: 'Ann' },
-			game: { name: 'Trouble Brewing' }
+			game: { name: 'First Round' }
 		});
 	});
 

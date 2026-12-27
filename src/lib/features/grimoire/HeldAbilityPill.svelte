@@ -88,7 +88,7 @@
 			class="held"
 			data-testid="mad-as-character"
 			data-reminder={reminderId}
-			title={`Mad as the ${mad.name}`}
+			title={`Bluffing as the ${mad.name}`}
 			><img src={iconUrl(mad)} alt="" /><span class="kind mad" aria-hidden="true">!</span></span
 		>{/each}{#if pretends}<span
 			class="held pretend"

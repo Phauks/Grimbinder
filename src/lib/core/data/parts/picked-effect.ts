@@ -46,7 +46,7 @@ export const pickedEffect = partWords(
 			names: {
 				'no-kill': 'Kills no one for a night',
 				poisoned: 'Poisoned',
-				mad: 'Mad',
+				mad: 'Must bluff',
 				'no-vote-today': 'May not vote today',
 				'no-ability-today': 'No ability today',
 				dies: 'Dies',

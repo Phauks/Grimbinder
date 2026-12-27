@@ -85,7 +85,7 @@
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
-	"description": "Touch-first Storyteller grimoire for Blood on the Clocktower",
+	"description": "Touch-first host's board for social deduction games",
 	"engines": {
 		"node": ">=22"
 	},

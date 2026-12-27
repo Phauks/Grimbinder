@@ -83,7 +83,7 @@ const PHRASES: Record<string, string> = {
 	'do:gain-ability': 'gains an ability',
 	'do:lose-ability': 'takes an ability away',
 	'do:skip-waking': 'stops a player waking',
-	'do:madness': 'makes a player mad',
+	'do:madness': 'makes a player bluff',
 	'when:death': 'acts on a death',
 	'when:event': 'acts after something happens',
 	'choose:player': 'chooses a player',

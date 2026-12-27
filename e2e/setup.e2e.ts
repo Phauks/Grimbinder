@@ -2002,7 +2002,7 @@ test('the board stays locked while the draw is, until the Storyteller PIN', asyn
 	const draw = page.url();
 	await page.goto(draw.replace(/\/draw$/, ''));
 	const locked = page.getByTestId('board-locked');
-	await expect(locked).toContainText('The grimoire is locked');
+	await expect(locked).toContainText('The binder is locked');
 	await expect(page.getByTestId('seat')).toHaveCount(0);
 
 	// Back to the draw is always there; the PIN opens the board.

@@ -1,11 +1,11 @@
 /**
- * A whole Bad Moon Rising game, night by night, through the engine (M42): who wakes each night
+ * A whole Bad Blood game, night by night, through the engine (M42): who wakes each night
  * (only when their ability applies), the Rattlesnake's poison carried from one night to its kill the
  * next, the Jailer stopping the Demon waking, the Landlady's tokens coming off on time, the
  * Rodeo Clown's first death, and how the game ends. Each character has its own tests; this finds what
  * goes wrong between them over a game (Trevor, 2026-11-03: "Whole-game run-throughs").
  *
- * Rules: Bad Moon Rising and each character's page.
+ * Rules: Bad Blood and each character's page.
  */
 import { describe, expect, it } from 'vitest';
 import { toScript } from '#lib/core/data/index.ts';
@@ -44,7 +44,7 @@ function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
 const labels = (s: Scenario, ref: string) =>
 	s.game.seats[s.seat(ref)].reminders.map((r) => `${r.characterId}:${r.label}`);
 
-describe('a Bad Moon Rising game (M42)', () => {
+describe('a Bad Blood game (M42)', () => {
 	const setup = scenario(cast, { script }).reminder('rodeoclown', 'godparent', 'Grandchild');
 
 	it('night 1 wakes the first-night characters only', () => {

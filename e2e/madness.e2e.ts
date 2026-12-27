@@ -78,7 +78,7 @@ test("the Finger Pointer's mad player who breaks madness asks who of the two die
 	await putReminder(page, '2nd', 3);
 	const day = await openDay(page);
 	await day.locator('li[data-character="fingerpointer"]').getByTestId('broke-madness').tap();
-	const ask = page.getByRole('alertdialog', { name: 'Who dies for breaking madness?' });
+	const ask = page.getByRole('alertdialog', { name: 'Who dies for not bluffing?' });
 	const deaths = ask.getByTestId('madness-deaths');
 	await expect(deaths).toContainText(/Seat 2[\s\S]*Seat 3/);
 	// Nobody is chosen to start with; the Storyteller may kill one or both.
@@ -142,7 +142,7 @@ test('the Defence Counsel asks whom a nominee chose, who might die for breaking 
 	const row = day.locator('li[data-character="defencecounsel"]').filter({ hasText: 'is bluffing' });
 	await expect(row).toContainText(/Seat 3.*is bluffing.*Seat 2.*is good/);
 	await row.getByTestId('broke-madness').tap();
-	const ask = page.getByRole('alertdialog', { name: 'Who dies for breaking madness?' });
+	const ask = page.getByRole('alertdialog', { name: 'Who dies for not bluffing?' });
 	const deaths = ask.getByTestId('madness-deaths');
 	await expect(deaths).toContainText('Seat 3');
 	await deaths

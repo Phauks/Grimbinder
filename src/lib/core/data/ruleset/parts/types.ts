@@ -8,8 +8,8 @@ export type TypeRole = (typeof TYPE_ROLES)[number];
 /** What every game's file says of a type or role, whichever way the game is played. */
 export const TYPE_FIELDS = {
 	id: about('Lower-case id that characters’ type names.', STR),
-	one: about('Its name for one (“1 Outsider”).', STR),
-	many: about('Its name for more than one (“3 Outsiders”).', STR),
+	one: about('Its name for one (“1 Villager”).', STR),
+	many: about('Its name for more than one (“3 Villagers”).', STR),
 	alignment: opt(about('The alignment its characters start with.', STR)),
 	about: opt(
 		about(
@@ -54,7 +54,7 @@ export const TYPES = gamePart(
 				),
 				nightKill: opt(
 					about(
-						'Its characters’ kill is the night kill, the one other characters protect from (Clocktower’s Demon).',
+						'Its characters’ kill is the night kill, the one other characters protect from, such as the Werewolves’.',
 						B
 					)
 				)

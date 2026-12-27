@@ -32,7 +32,7 @@ const SAID_ELSEWHERE: Record<string, string> = {
 	id: 'is the file’s id',
 	name: 'is the file’s name',
 	team: 'is the file’s group',
-	jinxes: 'a rule has no jinxes',
+	jinxes: 'a rule has no "jinxes"',
 	rules: 'goes in the file’s rules'
 };
 

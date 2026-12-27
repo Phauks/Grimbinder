@@ -123,7 +123,7 @@
 			{#each card?.groups ?? [] as group (group.type ?? 'unknown')}
 				<section>
 					<h3>
-						{group.type ? typePlural(group.type) : t('scripts.botc.unknownType')}
+						{group.type ? typePlural(group.type) : t('scripts.site.unknownType')}
 						<span class="count"><CountBadge count={group.characters.length} /></span>
 					</h3>
 					<p class="badges">

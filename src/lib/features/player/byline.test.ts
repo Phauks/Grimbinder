@@ -14,12 +14,12 @@ describe("a script's byline", () => {
 	// Trevor, 2026-10-19: share text names the script with its version, author and Storyteller.
 	it('puts a game in one line, leaving out what is missing', () => {
 		expect(
-			gameLine('Trouble Brewing', {
+			gameLine('First Round', {
 				version: '2',
 				author: 'The Pandemonium Institute',
 				storyteller: 'Sam'
 			})
-		).toBe('Trouble Brewing v2 by The Pandemonium Institute · Storyteller: Sam');
+		).toBe('First Round v2 by The Pandemonium Institute · Storyteller: Sam');
 		expect(gameLine('Storm Front', {})).toBe('Storm Front');
 		expect(gameLine('', { storyteller: 'Sam' })).toBe('Storyteller: Sam');
 		expect(gameLine(undefined, {})).toBe('');

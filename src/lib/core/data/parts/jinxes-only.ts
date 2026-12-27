@@ -6,6 +6,6 @@ import { booleanPart } from './part.ts';
  */
 export const jinxesOnly = booleanPart(
 	'setup',
-	'Only jinxes',
-	'Its ability is only the jinxes, so a game never starts with it in play.'
+	'Only pairs',
+	'It only matters with other characters, so a game never starts with it in play.'
 );
