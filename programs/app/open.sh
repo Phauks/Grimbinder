@@ -41,6 +41,8 @@ case $on in
 		}
 		;;
 	computer)
+		# What a room's page in a browser opens to have its call carried here. There's no such room.
+		call='games.grim.saloon://call/000000#probe'
 		# Stands in for our site's end of notifications (news-probe.ts).
 		node news-probe.ts 8899 &
 		export PROBE_NEWS=http://127.0.0.1:8899
@@ -55,7 +57,12 @@ case $on in
 					curl -sS -m 20 "$PROBE_NEWS/send" > "$1/news.txt" 2>&1
 					sleep 1
 					import -window root "$1/news.png"
-					kill %1 %2' - "$out" || true
+					kill %2; sleep 1
+					target/debug/saloon-app "$2" > "$1/call.txt" 2>&1 &
+					sleep 15
+					import -window root "$1/call.png"
+					pgrep -fl call-engine > "$1/engine.txt"
+					kill %1 %3' - "$out" "$call" || true
 				picture() { true; }
 				;;
 			Darwin)
@@ -65,10 +72,12 @@ case $on in
 				cp target/debug/saloon-app "$app/Contents/MacOS/saloon-app"
 				codesign --force --deep --sign - "$app"
 				"$app/Contents/MacOS/saloon-app" > "$said" 2>&1 &
+				carry() { open -a "$app" "$call"; }
 				picture() { screencapture -x "$out/${1:-window}.png"; }
 				;;
 			*)
 				target/debug/saloon-app.exe > "$said" 2>&1 &
+				carry() { target/debug/saloon-app.exe "$call" > "$out/call.txt" 2>&1 & }
 				picture() {
 					powershell -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 						\$s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -107,6 +116,21 @@ if [ "$on" = computer ] && [ "$(uname)" != Linux ]; then
 fi
 kill %1 %2 2> /dev/null || true
 
+# Closed, the app opens again with only the small window for that call (src/call_window.rs).
+if [ "$on" = computer ] && [ "$(uname)" != Linux ]; then
+	sleep 3
+	carry
+	sleep 25
+	picture call
+	if [ "$(uname)" = Darwin ]; then
+		pgrep -fl call-engine > "$out/engine.txt" || true
+		pkill -f saloon-app || true
+	else
+		tasklist | grep -i call-engine > "$out/engine.txt" || true
+		taskkill //F //IM saloon-app.exe || true
+	fi
+fi
+
 # The page goes in with no slash in front: Git's shell on Windows would make a folder of it.
 node -e '
 	const said = fs.readFileSync(process.argv[1], "utf8").match(/PROBE \/(\S+)/)?.[1];
@@ -124,6 +148,7 @@ if [ "$on" = computer ]; then
 	cat "$out"/{news,running,kept}.txt 2> /dev/null || true
 	grep -q 'has shown it' "$out/news.txt"
 	[ "$(uname)" = Linux ] || grep -q saloon-app "$out/running.txt"
+	grep -q call-engine "$out/engine.txt" || { echo 'The call engine did not run for a browser' && exit 1; }
 fi
 
 # A real notification, sent through Google the way the site's Worker sends one.

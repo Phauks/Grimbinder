@@ -235,7 +235,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:call-offer:v1': {
 		home: 'device',
-		why: "the room this computer was offered to for its call, and its program's key there"
+		why: 'the room this computer was offered to for its call, and its key there'
 	},
 	'grim-games:call-on-host:v3': {
 		home: 'device',
@@ -251,11 +251,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:own-app:v1': {
 		home: 'device',
-		why: 'that this computer downloaded our own app, so a room offers to open in it'
+		why: 'that this computer downloaded our own app, so a room offers to open in it, or its call to run there'
 	},
 	'grim-games:call-program:v1': {
 		home: 'device',
-		why: 'that this computer downloaded the program that carries a call'
+		why: 'that this computer downloaded the program that carried calls before our own app did'
 	},
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
 	'grim-games:call-volumes:v1': {

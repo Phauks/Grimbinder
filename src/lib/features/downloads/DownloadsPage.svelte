@@ -1,12 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
-	import { appFilePath } from '#lib/core/protocol/app-files.ts';
-	import { BRAND } from '#lib/core/brand.ts';
-	import { programPath, PROGRAM_SYSTEMS } from '#lib/core/sync/call-host.ts';
+	import { appFilePath, type ComputerSystem } from '#lib/core/protocol/app-files.ts';
 	import { UPLOAD_SHARE, uploadFor } from '#lib/core/sync/call-upload.ts';
 	import { megabytes } from './megabytes.ts';
-	import { downloadProgram, thisSystem } from '#lib/features/call-host/program-here.svelte.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import InstallSteps from '#lib/features/settings/InstallSteps.svelte';
@@ -46,13 +43,15 @@
 
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
+	/** This computer's system, from its browser. */
+	function thisSystem(): ComputerSystem {
+		if (/Windows/.test(navigator.userAgent)) return 'windows';
+		return /Mac OS X|Macintosh/.test(navigator.userAgent) ? 'mac' : 'linux';
+	}
 	const computer = thisPlatform() === 'desktop';
 	const device: Device = computer ? 'computer' : isIos(thisBrowser()) ? 'ios' : 'android';
 	const system = thisSystem();
-	/** Our own app's file for this computer. Linux's web engine has no calls: a browser's app does. */
-	const own = computer && system !== 'linux' ? system : undefined;
 	const inOwn = ownApp();
-	const hostName = `${BRAND.shortName} Host`;
 
 	const OTHERS = [
 		{ id: 'ios', name: 'downloads.ios' },
@@ -68,57 +67,41 @@
 	let shown = $state<(typeof OTHERS)[number]>(OTHERS[0]);
 	let open = $state(false);
 
-	const PROGRAMS = {
-		windows: { name: 'downloads.windows', short: 'downloads.windows', file: 'downloads.exe' },
-		mac: { name: 'downloads.macName', short: 'downloads.macName', file: 'downloads.dmg' },
-		linux: { name: 'downloads.linux', short: 'downloads.linuxShort', file: 'downloads.deb' }
-	} as const;
-	/** This computer's system first. */
-	const systems = computer
-		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
-		: PROGRAM_SYSTEMS;
-
 	/** The call 1080p's need is given for: a big game with its Storyteller. */
 	const PEOPLE = 13;
 	const upload = Math.ceil(uploadFor(PEOPLE, 1080) / UPLOAD_SHARE);
-	/** Linux's program only carries calls, so the rest is the web app's there. */
-	const onlyCalls = system === 'linux' && computer;
+	/** Linux's web engine has no calls: the app carries one there, and people join in a browser. */
+	const noCalls = system === 'linux' && computer;
 	const hd: ComparisonRow = [t('downloads.has.hd'), false, { when: t('downloads.has.hdIf') }];
-	const webOnly = (key: MessageKey): ComparisonRow => [words(key), true, false];
 	/** Not in the desktop app yet (Trevor, 2026-12-26: "Add a star ... as a coming soon feature"). */
-	const soon = (key: MessageKey): ComparisonRow =>
-		onlyCalls ? webOnly(key) : [words(key), true, SOON];
+	const soon = (key: MessageKey): ComparisonRow => [words(key), true, SOON];
 	const same: MessageKey[] = [
 		'downloads.has.games',
-		'downloads.has.calls',
+		...((noCalls ? [] : ['downloads.has.calls']) as MessageKey[]),
 		...({
 			ios: ['downloads.has.kept', 'downloads.has.noBar'],
 			android: ['downloads.has.noBar'],
 			computer: ['downloads.has.window']
 		}[device] as MessageKey[]),
-		'downloads.has.updates'
+		...((noCalls ? [] : ['downloads.has.updates']) as MessageKey[])
 	];
 	const groups: ComparisonGroup[] = [
 		{
 			title: t('downloads.differs'),
 			rows: [
 				hd,
-				onlyCalls
-					? webOnly('downloads.has.notify')
-					: [t('downloads.has.notify'), true, { when: t('downloads.has.notifyIf') }],
+				...(noCalls ? [[t('downloads.has.calls'), true, false] as ComparisonRow] : []),
+				// A .deb would ask for a password each time (programs/app/src/update.rs).
+				...(noCalls ? [[t('downloads.has.updates'), true, false] as ComparisonRow] : []),
+				[t('downloads.has.notify'), true, { when: t('downloads.has.notifyIf') }],
 				// A Home Screen app on an iPhone leaves links to Safari.
-				...(device === 'ios' ? [] : [soon('downloads.has.links')]),
-				...(onlyCalls ? same.map(webOnly) : [])
+				...(device === 'ios' ? [] : [soon('downloads.has.links')])
 			]
 		},
-		...(onlyCalls
-			? []
-			: [
-					{
-						title: t('downloads.same'),
-						rows: same.map((key): ComparisonRow => [words(key), true, true])
-					}
-				])
+		{
+			title: t('downloads.same'),
+			rows: same.map((key): ComparisonRow => [words(key), true, true])
+		}
 	];
 
 	const APP_ROWS = {
@@ -128,12 +111,13 @@
 			short: 'downloads.zipWindows',
 			file: 'downloads.zip'
 		},
-		mac: { name: 'downloads.macName', short: 'downloads.macName', file: 'downloads.dmg' }
+		mac: { name: 'downloads.macName', short: 'downloads.macName', file: 'downloads.dmg' },
+		linux: { name: 'downloads.linux', short: 'downloads.linuxShort', file: 'downloads.deb' }
 	} as const;
 	type AppRow = keyof typeof APP_ROWS;
 	const appRow = (id: AppRow, version?: string): Kept => ({
 		path: appFilePath(id, version),
-		system: id === 'mac' ? 'mac' : 'windows',
+		system: id === 'windows-zip' ? 'windows' : id,
 		name: words(APP_ROWS[id].name),
 		short: APP_ROWS[id].short,
 		file: APP_ROWS[id].file,
@@ -144,21 +128,13 @@
 		},
 		testid: `download-app-${id}`
 	});
-	const APP_ORDER: AppRow[] =
-		system === 'mac' ? ['mac', 'windows', 'windows-zip'] : ['windows', 'windows-zip', 'mac'];
+	/** This computer's first. */
+	const APP_ORDER = (Object.keys(APP_ROWS) as AppRow[]).toSorted(
+		(a, b) => Number(b.startsWith(system)) - Number(a.startsWith(system))
+	);
 	const appFiles = APP_ORDER.map((id) => appRow(id));
-	const programs = systems.map((each): Kept => ({
-		path: programPath(each),
-		system: each,
-		name: words(PROGRAMS[each].name),
-		short: PROGRAMS[each].short,
-		file: PROGRAMS[each].file,
-		get: () => downloadProgram(each),
-		testid: `download-${each}`
-	}));
-	/** What a host here downloads: our own app, or on Linux the program beside the browser. */
-	const forHosts = own ? appFiles[0] : programs[0];
-	const zip = own === 'windows' ? appFiles[1] : undefined;
+	const forHosts = appFiles[0];
+	const zip = system === 'windows' ? appFiles[1] : undefined;
 
 	let past = $state<PastVersion[]>([]);
 	async function readOlder(): Promise<void> {
@@ -176,8 +152,7 @@
 	onMount(() => {
 		if (!computer) return;
 		void readOlder();
-		for (const { path } of [...appFiles, ...programs])
-			void aboutInstaller(path).then((said) => (about[path] = said));
+		for (const { path } of appFiles) void aboutInstaller(path).then((said) => (about[path] = said));
 	});
 	/** "Version 1.0.7 · 9.8 MB · .exe file", as much of it as the server has said. */
 	function fileLine({ path, file }: Kept): string {
@@ -217,7 +192,7 @@
 {#snippet desktop()}
 	<div class="way">
 		<DownloadPicture kind="call" />
-		<h2>{onlyCalls ? hostName : t('downloads.desktop')}</h2>
+		<h2>{t('downloads.desktop')}</h2>
 		<p class="note">{t('downloads.desktop.who')}</p>
 		{#if computer}
 			<div class="buttons">
@@ -234,7 +209,7 @@
 				{/if}
 			</div>
 			<p class="note">
-				{onlyCalls ? t('downloads.beside') : fileLine(forHosts)}
+				{fileLine(forHosts)}
 			</p>
 		{:else}
 			<p class="note">{t('downloads.onlyComputer')}</p>
@@ -261,7 +236,7 @@
 		{/each}
 	</div>
 	{#if computer}
-		<Versions {appFiles} {programs} {past} {about} {download} />
+		<Versions {appFiles} {past} {about} {download} />
 	{/if}
 </Page>
 

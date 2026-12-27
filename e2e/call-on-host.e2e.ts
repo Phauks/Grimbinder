@@ -65,16 +65,24 @@ async function offers(page: Page, servers: Locator): Promise<void> {
 	await adult.getByRole('button', { name: 'Confirm' }).tap();
 }
 
-/** This computer has the program already, and nothing on this machine takes its link. */
-const hasProgram = (page: Page) =>
-	page.addInitScript(() => {
-		localStorage.setItem('grim-games:call-program:v1', 'true');
+/**
+ * This computer downloaded our own app, or has only the program before it, and nothing on this
+ * machine takes their links; the links that were followed.
+ */
+async function hasDownloaded(page: Page, what: 'own-app' | 'call-program'): Promise<string[]> {
+	const followed: string[] = [];
+	await page.exposeFunction('followed', (link: string) => void followed.push(link));
+	await page.addInitScript((what) => {
+		localStorage.setItem(`grim-games:${what}:v1`, 'true');
 		addEventListener('click', (event) => {
 			const link = event.target;
-			if (link instanceof HTMLAnchorElement && link.protocol === 'grim-games-host:')
-				event.preventDefault();
+			if (!(link instanceof HTMLAnchorElement) || !link.href.includes('://call/')) return;
+			event.preventDefault();
+			(window as unknown as { followed: (link: string) => void }).followed(link.href);
 		});
-	});
+	}, what);
+	return followed;
+}
 
 /** Sits the player `name` in the first seat, where a retry's new game has them already. */
 async function takeSeat(player: Page, name: string): Promise<void> {
@@ -122,7 +130,7 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 		permissions: ['microphone', 'camera']
 	});
 	const ann = await theirs.newPage();
-	await hasProgram(ann);
+	const followed = await hasDownloaded(ann, 'own-app');
 	await ann.goto(`/join/${code}`);
 	await openTab(ann, 'Grim');
 	await takeSeat(ann, 'Ann');
@@ -133,6 +141,7 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 	await offers(ann, anns);
 	const { key } = (await (await made).json()) as { key: string };
 	expect((await anns.boundingBox())!.height).toBe(height);
+	expect(followed).toEqual([`games.grim.saloon://call/${code}#${key}`]);
 	const close = await program(baseURL!, code, key);
 	await expect(server(anns, 'Your computer')).toBeVisible();
 	await expect(servers).toContainText('Up to 1080p with');
@@ -188,6 +197,21 @@ test('a device that can’t host gets the way to Downloads, in a new tab', async
 		(await opened).getByRole('table', { name: 'The web app and the desktop app' })
 	).toBeVisible();
 	await expect(servers).toBeVisible();
+});
+
+test('a computer with only the old program still uses it, and is told of the app', async ({
+	browser
+}, testInfo) => {
+	const context = await browser.newContext({ ...testInfo.project.use, userAgent: COMPUTER });
+	const page = await context.newPage();
+	const followed = await hasDownloaded(page, 'call-program');
+	const code = await roomWithVoice(page);
+	const servers = await serversOf(page);
+	await expect(servers).toContainText('Host is now part of Midnight Saloon');
+	await expect(servers.getByTestId('call-downloads')).toBeVisible();
+	await offers(page, servers);
+	await expect.poll(() => followed[0]).toContain(`grim-games-host://call/${code}#`);
+	await context.close();
 });
 
 test('our own app carries the call itself, and asks before it closes', async ({

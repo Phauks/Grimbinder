@@ -36,6 +36,7 @@
 	     credits. The licences travel with the app too, in static/licences/. -->
 	<p class="icon-credit">{t('shell.iconCredit')}</p>
 	<p class="icon-credit">{t('shell.uiIconCredit')}</p>
+	<p class="icon-credit">{t('shell.tuxCredit')}</p>
 	<p class="icon-credit">{t('shell.flagCredit')}</p>
 	<p class="icon-credit">{t('shell.noiseCredit')}</p>
 	<p class="icon-credit">{t('shell.captionsCredit')}</p>

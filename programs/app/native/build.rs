@@ -12,6 +12,8 @@ fn main() {
         "push_words",
         "carry_start",
         "carry_stop",
+        "carry_said",
+        "carry_awake",
         "close_app",
     ])
     .android_path("android")

@@ -1,4 +1,4 @@
-/** Installers our server keeps: the app's (plan M205) and the call program's (plan M197). */
+/** The installers of our own app that our server keeps (plan M205). */
 import {
 	APP_VERSION_HEADER,
 	APP_VERSIONS_PATH,

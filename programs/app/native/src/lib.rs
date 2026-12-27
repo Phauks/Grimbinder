@@ -38,6 +38,8 @@ pub fn init<R: Runtime>(
         .invoke_handler(tauri::generate_handler![
             carry::carry_start,
             carry::carry_stop,
+            carry::carry_said,
+            carry::carry_awake,
             carry::close_app,
             news::push_state,
             news::push_ask,
@@ -69,6 +71,9 @@ pub fn init<R: Runtime>(
         })
         .build()
 }
+
+#[cfg(desktop)]
+pub use carry::{CALL_WINDOW, carry_here};
 
 /// Whether the app goes on when its window is closed, to show notifications.
 #[cfg(desktop)]

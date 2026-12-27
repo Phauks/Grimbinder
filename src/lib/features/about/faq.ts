@@ -1,4 +1,4 @@
-import { SITE_URL } from '#lib/core/brand.ts';
+import { BRAND, SITE_URL } from '#lib/core/brand.ts';
 import { versioned } from '#lib/core/api-guide/version.ts';
 import { OPEN_GAMES_API } from '#lib/core/sync/open-games-feed.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -42,6 +42,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 				{
 					question: t('faq.ownCall'),
 					answer: t('faq.ownCall.answer', {
+						app: BRAND.shortName,
 						downloads: t('shell.navDownloads'),
 						servers: t('voice.servers.title'),
 						offer: t('voice.servers.offer')

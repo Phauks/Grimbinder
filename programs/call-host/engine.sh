@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the engine where Tauri bundles it from (app/binaries), named for the computer it is for.
+# Builds the engine where Tauri bundles it from (../app/binaries), named for the computer it is for.
 # engine.sh [rust target]: this computer's by default; `universal-apple-darwin` runs on every Mac.
 set -euo pipefail
 cd "$(dirname "$0")/engine"
 target=${1:-$(rustc -vV | sed -n 's/^host: //p')}
-out=../app/binaries/call-engine
-mkdir -p ../app/binaries
+out=../../app/binaries/call-engine
+mkdir -p ../../app/binaries
 
 build() { # rust target, GOOS, GOARCH, ending
 	CGO_ENABLED=0 GOOS=$2 GOARCH=$3 go build -trimpath -ldflags "-s -w ${5:-}" -o "$out-$1${4:-}" .

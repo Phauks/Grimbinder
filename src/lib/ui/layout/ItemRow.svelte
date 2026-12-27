@@ -10,7 +10,8 @@
 	 * Workshop item and in a room use it.
 	 */
 	interface Props {
-		icon: IconSlot;
+		/** Or a snippet, for a picture as large as an icon. */
+		icon: IconSlot | Snippet;
 		name: string;
 		/** The muted line under the name, cut short with an ellipsis. */
 		line: string;
@@ -50,7 +51,9 @@
 {/snippet}
 
 <li class="row" class:dashed class:ended={!!end}>
-	<span class="icon"><Icon name={icon} /></span>
+	<span class="icon"
+		>{#if typeof icon === 'string'}<Icon name={icon} />{:else}{@render icon()}{/if}</span
+	>
 	{#if href}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
 		<a class="what" {href}>{@render what()}</a>

@@ -8,7 +8,7 @@
 	import { barHeight, mbps, runsLow, type HostState } from './host-state.ts';
 
 	/**
-	 * The whole window of the call host program (Trevor, 2026-12-25, picked as pictured): what
+	 * The app's whole window for a call it carries (Trevor, 2026-12-25, picked as pictured): what
 	 * runs here, how much upload it takes, who is in it, and the way to stop.
 	 */
 	interface Props {

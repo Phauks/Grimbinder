@@ -1,5 +1,5 @@
 /**
- * What the window of the call host program shows (plan M197), from what its engine says
+ * What the app's window for a call it carries shows (plan M197), from what the engine says
  * (`programs/call-host/engine/main.go`).
  */
 export type HostStatus = 'idle' | 'connecting' | 'connected' | 'hosting' | 'ended' | 'outdated';
@@ -14,8 +14,7 @@ export interface HostPerson {
 export type EngineEvent =
 	| { type: 'status'; status: HostStatus; code?: string }
 	| { type: 'figures'; game?: string; people?: HostPerson[]; up: number }
-	| { type: 'speed'; up: number }
-	| { type: 'awake'; on: boolean };
+	| { type: 'speed'; up: number };
 
 export interface HostState {
 	status: HostStatus;
@@ -50,7 +49,12 @@ export const newHostState = (): HostState => ({
 export function hears(state: HostState, event: EngineEvent): HostState {
 	switch (event.type) {
 		case 'status':
-			return { ...state, status: event.status, code: event.code ?? '' };
+			return {
+				...state,
+				status: event.status,
+				code: event.code ?? '',
+				...(['idle', 'ended', 'outdated'].includes(event.status) && { people: [], up: 0 })
+			};
 		case 'speed':
 			return { ...state, have: event.up };
 		case 'figures': {
@@ -88,7 +92,7 @@ export const mbps = (up: number): string => (up >= 20 ? String(Math.round(up)) :
 export function parseEngineLine(line: string): EngineEvent | null {
 	try {
 		const event = JSON.parse(line) as { type?: unknown };
-		return ['status', 'figures', 'speed', 'awake'].includes(String(event.type))
+		return ['status', 'figures', 'speed'].includes(String(event.type))
 			? (event as EngineEvent)
 			: null;
 	} catch {

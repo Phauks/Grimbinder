@@ -9,11 +9,14 @@ import { readStored, writeStored } from './stored.ts';
 
 const KEY = 'grim-games:own-app:v1';
 
-/** Whether to offer the app here: it was downloaded in this browser, and this isn't it. */
-export const offersApp = (): boolean => !ownApp() && readStored(KEY) === true;
-
 /** The app was downloaded in this browser. */
+export const appKept = (): boolean => readStored(KEY) === true;
 export const appDownloaded = (): void => void writeStored(KEY, true);
+/** It didn't open, so it may be gone from here. */
+export const appLost = (): void => void writeStored(KEY, undefined);
+
+/** Whether to offer the app here: this browser downloaded it, and this isn't it. */
+export const offersApp = (): boolean => !ownApp() && appKept();
 
 /** Opens a page of the site in the app; the browser asks first whether it may. */
 export const openInApp = (path: string): void => follow(`${APP_SCHEME}://open${path}`);

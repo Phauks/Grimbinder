@@ -13,21 +13,15 @@
 import {
 	ANSWER_MS,
 	parseCallHostSays,
-	PROGRAM_SYSTEMS,
-	programPath,
 	SILENT_MS,
 	type CallHostAsk,
 	type CallHostIdle,
-	type CallHostPeople,
-	type ProgramSystem
+	type CallHostPeople
 } from '../src/lib/core/sync/call-host.ts';
-import { BRAND } from '../src/lib/core/brand.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { clientAddress, noStore, text } from './http.ts';
-import { giveFile, keepFile } from './kept-files.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
-import { fromWorkflow } from './github-proof.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import type { Reach } from '../src/lib/core/sync/call-computers.ts';
@@ -37,31 +31,6 @@ import type { RoomEnv } from './room-env.ts';
 import { linkGame } from './room-preview.ts';
 import { namesOf } from './room-voice-roster.ts';
 import { gameName } from './link-preview.ts';
-
-/** The installers, one for each system, in the BUILD_FILES bucket under `call-host/`. */
-const INSTALLERS: Record<ProgramSystem, string> = { windows: 'exe', mac: 'dmg', linux: 'deb' };
-
-/**
- * `/api/call-host/program/<system>`: the program's installer. The workflow that builds it puts it
- * here (.github/workflows/call-host.yml).
- */
-export async function handleCallProgram(
-	request: Request,
-	env: { BUILD_FILES?: R2Bucket },
-	url: URL
-): Promise<Response | undefined> {
-	const system = PROGRAM_SYSTEMS.find((one) => programPath(one) === url.pathname);
-	if (!system) return undefined;
-	const key = `call-host/${INSTALLERS[system]}`;
-	if (request.method === 'PUT') {
-		if (!env.BUILD_FILES) return text('Nothing to keep', 400);
-		if (!(await fromWorkflow(request, 'call-host.yml', url.origin)))
-			return text('Not allowed', 403);
-		await keepFile(env.BUILD_FILES, key, await request.arrayBuffer());
-		return new Response(null, { status: 204 });
-	}
-	return giveFile(request, env.BUILD_FILES, key, `${BRAND.fileSlug}-host.${INSTALLERS[system]}`);
-}
 
 export const CALL_HOST_ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
 const TAG = 'call-host';
