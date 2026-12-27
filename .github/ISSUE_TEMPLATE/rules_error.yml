@@ -1,25 +1,25 @@
 name: Rules or character error
-description: The app disagrees with the official wiki about a character, jinx, night order or rule.
+description: The app disagrees with a game's own rules about a character, clash, night order or rule.
 title: '[Rules] '
 labels: [rules]
 body:
   - type: markdown
     attributes:
       value: |
-        The [official wiki](https://wiki.bloodontheclocktower.com) is the rules authority. Please link the page and describe the difference in your own words.
+        The game's own rules are the authority. For a game from the Workshop, please link its page, and describe the difference in your own words.
   - type: input
     id: character
     attributes:
-      label: Character, jinx or rule
-      description: e.g. "Fortune Teller", "Spy + Damsel jinx", "first-night order".
+      label: Character, clash or rule
+      description: e.g. "Barkeep", "Jinxed Coin + Railroad Tycoon", "first-night order".
     validations:
       required: true
   - type: input
-    id: wiki
+    id: game
     attributes:
-      label: Wiki page
-      description: Link to the wiki page the app should match.
-      placeholder: https://wiki.bloodontheclocktower.com/...
+      label: Game
+      description: Its name, or a link to its Workshop page.
+      placeholder: Last Orders
     validations:
       required: true
   - type: textarea
@@ -32,14 +32,14 @@ body:
     id: should-be
     attributes:
       label: What it should be
-      description: In your own words; please don't paste wiki text.
+      description: In your own words.
     validations:
       required: true
   - type: input
     id: page
     attributes:
       label: Page
-      description: Where you saw it, e.g. /reference#witch.
+      description: Where you saw it, e.g. /reference#barkeep.
   - type: input
     id: build
     attributes:

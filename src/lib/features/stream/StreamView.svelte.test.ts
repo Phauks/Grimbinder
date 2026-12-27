@@ -24,7 +24,7 @@ function game(more: Partial<ShownStream> = {}): ShownStream {
 		asleep: false,
 		seats,
 		storyteller: { person: { speaker: 'storyteller', name: 'Morgan' } },
-		script: 'Trouble Brewing',
+		script: 'First Round',
 		board: { now: { kind: 'day', number: 2 } },
 		...more
 	} as ShownStream;

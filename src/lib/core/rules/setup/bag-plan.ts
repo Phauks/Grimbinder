@@ -178,7 +178,7 @@ export function planBag(input: BagPlanInput): BagPlan {
 		if (isRuleCharacter(character.type, input.ruleset)) {
 			issues.push({
 				code: 'rule-character',
-				message: `${character.name} is a rule character, not dealt to a player: add it to the grimoire instead.`,
+				message: `${character.name} is a rule character, not dealt to a player: add it from Add rule instead.`,
 				characters: [id]
 			});
 			continue;

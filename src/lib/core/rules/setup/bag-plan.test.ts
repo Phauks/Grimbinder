@@ -444,7 +444,7 @@ describe('a character picked and never dealt that has its own setup token', () =
 });
 
 describe('the draw', () => {
-	// A 5-player Trouble Brewing-style bag with a Drunk, built with BuildBag.
+	// A 5-player First Round-style bag with a Drunk, built with BuildBag.
 	function drawGame() {
 		const { session, ctx, seats } = newGame(5, { ctx: testContext({ seed: 7 }) });
 		const bag = plan(

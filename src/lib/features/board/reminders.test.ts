@@ -52,7 +52,7 @@ describe('reminderGroups', () => {
 	it('offers characters in play, and only global reminders of those never in the bag', () => {
 		const groups = reminderGroups(game(), characters);
 		const ids = groups.map((g) => g.character.id);
-		// Trouble Brewing lists the Drunk (an Outsider) before the Apothecary (a Minion).
+		// First Round lists the Drunk (an Outsider) before the Apothecary (a Minion).
 		expect(ids.indexOf('impostor')).toBeLessThan(ids.indexOf('apothecary'));
 		expect(groups.find((g) => g.character.id === 'apothecary')?.labels).toEqual(['Poisoned']);
 		// Tokens given out by hand: any player may secretly be the Drunk.

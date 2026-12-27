@@ -174,7 +174,7 @@ describe('the live room', () => {
 			avatar: 'initials',
 			tagline: '  Always   the Piano Player ',
 			details: [
-				{ label: 'Favorite script', text: 'Trouble Brewing' },
+				{ label: 'Favorite script', text: 'First Round' },
 				{ label: 'No text', text: ' ' },
 				'nonsense'
 			]
@@ -183,14 +183,14 @@ describe('the live room', () => {
 			memberId: 'alex',
 			avatar: 'initials',
 			tagline: 'Always the Piano Player',
-			details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
+			details: [{ label: 'Favorite script', text: 'First Round' }]
 		});
 		// The same words again change nothing; new ones replace the old.
 		expect(
 			setLook(room, 'alex', {
 				avatar: 'initials',
 				tagline: 'Always the Piano Player',
-				details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
+				details: [{ label: 'Favorite script', text: 'First Round' }]
 			})
 		).toBe(room);
 		expect(setLook(room, 'alex', { avatar: 'initials' }).members[0]).toEqual({
@@ -204,7 +204,7 @@ describe('the live room', () => {
 		room = seated(room, 'sam', 'Sam', 'b');
 		const words = {
 			tagline: 'Always the Piano Player',
-			details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
+			details: [{ label: 'Favorite script', text: 'First Round' }]
 		};
 		expect(playerView(room, 'sam').profiles).toEqual({ a: words });
 		expect(townView(room).profiles).toEqual({ a: words });
@@ -543,10 +543,10 @@ describe('what a phone sees before it joins', () => {
 	it('marks a script with no characters of its own as official', () => {
 		expect(
 			roomPreview(newRoom('hash'), {
-				meta: { name: 'Trouble Brewing' },
+				meta: { name: 'First Round' },
 				entries: [{ kind: 'official', id: 'barkeep' }]
 			}).script
-		).toEqual({ name: 'Trouble Brewing', official: true });
+		).toEqual({ name: 'First Round', official: true });
 	});
 });
 

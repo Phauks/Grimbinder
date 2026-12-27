@@ -185,7 +185,7 @@ function record(overrides: Partial<GameRecord>): GameRecord {
 		role: 'storyteller',
 		createdAt: 0,
 		endedAt: 0,
-		script: { name: 'Trouble Brewing' },
+		script: { name: 'First Round' },
 		days: 3,
 		finalThree: false,
 		seats: [],
@@ -235,7 +235,7 @@ describe('historyStats', () => {
 		winner: 'good',
 		endReason: 'character:saloonowner',
 		days: 2,
-		script: { name: 'Sects & Violets', author: 'TPI' },
+		script: { name: 'Loose Talk', author: 'TPI' },
 		seats: [
 			{
 				seatId: '1',
@@ -299,8 +299,8 @@ describe('historyStats', () => {
 	it('counts games and wins per script, telling scripts apart by name and author', () => {
 		const { scripts } = historyStats([a, b, c]);
 		expect(scripts.map((s) => [s.name, s.author, s.games, s.wins])).toEqual([
-			['Trouble Brewing', undefined, 2, { good: 0, evil: 1 }],
-			['Sects & Violets', 'TPI', 1, { good: 1, evil: 0 }]
+			['First Round', undefined, 2, { good: 0, evil: 1 }],
+			['Loose Talk', 'TPI', 1, { good: 1, evil: 0 }]
 		]);
 		expect(scripts[0].lastPlayed).toBe(3);
 		// Each script's games, most recent first, for the players' feedback kept per game.

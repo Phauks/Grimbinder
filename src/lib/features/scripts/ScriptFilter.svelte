@@ -25,7 +25,7 @@
 	let { column, filters = $bindable(), onchoose, close }: Props = $props();
 
 	const KINDS = [
-		['', 'scripts.botc.type.any'],
+		['', 'scripts.site.type.any'],
 		['Full', 'scripts.kind.Full'],
 		['Teensyville', 'scripts.kind.Teensyville']
 	] as const;
@@ -41,14 +41,14 @@
 <div class="filter" data-testid="script-filter-{column}">
 	{#if column === 'author'}
 		<TextField
-			label={t('scripts.botc.author')}
+			label={t('scripts.site.author')}
 			bind:value={filters.author}
 			enterkeyhint="search"
 			oncommit={close}
 		/>
 	{:else if column === 'kind'}
 		<FilterOptions
-			legend={t('scripts.botc.scriptType')}
+			legend={t('scripts.site.scriptType')}
 			hideLegend
 			name="script-kind"
 			options={KINDS.map(([value, key]) => ({ value, label: t(key) }))}
@@ -59,11 +59,11 @@
 			}}
 		/>
 	{:else}
-		{#each [['include', 'scripts.botc.includes'], ['exclude', 'scripts.botc.leavesOut']] as const as [list, key] (list)}
-			<section class="chosen" aria-label={t('scripts.botc.listCharacters', { list: t(key) })}>
+		{#each [['include', 'scripts.site.includes'], ['exclude', 'scripts.site.leavesOut']] as const as [list, key] (list)}
+			<section class="chosen" aria-label={t('scripts.site.listCharacters', { list: t(key) })}>
 				<div class="chosen-head">
 					<h3>{t(key)}</h3>
-					<Button onclick={() => onchoose(list)}>{t('scripts.botc.choose')}</Button>
+					<Button onclick={() => onchoose(list)}>{t('scripts.site.choose')}</Button>
 				</div>
 				<p class="badges" data-testid="filter-{list}">
 					{#each filters[list] as id (id)}
@@ -75,17 +75,17 @@
 			</section>
 		{/each}
 		<Toggle
-			label={t('scripts.botc.oneDemon')}
+			label={t('scripts.site.oneDemon')}
 			checked={filters.oneDemon}
 			onChange={(v) => (filters.oneDemon = v)}
 		/>
 		<Toggle
-			label={t('scripts.botc.officialOnly')}
+			label={t('scripts.site.officialOnly')}
 			checked={filters.officialOnly}
 			onChange={(v) => (filters.officialOnly = v)}
 		/>
 		<!-- Clearing a filter deletes nothing, so it is the clear-X, not the trash can. -->
-		<IconButton icon="close" label={t('scripts.botc.clear')} onclick={clearCharacters} />
+		<IconButton icon="close" label={t('scripts.site.clear')} onclick={clearCharacters} />
 	{/if}
 </div>
 

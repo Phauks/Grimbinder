@@ -562,7 +562,7 @@ export function readJinxRules(
 			if (effect) rules[key] = effect;
 		}
 		if (Object.keys(rules).length === 0) {
-			issues.add(at, 'a jinx entry needs at least one rule');
+			issues.add(at, 'a pair needs at least one rule');
 			continue;
 		}
 		if (self)

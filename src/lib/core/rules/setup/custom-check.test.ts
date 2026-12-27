@@ -122,7 +122,7 @@ describe('customCheck', () => {
 		const { own, input } = setup([{ id: '_meta', name: 'T' }, WHISPERER, 'outlaw']);
 		const whisperer = own('whisperer');
 		const check = customCheck(whisperer, input([whisperer]));
-		expect(check.day.map((d) => d.text)).toContain('involves madness');
+		expect(check.day.map((d) => d.text)).toContain('involves bluffing');
 		expect(check.day.every((d) => d.source === 'guessed')).toBe(true);
 		expect(check.guesses).toBeGreaterThanOrEqual(check.day.length + 2);
 	});

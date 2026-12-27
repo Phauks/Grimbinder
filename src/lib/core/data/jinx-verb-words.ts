@@ -137,7 +137,7 @@ export const VERB_WORDS: {
 		}
 	},
 	grimoire: {
-		label: 'Grimoire shown',
+		label: 'Board shown',
 		fields: {
 			hides: { label: 'Hides' },
 			'hides<All>': { names: { all: 'All of it' } },
@@ -306,7 +306,7 @@ export const VERB_WORDS: {
 	},
 	patch: {
 		label: 'Works differently',
-		about: 'Rules in place of its own while the jinx holds.',
+		about: 'Rules in place of its own while both are in play.',
 		fields: { parts: { label: 'Rules text' } }
 	}
 };

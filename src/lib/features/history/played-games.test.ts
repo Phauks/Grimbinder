@@ -9,7 +9,7 @@ import { docId, fromBody } from './record-docs.ts';
 
 const gameId = 'g1' as GameId;
 const seatId = 's1' as SeatId;
-const script = { meta: { name: 'Trouble Brewing' }, entries: [] } as unknown as Script;
+const script = { meta: { name: 'First Round' }, entries: [] } as unknown as Script;
 const view = (over: Partial<PlayerView> = {}): PlayerView =>
 	({
 		type: 'player-view',
@@ -46,7 +46,7 @@ describe('the games a phone played in', () => {
 	it('keeps who won, the day it ended on and what this player was shown', () => {
 		expect(playedGameOf(view(), script, undefined, 500)).toMatchObject({
 			gameId,
-			script: 'Trouble Brewing',
+			script: 'First Round',
 			storyteller: 'Robin',
 			endedAt: 500,
 			winner: 'good',

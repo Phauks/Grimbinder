@@ -9,7 +9,7 @@ const data = testGameData();
 const chars = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
 
 describe('scriptFacts', () => {
-	it('counts Trouble Brewing by type, with no jinxes', () => {
+	it('counts First Round by type, with no jinxes', () => {
 		const tb = testGameScript('first-round');
 		const facts = scriptFacts(tb.characters, data.jinxes);
 		expect(facts.counts).toMatchObject({ townsfolk: 13, outsider: 4, minion: 4, demon: 1 });

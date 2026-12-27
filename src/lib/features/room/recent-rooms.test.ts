@@ -3,7 +3,7 @@ import { MAX_RECENT_ROOMS, parseRecentRooms, withRecentRoom } from './recent-roo
 
 describe('the rooms this phone joined', () => {
 	it('puts the latest first and keeps a few', () => {
-		let rooms = withRecentRoom([], { code: '111111', script: 'Trouble Brewing', at: 1 });
+		let rooms = withRecentRoom([], { code: '111111', script: 'First Round', at: 1 });
 		for (let i = 2; i <= MAX_RECENT_ROOMS + 1; i++) {
 			rooms = withRecentRoom(rooms, { code: `${i}`.repeat(6), at: i });
 		}
@@ -11,11 +11,11 @@ describe('the rooms this phone joined', () => {
 	});
 
 	it("keeps a room's script name when it is opened again before the script arrives", () => {
-		const rooms = withRecentRoom([{ code: '111111', script: 'Trouble Brewing', at: 1 }], {
+		const rooms = withRecentRoom([{ code: '111111', script: 'First Round', at: 1 }], {
 			code: '111111',
 			at: 2
 		});
-		expect(rooms).toEqual([{ code: '111111', script: 'Trouble Brewing', at: 2 }]);
+		expect(rooms).toEqual([{ code: '111111', script: 'First Round', at: 2 }]);
 	});
 
 	it('reopens a room the way it was last opened, as a player or a Public Town display', () => {

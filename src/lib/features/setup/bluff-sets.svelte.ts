@@ -9,7 +9,7 @@ import {
 	bluffSetFor,
 	bluffSetLabel,
 	DEMON_SET,
-	LUNATIC_SET,
+	BELIEVER_SET,
 	randomBelieverBluffs,
 	randomBluffs,
 	setBluffs,
@@ -68,9 +68,15 @@ export class BluffSets {
 		$effect(() => {
 			const { game, send } = this.#context();
 			const has = this.#believer;
-			if (had && !has && game && game.bluffs.length > LUNATIC_SET && !game.bluffNames[LUNATIC_SET])
-				if (send({ type: 'RemoveBluffSet', set: LUNATIC_SET }))
-					untrack(() => setupSelection.removeBluffSet(LUNATIC_SET));
+			if (
+				had &&
+				!has &&
+				game &&
+				game.bluffs.length > BELIEVER_SET &&
+				!game.bluffNames[BELIEVER_SET]
+			)
+				if (send({ type: 'RemoveBluffSet', set: BELIEVER_SET }))
+					untrack(() => setupSelection.removeBluffSet(BELIEVER_SET));
 			had = has;
 		});
 	}
@@ -81,7 +87,7 @@ export class BluffSets {
 	});
 
 	/** The sets always there: the Demon's, and the Lunatic's while one is chosen. */
-	readonly #fixed: number = $derived(this.#believer ? LUNATIC_SET + 1 : 1);
+	readonly #fixed: number = $derived(this.#believer ? BELIEVER_SET + 1 : 1);
 
 	readonly sets: BluffSet[] = $derived.by(() => {
 		const { game, characters, inPlay, players } = this.#context();

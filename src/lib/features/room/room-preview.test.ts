@@ -29,7 +29,7 @@ describe('the game a room code opens', () => {
 
 	it('takes no edition logo for a homebrew script named like an edition', () => {
 		expect(
-			toGamePreview({ open: true, script: { name: 'Trouble Brewing', official: false } })?.logo
+			toGamePreview({ open: true, script: { name: 'First Round', official: false } })?.logo
 		).toBeUndefined();
 	});
 });

@@ -26,8 +26,8 @@ export type MadnessChosenBy = (typeof MADNESS_CHOSEN_BY)[number];
 export const madness = partWords(
 	specPart(
 		'day',
-		'Madness',
-		'A player it makes mad may be executed or die for breaking it.',
+		'Must bluff',
+		'A player who must bluff may be executed or die for not doing it.',
 		obj({
 			token: opt(TOKEN),
 			breaking: oneOf(MADNESS_BREAKING),
@@ -47,8 +47,8 @@ export const madness = partWords(
 	),
 	{
 		token: {
-			label: 'Marks the mad player',
-			about: 'Left empty, its own player is mad.'
+			label: 'Marks the bluffing player',
+			about: 'Left empty, its own player bluffs.'
 		},
 		breaking: {
 			label: 'Breaking it means',
@@ -62,7 +62,7 @@ export const madness = partWords(
 			about: 'A second player who might die instead or as well.'
 		},
 		chosenBy: {
-			label: 'Mad player chosen by',
+			label: 'Bluffing player chosen by',
 			names: {
 				nominee: 'Today’s nominee'
 			}

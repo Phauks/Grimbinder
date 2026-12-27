@@ -37,7 +37,7 @@ export const themes = {
 	'themes.sampleSheet': 'Text on a sheet',
 	'themes.color.good-text': 'Good text',
 	'themes.color.evil-text': 'Evil text',
-	'themes.color.traveller-text': 'Traveller text',
+	'themes.color.traveller-text': '{traveller_one} text',
 	'themes.color.danger': 'Delete buttons',
 	'themes.problem.not-theme': 'This file isn’t a theme.',
 	'themes.problem.other-format': 'This theme was made for another version of the app.',

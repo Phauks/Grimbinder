@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readHistory, supersedingCommit } from '../build-info.ts';
+import { readHistory, shownVersion, supersedingCommit } from '../build-info.ts';
 
 // Trevor (2026-10-28): an update listed 0 changes, then the Changelog listed only one PR. A build
 // of an older commit had deployed after a newer one, and its clone kept only its own commit.
@@ -44,6 +44,14 @@ function shallowClone(from: string): string {
 	run(dir, `git clone --quiet --depth 1 --branch beta file://${from} .`);
 	return dir;
 }
+
+describe('shownVersion', () => {
+	it('shows a release candidate as people write it, and a release as it is', () => {
+		expect(shownVersion('1.0.0-rc1')).toBe('1.0.0.RC1');
+		expect(shownVersion('1.0.0-rc.2')).toBe('1.0.0.RC2');
+		expect(shownVersion('1.0.0')).toBe('1.0.0');
+	});
+});
 
 describe('readHistory', () => {
 	it('fetches the whole history on Workers Builds, so every PR is listed', () => {

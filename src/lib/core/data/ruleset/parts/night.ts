@@ -23,7 +23,7 @@ export const NIGHT = gamePart(
 					kind: oneOf(['host']),
 					bluffs: opt(
 						about(
-							'How many characters not in play the host shows the Demon, to pretend to be (Demon bluffs). None when left out.',
+							'How many characters not in play the host shows the killers’ side, to pretend to be (bluffs). None when left out.',
 							upTo(MAX_BLUFFS)
 						)
 					)

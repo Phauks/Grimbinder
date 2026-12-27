@@ -287,7 +287,7 @@ test('a game someone joined counts for them, and more once the grimoire is share
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 	await expect(phone.getByTestId('unlock-card')).toContainText('Outlaw');

@@ -105,8 +105,8 @@ describe('exclusive jinxes', () => {
 			name
 		);
 		expect(warnings.map((w) => w.message).sort()).toEqual([
-			'Jinxed Coin and Peeping Tom are jinxed: only one of them can be in play.',
-			'Jinxed Coin and Railroad Tycoon are jinxed: only one of them can be in play.'
+			'Jinxed Coin and Peeping Tom can’t both be in play.',
+			'Jinxed Coin and Railroad Tycoon can’t both be in play.'
 		]);
 		expect(activeJinxes(jinxes, ['peepingtom', 'illusionist']).map((j) => j.characters)).toEqual([
 			['illusionist', 'peepingtom']

@@ -38,7 +38,7 @@ export const ICON_SLOTS = {
 	exile: { label: 'Exile', choices: ['ph:door', 'ph:sign-out'] },
 	nominator: { label: 'Has nominated', choices: ['ph:hand-pointing', 'ph:megaphone'] },
 	nominated: { label: 'Was nominated', choices: ['ph:gavel', 'ph:scales'] },
-	demon: { label: 'Demon', choices: ['ph:mask-sad', 'ph:smiley-angry', 'ph:fire'] },
+	demon: { label: 'Masked face', choices: ['ph:mask-sad', 'ph:smiley-angry', 'ph:fire'] },
 	bag: { label: 'Bag', choices: ['ph:handbag', 'ph:tote', 'ph:bag-simple'] },
 	reminder: { label: 'Reminder', choices: ['ph:push-pin', 'ph:bookmark-simple', 'ph:tag'] },
 	players: { label: 'Players', choices: ['ph:users-three', 'ph:users'] },
@@ -164,7 +164,7 @@ export const ICON_SLOTS = {
 	changes: { label: 'Changes', choices: ['ph:git-diff', 'ph:arrows-left-right'] },
 	selectedOnly: { label: 'Show only selected', choices: ['ph:list-checks', 'ph:check-square'] },
 	expand: { label: 'Show or hide a section', choices: ['ph:caret-down', 'ph:caret-circle-down'] },
-	wiki: { label: 'Wiki link', choices: ['ph:arrow-square-out', 'ph:book-open-text'] },
+	wiki: { label: 'Outside link', choices: ['ph:arrow-square-out', 'ph:book-open-text'] },
 	status: { label: 'Status', choices: ['ph:pulse', 'ph:heartbeat'] },
 	openInNewTab: { label: 'Open in a new tab', choices: ['ph:arrow-square-out'] },
 	search: { label: 'Search', choices: ['ph:magnifying-glass'] },
@@ -249,9 +249,12 @@ export const ICON_SLOTS = {
 	/** One place higher or lower in a list the user orders, e.g. a ranked ballot (2026-10-26). */
 	moveUp: { label: 'Move up', choices: ['ph:arrow-up', 'ph:caret-up'] },
 	moveDown: { label: 'Move down', choices: ['ph:arrow-down', 'ph:caret-down'] },
-	traveller: { label: 'Traveller', choices: ['ph:person-simple-walk', 'ph:user-plus'] },
-	fabled: { label: 'Fabled and Loric', choices: ['ph:sparkle'] },
-	grimoire: { label: 'Grimoire', choices: ['ph:users-four', 'ph:circle-dashed'] },
+	traveller: {
+		label: 'Player who joined late',
+		choices: ['ph:person-simple-walk', 'ph:user-plus']
+	},
+	fabled: { label: 'Rule characters', choices: ['ph:sparkle'] },
+	grimoire: { label: 'Board', choices: ['ph:users-four', 'ph:circle-dashed'] },
 	arrange: { label: 'Seating', choices: ['ph:arrows-out-cardinal', 'ph:hand-grabbing'] },
 	more: { label: 'More actions', choices: ['ph:dots-three', 'ph:dots-three-vertical'] },
 	history: { label: 'History', choices: ['ph:clock-counter-clockwise', 'ph:list-bullets'] },

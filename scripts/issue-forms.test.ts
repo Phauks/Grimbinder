@@ -27,7 +27,7 @@ describe('issue forms', () => {
 			expect.arrayContaining(['build', 'page', 'device', 'error'])
 		);
 		expect(ids(ISSUE_FORMS.rules)).toEqual(
-			expect.arrayContaining(['character', 'wiki', 'build', 'page', 'device'])
+			expect.arrayContaining(['character', 'game', 'build', 'page', 'device'])
 		);
 	});
 });

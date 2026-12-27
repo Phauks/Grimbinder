@@ -1,6 +1,6 @@
 /**
  * Script builder order and output. Order is TPI's Sort Order (sort-order.ts), grouped by type
- * as on every official script, e.g. Trouble Brewing.
+ * as on every official script, e.g. First Round.
  */
 import { describe, expect, it } from 'vitest';
 import { loadScript } from '#lib/core/data/script.ts';

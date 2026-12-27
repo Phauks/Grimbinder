@@ -34,7 +34,9 @@
 	/** The row's note in a picker for `seatId`, when a jinx forbids it there. */
 	export function note(seatId: SeatId | undefined, character: Character): string | undefined {
 		if (seatId === undefined) return undefined;
-		return jinxForbidsBecoming(game, seatId, character.id, characters) ? 'Jinxed' : undefined;
+		return jinxForbidsBecoming(game, seatId, character.id, characters)
+			? t('characters.jinx')
+			: undefined;
 	}
 
 	/** Runs `go` now, or after Confirm when a jinx forbids `seatId` becoming `id`. */

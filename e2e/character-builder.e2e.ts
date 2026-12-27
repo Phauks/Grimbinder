@@ -83,7 +83,7 @@ test('the Script builder lists saved characters under My characters', async ({ p
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
 });
 
-// Abilities from standard parts (Trevor, 2026-10-18): the Sort Order opening, then setup
+// Abilities from standard parts (Trevor, 2026-10-18): its opening, then setup
 // changes built clause by clause, including a linked character as the Bell Ringer needs the Cattle Baron.
 test('an ability is built from its opening and setup changes', async ({ page }) => {
 	await page.goto('/build-character');
@@ -93,8 +93,8 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await ability.fill('choose a player: they learn something.');
 
 	await page.getByRole('combobox', { name: 'Opens with' }).tap();
-	await page.getByRole('option', { name: 'Each night*', exact: true }).tap();
-	await expect(ability).toHaveValue('Each night* choose a player: they learn something.');
+	await page.getByRole('option', { name: 'Nights 2+', exact: true }).tap();
+	await expect(ability).toHaveValue('Nights 2+: Pick 1 player. They learn something.');
 
 	const parts = page.getByTestId('setup-parts');
 	await expect(parts).toContainText('No setup changes');
@@ -105,7 +105,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+2 Outcasts]');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(ability).toHaveValue(
-		'Each night* choose a player: they learn something. [+2 Outcasts]'
+		'Nights 2+: Pick 1 player. They learn something. [+2 Outcasts]'
 	);
 
 	await add.tap();
@@ -118,7 +118,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await expect(dialog.getByTestId('setup-part-preview')).toHaveText('[+the Cattle Baron]');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(ability).toHaveValue(
-		'Each night* choose a player: they learn something. [+2 Outcasts. +the Cattle Baron]'
+		'Nights 2+: Pick 1 player. They learn something. [+2 Outcasts. +the Cattle Baron]'
 	);
 	await expect(
 		page.getByRole('checkbox', { name: 'Changes setup', includeHidden: true })
@@ -134,13 +134,13 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 	await pickNumber(dialog, 'Second number value', -1);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(ability).toHaveValue(
-		'Each night* choose a player: they learn something. [+2 or -1 Outcasts. +the Cattle Baron]'
+		'Nights 2+: Pick 1 player. They learn something. [+2 or -1 Outcasts. +the Cattle Baron]'
 	);
 
 	await parts.getByRole('button', { name: '+2 or -1 Outcasts options' }).tap();
 	await page.getByRole('menuitem', { name: 'Remove' }).tap();
 	await expect(ability).toHaveValue(
-		'Each night* choose a player: they learn something. [+the Cattle Baron]'
+		'Nights 2+: Pick 1 player. They learn something. [+the Cattle Baron]'
 	);
 });
 
@@ -217,13 +217,13 @@ test('one trash item clears a new character and deletes a saved one', async ({ p
 	await expectPageAction(page, 'Clear the character', false);
 });
 
-// The clauses official abilities use most, after the opening (Trevor, 2026-10-18): who is
-// chosen and what then happens, each written in TPI's words; typed text around them stays.
+// The clauses abilities use most, after the opening (Trevor, 2026-10-18): who is chosen and what
+// then happens; typed text around them stays.
 test('an ability gets who it chooses and what happens from drop-downs', async ({ page }) => {
 	await page.goto('/build-character');
 	const ability = page.getByTestId('character-ability');
-	await ability.fill('Each night*, you learn a number.');
-	await expect(page.getByRole('combobox', { name: 'Then' })).toContainText('you learn');
+	await ability.fill('Nights 2+: Learn a number.');
+	await expect(page.getByRole('combobox', { name: 'Then' })).toContainText('Learn');
 
 	const chooses = page.getByRole('combobox', { name: 'Chooses' });
 	const howMany = page.getByRole('combobox', { name: 'How many' });
@@ -237,35 +237,31 @@ test('an ability gets who it chooses and what happens from drop-downs', async ({
 	await expect(rounded).toBeDisabled();
 	await pickOption(page, chooses, 'Players');
 	await page.getByText('Can’t choose themselves', { exact: true }).tap();
-	await expect(ability).toHaveValue(
-		'Each night*, choose a player (not yourself): you learn a number.'
-	);
+	await expect(ability).toHaveValue('Nights 2+: Pick 1 other player. Learn a number.');
 
 	await page.getByRole('combobox', { name: 'Then' }).tap();
-	await page.getByRole('option', { name: 'they are poisoned', exact: true }).tap();
-	await expect(ability).toHaveValue(
-		'Each night*, choose a player (not yourself): they are poisoned a number.'
-	);
+	await page.getByRole('option', { name: 'They are poisoned', exact: true }).tap();
+	await expect(ability).toHaveValue('Nights 2+: Pick 1 other player. They are poisoned a number.');
 
 	// Any number or a share of the players, rounded up unless changed (Trevor, 2026-12-23).
-	await ability.fill('Each night*, choose a living player: they are drunk.');
+	await ability.fill('Nights 2+: Pick 1 living player. They are drunk.');
 	await expect(chooses).toHaveText('Alive players');
 	await expect(notSelf).not.toBeChecked();
 	await pickOption(page, howMany, '5');
-	await expect(ability).toHaveValue('Each night*, choose 5 alive players: they are drunk.');
+	await expect(ability).toHaveValue('Nights 2+: Pick 5 living players. They are drunk.');
 	await expect(rounded).toBeDisabled();
 	await pickOption(page, howMany, 'Half');
 	await expect(ability).toHaveValue(
-		'Each night*, choose half the alive players (rounded up): they are drunk.'
+		'Nights 2+: Pick half the living players (rounded up). They are drunk.'
 	);
 	await pickOption(page, rounded, 'Down');
 	await expect(ability).toHaveValue(
-		'Each night*, choose half the alive players (rounded down): they are drunk.'
+		'Nights 2+: Pick half the living players (rounded down). They are drunk.'
 	);
 	// Its rules say so too, for the night step's reminders.
 	await expect(page.getByRole('tab', { name: 'Rules · 1' })).toBeVisible();
 	await pickOption(page, chooses, 'None of these');
-	await expect(ability).toHaveValue('Each night*, they are drunk.');
+	await expect(ability).toHaveValue('Nights 2+: They are drunk.');
 	await expect(page.getByRole('tab', { name: 'Rules · 0' })).toBeVisible();
 });
 
@@ -501,10 +497,10 @@ test('a jinx is built with its partner and effects as fields (M79)', async ({ pa
 	await page.getByTestId('add-rule').tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a rule' });
 	await openTab(page, 'Setup');
-	await dialog.getByRole('button', { name: /^Jinxes/ }).tap();
+	await dialog.getByRole('button', { name: /^Pairs with other characters/ }).tap();
 
 	// The partner is picked with the character picker, not typed as an id.
-	await dialog.getByRole('button', { name: 'Add to Jinxes' }).tap();
+	await dialog.getByRole('button', { name: 'Add to Pairs with other characters' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Choose a character' })
 		.getByRole('button', { name: 'Piano Player', exact: true })
@@ -513,13 +509,13 @@ test('a jinx is built with its partner and effects as fields (M79)', async ({ pa
 
 	// Effects are added one at a time from the jinx verbs, each with its own fields.
 	await dialog.getByRole('combobox', { name: 'Add to Piano Player' }).tap();
-	await page.getByRole('option', { name: 'Grimoire shown', exact: true }).tap();
-	await expect(dialog.getByRole('combobox', { name: 'Grimoire shown', exact: true })).toHaveText(
+	await page.getByRole('option', { name: 'Board shown', exact: true }).tap();
+	await expect(dialog.getByRole('combobox', { name: 'Board shown', exact: true })).toHaveText(
 		/All of it/
 	);
 	await expect(dialog.getByTestId('rule-problems')).toHaveText('');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('rules')).toContainText('Piano Player Grimoire shown All of it');
+	await expect(page.getByTestId('rules')).toContainText('Piano Player Board shown All of it');
 });
 
 test('a rule naming a character picks it, and asks for no words of ours (M84)', async ({

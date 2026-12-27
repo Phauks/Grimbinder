@@ -1,7 +1,7 @@
 {
 	"name": "grim-games",
 	"private": true,
-	"version": "0.0.1",
+	"version": "1.0.0-rc1",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
@@ -85,7 +85,7 @@
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
-	"description": "Touch-first Storyteller grimoire for Blood on the Clocktower",
+	"description": "Touch-first host's board for social deduction games",
 	"engines": {
 		"node": ">=22"
 	},

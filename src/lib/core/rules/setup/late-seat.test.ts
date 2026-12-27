@@ -22,7 +22,7 @@ function seeded(seed = 1) {
 	};
 }
 
-/** Script sizes like Trouble Brewing's: 13 Townsfolk, 4 Outsiders, 4 Minions, 4 Demons. */
+/** Script sizes like First Round's: 13 Townsfolk, 4 Outsiders, 4 Minions, 4 Demons. */
 const SCRIPT: TypeCounts = { townsfolk: 13, outsider: 4, minion: 4, demon: 4 };
 
 /** A shuffled deal of `counts`, the first `seen` of them already looked at. */

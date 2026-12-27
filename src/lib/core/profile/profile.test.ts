@@ -26,14 +26,14 @@ describe('profile words', () => {
 		expect(parseDetails([])).toBeUndefined();
 		expect(
 			parseDetails([
-				{ label: 'Favorite script', text: 'Trouble Brewing' },
+				{ label: 'Favorite script', text: 'First Round' },
 				{ label: 'Empty', text: '  ' },
 				{ label: '', text: 'No label' },
 				null,
 				{ label: 'L'.repeat(MAX_DETAIL_LABEL + 3), text: 'Long label' }
 			])
 		).toEqual([
-			{ label: 'Favorite script', text: 'Trouble Brewing' },
+			{ label: 'Favorite script', text: 'First Round' },
 			{ label: 'L'.repeat(MAX_DETAIL_LABEL), text: 'Long label' }
 		]);
 		const many = Array.from({ length: MAX_DETAILS + 2 }, (_, i) => ({ label: `L${i}`, text: 't' }));

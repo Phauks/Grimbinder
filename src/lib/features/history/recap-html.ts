@@ -72,7 +72,7 @@ export function recapHtml(recap: GameRecap, parts: RecapParts, image?: string): 
 	);
 	if (parts.image && isImageData(image)) {
 		sections.push(
-			`<section><h2>Grimoire</h2><img src="${image}" alt="The grimoire at the end of the game"></section>`
+			`<section><h2>Board</h2><img src="${image}" alt="The board at the end of the game"></section>`
 		);
 	}
 	sections.push(

@@ -14,7 +14,7 @@ import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/
  * the Lunatic's while a Lunatic is in play. Only the Demon's set is checked against play.
  */
 export const DEMON_SET = 0;
-export const LUNATIC_SET = 1;
+export const BELIEVER_SET = 1;
 
 /** A set's bluffs with `id` added or taken out. Undefined when adding would pass `max`. */
 export function toggleBluff(
@@ -105,7 +105,7 @@ export function randomBelieverBluffs(
 export function bluffSetLabel(index: number, believer: string | undefined, name?: string): string {
 	if (index === DEMON_SET) return t('bluffs.set.demon');
 	if (name?.trim()) return name.trim();
-	if (index === LUNATIC_SET && believer) return believer;
+	if (index === BELIEVER_SET && believer) return believer;
 	return t('bluffs.set.numbered', { number: index + 1 });
 }
 
@@ -126,7 +126,7 @@ export function bluffSetFor(
 	const from = teamInfoFrom(rulesetOf(at.script));
 	if (set === DEMON_SET) return bluffsFor(at.inPlay, at.players, from);
 	const believer = at.inPlay.find((c) => believesDemon(c.id, at.characters));
-	return set === LUNATIC_SET && believer
+	return set === BELIEVER_SET && believer
 		? believerBluffsFor(believer, at.inPlay, at.players, from)
 		: undefined;
 }

@@ -276,13 +276,11 @@ export function characterReference(data: GameData): ReferenceEntry[] {
 		const tokens = referenceTokens(character);
 		for (const spec of setupSpecs(character)) {
 			if (!tokens.some((t) => t.label === spec.label))
-				problems.push(`Setup places [${spec.label}], which is not one of TPI’s reminder tokens.`);
+				problems.push(`Setup places [${spec.label}], which is not one of its reminder tokens.`);
 		}
 		for (const t of tokens) {
 			if (t.setup + t.firstDay > t.copies)
-				problems.push(
-					`Setup places ${t.setup + t.firstDay} [${t.label}] but TPI lists ${t.copies}.`
-				);
+				problems.push(`Setup places ${t.setup + t.firstDay} [${t.label}] but it has ${t.copies}.`);
 		}
 		const firstNight = nightFor(character, 'first', first);
 		const otherNight = nightFor(character, 'other', other);

@@ -21,7 +21,7 @@ export function bylineParts({ author, version, storyteller }: Byline): string[] 
 }
 
 /**
- * A game in one line: "Trouble Brewing v2 by The Pandemonium Institute · Storyteller: Sam".
+ * A game in one line: "First Round v2 by The Pandemonium Institute · Storyteller: Sam".
  * Empty when nothing is known.
  */
 export function gameLine(name: string | undefined, byline: Byline): string {

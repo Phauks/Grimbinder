@@ -141,7 +141,7 @@ describe('labGame', () => {
 	});
 
 	it('fills from any official character when the edition runs out of a type', () => {
-		// Trouble Brewing has one Demon; three locked Demons from other editions fill the Demon count.
+		// First Round has one Demon; three locked Demons from other editions fill the Demon count.
 		const game = labGame(
 			data,
 			{

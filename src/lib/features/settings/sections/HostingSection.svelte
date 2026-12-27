@@ -138,7 +138,7 @@
 
 <!-- Your picture's square, empty until one is chosen. -->
 {#snippet pictureMiddle()}{#if picture}<QrPicture />{/if}{/snippet}
-{#snippet scriptMiddle()}<ScriptQrCenter logo={undefined} name="Trouble Brewing" />{/snippet}
+{#snippet scriptMiddle()}<ScriptQrCenter logo={undefined} name="First Round" />{/snippet}
 
 <style>
 	.pin-actions {

@@ -315,7 +315,7 @@ function impairedLine(
 }
 
 const EFFECT_LINES: Record<DayLineEffect, { group: DayGroup; text: string }> = {
-	mad: { group: 'madness', text: 'is mad, because of' },
+	mad: { group: 'madness', text: 'must bluff, because of' },
 	'no-vote-today': { group: 'vote', text: 'may not vote today, because of' },
 	dies: { group: 'execution-death', text: 'dies, because of' }
 };
@@ -537,7 +537,7 @@ const HEURISTICS: readonly [DayGroup, RegExp, string][] = [
 	['nomination', /\bnominat/i, 'affects nominations'],
 	['vote', /\bvot(e|es|ed|ing)\b/i, 'affects voting'],
 	['execution-death', /\b(execut\w*|exiled?|dies|die|died|death)\b/i, 'affects deaths'],
-	['madness', /\bmad\b|[“"]mad[”"]/i, 'involves madness'],
+	['madness', /\b(mad|bluffing)\b/i, 'involves bluffing'],
 	['announcement', /\b(all players (know|learn)|everyone knows?)\b/i, 'is public']
 ];
 

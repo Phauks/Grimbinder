@@ -15,7 +15,7 @@ const TERMS = {
 	host: 'Storyteller',
 	elimination: 'Elimination',
 	role: 'Character',
-	board: 'Grimoire'
+	board: 'Board'
 };
 const SIDES = [
 	{ id: 'good', name: 'Good' },

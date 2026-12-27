@@ -22,7 +22,7 @@ import {
 	pairs,
 	longestRun,
 	hasReminder,
-	hasLabel,
+	mustBluff,
 	ownNoAbility,
 	seatOf,
 	nominations,
@@ -188,7 +188,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 			const s = f.game.seating;
 			return s.filter((x, i) => isEvil(w, x) && isEvil(w, s[(i + 1) % s.length])).length;
 		},
-		(n) => [text('A Chef would learn '), { number: n }, text('.')],
+		(n) => [text('Pairs of evil players sitting together: '), { number: n }, text('.')],
 		(f) => Math.min(f.n, 4)
 	),
 	{
@@ -460,11 +460,11 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 	count(
 		'mad',
 		'today',
-		(f) => f.seats.filter((s) => hasLabel(f, s, 'Mad')).length,
+		(f) => mustBluff(f).length,
 		(n) => [
 			text('At least '),
 			{ number: n },
-			text(n === 1 ? ' player is mad right now.' : ' players are mad right now.')
+			text(n === 1 ? ' player has to bluff right now.' : ' players have to bluff right now.')
 		],
 		(f) => Math.min(f.n, 3)
 	),
@@ -472,16 +472,16 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		id: 'mad-alignment',
 		group: 'today',
 		instances: (f) => {
-			const mad = f.seats.filter((s) => hasLabel(f, s, 'Mad'));
+			const mad = mustBluff(f);
 			return [
 				{
 					blanks: 'none',
-					parts: [text('No one is mad right now.')],
+					parts: [text('No one has to bluff right now.')],
 					holds: () => mad.length === 0
 				},
 				...(['good', 'evil'] as const).map((a) => ({
 					blanks: a,
-					parts: [text(`${a === 'evil' ? 'An' : 'A'} ${a} player is mad right now.`)],
+					parts: [text(`${a === 'evil' ? 'An' : 'A'} ${a} player has to bluff right now.`)],
 					holds: (w: RegistrationWorld) => mad.some((s) => w.alignment(s) === a)
 				}))
 			];
@@ -493,9 +493,12 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		instances: (f) => [
 			{
 				blanks: '',
-				parts: [text('No character in play can make anyone mad.')],
+				parts: [text('No character in play can make anyone bluff.')],
 				holds: () =>
-					![...f.inPlay].some((id) => /\bmad\b/i.test(f.characters.get(id)?.ability ?? ''))
+					![...f.inPlay].some((id) => {
+						const rules = f.characters.get(id)?.rules;
+						return rules?.madness || rules?.madAs;
+					})
 			}
 		]
 	},

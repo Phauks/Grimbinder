@@ -119,9 +119,9 @@ describe('pickedEffect', () => {
 
 	it('lists a mad player while it is marked', () => {
 		const picked = base.do(pick(2, bad.reminderId, 'mad'));
-		expect(lines(picked)).toEqual([['madness', 'outlaw is mad, because of luckyhorseshoe']]);
+		expect(lines(picked)).toEqual([['madness', 'outlaw must bluff, because of luckyhorseshoe']]);
 		expect(lines(picked.newDay())).toEqual([
-			['madness', 'outlaw is mad, because of luckyhorseshoe']
+			['madness', 'outlaw must bluff, because of luckyhorseshoe']
 		]);
 	});
 

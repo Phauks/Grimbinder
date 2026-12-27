@@ -60,7 +60,7 @@ const OLIVE_DEMON = oliveFrame('demon');
  */
 async function giveGrimView(page: Page, viewer: Page, name: string) {
 	const players = await playerAction(page, name, 'Grim view');
-	const ask = page.getByRole('alertdialog', { name: 'Share the grimoire?' });
+	const ask = page.getByRole('alertdialog', { name: 'Share the binder?' });
 	await expect(ask).toContainText(name);
 	// What goes besides the grimoire, as Share grim asks: History on, notes off.
 	const choices = ask.getByTestId('share-grim-choices');
@@ -649,7 +649,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 		'Player feedback'
 	]);
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
-	const share = page.getByRole('alertdialog', { name: 'Share the grimoire?' });
+	const share = page.getByRole('alertdialog', { name: 'Share the binder?' });
 	await expect(share.getByRole('checkbox', { name: 'History' })).toBeChecked();
 	await expect(share.getByRole('checkbox', { name: 'Seat notes' })).not.toBeChecked();
 	await expect(share.getByRole('checkbox', { name: 'Game notes' })).not.toBeChecked();
@@ -778,7 +778,7 @@ test('Share grim after End game lets each phone step through the History in the 
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 
@@ -857,7 +857,7 @@ test("a game played on a phone is in that phone's own History, with its story", 
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 	await expect(phone.getByRole('dialog', { name: 'Final binder' })).toBeVisible();

@@ -43,7 +43,7 @@ const homebrew = (extra: Partial<Character>): Character => ({
 	...extra
 });
 
-describe('first night, Trouble Brewing', () => {
+describe('first night, First Round', () => {
 	it('runs Dusk, evil info, then characters in sheet order, then Dawn', () => {
 		const inPlay = get(
 			'apothecary',

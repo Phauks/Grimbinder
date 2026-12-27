@@ -20,7 +20,7 @@ export function agoText(at: number, now = Date.now()): string {
 	return hours < 24 ? intl.relative(-hours, 'hour') : intl.relative(-Math.floor(hours / 24), 'day');
 }
 
-/** "Trouble Brewing · 8 players · Night 2". */
+/** "First Round · 8 players · Night 2". */
 export function aboutGame({
 	game,
 	players,

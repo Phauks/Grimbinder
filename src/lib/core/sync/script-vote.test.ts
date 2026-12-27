@@ -26,8 +26,8 @@ import type { PublicGameState } from './public-projection.ts';
 // choice, multiple choice or ranking. Not capped at two or three (Trevor, 2026-10-23).
 
 const options = [
-	{ id: 'tb', name: 'Trouble Brewing' },
-	{ id: 'bmr', name: 'Bad Moon Rising' },
+	{ id: 'tb', name: 'First Round' },
+	{ id: 'bmr', name: 'Bad Blood' },
 	{ id: 'recent:x', name: '  Whale   Buffet ', author: 'Someone' }
 ];
 
