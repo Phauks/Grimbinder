@@ -9,9 +9,11 @@ import {
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+import { adminSignedOutEmail } from './account/email.ts';
 import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
+import { emailAdmins } from './admin-emails.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { reportBox } from './report-box.ts';
 import { hasPlan } from './payments/providers.ts';
@@ -98,9 +100,16 @@ export async function handleAdminAccounts(
 	const target = parseAdminAccountPath(url.pathname);
 	if (!target) return text('Not found', 404);
 	const user = userStub(env, target.id);
-	if (!(await user.profile())) return text('Not found', 404);
+	const profile = await user.profile();
+	if (!profile) return text('Not found', 404);
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
+		// The quickest way to throw a thief out, and one a thief could use, so the admins hear.
+		if (await isAdminAccount(env, url, profile.email)) {
+			await emailAdmins(env, url, (to) =>
+				adminSignedOutEmail(to, profile.username, auth.user.username)
+			);
+		}
 		return answer(await adminAccount(env, url, target.id));
 	}
 	if (target.action === 'record' && request.method === 'POST') {

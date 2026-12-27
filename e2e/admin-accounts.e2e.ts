@@ -305,7 +305,8 @@ test('an account that is not an admin gets no Accounts', async ({ page }, testIn
 // worker/account/second-step.test.ts; here, the screens, on an admin account of its own that is
 // deleted at the end, so a retry takes another.
 test('an admin sets up a second step, and a new sign-in enters it before the admin pages', async ({
-	page
+	page,
+	browser
 }, testInfo) => {
 	const email = listedAdmin(testInfo, 10 + testInfo.retry);
 	await signIn(page, email);
@@ -339,7 +340,30 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	await expect(dialog).toBeHidden();
 	await expect(page.getByTestId('admin-accounts')).toBeVisible();
 
+	// Deleting someone asks for a code again (Trevor, 2026-12-27); no code works twice, so this is
+	// the app's next one.
+	const other = await adminPage(browser, testInfo);
+	const person = await someone(other, testInfo);
+	await other.context().close();
+	await page.reload();
+	const { details, row } = await openAccount(page, person);
+	await row(/^Delete the account/).tap();
+	const title = `Delete ${person.name}'s account?`;
+	const sheet = page.getByRole('dialog', { name: title });
+	const next = await totpCode(key, totpStep(Date.now()) + 1);
+	await sheet.getByLabel('Code from your authenticator app').fill(next);
+	await sayWhy(page, title, 'Delete');
+	await expect(details).toBeHidden();
+
+	// Replacing the step asks for a code of the app in use first.
 	await page.goto('/account');
+	await page.getByRole('button', { name: 'Set up a new app' }).tap();
+	await dialog.getByRole('button', { name: 'Use a backup code' }).tap();
+	await dialog.getByLabel('Backup code', { exact: true }).fill(codes[1]);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog.getByTestId('second-step-key')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Cancel' }).tap();
+
 	await page.getByRole('button', { name: 'Delete account' }).tap();
 	const deleting = page.getByRole('alertdialog', { name: 'Delete your account?' });
 	const id = (await page.getByTestId('account-id').textContent()) ?? '';

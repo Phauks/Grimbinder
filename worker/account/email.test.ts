@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
 import {
+	adminDeletedEmail,
+	adminSignedOutEmail,
+	adminStoppedEmail,
+	backupRestoredEmail,
 	changeEmailCode,
 	confirmCode,
 	emailChangedNotice,
 	emailSender,
 	deletedEmail,
+	stepReplacedEmail,
 	reportEmail,
 	suspendedEmail,
 	signInEmail,
@@ -25,7 +30,27 @@ const ALL = [
 	suspendedEmail('a@example.com', { until: null, rule: 'spam', reason: 'Adverts' }, true),
 	deletedEmail('a@example.com', 'spam', 'Adverts', false),
 	deletedEmail('a@example.com', 'asked', '', false),
-	unusedAccountEmail('a@example.com')
+	unusedAccountEmail('a@example.com'),
+	adminDeletedEmail('a@example.com', { kind: 'account', name: 'Ada' }, 'Boss', 'spam'),
+	adminDeletedEmail('a@example.com', { kind: 'group', name: 'Circle' }, null, 'asked'),
+	adminStoppedEmail('a@example.com', 'Boss'),
+	adminSignedOutEmail('a@example.com', 'Other', 'Boss'),
+	stepReplacedEmail('a@example.com', 'Boss'),
+	backupRestoredEmail(
+		'a@example.com',
+		Date.UTC(2026, 11, 26, 9),
+		{
+			before: '',
+			docs: 1,
+			accounts: ['one'],
+			items: [],
+			reports: 2,
+			games: 3,
+			withoutUsername: [],
+			problems: []
+		},
+		'Boss'
+	)
 ];
 
 describe('the emails the app sends', () => {

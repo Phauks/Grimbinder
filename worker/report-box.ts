@@ -26,6 +26,7 @@ import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
 	PictureVerdict
@@ -207,6 +208,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			'CREATE UNIQUE INDEX IF NOT EXISTS reports_send_id ON reports (send_id) WHERE send_id IS NOT NULL'
 		);
 		requests.requestTables(this.sql);
+		turns.turnTables(this.sql);
 	}
 
 	async add(
@@ -569,6 +571,15 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray()
 			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+	}
+
+	/** Counts one deletion by an admin before it is done, or says there have been too many. */
+	async takeDeletion(admin: string, now: number): Promise<turns.DeletionTurn> {
+		return turns.takeDeletion(this.sql, admin, now);
+	}
+
+	async returnDeletion(id: number): Promise<void> {
+		turns.returnDeletion(this.sql, id);
 	}
 
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */

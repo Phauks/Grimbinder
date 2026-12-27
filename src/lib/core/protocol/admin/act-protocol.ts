@@ -3,7 +3,8 @@
  * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
  * answers 404 unless an admin account asks.
  *
- *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words;
+ *                        a deletion also takes a `code` of the second step, or answers CodeRequired
  *   POST /api/admin/log  {}         -> AdminLog
  */
 import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '#lib/core/payments/given-plan.ts';
@@ -53,6 +54,9 @@ export interface SiteActRequest {
  */
 export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
+/** What the server did to keep an admin account in check (worker/admin-act.ts, account/confirm-routes.ts). */
+export type GuardAction = 'delete-stopped' | 'step-replaced';
+
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
@@ -87,6 +91,13 @@ export const needsNoReason = (action: AdminAction): boolean =>
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
+
+/** What deletes someone else's things for good, so it asks for a code and is limited. */
+export const isDeletion = (action: AdminAction): boolean =>
+	action === 'delete-account' || action === 'delete-group';
+/** The most accounts and groups one admin may delete (Trevor, 2026-12-27). */
+export const DELETIONS_PER_HOUR = 5;
+export const DELETIONS_PER_DAY = 10;
 
 /** The rule broken, or `asked`: the person asked for it themselves (`maybeAsked`). */
 export type ActReason = ReportRule | 'asked';
@@ -129,7 +140,8 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | 'status-page';
+	action:
+		AdminAction | SiteAction | KeyAction | GuardAction | PictureAction | NewsAction | 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;

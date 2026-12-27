@@ -3,16 +3,21 @@ import {
 	ADMIN_COPIES_API,
 	ADMIN_COPIES_LIST,
 	ADMIN_COPIES_TAKE,
+	copyTime,
 	parseAdminCopyPath,
 	parseRestoreRequest
 } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import { getUser, readBody, sameOriginJson, type Env } from './account/routes.ts';
+import { backupRestoredEmail } from './account/email.ts';
+import { askForCode } from './admin-code.ts';
+import { emailAdmins } from './admin-emails.ts';
 import { isAdmin } from './admins.ts';
 
 /**
  * `/api/admin/copies/*` (admin-copies-protocol.ts): the nightly copies of the shared data
- * Worker's data, and putting back what is missing. As the admins' other routes, 404 unless an
- * admin account asks, and only from our own pages. Undefined for other paths.
+ * Worker's data, and putting back what is missing, which asks for a code (admin-code.ts) and is
+ * emailed to every admin. As the admins' other routes, 404 unless an admin account asks, and only
+ * from our own pages. Undefined for other paths.
  */
 export async function handleAdminCopies(
 	request: Request,
@@ -37,11 +42,17 @@ export async function handleAdminCopies(
 		const contents = await data.compareCopy(target.id);
 		return contents ? answer(contents) : text('Not found', 404);
 	}
-	const asked = parseRestoreRequest(await readBody(request));
+	const body = await readBody(request);
+	const asked = parseRestoreRequest(body);
 	if (!asked) return text('Bad request', 400);
+	const first = await askForCode(env, auth, body?.code, Date.now());
+	if (first) return first;
 	const result = await data.restoreCopy(target.id, asked);
 	if (!result) return text('Not found', 404);
 	// Who restored what, by id only, for the logs.
 	console.log(`Admin ${auth.userId} restored from ${target.id}`, JSON.stringify(result));
+	await emailAdmins(env, url, (to) =>
+		backupRestoredEmail(to, copyTime(target.id), result, auth.user.username)
+	);
 	return answer(result);
 }

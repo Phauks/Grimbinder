@@ -121,6 +121,7 @@ export const admin = {
 	'act.reasonHelp':
 		'Short and factual, with no names or quotes. The admin log keeps it for a year.',
 	'act.deleteMessage': 'Delete what they wrote too',
+	'act.code': 'Code from your authenticator app',
 	'act.failed': 'Something went wrong, so nothing was changed',
 	'act.notEmailed': "We couldn't email {name} about this. Write to them yourself if you can.",
 	'act.report': 'Report #{id}',
@@ -240,6 +241,8 @@ export const admin = {
 	'act.done.status-page': 'Status page changed',
 	'act.done.news-saved': 'News post saved',
 	'act.done.news-removed': 'News post deleted',
+	'act.done.delete-stopped': 'Stopped from deleting more',
+	'act.done.step-replaced': 'Second step replaced',
 	'act.done.key-made': 'Admin key made',
 	'act.done.key-changed': 'Admin key changed',
 	'act.done.key-revoked': 'Admin key revoked',
