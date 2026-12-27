@@ -112,13 +112,17 @@ export async function aboutMove(
 	room: RoomState | undefined,
 	ticket: string
 ): Promise<MoveAbout | undefined> {
-	const people = room && offeredWith(ctx, room, ticket).map(({ person }) => person);
-	if (!people?.length) return undefined;
+	if (!room) return undefined;
+	const people = offeredWith(ctx, room, ticket).map(({ person }) => person);
+	if (!people.length) return undefined;
 	const script = (await ctx.storage.get<ScriptView>('script'))?.script;
 	const { storyteller, seats, seated, script: shown } = roomPreview(room, script);
 	const game = (await linkGame(ctx.storage, room))?.name;
 	const phase = parsePlayersPhase(room.public?.now);
-	const now = phase?.kind === 'town' ? { ...phase, kind: 'day' as const } : phase;
+	const now: MoveAbout['now'] =
+		phase && phase.kind !== 'setup'
+			? { kind: phase.kind === 'town' ? 'day' : phase.kind, number: phase.number }
+			: phase;
 	const you = room.members.find(({ memberId }) => people.includes(memberId))?.name;
 	return {
 		...(game && { game }),
