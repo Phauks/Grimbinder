@@ -49,6 +49,8 @@ let asked = $state.raw<MoveOffered & { replaces?: string }>();
 let before: { stage?: MoveStage; room?: string } = {};
 /** The link this page just opened. */
 let offer: { code: string; ticket: string; secret: string; until: number } | undefined;
+/** What went along in the box last sent, for coming back: ours once the room says they moved. */
+let sent: { code: string; back: string } | undefined;
 // Not shown anywhere, so not reactive.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const sides = new Set<RoomSide>();
@@ -72,15 +74,17 @@ async function handOver(code: string, asked: MoveAsked): Promise<void> {
 	const roles = sidesOf(code).map((side) => side.role);
 	const box = await lockBox(await packMove(code, roles, back, pageNow()), secret, asked.nonce);
 	if (box.byteLength > MAX_BOX_BYTES) throw new Error('Too much to move');
-	const before = movedRooms.of(code)?.back;
-	movedRooms.keep({ code, back });
+	sent = { code, back };
+	if (!movedRooms.of(code)) movedRooms.keep(sent);
 	const put = await fetchWithTimeout(movePath(code, asked.id), {
 		method: 'PUT',
 		body: box as BodyInit,
 		timeoutMs: SLOW_FETCH_TIMEOUT_MS
 	}).catch(() => undefined);
-	// Nobody moved: the other side still has what it had.
-	if (!put?.ok && before) movedRooms.keep({ code, back: before });
+	if (put?.ok) movedRooms.keep(sent);
+	// Nobody moved: the other side still has what it had. With no answer, `hear` learns which it is,
+	// as this page often leaves before one arrives.
+	else if (put) sent = undefined;
 }
 
 /** The page this tab left a game on, for coming back to. */
@@ -170,6 +174,7 @@ export const moving = {
 		if (message.type === 'refused' && message.reason === 'moved') {
 			if (stage !== undefined) return false;
 			stage = 'away';
+			if (sent?.code === side.code) movedRooms.keep(sent);
 			// Loaded afresh with no game behind it, so its call, camera and sounds stop.
 			keepLeft(pageNow());
 			goTo(movedLink(side.code));

@@ -95,6 +95,9 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 	const { code } = await host(page);
 	const web = await side(browser, testInfo, 'browser');
 	const app = await side(browser, testInfo, 'app');
+	// A page left often goes before the room has answered that it has what was sent.
+	for (const left of [web, app])
+		await left.route(/\/move\/[^/]+$/, async (route) => void (await route.fetch()));
 
 	await web.goto(`/join/${code}`);
 	await expect(playerFrame(web).first()).toBeVisible();
