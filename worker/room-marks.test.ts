@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { goPro, memberId, newKey, openRoom, RoomPhone, signedIn } from './testing/client.ts';
+import type { TableMarks } from '../src/lib/core/sync/room-marks.ts';
+import { userStub } from './account/objects.ts';
+import {
+	goPro,
+	memberId,
+	newKey,
+	openRoom,
+	RoomPhone,
+	signedIn,
+	testEnv
+} from './testing/client.ts';
 
 /** A player's device in `code`, named and asking for its mark to be shown. */
 async function asking(code: string, member?: Awaited<ReturnType<typeof signedIn>>) {
@@ -32,6 +42,19 @@ describe('the Supporter and Pro marks of a live room', () => {
 			await phone.until(() => phone.last('player-view')?.marks, 'a mark');
 			expect(phone.last('player-view')?.marks).toEqual({ seats: { s1: 'pro' } });
 		}
+		// A word a code gave the account, and not one it only claims.
+		await userStub(testEnv, member.id).promo({
+			id: 'code',
+			at: Date.now(),
+			mark: { word: 'Founder', length: null }
+		});
+		free.sendRaw(JSON.stringify({ type: 'look', showMark: 'Founder' }));
+		pro.sendRaw(JSON.stringify({ type: 'look', showMark: 'Founder' }));
+		await guest.until(
+			() => (guest.last('player-view')?.marks as TableMarks | undefined)?.seats.s1 !== 'pro',
+			'the word'
+		);
+		expect(guest.last('player-view')?.marks).toEqual({ seats: { s1: 'word:Founder' } });
 		pro.sendRaw(JSON.stringify({ type: 'look' }));
 		await free.until(() => !free.last('player-view')?.marks, 'the mark to go');
 	});

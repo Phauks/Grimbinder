@@ -20,6 +20,7 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 export const REWARD_ICONS: Record<RewardKind, IconSlot> = {
 	pro: 'gift',
+	mark: 'favourite',
 	items: 'library',
 	group: 'groups',
 	game: 'calendarAdd',
@@ -45,6 +46,8 @@ export function rewardLines(reward: ShownReward): string[] {
 					? t('codes.gives.pro', { length: lengthWords(reward.length) })
 					: t('codes.gives.proOpen', { length: lengthWords(reward.length) })
 			];
+		case 'mark':
+			return [t('codes.gives.mark', { word: reward.word })];
 		case 'items':
 			return reward.items.map(({ name }) => name);
 		case 'group':
@@ -94,6 +97,8 @@ export function rewardDetail(reward: Reward): string {
 			const length = lengthWords(reward.length);
 			return reward.starts === 'open' ? t('codes.detail.open', { length }) : length;
 		}
+		case 'mark':
+			return `${reward.word}, ${lengthWords(reward.length)}`;
 		case 'items':
 			return reward.items.map(({ name }) => name).join(', ');
 		case 'group':

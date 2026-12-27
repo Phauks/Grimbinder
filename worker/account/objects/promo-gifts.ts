@@ -1,6 +1,6 @@
 /**
- * What codes an admin handed out gave an account (src/lib/core/promo/), in its own storage: Pro
- * and extra space for files. Each is kept by the id of the use that gave it, and stays once it is
+ * What codes an admin handed out gave an account (src/lib/core/promo/), in its own storage:
+ * Pro, extra space for files and words by its name. Each is kept by the id of the use that gave it, and stays once it is
  * over, so giving it again changes nothing.
  */
 import type { GivenPlan } from '../../../src/lib/core/payments/given-plan.ts';
@@ -33,6 +33,12 @@ export const PROMO_GIFT_TABLES = `
 		bytes INTEGER NOT NULL,
 		at INTEGER NOT NULL,
 		until INTEGER
+	);
+	CREATE TABLE IF NOT EXISTS promo_mark (
+		id TEXT PRIMARY KEY,
+		word TEXT NOT NULL,
+		at INTEGER NOT NULL,
+		until INTEGER
 	)
 `;
 
@@ -41,6 +47,7 @@ const GB = 1_000_000_000;
 export type PromoGift =
 	| { id: string; at: number; pro: { reason: string; length: RewardLength; opens: boolean } }
 	| { id: string; at: number; space: { gb: number; length: RewardLength } }
+	| { id: string; at: number; mark: { word: string; length: RewardLength } }
 	/**
 	 * Starts the Pro that has waited longest; `open` once Pro is open to everyone. Asked only of an
 	 * account with no other Pro.
@@ -109,6 +116,22 @@ const promoSpace = (sql: SqlStorage, now: number): number =>
 		)
 		.one().bytes;
 
+/** The words codes let it show by its name now, the newest first. */
+export const promoMarks = (sql: SqlStorage, now: number): string[] =>
+	sql
+		.exec<{ word: string }>(
+			`SELECT word FROM promo_mark WHERE until IS NULL OR until > ?
+			 GROUP BY word ORDER BY MAX(at) DESC, word`,
+			now
+		)
+		.toArray()
+		.map(({ word }) => word);
+
+/** An admin cleared its profile: the words end, and using the code again gives none back. */
+export const endMarks = (sql: SqlStorage, now: number): void => {
+	sql.exec('UPDATE promo_mark SET until = ? WHERE until IS NULL OR until > ?', now, now);
+};
+
 /** What codes count for now. */
 export interface PromoState {
 	/** The space for files they added, in bytes. */
@@ -154,6 +177,14 @@ export function givePromo(
 			gift.at,
 			lengthEnds(gift.space.length, gift.at)
 		);
+	} else if ('mark' in gift) {
+		sql.exec(
+			'INSERT OR IGNORE INTO promo_mark (id, word, at, until) VALUES (?, ?, ?, ?)',
+			gift.id,
+			gift.mark.word,
+			gift.at,
+			lengthEnds(gift.mark.length, gift.at)
+		);
 	} else if ('start' in gift) {
 		const { now } = gift;
 		if (proRows(sql, RUNS, now).length) return true;
@@ -193,6 +224,11 @@ export const promoGiftsKept = (sql: SqlStorage) => ({
 	space: sql
 		.exec<{ bytes: number; at: number; until: number | null }>(
 			'SELECT bytes, at, until FROM promo_space ORDER BY at'
+		)
+		.toArray(),
+	marks: sql
+		.exec<{ word: string; at: number; until: number | null }>(
+			'SELECT word, at, until FROM promo_mark ORDER BY at'
 		)
 		.toArray()
 });

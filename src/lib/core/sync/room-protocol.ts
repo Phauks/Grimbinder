@@ -9,6 +9,7 @@ import type { RoomScriptFile } from './own-files.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/profile/index.ts';
+import type { MarkAsked } from '#lib/core/profile/plan-mark.ts';
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
@@ -150,8 +151,8 @@ export type ClientMessage =
 			flags?: ShownFlags;
 			/** The colour of their name where people talk (core/profile/name-colour.ts). */
 			nameColour?: string;
-			/** Asks for their Supporter or Pro mark to be shown (room-marks.ts). */
-			showMark?: boolean;
+			/** Asks for their mark to be shown (room-marks.ts). */
+			showMark?: MarkAsked | false;
 			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
@@ -243,8 +244,8 @@ export type ClientMessage =
 			flags?: ShownFlags;
 			/** The colour of the Storyteller's name where people talk. */
 			nameColour?: string;
-			/** Asks for the Storyteller's Supporter or Pro mark to be shown (room-marks.ts). */
-			showMark?: boolean;
+			/** Asks for the Storyteller's mark to be shown (room-marks.ts). */
+			showMark?: MarkAsked | false;
 			/** Each seat's stats that only its own player is told (room-stats.ts). */
 			stats?: SeatStats;
 	  }

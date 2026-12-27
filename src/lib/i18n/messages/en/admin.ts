@@ -251,7 +251,7 @@ You can stop at any time. We can end the role at any time.`,
 	'act.what.lift':
 		'They can use calls, messages, rulings, Public games, the forum and the Workshop again.',
 	'act.what.clear-profile':
-		"This deletes their picture, pronouns, tag-line, details, links, flags and Credits name. You can't undo this.",
+		"This deletes their picture, details, links, flags, Credits name and any word from a code. You can't undo this.",
 	'act.what.remove-username': 'Anyone can take it. The rest of the account stays.',
 	'act.what.delete-message': 'This deletes it for everyone who can see it.',
 	'act.what.end-stream':
@@ -279,7 +279,7 @@ You can stop at any time. We can end the role at any time.`,
 
 	// The same under each row, short enough for a phone.
 	'act.line.suspend': 'No messages, rulings, calls, public games or posts',
-	'act.line.clear-profile': 'Picture, tag-line, details and name on the Credits page',
+	'act.line.clear-profile': 'Picture, tag-line, details, word from a code and Credits name',
 	'act.line.remove-username': 'Anyone can take it',
 	'act.line.delete-message': 'Deleted for everyone who can see it',
 	'act.line.delete-recording': 'All of it, for everyone in it',

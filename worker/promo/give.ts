@@ -48,6 +48,12 @@ const GIVE: { [K in RewardKind]: (reward: Of<K>, to: Giving) => Promise<RewardRe
 		return until !== null && until <= now ? { state: 'gone' } : { state: 'done', until };
 	},
 
+	/** They choose whether it shows. */
+	async mark({ word, length }, { env, account, use, now }) {
+		await userStub(env, account).promo({ id: use, at: now, mark: { word, length } });
+		return { state: 'done', until: lengthEnds(length, now) };
+	},
+
 	/** The device puts them in the Library, as a download from the Workshop does. */
 	async items({ items }, { env }) {
 		const open = await Promise.all(items.map(({ id }) => workshop(env)?.opens(id, {})));
