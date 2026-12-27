@@ -1,9 +1,7 @@
 import { SITE_URL } from '#lib/core/brand.ts';
 import {
-	API_STATUSES,
 	API_VERSION,
 	apiCallsFor,
-	KEY_HEADER,
 	type ApiCall,
 	type CallNeed
 } from '#lib/core/api-guide/index.ts';
@@ -12,6 +10,7 @@ import type { KeyAccess, KeyArea, KeyPart } from '#lib/core/protocol/account/acc
 import { areaName, partName } from '#lib/features/account/key-words.ts';
 import { guideWriter, type GuideFormat } from '#lib/features/modes/guide-writer.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { introPages, type IntroPage } from './intro.ts';
 
 /** How to work out the checksum a publish carries, as a script to copy. */
 export const CHECKSUM_SCRIPT = checksumScript;
@@ -31,9 +30,9 @@ export const alsoTexts = ({ also = [] }: ApiCall): string[] =>
 	also.map(({ scope, adds }) => t('developers.also', { scope: needText(scope), adds }));
 
 /** The example call, to paste into a terminal. */
-export function curl({ method, needs, example }: ApiCall): string {
+export function curl({ method, needs, example }: ApiCall, withKey = needs !== 'none'): string {
 	const parts = [`curl ${method === 'GET' ? '' : `-X ${method} `}'${SITE_URL}${example.path}'`];
-	if (needs !== 'none') parts.push("-H 'Authorization: Bearer <your key>'");
+	if (withKey) parts.push("-H 'Authorization: Bearer <your key>'");
 	if (example.body !== undefined) {
 		const body = JSON.stringify(example.body, null, 2).replaceAll("'", String.raw`'\''`);
 		parts.push("-H 'Content-Type: application/json'", `-d '${body}'`);
@@ -44,21 +43,55 @@ export function curl({ method, needs, example }: ApiCall): string {
 	return parts.join(' \\\n  ');
 }
 
+/** One call made for real: what to send, what comes back, and how to sum what is published. */
+export const callFiles = (call: ApiCall) => [
+	{ title: t('developers.call'), text: curl(call), name: `${call.id}.sh`, type: 'text/plain' },
+	...(call.example.answer === undefined ? [] : [answerFile(call.id, call.example.answer)]),
+	...(call.checksum
+		? [
+				{
+					title: t('developers.checksum'),
+					text: CHECKSUM_SCRIPT,
+					name: 'checksum.js',
+					type: 'text/javascript'
+				}
+			]
+		: [])
+];
+
+/** The same for a page of Introduction that has one. */
+export const introFiles = ({ id, example }: IntroPage) =>
+	example && [
+		{
+			title: t('developers.call'),
+			text: curl(example.call, example.withKey),
+			name: `${id}.sh`,
+			type: 'text/plain'
+		},
+		answerFile(id, example.answer)
+	];
+
+const answerFile = (id: string, answer: unknown) => ({
+	title: t('developers.answer'),
+	text: JSON.stringify(answer, null, 2),
+	name: `${id}-answer.json`
+});
+
 /** The page as one file to download, for a person or an AI agent; all an admin sees, for one. */
 export function apiGuideText(format: GuideFormat, admin: boolean): string {
 	const { heading, code, block, fields, line, text } = guideWriter(format);
 	const version = API_VERSION;
 	heading(1, `${t('developers.title')}: ${t('developers.version', { version })}`);
-	line(t('developers.versionNote', { version }));
-	heading(2, t('developers.makeKey'));
-	line(t('developers.makeKey.text'));
-	heading(2, t('developers.sendKey'));
-	line(t('developers.sendKey.text'));
-	line(code(KEY_HEADER));
-	line(t('developers.sendKey.where'));
-	heading(2, t('developers.readAnswer'));
-	line(t('developers.readAnswer.text'));
-	for (const [status, means] of API_STATUSES) line(`${code(String(status))}: ${means}`);
+	for (const page of introPages(admin)) {
+		heading(2, page.title);
+		for (const part of page.parts) {
+			if (part.title) heading(3, part.title);
+			if (part.text) line(part.text);
+			if (part.code) line(code(part.code));
+			part.steps?.forEach((step, i) => line(`${i + 1}. ${step}`));
+			for (const [name, means] of part.rows ?? []) line(`${name}: ${means}`);
+		}
+	}
 	for (const group of apiCallsFor(admin)) {
 		for (const call of group.calls) {
 			heading(2, `${t(`developers.group.${group.id}`)}: ${call.name}`);

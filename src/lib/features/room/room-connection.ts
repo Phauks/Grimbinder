@@ -62,7 +62,7 @@ export async function leaveRoom(code: string): Promise<boolean> {
 function leaveFromAfar(code: string): Promise<boolean> {
 	return sayToRoom(
 		code,
-		{ role: 'player', key: deviceKey(), ...ownHostKey(code) },
+		{ role: 'player', key: deviceKey(code), ...ownHostKey(code) },
 		{ type: 'leave' }
 	);
 }

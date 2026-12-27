@@ -32,6 +32,7 @@
 	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { isCodeFrame, roomInJoinHash } from './join-link.ts';
+	import SwitchPlace from './move/SwitchPlace.svelte';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, streamedText, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -165,8 +166,12 @@
 
 	const view = $derived(player?.view);
 	const status = $derived(player?.status);
+	/** Not once they only went on in our app or their browser (room/move). */
+	const out = $derived(
+		status === 'closed' || (status === 'refused' && player?.refusedReason !== 'moved')
+	);
 	/** In a room (not the code form): the script, your seat and the table show. */
-	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
+	const inRoom = $derived(!!valid && !out);
 	// A party game (core/party), and the Room before a game, have screens of their own. A
 	// room this device is out of keeps its last view, which would send it back there for ever.
 	$effect(() => {
@@ -202,8 +207,7 @@
 	}
 	// A closed or refused room is forgotten, so /play's Room tab opens on the code form.
 	$effect(() => {
-		if (valid && !turnedForTerms && (status === 'refused' || status === 'closed'))
-			forgetRoom(valid);
+		if (valid && !turnedForTerms && out) forgetRoom(valid);
 	});
 	// Out of the room, its game closes on this device, which lands on the room's join screen,
 	// saying why, with no script or tabs: closed, or removed by the Storyteller (plan J37; Trevor,
@@ -597,6 +601,7 @@
 							]}
 						/>
 					</div>
+					<SwitchPlace code={lookup?.code} join disabled={!canJoin} />
 				</form>
 			</div>
 			{#if beside && code === undefined}<div class="beside">{@render beside()}</div>{/if}

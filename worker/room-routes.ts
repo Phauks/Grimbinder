@@ -17,6 +17,7 @@ import type { AdminsEnv } from './admins.ts';
 import { handleCallHost } from './call-host.ts';
 import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room-env.ts';
+import { handleMove } from './room-move.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 
 /**
@@ -28,7 +29,8 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
  * nomination clock, `/api/room/<code>/background/<hash>` its layered background,
  * `/api/room/<code>/table` the pieces of a table opened from a file and `.../table/<hash>` one of
  * its pictures; `/api/room/<code>/call-host` is for the program that carries its call
- * (call-host.ts).
+ * (call-host.ts), and `/api/room/<code>/move` for someone going between their browser and our app
+ * (room-move.ts).
  * Returns undefined for other paths.
  */
 export async function handleRoom(
@@ -58,6 +60,8 @@ export async function handleRoom(
 	}
 	const callHost = await handleCallHost(request, env, url);
 	if (callHost) return callHost;
+	const move = await handleMove(request, env, url);
+	if (move) return move;
 	const image =
 		parseRoomImagePath(url.pathname) ??
 		parseRoomArtPath(url.pathname) ??

@@ -92,6 +92,11 @@ export const notebooks = {
 			request.onerror = () => reject(request.error);
 		});
 	},
+	/** One script's notebook as it is now, with what was just typed; none when it has no notes. */
+	async of(key: string): Promise<PlayerNotebook | undefined> {
+		if (waiting.has(key)) await opened.get(key)?.save();
+		return readNotebook(await read(key));
+	},
 	/** Runs `listener` after every change made here is stored. */
 	onChange(listener: (book: PlayerNotebook) => void): void {
 		onWrite = listener;

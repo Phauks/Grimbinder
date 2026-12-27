@@ -121,6 +121,7 @@ describe('parsePreferences', () => {
 			coverPin: true,
 			streamerMode: true,
 			updateOrder: 'after',
+			openWhenReady: true,
 			qrCentre: 'picture',
 			qrPictureWhole: true,
 			qrPictureZoom: 1.5,
