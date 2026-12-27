@@ -336,14 +336,15 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 					friendBook(this.env, account).apart(),
 					userStub(this.env, account).profile()
 				]);
-				return { account, apart, open: !!profile, suspended: !!profile?.suspended };
+				const adult = profile?.adult === true;
+				return { account, apart, adult, open: !!profile, suspended: !!profile?.suspended };
 			})
 		);
 		const next = await this.change((now) => ({
 			...now,
 			people: now.people.map((each) => {
-				const apart = looks.find((look) => look.account === each.account)?.apart ?? each.apart;
-				return { ...each, apart, owner: place?.owner === each.account };
+				const { apart, adult } = looks.find((look) => look.account === each.account) ?? each;
+				return { ...each, apart, adult, owner: place?.owner === each.account };
 			})
 		}));
 		if (!next) return;

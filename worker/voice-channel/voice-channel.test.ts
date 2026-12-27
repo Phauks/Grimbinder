@@ -330,6 +330,10 @@ describe('a camera', () => {
 		await phone.until(() => stateOf(phone)?.adult && !cant(), 'being let');
 		say(phone, { type: 'voice-camera', on: true });
 		await expect.poll(cameraOff).toBeUndefined();
+
+		// Taken back during the call, it ends at once.
+		await ann.put('/api/account/adult', { adult: false });
+		await phone.until(() => !stateOf(phone)?.adult && cant(), 'being stopped');
 	});
 
 	it('waits while as many are on as may be, and goes off after a quiet time', async () => {
