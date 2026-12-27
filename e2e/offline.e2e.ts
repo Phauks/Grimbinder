@@ -28,10 +28,12 @@ test('a fresh visit stores only what a game needs, and a chosen script works off
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-	// Edition icons and .woff fonts wait for first use.
+	// The game's icons and .woff fonts wait for first use.
 	const fresh = Object.values(await cachedPaths(page)).flat();
 	expect(fresh).toContain(mainGamePath());
-	expect(fresh.filter((path) => path.startsWith('/data/icons/emoji/'))).toEqual([]);
+	// Home shows a few characters' icons.
+	const early = FIRST_ROUND_ICONS.filter((path) => fresh.includes(path));
+	expect(early.length).toBeLessThan(FIRST_ROUND_ICONS.length / 2);
 	expect(fresh.filter((path) => path.endsWith('.woff'))).toEqual([]);
 
 	// Choosing a script stores every icon on it, shown or not.
@@ -183,7 +185,8 @@ test('an update fetches only the character icons that changed', async ({ page, c
 		);
 	});
 
-	expect(downloaded.filter((path) => path.startsWith('/data/icons/emoji/'))).toEqual([changed]);
+	// Home's own pictures may still be arriving.
+	expect(downloaded.filter((path) => [changed, same].includes(path))).toEqual([changed]);
 	const stored = (path: string) =>
 		page.evaluate(async (path) => (await caches.match(path))!.text(), path);
 	expect(await stored(changed)).toContain('<svg');

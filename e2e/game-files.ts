@@ -96,7 +96,7 @@ export const addWikiGame = (page: Page): Promise<void> =>
 	]);
 
 interface GameFile {
-	file: { id: string; version: number; game?: object };
+	file: { id: string; version: number; name?: string; game?: object };
 	item: string;
 }
 

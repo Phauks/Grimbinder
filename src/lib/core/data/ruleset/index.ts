@@ -28,7 +28,7 @@ export function readRuleset(raw: unknown, warn: (message: string) => void): stri
 /**
  * A script's game (`_meta`): the whole game it carries (`game`, a game changed by a mode or one
  * of one's own), else the game `ruleset` names. One from the Library comes whole, so the script
- * keeps playing it anywhere. A carried game that doesn't read is ignored with a warning, as is
+ * keeps playing it anywhere, but for the one that comes with the app. A carried game that doesn't read is ignored with a warning, as is
  * a name the app doesn't play.
  */
 export function readScriptGame(
@@ -40,7 +40,10 @@ export function readScriptGame(
 	if (game) warn(`Ignored the game it carries: ${game.issues.join('; ')}.`);
 	const named = readRuleset(raw.ruleset, warn);
 	const ruleset = named === undefined ? undefined : rulesetById(named);
-	return ruleset ? { game: ruleset, ruleset: ruleset.id } : {};
+	if (!ruleset) return {};
+	// Every device has the one that comes with the app, so its id is enough.
+	if (libraryGame(ruleset.id)?.comesWithApp) return { ruleset: ruleset.id };
+	return { game: ruleset, ruleset: ruleset.id };
 }
 
 /**

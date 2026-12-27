@@ -580,8 +580,11 @@ test(
 			await drawTile(page);
 			await keepFirst(page);
 		}
-		// The Impostor is placed already, so Finish asks no more.
+		// The Impostor is placed already, so Finish asks only about the Upside Down.
 		await page.getByRole('button', { name: 'Finish' }).tap();
+		const hidden = page.getByRole('dialog', { name: 'Hidden character' });
+		await expect(hidden.getByRole('button', { name: 'Upside Down' })).toBeVisible();
+		await hidden.getByRole('button', { name: 'None', exact: true }).tap();
 		await toBoardAfterDraft(page);
 		await expect(page.getByText('Is The Impostor').first()).toBeVisible();
 	}
@@ -1018,7 +1021,7 @@ test(
 			`grim-games:mode-deal:v1:${gameId}`
 		);
 		expect(state.config.jinxes).toBe('reduce');
-		expect(state.jinxed.heretic).toContain('railroadtycoon');
+		expect(state.jinxed.jinxedcoin).toContain('railroadtycoon');
 		expect(state.config.ivory).toBe(true);
 		expect(state.config.oneTypePerOffer).toBe(true);
 		// Offers of 3, then 2, then 1: Trevor (2026-10-26) dropped Grimbits' 3 → 1 option.
@@ -1459,10 +1462,10 @@ test(
 		// 2026-10-23: "long name pushes rest of stuff to side").
 		await extras.nth(2).getByRole('button', { name: 'Choose a hidden Henchman' }).tap();
 		const minions = page.getByRole('dialog', { name: 'Choose a hidden Henchman' });
-		await minions.getByRole('searchbox').fill('Devil');
-		await minions.getByRole('button', { name: /^Devil.s Advocate\b/ }).tap();
+		await minions.getByRole('searchbox').fill('Ransom');
+		await minions.getByRole('button', { name: /^Ransom Note Writer\b/ }).tap();
 		await expect(minions).toBeHidden();
-		await expect(extras.nth(2)).toContainText(/Devil.s Advocate/);
+		await expect(extras.nth(2)).toContainText('Ransom Note Writer');
 		const row = (await extras.nth(2).boundingBox())!;
 		const clear = (await extras
 			.nth(2)

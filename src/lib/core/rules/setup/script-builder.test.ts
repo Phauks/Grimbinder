@@ -7,6 +7,7 @@ import { loadScript } from '#lib/core/data/script.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import { testGameData } from '#lib/core/testing/game-data.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { setLibraryGames } from '#lib/core/data/ruleset/moved-games.ts';
 import {
 	builtScriptJson,
 	expectedScriptCounts,
@@ -65,6 +66,18 @@ describe('builtScriptJson', () => {
 			name: 'B',
 			ruleset: MAIN_GAME.id
 		});
+	});
+
+	it('names the game that comes with the app, which every device has', () => {
+		setLibraryGames(() => [
+			{ ruleset: MAIN_GAME, characters: [], scripts: [], comesWithApp: true }
+		]);
+		const details = { name: 'B', author: '', game: MAIN_GAME.id };
+		expect(builtScriptJson(['cardcounter'], details, data)).toEqual([
+			{ id: '_meta', name: 'B', ruleset: MAIN_GAME.id },
+			'cardcounter'
+		]);
+		addTestGames();
 	});
 
 	it('keeps the author when given', () => {

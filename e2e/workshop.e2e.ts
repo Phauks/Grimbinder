@@ -1,3 +1,4 @@
+import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import { NIGHT_SNOW } from './backgrounds.ts';
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
@@ -434,7 +435,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		kind: 'character',
 		name,
 		about: '',
-		game: 'wildheart-last-orders',
+		game: FIRST_GAME.item,
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -451,7 +452,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		kind: 'collection',
 		name: `${mark} Pack`,
 		about: '',
-		game: 'wildheart-last-orders',
+		game: FIRST_GAME.item,
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',

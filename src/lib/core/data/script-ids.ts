@@ -68,9 +68,9 @@ export function withNamedCharacters(list: readonly unknown[]): readonly unknown[
 	if (!ids.length) return list;
 	const says = scriptGame(list);
 	const game = says === undefined ? gameKnowing(ids) : libraryGame(says);
-	// The app's own game is what a script that names none plays: its characters stay ids, so the
-	// script stays short enough for one QR code and reads the same each time it is saved.
-	if (!game || (says === undefined && game.comesWithApp)) return list;
+	// Every device has the app's own game, so its characters stay ids: the script stays short
+	// enough for one QR code and reads the same each time it is saved.
+	if (!game || game.comesWithApp) return list;
 	const entries = entriesOf(game);
 	const written = list.map((entry) => {
 		const id = namedId(entry);

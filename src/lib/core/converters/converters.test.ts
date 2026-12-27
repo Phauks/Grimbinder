@@ -100,6 +100,15 @@ describe('converting a script', () => {
 		expect(made.leftOut).toEqual([{ id: 'deputy', name: 'deputy' }]);
 	});
 
+	it('brings along one with no partner that the script only names, when its game is here', () => {
+		const deputy = { id: 'deputy', name: 'Deputy', team: 'townsfolk', ability: 'You keep order.' };
+		const known = new Map([['deputy', deputy]]);
+		const made = convertScript(script, wayThere(file), targetOfFile(game), known);
+		expect(made.kept.map((c) => c.name)).toEqual(['Baker', 'Deputy']);
+		expect(made.leftOut).toEqual([]);
+		expect(made.json).toContainEqual(deputy);
+	});
+
 	it('makes a script that loads and plays the other game, named for both', () => {
 		const { script: loaded, problems } = loadScript(
 			convertScript(script, wayThere(file), targetOfFile(game)).json,

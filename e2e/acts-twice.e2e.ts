@@ -116,12 +116,12 @@ test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has 
 	const barista = await walkTo(page, 'Coffee Wagon');
 	await barista
 		.getByTestId('night-lines')
-		.getByRole('button', { name: 'Show to player: Your ability works twice', exact: true })
+		.getByRole('button', { name: 'Show to player: Tonight your ability works twice', exact: true })
 		.tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
 	await expect(shown).toHaveAccessibleName('This character selected you: Coffee Wagon');
 	await expect(shown.getByRole('img', { name: /Coffee Wagon token/ })).toBeVisible();
-	await expect(shown).toContainText('Your ability works twice');
+	await expect(shown).toContainText('Tonight your ability works twice');
 	await page.keyboard.press('Escape');
 	await expect(shown).toHaveCount(0);
 	await closeStep(page);

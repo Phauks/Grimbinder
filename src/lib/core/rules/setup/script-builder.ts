@@ -101,9 +101,10 @@ export function builtScriptJson(
 	const description = details.description?.trim();
 	if (description) meta.description = description;
 	if (details.fonts && Object.keys(details.fonts).length) meta.fonts = details.fonts;
-	// A game from the Library goes in whole, so the script plays where that game isn't.
+	// A game from the Library goes in whole, so the script plays where that game isn't. The one
+	// that comes with the app is everywhere, so its name is enough.
 	const library = details.game ? libraryGame(details.game) : undefined;
-	if (library) meta.game = library.ruleset;
+	if (library && !library.comesWithApp) meta.game = library.ruleset;
 	else if (details.game) meta.ruleset = details.game;
 	const lines = scriptRules(details.rules);
 	if (lines.length) {

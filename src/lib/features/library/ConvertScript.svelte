@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { convertScript, wayFor } from '#lib/core/converters/convert-script.ts';
+	import { gameCharacterEntries } from '#lib/core/data/game-characters.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import { loadScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import { libraryConverters } from '#lib/features/converters/library-converters.svelte.ts';
@@ -34,7 +35,11 @@
 	/** Which way the script goes, by the game its characters are from. */
 	const way = $derived(converter && wayFor(converter, json));
 	const game = $derived(way && targetGame(way.to));
-	const made = $derived(way && game ? convertScript(json, way, game) : undefined);
+	/** The game's characters a script may only name, so one with no partner still comes along. */
+	const known = $derived(
+		way?.from.id === undefined ? undefined : gameCharacterEntries(way.from.id)
+	);
+	const made = $derived(way && game ? convertScript(json, way, game, known) : undefined);
 
 	function convert() {
 		const script = made && data && loadScript(made.json, data).script;

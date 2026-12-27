@@ -38,10 +38,13 @@ describe('a script that only names its characters', () => {
 
 	it("keeps the app's own characters as ids, so a script stays short and reads the same again", () => {
 		have({ ...orders, comesWithApp: true }, werewolf);
-		const json = [{ id: '_meta', name: 'Ours' }, ...first];
-		const { script, problems } = loadScript(json, gameDataOf(lastOrders as unknown as GameFile));
-		expect(problems).toEqual([]);
-		expect(scriptToJson(script!)).toEqual(json);
+		const data = gameDataOf(lastOrders as unknown as GameFile);
+		for (const meta of [{}, { ruleset: orders.ruleset.id }]) {
+			const json = [{ id: '_meta', name: 'Ours', ...meta }, ...first];
+			const { script, problems } = loadScript(json, data);
+			expect(problems).toEqual([]);
+			expect(scriptToJson(script!)).toEqual(json);
+		}
 	});
 
 	it('needs no script details, and may be a list inside an object', () => {

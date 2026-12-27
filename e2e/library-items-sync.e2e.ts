@@ -1,4 +1,3 @@
-import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './admin.ts';
 import { addNote, expectNotes, noteRows } from './notes.ts';
@@ -83,7 +82,8 @@ test('characters, the Profile and notes reach another device, and offline change
 
 	// A note written on one shows in the other's open notebook for the same script.
 	for (const device of [page, other]) {
-		await device.goto(PLAY_FIRST_ROUND);
+		await device.goto('/play');
+		await device.getByRole('button', { name: 'First Round' }).tap();
 		await openNotes(device);
 	}
 	await addNote(page, page, { title: 'Read', text: 'Ana is the Peeping Tom' });

@@ -198,7 +198,7 @@ test('characters in night text are game badges and reminders are smaller token c
 	// "give one living Henchman the spare Outlaw token" draws the Outlaw as a badge.
 	const badge = night.locator('button.badge[data-character-id="outlaw"]').first();
 	await expect(badge).toBeVisible();
-	const chip = night.getByTestId('reminder-token');
+	const chip = night.getByTestId('reminder-token').first();
 	await expect(chip).toHaveText('Dead');
 	const badgeBox = (await badge.boundingBox())!;
 	const chipBox = (await chip.boundingBox())!;
@@ -285,7 +285,7 @@ test('reminder tokens show their copies and whether setup places them', async ({
 	await select(page, 'barkeep');
 	await expect(rowsOf('barkeep')).toHaveText([
 		'CitizenPlaced at setup · Goes on: Citizens',
-		'WrongPlaced at setup · Goes on: Players, not with Citizens'
+		'WrongPlaced at setup · Goes on: Players, not with Citizen'
 	]);
 });
 

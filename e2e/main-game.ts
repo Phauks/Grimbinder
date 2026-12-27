@@ -18,9 +18,10 @@ export const FIRST_ROUND = lastOrders.scripts[0].characters
 	.map((id) => characters.find((c) => c.id === id)!)
 	.filter((c) => c.team !== 'traveller');
 
-/** A link that opens one of its scripts on /play, the whole script in it. */
-function playLink(id: string): string {
-	const { name, author, characters: ids } = lastOrders.scripts.find((s) => s.id === id)!;
+/** A link that opens one of its scripts on /play, the whole script in it, under another `title`. */
+export function playLink(id: string, title?: string): string {
+	const { name: own, author, characters: ids } = lastOrders.scripts.find((s) => s.id === id)!;
+	const name = title ?? own;
 	const json = JSON.stringify([{ id: '_meta', name, author }, ...ids]);
 	return `/play#s=1.${deflateRawSync(json).toString('base64url')}`;
 }
