@@ -21,7 +21,8 @@ import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { friendBook } from '../friends/routes.ts';
-import { sightOf, type AccountChatRoom, type Channel, type ChatMember } from './chat.ts';
+import { sightOf, type AccountChatRoom, type ChatMember } from './chat.ts';
+import type { Channel } from './layout.ts';
 import { WHOLE, type Sight } from './comings.ts';
 import type { NewLine } from './push.ts';
 

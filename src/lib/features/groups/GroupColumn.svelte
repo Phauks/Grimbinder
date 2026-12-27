@@ -110,6 +110,7 @@
 						aria-expanded={!folded}
 						onclick={() => fold(chat.id, heading.id, !folded)}
 					>
+						<!-- eslint-disable-next-line grim/caret-section -- a side list's own expander, like the Library's folders, not a section: what is unread under it stays in sight (Trevor picked it as mocked, 2026-12-27) -->
 						<span class="fold" class:folded><Icon name="expand" /></span>
 						<span class="name">{headingName(heading)}</span>
 					</button>

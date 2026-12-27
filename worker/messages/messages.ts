@@ -41,7 +41,7 @@ import {
 import { withoutBlocked } from '../../src/lib/core/protocol/messages/blocked.ts';
 import { isSuspended } from '../account/objects.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
-import type { Channel } from './chat.ts';
+import type { Channel } from './layout.ts';
 import { asSeen } from './comings.ts';
 import { add, comeOrGo, endIfEmpty, name, noteFor, SLOW, start } from './joining.ts';
 import {
