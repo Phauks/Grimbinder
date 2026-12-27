@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { closePane, openPane, sessionSection } from './players.ts';
+import { openTab } from './tabs.ts';
 import { pickExecuted, startExecution } from './execution.ts';
 import { putReminder } from './reminder-bank.ts';
 
@@ -324,6 +325,8 @@ test('players nominate once the Storyteller opens nominations, and a ghost vote 
 		['Cat', 'Hal'].map((name) => join(browser, info.project.use, code, name))
 	);
 	const nominate = cat.getByTestId('nominate');
+	// Joining lands on the script once this device has its seat.
+	await openTab(cat, 'Grim');
 	await cat.getByTestId('grim-seat').nth(6).tap();
 	await expect(nominate).toBeDisabled();
 	await expect(nominate).toHaveText('Nominations aren’t open yet');
