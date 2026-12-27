@@ -239,7 +239,8 @@ export interface StoredLogLine {
 		| ForumLogAction
 		| OtherAction
 		| AppAction
-		| 'status-page';
+		| 'status-page'
+		| 'load-emails';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;

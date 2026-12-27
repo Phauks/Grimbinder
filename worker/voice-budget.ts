@@ -16,12 +16,9 @@ import {
 } from '../src/lib/core/sync/voice-limits.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
+import { askAnalytics, workerFetch, type AnalyticsEnv } from './cloudflare-analytics.ts';
 
-export interface VoiceBudgetEnv {
-	/** The Cloudflare account whose Realtime use is read. */
-	CF_ACCOUNT_ID?: string;
-	/** An API token with Account Analytics Read only; without it, use isn't checked. */
-	CF_ANALYTICS_TOKEN?: string;
+export interface VoiceBudgetEnv extends AnalyticsEnv {
 	/** Overrides for the limits; see `voiceLimitsFrom`. */
 	VOICE_MAX_WATCHERS?: string;
 	VOICE_AUDIO_ONLY_GB?: string;
@@ -34,8 +31,6 @@ export const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
 	'audio-only': { type: 'voice-cameras-off' },
 	stop: { type: 'voice-unavailable', reason: 'budget' }
 };
-
-const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql';
 
 /** How long a reading is used before Cloudflare is asked again. */
 const FRESH_MS = 5 * 60 * 1000;
@@ -90,11 +85,6 @@ interface UsageGroup {
 	sum?: { egressBytes?: number };
 }
 
-interface UsageAnswer {
-	data?: { viewer?: { accounts?: { sfu?: UsageGroup[]; turn?: UsageGroup[] }[] } };
-	errors?: unknown[] | null;
-}
-
 /** Every group Cloudflare answers with, SFU and TURN; undefined when it can't be read. */
 async function readUsage(
 	env: VoiceBudgetEnv,
@@ -102,31 +92,18 @@ async function readUsage(
 	variables: Record<string, string>,
 	fetcher: typeof fetch
 ): Promise<UsageGroup[] | undefined> {
-	if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) return undefined;
-	try {
-		const response = await fetcher(GRAPHQL, {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({ query, variables: { account: env.CF_ACCOUNT_ID, ...variables } })
-		});
-		const json = (await response.json()) as UsageAnswer;
-		const account = json.data?.viewer?.accounts?.[0];
-		if (response.ok && !json.errors?.length && account)
-			return [...(account.sfu ?? []), ...(account.turn ?? [])];
-		console.error('voice budget: usage not read', response.status);
-	} catch (error) {
-		console.error('voice budget: usage not read', String(error));
-	}
-	return undefined;
+	const account = await askAnalytics<{ sfu?: UsageGroup[]; turn?: UsageGroup[] }>(
+		env,
+		'voice budget',
+		query,
+		variables,
+		fetcher
+	);
+	return account && [...(account.sfu ?? []), ...(account.turn ?? [])];
 }
 
 const bytesOf = (groups: readonly UsageGroup[]) =>
 	groups.reduce((total, group) => total + (group.sum?.egressBytes ?? 0), 0);
-
-const workerFetch: typeof fetch = (input, init) => fetch(input, init);
 
 /** The GB sent on each UTC day from `from` to `to`; none when it can't be read. */
 export async function recentCallDays(
