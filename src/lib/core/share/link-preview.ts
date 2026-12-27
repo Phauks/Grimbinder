@@ -1,16 +1,20 @@
 /**
  * What a chat app shows for a link pasted into it (Trevor, 2026-12-22, from Discord's): a title
  * and a line or two, read from the page's `og:` tags (ogp.me). The app's page carries the app's
- * own (src/app.html); a room's or a scheduled game's link gets these in their place. The app
+ * own (src/app.html); a room's, a scheduled game's or a news post's link gets these in their place. The app
  * reads a page once and keeps what it said, so a preview never says what changes by the hour,
  * such as how many are going.
  */
+import { SITE_URL } from '#lib/core/brand.ts';
+import { newsFilePath, paragraphs, type NewsContent } from '#lib/core/news/news.ts';
 import type { ScheduleDraft } from '#lib/core/schedule/schedule.ts';
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 
 export interface LinkPreview {
 	title: string;
 	description: string;
+	/** Its picture's whole address, in place of the app's icon. */
+	image?: string;
 }
 
 /** An open room's link; `game` once one is chosen. */
@@ -46,6 +50,15 @@ export function scheduledLinkPreview(
 	};
 }
 
+/** A news post's link: its title, first paragraph and picture. */
+export function newsLinkPreview({ title, text, picture }: NewsContent): LinkPreview {
+	return {
+		title,
+		description: paragraphs(text)[0] ?? '',
+		...(picture && { image: SITE_URL + newsFilePath(picture) })
+	};
+}
+
 const ESCAPES: Record<string, string> = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
 const escaped = (text: string) => text.replace(/[&"<>]/g, (c) => ESCAPES[c]);
 
@@ -56,5 +69,6 @@ export function withLinkPreview(html: string, preview: LinkPreview): string {
 			new RegExp(`(<meta\\s+property="${property}"\\s+content=")[^"]*"`),
 			(_, start: string) => `${start}${escaped(text)}"`
 		);
-	return set(set(html, 'og:title', preview.title), 'og:description', preview.description);
+	const said = set(set(html, 'og:title', preview.title), 'og:description', preview.description);
+	return preview.image ? set(said, 'og:image', preview.image) : said;
 }

@@ -11,7 +11,6 @@
 		type ForumThread,
 		type ForumWords
 	} from '#lib/core/forum/forum.ts';
-	import { webLinks } from '#lib/core/text/web-links.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
@@ -32,6 +31,7 @@
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import WebText from '#lib/ui/primitives/WebText.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ForumGate from './ForumGate.svelte';
@@ -279,11 +279,7 @@
 			</p>
 		{/if}
 		<p class="text">
-			{#if words.links}{#each webLinks(words.text) as part, i (i)}{#if part.href}<!-- eslint-disable svelte/no-navigation-without-resolve -- an outside page --><a
-							href={part.href}
-							target="_blank"
-							rel="noopener ugc nofollow">{part.text}</a
-						><!-- eslint-enable svelte/no-navigation-without-resolve -->{:else}{part.text}{/if}{/each}{:else}{words.text}{/if}
+			{#if words.links}<WebText text={words.text} />{:else}{words.text}{/if}
 		</p>
 	{:else}
 		<p class="muted">

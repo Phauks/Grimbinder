@@ -86,6 +86,7 @@ export const shell = {
 	'shell.security': 'Security and rules',
 	'shell.ages': 'Age requirements',
 	'shell.navFeatures': 'Features',
+	'shell.navNews': 'News',
 	'shell.navDownloads': 'Downloads',
 	'shell.status': 'Status',
 	'shell.newTab': 'Opens in a new tab',
