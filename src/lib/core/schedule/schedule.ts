@@ -178,6 +178,15 @@ export function timeZone(value: unknown): string | undefined {
 	}
 }
 
+/**
+ * What a person writes in a draft, for the check of stopped words. The rest is ids and codes, and
+ * a group's code is made of random letters that can spell anything.
+ */
+export function draftWords(value: unknown): unknown[] {
+	const { name, about, place } = (value ?? {}) as Record<string, unknown>;
+	return [name, about, place];
+}
+
 /** A draft as a device sent it, checked against `now`; undefined when anything is wrong. */
 export function parseDraft(value: unknown, now: number): ScheduleDraft | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
