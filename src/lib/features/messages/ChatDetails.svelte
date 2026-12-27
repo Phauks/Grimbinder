@@ -1,19 +1,16 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { messagePush } from '#lib/features/friends/invite-push.svelte.ts';
 	import PushToggle from '#lib/features/friends/PushToggle.svelte';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { CHANNEL_NAME_LINE } from '#lib/core/protocol/reports/reports-protocol.ts';
+	import { CHANNEL_NAME_LINE, headingLine } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import ChatChannels from './ChatChannels.svelte';
-	import { chatTitle, nameOf } from './chat-view.ts';
+	import { channelName, chatTitle, headingName, nameOf } from './chat-view.ts';
 	import {
 		groupOfChat,
 		MAX_CHAT_PEOPLE,
@@ -26,25 +23,29 @@
 
 	/**
 	 * Chat details: who is in it, how long its messages stay, and what this account may change:
-	 * be notified of new messages, name a chat with several people, add friends, leave, mute a
-	 * group's channels, or as its owner manage them and turn its chat off.
+	 * be notified of new messages, name a chat with several people, add friends, leave, mute the
+	 * channel of a group that is open, or as its owner turn its chat off (its channels are arranged
+	 * on its page: features/groups/ArrangeChannels.svelte).
 	 */
 	interface Props {
 		open: boolean;
 		wide: boolean;
 		chat: AccountChat;
+		/** The channel that is open, in a group's chat. */
+		channel?: ChatChannel;
 		busy: boolean;
 		onAdd: () => void;
 		onLeave: () => void;
 		onSwitch: (off: boolean) => Promise<void>;
 		run: (task: () => Promise<void>) => Promise<void>;
-		/** Asks for a channel's new name, a new channel's, or without a group the chat's own. */
-		onName: (channel?: ChatChannel) => void;
+		/** Asks for the chat's new name. */
+		onName: () => void;
 	}
 	let {
 		open = $bindable(),
 		wide,
 		chat,
+		channel,
 		busy,
 		onAdd,
 		onLeave,
@@ -56,6 +57,24 @@
 	const group = $derived(groupOfChat(chat.id));
 	const you = $derived<ChatPerson | undefined>(account.user);
 	const people = $derived(you ? [you, ...chat.people] : chat.people);
+
+	const heading = $derived(chat.headings?.find(({ id }) => id === channel?.heading));
+
+	/** A name the group's owner gave, reported to the admins. */
+	function reportGroupName(
+		kind: 'channel' | 'heading',
+		name: string,
+		chatId: string,
+		line: string
+	) {
+		open = false;
+		reportDialog.show({
+			kind: 'removal',
+			title: t(`reports.about.${kind}`, { name: chat.name }),
+			body: t(`reports.about.${kind}Text`, { text: name }),
+			message: { chat: chatId, line }
+		});
+	}
 
 	function reportName(): void {
 		open = false;
@@ -92,22 +111,34 @@
 					onChange={(on) => onSwitch(!on)}
 				/>
 			{/if}
-			{#if chat.channels}
-				<ChatChannels
-					{chat}
-					channels={chat.channels}
-					{busy}
-					{run}
-					{onName}
-					onReport={() => (open = false)}
+			{#if channel && !chat.notJoined}
+				{@const name = channelName(chat, channel)}
+				<Toggle
+					label={t('messages.channel.mute', { name })}
+					checked={!!channel.muted}
+					disabled={busy}
+					onChange={(on) => run(() => messages.mute(channel.id, on))}
 				/>
+				{#if !chat.owner}
+					<Button
+						icon="flag"
+						align="start"
+						disabled={!channel.name}
+						onclick={() => reportGroupName('channel', channel.name, channel.id, CHANNEL_NAME_LINE)}
+						>{t('messages.channel.report', { name })}</Button
+					>
+					{#if heading}
+						<Button
+							icon="flag"
+							align="start"
+							disabled={!heading.name}
+							onclick={() =>
+								reportGroupName('heading', heading.name, chat.id, headingLine(heading.id))}
+							>{t('messages.heading.report', { name: headingName(heading) })}</Button
+						>
+					{/if}
+				{/if}
 			{/if}
-			<Button
-				icon="groups"
-				align="start"
-				onclick={() => void goto(resolve('/groups/[code]', { code: group }))}
-				>{t('messages.openGroup')}</Button
-			>
 		{:else}
 			{#if chat.kind === 'several'}
 				<h3>{t('messages.name')}</h3>
@@ -119,7 +150,7 @@
 						icon="edit"
 						label={t('messages.name.change')}
 						disabled={busy}
-						onclick={() => onName()}
+						onclick={onName}
 					/>
 					<IconButton
 						icon="flag"

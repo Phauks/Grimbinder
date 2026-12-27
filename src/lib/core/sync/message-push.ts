@@ -4,6 +4,8 @@
  * the chat, never what they wrote, since a locked phone shows it to anyone who looks.
  */
 
+import { groupOfChat } from '#lib/core/protocol/messages/messages-protocol.ts';
+
 /** A chat tells someone again after this long even if they haven't opened it since. */
 export const MESSAGE_PUSH_AGAIN_MS = 60 * 60 * 1000;
 
@@ -22,11 +24,16 @@ export interface MessagePushMessage {
 	chat: string;
 }
 
-/** The page of all chats; one chat's id goes in the hash, which never reaches the server. */
-const MESSAGES_PATH = '/messages';
 const CHAT_ID = /^[a-zA-Z0-9.-]{1,80}$/;
 
-export const chatPath = (chat: string): string => `${MESSAGES_PATH}#${chat}`;
+/**
+ * The page a chat is on: a group's own for its channels, else Messages. The chat's id goes in the
+ * hash, which never reaches the server.
+ */
+export function chatPath(chat: string): string {
+	const group = groupOfChat(chat);
+	return `${group === undefined ? '/messages' : `/groups/${group}`}#${chat}`;
+}
 
 /** The chat an address's hash names; undefined when it names none. */
 export function chatInHash(hash: string): string | undefined {
@@ -35,10 +42,11 @@ export function chatInHash(hash: string): string | undefined {
 }
 
 /** Whether a notification's path is a chat. */
-export const isChatPath = (path: unknown): path is string =>
-	typeof path === 'string' &&
-	path.startsWith(`${MESSAGES_PATH}#`) &&
-	!!chatInHash(path.slice(MESSAGES_PATH.length));
+export function isChatPath(path: unknown): path is string {
+	if (typeof path !== 'string') return false;
+	const chat = chatInHash(path.slice(path.indexOf('#')));
+	return chat !== undefined && path === chatPath(chat);
+}
 
 /** The notification's words, from English templates (the service worker can't read the app's language). */
 export function messageNotification(

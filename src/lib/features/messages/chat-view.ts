@@ -5,6 +5,7 @@ import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type {
 	AccountChat,
 	ChatChannel,
+	ChatHeading,
 	ChatPerson,
 	OpenedChat
 } from '#lib/core/protocol/messages/messages-protocol.ts';
@@ -23,10 +24,9 @@ export function channelName(chat: AccountChat, channel: ChatChannel): string {
 	return t(channel.id === chat.id ? 'messages.channel.first' : 'messages.channel.unnamed');
 }
 
-/** Its channels when it has several and you are in it: one alone is just the chat. */
-function channelsOf(chat: AccountChat): ChatChannel[] | undefined {
-	return !chat.notJoined && (chat.channels?.length ?? 0) > 1 ? chat.channels : undefined;
-}
+/** A heading's name; one that an admin took down has none. */
+export const headingName = (heading: Pick<ChatHeading, 'name'>): string =>
+	heading.name || t('messages.channel.unnamed');
 
 function subtitle(chat: AccountChat): string {
 	if (chat.askedBy) return t('messages.askedYou', { name: nameOf(chat.askedBy) });
@@ -47,7 +47,6 @@ export function conversationOf(
 	lines?: readonly ChatLine[]
 ): Conversation {
 	const shown = lines ?? (chat.last ? [chat.last] : []);
-	const channels = channelsOf(chat);
 	const writers = shown.filter((line) => !line.event && line.from !== me).map((line) => line.from);
 	return {
 		id: chat.id,
@@ -60,18 +59,7 @@ export function conversationOf(
 		people: chat.kind === 'group' ? [...new Set(writers)] : chat.people.map((person) => person.id),
 		// A group keeps the group symbol, as its page has.
 		...(chat.kind === 'group' ? {} : { profiles: chat.people }),
-		...(chat.closed ? { closed: t(`messages.closed.${chat.closed}`) } : {}),
-		...(channels
-			? {
-					opens: chat.lastIn,
-					channels: channels.map((channel) => ({
-						id: channel.id,
-						name: channelName(chat, channel),
-						unread: channel.unread,
-						muted: !!channel.muted
-					}))
-				}
-			: {})
+		...(chat.closed ? { closed: t(`messages.closed.${chat.closed}`) } : {})
 	};
 }
 
@@ -83,20 +71,13 @@ export function openConversation(
 	opened: Pick<OpenedChat, 'lines' | 'pins'> = { lines: [], pins: [] }
 ): Conversation {
 	const whole = { ...conversationOf(chat, me, opened.lines), pins: opened.pins };
-	const channel = whole.channels?.find((other) => other.id === id);
-	if (!channel) return whole;
+	const channel = chat.channels?.find((other) => other.id === id);
+	if (!channel || chat.notJoined) return whole;
 	return {
 		...whole,
 		id,
-		title: t('messages.channel.title', { name: channel.name }),
+		title: t('messages.channel.title', { name: channelName(chat, channel) }),
 		subtitle: t('messages.channel.of', { name: chat.name, count: chat.members }),
 		unread: channel.unread
 	};
-}
-
-/** Unread messages in every chat and channel but `open`: what a phone's Back arrow counts. */
-export function waitingBeside(list: readonly Conversation[], open: string | undefined): number {
-	return list
-		.flatMap((chat): readonly Pick<Conversation, 'id' | 'unread'>[] => chat.channels ?? [chat])
-		.reduce((sum, { id, unread }) => sum + (id === open ? 0 : unread), 0);
 }

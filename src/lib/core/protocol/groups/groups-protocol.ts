@@ -248,8 +248,12 @@ export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;
 /** `{ code }`: its owner goes to Discord to add the bot to a server (plan M179). */
 export const GROUP_DISCORD_CONNECT_API = `${GROUPS_API}/discord/connect`;
-/** Where Discord sends them back to; `DISCORD_FAILED` is the hash of a try that failed. */
+/**
+ * Where Discord sends them back to. `DISCORD_BACK` is the hash that then opens the group's page at
+ * its Discord settings, and `DISCORD_FAILED` that of a try that failed.
+ */
 export const DISCORD_RETURN_PATH = '/api/discord/added';
+export const DISCORD_BACK = '#discord';
 export const DISCORD_FAILED = '#discord-failed';
 /** Where Discord sends the bot's commands, signed (worker/discord/commands.ts). */
 export const DISCORD_COMMANDS_PATH = '/api/discord/commands';

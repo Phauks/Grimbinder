@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
+import { openPlace } from './group-page.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';
@@ -256,6 +257,7 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 
 	// The owner gives it to the member, and has none left for themselves.
 	await page.goto(`/groups/${code}`);
+	await openPlace(page, 'About and rules');
 	const pro = (name: string) => page.getByRole('checkbox', { name: `Pro for ${name}` });
 	const row = page
 		.getByTestId('group-members')
@@ -271,11 +273,13 @@ test('an admin gives a player group licenses, its owner gives one out, and the m
 	const told = theirs.getByRole('dialog', { name: `You have Pro from Cafe ${owner.name}` });
 	await expect(told).toContainText('can see that you have it');
 	await told.getByRole('button', { name: 'Done' }).tap();
+	await openPlace(theirs, 'About and rules');
 	const mine = theirs.getByTestId('group-pro');
 	await mine.getByRole('button', { name: 'Give it back' }).tap();
 	await theirs.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(mine).toHaveCount(0);
 	await page.reload();
+	await openPlace(page, 'About and rules');
 	await expect(pro(member.name)).not.toBeChecked();
 
 	// The admin takes them all back.

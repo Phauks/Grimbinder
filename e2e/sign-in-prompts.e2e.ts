@@ -17,7 +17,7 @@ const PAGES = {
 	'/account': undefined,
 	'/friends': 'Sign in to add friends.',
 	'/groups': 'Sign in to start or join groups.',
-	'/messages': 'Sign in to message friends and groups.',
+	'/messages': 'Sign in to message friends.',
 	'/forum': 'Sign in to read and write in the forum.',
 	'/rulings': 'Sign in to ask how others would rule, and to answer them.',
 	'/workshop/mine': 'Sign in to see what you’ve published.',
