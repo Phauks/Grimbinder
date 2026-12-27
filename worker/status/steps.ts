@@ -73,9 +73,9 @@ export function stepsOf({ down, notes = [], to: ended }: Problem): Step[] {
 export const stepsOfWork = ({ from, to, message }: PlannedWork): Step[] => [
 	{
 		at: from,
-		text: `We closed the site for planned maintenance.${message ? ` ${escape(message)}` : ''}`
+		text: `Site closed.${message ? ` ${escape(message)}` : ''}`
 	},
-	...(to ? [{ at: to, text: 'We opened the site again.' }] : [])
+	...(to ? [{ at: to, text: 'Site open again.' }] : [])
 ];
 
 /** Each step with its time, and its day too where that isn't `today`. */
@@ -87,9 +87,7 @@ export function timeline(steps: Step[], today: string, { time, day }: Clock): st
 	return `<ol class="steps">${items.join('')}</ol>`;
 }
 
-export const stepsOfSilence = ({ from }: Span): Step[] => [
-	{ at: from, text: "We don't know how the site was doing after this." }
-];
+export const stepsOfSilence = ({ from }: Span): Step[] => [{ at: from, text: 'Checks stopped.' }];
 
 /** Silences shorter than this would only fill the list. */
 export const TOLD_SILENCE = 10 * MINUTE;
