@@ -1,7 +1,6 @@
 /**
- * The installers the site keeps in the BUILD_FILES bucket: our own app's (app-files.ts) and the
- * call program's (call-host.ts). Each is kept with its SHA-256, which the Downloads page shows so
- * anyone can check what they got.
+ * The installers of our own app that the site keeps in the BUILD_FILES bucket (app-files.ts). Each
+ * is kept with its SHA-256, which the Downloads page shows so anyone can check what they got.
  */
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { FILE_HASH_HEADER } from '../src/lib/core/protocol/app-files.ts';

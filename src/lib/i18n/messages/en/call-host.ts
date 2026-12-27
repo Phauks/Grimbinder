@@ -1,6 +1,11 @@
-/** The window of the program that carries a call on the Storyteller's computer (plan M197). */
+/** The app's window while it carries a call on this computer (plan M197). */
 export const callHost = {
-	'call-host.name': '{app} Host',
+	'call-host.name': '{app}: call',
+	'call-host.ask': 'Run a call on this computer?',
+	'call-host.ask.what':
+		'It’s for the room with join code {code}. Everyone there can see your internet address.',
+	'call-host.ask.instead': 'The call running here now moves to {app} servers.',
+	'call-host.ask.yes': 'Run it',
 	'call-host.now.idle': 'Ready',
 	'call-host.idle.what': 'Waiting for your game',
 	'call-host.now.connecting': 'Connecting to your game',
@@ -13,8 +18,8 @@ export const callHost = {
 	'call-host.low.what': 'Voices or faces may freeze',
 	'call-host.now.ended': 'The call has moved to {app} servers',
 	'call-host.ended.what': 'You can offer this computer again in your game',
-	'call-host.now.outdated': 'This program is too old',
-	'call-host.outdated.what': 'Download the new one from your game',
+	'call-host.now.outdated': 'This app is out of date',
+	'call-host.outdated.what': 'Get the new version from Downloads',
 	'call-host.people': 'People',
 	'call-host.up': 'Mbps upload',
 	'call-host.have': 'Mbps you have',

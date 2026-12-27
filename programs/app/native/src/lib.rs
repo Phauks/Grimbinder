@@ -5,6 +5,8 @@
 #[cfg(desktop)]
 mod carry;
 #[cfg(desktop)]
+mod links;
+#[cfg(desktop)]
 mod news;
 #[cfg(desktop)]
 mod toast;
@@ -36,8 +38,13 @@ pub fn init<R: Runtime>(
     #[cfg(desktop)]
     let plugin = plugin
         .invoke_handler(tauri::generate_handler![
+            carry::carry_asks,
+            carry::carry_yes,
+            carry::carry_no,
             carry::carry_start,
             carry::carry_stop,
+            carry::carry_said,
+            carry::carry_awake,
             carry::close_app,
             news::push_state,
             news::push_ask,
@@ -58,6 +65,7 @@ pub fn init<R: Runtime>(
                 _app.manage(Site(site));
                 _app.manage(Open(open));
                 _app.manage(call_carrier::Carrier::default());
+                _app.manage(std::sync::Mutex::new(links::Links::default()));
                 _app.manage(news::News::read(news, folder));
                 news::start(_app);
             }
@@ -69,6 +77,11 @@ pub fn init<R: Runtime>(
         })
         .build()
 }
+
+#[cfg(desktop)]
+pub use call_carrier::Carrier;
+#[cfg(desktop)]
+pub use carry::{CALL_WINDOW, ask_here};
 
 /// Whether the app goes on when its window is closed, to show notifications.
 #[cfg(desktop)]

@@ -28,7 +28,6 @@ import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
 import { handleAppFiles } from './app-files.ts';
 import { handleAppLine } from './app-line.ts';
-import { handleCallProgram } from './call-host.ts';
 import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
@@ -110,8 +109,6 @@ async function route(
 	if (health) return health;
 	const speed = await handleSpeed(request, env, url);
 	if (speed) return speed;
-	const program = await handleCallProgram(request, env, url);
-	if (program) return program;
 	const app = await handleAppFiles(request, env, url);
 	if (app) return app;
 	const line = await handleAppLine(request, env, url);

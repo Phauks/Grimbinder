@@ -92,15 +92,17 @@
 		return move(one?.id);
 	}
 
-	/** Our own app and the program we offer run on computers only. */
+	/** Our own app hosts on computers only, as the program before it did. */
 	const canOffer = $derived(
 		!!now?.mine || (thisPlatform() === 'desktop' && (programHere.had || appCarries()))
 	);
+	/** Read once: getting the app in another tab moves nothing here. */
+	const old = programHere.old && !appCarries();
 	async function offer(on: boolean): Promise<void> {
 		if (!on) return servers?.takeBack();
 		if (await servers?.offer()) return;
 		if (!appCarries()) programHere.lost();
-		toast(t('voice.servers.cantOpen'));
+		toast(programHere.asks ? t('voice.servers.noAnswer', app) : t('voice.servers.cantOpen'));
 	}
 
 	const route = $derived(call?.route);
@@ -137,6 +139,22 @@
 	</span>
 {/snippet}
 
+{#snippet get(title: string, what?: string)}
+	<div class="add">
+		<span class="about">
+			<strong>{title}</strong>
+			{#if what}<span class="what">{what}</span>{/if}
+		</span>
+		<Button
+			variant="quiet"
+			icon="openInNewTab"
+			href={resolve('/downloads')}
+			newTab
+			data-testid="call-downloads">{t('shell.navDownloads')}</Button
+		>
+	</div>
+{/snippet}
+
 <div class="servers" data-testid="call-servers">
 	<p>{t('voice.servers.what', app)}</p>
 	<div class="list" class:seen={!runs}>
@@ -157,28 +175,21 @@
 		{#if canOffer}
 			<Toggle
 				label={t('voice.servers.offer')}
-				description={t(servers?.offering ? 'voice.servers.opening' : 'voice.servers.offerWhat')}
+				description={!servers?.offering
+					? t('voice.servers.offerWhat')
+					: programHere.asks
+						? t('voice.servers.answer', app)
+						: t('voice.servers.opening')}
 				checked={!!now?.mine || !!servers?.offering}
-				disabled={!call || offline || !!servers?.offering}
+				disabled={!call || offline || (!!servers?.offering && !programHere.asks)}
 				fromRoom
 				onChange={(on) => void offer(on)}
 			/>
 		{:else}
-			<div class="add">
-				<span class="about">
-					<strong>{t('voice.servers.add')}</strong>
-					<span class="what">{t('voice.servers.addWhat')}</span>
-				</span>
-				<Button
-					variant="quiet"
-					icon="openInNewTab"
-					href={resolve('/downloads')}
-					newTab
-					data-testid="call-downloads">{t('shell.navDownloads')}</Button
-				>
-			</div>
+			{@render get(t('voice.servers.add'), t('voice.servers.addWhat'))}
 		{/if}
 	</div>
+	{#if old}{@render get(t('voice.servers.newApp', app))}{/if}
 	<Toggle
 		label={t('voice.host.hide')}
 		description={t(

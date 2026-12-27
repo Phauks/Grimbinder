@@ -107,8 +107,8 @@ export const shell = {
 	'shell.codeCredit': 'Our own code: GNU AGPL 3.0, with no warranty.',
 	'shell.codeLicence': 'Read the licence',
 	'shell.iconCredit': 'Character icons: Noto Emoji by Google, Apache License 2.0.',
-	'shell.uiIconCredit':
-		'Other icons: Phosphor Icons, MIT License. The Linux penguin is Larry Ewing’s design.',
+	'shell.uiIconCredit': 'Other icons: Phosphor Icons, MIT License.',
+	'shell.tuxCredit': 'Linux’s penguin: Larry Ewing, redrawn by Garrett LeSage and IFo Hancroft.',
 	'shell.flagCredit': 'Country flags: flag-icons by Panayiotis Lipiridis, MIT License.',
 	'shell.voiceCredit': 'Narrator: the voice Bella of Kokoro-82M by hexgrad, Apache License 2.0.',
 	'shell.noiseCredit':

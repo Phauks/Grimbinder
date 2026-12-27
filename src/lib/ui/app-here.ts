@@ -8,12 +8,20 @@ import { ownApp } from './own-app.ts';
 import { readStored, writeStored } from './stored.ts';
 
 const KEY = 'grim-games:own-app:v1';
-
-/** Whether to offer the app here: it was downloaded in this browser, and this isn't it. */
-export const offersApp = (): boolean => !ownApp() && readStored(KEY) === true;
+/** Kept apart, because copies downloaded before the app ran a browser's call would open a page instead. */
+const CALLS_KEY = 'grim-games:app-calls:v1';
 
 /** The app was downloaded in this browser. */
-export const appDownloaded = (): void => void writeStored(KEY, true);
+export const appKept = (): boolean => readStored(KEY) === true;
+export function appDownloaded(): void {
+	writeStored(KEY, true);
+	writeStored(CALLS_KEY, true);
+}
+/** The app downloaded in this browser can run the call of a game that's open here. */
+export const appRunsCalls = (): boolean => readStored(CALLS_KEY) === true;
+
+/** Whether to offer the app here: this browser downloaded it, and this isn't it. */
+export const offersApp = (): boolean => !ownApp() && appKept();
 
 /** Opens a page of the site in the app; the browser asks first whether it may. */
 export const openInApp = (path: string): void => follow(`${APP_SCHEME}://open${path}`);

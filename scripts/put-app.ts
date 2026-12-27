@@ -1,5 +1,5 @@
 /**
- * Puts the app's installers and updates for Windows and Mac (programs/app) on the site. Runs in
+ * Puts the app's installers and updates for computers (programs/app) on the site. Runs in
  * the workflow that builds them, on `main` only.
  *
  * `node scripts/put-app.ts <folder> <version>`: the workflow's downloaded artifacts.
@@ -19,7 +19,8 @@ await putInstallers(
 		[appFilePath('windows')]: '**/*-setup.exe',
 		[appFilePath('windows-zip')]: '**/*.zip',
 		[appFilePath('mac')]: '**/*.dmg',
-		[appFilePath('mac-update')]: '**/*.app.tar.gz'
+		[appFilePath('mac-update')]: '**/*.app.tar.gz',
+		[appFilePath('linux')]: '**/*.deb'
 	},
 	{ [APP_VERSION_HEADER]: version }
 );

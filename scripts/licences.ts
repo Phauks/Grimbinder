@@ -35,7 +35,7 @@ const json = (path: string) => JSON.parse(read(path));
 const run = (command: string, args: string[], cwd: string) =>
 	execFileSync(command, args, { cwd: at(cwd), encoding: 'utf8', maxBuffer: 1 << 28 });
 
-/** The systems the apps are built for (.github/workflows/app.yml and call-host.yml). */
+/** The systems the apps are built for (.github/workflows/app.yml). */
 const TARGETS = [
 	'x86_64-pc-windows-msvc',
 	'aarch64-apple-darwin',
@@ -247,12 +247,7 @@ function listed(found: Found[]): Library[] {
 
 const list: LibraryList = {
 	website: listed(website()),
-	apps: listed([
-		...crates('programs/app'),
-		...crates('programs/call-host/app'),
-		...goModules(),
-		...others()
-	])
+	apps: listed([...crates('programs/app'), ...goModules(), ...others()])
 };
 
 const names = { website: npmNames(root), crates: crateNames(root), go: goNames(root) };

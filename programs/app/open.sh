@@ -41,6 +41,10 @@ case $on in
 		}
 		;;
 	computer)
+		# What a room's page in a browser opens to have its call carried here. There's no such room.
+		call='games.grim.saloon://call/000000#probe'
+		# In this kind of build, says yes to what the app asks about it (src/call_window.rs).
+		press='games.grim.saloon://press'
 		# Stands in for our site's end of notifications (news-probe.ts).
 		node news-probe.ts 8899 &
 		export PROBE_NEWS=http://127.0.0.1:8899
@@ -55,7 +59,14 @@ case $on in
 					curl -sS -m 20 "$PROBE_NEWS/send" > "$1/news.txt" 2>&1
 					sleep 1
 					import -window root "$1/news.png"
-					kill %1 %2' - "$out" || true
+					kill %2; sleep 1
+					target/debug/saloon-app "$2" > "$1/call.txt" 2>&1 &
+					sleep 15
+					import -window root "$1/ask.png"
+					target/debug/saloon-app "$3" >> "$1/call.txt" 2>&1
+					sleep 12
+					import -window root "$1/call.png"
+					kill %1 %3' - "$out" "$call" "$press" || true
 				picture() { true; }
 				;;
 			Darwin)
@@ -65,10 +76,12 @@ case $on in
 				cp target/debug/saloon-app "$app/Contents/MacOS/saloon-app"
 				codesign --force --deep --sign - "$app"
 				"$app/Contents/MacOS/saloon-app" > "$said" 2>&1 &
+				follow() { open -a "$app" --stdout "$out/call.txt" --stderr "$out/call.txt" "$1"; }
 				picture() { screencapture -x "$out/${1:-window}.png"; }
 				;;
 			*)
 				target/debug/saloon-app.exe > "$said" 2>&1 &
+				follow() { target/debug/saloon-app.exe "$1" >> "$out/call.txt" 2>&1 & }
 				picture() {
 					powershell -Command "Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 						\$s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -107,6 +120,23 @@ if [ "$on" = computer ] && [ "$(uname)" != Linux ]; then
 fi
 kill %1 %2 2> /dev/null || true
 
+# Closed, the app opens again with only the small window for that call (src/call_window.rs), which
+# asks before the engine starts.
+if [ "$on" = computer ] && [ "$(uname)" != Linux ]; then
+	sleep 3
+	follow "$call"
+	sleep 25
+	picture ask
+	follow "$press"
+	sleep 12
+	picture call
+	if [ "$(uname)" = Darwin ]; then
+		pkill -f saloon-app || true
+	else
+		taskkill //F //IM saloon-app.exe || true
+	fi
+fi
+
 # The page goes in with no slash in front: Git's shell on Windows would make a folder of it.
 node -e '
 	const said = fs.readFileSync(process.argv[1], "utf8").match(/PROBE \/(\S+)/)?.[1];
@@ -124,6 +154,9 @@ if [ "$on" = computer ]; then
 	cat "$out"/{news,running,kept}.txt 2> /dev/null || true
 	grep -q 'has shown it' "$out/news.txt"
 	[ "$(uname)" = Linux ] || grep -q saloon-app "$out/running.txt"
+	grep '^CALL' "$out/call.txt" || true
+	grep -qF 'CALL unasked []' "$out/call.txt" || { echo 'The call engine ran before anyone said yes' && exit 1; }
+	grep -q 'CALL agreed .*status' "$out/call.txt" || { echo 'The call engine did not run for a browser' && exit 1; }
 fi
 
 # A real notification, sent through Google the way the site's Worker sends one.

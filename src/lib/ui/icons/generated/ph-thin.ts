@@ -176,7 +176,6 @@ import ph_link_thin from '~icons/ph/link-thin';
 import ph_link_break_thin from '~icons/ph/link-break-thin';
 import ph_link_simple_thin from '~icons/ph/link-simple-thin';
 import ph_link_simple_break_thin from '~icons/ph/link-simple-break-thin';
-import ph_linux_logo_thin from '~icons/ph/linux-logo-thin';
 import ph_list_thin from '~icons/ph/list-thin';
 import ph_list_bullets_thin from '~icons/ph/list-bullets-thin';
 import ph_list_checks_thin from '~icons/ph/list-checks-thin';
@@ -511,7 +510,6 @@ const icons: IconMap = {
 	'ph:link-break-thin': ph_link_break_thin,
 	'ph:link-simple-thin': ph_link_simple_thin,
 	'ph:link-simple-break-thin': ph_link_simple_break_thin,
-	'ph:linux-logo-thin': ph_linux_logo_thin,
 	'ph:list-thin': ph_list_thin,
 	'ph:list-bullets-thin': ph_list_bullets_thin,
 	'ph:list-checks-thin': ph_list_checks_thin,

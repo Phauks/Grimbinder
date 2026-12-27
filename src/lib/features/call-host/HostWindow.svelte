@@ -5,10 +5,10 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import { barHeight, mbps, runsLow, type HostState } from './host-state.ts';
+	import { barHeight, mbps, runsLow, spacedCode, type HostState } from './host-state.ts';
 
 	/**
-	 * The whole window of the call host program (Trevor, 2026-12-25, picked as pictured): what
+	 * The app's whole window for a call it carries (Trevor, 2026-12-25, picked as pictured): what
 	 * runs here, how much upload it takes, who is in it, and the way to stop.
 	 */
 	interface Props {
@@ -27,7 +27,7 @@
 	);
 	const what = $derived.by(() => {
 		if (low) return t('call-host.low.what');
-		const code = host.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
+		const code = spacedCode(host.code);
 		switch (host.status) {
 			case 'hosting':
 			case 'connecting':

@@ -5,7 +5,7 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 - `src/lib.rs`: the window. It shows only our site; every other link opens in the browser.
 - `src/bridge.js`: runs in the page before its own code. It sets `window.saloonApp` (the system and the app's version), which is how the site knows it is in the app.
 - `www/`: the first page. It goes on to the site, or says so when there's no internet.
-- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications; on Windows and Mac it carries a room's call (below), and on every computer it shows notifications. `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
+- `native/`: what a web page can't do by itself, as a Tauri plugin. On Android it keeps a call going behind other apps, saves files, opens Android's Share and shows notifications; on computers it carries a room's call (below) and shows notifications. `CAN` in `src/lib.rs` lists what each system has, and the site asks `appCan` (`src/lib/ui/own-app.ts`) before using any of it: a store's copy of the app can be older than the site.
 - `capabilities/site.json` and `site-computer.json`: what the site may ask of the app, on phones and on computers. Keep it narrow: the site is a web page, so a fault in it reaches everything listed there.
 
 `gen/` (the Android and Xcode projects) and `icons/` are made by the commands below and never edited or committed. What they need to say goes in `tauri.conf.json`, `Info*.plist`, `icons.json` or `native/`.
@@ -16,7 +16,8 @@ Our site in a window of its own, for Android, iPhone, Windows, Mac and Linux (pl
 cd programs/app
 npm ci
 npm run icons                 # from static/icons
-../call-host/engine.sh        # Windows and Mac only: the call engine, which needs Go
+../call-host/engine.sh        # computers only: the call engine, which needs Go
+(cd ../.. && npm ci && npm run call:window) # and the window for a call it carries
 npx tauri dev                 # on this computer
 npx tauri android init && npm run icons && npx tauri android build --apk
 npx tauri ios init && npm run icons && npx tauri ios build   # on a Mac
@@ -34,7 +35,14 @@ On a computer there is no such service to use, so the app holds a line of its ow
 
 ## Carrying a room's call
 
-On Windows and Mac the app holds the call host program's engine (`programs/call-host`), so a host installs one program. Offering this computer in Servers asks for it (`carry_start`, `native/src/carry.rs`), and it runs only while a room uses it. `programs/call-host/carrier` starts it for both programs. The site gives a room's code and its key, and the app only ever connects it to our own site. Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`). Linux has no calls in its web engine, so hosts there use a browser and the call host program.
+On computers the app holds the engine that carries a call (`programs/call-host`), which runs only while a room uses it. Offering this computer in Servers asks for it:
+
+- **In the app**, the page asks (`carry_start`, `native/src/carry.rs`). Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`).
+- **In a browser**, the page opens `games.grim.saloon://call/<room code>#<key>`, and the app shows a small window (`src/call_window.rs`, `programs/call-host/window`). It asks before a call runs here, once for each link, and nothing connects before a yes (`native/src/links.rs`). Then it shows what runs here. Closing it moves the call to our servers. This is how people host on Linux, whose web engine has no calls.
+
+The engine only ever connects to our own site. There used to be a program of its own for this, Midnight Saloon Host 0.1.0 (Trevor, 2026-12-27: "I only want one download"). It isn't built or offered any more, but copies people have still work: their browser opens `grim-games-host://`, and the room speaks the same format. The .deb `replaces` its package, because both hold a `/usr/bin/call-engine`.
+
+Windows and Mac update themselves (`src/update.rs`). On Linux that would ask for a password, so people download a new one; the site inside is always the newest.
 
 ## What each web engine can't do
 

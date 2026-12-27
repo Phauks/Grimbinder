@@ -30,6 +30,7 @@ interface Slots {
 export const DEVICE_WIDE: readonly string[] = [
 	SLOTS_KEY,
 	'grim-games:age-said:v1',
+	'grim-games:app-calls:v1',
 	'grim-games:call-devices:v1',
 	'grim-games:call-settings:v1',
 	'grim-games:collapsed:',

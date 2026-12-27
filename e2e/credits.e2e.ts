@@ -10,6 +10,7 @@ test('Credits sits beneath About and holds the credits About used to', async ({ 
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
 	await expect(main).toContainText('Character icons: Noto Emoji by Google');
+	await expect(main).toContainText('Linux’s penguin: Larry Ewing');
 	await expect(main).toContainText('Phosphor Icons, MIT License');
 	// Our own code's licence, and on About the source of the build that is running.
 	await expect(main.getByRole('link', { name: 'Read the licence' })).toHaveAttribute(

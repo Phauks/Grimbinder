@@ -21,17 +21,13 @@ export function npmNames(root: string): string[] {
 	);
 }
 
-const CARGO_LOCKS = ['programs/app/Cargo.lock', 'programs/call-host/app/Cargo.lock'];
-
-/** Every crate the apps' lock files name; ours have no `source`. */
+/** Every crate the app's lock file names; ours have no `source`. */
 export function crateNames(root: string): string[] {
 	return sorted(
-		CARGO_LOCKS.flatMap((lock) =>
-			read(root, lock)
-				.split('[[package]]')
-				.filter((entry) => entry.includes('\nsource = '))
-				.map((entry) => /\nname = "([^"]+)"/.exec(entry)![1])
-		)
+		read(root, 'programs/app/Cargo.lock')
+			.split('[[package]]')
+			.filter((entry) => entry.includes('\nsource = '))
+			.map((entry) => /\nname = "([^"]+)"/.exec(entry)![1])
 	);
 }
 

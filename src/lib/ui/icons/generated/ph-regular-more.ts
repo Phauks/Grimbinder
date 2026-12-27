@@ -80,7 +80,6 @@ import ph_lamp from '~icons/ph/lamp';
 import ph_leaf from '~icons/ph/leaf';
 import ph_link_simple from '~icons/ph/link-simple';
 import ph_link_simple_break from '~icons/ph/link-simple-break';
-import ph_linux_logo from '~icons/ph/linux-logo';
 import ph_list_dashes from '~icons/ph/list-dashes';
 import ph_list_numbers from '~icons/ph/list-numbers';
 import ph_lock from '~icons/ph/lock';
@@ -220,7 +219,6 @@ const icons: IconMap = {
 	'ph:leaf': ph_leaf,
 	'ph:link-simple': ph_link_simple,
 	'ph:link-simple-break': ph_link_simple_break,
-	'ph:linux-logo': ph_linux_logo,
 	'ph:list-dashes': ph_list_dashes,
 	'ph:list-numbers': ph_list_numbers,
 	'ph:lock': ph_lock,

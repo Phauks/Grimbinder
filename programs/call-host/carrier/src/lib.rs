@@ -1,11 +1,11 @@
-//! Runs the engine (../engine), which carries a room's call on this computer (plan M197), for the
-//! call host program (../app) and for our own app (programs/app). Both bundle it as `call-engine`,
-//! add `tauri_plugin_shell` and manage a `Carrier`.
+//! Runs the engine (../engine), which carries a room's call on this computer (plan M197), for our own
+//! app (programs/app). It bundles it as `call-engine`, adds `tauri_plugin_shell` and manages a
+//! `Carrier`.
 
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_shell::{
     ShellExt,
     process::{CommandChild, CommandEvent},
@@ -19,12 +19,12 @@ struct Engine {
     child: Option<CommandChild>,
     /// Something is starting it whenever it stops.
     kept: bool,
-    /// It runs without a call too.
-    always: bool,
     /// What it was last asked to carry, for an engine that has to start again.
     call: Option<Value>,
-    /// Its last word of each type, for a page that opens after it was said.
+    /// Its last word of each type.
     said: HashMap<String, String>,
+    /// The computer may fall asleep during a call.
+    sleeps: bool,
 }
 
 impl Engine {
@@ -36,27 +36,27 @@ impl Engine {
         }
     }
 
-    /// No more call: an engine that starts again leaves the room alone, and one kept only for the
-    /// call ends, as it does once nobody can talk to it.
+    /// No more call: the engine ends, as it does once nobody can talk to it.
     fn let_go(&mut self) {
         self.call = None;
-        if !self.always {
-            self.child = None;
-        }
+        self.child = None;
+        self.said.remove("figures");
     }
 
-    /// Notes a line of the engine's; false when it isn't one.
-    fn hear(&mut self, line: &str) -> bool {
+    fn hear(&mut self, line: &str) {
         let Ok(event) = serde_json::from_str::<Value>(line) else {
-            return false;
+            return;
         };
         // The room is done with this computer.
         if matches!(event["status"].as_str(), Some("ended" | "outdated")) {
             self.let_go();
         }
         let kind = event["type"].as_str().unwrap_or_default().to_string();
+        // A line on its way as the call ended would show people in it for good.
+        if kind == "figures" && self.call.is_none() {
+            return;
+        }
         self.said.insert(kind, line.to_string());
-        true
     }
 
     fn status(&self) -> Option<String> {
@@ -66,14 +66,21 @@ impl Engine {
 }
 
 impl Carrier {
-    /// Asks the engine for something its input takes (../engine/main.go) other than a call.
-    pub fn tell(&self, command: &Value) {
-        self.0.lock().unwrap().tell(command);
+    /// Whether the computer stays awake during a call, which it does until this says otherwise.
+    pub fn keep_awake(&self, on: bool) {
+        let mut engine = self.0.lock().unwrap();
+        engine.sleeps = !on;
+        engine.tell(&json!({ "do": "awake", "on": on }));
     }
 
-    /// What the engine said before anyone was there to hear it.
+    /// The engine's last word of each type (../engine/main.go).
     pub fn said(&self) -> Vec<String> {
         self.0.lock().unwrap().said.values().cloned().collect()
+    }
+
+    /// Whether this computer has a room's call to carry, or is on its way to one.
+    pub fn carrying(&self) -> bool {
+        self.0.lock().unwrap().call.is_some()
     }
 
     /// Whether the room's call runs here now.
@@ -87,24 +94,14 @@ impl Carrier {
         let mut engine = self.0.lock().unwrap();
         engine.tell(&json!({ "do": "stop" }));
         engine.let_go();
+        let idle = json!({ "type": "status", "status": "idle" });
+        engine.said.insert("status".into(), idle.to_string());
     }
 }
 
-/// Starts the engine now, and keeps it running with or without a call.
-pub fn run<R: Runtime>(app: &AppHandle<R>, site: &'static str) {
-    app.state::<Carrier>().0.lock().unwrap().always = true;
-    keep(app, site);
-}
-
-/// Carries the call of the room `code` on `from`, in place of any other.
-pub fn carry<R: Runtime>(
-    app: &AppHandle<R>,
-    site: &'static str,
-    from: &str,
-    code: &str,
-    key: &str,
-) {
-    let call = json!({ "do": "host", "site": from, "code": code, "key": key });
+/// Carries the call of the room `code` on `site`, in place of any other.
+pub fn carry<R: Runtime>(app: &AppHandle<R>, site: &'static str, code: &str, key: &str) {
+    let call = json!({ "do": "host", "site": site, "code": code, "key": key });
     {
         let carrier = app.state::<Carrier>();
         let mut engine = carrier.0.lock().unwrap();
@@ -145,9 +142,12 @@ fn keep<R: Runtime>(app: &AppHandle<R>, site: &'static str) {
                         let mut engine = carrier.0.lock().unwrap();
                         engine.child = Some(child);
                         engine.tell(&json!({ "do": "speed", "site": site }));
+                        if engine.sleeps {
+                            engine.tell(&json!({ "do": "awake", "on": false }));
+                        }
                         if let Some(call) = engine.call.clone() {
                             engine.tell(&call);
-                        } else if !engine.always {
+                        } else {
                             engine.child = None; // stopped before it had started
                         }
                     }
@@ -166,7 +166,7 @@ fn keep<R: Runtime>(app: &AppHandle<R>, site: &'static str) {
                 let carrier = app.state::<Carrier>();
                 let mut engine = carrier.0.lock().unwrap();
                 engine.child = None;
-                engine.kept = engine.always || engine.call.is_some();
+                engine.kept = engine.call.is_some();
                 if !engine.kept {
                     return;
                 }
@@ -181,10 +181,8 @@ async fn wait(time: Duration) {
 }
 
 fn heard<R: Runtime>(app: &AppHandle<R>, line: &[u8]) {
-    let line = String::from_utf8_lossy(line).trim().to_string();
-    if app.state::<Carrier>().0.lock().unwrap().hear(&line) {
-        let _ = app.emit("engine", line);
-    }
+    let line = String::from_utf8_lossy(line);
+    app.state::<Carrier>().0.lock().unwrap().hear(line.trim());
 }
 
 #[cfg(test)]
@@ -201,13 +199,13 @@ mod tests {
     #[test]
     fn remembers_the_last_word_of_each_type() {
         let mut engine = carrying();
-        assert!(engine.hear(r#"{"type":"status","status":"connecting"}"#));
-        assert!(engine.hear(r#"{"type":"status","status":"hosting"}"#));
-        assert!(engine.hear(r#"{"type":"speed","up":7}"#));
+        engine.hear(r#"{"type":"status","status":"connecting"}"#);
+        engine.hear(r#"{"type":"status","status":"hosting"}"#);
+        engine.hear(r#"{"type":"speed","up":7}"#);
         assert_eq!(engine.status().as_deref(), Some("hosting"));
+        engine.hear("not one of its lines");
         assert_eq!(engine.said.len(), 2);
         assert!(engine.call.is_some());
-        assert!(!engine.hear("not one of its lines"));
     }
 
     #[test]
@@ -218,5 +216,15 @@ mod tests {
             assert_eq!(engine.call, None);
             assert_eq!(engine.status().as_deref(), Some(last));
         }
+    }
+
+    #[test]
+    fn keeps_no_figures_of_a_call_that_ended() {
+        let mut engine = carrying();
+        engine.hear(r#"{"type":"figures","people":3}"#);
+        assert!(engine.said.contains_key("figures"));
+        engine.let_go();
+        engine.hear(r#"{"type":"figures","people":3}"#);
+        assert!(!engine.said.contains_key("figures"));
     }
 }
