@@ -27,6 +27,7 @@ export class CallCaptions {
 	 * after the game when the Storyteller keeps them (kept-transcripts.ts).
 	 */
 	lines = $state.raw<TranscriptLine[]>([]);
+	#talking = $state.raw<readonly string[]>([]);
 
 	/** Hears each line as it comes, for the Transcript (game-call.svelte.ts). */
 	onLine: ((line: TranscriptLine) => void) | undefined;
@@ -49,6 +50,16 @@ export class CallCaptions {
 		this.#call = call;
 	}
 
+	/** Whose words are on their way here, for dots until the line comes. */
+	get talking(): string[] {
+		return this.#talking.filter((id) => this.#writes(id));
+	}
+
+	/** Its owner's own words, and those of someone who agrees to be captioned. */
+	#writes(speaker: string): boolean {
+		return speaker === this.#call.you || this.state.speakers.includes(speaker);
+	}
+
 	/** Lets this device's own voice be captioned, or stops it, where the room has it otherwise. */
 	captionMe(on: boolean): void {
 		if (this.state.me !== on) this.#send({ type: 'voice-transcribe-me', on });
@@ -58,6 +69,7 @@ export class CallCaptions {
 	start(): void {
 		this.#listener = new VoiceListener(runtimeUrl, {
 			line: (line) => this.wrote(line),
+			talking: (speakers) => (this.#talking = speakers),
 			failed: (why) => captionsModel.broke(why)
 		});
 	}
@@ -65,6 +77,7 @@ export class CallCaptions {
 	stop(): void {
 		this.#listener?.stop();
 		this.#listener = undefined;
+		this.#talking = [];
 	}
 
 	/** Listens to just these voices from now on. */
@@ -83,7 +96,7 @@ export class CallCaptions {
 	 */
 	wrote({ text = t('voice.captions.missed'), ...said }: Written): void {
 		const { speaker } = said;
-		if (speaker !== this.#call.you && !this.state.speakers.includes(speaker)) return;
+		if (!this.#writes(speaker)) return;
 		const line = { ...said, text };
 		this.lines = [...this.lines, line].slice(-LINES_KEPT);
 		this.onLine?.(line);

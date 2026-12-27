@@ -13,9 +13,12 @@ export class FakeListener implements Pick<VoiceListener, 'names' | 'hear' | 'sto
 	spelled: string[] = [];
 	voices: readonly Voice[] = [];
 	readonly #line: (line: Written) => void;
+	/** Says whose words are on their way. */
+	readonly talking: (speakers: string[]) => void;
 
-	constructor(_: string, { line }: { line: (line: Written) => void }) {
-		this.#line = line;
+	constructor(_: string, hooks: ConstructorParameters<typeof VoiceListener>[1]) {
+		this.#line = hooks.line;
+		this.talking = hooks.talking;
 		FakeListener.now = this;
 	}
 	stop(): void {

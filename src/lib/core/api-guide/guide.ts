@@ -20,7 +20,7 @@ export interface ApiCall {
 	/** Its page: `/developers/<id>`. */
 	id: string;
 	name: string;
-	method: 'GET' | 'POST' | 'PUT';
+	method: 'GET' | 'POST' | 'PUT' | 'PATCH';
 	/** Its versioned address after the site's, with `<…>` where something goes. */
 	path: string;
 	/** A second address that answers alike. */
@@ -39,7 +39,7 @@ export interface ApiCall {
 		body?: unknown;
 		/** It is sent this file as it is, rather than JSON. */
 		upload?: string;
-		/** Left out when the answer is a file. */
+		/** Left out when the answer is a file, or has nothing in it. */
 		answer?: unknown;
 	};
 	/** A file it is sent has pages of its own in the File guide. */
@@ -49,6 +49,15 @@ export interface ApiCall {
 }
 
 export interface ApiCallGroup {
-	id: 'open' | 'key' | 'scheduled' | 'friends' | 'history' | 'profile' | 'library' | 'workshop';
+	id:
+		| 'open'
+		| 'key'
+		| 'scheduled'
+		| 'friends'
+		| 'history'
+		| 'profile'
+		| 'library'
+		| 'workshop'
+		| 'admin';
 	calls: readonly ApiCall[];
 }

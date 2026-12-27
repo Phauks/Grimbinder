@@ -15,6 +15,7 @@ export const developers = {
 	'developers.group.profile': 'Profile and settings',
 	'developers.group.library': 'Library',
 	'developers.group.workshop': 'Your Workshop items',
+	'developers.group.admin': 'Admin',
 	'developers.makeKey': 'Make a key',
 	'developers.makeKey.text':
 		'A key lets an app, a script or an AI agent do what you allow with your account.',

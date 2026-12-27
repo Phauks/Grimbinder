@@ -6,6 +6,7 @@
  * neither the sound nor the text goes anywhere from here.
  */
 import { MODEL_RATE } from '#lib/core/transcribe/pcm.ts';
+import type { GateEvent } from '#lib/core/transcribe/speech-gate.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcript.ts';
 import type { FromModel, Said, ToModel } from './captions-model.worker.ts';
 import ModelWorker from './captions-model.worker.ts?worker';
@@ -25,6 +26,8 @@ export type Written = Omit<TranscriptLine, 'text'> & { text?: string };
 
 interface Hooks {
 	line: (line: Written) => void;
+	/** Whose words are on their way: talking now, or said and not written yet. */
+	talking: (speakers: string[]) => void;
 	failed: (why: string) => void;
 }
 
@@ -43,6 +46,10 @@ export class VoiceListener {
 	#heard: Heard[] = [];
 	/** The voices it should hear now, and whose they are. */
 	#voices: readonly Voice[] = [];
+	/** Who has a line open on the audio thread. */
+	#open = new Map<AudioWorkletNode, string>();
+	/** Who said each line the model hasn't written yet, by the line's id. */
+	#writing = new Map<string, string>();
 
 	/** Starts the model from the files on this device; `runtime` is its runtime's address. */
 	constructor(runtime: string, hooks: Hooks) {
@@ -103,8 +110,7 @@ export class VoiceListener {
 				channelCount: 1,
 				channelCountMode: 'explicit'
 			});
-			node.port.onmessage = ({ data }: MessageEvent<Int16Array<ArrayBuffer>>) =>
-				this.#said(speaker, data);
+			node.port.onmessage = ({ data }: MessageEvent<GateEvent>) => this.#cut(node, speaker, data);
 			// It plays nothing, but Safari runs only what leads to the loudspeaker.
 			source.connect(node).connect(this.#context.destination);
 			this.#heard.push({ speaker, stream, source, node });
@@ -121,20 +127,36 @@ export class VoiceListener {
 		node.port.postMessage('end');
 	}
 
+	#cut(node: AudioWorkletNode, speaker: string, event: GateEvent): void {
+		if (this.#end.signal.aborted) return;
+		if (event.kind === 'start') this.#open.set(node, speaker);
+		else {
+			this.#open.delete(node);
+			if (event.pcm.length) this.#said(speaker, event.pcm as Int16Array<ArrayBuffer>);
+		}
+		this.#tellTalking();
+	}
+
+	#tellTalking(): void {
+		this.#hooks.talking([...new Set([...this.#open.values(), ...this.#writing.values()])]);
+	}
+
 	#said(speaker: string, pcm: Int16Array<ArrayBuffer>): void {
 		const endedAt = Date.now() - PAUSE_MS;
 		const startedAt = Math.round(endedAt - (pcm.length * 1000) / MODEL_RATE);
 		const said: Said = { id: crypto.randomUUID(), speaker, startedAt, endedAt };
+		this.#writing.set(said.id, speaker);
 		this.#tell({ type: 'line', said, pcm }, [pcm.buffer]);
 	}
 
 	#wrote(message: FromModel): void {
 		if (this.#end.signal.aborted) return;
 		if (message.type === 'failed') return this.#failed(message.why);
-		// A cough or a hum, with no words in it.
-		if (message.text === '') return;
 		const { said, text } = message;
-		this.#hooks.line({ ...said, text, heardAt: Date.now() });
+		this.#writing.delete(said.id);
+		// A cough or a hum has no words in it, and so no line.
+		if (text !== '') this.#hooks.line({ ...said, text, heardAt: Date.now() });
+		this.#tellTalking();
 	}
 
 	stop(): void {
