@@ -26,7 +26,14 @@ import type {
 } from '../src/lib/core/protocol/errors/counts-protocol.ts';
 import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
 import { addCount, createCounts, dropOldCounts, readCounts } from './app-counts.ts';
-import { createDayTotals, readCallDays, saveCallDays } from './day-totals.ts';
+import {
+	addToDay,
+	CODES_REFUSED,
+	createDayTotals,
+	dayOf,
+	readCallDays,
+	saveCallDays
+} from './day-totals.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row } from './copies/rows.ts';
 import { remote, type DataBinding } from './shared-data.ts';
@@ -52,6 +59,7 @@ export interface GameLedgerApi {
 	counts(days: CountPeriod, now: number): Promise<AppCounts>;
 	keepCallDays(days: CallDay[]): Promise<void>;
 	callDays(): Promise<CallDay[]>;
+	codesRefused(times: number, now: number): Promise<void>;
 }
 
 /** The longest a script name kept here may be. */
@@ -202,6 +210,10 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 	/** Adds one to an anonymous count (app-counts.ts). */
 	async count(count: AppCount, now: number): Promise<void> {
 		addCount(this.sql, count, now);
+	}
+
+	async codesRefused(times: number, now: number): Promise<void> {
+		addToDay(this.sql, dayOf(now), CODES_REFUSED, times);
 	}
 
 	async counts(days: CountPeriod, now: number): Promise<AppCounts> {

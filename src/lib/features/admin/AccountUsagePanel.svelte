@@ -4,6 +4,7 @@
 	import {
 		NO_ACCOUNT,
 		usageMonth,
+		type Sign,
 		type UsageList,
 		type UsageNumbers
 	} from '#lib/core/protocol/admin/usage-protocol.ts';
@@ -15,6 +16,8 @@
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { loadUsage } from './account-usage-api.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { signName } from './sign-words.ts';
 	import { callSize, monthName, sizeWords, usd } from './usage-words.ts';
 
 	/**
@@ -42,7 +45,13 @@
 	}
 	$effect(() => void load(month));
 
-	type Row = { account: string; name: string; numbers: UsageNumbers; cost: number };
+	type Row = {
+		account: string;
+		name: string;
+		numbers: UsageNumbers;
+		cost: number;
+		signs: readonly Sign[];
+	};
 	type Column = 'name' | 'cost' | 'calls' | 'rooms' | 'stored' | 'helper' | 'emails';
 
 	const rows = $derived.by<Row[]>(() => {
@@ -50,11 +59,11 @@
 			[NO_ACCOUNT, t('account.usage.noAccount')] as const,
 			...accounts.map((a) => [a.id, a.username ?? t('reports.noUsername')] as const)
 		]);
-		return (list?.rows ?? []).flatMap(({ account, numbers }) => {
+		return (list?.rows ?? []).flatMap(({ account, numbers, signs = [] }) => {
 			const name = names.get(account);
 			return name === undefined
 				? []
-				: [{ account, name, numbers, cost: costOf(numbers, list!.month) }];
+				: [{ account, name, numbers, signs, cost: costOf(numbers, list!.month) }];
 		});
 	});
 	const total = $derived(rows.reduce((sum, { cost }) => sum + cost, 0));
@@ -202,6 +211,11 @@
 				onclick={() => onPick({ account: row.account, name: row.name, month: list!.month })}
 			>
 				{said(row, column.id)}
+				{#if column.id === 'name'}
+					{#each row.signs as sign (sign)}
+						<span class="sign"><Icon name="flag" />{signName(sign)}</span>
+					{/each}
+				{/if}
 			</button>
 		{/if}
 	{/snippet}
@@ -248,6 +262,14 @@
 		.cost {
 			text-align: start;
 		}
+	}
+	.sign {
+		display: flex;
+		align-items: center;
+		gap: 0.35em;
+		font-size: 0.85em;
+		font-weight: var(--text-weight);
+		color: var(--on-surface-muted);
 	}
 	.muted {
 		color: var(--on-surface-muted);

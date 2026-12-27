@@ -24,6 +24,8 @@ import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
+import { recordsBetween } from './usage/reported.ts';
+import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
@@ -471,6 +473,11 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	async openThings(): Promise<opened.OpenThing[]> {
 		return opened.openThings(this.sql);
+	}
+
+	/** What was reported about each account in that time, and taken down of its. */
+	async recordsBetween(from: number, to: number): Promise<AccountRecord[]> {
+		return recordsBetween(this.sql, from, to);
 	}
 
 	/** Every report about the account, newest first, for its page. */

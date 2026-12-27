@@ -38,7 +38,7 @@
 
 	const today = utcDay(Date.now());
 	const charts = $derived(
-		(['started', 'joined', 'errors'] as const).map((key) => {
+		(['started', 'joined', 'errors', 'refused'] as const).map((key) => {
 			const { span, bars } = periodBars(
 				counts.days.map((d) => [d.day, d[key]] as const),
 				days,
