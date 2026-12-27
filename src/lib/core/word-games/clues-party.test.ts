@@ -4,6 +4,7 @@
  * (`source` in its file), tested in clues.test.ts.
  */
 import { wordRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import { clueParty, type ClueAction, type ClueTable } from './clues-party.ts';
@@ -32,14 +33,19 @@ const plain = { counts: {}, grid: false };
 /** Imposter, on animals: Cal (seat 2) is the Imposter, Bea (seat 1) gives the first clue. */
 const imposterTable = (rounds = 1) =>
 	imposter.start(
-		{ ...plain, rounds, list: 'animals' },
+		{ ...plain, rounds, ...listed('animals') },
 		NAMES.slice(0, 4),
 		sequence(0, 0.5, 0.25),
 		0
 	);
 /** The same with a word grid: Alex (seat 0) is the Imposter and starts. */
 const gridTable = () =>
-	imposter.start({ ...plain, rounds: 1, list: 'animals', grid: true }, NAMES.slice(0, 4), none, 0);
+	imposter.start(
+		{ ...plain, rounds: 1, ...listed('animals'), grid: true },
+		NAMES.slice(0, 4),
+		none,
+		0
+	);
 /** Dog for the Operators; Cal (seat 2) is the Crossed Wire with Wolf, Fay (seat 5) the Dead Line. */
 const crossedTable = () =>
 	crossed.start(
@@ -57,7 +63,7 @@ const crossedTable = () =>
 /** A Phony, on animals: Cal (seat 2) is the Phony, Bea (seat 1) draws first. */
 const artistTable = () =>
 	fakeArtist.start(
-		{ ...plain, rounds: 1, list: 'animals' },
+		{ ...plain, rounds: 1, ...listed('animals') },
 		NAMES.slice(0, 5),
 		sequence(0, 0.5, 0.25),
 		0
@@ -398,7 +404,7 @@ describe('what a device sends', () => {
 	});
 
 	it('Imposter’s setup is checked for the players who joined', () => {
-		const setup = { rounds: 2, list: 'animals' };
+		const setup = { rounds: 2, ...listed('animals') };
 		expect(imposter.parseSetup(setup, 4)).toEqual({ ...setup, counts: {}, grid: false });
 		expect(imposter.parseSetup(setup, 2)).toBeNull();
 		expect(imposter.parseSetup({ ...setup, rounds: 9 }, 4)).toBeNull();
@@ -407,12 +413,12 @@ describe('what a device sends', () => {
 			imposter.parseSetup({ rounds: 2, list: 'own', ownWords: ['Tea'], grid: true }, 4)
 		).toBeNull();
 		// Only A Phony has a player write the word.
-		expect(imposter.parseSetup({ ...setup, list: MASTER }, 6)).toBeNull();
+		expect(imposter.parseSetup({ ...setup, list: MASTER, pack: undefined }, 6)).toBeNull();
 	});
 
 	it('Crossed Wires’s setup counts each role', () => {
 		const counts = { 'crossed-wire': 1, 'dead-line': 0 };
-		const setup = { rounds: 1, list: 'animals', counts };
+		const setup = { rounds: 1, ...listed('animals'), counts };
 		expect(crossed.parseSetup(setup, 4)).toEqual({ ...setup, grid: false });
 		for (const bad of [
 			{ 'crossed-wire': 2 },
@@ -424,11 +430,11 @@ describe('what a device sends', () => {
 	});
 
 	it('Sketchy Character needs a list, and one player more for a Patron', () => {
-		const setup = { rounds: 2, list: 'animals' };
+		const setup = { rounds: 2, ...listed('animals') };
 		expect(fakeArtist.parseSetup(setup, 3)).toEqual({ ...setup, counts: {}, grid: false });
 		expect(fakeArtist.parseSetup({ ...setup, rounds: 9 }, 3)).toBeNull();
-		expect(fakeArtist.parseSetup({ ...setup, list: 'nothing' }, 3)).toBeNull();
-		expect(fakeArtist.parseSetup({ ...setup, list: MASTER }, 3)).toBeNull();
+		expect(fakeArtist.parseSetup({ ...setup, list: 'nothing', pack: undefined }, 3)).toBeNull();
+		expect(fakeArtist.parseSetup({ ...setup, list: MASTER, pack: undefined }, 3)).toBeNull();
 		expect(fakeArtist.parseSetup({ ...setup, list: MASTER }, 4)).not.toBeNull();
 	});
 });

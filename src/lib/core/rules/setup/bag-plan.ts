@@ -377,6 +377,8 @@ export interface RandomSelectionInput extends Omit<SelectionAnalysisInput, 'sele
 	/** Kept as they are; the rest is filled around them. */
 	selection: BagSelection;
 	random: () => number;
+	/** Characters this fill doesn't pick; a companion another one requires still joins. */
+	keepOut?: ReadonlySet<CharacterId>;
 	/**
 	 * A rule lets up to this many Travellers into the bag (Stowed Away): first 0 to this many
 	 * are picked at random, counting any already selected, and the rest is filled for that
@@ -404,7 +406,9 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 	const ruleset = rulesetOf(input.script);
 	const joins = (type: CharacterType | undefined) => joinsGame(ruleset, type);
 	const take = (fits: (type: CharacterType) => boolean, n: number) => {
-		const pool = input.scriptCharacters.filter((c) => fits(c.type) && !(selection[c.id] > 0));
+		const pool = input.scriptCharacters.filter(
+			(c) => fits(c.type) && !(selection[c.id] > 0) && !input.keepOut?.has(c.id)
+		);
 		let i = 0;
 		for (; i < n && pool.length > 0; i++) {
 			const [character] = pool.splice(Math.floor(input.random() * pool.length), 1);
@@ -514,17 +518,20 @@ const RANDOM_TRIES = 300;
  * A random selection that is valid for the table (Trevor, 2026-10-19: "do not show an
  * invalid draw"): `randomSelection` is tried until `selectionProblems` finds nothing. When
  * no try fits (the kept characters or the script make it impossible), the problems of the
- * last try say why, and nothing is chosen.
+ * last try say why, and nothing is chosen. `keepOut` (the Demon's bluffs, so Random leaves
+ * them good: Trevor, 2026-12-26, "Random in build the bag should only randomize that
+ * portion") holds unless no selection fits without it.
  */
 export function validRandomSelection(
 	input: RandomSelectionInput & { jinxes?: readonly ScriptJinx[]; tries?: number }
 ): RandomResult {
 	let problems: string[] = [];
-	for (let i = 0; i < (input.tries ?? RANDOM_TRIES); i++) {
-		const selection = randomSelection(input);
-		problems = selectionProblems({ ...input, selection });
-		if (problems.length === 0) return { ok: true, selection };
-	}
+	for (const keepOut of input.keepOut?.size ? [input.keepOut, undefined] : [undefined])
+		for (let i = 0; i < (input.tries ?? RANDOM_TRIES); i++) {
+			const selection = randomSelection({ ...input, keepOut });
+			problems = selectionProblems({ ...input, selection });
+			if (problems.length === 0) return { ok: true, selection };
+		}
 	return { ok: false, problems };
 }
 

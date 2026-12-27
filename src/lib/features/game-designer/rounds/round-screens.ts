@@ -54,8 +54,7 @@ const [ANA, BEN] = SEAT_NAMES;
 const clockOf = (seconds: number) => formatClock(seconds * 1000);
 
 /** The word list setup starts with, or the first. */
-export const listOf = (id: string | undefined): WordList =>
-	wordSources.wordLists.find((list) => list.id === id) ?? wordSources.wordLists[0]!;
+export const listOf = (id: string | undefined): WordList => wordSources.shownList(id);
 /** A role in a sentence: "the Tipster", "a Werewolf". */
 const called = (role: { called?: string; one: string } | undefined) =>
 	role?.called || role?.one || '';
@@ -258,9 +257,7 @@ function quickRound({ turns, words }: QuickParts): Round {
 }
 
 function bluffRound({ answers, points }: BluffParts): Round {
-	const { questions } =
-		wordSources.questionKinds.find((kind) => kind.id === answers.kind) ??
-		wordSources.questionKinds[0]!;
+	const { questions } = wordSources.shownKind(answers.kind);
 	return {
 		screens: [
 			{

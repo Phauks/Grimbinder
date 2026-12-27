@@ -1,6 +1,8 @@
 /** My items (worker/workshop.ts): what an account published, works on and was given. */
 import type { WorkshopItem, WorkshopMine } from '../src/lib/core/workshop/workshop.ts';
+import type { CreditRequest } from '../src/lib/core/workshop/credited-accounts.ts';
 import type { WorkshopInvitation } from '../src/lib/core/workshop/workshop-people.ts';
+import { creditedOn, creditRequests } from './workshop-credited.ts';
 import { type ItemRow, toItem } from './workshop-item.ts';
 import { itemPlace, peopleAt, teamsOf } from './workshop-people.ts';
 import { betasOf } from './workshop-share.ts';
@@ -27,8 +29,8 @@ export function worksOn(
 	return { published, shared };
 }
 
-/** What the account is asked to join and hasn't answered: teams, then items not hidden. */
-function invitationsOf(sql: SqlStorage, account: string): WorkshopInvitation[] {
+/** What the account is asked to join and hasn't answered: teams, items not hidden, then credits. */
+function invitationsOf(sql: SqlStorage, account: string): (WorkshopInvitation | CreditRequest)[] {
 	const items = sql
 		.exec<{ id: string; name: string; kind: string; from_name: string }>(
 			`SELECT item.id, item.name, item.kind, person.from_name FROM person
@@ -43,7 +45,8 @@ function invitationsOf(sql: SqlStorage, account: string): WorkshopInvitation[] {
 		...items.map(({ id, name, kind, from_name }) => ({
 			from: from_name,
 			item: { id, name, kind: kind as WorkshopItem['kind'] }
-		}))
+		})),
+		...creditRequests(sql, account)
 	];
 }
 
@@ -73,6 +76,12 @@ export function mineOf(sql: SqlStorage, account: string): WorkshopMine {
 			published.flatMap(({ id }) => {
 				const people = peopleAt(sql, itemPlace(id), false);
 				return people.length ? [[id, people.map((person) => person.name)]] : [];
+			})
+		),
+		credited: Object.fromEntries(
+			[...published, ...shared].flatMap(({ id }) => {
+				const accounts = creditedOn(sql, id, true);
+				return accounts.length ? [[id, accounts]] : [];
 			})
 		)
 	};

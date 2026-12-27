@@ -27,7 +27,9 @@ import type { WorkshopNumbers } from '../src/lib/core/workshop/workshop-numbers.
 import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
+import type { CreditOnAccount, FoundAccount } from './workshop-credited.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
+import type { CreditAnswer, CreditedAccount } from '../src/lib/core/workshop/credited-accounts.ts';
 import type { Named } from './workshop-people.ts';
 import type { reviewsBy } from './workshop-reviews.ts';
 import type {
@@ -53,6 +55,8 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 export interface WorkshopWritten {
 	reviews: ReturnType<typeof reviewsBy>;
 	issues: WrittenIssue[];
+	/** The Workshop credits tied to it, accepted or waiting. */
+	credits: CreditOnAccount[];
 	/** The creators it follows, by username. */
 	following: string[];
 	/** What it is counted with, and since when (worker/workshop-achievements.ts). */
@@ -85,8 +89,11 @@ export interface WorkshopApi {
 		item: WorkshopPublishRequest,
 		now: number,
 		/** The most bytes its owner's items may hold (storage-room.ts). */
-		room: number
+		room: number,
+		/** The accounts new to its credits. */
+		found?: readonly FoundAccount[]
 	): Promise<WorkshopPublishResult>;
+	credited(id: string, account: string): Promise<CreditedAccount[]>;
 	bytesOf(account: string): Promise<number>;
 	whoseRoom(change: TakesRoom): Promise<string | undefined>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
@@ -149,6 +156,8 @@ export interface WorkshopApi {
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	pick(id: string, picked: boolean): Promise<boolean>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
+	/** The account has this username now. */
+	renamed(account: string, name: string): Promise<void>;
 	written(account: string): Promise<WorkshopWritten>;
 	/** Whether `account` follows the creator (worker/workshop-follows.ts). */
 	follows(account: string, creator: string): Promise<boolean>;
@@ -175,6 +184,6 @@ export interface WorkshopApi {
 		invitee: Named | undefined,
 		now: number
 	): Promise<PeopleResult>;
-	answer(account: string, answer: InvitationAnswer): Promise<boolean>;
+	answer(account: string, answer: InvitationAnswer | CreditAnswer): Promise<boolean>;
 	forget(account: string): Promise<void>;
 }

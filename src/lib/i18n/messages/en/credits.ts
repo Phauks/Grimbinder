@@ -12,6 +12,9 @@ export const credits = {
 	'credits.person': 'Person',
 	'credits.consent': 'Only credit people who are happy to be named.',
 	'credits.link': 'Link',
+	'credits.username': 'Username',
+	'credits.usernameNote': 'Their name links to their profile once they accept.',
+	'credits.asked': 'Asked',
 	'credits.did': 'What they did',
 	'credits.detail': 'Details',
 	'credits.full': 'This part can’t have any more credits.',
@@ -29,6 +32,13 @@ export const credits = {
 	'credits.by': '{work} by',
 	'credits.icons': { one: '{count} icon', other: '{count} icons' },
 	'credits.pictures': { one: '{count} picture', other: '{count} pictures' },
+	'credits.request': '{name} credits you as {as} on this {kind}: {works}.',
+	'credits.takeMeOff': 'Take my name off',
+	'credits.takeMeOffConfirm': 'You won’t be credited on {name}. This can’t be undone.',
+	'credits.removeLink': 'Remove my link',
+	'credits.removeLinkConfirm':
+		'Your name stays, without your profile. You can’t be asked again for this item.',
+	'credits.answerFailed': 'Couldn’t change your credit',
 	'credits.takeOff': 'Take a name off',
 	'credits.takeOffNote': 'For someone who asks not to be credited.',
 	'credits.takeOffConfirm':

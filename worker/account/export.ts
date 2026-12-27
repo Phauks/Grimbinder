@@ -107,6 +107,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			...(written ?? {
 				reviews: [],
 				issues: [],
+				credits: [],
 				following: [],
 				countedAchievements: { since: null, sets: {} }
 			}),

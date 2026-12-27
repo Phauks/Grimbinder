@@ -4,6 +4,7 @@
  * setup and the saved game.
  */
 import { askRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { describe, expect, it } from 'vitest';
 import type { AskRules } from './ask-rules.ts';
 import {
@@ -32,7 +33,7 @@ const game = (rules: AskRules, players = PLAYERS): AskGame =>
 
 describe('a secret word game of questions', () => {
 	it('is looked at in turn on one phone, and then the questions begin', () => {
-		let g = startAsk(leading, { players: PLAYERS, list: 'food', seconds: 300 });
+		let g = startAsk(leading, { players: PLAYERS, ...listed('food'), seconds: 300 });
 		for (const seat of PLAYERS.keys()) {
 			expect(nextToLook(g)).toBe(seat);
 			g = looked(g);
@@ -73,12 +74,12 @@ describe('a secret word game of questions', () => {
 	});
 
 	it('says what keeps a setup from starting', () => {
-		const setup = { list: 'food', seconds: 240, players: PLAYERS };
+		const setup = { ...listed('food'), seconds: 240, players: PLAYERS };
 		expect(askProblem(moonword, setup)).toBeUndefined();
 		expect(askProblem(moonword, { ...setup, players: [...'ABC'] })).toBe('players');
 		expect(askProblem(moonword, { ...setup, players: [...'ABCDEFGHIJK'] })).toBe('players');
 		expect(askProblem(leading, { ...setup, players: ['A', 'A', 'B', 'C'] })).toBe('names');
-		expect(askProblem(leading, { ...setup, list: 'nope' })).toBe('list');
+		expect(askProblem(leading, { ...setup, list: 'nope', pack: undefined })).toBe('list');
 		expect(askProblem(leading, { ...setup, list: OWN_WORDS, ownWords: [] })).toBe('words');
 		expect(askProblem(leading, { ...setup, seconds: 0 })).toBe('clock');
 	});

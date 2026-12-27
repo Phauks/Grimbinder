@@ -129,7 +129,7 @@ test('an admin writes on the status page, which the menu links to', async ({ pag
 		await route.fulfill({ json: { problems: record.problems } satisfies SiteProblems });
 	});
 	await page.goto('/');
-	const menu = await menuAt(page, 'App');
+	const menu = await menuAt(page, 'Help');
 	const link = menu.getByRole('link', { name: 'Status Opens in a new tab' });
 	await expect(link).toHaveAttribute('href', STATUS_URL);
 	await expect(link).toHaveAttribute('target', '_blank');

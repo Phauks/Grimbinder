@@ -7,7 +7,7 @@
  * early loses the lot. Answers are typed, so it plays the same round a table and online.
  */
 import { bluffingRole, honestRole, type BluffRole, type BluffRules } from './bluff-rules.ts';
-import { ALL_KINDS, QUESTION_KINDS, type Question, type QuestionKind } from './questions.ts';
+import { ALL_KINDS, type Question, type QuestionKind } from './questions.ts';
 import { isBlank, pick, playersProblem, sameWord, type Random } from './table.ts';
 
 /** 2: played from its game's file (Trevor, 2026-12-22, every game in one format). */
@@ -47,7 +47,7 @@ export interface BluffGame {
 	/** Turns finished or in play, from 1. */
 	at: number;
 	kind: string;
-	/** The kinds to ask from as data packs make them, kept for the turns to come. */
+	/** The data packs' kinds to ask from, kept for the turns to come. */
 	packs?: readonly QuestionKind[];
 	/** Questions already asked, by their text. */
 	used: string[];
@@ -59,13 +59,13 @@ export interface BluffSetup {
 	players: readonly string[];
 	turns: number;
 	kind: string;
-	/** The kinds to ask from as data packs make them, when any adds to them. */
+	/** The data packs' kinds to ask from; a setup with none can't start. */
 	packs?: readonly QuestionKind[];
 }
 
 /** The kinds a setup or game asks from: the one chosen, or every one for `all`. */
 function kindsOf({ kind, packs }: Pick<BluffSetup, 'kind' | 'packs'>): readonly QuestionKind[] {
-	const kinds = packs ?? QUESTION_KINDS;
+	const kinds = packs ?? [];
 	return kind === ALL_KINDS ? kinds : kinds.filter((k) => k.id === kind);
 }
 

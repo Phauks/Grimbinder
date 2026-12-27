@@ -1,3 +1,4 @@
+import { addDataPacks } from './game-files.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseGame, pickOption } from './new-game.ts';
 import { openDesigner, readJson } from './table-designer.ts';
@@ -14,6 +15,8 @@ const fits = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const gameOf = async (page: Page) =>
 	(JSON.parse(await readJson(page)) as { game: Record<string, unknown> }).game;
+
+test.beforeEach(({ page }) => addDataPacks(page));
 
 test('a game of questions is changed on the screens of its round, saved and picked', async ({
 	page

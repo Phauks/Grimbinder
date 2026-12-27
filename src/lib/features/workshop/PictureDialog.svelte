@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Credit } from '#lib/core/data/credits.ts';
 	import CreditNames from '#lib/features/credits/CreditNames.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -9,7 +8,7 @@
 		open: boolean;
 		name: string;
 		src: string | undefined;
-		people: readonly Credit[];
+		people: readonly { name: string; link?: string; user?: string }[];
 	}
 	let { open = $bindable(), name, src, people }: Props = $props();
 </script>

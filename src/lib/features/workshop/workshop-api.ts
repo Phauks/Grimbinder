@@ -57,6 +57,7 @@ import {
 } from '#lib/core/connectors/script-ask.ts';
 import { scriptQueryParams, type ScriptQuery } from '#lib/core/connectors/script-query.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import type { CreditAnswer } from '#lib/core/workshop/credited-accounts.ts';
 import { readItemCredits, withCredits } from '#lib/core/workshop/item-credits.ts';
 import { WORKSHOP_NUMBERS_API, type WorkshopNumbers } from '#lib/core/workshop/workshop-numbers.ts';
 import { betaCodes, downloads } from './workshop-downloads.svelte.ts';
@@ -244,8 +245,8 @@ export async function changeTeam(change: PeopleChange): Promise<WorkshopPerson[]
 	return peopleAfter(await call<PeopleResult>(WORKSHOP_TEAM_API, 'POST', { ...change }));
 }
 
-/** Accepts or declines an invitation; declining one accepted before is leaving. */
-export async function answerInvitation(answer: InvitationAnswer): Promise<void> {
+/** Accepts or declines an invitation or a credit; declining one accepted before is leaving. */
+export async function answerInvitation(answer: InvitationAnswer | CreditAnswer): Promise<void> {
 	await call(WORKSHOP_ANSWER_API, 'POST', { ...answer });
 }
 
