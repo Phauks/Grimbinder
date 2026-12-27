@@ -14,6 +14,7 @@ import {
 } from './room-chat.ts';
 import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
+import type { CallServers } from './call-computers.ts';
 import type { DeviceKeys } from './call-locks.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
@@ -129,10 +130,17 @@ export type VoiceClientMessage =
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
 	/**
-	 * The program on their own computer (call-host.ts): with `on`, it carries the call from now on,
-	 * or is let go; with `test`, it tests its upload again. Answered with `call-program` either way.
+	 * Where the call runs (call-computers.ts): the Storyteller picks a computer someone offered,
+	 * or our servers with none.
 	 */
-	| { type: 'voice-program'; on?: boolean; test?: true }
+	| { type: 'voice-server'; computer?: string }
+	/** The person whose computer was picked agrees to run the call on it, or doesn't. */
+	| { type: 'voice-server-answer'; yes: boolean }
+	/**
+	 * Someone's own computer: taken back (`off`), or said to be theirs with its program's `key`,
+	 * as they came back to the room as someone else.
+	 */
+	| { type: 'voice-computer'; off?: true; key?: string }
 	| { type: 'voice-phase'; phase: VoicePhase }
 	| { type: 'voice-open-room'; name: string; cap?: number }
 	| { type: 'voice-close-room'; room: string }
@@ -196,10 +204,15 @@ export interface VoiceRecording {
 /** The computer that carries a call instead of our servers, as each device hears of it. */
 export interface CallComputer {
 	id: string;
-	lent?: true;
+	/** Whose it is, by their id in the call; left out for someone who isn't in the room now. */
+	by?: string;
+	/** It is this device's own person's, who isn't asked about it. */
+	mine?: true;
 }
 
 export type VoiceServerMessage =
+	/** Where the call can run and runs now, for Servers in the Call view. */
+	| ({ type: 'voice-servers' } & CallServers)
 	/**
 	 * Voice isn't set up on this server (no Realtime app), the Storyteller hasn't turned it on,
 	 * the room's call has as many spectators as it takes, this month's data is used up
@@ -219,17 +232,14 @@ export type VoiceServerMessage =
 	 */
 	| { type: 'voice-large'; on: boolean; hd?: true }
 	/**
-	 * Where to connect: STUN and, when set up, short-lived TURN servers. `locked`: the Storyteller's
+	 * Where to connect: STUN and, when set up, short-lived TURN servers. `locked`: someone's
 	 * own computer carries the call, so a device locks what it sends (call-locks.ts).
 	 */
 	| {
 			type: 'voice-ice';
 			iceServers: { urls: string[]; username?: string; credential?: string }[];
 			locked?: true;
-			/**
-			 * Whose computer that is: `id` tells one person's from the next one's, and `lent` says
-			 * its person no longer runs the room, so whoever runs it now is asked like everyone.
-			 */
+			/** Whose computer that is; `id` tells one person's from another's. */
 			computer?: CallComputer;
 	  }
 	/** What this device locks its voice and camera with, and opens the others' with. */
@@ -275,9 +285,11 @@ export type VoiceServerMessage =
 			discord?: string;
 			/** What this device may not send, as a spectator who only listens or watches. */
 			cantSend?: MediaKind[];
-			/** The game has Pro (room-pro.ts), so cameras are opened large enough for an HD face. */
+			/** Cameras are opened large enough for an HD face: with Pro, or on someone's own computer. */
 			pro?: true;
-			/** The Storyteller's own computer carries the call, not our servers (call-host.ts). */
+			/** The game has Pro (room-pro.ts), so our servers carry HD too. */
+			paid?: true;
+			/** Someone's own computer carries the call, not our servers (call-host.ts). */
 			onHost?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
@@ -350,7 +362,9 @@ const CLIENT_TYPES = new Set([
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
-	'voice-program',
+	'voice-server',
+	'voice-server-answer',
+	'voice-computer',
 	'voice-phase',
 	'voice-open-room',
 	'voice-close-room',
@@ -625,11 +639,18 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			const link = discordLink(m.link);
 			return link ? { type: 'voice-discord', link } : null;
 		}
-		case 'voice-program':
+		case 'voice-server':
 			return {
-				type: 'voice-program',
-				...(typeof m.on === 'boolean' && { on: m.on }),
-				...(m.test === true && { test: true as const })
+				type: 'voice-server',
+				...(typeof m.computer === 'string' && { computer: m.computer.slice(0, 40) })
+			};
+		case 'voice-server-answer':
+			return { type: 'voice-server-answer', yes: m.yes === true };
+		case 'voice-computer':
+			return {
+				type: 'voice-computer',
+				...(m.off === true && { off: true as const }),
+				...(typeof m.key === 'string' && m.key.length <= 200 && { key: m.key })
 			};
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
@@ -674,6 +695,8 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-screen',
 		'voice-transcribe-me',
 		'voice-record-me',
-		'voice-mirror'
+		'voice-mirror',
+		'voice-server-answer',
+		'voice-computer'
 	].includes(message.type);
 }

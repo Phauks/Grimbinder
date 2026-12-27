@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { BRAND } from '#lib/core/brand.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import CallSwitch from './CallSwitch.svelte';
 import type { NightTalk } from './night-talk.ts';
@@ -69,7 +70,7 @@ describe('Record, while the call runs on the Storyteller’s own computer', () =
 		call.route.onHost = true;
 		const screen = render(CallSwitch, { call: call as unknown as VoiceCall });
 		const record = screen.getByRole('checkbox', { name: 'Record', exact: true });
-		const why = screen.getByText('Only when the call is on our servers');
+		const why = screen.getByText(`Only when the call is on ${BRAND.shortName} servers`);
 		await expect.element(record).toBeDisabled();
 		await expect.element(why).toBeVisible();
 		call.recording.available = true;
