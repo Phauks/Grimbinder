@@ -84,13 +84,13 @@ export function promoProOf(
 }
 
 /** When the Pro a use of a code gave ends; undefined while it waits. */
-export function promoProEnds(sql: SqlStorage, id: string): number | null | undefined {
+function promoProEnds(sql: SqlStorage, id: string): number | null | undefined {
 	const [row] = proRows(sql, 'id = ?', id);
 	return row && row.started_at !== null ? row.until : undefined;
 }
 
 /** Whether the account ever had Pro, as far as what is kept with it says. */
-export function hadPro(sql: SqlStorage, user: { given?: unknown } | undefined): boolean {
+function hadPro(sql: SqlStorage, user: { given?: unknown } | undefined): boolean {
 	if (!user || user.given) return !!user;
 	return (
 		readSubscriptions(sql).length > 0 ||
@@ -101,13 +101,31 @@ export function hadPro(sql: SqlStorage, user: { given?: unknown } | undefined): 
 }
 
 /** The space for files that codes added, in bytes. */
-export const promoSpace = (sql: SqlStorage, now: number): number =>
+const promoSpace = (sql: SqlStorage, now: number): number =>
 	sql
 		.exec<{ bytes: number }>(
 			`SELECT COALESCE(SUM(bytes), 0) AS bytes FROM promo_space WHERE until IS NULL OR until > ?`,
 			now
 		)
 		.one().bytes;
+
+/** What codes count for now. */
+export interface PromoState {
+	/** The space for files they added, in bytes. */
+	space: number;
+	hadPro: boolean;
+	/** When the Pro of the use asked about ends; undefined while it waits. */
+	proEnds?: number | null;
+}
+export const promoStateOf = (
+	sql: SqlStorage,
+	user: { given?: unknown } | undefined,
+	use?: string
+): PromoState => ({
+	space: promoSpace(sql, Date.now()),
+	hadPro: hadPro(sql, user),
+	proEnds: use === undefined ? undefined : promoProEnds(sql, use)
+});
 
 /** How long after someone used a code its Pro may start without them being told. */
 const SOON_MS = 60 * 1000;

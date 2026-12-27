@@ -236,8 +236,10 @@
 		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
 		email address or confirm a big change to your account, a notice when your address changes, a warning
 		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
-		Admins also get an email when a private report arrives, when an admin key is made or changed, or when
-		a code they hand out is used up. We send no other email.
+		Admins also get an email when a private report arrives, when an admin key is made or changed, when
+		a code they hand out is used up, and, so that a stolen admin account is noticed, when an admin deletes
+		an account or a group (with its name), restores a copy, changes their second step or signs another
+		admin out. We send no other email.
 	</p>
 </PageSection>
 

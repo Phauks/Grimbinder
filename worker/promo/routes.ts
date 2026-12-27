@@ -51,7 +51,8 @@ async function notFor(
 ): Promise<PromoRefusal | undefined> {
 	if (user.suspended) return 'suspended';
 	if (settings.who === 'new' && user.createdAt < settings.from) return 'new';
-	if (settings.who === 'no-pro' && (await userStub(env, userId).hadPro())) return 'had-pro';
+	if (settings.who === 'no-pro' && (await userStub(env, userId).promoState()).hadPro)
+		return 'had-pro';
 	if (settings.who === 'group') {
 		const { code } = settings.group!;
 		if (!(await friendGroup(env, code).isMember(userId))) return 'group';

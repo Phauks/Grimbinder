@@ -102,7 +102,7 @@ export interface PlanStore extends SubscriptionStore {
 	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift; codePro?: WaitingPromo } | undefined>;
 	gift(change: { start: true; now: number }): Promise<boolean>;
 	promo(change: { start: { open: boolean }; now: number }): Promise<boolean>;
-	promoSpace(now: number): Promise<number>;
+	promoState(): Promise<{ space: number }>;
 }
 
 /** `trial` is Pro with less of what costs us for each account, as nothing is paid for it yet. */
@@ -171,11 +171,8 @@ function planBy(subscriptions: readonly KeptSubscription[], now: number): Accoun
  * add to either (core/promo/).
  */
 export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
-	const [plan, more] = await Promise.all([
-		planOf(env, url, account),
-		account.promoSpace(Date.now())
-	]);
-	return (plan === 'pro' ? FILE_ROOM.pro : FILE_ROOM.free) + more;
+	const [plan, { space }] = await Promise.all([planOf(env, url, account), account.promoState()]);
+	return (plan === 'pro' ? FILE_ROOM.pro : FILE_ROOM.free) + space;
 }
 
 /**

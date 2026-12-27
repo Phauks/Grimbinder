@@ -43,7 +43,7 @@ const GIVE: { [K in RewardKind]: (reward: Of<K>, to: Giving) => Promise<RewardRe
 		await user.promo({ id: use, at: now, pro });
 		// Starts it now, unless other Pro runs or it waits for the day Pro opens.
 		await planOf(env, url, user);
-		const until = await user.promoProEnds(use);
+		const { proEnds: until } = await user.promoState(use);
 		if (until === undefined) return { state: 'waits' };
 		return until !== null && until <= now ? { state: 'gone' } : { state: 'done', until };
 	},

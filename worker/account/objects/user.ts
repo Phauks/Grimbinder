@@ -71,11 +71,13 @@ import * as subscriptions from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
 import {
+	dropEndedSteps,
 	enterSecondStep,
 	finishSecondStep,
 	SECOND_STEP_TABLES,
 	secondStepOf,
 	startSecondStep,
+	stepIsFresh,
 	type SecondStepResult,
 	type SecondStepState
 } from './second-step.ts';
@@ -101,6 +103,8 @@ export type Authenticated = {
 	confirmed: boolean;
 	/** Whether this session passed the account's second step (second-step.ts). */
 	secondStep: SecondStepState;
+	/** Whether it did so in the last STEP_FRESH_MS. */
+	stepFresh: boolean;
 };
 
 export class AccountUser extends DurableObject<AccountEnv> {
@@ -401,7 +405,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM sessions)');
 		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM sessions)');
 		this.sql.exec('DELETE FROM session_confirmed WHERE id NOT IN (SELECT id FROM sessions)');
-		this.sql.exec('DELETE FROM session_second_step WHERE id NOT IN (SELECT id FROM sessions)');
+		dropEndedSteps(this.sql);
 		const hash = await sha256(`session:${secret}`);
 		const row = this.sql
 			.exec<{ id: string; last_seen_at: number }>(
@@ -427,7 +431,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			sessionId: row.id,
 			remember: short === 0,
 			confirmed: confirmed > 0,
-			secondStep: secondStepOf(this.sql, row.id)
+			secondStep: secondStepOf(this.sql, row.id),
+			stepFresh: stepIsFresh(this.sql, row.id, now)
 		};
 	}
 
@@ -689,17 +694,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return !!this.user() && promo.givePromo(this.sql, gift, (tell) => moderate(this.sql, { tell }));
 	}
 
-	async promoProEnds(use: string): Promise<number | null | undefined> {
-		return promo.promoProEnds(this.sql, use);
-	}
-
-	/** Whether it ever had Pro, as far as what is kept with it says. */
-	async hadPro(): Promise<boolean> {
-		return promo.hadPro(this.sql, this.user());
-	}
-
-	async promoSpace(now: number): Promise<number> {
-		return promo.promoSpace(this.sql, now);
+	async promoState(use?: string): Promise<promo.PromoState> {
+		return promo.promoStateOf(this.sql, this.user(), use);
 	}
 
 	async giftOrders(): Promise<string[]> {

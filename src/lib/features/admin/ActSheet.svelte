@@ -17,9 +17,12 @@
 </script>
 
 <script lang="ts">
+	import { CODE_LENGTH } from '#lib/core/protocol/account/account-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { MAX_GROUP_NAME } from '#lib/core/protocol/groups/groups-protocol.ts';
 	import { REPORT_RULES, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
+	import { adminCode, CodeRefused } from '#lib/features/account/admin-code.svelte.ts';
+	import AdminCode from '#lib/features/account/AdminCode.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -30,6 +33,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { act } from './act-api.ts';
 	import {
+		isDeletion,
 		MAX_REASON,
 		maybeAsked,
 		needsNoReason,
@@ -54,6 +58,9 @@
 	let rule = $state<ActReason>();
 	let reason = $state('');
 	let deleteMessage = $state(true);
+	/** Whether it asks for a code of the second step, and the one typed. */
+	let codeAsked = $state(false);
+	let code = $state('');
 	/** With `rename-group`: the name the group gets. */
 	let newName = $state('');
 
@@ -65,6 +72,8 @@
 		reason = '';
 		deleteMessage = true;
 		newName = next.name;
+		code = '';
+		codeAsked = isDeletion(next.action) && adminCode.needed();
 		if (needsNoReason(next.action)) confirmOpen = true;
 		else sheetOpen = true;
 	}
@@ -80,7 +89,10 @@
 	const lengths = SUSPEND_DAYS.map((each) => ({ value: String(each), label: daysWords(each) }));
 	const renaming = $derived(action === 'rename-group');
 	const named = $derived(!renaming || (!!newName.trim() && newName.trim() !== asked?.name));
-	const ready = $derived(!busy && named && !!rule && (rule === 'asked' || reason.trim() !== ''));
+	const coded = $derived(!codeAsked || code.length === CODE_LENGTH);
+	const ready = $derived(
+		!busy && named && coded && !!rule && (rule === 'asked' || reason.trim() !== '')
+	);
 
 	async function confirm() {
 		const target = asked;
@@ -88,22 +100,29 @@
 		busy = true;
 		const { account, room, post, group, report } = target;
 		try {
-			const { emailed } = await act({
-				action,
-				account,
-				room,
-				post,
-				group,
-				report,
-				...(renaming ? { name: newName } : {}),
-				...(needsNoReason(action) ? {} : { rule, reason }),
-				...(action === 'suspend' ? { days } : {}),
-				...(target.withMessage ? { deleteMessage } : {})
-			});
+			const { emailed } = await act(
+				{
+					action,
+					account,
+					room,
+					post,
+					group,
+					report,
+					...(renaming ? { name: newName } : {}),
+					...(needsNoReason(action) ? {} : { rule, reason }),
+					...(action === 'suspend' ? { days } : {}),
+					...(target.withMessage ? { deleteMessage } : {})
+				},
+				codeAsked ? code : undefined
+			);
 			sheetOpen = false;
 			toast(t(`act.done.${action}`), emailed ? undefined : t('act.notEmailed', { name }));
 			onDone(target);
 		} catch (error) {
+			if (error instanceof CodeRefused) {
+				codeAsked = true;
+				code = '';
+			}
 			toast(t('act.failed'), error instanceof Error ? error.message : undefined);
 		} finally {
 			busy = false;
@@ -149,6 +168,7 @@
 				onChange={(on) => (deleteMessage = on)}
 			/>
 		{/if}
+		{#if codeAsked}<AdminCode bind:value={code} />{/if}
 		<ModalActions
 			onCancel={() => (sheetOpen = false)}
 			onConfirm={() => void confirm()}

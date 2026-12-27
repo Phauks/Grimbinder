@@ -29,6 +29,8 @@ export const MAX_WRONG_CODES_PER_DAY = 10;
  * its email, password and API keys, or deleting it (Trevor, 2026-12-22).
  */
 export const CONFIRMED_MS = 10 * 60 * 1000;
+/** How long a code of the second step counts before a deletion or a restore asks for another. */
+export const STEP_FRESH_MS = 10 * 60 * 1000;
 /** A session ends after this long unused. */
 export const SESSION_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
 /** However much it is used, a session ends this long after signing in (Trevor, 2026-12-23: "A year"). */
@@ -262,6 +264,15 @@ export interface SecondStepRequired {
 }
 export function isSecondStepRequired(body: unknown): body is SecondStepRequired {
 	return (body as Partial<SecondStepRequired> | undefined)?.secondStep === true;
+}
+
+/** A 403 to a session that passed its second step, but not lately enough for what it asked. */
+export interface CodeRequired {
+	error: string;
+	code: true;
+}
+export function isCodeRequired(body: unknown): body is CodeRequired {
+	return (body as Partial<CodeRequired> | undefined)?.code === true;
 }
 
 /** `POST /api/auth/start` body. */

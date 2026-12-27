@@ -1,4 +1,5 @@
 import { MAINTENANCE_HEADER, readMaintenance } from '#lib/core/maintenance/maintenance.ts';
+import { adminCode, refusalOf } from '#lib/features/account/admin-code.svelte.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import {
@@ -22,10 +23,11 @@ const post = (path: string, body: unknown) =>
 		body: JSON.stringify(body)
 	});
 
-/** Does it; throws with the server's words when it can't be done. */
-export async function act(request: ActRequest): Promise<ActDone> {
-	const response = await post(ADMIN_ACT_API, request);
-	if (!response.ok) throw new Error(await response.text());
+/** Does it, with the code a deletion wants; throws with the server's words when it can't be done. */
+export async function act(request: ActRequest, code?: string): Promise<ActDone> {
+	const response = await post(ADMIN_ACT_API, { ...request, code });
+	if (!response.ok) throw await refusalOf(response);
+	if (code) adminCode.taken();
 	return (await response.json()) as ActDone;
 }
 
