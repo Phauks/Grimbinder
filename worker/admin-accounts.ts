@@ -16,7 +16,9 @@ import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { emailAdmins } from './admin-emails.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
+import { endWatching } from './live-games.ts';
 import { reportBox } from './report-box.ts';
+import type { RoomEnv } from './room-env.ts';
 import { hasPlan } from './payments/providers.ts';
 
 /**
@@ -87,7 +89,7 @@ function answer(account: AdminAccount | null): Response {
  */
 export async function handleAdminAccounts(
 	request: Request,
-	env: Env,
+	env: Env & RoomEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	if (url.pathname !== ADMIN_ACCOUNTS_API && !url.pathname.startsWith(`${ADMIN_ACCOUNTS_API}/`))
@@ -122,6 +124,7 @@ export async function handleAdminAccounts(
 		});
 		// The quickest way to throw a thief out, and one a thief could use, so the admins hear.
 		if (await isAdminAccount(env, url, profile)) {
+			await endWatching(env, target.id);
 			await emailAdmins(env, url, (to) =>
 				adminSignedOutEmail(to, profile.username, auth.user.username)
 			);

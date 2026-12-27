@@ -114,7 +114,7 @@
 		</li>
 		<li>
 			Admins were once named by email address in a setting of ours. We keep a one-way code of each
-			such address, which can't be read back, until it is out of that setting.
+			such address until it is out of that setting.
 		</li>
 		<li>
 			If you sent the report while signed in, the app tells you whether we acted on it, never what

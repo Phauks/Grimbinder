@@ -12,13 +12,24 @@ import {
 import { directoryStub } from './account/objects.ts';
 import { TeamStore, type TeamSettings } from './account/objects/team.ts';
 import { totpCode, totpStep } from './account/totp.ts';
-import { ADMIN_EMAIL, type Device, signedIn, testEnv } from './testing/client.ts';
+import {
+	ADMIN_EMAIL,
+	type Device,
+	openRoom,
+	RoomPhone,
+	signedIn,
+	testEnv
+} from './testing/client.ts';
 
 // Who runs the site (Trevor, 2026-12-27): owners named in Cloudflare, who choose the admins.
 // owner-1 and owner-2 are in OWNER_EMAILS (vitest-project.ts).
 
 const STEP = '/api/account/second-step';
 const STEP_MS = 30_000;
+
+/** Signed in once for every test here: an address gets only so many codes an hour. */
+let first: ReturnType<typeof signedIn> | undefined;
+const ownerOne = () => (first ??= signedIn('owner-1@example.com', 'OwnerOne'));
 
 let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -62,7 +73,7 @@ async function withStep(who: Device): Promise<() => Promise<string>> {
 
 describe('the team', () => {
 	it('is seen by admins and changed by owners alone', async () => {
-		const owner = await signedIn('owner-1@example.com', 'OwnerOne');
+		const owner = await ownerOne();
 		const admin = await signedIn(ADMIN_EMAIL);
 		const person = await signedIn('person@example.com', 'Person');
 
@@ -82,7 +93,7 @@ describe('the team', () => {
 	});
 
 	it('gets an admin by username or email, who stops being one when removed', async () => {
-		const owner = await signedIn('owner-1@example.com', 'OwnerOne');
+		const owner = await ownerOne();
 		const tenth = await signedIn('tenth@example.com', 'TheTenth');
 
 		const added = await change(owner, { action: 'add', who: '@thetenth' });
@@ -117,7 +128,7 @@ describe('the team', () => {
 	});
 
 	it('leaves owners, accounts it can’t find and suspended ones as they are', async () => {
-		const owner = await signedIn('owner-1@example.com', 'OwnerOne');
+		const owner = await ownerOne();
 		const other = await signedIn('owner-2@example.com', 'OwnerTwo');
 		expect((await change(owner, { action: 'remove', account: other.id })).status).toBe(409);
 		expect(await isAdmin(other)).toBe(true);
@@ -150,7 +161,7 @@ describe('the team', () => {
 	});
 
 	it('clears a lost second step, which signs them out until they set it up again', async () => {
-		const owner = await signedIn('owner-1@example.com', 'OwnerOne');
+		const owner = await ownerOne();
 		const lost = await signedIn('admin-9@example.com', 'LostPhone');
 		await withStep(lost);
 		expect(await memberOf(owner, 'admin-9@example.com')).toMatchObject({ secondStep: true });
@@ -162,8 +173,34 @@ describe('the team', () => {
 		expect((await change(owner, { ...reset, account: owner.id })).status).toBe(409);
 	});
 
+	it('closes the games someone was watching when their rights end', async () => {
+		const owner = await ownerOne();
+		const other = await signedIn(ADMIN_EMAIL);
+		const { code, host } = await openRoom();
+		const told = () => host.last('admin-watching')?.on;
+		const kept = await RoomPhone.watch(code, other);
+		const ended: Record<string, (id: string) => Promise<Response>> = {
+			removed: (account) => change(owner, { action: 'remove', account }),
+			reset: (account) => change(owner, { action: 'reset-step', account }),
+			out: (account) => other.post(`/api/admin/accounts/${account}/sign-out`)
+		};
+		for (const [name, end] of Object.entries(ended)) {
+			const watcher = await signedIn(`watch-${name}@example.com`, `Watch${name}`);
+			expect((await change(owner, { action: 'add', who: `Watch${name}` })).status).toBe(200);
+			const watching = await RoomPhone.watch(code, watcher);
+			expect((await end(watcher.id)).status).toBe(200);
+			await watching.until(() => watching.closed, `${name}: the game to close`);
+			expect(watching.closed?.code).toBe(4404);
+		}
+		// Someone else's watching goes on, and the room knows when nobody does.
+		expect(kept.closed).toBeUndefined();
+		expect(told()).toBe(true);
+		await other.post(`/api/admin/accounts/${other.id}/sign-out`);
+		await host.until(() => told() === false, 'nobody watching');
+	});
+
 	it('keeps an owner’s email until Cloudflare names the new one', async () => {
-		const owner = await signedIn('owner-1@example.com', 'OwnerOne');
+		const owner = await ownerOne();
 		const away = await owner.post('/api/account/email/start', { email: 'away@example.com' });
 		expect(away.status).toBe(409);
 		expect(await away.text()).toContain('OWNER_EMAILS');
@@ -223,6 +260,15 @@ describe('the list', () => {
 			expect(await as({ ADMIN_EMAILS, OWNER_EMAILS: 'b@x.com' }).roleOf('id-o', 'o@x.com')).toBe(
 				undefined
 			);
+		}));
+
+	it('forgets who gave a role once their account is erased', () =>
+		withStore('erased', async (as) => {
+			const store = as({ OWNER_EMAILS: 'o@x.com' });
+			await store.give('id-a', { role: 'admin', by: 'id-o', at: 1 });
+			await store.give('id-b', { role: 'admin', by: 'id-a', at: 2 });
+			await store.forget('id-a');
+			expect((await store.list()).listed).toEqual([{ id: 'id-b', role: 'admin', by: null, at: 2 }]);
 		}));
 
 	it('lets owners in when it can’t be read, and nobody else', async () => {

@@ -19,7 +19,9 @@ import { askForCode, type AdminSession } from './admin-code.ts';
 import { emailAdmins } from './admin-emails.ts';
 import { isAdmin, teamList, teamRole } from './admins.ts';
 import { noStore, text } from './http.ts';
+import { endWatching } from './live-games.ts';
 import { reportBox } from './report-box.ts';
+import type { RoomEnv } from './room-env.ts';
 import { logSecurity } from './security-log.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 
@@ -62,7 +64,8 @@ async function readTeam(env: Env, owner: boolean): Promise<Team> {
 			.map(async ({ id, role, by, at }) => {
 				const member = await person(role, id);
 				if (!member || by === undefined) return member;
-				return { ...member, at, by: (await userStub(env, by).profile())?.username ?? null };
+				const giver = by === null ? undefined : await userStub(env, by).profile();
+				return { ...member, at, by: giver?.username ?? null };
 			})
 	]);
 	const members = found
@@ -83,7 +86,7 @@ async function accountNamed(env: Env, who: string): Promise<string | undefined> 
 
 /** Why it can't be done, or what does it once a code was typed. */
 async function plan(
-	env: Env,
+	env: Env & RoomEnv,
 	url: URL,
 	auth: AdminSession,
 	asked: TeamChange,
@@ -118,6 +121,7 @@ async function plan(
 		return async () => {
 			await directory.endRole(id);
 			await user.endAdminKeys();
+			await endWatching(env, id);
 			await log('role-ended');
 			await emailAdmins(env, url, (to) => roleEmail(to, who, undefined, by), [standing.user.email]);
 		};
@@ -125,6 +129,7 @@ async function plan(
 	if (id === auth.userId) return 'Change your own in Account.';
 	return async () => {
 		await user.clearSecondStep();
+		await endWatching(env, id);
 		await log('step-reset');
 		await emailAdmins(env, url, (to) => stepResetEmail(to, who, by));
 	};
@@ -133,7 +138,7 @@ async function plan(
 /** Answers 404 unless an admin's session asks, as the other admin routes; undefined for other paths. */
 export async function handleTeam(
 	request: Request,
-	env: Env,
+	env: Env & RoomEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	if (url.pathname !== TEAM_API && !url.pathname.startsWith(`${TEAM_API}/`)) return undefined;

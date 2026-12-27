@@ -15,10 +15,10 @@ export interface TeamSettings {
 	ADMIN_EMAILS?: string;
 }
 
-/** What the list keeps about one account. `by` is the owner's account; none for the settings'. */
+/** What the list keeps about one account. `by` is the owner's account: none for the settings', null once erased. */
 export interface TeamEntry {
 	role: Exclude<TeamRole, 'owner'>;
-	by?: string;
+	by?: string | null;
 	at: number;
 }
 
@@ -125,6 +125,14 @@ export class TeamStore {
 
 	async give(id: string, entry: TeamEntry): Promise<void> {
 		await this.storage.put(LISTED + id, entry);
+	}
+
+	/** The account is erased: its own role goes, and its name from the roles it gave. */
+	async forget(id: string): Promise<void> {
+		await this.end(id);
+		for (const [key, entry] of await this.storage.list<TeamEntry>({ prefix: LISTED })) {
+			if (entry.by === id) await this.storage.put(key, { ...entry, by: null });
+		}
 	}
 
 	/** Whether it had a role here to end. */

@@ -80,9 +80,9 @@ export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 		await this.ctx.storage.delete([
 			`user:${userId}`,
 			`credit:${userId}`,
-			`closing:account:${userId}`,
-			`team:${userId}`
+			`closing:account:${userId}`
 		]);
+		await this.#team({}).forget(userId);
 		usage.forgetUsage(this.sql, userId);
 	}
 

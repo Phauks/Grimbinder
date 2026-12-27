@@ -26,7 +26,7 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Admins
 
-- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `grim-games-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once.
+- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `grim-games-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once, and closes any live game that admin was watching (`endWatching`).
 - Nobody can make or remove an owner in the app, and an owner's email changes there only once `OWNER_EMAILS` has the new one. If the list can't be read, owners still get in and admins don't.
 - **`ADMIN_EMAILS`** is the older setting. While `OWNER_EMAILS` is empty, the addresses in it are the admins. Once an owner is named, each of its accounts goes on the list once and the setting counts no more for it. Open Team, check that everyone is there, then delete the setting.
 - `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step, and never for an API key, so no key can give a role.

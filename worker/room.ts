@@ -30,6 +30,7 @@ import {
 } from './room-friends.ts';
 import { pictureState } from './pictures/state.ts';
 import {
+	closeAdmin,
 	closeAll,
 	hostConnected,
 	send,
@@ -269,6 +270,11 @@ export class Room extends DurableObject<RoomEnv> {
 	/** What an admin does to the room; false when it has nothing to do it to. */
 	async byAdmin(act: RoomAct) {
 		return actOnRoom(this.parts, await this.load(), act, () => this.close());
+	}
+
+	/** This account watches it from Live games no longer. */
+	async endWatching(account: string): Promise<void> {
+		closeAdmin(this.ctx, account);
 	}
 
 	/** Maintenance is planned, changed or over (worker/maintenance.ts). */
