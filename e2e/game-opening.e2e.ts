@@ -1,3 +1,4 @@
+import { onMainGame } from './main-game.ts';
 import { expect, test } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 
@@ -8,7 +9,7 @@ test('opening a game shows the spinner centred and the menu, then the board', as
 	page
 }, info) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -17,7 +18,7 @@ test('opening a game shows the spinner centred and the menu, then the board', as
 	// Holds the character data back so the opening screen stays up.
 	let release = () => {};
 	const held = new Promise<void>((resolve) => (release = resolve));
-	await page.route('**/data/roles.json', async (route) => {
+	await onMainGame(page, async (route) => {
 		await held;
 		await route.continue();
 	});

@@ -77,7 +77,7 @@ async function overflow(page: Page) {
 
 async function startGame(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

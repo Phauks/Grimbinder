@@ -6,7 +6,7 @@
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game } from '#lib/core/model/types.ts';
 import type { GameEnd } from './game-end.ts';
-import { aliveForEnd, demonSeats, endName, eventsOf, wikiOf } from './game-end-helpers.ts';
+import { aliveForEnd, demonSeats, endName, eventsOf } from './game-end-helpers.ts';
 import { gainedEnd } from '#lib/core/rules/jinxes/jinx-effects.ts';
 import { dayNumber } from '#lib/core/rules/night/night-order.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
@@ -53,7 +53,6 @@ export function deadWithoutDemon(game: Game, characters: CharacterLookup): GameE
 			characterId,
 			seats,
 			...(alive && rule.night !== undefined ? { day: rule.night } : {}),
-			wiki: wikiOf(characterId, characters),
 			holds: []
 		}
 	];

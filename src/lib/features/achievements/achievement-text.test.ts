@@ -3,16 +3,17 @@ import type { Check } from '#lib/core/achievements/index.ts';
 import crookedCouncil from '#lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { howEarned } from './achievement-text.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 describe('how an achievement is earned, in its game’s own words', () => {
 	const how = (game: string, check: Check) => howEarned(check, { game, characters: new Map() });
 
 	it('names a type with its article', () => {
-		expect(how('botc', { kind: 'playedType', type: 'outsider' })).toBe(
-			'Play a game as an Outsider'
+		expect(how(MAIN_GAME.id, { kind: 'playedType', type: 'outsider' })).toBe(
+			'Play a game as an Outcast'
 		);
-		expect(how('botc', { kind: 'playedType', type: 'demon', won: true })).toBe(
-			"Win a game while you're a Demon"
+		expect(how(MAIN_GAME.id, { kind: 'playedType', type: 'demon', won: true })).toBe(
+			"Win a game while you're a Beast"
 		);
 	});
 

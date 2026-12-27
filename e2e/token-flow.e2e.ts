@@ -4,13 +4,12 @@ import { tapToSeat } from './reminder-bank.ts';
 
 /**
  * A token that takes the place of an earlier one on the same player asks to take that one off
- * (Trevor, 2026-11-06: "placing has should request taking mad off"). The Pukka's Dead goes
- * where its Poisoned was (https://wiki.bloodontheclocktower.com/Pukka: the poisoned player
- * dies, marked Dead, then their Poisoned comes off).
+ * (Trevor, 2026-11-06: "placing has should request taking mad off"). The Rattlesnake's Dead goes
+ * where its Poisoned was.
  */
-test("placing the Pukka's Dead asks to take its Poisoned off", async ({ page }) => {
+test("placing the Rattlesnake's Dead asks to take its Poisoned off", async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -18,7 +17,7 @@ test("placing the Pukka's Dead asks to take its Poisoned off", async ({ page }) 
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Pukka', exact: true })
+		.getByRole('button', { name: 'Rattlesnake', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

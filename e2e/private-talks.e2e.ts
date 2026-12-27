@@ -78,7 +78,7 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 }, testInfo) => {
 	test.setTimeout(150_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const code = await hostCall(page);
@@ -174,7 +174,7 @@ test('a player asks the Storyteller for a private talk, from the board and from 
 	// private chat"; his pick "Both places".
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const code = await hostCall(page);

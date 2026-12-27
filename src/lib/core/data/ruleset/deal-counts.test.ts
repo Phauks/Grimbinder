@@ -16,7 +16,8 @@ import {
 	type CountRule,
 	type DealSetup
 } from './deal-counts.ts';
-import { ALL_RULESETS } from './index.ts';
+import { MAIN_GAME } from './main-game.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const numbers = (rule: CountRule, players: readonly number[]) =>
 	players.map((n) => ruleSpan(rule, n).least);
@@ -116,7 +117,7 @@ describe('rules from a table', () => {
 		});
 	});
 
-	it.each(ALL_RULESETS.filter((r) => r.setup.counts).map((r) => [r.id, r] as const))(
+	it.each([MAIN_GAME, WEREWOLF].map((r) => [r.id, r] as const))(
 		'reads %s’s own table back as rules that deal it',
 		(_, { setup }) => {
 			const players = playerCounts(setup);

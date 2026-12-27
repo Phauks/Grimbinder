@@ -9,7 +9,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
-		OFFICIAL_EDITIONS,
 		toScript,
 		type Character,
 		type GameData,
@@ -53,7 +52,7 @@
 	import DraftSettings from './DraftSettings.svelte';
 	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
-	import { firstChoiceOf, plainScript, playedAs } from './game-choice.ts';
+	import { firstChoiceOf, mainScript, playedAs } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -62,6 +61,7 @@
 	import {
 		loadLinkedScript,
 		loadScriptChoice,
+		firstGameScripts,
 		scriptChoices,
 		type ScriptChoice
 	} from './script-choices.svelte.ts';
@@ -329,7 +329,12 @@
 		versions.some((v) => v.value === version) ? version : (versions.at(-1)?.value ?? '')
 	);
 	/** Per-town picks, for a mode whose towns' scripts the Storyteller chooses. */
-	let townScripts = $state<string[]>(OFFICIAL_EDITIONS.slice(0, 2).map((e) => e.id));
+	let townScripts = $state<string[]>([]);
+	/** A town's script: the one picked, else the first game's next one. */
+	const townScript = (i: number): string =>
+		townScripts[i] ?? firstGameScripts()[i]?.value ?? mainScript();
+	const eachTown = <T,>(of: (i: number) => T): T[] =>
+		Array.from({ length: towns?.count ?? 2 }, (_, i) => of(i));
 
 	/** How the script is chosen for this mode. */
 	const scriptKind = $derived(
@@ -402,8 +407,7 @@
 		try {
 			if (isStandard) return [load(script, data)];
 			if (scriptKind === 'fixed') return fixedLoaded;
-			if (scriptKind === 'per-town')
-				return townScripts.slice(0, towns?.count ?? 2).map((c) => load(c, data));
+			if (scriptKind === 'per-town') return eachTown((i) => load(townScript(i), data));
 			return [load(baseScript, data)];
 		} catch {
 			return [];
@@ -427,8 +431,7 @@
 	async function loadScripts(data: GameData): Promise<LoadedScript[]> {
 		if (pool?.kind === 'per-town' && pool.scripts.length > 0)
 			return Promise.all(pool.scripts.map((link) => loadLinkedScript(link, data)));
-		if (scriptKind === 'per-town')
-			return townScripts.slice(0, towns?.count ?? 2).map((c) => load(c, data));
+		if (scriptKind === 'per-town') return eachTown((i) => load(townScript(i), data));
 		return [load(baseScript, data)];
 	}
 
@@ -588,16 +591,16 @@
 								list
 							/>
 						{:else if scriptKind === 'per-town'}
-							{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
+							{#each eachTown((i) => i) as i (i)}
 								<Select
 									label={t('modes.townScript', { number: i + 1 })}
-									value={townScripts[i] ?? plainScript()}
+									value={townScript(i)}
 									options={choices.map((c) => ({
 										value: c.value,
 										label: c.label,
 										...(c.author || c.version ? { description: byline(c) } : {})
 									}))}
-									onChange={(v) => (townScripts[i] = v)}
+									onChange={(v) => (townScripts = eachTown((j) => (j === i ? v : townScript(j))))}
 								/>
 							{/each}
 						{:else if scriptKind === 'fixed' && pool?.kind === 'per-town'}

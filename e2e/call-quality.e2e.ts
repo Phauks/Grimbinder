@@ -14,7 +14,7 @@ test.use({
 
 test('says what this device can do for a call, once tested', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const pane = await openPane(page, 'Call');

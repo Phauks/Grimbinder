@@ -19,12 +19,12 @@ test('after End game a seated phone shares its result, and the page names nobody
 }, testInfo) => {
 	test.slow();
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -69,10 +69,10 @@ test('after End game a seated phone shares its result, and the page names nobody
 	const line = over.getByTestId('game-result-line');
 	// Good won: a good character won, an evil one lost.
 	await expect(line).toHaveText(
-		/^You (won as\s+(Washerwoman|Empath|Monk)|lost as\s+(Poisoner|Imp))\s*$/
+		/^You (won as\s+(Barkeep|Piano Player|Deputy)|lost as\s+(Apothecary|Outlaw))\s*$/
 	);
 	const character = (await line.textContent())!.replace(/^You (won|lost) as\s*/, '').trim();
-	const won = !['Poisoner', 'Imp'].includes(character);
+	const won = !['Apothecary', 'Outlaw'].includes(character);
 	// The rating is still there, under the result.
 	await expect(over.getByRole('button', { name: 'Star 4' })).toBeVisible();
 
@@ -85,7 +85,7 @@ test('after End game a seated phone shares its result, and the page names nobody
 	await share.getByRole('button', { name: 'Copy link' }).tap();
 	const copied = await phone.evaluate(() => navigator.clipboard.readText());
 	expect(copied.split('\n')[0]).toBe(
-		`I ${won ? 'won' : 'lost'} as the ${character} in Trouble Brewing.`
+		`I ${won ? 'won' : 'lost'} as the ${character} in First Round.`
 	);
 
 	// The result page shows who played what, and no names.

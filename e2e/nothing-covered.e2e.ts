@@ -27,10 +27,10 @@ const BOARD_KNOWN: Record<string, { rest: string[]; ended: string[] }> = {
 	}
 };
 
-/** A Trouble Brewing game on the board, as a Storyteller would start one. */
+/** A First Round game on the board, as a Storyteller would start one. */
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);
@@ -77,10 +77,10 @@ test("the Storyteller's player view after Game over covers nothing", async ({ pa
 	await expectNothingCovered(page, undefined, BOARD_KNOWN[test.info().project.name].ended);
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const view = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const view = page.getByRole('dialog', { name: 'First Round' });
 	const status = view.getByRole('status').filter({ hasText: 'Game over: Good won' });
 	await expect(status).toBeVisible();
-	await expect(view.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
+	await expect(view.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
 	await expectNothingCovered(page, view);
 
 	// A phone's bar along the bottom of the game screen (PaneScreen); beside the pane there is
@@ -109,8 +109,8 @@ test('the players’ screen covers nothing, on paper or the theme', async ({ pag
 			await page.reload();
 		}
 		// The script stays chosen across the reload.
-		if (!paper) await page.getByRole('button', { name: 'Trouble Brewing', exact: true }).tap();
-		await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
+		if (!paper) await page.getByRole('button', { name: 'First Round', exact: true }).tap();
+		await expect(page.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
 		await expectNothingCovered(page);
 		await openTab(page, 'Night');
 		await expectNothingCovered(page);

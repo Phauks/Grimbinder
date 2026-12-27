@@ -3,7 +3,7 @@
  * names, a token needs a group, and the token holds only a script character's fields.
  */
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { currentGame } from './games.ts';
 import { SPECIAL_RULE_FORMAT } from './types.ts';
@@ -17,7 +17,7 @@ const houseFabled = {
 	format: SPECIAL_RULE_FORMAT,
 	id: 'house-fabled',
 	name: 'House Fabled',
-	games: [currentGame(BOTC)],
+	games: [currentGame(MAIN_GAME)],
 	sources: [],
 	setup: {},
 	group: 'fabled',
@@ -50,7 +50,7 @@ describe('a special rule’s group and token', () => {
 
 	it('needs a rule type of every game it names', () => {
 		expect(issues({ ...houseFabled, group: 'townsfolk' })).toEqual([
-			'group: Blood on the Clocktower has no rule type townsfolk'
+			'group: Last Orders has no rule type townsfolk'
 		]);
 		const werewolf = rulesetById(BAR_THE_DOORS.id)!;
 		expect(issues({ ...houseFabled, games: [currentGame(werewolf)] })).toEqual([

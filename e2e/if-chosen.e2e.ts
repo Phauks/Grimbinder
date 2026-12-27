@@ -7,7 +7,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 
 // A killing step's "If chosen" rows (Trevor, 2026-11-03, option B): each player the kill could
 // hit, their badge once and the outcome in words, no icons.
-async function startGame(page: Page, script = 'Trouble Brewing') {
+async function startGame(page: Page, script = 'First Round') {
 	await page.goto('/new');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -84,20 +84,20 @@ async function endNight(page: Page) {
 		.tap();
 }
 
-test("the Demon's step lists who can't die or sets something off, once each, in words", async ({
+test("the Beast's step lists who can't die or sets something off, once each, in words", async ({
 	page
 }) => {
-	// https://wiki.bloodontheclocktower.com/Soldier : safe from the Demon.
-	// https://wiki.bloodontheclocktower.com/Klutz : its ability is set off when it learns it died.
-	// https://wiki.bloodontheclocktower.com/Mayor : the Demon's kill may land elsewhere.
-	// https://wiki.bloodontheclocktower.com/Sweetheart : its death makes one player drunk.
-	await startGame(page, 'Sects & Violets');
+	// safe from the Beast.
+	// its ability is set off when it learns it died.
+	// the Beast's kill may land elsewhere.
+	// its death makes one player drunk.
+	await startGame(page, 'Loose Talk');
 	for (const [seat, name, offScript] of [
-		[1, 'Vigormortis', false],
-		[2, 'Klutz', false],
-		[3, 'Sweetheart', false],
-		[4, 'Soldier', true],
-		[5, 'Mayor', true]
+		[1, 'Bone Rancher', false],
+		[2, 'Bungler', false],
+		[3, 'Heartbreaker', false],
+		[4, 'Sheriff', true],
+		[5, 'Saloon Owner', true]
 	] as const) {
 		const sheet = await openSeat(page, seat);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -113,26 +113,26 @@ test("the Demon's step lists who can't die or sets something off, once each, in 
 	const day = page.getByTestId('pane-day');
 	await expect(day).toBeVisible();
 	await closePane(page);
-	// The Sweetheart's Drunk on the Klutz.
+	// The Heartbreaker's Drunk on the Bungler.
 	await putReminder(page, 'Drunk', 2);
 
-	const strip = await walkTo(page, 'Vigormortis');
-	await expect(strip.getByTestId('step-if-chosen')).toContainText(/Soldier\s*Seat 4\s*Can't die/);
+	const strip = await walkTo(page, 'Bone Rancher');
+	await expect(strip.getByTestId('step-if-chosen')).toContainText(/Sheriff\s*Seat 4\s*Can't die/);
 	await openWalkStep(page);
-	const step = nightStep(page, 'Vigormortis');
+	const step = nightStep(page, 'Bone Rancher');
 	const rows = step.getByTestId('step-if-chosen').getByRole('listitem');
 	await expect(step.getByRole('heading', { name: 'If chosen', level: 3 })).toBeVisible();
-	await expect(rows.filter({ hasText: 'Soldier' })).toHaveText(
-		/^\s*Soldier\s*Seat 4\s*Can't die\s*$/
+	await expect(rows.filter({ hasText: 'Sheriff' })).toHaveText(
+		/^\s*Sheriff\s*Seat 4\s*Can't die\s*$/
 	);
-	await expect(rows.filter({ hasText: 'Mayor' })).toHaveText(
-		/^\s*Mayor\s*Seat 5\s*May bounce the death\s*$/
+	await expect(rows.filter({ hasText: 'Saloon Owner' })).toHaveText(
+		/^\s*Saloon Owner\s*Seat 5\s*May bounce the death\s*$/
 	);
-	await expect(rows.filter({ hasText: 'Klutz' })).toHaveText(
-		/^\s*Klutz\s*Seat 2\s*Sets off its ability\s*,\s*drunk, by\s*Sweetheart\s*Seat 3\s*$/
+	await expect(rows.filter({ hasText: 'Bungler' })).toHaveText(
+		/^\s*Bungler\s*Seat 2\s*Sets off its ability\s*,\s*drunk, by\s*Heartbreaker\s*Seat 3\s*$/
 	);
-	await expect(rows.filter({ hasText: /^\s*Sweetheart/ })).toHaveText(
-		/^\s*Sweetheart\s*Seat 3\s*Sets off its ability\s*$/
+	await expect(rows.filter({ hasText: /^\s*Heartbreaker/ })).toHaveText(
+		/^\s*Heartbreaker\s*Seat 3\s*Sets off its ability\s*$/
 	);
 	// No icons, and none of these left in the step's other state lines.
 	await expect(step.getByTestId('step-if-chosen').locator('[data-icon]')).toHaveCount(0);

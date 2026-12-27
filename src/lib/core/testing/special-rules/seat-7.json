@@ -4,8 +4,8 @@
 	"name": "The Ballad of Seat 7",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"aliases": ["Seat 7"],

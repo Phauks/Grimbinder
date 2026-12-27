@@ -4,7 +4,6 @@
  * stored game that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
 import {
 	movedGame,
 	setLibraryGames,
@@ -17,6 +16,7 @@ import {
 	isTableFile,
 	type AnyGameFile,
 	type GameFile,
+	type GameScript,
 	type TableFile
 } from '#lib/core/modes/index.ts';
 import { readAnyGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
@@ -31,9 +31,8 @@ const KEY = 'grim-games:custom-games:v1';
  */
 export const OWN_GAME = 'own:';
 
-/** Whether the app brings, or once brought, a game with this id, so no file may take it. */
-export const isBuiltInGame = (id: string): boolean =>
-	isBundledGame(id) || movedGame(id) !== undefined;
+/** Whether the app once brought a game with this id, so no file may take it. */
+export const isBuiltInGame = (id: string): boolean => movedGame(id) !== undefined;
 
 function read(): AnyGameFile[] {
 	const raw = readStored(KEY);
@@ -120,7 +119,8 @@ function asLibraryGame(file: GameFile): LibraryGame {
 		game = {
 			ruleset: gameFileRuleset(file),
 			characters: file.characters ?? [],
-			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
+			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) })),
+			...(file === included ? { comesWithApp: true as const } : {})
 		};
 		READ.set(file, game);
 	}
@@ -128,3 +128,13 @@ function asLibraryGame(file: GameFile): LibraryGame {
 }
 
 setLibraryGames(() => customGames.playable.map(asLibraryGame));
+
+/**
+ * One of a game's own scripts as a script file. The app's own game is on every device, so its
+ * scripts only name their characters: a shared one fits in one QR code.
+ */
+export function ownScriptJson(file: GameFile, script: GameScript): unknown[] {
+	if (file !== included) return gameScriptJson(file, script);
+	const { name, author } = script;
+	return [{ id: '_meta', name, ...(author ? { author } : {}) }, ...script.characters];
+}

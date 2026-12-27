@@ -355,7 +355,7 @@ test('players nominate once the Storyteller opens nominations, and a ghost vote 
 // Trevor, 2026-12-24: "Make sure thief and beurocrat properly work", "Make sure bishop
 // functionality exists so storyteller can do nominations". What each rule decides is their
 // tests files' and phone-vote.test.ts's; this is the board and a player's device counting it.
-test('under the Bishop the Storyteller nominates, and a hand worth three counts as three', async ({
+test('under the Presiding Officer the Storyteller nominates, and a hand worth three counts as three', async ({
 	page,
 	browser
 }, info) => {
@@ -365,8 +365,8 @@ test('under the Bishop the Storyteller nominates, and a hand worth three counts 
 	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
 	await closePane(page);
 	for (const [number, name, traveller] of [
-		[1, 'Ana', 'Bishop'],
-		[4, 'Dev', 'Bureaucrat']
+		[1, 'Ana', 'Presiding Officer'],
+		[4, 'Dev', 'Election Official']
 	] as const) {
 		await seat(page, number).tap();
 		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');

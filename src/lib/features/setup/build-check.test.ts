@@ -40,7 +40,7 @@ describe('buildErrors', () => {
 		const six = ['barkeep', 'pianoplayer', 'deputy', 'hiredhand', 'apothecary', 'outlaw'];
 		expect(check(8, [...six, 'fallguy', 'quickdraw'], {}, 2)).toEqual([]);
 		expect(check(9, [...six, 'fallguy', 'quickdraw', 'panhandler'], {}, 2)).toContain(
-			'3 Travellers chosen; a special rule allows up to 2 in the bag.'
+			'3 Strangers chosen; a special rule allows up to 2 in the bag.'
 		);
 	});
 
@@ -50,7 +50,7 @@ describe('buildErrors', () => {
 
 	it('flags a missing Demon and the wrong bag size', () => {
 		const errors = check(5, ['barkeep', 'pianoplayer', 'deputy', 'apothecary']);
-		expect(errors.some((e) => /Demon/.test(e))).toBe(true);
+		expect(errors.some((e) => /Beast/.test(e))).toBe(true);
 		expect(errors.some((e) => /4 characters chosen for 5 players/.test(e))).toBe(true);
 	});
 
@@ -80,7 +80,7 @@ describe('buildErrors', () => {
 			...['hiredhand', 'folkhero'],
 			...['apothecary', 'peepingtom', 'righthand', 'outlaw']
 		];
-		expect(check(16, ids).some((e) => /0 Travellers chosen; expected 1/.test(e))).toBe(true);
+		expect(check(16, ids).some((e) => /0 Strangers chosen; expected 1/.test(e))).toBe(true);
 		expect(check(16, [...ids, 'votesnatcher'])).toEqual([]);
 	});
 });
@@ -102,7 +102,7 @@ describe('setupWarningMessages', () => {
 		const script = [...chosen, 'cattlebaron'].map((id) => lookup(id)!);
 		const reqs = scriptFacts(script, data.jinxes).requirements;
 		const messages = setupWarningMessages(analyse(chosen).warnings, reqs, name);
-		expect(messages.some((m) => /swap a Townsfolk for the Cattle Baron/.test(m))).toBe(true);
+		expect(messages.some((m) => /swap a Citizen for the Cattle Baron/.test(m))).toBe(true);
 	});
 
 	it('says the Cattle Baron is not on the script when it is not', () => {
@@ -114,6 +114,6 @@ describe('setupWarningMessages', () => {
 		expect(messages).toContain(
 			'Bell Ringer needs the Cattle Baron in play. It isn’t on the script.'
 		);
-		expect(messages.some((m) => /swap a Townsfolk/.test(m))).toBe(false);
+		expect(messages.some((m) => /swap a Citizen/.test(m))).toBe(false);
 	});
 });

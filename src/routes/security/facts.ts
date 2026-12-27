@@ -28,8 +28,8 @@ export const PROTECTS: readonly Fact[] = [
 	},
 	{
 		icon: 'script',
-		name: 'Shared files are checked',
-		text: "Workshop items are read as plain data, and checked when published and again before they reach your Library. Only a background can hold code, to draw itself: we check every word of it, and it can only work out colours. It can't reach your data."
+		name: "Shared files can't run code",
+		text: 'Workshop items are read as plain data, never as a program. They are checked when published, and again before they reach your Library.'
 	},
 	{
 		icon: 'mic',

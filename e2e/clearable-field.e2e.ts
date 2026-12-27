@@ -8,13 +8,13 @@ test('a text field clears with its X or Esc, keeping focus', async ({ page }) =>
 	const clear = page.getByRole('button', { name: 'Clear', exact: true }).first();
 	await expect(clear).toBeDisabled();
 	const before = await clear.boundingBox();
-	await search.fill('Imp');
+	await search.fill('Outlaw');
 	await expect(clear).toBeEnabled();
 	expect(await clear.boundingBox()).toEqual(before);
 	await clear.tap();
 	await expect(search).toHaveValue('');
 	await expect(search).toBeFocused();
-	await search.fill('Imp');
+	await search.fill('Outlaw');
 	await search.press('Escape');
 	await expect(search).toHaveValue('');
 });

@@ -17,12 +17,12 @@ test('a player’s character opens on their board, and Start game names who hasn
 }, testInfo) => {
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -62,7 +62,7 @@ test('a player’s character opens on their board, and Start game names who hasn
 	expect(box.y + box.height).toBeLessThanOrEqual(height);
 	const hold = card.getByTestId('role-hold');
 	await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
-	await expect(name).toHaveText(/Washerwoman|Empath|Monk|Poisoner|Imp/);
+	await expect(name).toHaveText(/Barkeep|Piano Player|Deputy|Apothecary|Outlaw/);
 	expect(await card.boundingBox()).toEqual(box);
 	await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 	await expect(name).toBeHidden();

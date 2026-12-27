@@ -4,11 +4,11 @@
 	"name": "Teensyville",
 	"games": [
 		{
-			"id": "botc",
-			"version": 15
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
-	"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
+	"about": "Smaller scripts for 5 or 6 players: six Citizens, two Outcasts, two Henchmen and two Beasts.",
 	"sources": [
 		{
 			"title": "Blood on the Clocktower",

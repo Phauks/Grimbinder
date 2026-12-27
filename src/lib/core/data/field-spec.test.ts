@@ -38,6 +38,8 @@ describe('labels', () => {
 			'Who marked · Reminder Lit · Night'
 		);
 		expect(summaryOf(['Lit', 'Out'])).toBe('Lit, Out');
+		const named = (id: string) => (id === 'pianoplayer' ? 'Piano Player' : undefined);
+		expect(summaryOf({ pianoplayer: true }, undefined, named)).toBe('Piano Player');
 	});
 
 	it('uses a setting’s plain words when it has them (M81)', () => {

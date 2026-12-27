@@ -1,6 +1,6 @@
 import type { PlayerName } from '#lib/core/data/index.ts';
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import type { TypeRole } from '#lib/core/data/ruleset/parts/types.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 import {
 	formOf,
@@ -56,8 +56,9 @@ export function causeName(cause: unknown, table: TestTable | undefined): string 
 	}
 }
 
-/** Whether the test plays Clocktower, whose own steps and causes other games leave out. */
-export const isClocktower = (table: TestTable | undefined) => table?.ruleset.id === DEFAULT_GAME;
+/** Whether the test's game has a type with this place in it, such as rule characters. */
+export const hasRole = (table: TestTable | undefined, role: TypeRole): boolean =>
+	!!table?.ruleset.types.some((type) => (type as { role?: TypeRole }).role === role);
 
 /** The test's players: each seat's name, character id and the character when the game has it. */
 export function playersOf(test: AnyItemTest, table: TestTable | undefined) {

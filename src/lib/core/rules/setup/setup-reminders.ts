@@ -28,7 +28,6 @@ import type {
 import { SEAT_FILTER_NAMES } from '#lib/core/data/parts/setup-prep.ts';
 import type { Alignment, CharacterId, CharacterType, ReminderLabel } from '#lib/core/data/types.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import {
 	alignmentOf,
@@ -64,7 +63,6 @@ export interface SetupReminder extends Reminder {
 	/** Players who fit, in seating order (empty for a token on the character's own seat). */
 	candidates: SeatId[];
 	timing: SetupTiming;
-	wiki: string;
 	/** Listed before every other setup reminder, as too important to miss (the Drunk's). */
 	first?: true;
 }
@@ -73,8 +71,6 @@ export interface SetupReminderOptions {
 	/** Only these timings (default: all). */
 	timings?: readonly SetupTiming[];
 }
-
-const W = 'https://wiki.bloodontheclocktower.com/';
 
 /**
  * A character's `setupPrep` rules. Homebrew characters share no rules with an official id:
@@ -112,7 +108,6 @@ export function prepValueCharacter(
 /** One character's setup tokens, with the wiki page to link. */
 interface SetupReminderEntry {
 	id: CharacterId;
-	wiki: string;
 	reminders: readonly SetupReminderSpec[];
 }
 
@@ -122,10 +117,8 @@ function entryOf(
 ): SetupReminderEntry | undefined {
 	const reminders = setupPrepOf(characterId, lookup)?.reminders;
 	if (!reminders) return undefined;
-	const character = lookup.get(characterId);
 	return {
 		id: characterId,
-		wiki: (character && wikiUrl(character)) ?? `${W}Setup`,
 		reminders
 	};
 }
@@ -251,8 +244,7 @@ function suggest(
 			label: spec.label,
 			text: setupStepText(spec),
 			...(spec.reason ? { reason: spec.reason } : {}),
-			timing,
-			wiki: entry.wiki
+			timing
 		};
 		const target = spec.target;
 		if ('self' in target) {
@@ -352,8 +344,7 @@ function drawnTileReminders(game: Game, lookup: CharacterLookup): SetupReminder[
 				seatId,
 				reason: spec?.reason ?? 'This player drew a token that is not their true character',
 				candidates: [],
-				timing: 'setup',
-				wiki: entry?.wiki ?? `${W}Setup`
+				timing: 'setup'
 			});
 		}
 	}
@@ -414,7 +405,6 @@ function unseatedReminders(
 			)
 			.filter((f) => !marked.has(f.seat.seatId))
 			.map((f) => f.seat.seatId);
-		const entry = entryOf(r.characterId, lookup);
 		const name = lookup.get(r.characterId)?.name ?? r.label.replace(/^is the /i, '');
 		out.push({
 			characterId: r.characterId,
@@ -428,8 +418,7 @@ function unseatedReminders(
 			),
 			choice: `Who is the ${name}`,
 			candidates,
-			timing: 'setup',
-			wiki: entry?.wiki ?? `${W}Setup`
+			timing: 'setup'
 		});
 	}
 	return out;
@@ -469,7 +458,6 @@ function jinxReminders(
 			const character = lookup.get(partner);
 			const name = character?.name ?? partner;
 			const byName = lookup.get(by)?.name ?? by;
-			const page = character && wikiUrl(character);
 			out.push({
 				characterId: GENERIC_REMINDER_ID,
 				label,
@@ -477,8 +465,7 @@ function jinxReminders(
 				seatId: f.seat.seatId,
 				reason: `Jinxed with the ${byName}: the ${name} ${is} while the ${byName} is or has been in play`,
 				candidates: [],
-				timing: 'setup',
-				wiki: page ? `${page}#Related_Jinxes` : `${W}Djinn`
+				timing: 'setup'
 			});
 		}
 	}

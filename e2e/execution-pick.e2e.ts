@@ -15,8 +15,8 @@ const boardSeat = (page: Page, start: string) =>
 // A new game, a character and Start game before each.
 test.describe.configure({ timeout: 90_000 });
 
-/** A started game: one Imp, so the bank offers Start game, and the first night under way. */
-async function startedGame(page: Page, script = 'Trouble Brewing', demon = 'Imp', second?: string) {
+/** A started game: one Outlaw, so the bank offers Start game, and the first night under way. */
+async function startedGame(page: Page, script = 'First Round', demon = 'Outlaw', second?: string) {
 	await page.goto('/new');
 	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -121,9 +121,9 @@ test('No execution and Cancel are on the bar', async ({ page }) => {
 });
 
 test('with a save in play, the picked player opens the Execution sheet', async ({ page }) => {
-	// Bad Moon Rising's Sailor in play: Saved by asks, offering only abilities in play
+	// Bad Blood's Riverboat Captain in play: Saved by asks, offering only abilities in play
 	// (Trevor, 2026-11-06: "We shouldn't offer if ability is not in some way in play").
-	await startedGame(page, 'Bad Moon Rising', 'Po', 'Sailor');
+	await startedGame(page, 'Bad Blood', 'Patient One', 'Riverboat Captain');
 	const bar = await askExecution(page);
 	await boardSeat(page, 'Seat 5:').tap();
 	await expect(bar).toBeHidden();
@@ -131,13 +131,13 @@ test('with a save in play, the picked player opens the Execution sheet', async (
 	await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 5');
 	await ask.getByRole('combobox', { name: 'Saved by' }).tap();
 	const options = page.getByRole('listbox').getByRole('option');
-	await expect(options.filter({ hasText: 'Sailor' })).toHaveCount(1);
-	await expect(options.filter({ hasText: 'Tea Lady' })).toHaveCount(0);
-	await expect(options.filter({ hasText: 'Pacifist' })).toHaveCount(0);
+	await expect(options.filter({ hasText: 'Riverboat Captain' })).toHaveCount(1);
+	await expect(options.filter({ hasText: 'Schoolteacher' })).toHaveCount(0);
+	await expect(options.filter({ hasText: 'Peacemaker' })).toHaveCount(0);
 });
 
 test('with a save only on the script, Confirm stays on the board', async ({ page }) => {
-	await startedGame(page, 'Bad Moon Rising', 'Po');
+	await startedGame(page, 'Bad Blood', 'Patient One');
 	const bar = await askExecution(page);
 	await boardSeat(page, 'Seat 5:').tap();
 	await expect(bar.getByTestId('execution-pick-question')).toContainText('Seat 5');

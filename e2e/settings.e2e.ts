@@ -172,7 +172,7 @@ test('letter spacing, line spacing and bolder text change the text and stay afte
 
 test("a game's settings are a list of switches, saved on the device", async ({ page }) => {
 	await page.goto('/');
-	const dialog = await openSettings(page, 'Blood on the Clocktower');
+	const dialog = await openSettings(page, 'Last Orders');
 	await expect(dialog.getByRole('radiogroup')).toHaveCount(0);
 	const walkthrough = dialog.getByRole('checkbox', {
 		name: 'Walk me through the night',
@@ -183,7 +183,7 @@ test("a game's settings are a list of switches, saved on the device", async ({ p
 	await expect(walkthrough).not.toBeChecked();
 
 	await page.reload();
-	const again = await openSettings(page, 'Blood on the Clocktower');
+	const again = await openSettings(page, 'Last Orders');
 	await expect(
 		again.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
 	).not.toBeChecked();
@@ -221,7 +221,7 @@ test('the board looks and background are in Theme, saved for the board', async (
 	await theme.getByText('Vignette', { exact: true }).tap();
 	// The player name badge is set in Character tokens (Trevor, 2026-10-20).
 	await expect(theme.getByRole('slider', { name: 'Player name distance' })).toHaveCount(0);
-	// The Fabled and Loric are always in the corner (Trevor, 2026-10-30: "only corner").
+	// The Omen and Edicts are always in the corner (Trevor, 2026-10-30: "only corner").
 	await expect(theme.getByRole('combobox', { name: 'Location', exact: true })).toHaveCount(0);
 
 	const saved = await page.evaluate(() =>
@@ -316,11 +316,9 @@ test('interface icon size changes interface icons only, not text or character ic
 
 test("the rules term switch is with theme and text, not a game's settings", async ({ page }) => {
 	await page.goto('/');
-	const help = await openSettings(page, 'Blood on the Clocktower');
+	const help = await openSettings(page, 'Last Orders');
 	await expect(
-		help
-			.getByRole('region', { name: 'Blood on the Clocktower', exact: true })
-			.getByText(/rules terms/i)
+		help.getByRole('region', { name: 'Last Orders', exact: true }).getByText(/rules terms/i)
 	).toHaveCount(0);
 	await page.reload();
 	const terms = await openSettings(page, 'Text');
@@ -356,13 +354,12 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	]);
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
 		'Hosting',
-		'Blood on the Clocktower',
 		'Last Orders',
 		// The Library's games come after the app's own.
 		'Werewolf'
 	]);
 	await expect(nav.getByRole('heading')).toHaveCount(0);
-	await nav.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
+	await nav.getByRole('button', { name: 'Last Orders', exact: true }).tap();
 	await expect(dialog).not.toContainText('Applies to');
 	await expect(dialog.getByRole('heading', { level: 3 })).toHaveText([
 		// Reminders has its own heading (Trevor, 2026-11-06).
@@ -390,7 +387,7 @@ test("each game's tab keeps its own settings", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/');
 	const werewolf = await openSettings(page, 'Werewolf');
-	await expect(werewolf.getByText('Suggest Savant information', { exact: true })).toHaveCount(0);
+	await expect(werewolf.getByText('Suggest two statements', { exact: true })).toHaveCount(0);
 	await werewolf.getByText('Walk me through the night', { exact: true }).tap();
 	await page.reload();
 	const again = await openSettings(page, 'Werewolf');
@@ -398,8 +395,8 @@ test("each game's tab keeps its own settings", async ({ page }) => {
 		again.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
 	).not.toBeChecked();
 	await page.reload();
-	const botc = await openSettings(page, 'Blood on the Clocktower');
-	await expect(botc.getByText('Suggest Savant information', { exact: true })).toBeVisible();
+	const botc = await openSettings(page, 'Last Orders');
+	await expect(botc.getByText('Suggest two statements', { exact: true })).toBeVisible();
 	await expect(
 		botc.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
 	).toBeChecked();
@@ -786,10 +783,10 @@ test('Print has its own section with the printed sheet settings and a reset', as
 	const dialog = await openSettings(page, 'Print');
 	const fields = dialog.getByTestId('print-settings');
 	await expect(fields.getByRole('combobox', { name: 'Columns' })).toBeVisible();
-	// The Front's Jinxes; the Back has its own (Trevor, 2026-10-29).
-	const jinxes = fields.getByRole('checkbox', { name: 'Jinxes', includeHidden: true }).first();
+	// The Front's Clashes; the Back has its own (Trevor, 2026-10-29).
+	const jinxes = fields.getByRole('checkbox', { name: 'Clashes', includeHidden: true }).first();
 	await expect(jinxes).toBeChecked();
-	await fields.getByText('Jinxes', { exact: true }).first().tap();
+	await fields.getByText('Clashes', { exact: true }).first().tap();
 	await expect(jinxes).not.toBeChecked();
 	await page.reload();
 	const again = await openSettings(page, 'Player');
@@ -800,7 +797,7 @@ test('Print has its own section with the printed sheet settings and a reset', as
 	await expect(
 		print
 			.getByTestId('print-settings')
-			.getByRole('checkbox', { name: 'Jinxes', includeHidden: true })
+			.getByRole('checkbox', { name: 'Clashes', includeHidden: true })
 			.first()
 	).not.toBeChecked();
 });

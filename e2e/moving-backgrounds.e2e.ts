@@ -22,7 +22,7 @@ test.describe.configure({ timeout: 90_000 });
 async function startGame(page: Page) {
 	await addBackgrounds(page);
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }
@@ -68,7 +68,7 @@ test('a moving background is picked, customised and shown on the board', async (
 	// The Storyteller's own Player view has it too, with no room to load it from.
 	await closePane(page);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const script = page.getByRole('dialog', { name: 'First Round' });
 	await openTab(script, 'Grim');
 	await expect(script.getByTestId('player-grim').getByTestId('preview-background')).toHaveAttribute(
 		'data-layers',
@@ -79,7 +79,7 @@ test('a moving background is picked, customised and shown on the board', async (
 test('a board starts plain, and backgrounds come from the Workshop', async ({ page }) => {
 	// The app has none built in (Trevor, 2026-12-25: "Workshop only, like the laurels").
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('board-background')).toHaveCount(0);

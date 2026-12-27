@@ -3,7 +3,7 @@
 	import { gameCharacters } from '#lib/core/data/game-characters.ts';
 	import { tileFaceOptions } from '#lib/features/setup/tile-face.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { ASSIST_CHARACTERS, ASSIST_LABELS, type AssistKey } from '#lib/ui/assistance.ts';
+	import { ASSIST_LABELS, ASSIST_RULES, type AssistKey } from '#lib/ui/assistance.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { COUNTING_REMINDERS, REMINDER_REMOVALS, type Preferences } from '#lib/ui/preferences.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -20,7 +20,7 @@
 	 * One game's own settings, in its own Settings tab (Trevor picked A, 2026-12-18: "allow games
 	 * to get their own settings tab"): its night, setup, bag draw, day and reminder settings,
 	 * kept for that game alone. Help that works from characters the game doesn't have is left
-	 * out, so Werewolf has no Savant switch.
+	 * out, so Werewolf has no switch for two statements.
 	 */
 	let { game }: { game: string } = $props();
 
@@ -31,16 +31,14 @@
 	const update = (change: Partial<Preferences>) => preferences.updateGame(game, change);
 	const setDefault = (change: Partial<GameSettings>) => gameSettings.setDefaultFor(game, change);
 
-	/** The game's characters' ids, once the characters have loaded. */
-	const characterIds = $derived.by(() => {
-		const data = officialData.current;
-		return data ? new Set(gameCharacters(game, data).map((c) => c.id as string)) : undefined;
-	});
+	/** The game's characters, once they have loaded. */
+	const characters = $derived(officialData.current && gameCharacters(game, officialData.current));
 	/** Help this game can use: every kind, but that tied to characters it doesn't have. */
 	const shown = (keys: readonly AssistKey[]) =>
 		keys.filter((key) => {
-			const needs = ASSIST_CHARACTERS[key];
-			return !needs || !characterIds || needs.some((id) => characterIds.has(id));
+			if (!characters || !(key in ASSIST_RULES)) return true;
+			const rule = ASSIST_RULES[key as keyof typeof ASSIST_RULES];
+			return characters.some((c) => c.rules?.[rule]);
 		});
 </script>
 

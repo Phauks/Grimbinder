@@ -7,18 +7,18 @@
  * Rules: Glossary and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker } from '#lib/core/rules/night/info/picker.ts';
 import { noAttackState } from '#lib/core/rules/night/demon-attack.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const tb = toScript(editionScript('tb', data)!);
+const tb = toScript(testGameScript('first-round'));
 const withCharacters = (ids: string[]) => ({
 	...tb,
 	entries: [...tb.entries, ...ids.map((id) => ({ kind: 'official' as const, id }))]

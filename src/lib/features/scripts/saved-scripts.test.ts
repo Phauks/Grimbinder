@@ -40,12 +40,9 @@ describe('saved scripts', () => {
 	it('matches the same script whatever its source', () => {
 		expect(sameScript(record(), record({ scriptId: 'b', source: { kind: 'share' } }))).toBe(true);
 		expect(sameScript(record(), record({ json: ['cardcounter'] }))).toBe(false);
-		expect(sameScript(record({ edition: 'tb' }), record({ edition: 'tb', json: [] }))).toBe(true);
-		expect(sameScript(record({ edition: 'tb' }), record())).toBe(false);
 	});
 
-	it('reloads editions and custom scripts, homebrew included', () => {
-		expect(reloadSavedScript(record({ edition: 'bmr' }), data)?.name).toBe('Bad Moon Rising');
+	it('reloads scripts, homebrew included', () => {
 		const text = JSON.stringify([
 			{ id: '_meta', name: 'Brew' },
 			'cardcounter',

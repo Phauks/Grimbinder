@@ -51,12 +51,6 @@ function context(recent: SavedScript[]): LocalContext {
 }
 
 describe('script providers', () => {
-	it('leaves the base three out of the saved rows', () => {
-		const tb = record({ scriptId: 'tb', edition: 'tb', json: ['tb'], source: { kind: 'edition' } });
-		const listed = localListings(context([tb, record()]), [recentProvider]);
-		expect(listed.map((l) => l.row.name)).toEqual(['Test']);
-	});
-
 	it('finds the saved record for a row from any source', () => {
 		const saved = record();
 		const listing: ScriptListing = {
@@ -127,7 +121,6 @@ describe('source pages (Trevor, 2026-10-16: every script links to its own source
 
 	it('has no page for pasted, file and shared scripts, and rejects bare sites', () => {
 		expect(sourcePage({ kind: 'paste' })).toBeUndefined();
-		expect(sourcePage({ kind: 'edition' })).toBeUndefined();
 		expect(sourcePage({ kind: 'file', fileName: 'x.json' })).toBeUndefined();
 		expect(sourcePage({ kind: 'share' })).toBeUndefined();
 		expect(sourcePage({ kind: 'link', url: 'https://drive.google.com/' })).toBeUndefined();

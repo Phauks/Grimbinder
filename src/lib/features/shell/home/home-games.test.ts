@@ -5,7 +5,7 @@ import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
-import { gameOptions } from '#lib/features/modes/game-choice.ts';
+import { FIRST_CHOICE, gameOptions } from '#lib/features/modes/game-choice.ts';
 import beforeSunup from '#lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
 import crookedCouncil from '#lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
 import imposter from '#lib/core/testing/games/imposter.game.json' with { type: 'json' };
@@ -38,8 +38,8 @@ describe("Home's games", () => {
 		for (const file of [werewolfFile, imposter]) expect(customGames.add(file).ok).toBe(true);
 		favouriteGames.set(`own:${imposter.id}`, true);
 		expect(homeGames(9)[0].value).toBe(`own:${imposter.id}`);
-		favouriteGames.show(['botc']);
-		expect(homeGames(9)[0].value).toBe('botc');
+		favouriteGames.show([FIRST_CHOICE]);
+		expect(homeGames(9)[0].value).toBe(FIRST_CHOICE);
 	});
 
 	it('put the game New game opens on first, then one from the Library', () => {

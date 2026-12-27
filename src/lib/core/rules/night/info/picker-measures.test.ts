@@ -128,7 +128,7 @@ describe('a custom character', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		)!;
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [seer.id, seer]]);

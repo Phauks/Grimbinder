@@ -13,7 +13,7 @@ test("New game takes End game's place in the pane's Session once the game ends",
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
@@ -46,7 +46,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
@@ -64,7 +64,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 
 	await page.goto(`${board}/setup`);
 	await openStep(page, 'Characters');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -85,7 +85,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 // Set up leads back to it.
 test('an ended game offers no way back to Character selection', async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
@@ -135,5 +135,5 @@ test('New game finds a game by its name, from any category', async ({ page }) =>
 	await search.press('Enter');
 	await expect(page.getByTestId('new-game-game')).toHaveText('Crooked Council');
 	await search.fill('');
-	await expect(games.getByText('Blood on the Clocktower')).toBeAttached();
+	await expect(games.getByText('Last Orders')).toBeAttached();
 });

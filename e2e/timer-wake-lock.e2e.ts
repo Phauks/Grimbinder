@@ -25,7 +25,7 @@ test('the day timer keeps the screen on while it runs, by a switch', async ({ pa
 	});
 	const held = () => page.evaluate(() => (window as unknown as { held: number }).held);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	// The board's timer, the only one since the Day moved beside the board (Trevor, 2026-11-16).

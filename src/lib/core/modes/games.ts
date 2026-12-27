@@ -6,7 +6,8 @@
  * a game it names; one written for another version of that game is still offered, marked, since
  * the Storyteller decides (warn, never lock).
  */
-import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { currentGameId, movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -15,6 +16,7 @@ import { readCards } from '#lib/core/data/info-token-cards.ts';
 import type { PlacedCharacter } from '#lib/core/rules/night/night-order.ts';
 import { gameNightSheet } from '#lib/core/rules/night/game-sheet.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
+import type { CharacterId } from '#lib/core/data/types.ts';
 import type { AnyGameFile, GameFile, TableFile } from './types.ts';
 
 /** One game a file is written for: a ruleset's id and the version it was checked against. */
@@ -28,9 +30,6 @@ export const currentGame = (ruleset: Ruleset): GameVersion => ({
 	id: ruleset.id,
 	version: ruleset.version
 });
-
-/** Every game the app plays, each at its current version: a file that changes no game's rules. */
-export const everyGame = (): GameVersion[] => ALL_RULESETS.map(currentGame);
 
 /**
  * How a file fits a game: written for a version whose files still play right (`fits`, from the
@@ -62,6 +61,18 @@ export const appGames: GameNames = (id) => {
 	if (ruleset) return { name: ruleset.name, parts: partsOfGame(ruleset) };
 	return movedGame(id) ?? (GAME_ID.test(id) ? { name: id } : undefined);
 };
+
+/**
+ * The character ids to check a mode or rule against: the main game's (`known`), or none for a file
+ * of another game, whose characters this device may not have.
+ */
+export function knownFor(
+	file: unknown,
+	known: ReadonlySet<CharacterId> | undefined
+): ReadonlySet<CharacterId> | undefined {
+	const games = isObject(file) && Array.isArray(file.games) ? file.games : [];
+	return games.every((game) => !isObject(game) || game.id === MAIN_GAME.id) ? known : undefined;
+}
 
 /** Reads a file's `games`, adding each problem under its path. */
 export function checkGames(

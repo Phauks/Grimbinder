@@ -1,11 +1,11 @@
 /**
  * The Character builder's standard ability parts. Setup brackets follow TPI's own ability
- * text and the wiki's Setup page (https://wiki.bloodontheclocktower.com/Setup); the openings
+ * text and the wiki's Setup page; the openings
  * are TPI's Sort Order phrases (sort-order.ts).
  */
 import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
-import { gameData } from '#lib/core/testing/official-fixtures.test-support.ts';
+import { gameData } from '#lib/core/model/fixtures.test-support.ts';
 import {
 	abilityChoice,
 	choiceRule,
@@ -25,15 +25,16 @@ import {
 } from './ability-parts.ts';
 import { modifierFromText } from '#lib/core/rules/setup/setup-modifiers.ts';
 
-const King = 'King' as CharacterName;
+const baron = 'Cattle Baron' as CharacterName;
 
 /** The ability's action, read from its whole text. */
 const abilityAction = (ability: string, self: string) => {
 	const parts = readAbility(ability, self);
 	return readAction(parts.rest, !!parts.opening);
 };
-const king = { id: 'king', name: King };
-const findByName = (name: string) => (name.trim().toLowerCase() === 'king' ? king : undefined);
+const cattlebaron = { id: 'cattlebaron', name: baron };
+const findByName = (name: string) =>
+	name.trim().toLowerCase() === 'cattle baron' ? cattlebaron : undefined;
 
 const homebrew = (ability: string, name = 'Scholar'): Character => ({
 	id: 'scholar',
@@ -48,18 +49,18 @@ const homebrew = (ability: string, name = 'Scholar'): Character => ({
 
 describe('setup parts are written as TPI writes them', () => {
 	const cases: [SetupPart, string][] = [
-		[{ kind: 'count', type: 'outsider', from: 2 }, '+2 Outsiders'],
-		[{ kind: 'count', type: 'outsider', from: 1 }, '+1 Outsider'],
-		[{ kind: 'count', type: 'outsider', from: -1 }, '-1 Outsider'],
-		[{ kind: 'count', type: 'outsider', from: -1, to: 1, join: 'or' }, '-1 or +1 Outsider'],
-		[{ kind: 'count', type: 'outsider', from: 0, to: 1, join: 'or' }, '+0 or +1 Outsider'],
-		[{ kind: 'count', type: 'outsider', from: 0, to: -1, join: 'or' }, '-0 or -1 Outsider'],
-		[{ kind: 'count', type: 'minion', from: 1 }, '+1 Minion'],
-		[{ kind: 'count', type: 'townsfolk', from: 0, to: 2, join: 'to' }, '+0 to +2 Townsfolk'],
-		[{ kind: 'any', type: 'outsider' }, '-? to +? Outsiders'],
-		[{ kind: 'none', type: 'demon' }, 'No Demon'],
+		[{ kind: 'count', type: 'outsider', from: 2 }, '+2 Outcasts'],
+		[{ kind: 'count', type: 'outsider', from: 1 }, '+1 Outcast'],
+		[{ kind: 'count', type: 'outsider', from: -1 }, '-1 Outcast'],
+		[{ kind: 'count', type: 'outsider', from: -1, to: 1, join: 'or' }, '-1 or +1 Outcast'],
+		[{ kind: 'count', type: 'outsider', from: 0, to: 1, join: 'or' }, '+0 or +1 Outcast'],
+		[{ kind: 'count', type: 'outsider', from: 0, to: -1, join: 'or' }, '-0 or -1 Outcast'],
+		[{ kind: 'count', type: 'minion', from: 1 }, '+1 Henchman'],
+		[{ kind: 'count', type: 'townsfolk', from: 0, to: 2, join: 'to' }, '+0 to +2 Citizens'],
+		[{ kind: 'any', type: 'outsider' }, '-? to +? Outcasts'],
+		[{ kind: 'none', type: 'demon' }, 'No Beast'],
 		[{ kind: 'copies', from: 0, to: 2 }, '+0 to +2 Scholars'],
-		[{ kind: 'character', id: 'king', name: King }, '+the King'],
+		[{ kind: 'character', id: 'cattlebaron', name: baron }, '+the Cattle Baron'],
 		[{ kind: 'text', text: '1 Townsfolk is evil' }, '1 Townsfolk is evil']
 	];
 	it.each(cases)('%o', (part, text) => expect(setupPartText(part, 'Scholar')).toBe(text));
@@ -78,7 +79,7 @@ describe('setup reads what the builder writes', () => {
 			},
 			'Scholar'
 		);
-		expect(ability).toBe('You start knowing 1 good player. [-1 or +1 Outsider. +1 Minion]');
+		expect(ability).toBe('You start knowing 1 good player. [-1 or +1 Outcast. +1 Henchman]');
 		const modifier = modifierFromText(homebrew(ability));
 		expect(modifier?.ops).toEqual([
 			{ kind: 'delta', type: 'outsider', values: [-1, 1] },
@@ -87,14 +88,14 @@ describe('setup reads what the builder writes', () => {
 		expect(modifier?.notes).toEqual([]);
 	});
 
-	it('a linked character must be in play, as the Choirboy needs the King', () => {
+	it('a linked character must be in play, as the Bell Ringer needs the Cattle Baron', () => {
 		const ability = withSetup(
-			'If the Demon kills the King, you learn which player is the Demon.',
-			[{ kind: 'character', id: 'king', name: King }],
+			'If the Demon kills the Cattle Baron, you learn which player is the Demon.',
+			[{ kind: 'character', id: 'cattlebaron', name: baron }],
 			'Scholar'
 		);
 		const modifier = modifierFromText(homebrew(ability), (name) => findByName(name)?.id);
-		expect(modifier?.requires).toBe('king');
+		expect(modifier?.requires).toBe('cattlebaron');
 	});
 
 	it('copies of this character', () => {
@@ -118,7 +119,7 @@ describe('reading an ability into parts', () => {
 
 	it('splits the opening, the rest and the setup', () => {
 		const parts = readAbility(
-			'Each night, choose a player. [+the King. +2 Outsiders]',
+			'Each night, choose a player. [+the Cattle Baron. +2 Outcasts]',
 			'Scholar',
 			findByName
 		);
@@ -126,15 +127,15 @@ describe('reading an ability into parts', () => {
 			opening: 'Each night',
 			rest: ', choose a player.',
 			setup: [
-				{ kind: 'character', id: 'king', name: King },
+				{ kind: 'character', id: 'cattlebaron', name: baron },
 				{ kind: 'count', type: 'outsider', from: 2 }
 			]
 		});
 	});
 
 	it('changing the opening keeps the rest and the setup', () => {
-		expect(withOpening('Each night, choose a player. [+1 Outsider]', 'Each night*', 'S')).toBe(
-			'Each night*, choose a player. [+1 Outsider]'
+		expect(withOpening('Each night, choose a player. [+1 Outcast]', 'Each night*', 'S')).toBe(
+			'Each night*, choose a player. [+1 Outcast]'
 		);
 		expect(withOpening('choose a player.', 'Once per game, at night', 'S')).toBe(
 			'Once per game, at night choose a player.'
@@ -142,7 +143,7 @@ describe('reading an ability into parts', () => {
 	});
 
 	it('removing every setup part removes the bracket', () => {
-		expect(withSetup('Each night, choose a player. [+1 Outsider]', [], 'S')).toBe(
+		expect(withSetup('Each night, choose a player. [+1 Outcast]', [], 'S')).toBe(
 			'Each night, choose a player.'
 		);
 	});

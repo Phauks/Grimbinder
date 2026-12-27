@@ -8,7 +8,7 @@ import { toBoard, chooseScript } from './new-game.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);
@@ -86,7 +86,7 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	// The phone is out of the game: told why, with no script or tabs left open.
 	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toHaveCount(0);
+	await expect(phone.getByRole('heading', { name: 'First Round', level: 1 })).toHaveCount(0);
 
 	// Typing the code again is turned away there, before the room opens.
 	await typeCode(phone, code);
@@ -98,7 +98,7 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	await removed.getByRole('button', { name: 'Unblock' }).tap();
 	await expect(removed).toHaveCount(0);
 	await typeCode(phone, code);
-	await expect(preview).toContainText('Trouble Brewing');
+	await expect(preview).toContainText('First Round');
 	await phone.getByRole('button', { name: 'Join as player' }).tap();
 	await expect(unseated).toHaveText([/Ana\s*No seat/]);
 	await phone.context().close();
@@ -167,7 +167,7 @@ test('a player removed from the room loses their seat, and the code lets them ba
 	// Told why, out of the game; the code joins it again as a new device, with no seat.
 	await expect(phone.getByRole('alert')).toHaveText('The Storyteller removed you from this game.');
 	await typeCode(phone, code);
-	await expect(phone.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await expect(phone.getByTestId('room-preview')).toContainText('First Round');
 	await phone.getByRole('button', { name: 'Join as player' }).tap();
 	await expect(players.filter({ hasText: 'No seat' })).toHaveText([/Ana\s*No seat/]);
 	await phone.context().close();

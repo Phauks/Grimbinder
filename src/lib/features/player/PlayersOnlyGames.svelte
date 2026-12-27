@@ -24,7 +24,9 @@
 	/** Home shows this list too, so what reads the towns downloads only on a device with one. */
 	let towns = $state.raw<typeof import('./players-only-games.svelte.ts')>();
 	onMount(async () => {
-		if (localTownVisits().length) towns = await import('./players-only-games.svelte.ts');
+		if (!localTownVisits().length) return;
+		towns = await import('./players-only-games.svelte.ts');
+		await towns.readPlayersOnlyGames();
 	});
 	/** Each town with seats whose script this phone can still load. */
 	const games = $derived(towns?.playersOnlyGames() ?? []);

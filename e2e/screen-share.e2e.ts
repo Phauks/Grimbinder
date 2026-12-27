@@ -141,7 +141,7 @@ test('a player shares their screen, and it takes the place of the board', async 
 	await connect(page, 'watcher');
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

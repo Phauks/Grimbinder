@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book from '~icons/ph/address-book';
 import ph_anchor from '~icons/ph/anchor';
+import ph_app_window from '~icons/ph/app-window';
 import ph_archive from '~icons/ph/archive';
 import ph_armchair from '~icons/ph/armchair';
 import ph_arrow_left from '~icons/ph/arrow-left';
@@ -33,6 +34,7 @@ import ph_clock from '~icons/ph/clock';
 import ph_cloud_fog from '~icons/ph/cloud-fog';
 import ph_club from '~icons/ph/club';
 import ph_coin from '~icons/ph/coin';
+import ph_command from '~icons/ph/command';
 import ph_copy_simple from '~icons/ph/copy-simple';
 import ph_corners_in from '~icons/ph/corners-in';
 import ph_corners_out from '~icons/ph/corners-out';
@@ -78,6 +80,7 @@ import ph_lamp from '~icons/ph/lamp';
 import ph_leaf from '~icons/ph/leaf';
 import ph_link_simple from '~icons/ph/link-simple';
 import ph_link_simple_break from '~icons/ph/link-simple-break';
+import ph_linux_logo from '~icons/ph/linux-logo';
 import ph_list_dashes from '~icons/ph/list-dashes';
 import ph_list_numbers from '~icons/ph/list-numbers';
 import ph_lock from '~icons/ph/lock';
@@ -139,6 +142,7 @@ import ph_youtube_logo from '~icons/ph/youtube-logo';
 const icons: IconMap = {
 	'ph:address-book': ph_address_book,
 	'ph:anchor': ph_anchor,
+	'ph:app-window': ph_app_window,
 	'ph:archive': ph_archive,
 	'ph:armchair': ph_armchair,
 	'ph:arrow-left': ph_arrow_left,
@@ -170,6 +174,7 @@ const icons: IconMap = {
 	'ph:cloud-fog': ph_cloud_fog,
 	'ph:club': ph_club,
 	'ph:coin': ph_coin,
+	'ph:command': ph_command,
 	'ph:copy-simple': ph_copy_simple,
 	'ph:corners-in': ph_corners_in,
 	'ph:corners-out': ph_corners_out,
@@ -215,6 +220,7 @@ const icons: IconMap = {
 	'ph:leaf': ph_leaf,
 	'ph:link-simple': ph_link_simple,
 	'ph:link-simple-break': ph_link_simple_break,
+	'ph:linux-logo': ph_linux_logo,
 	'ph:list-dashes': ph_list_dashes,
 	'ph:list-numbers': ph_list_numbers,
 	'ph:lock': ph_lock,

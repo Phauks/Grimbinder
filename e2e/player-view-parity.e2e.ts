@@ -13,11 +13,11 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
-	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const script = page.getByRole('dialog', { name: 'First Round' });
 	const status = script.getByTestId('players-status');
 	// Setup, over the game screen as on /play.
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
@@ -48,7 +48,7 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	await seat.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seat).toBeHidden();
@@ -74,7 +74,7 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await expect(status).toContainText('Day 1');
 	await expect(script.getByTestId('players-timer').getByRole('img')).toBeVisible();
-	// No Traveller yet, so the day's counts say nothing about exiles.
+	// No Stranger yet, so the day's counts say nothing about exiles.
 	await status.tap();
 	const counts = page.getByTestId('players-counts');
 	await expect(counts.getByTestId('players-votes-needed')).toBeVisible();
@@ -84,13 +84,13 @@ test("the Storyteller's player view has the players' status row and day timer", 
 	await page.keyboard.press('Escape');
 	await expect(script).toBeHidden();
 
-	// A Traveller sits down: the counts add the players needed to exile one (Trevor,
+	// A Stranger sits down: the counts add the players needed to exile one (Trevor,
 	// 2026-10-28), half of all 8 players, alive or dead (wiki Glossary, "Exile" and "Player").
 	await page.getByRole('button', { name: /^Seat 2:/ }).tap();
 	await seat.getByRole('button', { name: 'Choose character' }).first().tap();
 	const pick = page.getByRole('dialog', { name: 'Character for Seat 2' });
-	await pick.getByRole('searchbox').fill('Scapegoat');
-	await pick.getByRole('button', { name: /^Scapegoat/ }).tap();
+	await pick.getByRole('searchbox').fill('Fall Guy');
+	await pick.getByRole('button', { name: /^Fall Guy/ }).tap();
 	await page
 		.getByRole('dialog', { name: 'Alignment' })
 		.getByRole('button', { name: 'Decide later' })
@@ -182,14 +182,14 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await expect(page.getByTestId('cover-button')).toBeVisible();
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
@@ -199,7 +199,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	const phoneButtons = await playerScreenButtons(phone.locator('main'));
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const script = page.getByRole('dialog', { name: 'First Round' });
 	const boardButtons = await playerScreenButtons(script);
 	expect(boardButtons).toEqual(phoneButtons);
 
@@ -284,7 +284,7 @@ async function grimLayout(screen: Locator) {
 // from the normal grim screen").
 test("the grim cover's Player view is the board's Script, seat for seat", async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	// Over a background, where the toolbar's buttons get a backing that the cover, a dialog
@@ -302,7 +302,7 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	await expect(page.getByTestId('board-background')).toHaveAttribute('style', /blob:/);
 
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const script = page.getByRole('dialog', { name: 'First Round' });
 	const fromBoard = await playerScreenButtons(script);
 	const boardGrim = await grimLayout(script);
 	await page.keyboard.press('Escape');
@@ -311,7 +311,7 @@ test("the grim cover's Player view is the board's Script, seat for seat", async 
 	await page.getByTestId('cover-button').tap();
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });
 	await cover.getByRole('button', { name: 'Player view' }).tap();
-	const view = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const view = page.getByRole('dialog', { name: 'First Round' });
 	await expect(view.getByTestId('cover-player-view')).toBeVisible();
 	expect(await playerScreenButtons(view)).toEqual(fromBoard);
 	expect(await grimLayout(view)).toEqual(boardGrim);

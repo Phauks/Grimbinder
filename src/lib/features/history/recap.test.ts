@@ -46,7 +46,7 @@ describe('buildRecap', () => {
 			reason: 'demon-dead'
 		});
 		expect(recap.result).toBe('Good won');
-		expect(recap.howEnded).toBe('Demon execution');
+		expect(recap.howEnded).toBe('Beast execution');
 		expect(recap.seats.map((s) => s.won)).toEqual([true, true, true, true, false, false]);
 		expect(recap.storyteller).toBeUndefined();
 		const woman = recap.seats[4];

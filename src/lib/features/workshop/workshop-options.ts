@@ -1,5 +1,4 @@
 /** The drop-downs above the Workshop's lists (Search, Charts, Categories). */
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { AI_USES, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 import {
 	WORKSHOP_AGES,
@@ -7,6 +6,7 @@ import {
 	type WorkshopAge,
 	type WorkshopChart
 } from '#lib/core/workshop/workshop-charts.ts';
+import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { SearchKind } from './search-kind.ts';
@@ -22,13 +22,14 @@ export function kindOptions(): { value: SearchKind; label: string }[] {
 	];
 }
 
-/** The games the app has and the Workshop's own, together. */
+/** The Workshop's own games and those by other makers that its items are for, together. */
 export function gameOptions(): { value: string; label: string }[] {
 	return [
 		{ value: 'all', label: t('workshop.games.all') },
-		...[...ALL_RULESETS, ...workshopList.games]
-			.map(({ id, name }) => ({ value: id, label: name }))
-			.sort(byLabel)
+		...[
+			...[...OTHER_MAKERS_GAMES].map(([value, label]) => ({ value, label })),
+			...workshopList.games.map(({ id, name }) => ({ value: id, label: name }))
+		].sort(byLabel)
 	];
 }
 

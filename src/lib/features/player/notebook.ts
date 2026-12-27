@@ -30,11 +30,9 @@ export interface PlayerNotebook {
 	updatedAt: number;
 }
 
-/** Notebook key for a script: the edition id for official editions, else its name. */
-export function scriptKey(script: { edition?: string; name: string }): string {
-	return script.edition
-		? `edition:${script.edition}`
-		: `script:${script.name.trim().toLowerCase()}`;
+/** Notebook key for a script: its name. */
+export function scriptKey(script: { name: string }): string {
+	return `script:${script.name.trim().toLowerCase()}`;
 }
 
 /** A script's notebook before any note is written: no notes, only the "+ New note" card. */

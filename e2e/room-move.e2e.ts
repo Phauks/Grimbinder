@@ -65,7 +65,7 @@ async function follow(from: Page, button: string, to: Page, ...notes: string[]):
 
 async function host(page: Page): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameStoryteller(page, 'Trevor');
@@ -114,7 +114,7 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 	await addNote(web, web, { title: 'Quiet all day' });
 
 	await openTab(web, 'Session');
-	const which = ['Trouble Brewing', 'Trevor', '8 seats', 'You’re Ada'];
+	const which = ['First Round', 'Trevor', '8 seats', 'You’re Ada'];
 	await follow(web, 'Open in app', app, ...which);
 	// No name asked: into the game, in the same seat.
 	await expectSeat(app);
@@ -154,14 +154,7 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await nameSeat(web, 1, 'Ada');
 
 	await sessionSection(web, 'Online room');
-	await follow(
-		web,
-		'Open in app',
-		app,
-		'Trouble Brewing',
-		'Storyteller: Trevor · You run it',
-		'Setup'
-	);
+	await follow(web, 'Open in app', app, 'First Round', 'Storyteller: Trevor · You run it', 'Setup');
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
 	await expect(moved(web)).toContainText('You’re playing in the app now');

@@ -23,8 +23,8 @@ const table = {
 				1: { FaceURL: SHEET, BackURL: 'https://gone.example/back.png', NumWidth: 2, NumHeight: 2 }
 			},
 			ContainedObjects: [
-				card(100, 'Innkeeper', 'You have no ability.'),
-				card(100, 'Innkeeper'),
+				card(100, 'Landlady', 'You have no ability.'),
+				card(100, 'Landlady'),
 				card(101),
 				card(102, 'Cook', 'Each night, choose a guest to feed.')
 			]
@@ -102,7 +102,7 @@ test("a table's cards are sorted into a draft game, with their pictures", async 
 		name: 'The Frozen Inn',
 		about: 'Rules\n\nThe guests win when the frost is gone.',
 		characters: [
-			{ name: 'Innkeeper', team: 'good', special: [{ name: 'bag-duplicate' }] },
+			{ name: 'Landlady', team: 'good', special: [{ name: 'bag-duplicate' }] },
 			{ name: 'Frost', team: 'evil' },
 			{ name: 'Cook', reminders: ['Fed'] }
 		]
@@ -166,7 +166,7 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	await expect(pieces).toHaveCount(2);
 	// The deck lies face down, so its cards are known to nobody until one is turned over.
 	const surface = bob.getByTestId('open-table-surface');
-	await expect(surface.getByRole('button', { name: /Innkeeper|Cook/ })).toHaveCount(0);
+	await expect(surface.getByRole('button', { name: /Landlady|Cook/ })).toHaveCount(0);
 	await surface.getByRole('button', { name: 'Roles' }).tap();
 	const picture = bob.waitForResponse((answer) => /\/table\/[0-9a-f]{64}$/.test(answer.url()));
 	await bob.getByTestId('piece-actions').getByRole('button', { name: 'Turn over' }).tap();

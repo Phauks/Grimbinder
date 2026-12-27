@@ -63,7 +63,6 @@ export function tableCharacters(file: GameFile): Character[] {
 	const say = (text: string) => inTypeWords(text, ruleset);
 	return (file.characters ?? []).flatMap((entry) => {
 		const character = parseCharacter(entry, 'characters', new Issues(), {
-			strict: false,
 			scriptFields: true,
 			types
 		});

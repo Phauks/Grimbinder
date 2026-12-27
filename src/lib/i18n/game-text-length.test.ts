@@ -79,7 +79,7 @@ describe('the words in our games', () => {
 			[
 				'src/lib/core/testing/games/*.game.json',
 				'src/lib/core/testing/{special-rules,game-modes}/*.json',
-				'src/lib/core/data/ruleset/botc.json',
+				'src/lib/core/data/ruleset/main-game.json',
 				'src/lib/core/data/games/*.game.json'
 			],
 			{ cwd: ROOT }

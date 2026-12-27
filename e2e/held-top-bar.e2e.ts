@@ -40,7 +40,7 @@ test('a word game’s seats and words never show through its top bar', async ({ 
 
 test('a player’s grim never shows through their top bar', async ({ page, browser }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.goto(`${new URL(page.url()).pathname}/room`);

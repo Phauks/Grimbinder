@@ -2,11 +2,11 @@ import { libraryItem, openImport } from './library-actions.ts';
 import { openTab } from './tabs.ts';
 import { botcHas } from './script-sites.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { pickScript, toBoard, chooseScript } from './new-game.ts';
+import { pickScript, toBoard } from './new-game.ts';
 import { openBoardTheme } from './theme.ts';
 
-// Script logos (Trevor, 2026-10-18): TPI's edition logo for the base three, the author's
-// `_meta.logo` link for other scripts, faint behind the board and beside the name in Search.
+// Script logos (Trevor, 2026-10-18): the author's `_meta.logo` link, faint behind the board and
+// beside the name in Search.
 
 const PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUFAAIgYIBQAWjgMBwmTFJwAAAABJRU5ErkJggg==',
@@ -19,9 +19,26 @@ const LOGO = 'https://logo.example/storm-front.png';
 // (CI run 43778653412, as in homebrew-icon-fallback). These tests are about the page, not it.
 test.use({ serviceWorkers: 'block' });
 
+/** A game on a script with a logo of its own. */
 async function startGame(page: Page) {
+	await page.route(LOGO, (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
+	await page.goto('/library');
+	await openImport(page);
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog
+		.getByLabel('Link or JSON')
+		.fill(
+			JSON.stringify([
+				{ id: '_meta', name: 'Storm Front', logo: LOGO },
+				'cardcounter',
+				'folkhero',
+				'outlaw'
+			])
+		);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await pickScript(page, 'Storm Front');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }
@@ -32,8 +49,7 @@ const loaded = (page: Page, selector: string) =>
 test('the board shows the script logo faintly, with its switch and opacity', async ({ page }) => {
 	await startGame(page);
 	const logo = page.locator('.board [data-testid="script-logo"]');
-	// TPI's own Trouble Brewing logo, bundled from botc-release.
-	await expect(logo).toHaveAttribute('data-logo', '/data/logos/tb.webp');
+	await expect(logo).toHaveAttribute('data-logo', LOGO);
 	await expect.poll(() => loaded(page, '.board [data-testid="script-logo"] img')).toBe(true);
 	await expect(logo).toHaveCSS('opacity', '0.3');
 	// Centred on the board, inside the seat ring, and the picture stays in its box rather than
@@ -69,7 +85,9 @@ test("Search shows a script's own logo beside its name, and in its details", asy
 	const result = (number: number, name: string, logo?: string) => ({
 		number,
 		name,
-		versions: { '1.0.0': [{ id: '_meta', name, ...(logo ? { logo } : {}) }, 'chef', 'imp'] }
+		versions: {
+			'1.0.0': [{ id: '_meta', name, ...(logo ? { logo } : {}) }, 'cardcounter', 'outlaw']
+		}
 	});
 	await botcHas(page, result(1, 'Storm Front', LOGO), result(2, 'No Logo Town'));
 	await page.route(LOGO, (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
@@ -94,10 +112,10 @@ test("Join game shows each game's script logo beside its name", async ({ page })
 	await page.goto('/join');
 	const row = page.getByRole('region', { name: 'Saved games' }).getByRole('listitem').first();
 	const logo = row.getByTestId('script-logo');
-	await expect(logo).toHaveAttribute('data-logo', '/data/logos/tb.webp');
+	await expect(logo).toHaveAttribute('data-logo', LOGO);
 	await expect.poll(() => loaded(page, '.games [data-testid="script-logo"] img')).toBe(true);
 	const box = (await logo.boundingBox())!;
-	const name = (await row.getByText('Trouble Brewing').boundingBox())!;
+	const name = (await row.getByText('Storm Front').boundingBox())!;
 	expect(name.x).toBeGreaterThan(box.x + box.width);
 });
 
@@ -110,7 +128,7 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
-		.fill(JSON.stringify([{ id: '_meta', name }, 'chef', 'saint', 'imp']));
+		.fill(JSON.stringify([{ id: '_meta', name }, 'cardcounter', 'folkhero', 'outlaw']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
 	await page.goto('/new');
@@ -175,7 +193,12 @@ test('a script that hides its title still shows its name on the grim cover when 
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(
-			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
+			JSON.stringify([
+				{ id: '_meta', name, hideTitle: true, logo: LOGO },
+				'cardcounter',
+				'folkhero',
+				'outlaw'
+			])
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
@@ -203,7 +226,12 @@ test('a script that hides its title shows only its logo on the grim cover', asyn
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(
-			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
+			JSON.stringify([
+				{ id: '_meta', name, hideTitle: true, logo: LOGO },
+				'cardcounter',
+				'folkhero',
+				'outlaw'
+			])
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();

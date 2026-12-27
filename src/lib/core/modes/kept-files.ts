@@ -13,7 +13,6 @@
  * steps change nothing.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
-import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import { MOST_PLAYERS, rulesFromTable } from '#lib/core/data/ruleset/deal-counts.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
@@ -246,7 +245,19 @@ function roleBefore26(type: unknown): unknown {
 
 /** What a whole game that left these parts out played with until revision 24. */
 const CLOCKTOWER_PARTS_BEFORE_24 = {
-	setup: botc.setup,
+	setup: {
+		min: 5,
+		max: 15,
+		counts: {
+			townsfolk: { kind: 'rest' },
+			outsider: {
+				kind: 'each',
+				counts: { 5: 0, 6: 1, 7: 0, 8: 1, 9: 2, 10: 0, 11: 1, 12: 2, 13: 0, 14: 1, 15: 2 }
+			},
+			minion: { kind: 'steps', start: 1, from: 10, every: 3 },
+			demon: { kind: 'same', count: 1 }
+		}
+	},
 	day: { kind: 'block', votes: 'sequence' },
 	death: { reveal: 'none', speak: true, vote: 'once' }
 };

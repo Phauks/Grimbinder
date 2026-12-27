@@ -64,7 +64,7 @@ export class BluffSets {
 		this.#context = context;
 		// The Lunatic taken out again takes their set along, so it isn't left as a "Set 2" nobody
 		// added; one the Storyteller named stays.
-		let had: boolean | undefined;
+		let had: string | undefined;
 		$effect(() => {
 			const { game, send } = this.#context();
 			const has = this.#believer;
@@ -75,9 +75,9 @@ export class BluffSets {
 		});
 	}
 
-	readonly #believer: boolean = $derived.by(() => {
+	readonly #believer: string | undefined = $derived.by(() => {
 		const { chosen, characters } = this.#context();
-		return characters !== undefined && believerAmong(chosen, characters);
+		return characters && believerAmong(chosen, characters);
 	});
 
 	/** The sets always there: the Demon's, and the Lunatic's while one is chosen. */

@@ -9,7 +9,6 @@ import {
 	withGameType,
 	type CharacterDraft
 } from './draft.ts';
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import {
 	parseSavedCharacters,
 	SAVED_CHARACTERS_VERSION,
@@ -62,10 +61,9 @@ export class CharacterBuilderDraft {
 	setGame(game: string): void {
 		const next: CharacterDraft = {
 			...this.#draft,
-			fields: withGameType(this.#draft.fields, game)
+			fields: withGameType(this.#draft.fields, game),
+			game
 		};
-		if (game === DEFAULT_GAME) delete next.game;
-		else next.game = game;
 		this.#set(next);
 	}
 
@@ -127,7 +125,7 @@ class SavedCharacterList {
 		const saved: SavedCharacter = {
 			savedId: id,
 			entry,
-			...(game && game !== DEFAULT_GAME ? { game } : {}),
+			...(game ? { game } : {}),
 			updatedAt: Date.now()
 		};
 		this.#set([saved, ...this.#list.filter((c) => c.savedId !== id)]);

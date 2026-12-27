@@ -16,7 +16,7 @@ import { overlaps } from './boxes.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;
@@ -27,7 +27,7 @@ async function coverAndUncover(page: Page) {
 	const cover = page.getByRole('dialog', { name: 'Screen covered' });
 	await expect(cover).toBeVisible();
 	// Only what isn't secret: the script, the night or day, and the timer.
-	await expect(cover.getByRole('heading', { name: 'Trouble Brewing' })).toBeVisible();
+	await expect(cover.getByRole('heading', { name: 'First Round' })).toBeVisible();
 	await expect(cover.getByTestId('cover-storyteller')).toHaveText('Storyteller: Trev');
 	await expect(cover.getByTestId('cover-phase')).toHaveText('Setup');
 	await expect(cover.getByTestId('day-timer')).toBeVisible();
@@ -43,7 +43,7 @@ async function coverAndUncover(page: Page) {
 	for (const other of [
 		cover.getByTestId('cover-lock'),
 		cover.getByRole('button', { name: 'Close' }),
-		cover.getByRole('heading', { name: 'Trouble Brewing' })
+		cover.getByRole('heading', { name: 'First Round' })
 	])
 		expect(overlaps(logo, (await other.boundingBox())!)).toBe(false);
 	// A stray tap on the cover keeps it.
@@ -73,13 +73,13 @@ test('a player hides their guesses and notes on the Grim tab, and has no cover',
 	// A guess and a note on seat 2.
 	await seats.nth(1).tap();
 	const sheet = phone.getByRole('dialog', { name: 'Seat 2 · Seat 2' });
-	await sheet.getByRole('button', { name: 'Empath', exact: true }).tap();
-	await addNote(phone, sheet.getByTestId('seat-note'), { text: 'Claims Empath' });
+	await sheet.getByRole('button', { name: 'Piano Player', exact: true }).tap();
+	await addNote(phone, sheet.getByTestId('seat-note'), { text: 'Claims Piano Player' });
 	await phone.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await expect(seats.nth(1)).toHaveAttribute(
 		'aria-label',
-		'Seat 2: Seat 2, your guess: Empath, your note'
+		'Seat 2: Seat 2, your guess: Piano Player, your note'
 	);
 
 	// The eye hides both, and a tap on the seat opens nothing.
@@ -102,7 +102,7 @@ test('a player hides their guesses and notes on the Grim tab, and has no cover',
 	await eye.tap();
 	await expect(seats.nth(1)).toHaveAttribute(
 		'aria-label',
-		'Seat 2: Seat 2, your guess: Empath, your note'
+		'Seat 2: Seat 2, your guess: Piano Player, your note'
 	);
 
 	// The grim cover is the Storyteller's only.
@@ -137,7 +137,7 @@ test('the Storyteller covers the screen from the board, beside ☰', async ({ pa
 	await expect(cover.getByRole('button', { name: 'Back to town' })).toHaveCount(1);
 	await cover.getByRole('button', { name: 'Player view' }).tap();
 	const view = page.getByTestId('cover-player-view');
-	const viewDialog = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const viewDialog = page.getByRole('dialog', { name: 'First Round' });
 	await expect(viewDialog.getByRole('button', { name: 'Share script' })).toBeVisible();
 	await expect.poll(() => frameNames(view)).toEqual(['Grim', 'Game', 'Players', 'More']);
 	await openTab(view, 'Grim');
@@ -286,7 +286,7 @@ test('the cover shows the game background, dimmed, and holds it still with anima
 	await expect(background).toHaveAttribute('data-layers', '2');
 	await expect(cover.getByTestId('cover-dim')).toBeAttached();
 	// The script's logo and name stay, over the background.
-	await expect(cover.getByRole('heading', { name: 'Trouble Brewing' })).toBeVisible();
+	await expect(cover.getByRole('heading', { name: 'First Round' })).toBeVisible();
 	// The device's Reduce motion turns animations off (Match device): held still.
 	await expect(background).toHaveAttribute('data-still', '');
 	await cover.getByRole('button', { name: 'Close' }).tap();

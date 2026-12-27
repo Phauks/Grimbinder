@@ -9,7 +9,7 @@ import { openPane, paneIsSheet, sessionSection } from './players.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }
@@ -21,7 +21,7 @@ async function startGame(page: Page) {
 async function roomMapTools(page: Page): Promise<Locator> {
 	const tools = page.getByTestId('room-map-tools').filter({ visible: true });
 	if (await tools.count()) return tools;
-	const bar = page.locator('[role="toolbar"][aria-label="Grimoire"].seating');
+	const bar = page.locator('[role="toolbar"][aria-label="Binder"].seating');
 	if (await bar.count()) await bar.getByRole('button', { name: 'Room map' }).tap();
 	else
 		await (
@@ -44,7 +44,7 @@ async function closeMapSheet(page: Page) {
 async function leaveRoomMap(page: Page) {
 	await closeMapSheet(page);
 	const tools = (await paneIsSheet(page))
-		? page.getByRole('toolbar', { name: 'Grimoire' })
+		? page.getByRole('toolbar', { name: 'Binder' })
 		: page.getByTestId('pane-session');
 	await tools.getByRole('button', { name: 'Done' }).tap();
 }
@@ -148,7 +148,7 @@ async function pickRoom(page: Page, name: string) {
 
 /** Creates the game New game is set up for, and opens its board. */
 async function createGame(page: Page) {
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }

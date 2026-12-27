@@ -5,7 +5,7 @@
  * on the names one gives and another uses.
  */
 import { describe, expect, it } from 'vitest';
-import botc from './botc.json' with { type: 'json' };
+import mainGame from './main-game.json' with { type: 'json' };
 import { GAME_PARTS } from './parts/index.ts';
 import { partsAsPlayed, readGame } from './read.ts';
 import { mafiaJson as mafia, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
@@ -20,8 +20,8 @@ const problems = (raw: unknown) => {
 };
 
 describe('reading a game file', () => {
-	it('reads the bundled games with no problems', () => {
-		expect(problems(botc)).toEqual([]);
+	it('reads the main game and others with no problems', () => {
+		expect(problems(mainGame)).toEqual([]);
 		expect(problems(werewolf)).toEqual([]);
 		expect(problems(mafia)).toEqual([]);
 	});

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import { randomCharacterName } from '#lib/core/rules/new-character-name.ts';
@@ -80,7 +79,7 @@
 	let wasOpen = false;
 
 	function start(): CharacterDraft {
-		const forGame = game && game !== DEFAULT_GAME ? { game } : {};
+		const forGame = game ? { game } : {};
 		if (own) {
 			const fields = entry
 				? fieldsFromEntry(entry)

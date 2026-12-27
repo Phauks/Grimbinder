@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript, type Script } from '#lib/core/data/index.ts';
+import { toScript, type Script } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup, GENERIC_REMINDER_ID } from '#lib/core/model/index.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import {
 	FIXED_GENERIC_ITEMS,
@@ -16,7 +16,7 @@ import {
 import { extraReminders, hasUnlimitedReminders, reminderCopies, tokenRows } from './reminders.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 const characters = characterLookup(data, script);
 let n = 0;
 const ctx: EngineContext = { characters, newId: () => `id${++n}`, now: () => 0, random: () => 0 };

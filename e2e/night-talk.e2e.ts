@@ -44,8 +44,8 @@ test('a night step messages its player, and talks with them until it is left', a
 	const phone = await roomWithPhone(page, browser, testInfo, 1);
 	await openPane(page, 'Night');
 	const open = (name: string) => checklistRow(page, name).locator('button.main').tap();
-	await open('Poisoner');
-	const step = nightStep(page, 'Poisoner');
+	await open('Apothecary');
+	const step = nightStep(page, 'Apothecary');
 	const talk = step.getByRole('button', { name: 'Private talk', exact: true });
 	const end = step.getByRole('button', { name: 'End talk', exact: true });
 	const ring = page.getByTestId('seat-talking');
@@ -71,17 +71,17 @@ test('a night step messages its player, and talks with them until it is left', a
 	await expect(end).toBeVisible();
 	await step.getByRole('button', { name: 'Next step' }).tap();
 	await expect(ring).toHaveCount(0);
-	// The Empath's player has no phone in the room: nobody to message or talk with.
+	// The Piano Player's player has no phone in the room: nobody to message or talk with.
 	await page.getByRole('button', { name: 'All steps' }).tap();
 	await expect(nightChecklist(page)).toBeVisible();
-	await open('Empath');
-	const empath = nightStep(page, 'Empath');
+	await open('Piano Player');
+	const empath = nightStep(page, 'Piano Player');
 	await expect(empath.getByRole('button', { name: 'Message', exact: true })).toBeDisabled();
 	await expect(empath.getByRole('button', { name: 'Private talk', exact: true })).toBeDisabled();
 	await empath.getByRole('button', { name: 'All steps' }).tap();
 
 	// Message opens their chat, which reaches their phone.
-	await open('Poisoner');
+	await open('Apothecary');
 	await expect(talk).toBeVisible();
 	await step.getByRole('button', { name: 'Message', exact: true }).tap();
 	const thread = page.getByTestId('chat-thread').filter({ visible: true });
@@ -168,7 +168,7 @@ test('the Storyteller chooses whom players may message privately', async ({
 	// (core/sync/night-talk.test.ts).
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const phone = await roomWithPhone(page, browser, testInfo, 1);

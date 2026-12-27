@@ -15,7 +15,10 @@
 import { SORT_ORDER_PHRASES } from '#lib/core/data/sort-order.ts';
 import type { Chooses } from '#lib/core/data/parts/chooses.ts';
 import type { CharacterId, CharacterName } from '#lib/core/data/types.ts';
-import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
+import type { SeatedType } from '#lib/core/data/types.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+import { TYPE_WORDS } from '#lib/core/rules/setup/setup-modifiers.ts';
 
 /** One clause of the setup bracket. */
 export type SetupPart =
@@ -34,16 +37,9 @@ export type SetupPart =
 
 export type SetupPartKind = SetupPart['kind'];
 
-const NAMES: Record<SeatedType, [one: string, many: string]> = {
-	townsfolk: ['Townsfolk', 'Townsfolk'],
-	outsider: ['Outsider', 'Outsiders'],
-	minion: ['Minion', 'Minions'],
-	demon: ['Demon', 'Demons']
-};
-
-const TYPE_WORDS: Record<string, SeatedType> = Object.fromEntries(
-	SEATED_TYPES.flatMap((type) => NAMES[type].map((word) => [word.toLowerCase(), type]))
-);
+/** Each type's name, for one and for several, as the main game says them. */
+const nameOf = (type: SeatedType, many: boolean): string =>
+	typeWord(MAIN_GAME, type)[many ? 'many' : 'one'];
 
 /** TPI writes curly quotes and true minus signs in places; compare them as plain ones. */
 const plain = (text: string) => text.replace(/[“”]/g, '"').replace(/[−–]/g, '-');
@@ -65,14 +61,14 @@ export function setupPartText(part: SetupPart, self: string): string {
 		case 'count': {
 			const values = part.to === undefined ? [part.from] : [part.from, part.to];
 			const many = values.some((v) => Math.abs(v) > 1);
-			const word = NAMES[part.type][many ? 1 : 0];
+			const word = nameOf(part.type, many);
 			if (part.to === undefined) return `${signed(part.from)} ${word}`;
 			return `${signed(part.from, part.to)} ${part.join ?? 'or'} ${signed(part.to, part.from)} ${word}`;
 		}
 		case 'any':
-			return `-? to +? ${NAMES[part.type][1]}`;
+			return `-? to +? ${nameOf(part.type, true)}`;
 		case 'none':
-			return `No ${NAMES[part.type][0]}`;
+			return `No ${nameOf(part.type, false)}`;
 		case 'copies': {
 			const name = self.trim() || '?';
 			const word = part.to > 1 ? plural(name) : name;

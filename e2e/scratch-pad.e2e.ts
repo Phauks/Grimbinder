@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openNotes } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { touchDrag } from './touch.ts';
@@ -80,8 +81,8 @@ async function scribble(page: Page, canvas: Locator, row = 0.3) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('/play#e=tb');
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	await page.goto(PLAY_FIRST_ROUND);
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
 });
 
 test('pads open only when chosen; a finger draws, with undo, redo and a confirmed delete', async ({
@@ -152,7 +153,7 @@ test('Scratch pads closes from its header and stays closed', async ({ page }) =>
 
 	// Remembered on this device, as the Script tab's sections are.
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
 	await notesTab(page);
 	await expect(pads).toHaveAttribute('aria-expanded', 'false');
 	await pads.tap();

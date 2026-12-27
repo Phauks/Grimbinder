@@ -100,7 +100,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Ann shows her next game in the group from New game, which remembers the switch.
 	await ann.page.goto('/new');
-	await chooseScript(ann.page, 'Trouble Brewing');
+	await chooseScript(ann.page, 'First Round');
 	const showIn = ann.page.getByRole('checkbox', { name: 'Show in Board Game Cafe' });
 	await expect(showIn).not.toBeChecked();
 	await ann.page.getByText('Show in Board Game Cafe', { exact: true }).tap();

@@ -11,12 +11,12 @@ import {
 	type CharacterFields
 } from '#lib/core/rules/character-builder.ts';
 import { helperRules } from './draft-rules.ts';
-import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 /** What an ask says of the character's game: the server has the app's own, and no one's Library. */
 export const gameForAsk = (game: Ruleset): string | Ruleset =>
-	isBundledGame(game.id) ? game.id : game;
+	game.id === MAIN_GAME.id ? game.id : game;
 
 /**
  * What the Helper is sent of a character: only what it writes, so never a picture, which can be

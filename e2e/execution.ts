@@ -5,8 +5,8 @@ import { closePane } from './players.ts';
 /**
  * Answers the day's Execution, already asked: on the board's bar (Trevor, 2026-11-06: the
  * executed player is tapped on the board, then confirmed), or on the Execution sheet, which
- * asks instead before Start game, with the Atheist on the script, and when executing the player
- * has more to decide. `choice` is No execution, the Storyteller (the Atheist), or a seat by its
+ * asks instead before Start game, with the Sceptic on the script, and when executing the player
+ * has more to decide. `choice` is No execution, the Storyteller (the Sceptic), or a seat by its
  * label, such as "Seat 3".
  */
 export async function chooseExecution(page: Page, choice = 'No execution'): Promise<void> {
@@ -57,20 +57,20 @@ const bankButton = (page: Page, name: string) =>
 		.locator('..')
 		.getByRole('button', { name, exact: true });
 
-/** From Setup, starts the game (an Imp in the last empty seat when it needs one): the first night. */
+/** From Setup, starts the game (an Outlaw in the last empty seat when it needs one): the first night. */
 export async function toFirstNight(page: Page): Promise<void> {
 	const endNight = bankButton(page, 'End night');
 	const start = bankButton(page, 'Start game');
 	const setUp = bankButton(page, 'Set up');
 	await expect(bankExecution(page).or(endNight).or(start).or(setUp)).toBeVisible();
 	if (await setUp.isVisible()) {
-		// No Demon yet: the last seat with no character is the Imp, so the game can start.
+		// No Beast yet: the last seat with no character is the Outlaw, so the game can start.
 		await page.locator('[data-testid="seat"][aria-label*="no character"]').last().tap();
 		const seatSheet = page.locator('[data-scope="drawer"][data-part="content"]');
 		await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
 			.getByRole('dialog', { name: /^Character for Seat \d+$/ })
-			.getByRole('button', { name: /^Imp(, Recommended)?$/ })
+			.getByRole('button', { name: /^Outlaw(, Recommended)?$/ })
 			.tap();
 		await page.keyboard.press('Escape');
 		await expect(seatSheet).toBeHidden();

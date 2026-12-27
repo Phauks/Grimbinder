@@ -14,6 +14,8 @@ import {
 	keptSeatsTown,
 	type LocalTown
 } from '#lib/core/town/local-town.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
+import { libraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Character, LoadedScript } from '#lib/core/data/index.ts';
 import type { SavedScript } from '#lib/features/scripts/saved-scripts.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -28,12 +30,23 @@ import { forgetSeatNotes } from './seat-notes.svelte.ts';
 
 const storeKey = (key: string) => `grim-games:play:town:${key}`;
 
+/** Whether a script is one of those that come with the app, by its name and characters. */
+function comesWithApp(script: LoadedScript): boolean {
+	const listed = (ids: string[]) => ids.toSorted().join();
+	const ids = listed(script.characters.map((c) => c.id));
+	return !!libraryGame(FIRST_GAME.id)?.scripts.some(({ json: [meta, ...entries] }) => {
+		const { name } = meta as { name?: string };
+		return name === script.name && listed(entries.map((e) => (e as { id: string }).id)) === ids;
+	});
+}
+
 /**
- * The notebook key /play keeps a script's notes and players-only town under, with no room:
- * official editions by id, saved scripts by their library id.
+ * The notebook key /play keeps a script's notes and players-only town under, with no room: its
+ * id in the Library, else its name. One that comes with the app goes by its name, which is the
+ * same on each of an account's devices.
  */
 export function localNotesKey(script: LoadedScript, saved: SavedScript | undefined): string {
-	return !script.edition && saved && saved.scriptId !== 'unsaved'
+	return saved && saved.scriptId !== 'unsaved' && !comesWithApp(script)
 		? `saved:${saved.scriptId}`
 		: scriptKey(script);
 }

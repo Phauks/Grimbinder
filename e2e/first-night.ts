@@ -10,18 +10,18 @@ export const seat = (page: Page, number: number) =>
 
 export const seatSheet = (page: Page) => page.locator('[data-scope="drawer"][data-part="content"]');
 
-/** The first night with a Poisoner, a Monk (who sleeps tonight) and an Empath. */
+/** The first night with an Apothecary, a Deputy (who sleeps tonight) and a Piano Player. */
 export async function firstNight(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);
 	const sheet = seatSheet(page);
 	for (const [number, name] of [
-		[1, 'Poisoner'],
-		[2, 'Monk'],
-		[3, 'Empath']
+		[1, 'Apothecary'],
+		[2, 'Deputy'],
+		[3, 'Piano Player']
 	] as const) {
 		await seat(page, number).tap();
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();

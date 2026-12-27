@@ -50,12 +50,12 @@ test("the Storyteller's player view takes the sheet background as a whole", asyn
 	);
 	const html = page.locator('html');
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(html).toHaveAttribute('data-theme', 'grimoire');
 
-	const script = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const script = page.getByRole('dialog', { name: 'First Round' });
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await expect(script).toBeVisible();
 	await expect(html).toHaveAttribute('data-theme', 'grimoire-parchment');

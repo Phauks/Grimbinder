@@ -123,7 +123,7 @@
 		>
 		{#if savant}
 			<Button variant="quiet" icon="random" onclick={() => fromMenu(onSavant)}>
-				Savant information…
+				Two statements…
 			</Button>
 		{/if}
 		{#if claim}

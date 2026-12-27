@@ -331,7 +331,7 @@ describe('protection', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [warden!.id, warden!]]);
@@ -445,7 +445,7 @@ describe('executionSavers', () => {
 describe('custom characters', () => {
 	function custom(raw: Record<string, unknown>) {
 		const issues = new Issues();
-		const character = parseCharacter(raw, '[0]', issues, { strict: false, scriptFields: true });
+		const character = parseCharacter(raw, '[0]', issues, { scriptFields: true });
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [character!.id, character!]]);
 		const created = newGame(2, { ctx: testContext({ characters: all }) });

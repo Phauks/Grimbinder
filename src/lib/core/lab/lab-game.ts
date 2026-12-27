@@ -3,15 +3,13 @@
  * and check to like see how does the philosopher deal with like if this other character
  * there"): the characters to test against the locked ones, and a game that seats them.
  *
- * Everything here reads the data (`jinxes.json`, `roles.json`, the setup counts), so a new
+ * Everything here reads the game's own data (its characters, jinxes and setup counts), so a new
  * jinx or character shows up with no change here; no character is named.
  */
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { indexJinxes, jinxesAmong } from '#lib/core/data/jinxes.ts';
 import { pairKey } from '#lib/core/data/parse.ts';
-import type { OfficialEditionId } from '#lib/core/data/script.ts';
 import {
-	SEATED_TYPES,
 	type Character,
 	type CharacterId,
 	type CharacterType,
@@ -33,7 +31,7 @@ import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 /**
- * The lab's characters: the official data, plus any custom characters made on this device
+ * The lab's characters: the game's own, plus any custom characters made on this device
  * (plan M63, Trevor 2026-11-05: "functionality available to test custom characters"), whose
  * ids are in `custom`.
  */
@@ -53,18 +51,15 @@ export type OpponentPlace = (typeof OPPONENT_PLACES)[number];
 
 export interface LabOpponent {
 	id: CharacterId;
-	/** Its jinxes with the locked characters, in `jinxes.json` order; empty for none. */
+	/** Its jinxes with the locked characters, in the game's order; empty for none. */
 	jinxes: Jinx[];
 }
 
 const GOOD_TYPES: readonly CharacterType[] = ['townsfolk', 'outsider'];
 
-const isSeated = (type: CharacterType): type is SeatedType =>
-	(SEATED_TYPES as readonly string[]).includes(type);
-
 /**
  * The characters to test against `locked`, from `source`, without the locked ones. Jinxes:
- * every character jinxed with any locked one, in `jinxes.json` order. Listed: in the list's
+ * every character jinxed with any locked one, in the game's order. Listed: in the list's
  * order, leaving out ids the data doesn't have.
  */
 export function labOpponents(
@@ -91,17 +86,12 @@ export function labOpponents(
 	return source.ids.filter((id) => data.byId.has(id) && !lockedSet.has(id)).map(withJinxes);
 }
 
-/** Where the other seats come from: one official edition, or every official character. */
-export type LabFiller = OfficialEditionId | 'all';
-
 export interface LabSetup {
 	playerCount: number;
 	/** Kept in every game, on the first seats in this order (Fabled and Loric: in play). */
 	locked: readonly CharacterId[];
 	opponent?: CharacterId;
 	place: OpponentPlace;
-	/** The characters that fill the other seats (and, for an edition, the rest of the script). */
-	filler: LabFiller;
 	/**
 	 * Sets the game up as after a draw (Trevor, 2026-11-04: "automatically apply setup tokens
 	 * (it is fine if it is random)"): stand-ins for the Drunk and the Marionette here, and the
@@ -110,13 +100,13 @@ export interface LabSetup {
 	setupTokens?: boolean;
 	/**
 	 * The game the lab plays (Trevor, 2026-12-18: the Character analyzer chooses its game): its
-	 * setup table deals the seats. Blood on the Clocktower when not given.
+	 * setup table deals the seats. The main game when not given.
 	 */
 	ruleset?: Ruleset;
 }
 
 export interface LabGame {
-	/** The script, in `roles.json` order. */
+	/** The script, in the game's order. */
 	script: CharacterId[];
 	/** Fabled and Loric in play. */
 	ruleCharacters: CharacterId[];
@@ -161,17 +151,16 @@ function pickCount(allowed: readonly number[], usual: number, seated: number): n
  * A game for one test, set up as a Storyteller would (https://wiki.bloodontheclocktower.com/Setup):
  * the locked characters (and the opponent, when in play) on the first seats, then any
  * character one of them needs in play (the Choirboy's King), the other seats filled from the
- * filler to the counts the setup check gives for the characters in play (their [bracketed]
+ * game's other characters to the counts the setup check gives for the characters in play (their [bracketed]
  * setup changes included), less the types already seated. A character that is never dealt
  * (Lil' Monsta) is in play from the script, on no seat. A character that may repeat and sets
  * its own type's count (Legion) fills that count with copies. One that must neighbour a type
  * (the Marionette, the Demon) gets one beside it. A Traveller takes a seat outside the counts.
  * Filler characters change nothing at setup and have no exclusive jinx with those in play, so
- * only the chosen characters change the game. When the filler runs out of a type, any official
- * character of that type fills in.
+ * only the chosen characters change the game.
  */
 export function labGame(data: LabData, setup: LabSetup, random = Math.random): LabGame {
-	// Only official characters fill the other seats; a custom one plays only when chosen.
+	// Only the game's own characters fill the other seats; a custom one plays only when chosen.
 	const officials = data.custom
 		? data.characters.filter((c) => !data.custom!.has(c.id))
 		: data.characters;
@@ -253,24 +242,17 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 			return false;
 		return !inPlay.some((other) => jinxRulesBetween(c.id, other.id, data.byId)?.exclusive);
 	};
-	const pool =
-		setup.filler === 'all' ? officials : officials.filter((c) => c.edition === setup.filler);
 	for (const type of [fill, ...others]) {
-		const take = (from: readonly Character[]) => {
-			for (const c of shuffled(from, random)) {
-				if (counts[type] === 0 || filled.length === open) return;
-				if (c.type !== type || used.has(c.id) || !changesNothing(c)) continue;
-				used.add(c.id);
-				filled.push(c.id);
-				counts[type]--;
-			}
-		};
-		take(pool);
-		// The filler is short of this type: any official one.
-		take(officials);
+		for (const c of shuffled(officials, random)) {
+			if (counts[type] === 0 || filled.length === open) break;
+			if (c.type !== type || used.has(c.id) || !changesNothing(c)) continue;
+			used.add(c.id);
+			filled.push(c.id);
+			counts[type]--;
+		}
 		// Still short: a character that may be dealt more than once (a Werewolf game's Villagers
 		// and Werewolves) fills the rest of its type with copies.
-		const copied = [...pool, ...officials].find(
+		const copied = officials.find(
 			(c) => c.type === type && changesNothing(c) && canDuplicate(c, inPlay)
 		);
 		while (copied && counts[type] > 0 && filled.length < open) {
@@ -291,13 +273,12 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	seatNeighbours(seats, fixed.length, inPlay, typeOf);
 
 	const onScript = new Set<CharacterId>([
-		...(setup.filler === 'all' ? [] : pool.filter((c) => isSeated(c.type)).map((c) => c.id)),
 		...wanted.filter((id) => !ruleCharacters.includes(id)),
 		...seats
 	]);
 	const seated = new Set(seats);
 	const goodOff = shuffled(
-		(setup.filler === 'all' ? officials : data.characters.filter((c) => onScript.has(c.id))).filter(
+		officials.filter(
 			(c) =>
 				!seated.has(c.id) &&
 				!wanted.includes(c.id) &&
@@ -321,12 +302,10 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 	seats.forEach((id, seat) => {
 		const c = character(id);
 		if (setup.setupTokens === false || !c || !isReplacedAfterDraw(c)) return;
-		const fits = (from: readonly Character[]) =>
-			shuffled(from, random).find(
-				(o) =>
-					o.type === 'townsfolk' && !shown.has(o.id) && changesNothing(o) && !isReplacedAfterDraw(o)
-			);
-		const shows = fits(pool) ?? fits(officials);
+		const shows = shuffled(officials, random).find(
+			(o) =>
+				o.type === 'townsfolk' && !shown.has(o.id) && changesNothing(o) && !isReplacedAfterDraw(o)
+		);
 		if (!shows) return;
 		shown.add(shows.id);
 		onScript.add(shows.id);
@@ -369,7 +348,7 @@ function seatNeighbours(
 }
 
 /**
- * The character before or after `from` in `roles.json` order (`step` -1 or 1), wrapping round,
+ * The character before or after `from` in the game's order (`step` -1 or 1), wrapping round,
  * to test next without the picker (Trevor, 2026-11-03: "easy to navigate between characters").
  * Skips `skip` (the other locked characters) and, with `jinxedOnly`, every character with no
  * jinx. Undefined when no other character qualifies.
@@ -393,22 +372,26 @@ export function stepCharacter(
 }
 
 /**
- * The lab's characters for another game than Blood on the Clocktower (Trevor, 2026-12-18): that
- * game's own characters in place of TPI's, playing as its own, so they fill the seats, with no
- * jinxes. The rest of the data (the night sheet) is kept.
+ * The lab's characters for another game than the main one (Trevor, 2026-12-18): that game's own,
+ * playing as its own, so they fill the seats, and its jinxes. The rest of the data (the night
+ * sheet) is kept.
  */
-export function gameLabData(data: GameData, characters: readonly Character[]): LabData {
+export function gameLabData(
+	data: GameData,
+	characters: readonly Character[],
+	jinxes: readonly Jinx[] = []
+): LabData {
 	return {
 		...data,
 		characters,
 		byId: new Map(characters.map((c) => [c.id, c])),
-		jinxes: indexJinxes([])
+		jinxes: indexJinxes([...jinxes])
 	};
 }
 
 /**
- * The lab's characters (plan M63): the official data with `custom` characters added, each
- * replacing an official one of the same id, and their own `jinxes` beside the official ones
+ * The lab's characters (plan M63): the game's with `custom` characters added, each
+ * replacing one of the same id, and their own `jinxes` beside the game's
  * (a custom jinx wins for the same pair).
  */
 export function withCustomCharacters(

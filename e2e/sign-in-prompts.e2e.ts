@@ -101,7 +101,13 @@ test('an action that needs an account goes on once signed in', async ({ page }) 
 test('signing in from a dialog comes back to it with what was typed', async ({ page }) => {
 	await ownNetwork(page);
 	await page.goto('/library');
-	const script = [{ id: '_meta', name: 'Quiet Night' }, 'washerwoman', 'chef', 'saint', 'imp'];
+	const script = [
+		{ id: '_meta', name: 'Quiet Night' },
+		'barkeep',
+		'cardcounter',
+		'folkhero',
+		'outlaw'
+	];
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'quiet-night.json',
 		mimeType: 'application/json',

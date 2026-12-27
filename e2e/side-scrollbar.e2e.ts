@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openTab } from './tabs.ts';
 
@@ -11,7 +12,7 @@ const scrolled = (page: Page) => bank(page).evaluate((el) => Math.round(el.scrol
 
 /** A player's Grim, whose tray holds every reminder on the script. */
 async function board(page: Page) {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await openTab(page, 'Grim');
 	else await page.getByRole('tab', { name: 'Grim' }).click();
 	await expect(bank(page)).toBeVisible();

@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openNotes } from './tabs.ts';
 import { expect, test } from '@playwright/test';
 
@@ -5,7 +6,7 @@ import { expect, test } from '@playwright/test';
 // field, because the sheet's scroll box clipped a ring drawn outside the field. Notes are now
 // written in their rows; a scratch pad's title is the same field in a sheet.
 test('a focused text field in a sheet draws one ring inside its own border', async ({ page }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openNotes(page);
 	await page.getByRole('button', { name: 'New pad' }).tap();
 	const title = page

@@ -11,8 +11,8 @@ test.beforeEach(async ({ page }) => {
 	await page.goto('/play');
 	// The first load fetches the character data, slow on a busy machine.
 	await expect(page.getByRole('button', { name: 'Custom' })).toBeVisible({ timeout: 15_000 });
-	await page.getByRole('button', { name: 'Trouble Brewing' }).tap();
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: 'First Round' }).tap();
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
 });
 
 async function openSheet(page: Page) {
@@ -84,14 +84,14 @@ test('Print script prints the sheet, then the night order and player counts', as
 			pageRule: string;
 		};
 	});
-	expect(w.title).toBe('Trouble Brewing');
-	expect(w.printed).toContain('Washerwoman');
+	expect(w.title).toBe('First Round');
+	expect(w.printed).toContain('Barkeep');
 	expect(w.printed).toContain('Other nights');
 	expect(w.printed).not.toContain('Not the first night');
 	// Letter with half-inch margins unless chosen otherwise (Trevor, 2026-10-29).
 	expect(w.pageRule).toMatch(/size: letter; margin: 12\.7mm/);
-	expect(w.strips.first).toContain('washerwoman');
-	expect(w.strips.other).not.toContain('washerwoman');
+	expect(w.strips.first).toContain('barkeep');
+	expect(w.strips.other).not.toContain('barkeep');
 	expect(w.strips.other.length).toBeGreaterThan(0);
 	expect(w.pages).toEqual([
 		{ fits: true, columns: expect.stringMatching(/^[12]$/) },
@@ -140,8 +140,8 @@ test('the sheet opens its settings beside a live preview of each numbered page',
 	// Each choice shows in the preview straight away.
 	await fields.getByText('Night order down the sides', { exact: true }).tap();
 	await expect(preview.locator('[data-night-strip]')).toHaveCount(0);
-	await fields.getByText('Jinxes', { exact: true }).first().tap();
-	await expect(preview.locator('.front')).not.toContainText('Jinxes');
+	await fields.getByText('Clashes', { exact: true }).first().tap();
+	await expect(preview.locator('.front')).not.toContainText('Clashes');
 	// A4 is taller and narrower than Letter.
 	const paper = preview.locator('.paper').first();
 	const letter = (await paper.boundingBox())!;
@@ -234,37 +234,37 @@ test('rules terms print without their dotted underline unless switched on', asyn
 });
 
 // Trevor, 2026-10-22 (Ravenswood's info back), 2026-10-29: a switch per item on each side,
-// so the jinxes, Fabled and Loric go on the front, the back or both.
-test('the jinxes, Fabled and Loric go on either side, or both', async ({ page }) => {
+// so the jinxes, Omens and Edicts go on the front, the back or both.
+test('the jinxes, Omens and Edicts go on either side, or both', async ({ page }) => {
 	const shared = [
 		{ id: '_meta', name: 'Info Back' },
-		'chef',
-		'magician',
-		'spy',
-		'imp',
-		'djinn',
-		'sentinel'
+		'cardcounter',
+		'illusionist',
+		'peepingtom',
+		'outlaw',
+		'houseexceptions',
+		'looseheadcount'
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	await expect(page.getByRole('heading', { name: 'Info Back', level: 1 })).toBeVisible();
 	const { preview, fields } = await openSheet(page);
 	const front = preview.locator('.front');
 	const back = preview.locator('.back');
-	await expect(front.locator('[data-character="sentinel"]')).toHaveCount(1);
+	await expect(front.locator('[data-character="looseheadcount"]')).toHaveCount(1);
 	await expect(front.locator('.jinx')).toHaveCount(1);
-	await expect(back.locator('[data-character="sentinel"]')).toHaveCount(0);
+	await expect(back.locator('[data-character="looseheadcount"]')).toHaveCount(0);
 	await expect(back.locator('.jinx')).toHaveCount(0);
 
-	// The back's switches: Fabled and Loric, and Jinxes, are the second of each name.
-	await fields.getByText('Fabled and Loric', { exact: true }).nth(1).tap();
-	await fields.getByText('Jinxes', { exact: true }).nth(1).tap();
-	await expect(back.locator('[data-character="sentinel"]')).toHaveCount(1);
+	// The back's switches: Omens and Edicts, and Clashes, are the second of each name.
+	await fields.getByText('Omens and Edicts', { exact: true }).nth(1).tap();
+	await fields.getByText('Clashes', { exact: true }).nth(1).tap();
+	await expect(back.locator('[data-character="looseheadcount"]')).toHaveCount(1);
 	await expect(back.locator('.jinx')).toHaveCount(1);
 	// Both sides now; then the front's off.
-	await expect(front.locator('[data-character="sentinel"]')).toHaveCount(1);
-	await fields.getByText('Fabled and Loric', { exact: true }).first().tap();
-	await expect(front.locator('[data-character="sentinel"]')).toHaveCount(0);
-	await expect(front.locator('[data-character="spy"]')).toHaveCount(1);
+	await expect(front.locator('[data-character="looseheadcount"]')).toHaveCount(1);
+	await fields.getByText('Omens and Edicts', { exact: true }).first().tap();
+	await expect(front.locator('[data-character="looseheadcount"]')).toHaveCount(0);
+	await expect(front.locator('[data-character="peepingtom"]')).toHaveCount(1);
 
 	// No back: its rows stay, greyed out, and page 2 goes.
 	await fields.getByText('Print a back', { exact: true }).tap();
@@ -274,25 +274,37 @@ test('the jinxes, Fabled and Loric go on either side, or both', async ({ page })
 	).toBeDisabled();
 });
 
-// Trevor, 2026-11-16: the Djinn's rule is the Jinxes section, so it prints only when its side's
-// switch is on, as TPI's printout leaves it out. https://wiki.bloodontheclocktower.com/Djinn
-// Wiki: "The Djinn’s special rule is described by the Script Tool online, and is printed out automatically when you create a script with a character combination that is jinxed."
-test('the Djinn prints only when its switch is on', async ({ page }) => {
-	const shared = [{ id: '_meta', name: 'Djinn Print' }, 'chef', 'magician', 'spy', 'imp', 'djinn'];
+// Trevor, 2026-11-16: the House Exceptions's rule is the Clashes section, so it prints only when its side's
+// switch is on, as TPI's printout leaves it out.
+test('the House Exceptions prints only when its switch is on', async ({ page }) => {
+	const shared = [
+		{ id: '_meta', name: 'House Exceptions Print' },
+		'cardcounter',
+		'illusionist',
+		'peepingtom',
+		'outlaw',
+		'houseexceptions'
+	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
-	await expect(page.getByRole('heading', { name: 'Djinn Print', level: 1 })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: 'House Exceptions Print', level: 1 })
+	).toBeVisible();
 	const { preview, fields } = await openSheet(page);
 	const front = preview.locator('.front');
-	const djinn = fields.getByRole('checkbox', { name: 'Djinn', exact: true, includeHidden: true });
+	const djinn = fields.getByRole('checkbox', {
+		name: 'House Exceptions',
+		exact: true,
+		includeHidden: true
+	});
 	await expect(front.locator('.jinx')).toHaveCount(1);
-	await expect(front.locator('[data-character="djinn"]')).toHaveCount(0);
+	await expect(front.locator('[data-character="houseexceptions"]')).toHaveCount(0);
 	await expect(djinn.first()).not.toBeChecked();
-	await fields.getByText('Djinn', { exact: true }).first().tap();
-	await expect(front.locator('[data-character="djinn"]')).toHaveCount(1);
-	// Greyed out while its side has no Fabled and Loric.
-	await fields.getByText('Fabled and Loric', { exact: true }).first().tap();
+	await fields.getByText('House Exceptions', { exact: true }).first().tap();
+	await expect(front.locator('[data-character="houseexceptions"]')).toHaveCount(1);
+	// Greyed out while its side has no Omen and Edicts.
+	await fields.getByText('Omens and Edicts', { exact: true }).first().tap();
 	await expect(djinn.first()).toBeDisabled();
-	await expect(front.locator('[data-character="djinn"]')).toHaveCount(0);
+	await expect(front.locator('[data-character="houseexceptions"]')).toHaveCount(0);
 });
 
 // M56, Trevor 2026-11-05: "allow including a qr code of the script", on either side since
@@ -315,14 +327,12 @@ test('a QR code of the script prints on either side without moving the sheet', a
 	const qrSwitch = fields.getByRole('checkbox', { name: 'QR code', includeHidden: true });
 	await expect(qrSwitch).toHaveCount(2);
 	await fields.getByText('QR code', { exact: true }).first().tap();
-	await expect(front.getByRole('img', { name: 'QR code for Trouble Brewing' })).toBeVisible();
+	await expect(front.getByRole('img', { name: 'QR code for First Round' })).toBeVisible();
 	await expect(slots.nth(1).getByRole('img')).toHaveCount(0);
 	await expect(screen.getByTestId('print-laying-out')).toBeHidden();
 	expect(await offset()).toEqual(before);
 	await fields.getByText('QR code', { exact: true }).nth(1).tap();
-	await expect(
-		slots.nth(1).getByRole('img', { name: 'QR code for Trouble Brewing' })
-	).toBeVisible();
+	await expect(slots.nth(1).getByRole('img', { name: 'QR code for First Round' })).toBeVisible();
 	// Without a back, its switch greys out.
 	await fields.getByText('Print a back', { exact: true }).tap();
 	await expect(qrSwitch.nth(1)).toBeDisabled();
@@ -338,7 +348,7 @@ test('Download PDF saves both sides as a PDF named after the script', async ({ p
 		page.waitForEvent('download', { timeout: 60_000 }),
 		screen.getByRole('button', { name: 'Download PDF' }).tap()
 	]);
-	expect(download.suggestedFilename()).toBe('trouble-brewing.pdf');
+	expect(download.suggestedFilename()).toBe('first-round.pdf');
 	const path = await download.path();
 	const { readFile } = await import('node:fs/promises');
 	const pdf = (await readFile(path)).toString('latin1');
@@ -351,11 +361,11 @@ test('Download PDF saves both sides as a PDF named after the script', async ({ p
 		'<FEFF' +
 		[...text].map((c) => c.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase()).join('') +
 		'>';
-	expect(pdf).toContain(`/Title ${utf16('Trouble Brewing')}`);
-	expect(pdf).toContain(`/Author ${utf16('The Pandemonium Institute')}`);
+	expect(pdf).toContain(`/Title ${utf16('First Round')}`);
+	expect(pdf).toContain(`/Author ${utf16('Wildheart')}`);
 	// Its words lie invisibly over the picture, so they select and search (Trevor, 2026-10-30).
 	expect(pdf).toContain('BT 3 Tr');
-	expect(pdf).toContain('(Washerwoman)');
+	expect(pdf).toContain('(Barkeep)');
 	// Saved, the Print screen closes.
 	await expect(screen).toBeHidden();
 });
@@ -364,7 +374,7 @@ test('Download PDF saves both sides as a PDF named after the script', async ({ p
 // player counts under it, and the right side stays the QR code's.
 test("the back's script name stays on one line above the player counts", async ({ page }) => {
 	const name = 'The Midnight Carnival of Whispering Ravens and Broken Clocks';
-	const shared = [{ id: '_meta', name }, 'chef', 'empath', 'spy', 'imp'];
+	const shared = [{ id: '_meta', name }, 'cardcounter', 'pianoplayer', 'peepingtom', 'outlaw'];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 	const { preview } = await openSheet(page);

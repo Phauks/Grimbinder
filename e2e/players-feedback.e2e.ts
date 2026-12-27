@@ -10,7 +10,7 @@ import { closePane, openPane, openPlayers, paneButton } from './players.ts';
 
 test('Player feedback is in Session once the game is over, never on Players', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const gameId = new URL(page.url()).pathname.split('/').at(-1)!;
