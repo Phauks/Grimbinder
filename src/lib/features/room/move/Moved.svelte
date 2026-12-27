@@ -36,11 +36,11 @@
 		const { game, script, storyteller, seats, seated = 0, now, you, runs } = about ?? {};
 		const people = [
 			storyteller && t('room.storytellerLine', { name: storyteller }),
-			you && t('room.moved.you', { name: you })
+			runs ? t('room.moved.runs') : you && t('room.moved.you', { name: you })
 		];
 		return [
 			[now && phaseText(now), seats !== undefined && t('room.tableSize', { seats, seated })],
-			runs ? [t('room.moved.runs')] : people,
+			people,
 			[
 				t('room.moved.room', { code: formatRoomCode(moving.asked.code) }),
 				script && game !== script && game
@@ -73,7 +73,7 @@
 							name={about?.script ?? about?.game}
 							size="title"
 							as="p"
-							empty={about ? t('room.noGameYet') : ''}
+							empty={t(about ? 'room.noGameYet' : 'room.moved.unread')}
 						/>
 						{#each lines as line, i (i)}<p>{line}</p>{/each}
 					{/if}
