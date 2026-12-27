@@ -11,6 +11,7 @@ import {
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { blurredCamera } from './blur/blurred-camera.ts';
+import type { Lines } from '#lib/core/sync/call-upload.ts';
 import { cameraSize } from './call-pictures.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { browserCleans } from './voice-cleaner.ts';
@@ -77,8 +78,8 @@ async function audioConstraints(mic: string | undefined): Promise<MediaTrackCons
 	};
 }
 
-function sizeConstraints(pro: boolean): MediaTrackConstraints {
-	const { width, height, fps } = cameraSize(pro);
+function sizeConstraints(lines: Lines): MediaTrackConstraints {
+	const { width, height, fps } = cameraSize(lines);
 	return {
 		width: { ideal: width },
 		height: { ideal: height },
@@ -86,14 +87,14 @@ function sizeConstraints(pro: boolean): MediaTrackConstraints {
 	};
 }
 
-/** Changes an open camera to the size for `pro`; one that can't change stays as it is. */
-export async function resizeCamera(camera: MediaStreamTrack, pro: boolean): Promise<void> {
-	await camera.applyConstraints(sizeConstraints(pro)).catch(() => {});
+/** Changes an open camera to the size for `lines`; one that can't change stays as it is. */
+export async function resizeCamera(camera: MediaStreamTrack, lines: Lines): Promise<void> {
+	await camera.applyConstraints(sizeConstraints(lines)).catch(() => {});
 }
 
 function videoConstraints(camera: string | undefined, pro = false): MediaTrackConstraints {
 	return {
-		...sizeConstraints(pro),
+		...sizeConstraints(pro ? 720 : 480),
 		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
 	};
 }

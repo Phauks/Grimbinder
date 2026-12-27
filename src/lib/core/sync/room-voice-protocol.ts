@@ -16,6 +16,7 @@ import type { ChatLine } from './chat-lines.ts';
 import type { TypingChat } from './chat-typing.ts';
 import type { CallServers } from './call-computers.ts';
 import type { DeviceKeys } from './call-locks.ts';
+import type { Lines } from './call-upload.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
@@ -227,10 +228,10 @@ export type VoiceServerMessage =
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
 	| { type: 'voice-cameras-on' }
 	/**
-	 * Send this device's large picture (`on`), as someone shows its face big, or stop. `hd` in a
-	 * game with Pro. The device answers `voice-large` once it sends it.
+	 * Send this device's large picture (`on`), as someone shows its face big, or stop. `lines` is
+	 * the largest it may be, 480 when left out. The device answers `voice-large` once it sends it.
 	 */
-	| { type: 'voice-large'; on: boolean; hd?: true }
+	| { type: 'voice-large'; on: boolean; lines?: Lines }
 	/**
 	 * Where to connect: STUN and, when set up, short-lived TURN servers. `locked`: someone's
 	 * own computer carries the call, so a device locks what it sends (call-locks.ts).

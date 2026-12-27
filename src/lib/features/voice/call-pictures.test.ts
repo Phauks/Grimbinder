@@ -5,8 +5,8 @@ const [small, large] = PICTURES;
 
 describe('what a camera is asked for', () => {
 	it('gives enough pictures a second for a talking face, which the large picture never needs', () => {
-		expect(cameraSize(false)).toEqual({ width: 640, height: 480, fps: 24 });
-		expect(cameraSize(true)).toEqual({ width: 960, height: 720, fps: 30 });
+		expect(cameraSize(480)).toEqual({ width: 640, height: 480, fps: 24 });
+		expect(cameraSize(720)).toEqual({ width: 960, height: 720, fps: 30 });
 	});
 });
 
@@ -55,7 +55,7 @@ describe('a camera turned on or switched mid-call', () => {
 		});
 		// The small one slowed, as while its owner is quiet: not this one's to change.
 		senders[0].encodings[0].maxBitrate = 30_000;
-		await fitPictures(senders, track, true);
+		await fitPictures(senders, track, 720);
 		expect(senders[0].encodings[0].maxBitrate).toBe(30_000);
 		expect(senders[1].encodings[0]).toEqual({
 			scaleResolutionDownBy: 960 / 720,
