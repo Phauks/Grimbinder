@@ -26,7 +26,10 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Admins
 
-- An admin is an account whose email is in `ADMIN_EMAILS`, a setting on Cloudflare. `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step, and never for an API key.
+- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `grim-games-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once, and closes any live game that admin was watching (`endWatching`).
+- Nobody can make or remove an owner in the app, and an owner's email changes there only once `OWNER_EMAILS` has the new one. If the list can't be read, owners still get in and admins don't.
+- **`ADMIN_EMAILS`** is the older setting. While `OWNER_EMAILS` is empty, the addresses in it are the admins. Once an owner is named, each of its accounts goes on the list once and the setting counts no more for it. Open Team, check that everyone is there, then delete the setting.
+- `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step, and never for an API key, so no key can give a role.
 - **Admin keys.** An admin key is the one way past that. It can only be made or changed in such a session, and reaches only what `worker/admin-keys.ts` lists: it reads the server's numbers, the lists of games without room codes or names, and feedback without who sent it, how to reach them or what they sent with it. It can change a piece of feedback's status and nothing else. Reports of harm are out of its reach.
 - An admin key ends at most 90 days after it was made or last changed, and answers 60 requests a minute. Every request checks that its account is still an admin's. Revoking it, signing out the account's other devices, a new password and a new second step each end it at once.
 - Every admin is emailed when an admin key is made or changed. The admin log keeps each key made, changed or revoked, and each status a key changed.
@@ -34,12 +37,12 @@ Changing the email or password, making or changing an API key and deleting the a
 - Feedback holds what people wrote, so no outside AI service reads it through a key until the privacy policy names that service. Its text may also try to give orders to an AI that reads it.
 - **Second step.** A code from an authenticator app (RFC 6238: 6 digits, a new one every 30 seconds, each good once), entered once for each sign-in. Setting it up is itself a change that needs "Confirm it's you". After 10 wrong codes in a day the app's codes stop working until the day is over.
 - **Backup codes.** Setting it up shows 10, each good once, for when the app is lost. They still work on a day when the app's codes have stopped.
-- With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
+- With both the app and the codes lost, an owner resets an admin's second step on the Team page. It signs them out everywhere, and they set up a new one. An owner who loses both asks the other owner, or puts another account's address in `OWNER_EMAILS`.
 - Once it is set up, the changes under "Confirm it's you" also need it passed in that session.
-- **Asked again.** Deleting someone's account or a group, restoring a backup and replacing the second step need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too.
+- **Asked again.** Deleting someone's account or a group, restoring a backup and replacing the second step need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too. Every change to the team needs a code of its own, however lately one was typed, and that code opens nothing else.
 - **Seven days to undo.** An account or a group an admin deletes closes at once: signed out, no sign-in, and nothing of it shown to anyone. What it wrote in chats, the forum and the Workshop is set aside (`worker/set-aside.ts`). The nightly job erases it once 7 days are over (`worker/account/closed.ts`), and until then any admin can keep it. The end can't be put off. What it was reported for is deleted straight away and never comes back. Someone deleting their own account waits for nothing.
 - **Limits.** One admin deletes at most 5 accounts and groups an hour, and 10 a day (`worker/admin-turns.ts`).
-- **Emails.** Every admin is emailed when one of them deletes an account or a group (its ID and the day it is erased, never its name), reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere (`worker/admin-emails.ts`).
+- **Emails.** Every owner and admin is emailed when one of them deletes an account or a group (its ID and the day it is erased, never its name), reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere, and when an owner adds or removes an admin or resets a second step (`worker/admin-emails.ts`).
 
 ## Who may do what
 

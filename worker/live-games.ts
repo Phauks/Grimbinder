@@ -19,6 +19,7 @@ import type { FriendsEnv } from './friends/routes.ts';
 import { forgetListed, keepAlert, keptAlert, noteListed, tellOfGames } from './game-alerts.ts';
 import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
+import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room-env.ts';
 
 export interface LiveGamesEnv extends RoomEnv, AccountEnv, AdminsEnv {
@@ -97,6 +98,16 @@ export async function openGames(env: LiveGamesEnv): Promise<LiveGame[]> {
 	return sortLiveGames(games);
 }
 
+/** Closes the live games an account is watching: it was an admin's and isn't now, or was signed out. */
+export async function endWatching(env: RoomEnv, account: string): Promise<void> {
+	const rooms = await liveGameIndex(env).rooms();
+	const told = await Promise.allSettled(
+		rooms.map(({ code }) => env.ROOMS.get(env.ROOMS.idFromName(code)).endWatching(account))
+	);
+	const failed = told.filter(({ status }) => status === 'rejected').length;
+	if (failed) console.error(`watching: ${failed} of ${rooms.length} rooms not told`);
+}
+
 /** The games played since the `since` in `url`, or all of them. */
 export async function playedGames(env: LiveGamesEnv, url: URL): Promise<GameHistory> {
 	const since = parseSince(url.searchParams.get('since'));
@@ -136,7 +147,7 @@ export async function handleLiveGames(
 	if (!code || request.headers.get('Upgrade') !== 'websocket') return notFound;
 	// The session cookie goes with any page's socket to us, so only our own pages may open one.
 	if (request.headers.get('Origin') !== url.origin) return notFound;
-	// The room sees this path and takes the socket as an admin's (Room.fetch); no other route
+	// The room keeps whose it is (`endWatching`). It sees this path and takes the socket as an admin's (Room.fetch); no other route
 	// reaches a room with it.
-	return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
+	return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(await withAccount(request, env));
 }

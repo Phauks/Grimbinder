@@ -29,7 +29,8 @@ const PAGES = {
 	'/live-games': 'Only admins can see live games.',
 	'/game-history': 'Only admins can see the game history.',
 	'/server': 'Only admins can see this page.',
-	'/admin-log': 'Only admins can see the admin log.'
+	'/admin-log': 'Only admins can see the admin log.',
+	'/team': 'Only admins can see the team.'
 };
 
 const ownNetwork = (page: Page) => {

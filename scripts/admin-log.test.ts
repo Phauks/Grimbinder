@@ -34,6 +34,7 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	// Codes admins hand out.
 	'promo/admin.ts': { logs: 1 },
 	'reports.ts': { logs: 1 },
+	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.
 	'usage/routes.ts': { logs: 1 },
 	// Changed: a review, taking down, hiding, credits, picking, the AI statement and issues.

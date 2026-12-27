@@ -20,9 +20,9 @@ export class DeviceSockets {
 	/** The answer that opens a device's socket. `admin`: one watching from Live games. */
 	open(request: Request, admin: boolean): Response {
 		const [client, server] = Object.values(new WebSocketPair());
-		const account = admin ? [] : accountTags(requestAccount(request));
-		this.#ctx.acceptWebSocket(server, [openedTag(), ...account]);
-		if (admin) server.serializeAttachment({ role: 'admin' } satisfies Attachment);
+		const account = requestAccount(request);
+		this.#ctx.acceptWebSocket(server, [openedTag(), ...(admin ? [] : accountTags(account))]);
+		if (admin) server.serializeAttachment({ role: 'admin', account } satisfies Attachment);
 		return new Response(null, { status: 101, webSocket: client });
 	}
 

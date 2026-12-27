@@ -167,6 +167,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'switch-accounts.e2e.ts',
 			'admin-accounts.e2e.ts',
 			'promo-codes.e2e.ts',
+			'team.e2e.ts',
 			'ambience.e2e.ts',
 			'api-keys-page.e2e.ts',
 			'badges.e2e.ts',
