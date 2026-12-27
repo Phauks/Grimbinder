@@ -107,7 +107,7 @@ describe('the page', () => {
 		const html = page(record(minutes(10)));
 		expect(html).toContain('<h1>Everything is working</h1>');
 		expect(html).toContain('Checked at 12:09 PM EST.');
-		expect(html).toContain('Nothing has gone wrong since we started checking on December 20.');
+		expect(html).toContain('No events since December 20.');
 		expect(html).not.toContain("What's happening");
 	});
 
@@ -135,7 +135,7 @@ describe('the page', () => {
 
 	it('never lets a message in as code', () => {
 		const html = page(record(minutes(3), { message: '<script>alert(1)</script>' }));
-		expect(html).toContain("<h1>We're down for maintenance</h1>");
+		expect(html).toContain('<h1>Down for maintenance</h1>');
 		expect(html).toContain('&#60;script&#62;');
 	});
 
@@ -162,7 +162,7 @@ describe('the page', () => {
 			expect(calls.name).toBe('December 20: Down for 42 minutes');
 			expect(calls.about).toMatch(/57\.\d\d%/);
 			expect(calls.about).toContain('Voice and video calls were down');
-			expect(calls.about).toContain('We started checking at 12:00 PM.');
+			expect(calls.about).toContain('Checks started at 12:00 PM.');
 			expect(calls.about).not.toContain('nline games');
 			const site = day(html, 'site', 'December 20');
 			expect(site.name).toBe('December 20: Working as of 1:39 PM');
@@ -173,11 +173,11 @@ describe('the page', () => {
 			const html = page({ ...record(minutes(5)), checkedAt: START + 2 * DAY }, START + 2 * DAY);
 			expect(day(html, 'site', 'December 21')).toEqual({
 				name: 'December 21: Working all day',
-				about: expect.stringContaining('Nothing went wrong.')
+				about: expect.stringContaining('No events.')
 			});
 			expect(day(html, 'site', 'December 19')).toEqual({
-				name: 'December 19: Not checked',
-				about: expect.stringContaining("We weren't checking yet.")
+				name: 'December 19: No data',
+				about: expect.stringContaining('Checks started on December 20.')
 			});
 		});
 
@@ -199,9 +199,9 @@ describe('the page', () => {
 	it("doesn't call it working when the checks have stopped", () => {
 		const old = record(minutes(10));
 		const html = page(old, old.checkedAt + 6 * MINUTE);
-		expect(html).toContain("<h1>We can't tell right now</h1>");
+		expect(html).toContain('<h1>Status unknown</h1>');
 		expect(html).not.toContain('</svg>Working<');
-		expect(page(undefined)).toContain("Our checks haven't started yet.");
+		expect(page(undefined)).toContain("Checks haven't started yet.");
 	});
 });
 
