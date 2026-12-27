@@ -5,7 +5,7 @@
 	"id": "wildheart-leading-question",
 	"name": "Leading Question",
 	"sources": [],
-	"about": "The Host knows a secret word, and the table finds it with yes or no questions. The Tipster knows it too, and steers the table without being spotted. Once the word is found, everyone votes on who the Tipster was.",
+	"about": "Find the secret word with yes or no questions, then find the Tipster, who knew it all along.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {

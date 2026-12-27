@@ -7312,7 +7312,7 @@ test(
 		const strip = walkThrough(page);
 		await strip.getByRole('button', { name: 'Next step' }).tap();
 		await expect(strip.locator('[data-walk-name]')).toHaveText('The Ballad of Seat 7');
-		await expect(strip).toContainText('chosen to protect the seat no one plays');
+		await expect(strip).toContainText('protecting the seat no one plays');
 	}
 );
 
