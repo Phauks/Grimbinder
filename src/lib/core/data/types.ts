@@ -180,6 +180,11 @@ export interface Character {
 	 * game"). Set when a script's entry matches the game's own character exactly.
 	 */
 	game?: string;
+	/**
+	 * Read from the app's own copy of its game, for a script that names it by id alone. One a
+	 * script writes out has none, even the same game's: its rules came with the script.
+	 */
+	comesWithApp?: true;
 	ability: string;
 	flavor?: string;
 	/** True when the character changes setup (bracketed ability text). */

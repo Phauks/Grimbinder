@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import { homebrewImage } from '#lib/core/data/icons.ts';
+import { NO_GAME_DATA } from '#lib/core/data/game-data.ts';
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
@@ -64,3 +66,15 @@ describe.each(Object.entries(files))('%s', (path, file) => {
 		for (const script of scripts()) expect(ownScriptFacts(toScript(script), 1)).toBeDefined();
 	});
 });
+
+it(
+	'plays Last Orders the same as a game from the Workshop, with its clashes',
+	{ timeout: OWN_TESTS_MS },
+	() => {
+		const read = readGameFile({ ...lastOrders, id: 'another-game' });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		const { file: own } = parseItemTests(tests['./last-orders.tests.json']);
+		const results = runFileTests(testedFile(read.game as GameFile), own!, NO_GAME_DATA);
+		expect(results.flatMap((r) => r.failures.map((f) => `${r.name}: ${f.message}`))).toEqual([]);
+	}
+);

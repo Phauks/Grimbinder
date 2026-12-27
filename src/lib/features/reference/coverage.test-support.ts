@@ -33,6 +33,7 @@ export const CHARACTER_COVERAGE = {
 	game: { notShown: 'The table is one game’s characters, so every row has the same.' },
 	// Long text and who made it, read one character at a time.
 	almanac: { notShown: 'Its own details show it, a section at a time.' },
+	comesWithApp: { notShown: 'Which copy its rules came from; it changes nothing people see.' },
 	credit: { notShown: 'Its own details show it under the ability.' },
 	rules: {
 		notShown: 'How the app applies the ability; Inspect is to show the whole rules block (planned).'
