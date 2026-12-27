@@ -57,17 +57,21 @@ export function headingNaming(chat: AccountChat, heading: ChatHeading | undefine
 	};
 }
 
-/** Names a group's `channel`, or a new one. */
-export function channelNaming(chat: AccountChat, channel: ChatChannel | undefined): Naming {
+/** Names a group's `channel`, or a new one, to write in or to talk in. */
+export function channelNaming(
+	chat: AccountChat,
+	channel: ChatChannel | undefined,
+	voice = false
+): Naming {
 	const label = t('messages.channel.name');
 	if (!channel) {
 		return {
-			title: t('messages.channel.add'),
+			title: t(voice ? 'messages.channel.addVoice' : 'messages.channel.add'),
 			label,
 			name: '',
 			most: MAX_CHANNEL_NAME,
 			adds: true,
-			save: (name) => messages.addChannel(chat.id, name)
+			save: (name) => messages.addChannel(chat.id, name, voice)
 		};
 	}
 	return {

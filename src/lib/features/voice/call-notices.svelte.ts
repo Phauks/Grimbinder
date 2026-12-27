@@ -1,4 +1,5 @@
 /** What the room tells everyone in the call that this device only shows. */
+import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
@@ -8,6 +9,8 @@ import { CallChat } from './chat/call-chat.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 
 export abstract class CallNotices extends CallChat {
+	/** Who is in a group's voice channel, by speaker id: their profile's icon stands in for a camera. */
+	people = $state.raw<Readonly<Record<string, ChannelFace>>>({});
 	/** Where the call can run and runs now, and this person's own computer. */
 	abstract readonly servers: CallServersHere;
 	/** Where the room talks instead, on Discord (core/sync/call-link.ts); none while its call is here. */

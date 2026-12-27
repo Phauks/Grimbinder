@@ -33,6 +33,16 @@ import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
 
+/** What a group's voice channel adds to its call here (features/voice-channels). */
+export interface InChannel {
+	/** This person has yet to say that they are old enough for a camera there. */
+	readonly asksAge: boolean;
+	/** Asks them, then turns their camera on. */
+	askCamera(): Promise<void>;
+	/** Tells the app's admins of someone, whose camera stops coming here: no Storyteller judges it. */
+	report(speaker: string): void;
+}
+
 export class GameCall {
 	/** The room's own call; a waiting phone's is the waiting room's. */
 	main = $state.raw<VoiceCall>();
@@ -49,6 +59,8 @@ export class GameCall {
 	 * (The Storyteller always does: CallView.)
 	 */
 	holdsSwitches = $state(false);
+	/** The call is a group's voice channel's, not a game's. */
+	channel = $state.raw<InChannel>();
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
 	/**
@@ -123,10 +135,10 @@ function tableOf(player: RoomPlayer | undefined): TableNow {
 /**
  * The Transcript of `held`'s call: each line this device hears while its owner has it on, with
  * the night or day and whether it was said in private, both as they were when it was said. Never
- * what is said in a waiting room, which is no part of the game.
+ * what is said in a waiting room or a group's voice channel, which are no part of a game.
  */
 function writeTranscript(held: GameCall, table: () => TableNow): void {
-	const own = $derived(held.main?.waitingRoom ? undefined : held.main);
+	const own = $derived(held.main?.waitingRoom || held.channel ? undefined : held.main);
 	const game = $derived(table().game);
 	const phase = $derived(JSON.stringify(transcriptPhase(table().phase) ?? null));
 	const inPrivate = $derived.by(() => {
@@ -176,6 +188,8 @@ export function followGameCall(
 				switches?: VoiceSocket;
 				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
 				noStoryteller?: boolean;
+				/** It is a group's voice channel. */
+				channel?: InChannel;
 				/** This phone waits to be let in: the call is the waiting room's. */
 				waitingRoom?: boolean;
 		  }
@@ -209,6 +223,7 @@ export function followGameCall(
 		call.noStoryteller = !!current.noStoryteller;
 		held.main = call;
 		held.player = current.player;
+		held.channel = current.channel;
 		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
 		const leaveFloat = untrack(() => callFloat.follow(held));
@@ -266,7 +281,10 @@ export function followGameCall(
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
 		if (call.maySend && callAge.checking) return;
 		if (held.needsSetup) return;
-		const { mic, camera } = untrack(() => callSettings.current);
+		// Everyone comes into a voice channel with both off.
+		const { mic, camera } = untrack(() =>
+			held.channel ? { mic: false, camera: false } : callSettings.current
+		);
 		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
 	});
 	// The set-up opens by itself once in each room; closed unanswered, it waits to be opened.

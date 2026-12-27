@@ -10,6 +10,7 @@ export function facesOf(call: VoiceCall): FacesOf {
 		colours: call.colours,
 		seats: call.seats,
 		mirrored: call.mirrored,
+		people: call.people,
 		...(call.you ? { you: call.you } : {}),
 		...(call.local ? { local: call.local } : {}),
 		cameraOff: call.muted.video

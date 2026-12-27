@@ -60,6 +60,7 @@ import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts'
 import type { RoomWaiting } from './room-waiting.ts';
 import { MAX_SCRIPT_BYTES } from './room-script.ts';
 import { withoutStoppedNames } from './room-words.ts';
+import type { ChannelStanding } from './room-voice.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	keepNightInfo,
@@ -126,6 +127,8 @@ export interface RoomMember {
 	 * the background stays in that game's name lists (`HostView.away`) until it comes back.
 	 */
 	game?: string;
+	/** In a group's voice channel (voice-channel.ts), which no game is played in. */
+	channel?: ChannelStanding;
 }
 
 export interface RoomState extends SlowRoomState, StandInRoom {

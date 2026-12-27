@@ -201,6 +201,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'screen-share.e2e.ts',
 			'groups.e2e.ts',
 			'group-channels.e2e.ts',
+			'voice-channels.e2e.ts',
 			'gift-pro.e2e.ts',
 			'pro-trial.e2e.ts',
 			'shared-plan.e2e.ts',

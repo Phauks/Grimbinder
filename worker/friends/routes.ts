@@ -51,9 +51,10 @@ import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts'
 import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
+import { lookAgainFor, type ChannelsEnv } from '../voice-channel/look.ts';
 
 export interface FriendsEnv
-	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'> {
+	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'>, ChannelsEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
@@ -334,7 +335,7 @@ async function friendState(
  * neither shares the other's Pro plan any more.
  */
 export async function blockAccount(
-	env: AccountEnv & BookEnv,
+	env: AccountEnv & BookEnv & Partial<ChannelsEnv>,
 	me: string,
 	other: string
 ): Promise<void> {
@@ -342,6 +343,7 @@ export async function blockAccount(
 	const theirs = friendBook(env, other);
 	await theirs.drop(me);
 	await theirs.blockedBy(me, true);
+	await lookAgainFor(env, me);
 	// Last, so a plan that can't be reached never stops a block.
 	await endSharing(env, me, other);
 }
@@ -369,7 +371,8 @@ export async function act(env: FriendsEnv, accountId: string, action: string, ot
 			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);
-			return theirs().blockedBy(accountId, false);
+			await theirs().blockedBy(accountId, false);
+			return lookAgainFor(env, accountId);
 	}
 }
 

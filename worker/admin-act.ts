@@ -55,7 +55,8 @@ import {
 	MAINTENANCE_OVER,
 	toHeader
 } from '../src/lib/core/maintenance/maintenance.ts';
-import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { tellAll, type MessagesRoutesEnv } from './messages/lines.ts';
+import { lookAgainFor } from './voice-channel/look.ts';
 import { endReportedStream } from './stream-report.ts';
 import { ownerOfRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
@@ -123,6 +124,7 @@ async function suspend({ env, url, now, act }: Acting): Done {
 			.byAdmin({ suspended: id })
 			.catch((error: unknown) => console.error('Suspended: a room not told', String(error)));
 	}
+	await lookAgainFor(env, id);
 	return id;
 }
 

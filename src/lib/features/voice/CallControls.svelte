@@ -6,8 +6,7 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Popover from '#lib/ui/primitives/Popover.svelte';
-	import ReactionRow from './chat/ReactionRow.svelte';
+	import ReactButton from './ReactButton.svelte';
 	import { YOU } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { callWaiting } from './call-state.ts';
@@ -38,8 +37,10 @@
 		only?: MediaKind;
 		/** In a phone's bottom bar: each drawn as the tabs beside it, its state in a word. */
 		bar?: boolean;
+		/** React is beside them; a voice channel's page has its own. */
+		react?: boolean;
 	}
-	let { call, only, bar = false }: Props = $props();
+	let { call, only, bar = false, react = true }: Props = $props();
 	const gameCall = gameCallOf();
 	const talk = gameCall?.talk;
 	/** Out of the call until its set-up is done, so both are off, and pressing either opens it. */
@@ -51,16 +52,15 @@
 	const usable = $derived(
 		call.on &&
 			!call.moderation.removed &&
-			(call.status === 'ready' ||
+			((call.status === 'ready' && (!gameCall?.channel || toSetUp)) ||
 				// In the call with no microphone (refused, or none): listening only.
 				(inCall && call.camera))
 	);
-	const micOn = $derived(!toSetUp && (inCall ? !call.muted.audio : callSettings.current.mic));
-	const cameraOn = $derived(!toSetUp && (inCall ? !call.muted.video : callSettings.current.camera));
-	/** The emoji are open, from this button. */
-	let reacting = $state(false);
-	let reactButton = $state<HTMLButtonElement>();
-	const reactOff = $derived(!call.reactions.allowed || !!call.moderation.removed);
+	/** A voice channel starts with both off, whatever games were last left at. */
+	const channel = $derived(gameCall?.channel);
+	const before = $derived(channel ? { mic: false, camera: false } : callSettings.current);
+	const micOn = $derived(!toSetUp && (inCall ? !call.muted.audio : before.mic));
+	const cameraOn = $derived(!toSetUp && (inCall ? !call.muted.video : before.camera));
 
 	function toggle(kind: MediaKind): void {
 		if (toSetUp && gameCall) {
@@ -68,6 +68,10 @@
 			return;
 		}
 		const on = kind === 'audio' ? !micOn : !cameraOn;
+		if (channel) {
+			if (kind === 'video' && channel.asksAge) return void channel.askCamera();
+			return call.mute(kind, !on);
+		}
 		callSettings.update(kind === 'audio' ? { mic: on } : { camera: on });
 		if (inCall) call.mute(kind, !on);
 	}
@@ -112,7 +116,8 @@
 		label: cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn'),
 		word: cameraOn ? t('voice.bar.camera') : t('voice.bar.cameraOff'),
 		'aria-pressed': !cameraOn,
-		disabled: !usable || !call.canShow
+		// Pressed before they said they are old enough for one in a voice channel, it asks.
+		disabled: !usable || !(call.canShow || (inCall && channel?.asksAge && call.cameras))
 	});
 </script>
 
@@ -157,7 +162,7 @@
 <span
 	class="controls"
 	class:bar
-	class:three={!only}
+	class:three={!only && react}
 	class:one-button={!!call.discord}
 	data-in-toolbar={!bar || undefined}
 	data-testid="call-controls"
@@ -178,39 +183,8 @@
 	{:else}
 		{#if only !== 'video'}{@render control('audio', mic)}{/if}
 		{#if only !== 'audio'}{@render control('video', camera)}{/if}
-		{#if !only}
-			{#if bar}<button
-					bind:this={reactButton}
-					type="button"
-					class="in-bar"
-					aria-label={t('voice.react')}
-					title={t('voice.react')}
-					aria-haspopup="dialog"
-					aria-expanded={reacting}
-					disabled={reactOff}
-					data-testid="call-react"
-					onclick={() => (reacting = !reacting)}
-					><span class="disc"><Icon name="react" /></span><span>{t('voice.react')}</span></button
-				>{:else}<IconButton
-					bind:ref={reactButton}
-					outlined
-					icon="react"
-					label={t('voice.react')}
-					aria-haspopup="dialog"
-					aria-expanded={reacting}
-					disabled={reactOff}
-					data-testid="call-react"
-					onclick={() => (reacting = !reacting)}
-				/>{/if}
-			<Popover bind:open={reacting} title={t('voice.react')} anchor={reactButton} wide>
-				<ReactionRow
-					mine={[]}
-					onPick={(emoji) => {
-						call.reactAloud(emoji);
-						reacting = false;
-					}}
-				/>
-			</Popover>
+		{#if !only && react}
+			<ReactButton {call} {bar} />
 		{/if}
 	{/if}
 </span>
@@ -249,7 +223,8 @@
 	.one[data-live] {
 		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
-	.in-bar {
+	/* React's too (ReactButton). */
+	.controls :global(.in-bar) {
 		display: grid;
 		place-items: center;
 		align-content: center;
@@ -268,11 +243,11 @@
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
 	}
-	.in-bar:disabled {
+	.controls :global(.in-bar:disabled) {
 		opacity: 0.5;
 		cursor: default;
 	}
-	.disc {
+	.controls :global(.disc) {
 		display: grid;
 		place-items: center;
 		inline-size: 1.9rem;

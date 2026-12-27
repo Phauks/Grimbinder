@@ -27,7 +27,7 @@ import { forModerator, moderatorReads } from './moderator-view.ts';
 import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
 import { mayReadForum } from './forum/routes.ts';
-import type { MessagesRoutesEnv } from './messages/routes.ts';
+import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { reportedStream } from './stream-report.ts';
 import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, reportedDraft, type AboutEnv } from './report-about.ts';

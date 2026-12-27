@@ -23,7 +23,7 @@ import {
 	type TalkPart
 } from './nomination-talk.ts';
 import type { NominationVote } from './room-nomination-vote.ts';
-import { STORYTELLER, type MediaKind, type VoiceMember } from './room-voice.ts';
+import { avoids, STORYTELLER, type MediaKind, type VoiceMember } from './room-voice.ts';
 import type { Publication, WantedTrack } from './room-voice-pulls.ts';
 
 /** The room keeps at most this many camera reports waiting. */
@@ -105,6 +105,10 @@ export function newScreenOf(mod: VoiceModeration, who: string): VoiceModeration 
 const isMember = (members: readonly VoiceMember[], who: string) =>
 	members.some((m) => m.memberId === who);
 
+/** Whether `who` moderates the call: the Storyteller, or a group's owner in its voice channel. */
+export const runsCall = (members: readonly VoiceMember[], who: string) =>
+	who === STORYTELLER || members.some((m) => m.memberId === who && m.runs === true);
+
 function listOf(mod: VoiceModeration, action: ModerationAction): string[] {
 	if (action === 'mute') return mod.muted;
 	if (action === 'camera') return mod.cameraOff;
@@ -121,7 +125,7 @@ function withList(mod: VoiceModeration, action: ModerationAction, list: string[]
  * The Storyteller turns `action` on or off for `who`: mutes them, turns their camera off, or
  * takes them out of the call (`on`), or undoes it. Turning a camera off settles its reports, and
  * those of a screen they share, which stops with it.
- * Only room members; the Storyteller can't be moderated. Unchanged when nothing changes.
+ * Only room members; whoever runs the call can't be moderated. Unchanged when nothing changes.
  */
 export function moderate(
 	mod: VoiceModeration,
@@ -130,7 +134,7 @@ export function moderate(
 	action: ModerationAction,
 	on: boolean
 ): VoiceModeration {
-	if (who === STORYTELLER) return mod;
+	if (runsCall(members, who)) return mod;
 	const list = listOf(mod, action);
 	if (list.includes(who) === on) return mod;
 	if (on && !isMember(members, who)) return mod;
@@ -261,10 +265,11 @@ export function moderationView(
 		...(m.talking && { talking: m.talking }),
 		...(m.talk && { talk: m.talk })
 	};
-	if (viewer === STORYTELLER) {
+	if (runsCall(members, viewer)) {
+		const met = (ids: string[]) => ids.filter((id) => !avoids(members, viewer, id));
 		return {
 			...nomination,
-			all: { muted: m.muted, cameraOff: m.cameraOff, removed: m.removed },
+			all: { muted: met(m.muted), cameraOff: met(m.cameraOff), removed: met(m.removed) },
 			reports: m.reports
 				.filter((r) => isMember(members, r.memberId))
 				.sort((a, b) => a.at - b.at)
@@ -366,7 +371,7 @@ export function applyModeration(
 	message: ModerationClientMessage,
 	now: number
 ): VoiceModeration {
-	const st = sender === STORYTELLER;
+	const st = runsCall(members, sender);
 	switch (message.type) {
 		case 'voice-moderate':
 			return st ? moderate(mod, members, message.member, message.action, message.on) : mod;
