@@ -2,7 +2,13 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ActSheet, { type Asked } from '#lib/features/admin/ActSheet.svelte';
-	import { doneWords, givenWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import {
+		doneWords,
+		givenWords,
+		reasonWords,
+		untilWords,
+		whyWords
+	} from '#lib/features/admin/act-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -388,7 +394,7 @@
 			{/each}
 		{:else}
 			{#each record?.acts ?? [] as act (act.id)}
-				<ItemRow icon="history" name={doneWords(act)} line={act.reason ?? reasonWords(act.rule)}>
+				<ItemRow icon="history" name={doneWords(act)} line={act.reason ?? whyWords(act)}>
 					{#snippet state()}{date(act.at)}{/snippet}
 				</ItemRow>
 			{/each}

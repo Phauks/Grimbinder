@@ -7,6 +7,7 @@ import {
 	PICTURE_HELD_STATUS,
 	PICTURE_LINK_API
 } from '../src/lib/core/protocol/pictures/picture-check.ts';
+import { ADMIN_LOG_API, type AdminLog } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import {
 	TABLE_PICTURES_API,
 	type TablePictureAnswer
@@ -167,6 +168,10 @@ describe('an admin with the link of a table picture', () => {
 			id: owner.id
 		});
 		expect(await noticesOf(owner)).toBeUndefined();
+		// The admin log has its report alone, so nothing of it shows in the owner's data.
+		const { lines } = (await (await admin.post(ADMIN_LOG_API)).json()) as AdminLog;
+		const [line, ...others] = lines.filter((each) => each.report === report);
+		expect([line.action, line.account, others]).toEqual(['picture-opened', undefined, []]);
 
 		expect((await decide(report, 'remove')).status).toBe(204);
 		expect((await owner.get(path)).status).toBe(404);
