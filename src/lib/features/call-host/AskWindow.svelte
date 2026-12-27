@@ -2,6 +2,7 @@
 	import { BRAND } from '#lib/core/brand.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { spacedCode } from './host-state.ts';
 
@@ -22,7 +23,7 @@
 <svelte:head><title>{t('call-host.name', { app: BRAND.shortName })}</title></svelte:head>
 
 <main data-testid="call-ask">
-	<div class="ask">
+	<div class="ask" {@attach moreGlow}>
 		<span class="mark"><Icon name="data" /></span>
 		<h1>{t('call-host.ask')}</h1>
 		<p>{t('call-host.ask.what', { code: spacedCode(code) })}</p>
