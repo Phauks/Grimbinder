@@ -201,6 +201,7 @@ import ph_monitor_arrow_up_fill from '~icons/ph/monitor-arrow-up-fill';
 import ph_moon_fill from '~icons/ph/moon-fill';
 import ph_moon_stars_fill from '~icons/ph/moon-stars-fill';
 import ph_mountains_fill from '~icons/ph/mountains-fill';
+import ph_newspaper_fill from '~icons/ph/newspaper-fill';
 import ph_note_pencil_fill from '~icons/ph/note-pencil-fill';
 import ph_notebook_fill from '~icons/ph/notebook-fill';
 import ph_notepad_fill from '~icons/ph/notepad-fill';
@@ -532,6 +533,7 @@ const icons: IconMap = {
 	'ph:moon-fill': ph_moon_fill,
 	'ph:moon-stars-fill': ph_moon_stars_fill,
 	'ph:mountains-fill': ph_mountains_fill,
+	'ph:newspaper-fill': ph_newspaper_fill,
 	'ph:note-pencil-fill': ph_note_pencil_fill,
 	'ph:notebook-fill': ph_notebook_fill,
 	'ph:notepad-fill': ph_notepad_fill,

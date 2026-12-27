@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { goTo, menuButton, openMenu } from './shell.ts';
+import { goTo, menuButton, noNews, openMenu } from './shell.ts';
 
 // Trevor (2026-10-16): Create room, Join game, Scripts and the other destinations in a left
 // sidebar reachable from every part of the app; a drawer on phones.
 
 test('on a phone, the header menu opens a drawer with every destination', async ({ page }) => {
 	test.skip(test.info().project.name !== 'phone', 'phone layout');
+	await noNews(page);
 	await page.goto('/');
 	const menu = menuButton(page);
 	await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -52,7 +53,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		You: ['Profile', 'Achievements', 'History'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
-		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
+		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
 		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules']
 	};
 	for (const [section, names] of Object.entries(places)) {

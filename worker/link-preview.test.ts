@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SITE_URL } from '../src/lib/core/brand.ts';
+import { ADMIN_NEWS_API } from '../src/lib/core/news/news.ts';
 import type { ScheduleDraft } from '../src/lib/core/schedule/schedule.ts';
 import { OUT_OF_PLACE } from '../src/lib/core/testing/games/game-files.test-support.ts';
 import { appPage } from './app-page.ts';
 import { gameName } from './link-preview.ts';
-import { openRoom, signedIn, testEnv } from './testing/client.ts';
+import { ADMIN_EMAIL, openRoom, signedIn, testEnv } from './testing/client.ts';
 
 const PAGE =
-	'<meta property="og:title" content="App" />\n<meta property="og:description" content="About" />';
+	'<meta property="og:title" content="App" />\n<meta property="og:description" content="About" />\n<meta property="og:image" content="icon" />';
 const assets = {
 	fetch: async () => new Response(PAGE, { headers: { 'Content-Type': 'text/html', ETag: '"1"' } })
 } as unknown as Fetcher;
@@ -71,4 +73,17 @@ describe("a scheduled game's preview", () => {
 
 it('names the games the app brings', () => {
 	expect(['mafia', 'nothing'].map(gameName)).toEqual(['Mafia', undefined]);
+});
+
+it("gives a live news post's title, first paragraph and picture, and says nothing of a draft", async () => {
+	const admin = await signedIn(ADMIN_EMAIL);
+	const picture = `${'0'.repeat(32)}.jpg`;
+	const post = { title: 'Come & play', text: 'One.\n\nTwo.', picture };
+	await admin.post(ADMIN_NEWS_API, { ...post, at: 'now' });
+	await admin.post(ADMIN_NEWS_API, { ...post, title: 'Secret', at: null });
+	const html = await (await ask('/news/come-play')).text();
+	expect(title(html)).toBe('Come &amp; play');
+	expect(html).toContain('og:description" content="One."');
+	expect(html).toContain(`og:image" content="${SITE_URL}/api/news/file/${picture}"`);
+	for (const id of ['secret', 'none']) expect(await (await ask(`/news/${id}`)).text()).toBe(PAGE);
 });
