@@ -673,7 +673,7 @@ describe('a program that drops', () => {
 		beat(ws);
 		vi.advanceTimersByTime(SILENT_MS - 1);
 		expect(callHostId(ctx)).toBeDefined();
-		const asked = callSfu({ ctx, env: {} })!.newSession();
+		const asked = callSfu({ ctx, env: testEnv })!.newSession();
 		vi.advanceTimersByTime(1);
 		await expect(asked).rejects.toThrow('410');
 		expect(moves).toEqual(['program', 'ours']);

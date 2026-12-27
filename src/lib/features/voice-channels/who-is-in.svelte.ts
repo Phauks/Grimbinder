@@ -7,6 +7,7 @@ import { VOICE_NOW_API } from '#lib/core/protocol/messages/messages-protocol.ts'
 import type { ChannelFace, ChannelsNow } from '#lib/core/sync/voice-channel.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { channelCall } from './channel-call.svelte.ts';
+import { channelNow } from './channel-now.svelte.ts';
 
 let now = $state.raw<ChannelsNow>({});
 let watched: string | undefined;
@@ -34,9 +35,9 @@ export const whoIsIn = {
 		return () => {
 			if (watched === chat) watched = undefined;
 		};
-	},
-	/** Someone came or went in one of `chat`'s, or this device may have missed that. */
-	changed(chat = watched): void {
-		if (watched && watched === chat) void ask(chat);
 	}
+};
+
+channelNow.changed = (chat = watched) => {
+	if (watched && watched === chat) void ask(chat);
 };

@@ -89,7 +89,12 @@
 
 	function booted() {
 		var root = document.getElementById('app-root');
-		return !!(root && root.querySelector(':scope > :not(script)'));
+		if (!root) return false;
+		// "Something went wrong" (ErrorPage) with one of the app's files missing isn't a start:
+		// the page tries again, as when nothing was drawn at all. Its styles are the logo
+		// screen's, which the app already asked for, so it draws even when they never came.
+		if (missing.length && root.querySelector('[data-testid="page-failed"]')) return false;
+		return !!root.querySelector(':scope > :not(script)');
 	}
 	function el(tag, text, style) {
 		var node = document.createElement(tag);
@@ -97,8 +102,36 @@
 		if (style) node.style.cssText = style;
 		return node;
 	}
+	// Every screen of the app's that says something broke looks the same (SignScreen): the logo,
+	// what happened, then the ways on, stacked. The colours are the first theme's.
 	var BUTTON =
-		'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:0 8px 8px 0;border:1px solid #6b5a48;border-radius:8px;background:#2b1d16;color:#efe2c4;font:inherit;text-decoration:none;cursor:pointer;';
+		'display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #6b4130;border-radius:10px;background:transparent;color:#efe2c4;font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;';
+	var MAIN_BUTTON = BUTTON + 'border-color:#e7c873;background:#e7c873;color:#140b0b;';
+	/** A copy of the loading screen's logo (app.html), standing still but for one swing. */
+	function sign() {
+		var box = el('div', '', 'width:min(24rem,80vw);fill:#e7c873;text-align:center;');
+		var art = document.querySelector('#boot-loading > svg');
+		if (!art) {
+			box.style.cssText += 'color:#e7c873;font-size:1.7rem;';
+			box.textContent = APP_NAME;
+			return box;
+		}
+		var copy = art.cloneNode(true);
+		copy.style.width = '100%';
+		copy.querySelectorAll('[id]').forEach(function (part) {
+			var moon = /^boot-moon-(\d+)$/.exec(part.id);
+			// The loading screen's moves hang on the ids; the swing has its own name.
+			if (moon) part.classList.add('swing-moon-' + moon[1]);
+			part.removeAttribute('id');
+		});
+		copy.querySelectorAll('.dark').forEach(function (part) {
+			part.style.fill = '#4f4028';
+		});
+		box.setAttribute('role', 'img');
+		box.setAttribute('aria-label', APP_NAME);
+		box.appendChild(copy);
+		return box;
+	}
 	/**
 	 * Asks again, past the browser's own cache, for each of this page's build files that is the
 	 * app's page instead. Until 2026-12-22 the server answered a build file it didn't have with
@@ -211,27 +244,41 @@
 			: errors.length
 				? errors.join('\n\n')
 				: 'No error was caught: the app never started.';
+		var screen = el(
+			'div',
+			'',
+			'position:fixed;inset:0;z-index:2147483647;overflow:auto;display:flex;padding:24px 16px;box-sizing:border-box;background:radial-gradient(circle at 50% 40%,#2a1813,#140b0b 70%);color:#efe2c4;font:16px/1.4 system-ui,sans-serif;'
+		);
+		screen.id = 'boot-failure';
+		screen.setAttribute('role', 'alert');
+		// Centred, and from the top once it is taller than the screen.
 		var box = el(
 			'div',
 			'',
-			'position:fixed;inset:0;z-index:2147483647;overflow:auto;padding:24px 16px;background:#1c130e;color:#efe2c4;font:16px/1.4 Georgia,serif;'
+			'display:flex;flex-direction:column;align-items:center;gap:1.25rem;margin:auto;width:min(100%,26rem);'
 		);
-		box.id = 'boot-failure';
-		box.setAttribute('role', 'alert');
+		screen.appendChild(box);
+		box.appendChild(sign());
 		box.appendChild(
-			el('h1', APP_NAME + " couldn't start", 'margin:0 0 8px;font-size:1.4rem;color:#e0b95b;')
+			el('h1', "Couldn't start", 'margin:0;font-size:1.5rem;color:#e7c873;text-align:center;')
 		);
 		box.appendChild(
 			storageBlocked
-				? el('p', details, 'margin:0 0 12px;')
+				? el('p', details, 'margin:0;text-align:center;')
 				: el(
 						'pre',
 						details,
-						'margin:0 0 12px;padding:12px;max-height:40vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#000;border-radius:8px;font:13px/1.4 ui-monospace,monospace;'
+						'margin:0;box-sizing:border-box;width:100%;padding:12px;max-height:30vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:#000;border-radius:8px;font:13px/1.4 ui-monospace,monospace;'
 					)
 		);
-		box.appendChild(el('p', BUILD, 'margin:0 0 16px;font-size:0.85rem;opacity:0.75;'));
-		var reload = el('button', 'Reload', BUTTON);
+		box.appendChild(el('p', BUILD, 'margin:0;font-size:0.85rem;opacity:0.75;text-align:center;'));
+		var ways = el(
+			'div',
+			'',
+			'display:flex;flex-direction:column;gap:0.5rem;width:min(100%,17rem);'
+		);
+		box.appendChild(ways);
+		var reload = el('button', 'Reload', MAIN_BUTTON);
 		reload.type = 'button';
 		reload.onclick = function () {
 			forgetTries();
@@ -256,9 +303,9 @@
 		report.target = '_blank';
 		report.rel = 'noopener';
 		// Blocked storage isn't a bug to report, and there is no offline copy to drop.
-		if (storageBlocked) box.append(reload);
-		else box.append(reload, latest, report);
-		document.body.appendChild(box);
+		if (storageBlocked) ways.append(reload);
+		else ways.append(reload, latest, report);
+		document.body.appendChild(screen);
 		count();
 		// A slow start isn't a failed one: once the app draws, it works, so take the screen down.
 		// Not for blocked storage, where the app can draw and then fail.
@@ -266,7 +313,7 @@
 		var watch = new MutationObserver(function () {
 			if (!booted()) return;
 			watch.disconnect();
-			box.remove();
+			screen.remove();
 		});
 		watch.observe(document.body, { childList: true, subtree: true });
 	}

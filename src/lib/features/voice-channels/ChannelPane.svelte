@@ -10,6 +10,7 @@
 	import ChannelCallView from './ChannelCallView.svelte';
 	import ChannelTools from './ChannelTools.svelte';
 	import { whoIsIn } from './who-is-in.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 
 	/**
 	 * A group's voice channel, open beside its channels: who is in it and Join, then the call
@@ -54,7 +55,7 @@
 	{:else}
 		<div class="out">
 			{#if here.length}
-				<ul>
+				<ul {@attach moreGlow}>
 					{#each here as { username, icon } (username)}
 						<li>
 							<span class="face"><PersonAvatar person={{ username, icon }} /></span>

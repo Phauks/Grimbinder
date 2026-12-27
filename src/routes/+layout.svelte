@@ -42,7 +42,7 @@
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import { channelCall } from '#lib/features/voice-channels/channel-call.svelte.ts';
+	import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
@@ -294,7 +294,7 @@
 		const toGame = navigation.to?.route.id?.startsWith('/game/[gameId]') ?? false;
 		if (
 			navigation.type !== 'leave' &&
-			updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelCall.place, toGame)
+			updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelNow.call?.place, toGame)
 		) {
 			navigation.cancel();
 		}
@@ -311,18 +311,19 @@
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
-	// does a locked draw while the phone is passed round.
+	// does a locked draw while the phone is passed round. An error screen takes the whole
+	// window too (ErrorPage).
 	const shell = $derived(
-		showsAppShell(page.data) && !lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
+		!page.error &&
+			showsAppShell(page.data) &&
+			!lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
 
 	// A game has its own call and no room for a voice channel's buttons, so opening one leaves it:
 	// nobody is heard with no way to see it.
+	const channel = $derived(channelNow.call);
 	$effect(() => {
-		const { place } = channelCall;
-		if (shell || !place) return;
-		untrack(() => channelCall.leave());
-		toast(t('voice-channels.leftForGame', { name: place.name }));
+		if (!shell && channel?.place) untrack(() => channel.leaveForGame());
 	});
 
 	// The site is closed for maintenance: a message over every page of the menu's, never over a
@@ -432,16 +433,16 @@
 	<Announcer />
 	<!-- This device's call in a group's voice channel, on whichever page: its bar is the menu's
 	     where that shows beside the page. -->
-	{#if channelCall.socket}
+	{#if channel?.socket}
 		{#await import('#lib/features/voice-channels/ChannelCallHere.svelte') then { default: ChannelCallHere }}<ChannelCallHere
 			/>{/await}
 	{/if}
-	{#if shell && channelCall.held?.main && channelCall.place && !(navDrawer.wide && !navDrawer.hidden)}
+	{#if shell && channel?.held?.main && channel.place && !(navDrawer.wide && !navDrawer.hidden)}
 		{#await import('#lib/features/voice-channels/ChannelBar.svelte') then { default: ChannelBar }}<ChannelBar
 				foot
-				held={channelCall.held}
-				call={channelCall.held.main}
-				place={channelCall.place}
+				held={channel.held}
+				call={channel.held.main}
+				place={channel.place}
 			/>{/await}
 	{/if}
 	<LazyDialog

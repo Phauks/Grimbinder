@@ -214,6 +214,10 @@ export async function accountOfSpeaker(
 	return accounts[speaker === STORYTELLER ? HOST : speaker];
 }
 
+/** The account of the room's Storyteller, if they had one. */
+export const hostAccount = ({ storage }: Pick<DurableObjectState, 'storage'>) =>
+	accountOfSpeaker({ storage }, STORYTELLER);
+
 /** `accountId` is deleted: the room no longer knows whose devices were its own. */
 export async function forgetAccount(
 	{ storage }: Pick<DurableObjectState, 'storage'>,

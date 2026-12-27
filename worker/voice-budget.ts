@@ -68,8 +68,25 @@ const DAYS_QUERY = `query ($account: string!, $from: Date!, $to: Date!) {
 	}
 }`;
 
+/** One day's data by connection, a page at a time in the connections' order. */
+const SESSIONS_PAGE = 10_000;
+const SESSIONS_QUERY = `query ($account: string!, $day: Date!, $after: string!) {
+	viewer {
+		accounts(filter: { accountTag: $account }) {
+			sfu: callsUsageAdaptiveGroups(
+				limit: ${SESSIONS_PAGE}
+				filter: { date: $day, sessionId_gt: $after }
+				orderBy: [sessionId_ASC]
+			) {
+				dimensions { sessionId }
+				sum { egressBytes }
+			}
+		}
+	}
+}`;
+
 interface UsageGroup {
-	dimensions?: { date?: string };
+	dimensions?: { date?: string; sessionId?: string };
 	sum?: { egressBytes?: number };
 }
 
@@ -82,7 +99,7 @@ interface UsageAnswer {
 async function readUsage(
 	env: VoiceBudgetEnv,
 	query: string,
-	period: { from: string; to: string },
+	variables: Record<string, string>,
 	fetcher: typeof fetch
 ): Promise<UsageGroup[] | undefined> {
 	if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) return undefined;
@@ -93,7 +110,7 @@ async function readUsage(
 				Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`,
 				'Content-Type': 'application/json'
 			},
-			body: JSON.stringify({ query, variables: { account: env.CF_ACCOUNT_ID, ...period } })
+			body: JSON.stringify({ query, variables: { account: env.CF_ACCOUNT_ID, ...variables } })
 		});
 		const json = (await response.json()) as UsageAnswer;
 		const account = json.data?.viewer?.accounts?.[0];
@@ -122,6 +139,30 @@ export async function recentCallDays(
 	const byDay = Map.groupBy(groups, (group) => group.dimensions?.date ?? '');
 	byDay.delete('');
 	return [...byDay].map(([day, all]) => ({ day, gb: gbOf(bytesOf(all)) }));
+}
+
+/**
+ * The bytes our call service sent to each device's connection on one UTC day, by the id it was
+ * made with (realtime-sfu.ts `newSession`); undefined when they can't be read. Cloudflare counts
+ * from samples, so a figure is close, not exact.
+ */
+export async function callBytesOfDay(
+	env: VoiceBudgetEnv,
+	day: string,
+	fetcher = workerFetch
+): Promise<[session: string, bytes: number][] | undefined> {
+	const sent: [string, number][] = [];
+	for (let after = ''; ;) {
+		const page = await readUsage(env, SESSIONS_QUERY, { day, after }, fetcher);
+		if (!page) return undefined;
+		for (const { dimensions, sum } of page) {
+			if (dimensions?.sessionId && sum?.egressBytes)
+				sent.push([dimensions.sessionId, sum.egressBytes]);
+		}
+		const next = page.at(-1)?.dimensions?.sessionId;
+		if (page.length < SESSIONS_PAGE || !next) return sent;
+		after = next;
+	}
 }
 
 /** The last reading in this isolate, shared by the rooms it runs. */

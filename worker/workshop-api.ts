@@ -99,6 +99,8 @@ export interface WorkshopApi {
 	): Promise<WorkshopPublishResult>;
 	credited(id: string, account: string): Promise<CreditedAccount[]>;
 	bytesOf(account: string): Promise<number>;
+	/** What every account's items hold, those that hold anything. */
+	bytesByAuthor(): Promise<[author: string, bytes: number][]>;
 	whoseRoom(change: TakesRoom): Promise<string | undefined>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
 	uncredit(id: string, name: string): Promise<boolean>;

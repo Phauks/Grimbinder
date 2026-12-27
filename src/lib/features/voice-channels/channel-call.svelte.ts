@@ -27,6 +27,7 @@ import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import type { GameCall, InChannel } from '#lib/features/voice/game-call.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
+import { channelNow } from './channel-now.svelte.ts';
 
 /** The channel a call is in, as it was called when its person joined. */
 export interface ChannelPlace {
@@ -89,6 +90,14 @@ class ChannelCall implements InChannel {
 		this.#triedAgain = false;
 		this.#close();
 		this.place = undefined;
+	}
+
+	/** A game takes the whole screen, with a call of its own. */
+	leaveForGame(): void {
+		const name = this.place?.name;
+		if (name === undefined) return;
+		this.leave();
+		toast(t('voice-channels.leftForGame', { name }));
 	}
 
 	#close(): void {
@@ -196,3 +205,4 @@ class ChannelCall implements InChannel {
 }
 
 export const channelCall = new ChannelCall();
+channelNow.call = channelCall;

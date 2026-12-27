@@ -8,6 +8,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { adminStatus } from './admin-status.svelte.ts';
 	import BarChart from '#lib/ui/charts/BarChart.svelte';
+	import { dollars, monthName } from './usage-words.ts';
 	import { loadCallDays } from './call-days-api.ts';
 	import {
 		daysOfMonth,
@@ -32,15 +33,13 @@
 	const months = $derived(monthBars(days, today));
 	const shown = $derived(months.find((bar) => monthOf(bar.from) === month));
 	const used = $derived(current ? calls?.usedGb : shown?.value);
-	const monthName = (bar: { from: string }) =>
-		intl.date(new Date(bar.from), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 	/** The months there is anything about, newest first. */
 	const choices = $derived.by(() => {
 		const first = months.findIndex((bar) => bar.value > 0);
 		return months
 			.slice(first < 0 ? -1 : first)
 			.reverse()
-			.map((bar) => ({ value: monthOf(bar.from), label: monthName(bar) }));
+			.map((bar) => ({ value: monthOf(bar.from), label: monthName(monthOf(bar.from)) }));
 	});
 
 	async function load() {
@@ -62,8 +61,6 @@
 	const size = (gb: number) => t('server.usage.gb', { size: number(gb) });
 	const known = (say: (gb: number) => string) =>
 		used === undefined ? t('server.usage.unknown') : say(used);
-	const dollars = (amount: number) =>
-		intl.number(amount, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 	/** How far along the bar, which ends at the free allowance. */
 	const along = (gb: number) => `${Math.min(100, (gb / FREE_GB_PER_MONTH) * 100)}%`;
 	const marks = $derived(calls ? [calls.audioOnlyGb, calls.stopGb] : []);

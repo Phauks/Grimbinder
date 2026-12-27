@@ -16,6 +16,7 @@
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 
 	/**
 	 * The faces of a voice channel this device is in (Trevor picked them as mocked, 2026-12-27):
@@ -82,7 +83,7 @@
 				>
 			</div>
 		{/if}
-		<ul>
+		<ul {@attach moreGlow}>
 			{#each others as face (face.id)}
 				<li data-testid="channel-face" data-name={face.name} {@attach watchFace(call, face.id)}>
 					<CallFaceView

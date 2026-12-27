@@ -64,6 +64,8 @@ export class Sfu {
 	readonly #app: string;
 	readonly #secret: string;
 	readonly #fetch: typeof fetch;
+	/** Told of each new session, to count its data (usage/count.ts). */
+	onSession?: (id: string) => void;
 
 	constructor(appId: string, secret: string, fetcher: typeof fetch = globalFetch) {
 		this.#app = appId;
@@ -91,6 +93,7 @@ export class Sfu {
 	async newSession(): Promise<string> {
 		const json = await this.#call<{ sessionId?: string }>('POST', '/sessions/new');
 		if (!json.sessionId) throw new SfuError('SFU sessions/new: no session');
+		this.onSession?.(json.sessionId);
 		return json.sessionId;
 	}
 

@@ -22,7 +22,7 @@ import {
 	putEarlier,
 	putLine
 } from './chat-changes.ts';
-import { whoIsIn } from '#lib/features/voice-channels/who-is-in.svelte.ts';
+import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
 import { rulingsLine } from '#lib/features/rulings/rulings-line.svelte.ts';
 import { LiveMessages } from './live.ts';
 import type { LayoutSection } from '#lib/core/protocol/messages/group-layout.ts';
@@ -55,7 +55,7 @@ let generation = 0;
 const live = new LiveMessages(onEvent, () => {
 	void messages.load();
 	rulingsLine.changed();
-	whoIsIn.changed();
+	channelNow.changed();
 	if (shown) void messages.open(shown);
 });
 
@@ -96,7 +96,7 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
 	if (event.type === 'rulings') return rulingsLine.changed();
-	if (event.type === 'voice') return whoIsIn.changed(event.chat);
+	if (event.type === 'voice') return channelNow.changed(event.chat);
 	const open = opened[event.chat];
 	const came = (one: Came) => {
 		for (const page of opening) if (page.chat === event.chat) page.came.push(one);
