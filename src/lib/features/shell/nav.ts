@@ -254,12 +254,13 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Downloads, Diagnostics, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The News, Downloads, Diagnostics, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
 	path:
+		| '/news'
 		| '/downloads'
 		| '/developers'
 		| '/diagnostics'
@@ -334,12 +335,21 @@ export const SERVER_ITEM: MoreNavItem = {
 	icon: 'data'
 };
 
+/** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
+export const NEWS_ITEM: MoreNavItem = {
+	id: 'news',
+	path: '/news',
+	label: 'shell.navNews',
+	icon: 'news'
+};
+
 /**
  * The app's own pages, under "App" after Help: what the footer held before it went (2026-10-23).
  * Install app and the build line follow them (NavList).
  */
 export const APP_ITEMS: readonly MenuItem[] = [
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
+	NEWS_ITEM,
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },

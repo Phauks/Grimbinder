@@ -201,6 +201,7 @@ import ph_monitor_arrow_up_thin from '~icons/ph/monitor-arrow-up-thin';
 import ph_moon_thin from '~icons/ph/moon-thin';
 import ph_moon_stars_thin from '~icons/ph/moon-stars-thin';
 import ph_mountains_thin from '~icons/ph/mountains-thin';
+import ph_newspaper_thin from '~icons/ph/newspaper-thin';
 import ph_note_pencil_thin from '~icons/ph/note-pencil-thin';
 import ph_notebook_thin from '~icons/ph/notebook-thin';
 import ph_notepad_thin from '~icons/ph/notepad-thin';
@@ -532,6 +533,7 @@ const icons: IconMap = {
 	'ph:moon-thin': ph_moon_thin,
 	'ph:moon-stars-thin': ph_moon_stars_thin,
 	'ph:mountains-thin': ph_mountains_thin,
+	'ph:newspaper-thin': ph_newspaper_thin,
 	'ph:note-pencil-thin': ph_note_pencil_thin,
 	'ph:notebook-thin': ph_notebook_thin,
 	'ph:notepad-thin': ph_notepad_thin,

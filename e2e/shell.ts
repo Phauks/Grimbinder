@@ -99,3 +99,7 @@ const GAME_HEADER = [
 /** The parts of a bundled game's file, without its header, to make a game of one's own from. */
 export const partsOf = (game: Record<string, unknown>): Record<string, unknown> =>
 	Object.fromEntries(Object.entries(game).filter(([key]) => !GAME_HEADER.includes(key)));
+
+/** No news for this page, so the menu counts none, whatever another test has posted. */
+export const noNews = (page: Page) =>
+	page.route('**/api/news', (route) => route.fulfill({ json: { posts: [] } }));

@@ -72,6 +72,19 @@ async function withCaptions(page: Page) {
 	};
 }
 
+/** The window with every caption choice, opened from the Transcript or a call's set-up. */
+async function captionSettings(page: Page, from: Locator): Promise<Locator> {
+	await from.getByRole('button', { name: 'Caption settings' }).tap();
+	const settings = page.getByRole('dialog', { name: 'Caption settings' });
+	await expect(settings).toBeVisible();
+	return settings;
+}
+
+async function close(page: Page, dialog: Locator): Promise<void> {
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+}
+
 /** Gets what captions need, from the row in `where` that offers it. */
 async function download(where: Locator): Promise<void> {
 	const row = where.getByTestId('captions-download');
@@ -114,10 +127,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup).toBeVisible();
 	const seat = phone.getByTestId('grim-seat').first();
-	for (const name of ['I sign', 'Show captions', 'Caption my voice']) {
-		const own = setup.getByRole('checkbox', { name });
-		await expect(own).not.toBeChecked();
-	}
+	await expect(setup.getByRole('checkbox', { name: 'I sign' })).not.toBeChecked();
 	// A signer sees their switch without scrolling, beside the camera's.
 	await expect(setup.getByText('I sign', { exact: true })).toBeInViewport({ ratio: 1 });
 	// Nor is it under the dialog's buttons, which stay over the end of a long list.
@@ -127,18 +137,27 @@ test('each person turns captions on for themselves, and reads them under every t
 			return label.contains(document.elementFromPoint(left + 2, bottom - 2));
 		})
 	).toBe(true);
-	// Downloading turns them on; the row keeps its place through it, then offers to delete it.
-	const row = setup.getByTestId('captions-download');
+	// Every caption choice is in one window over the set-up, each off.
+	const mine = await captionSettings(phone, setup);
+	const choice = (name: string) => mine.getByRole('checkbox', { name, exact: true });
+	for (const name of ['Show captions', 'Transcript', 'Caption my voice'])
+		await expect(choice(name)).not.toBeChecked();
+	// Downloading turns on what they came for; the row keeps its place through it, then offers
+	// to delete it.
+	const row = mine.getByTestId('captions-download');
 	// Its place in the dialog, however far that is scrolled.
 	const inDialog = () =>
 		row.evaluate((of: HTMLElement) => [of.offsetTop, of.offsetWidth, of.offsetHeight]);
 	const place = await inDialog();
-	await download(setup);
-	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
+	await download(mine);
+	await expect(choice('Show captions')).toBeChecked();
 	await expect(row).toContainText('On this device');
 	await expect(row.getByRole('button', { name: 'Delete captions download' })).toBeVisible();
 	expect(await inDialog()).toEqual(place);
-	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
+	await expect(choice('Transcript')).not.toBeChecked();
+	await expect(choice('Caption my voice')).not.toBeChecked();
+	await close(phone, mine);
+	await expect(setup).toBeVisible();
 	await joinCall(phone);
 
 	const strip = phone.getByTestId('call-captions');
@@ -165,7 +184,9 @@ test('each person turns captions on for themselves, and reads them under every t
 	await expect(page.getByTestId('call-captions')).toHaveCount(0);
 	const theirs = page.getByRole('dialog', { name: 'Voice and video' });
 	await expect(theirs).toBeVisible();
-	await theirs.getByText('Show captions', { exact: true }).tap();
+	const settings = await captionSettings(page, theirs);
+	await settings.getByText('Show captions', { exact: true }).tap();
+	await close(page, settings);
 	await joinCall(page);
 	await expect(page.getByTestId('call-captions')).toBeInViewport({ ratio: 0.99 });
 	await closePane(page);
@@ -197,7 +218,9 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await toRoomCall(page);
 	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
-	await download(setup);
+	const first = await captionSettings(page, setup);
+	await download(first);
+	await close(page, first);
 	await joinCall(page);
 	await page
 		.getByRole('tab', { name: /^(Table|Room)$/ })
@@ -220,7 +243,9 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	const transcript = page.getByRole('tab', { name: 'Transcript', exact: true });
 	if (!(await transcript.count())) await page.getByRole('tab', { name: /^Players/ }).tap();
 	await transcript.tap();
-	await page.getByTestId('transcript').getByText('Writes down what you hear and say').tap();
+	const settings = await captionSettings(page, page.getByTestId('transcript'));
+	await settings.getByText('Writes down what you hear and say').tap();
+	await close(page, settings);
 	await room.say('Ann', 'Shall we start?');
 	await expect(page.getByTestId('transcript').getByText('Shall we start?')).toBeInViewport();
 	// Back to the Room's own view: the table on a phone, the Room tab where the pane is beside it.
@@ -256,7 +281,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 });
 
 // Trevor, 2026-12-23, "A: its own Transcript tab": what was said in the call, listed in the pane
-// between Chat and Call, with a switch of its own. What it groups, finds and forgets is tested in
+// between Chat and Call, with a switch of its own in Caption settings. What it groups, finds and forgets is tested in
 // core/transcribe and features/voice/TranscriptView.svelte.test.ts.
 test('the Transcript lists what was said, for the Storyteller and a player, each for themselves', async ({
 	page,
@@ -281,12 +306,8 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 
 	// In its place before the call is on, saying what it waits for.
 	const mine = (await openPane(page, 'Transcript')).getByTestId('transcript');
-	await expect(mine.getByRole('checkbox', { name: 'Transcript' })).toBeDisabled();
+	await expect(mine.getByRole('button', { name: 'Caption settings' })).toBeDisabled();
 	await expect(mine).toContainText('Needs voice turned on');
-	// Which model writes it shows from the start, with nothing to scroll.
-	await expect(mine.getByText('Captions are written by Moonshine Tiny, version 1.')).toBeInViewport(
-		{ ratio: 1 }
-	);
 	await (await openPane(page, 'Call')).getByText('Voice', { exact: true }).tap();
 	await joinCall(page);
 	await joinCall(phone);
@@ -294,27 +315,20 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await openTab(phone, 'Transcript');
 	const theirs = phone.getByTestId('transcript');
 	const list = theirs.getByRole('log', { name: 'Transcript' });
-	await expect(list).toContainText('No captions');
+	await expect(list).toContainText('Transcript is off');
 	player.agreed('Storyteller', 'Ann');
-	// Who's captioned, by name, in a list with this person's own switch.
-	await theirs.getByRole('button', { name: 'Who’s captioned · 1 of 1' }).tap();
-	const who = phone.getByRole('dialog', { name: 'Captions in this call' });
-	await expect(who).toContainText('Captioned · 1');
-	await expect(who.getByText('Storyteller')).toBeVisible();
-	await expect(who.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
-	await expect(who.getByTestId('captions-download')).toBeInViewport({ ratio: 1 });
-	await phone.keyboard.press('Escape');
-	await expect(who).toHaveCount(0);
-	const foot = theirs.getByText('They’re deleted when you leave the game.');
+	// Every choice, who is captioned by name, and which model writes, in one window.
+	const settings = await captionSettings(phone, theirs);
+	await expect(settings).toContainText('Captioned · 2');
+	await expect(settings.getByText('Storyteller')).toBeVisible();
+	await expect(settings.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
+	await expect(settings).toContainText('They’re deleted when you leave the game.');
+	await expect(settings).toContainText('Captions are written by Moonshine Tiny, version 1.');
+	await download(settings);
+	await expect(settings.getByRole('checkbox', { name: 'Transcript', exact: true })).toBeChecked();
+	await close(phone, settings);
+	const foot = theirs.getByRole('button', { name: 'Caption settings' });
 	const before = await foot.boundingBox();
-	await expect(
-		theirs.getByText('Captions are written by Moonshine Tiny, version 1.')
-	).toBeInViewport({
-		ratio: 1
-	});
-	await download(theirs);
-	await expect(theirs.getByTestId('captions-download')).toHaveCount(0);
-	await expect(theirs.getByRole('checkbox', { name: 'Transcript' })).toBeChecked();
 	await expect(phone.getByTestId('call-captions')).toHaveCount(0);
 	for (let i = 1; i <= 30; i++)
 		await player.say(i % 5 ? 'Storyteller' : 'Ann', `This is line ${i}.`);
@@ -327,8 +341,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 
 	// The Storyteller's is their own: nothing in it until they turn it on.
 	await openPane(page, 'Transcript');
-	await expect(mine.getByRole('checkbox', { name: 'Transcript' })).not.toBeChecked();
-	await expect(mine.getByRole('log')).toContainText('No captions');
+	await expect(mine.getByRole('log')).toContainText('Transcript is off');
 	host.agreed('Storyteller', 'Ann');
 	await download(mine);
 	await host.say('Ann', 'I am the Card Counter.');
@@ -380,11 +393,14 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await toRoomCall(page);
 	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
-	await download(setup);
-	await expect(setup.getByTestId('captions-download')).toContainText('On this device');
+	const first = await captionSettings(page, setup);
+	await download(first);
+	await expect(first.getByTestId('captions-download')).toContainText('On this device');
 	// Downloaded once: it is still here the next time the app opens.
 	await page.reload();
-	await expect(setup.getByTestId('captions-download')).toContainText('On this device');
+	const again = await captionSettings(page, setup);
+	await expect(again.getByTestId('captions-download')).toContainText('On this device');
+	await close(page, again);
 	await joinCall(page);
 	page.on('request', (request) => sent.push(request.url()));
 	const strip = page.getByTestId('call-captions');
@@ -400,9 +416,12 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	toPage!({ type: 'voice-offer', sdp, tracks: [{ mid: '0', speaker: 'quilter', track: 'voice' }] });
 	// The recording: "Mister Quilter is the apostle of the middle classes and we are glad to
 	// welcome his gospel".
+	// While they talk, their name waits with dots; the words take its place.
+	await expect(strip.getByTestId('talking')).toContainText('Quilter', { timeout: 40_000 });
 	await expect(strip).toContainText(/Quilter .*apostle of the middle classes.*his gospel/i, {
 		timeout: 40_000
 	});
+	await expect(strip.getByTestId('talking')).toHaveCount(0);
 	// The app's own files carry nothing out: the captions' code, or a font first drawn just now.
 	const own = /\/(_app\/immutable\/|captions-model\.worker|listen\.worklet)/;
 	expect(sent.filter((url) => !own.test(url))).toEqual([]);
@@ -498,6 +517,7 @@ test('your own voice is written down for you without Caption my voice @data-chec
 	await openTab(page, 'Transcript');
 	const transcript = page.getByTestId('transcript');
 	await download(transcript);
+	await expect(transcript.getByTestId('talking')).toContainText('Ann', { timeout: 40_000 });
 	await expect(transcript.getByRole('log')).toContainText(/apostle of the middle classes/i, {
 		timeout: 40_000
 	});

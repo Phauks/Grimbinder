@@ -164,6 +164,10 @@ The main game is one file, `src/lib/core/data/games/last-orders.game.json`, in t
 
 `static/data/icons/` holds the pictures its characters use, written from Noto Emoji by `npm run icons:characters`.
 
+## News
+
+Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
+
 ## Data and acknowledgements
 
 Character pictures come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The rules terms are the game's own `rulebook`, in our own words.

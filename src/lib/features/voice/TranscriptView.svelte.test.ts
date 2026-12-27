@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
@@ -19,6 +19,7 @@ type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 /** A room with a call; what this device sends is kept. */
 function room() {
 	const sent: { type: string; on?: boolean }[] = [];
+	const speakers = ['ann', 'bob'];
 	let listener: Listener | undefined;
 	const socket = {
 		listenForVoice(given: Listener) {
@@ -29,6 +30,15 @@ function room() {
 			sent.push(message);
 			// Nobody to send sound to: joining is the room's word alone.
 			if (message.type === 'voice-join') receive({ type: 'voice-joined' });
+			// The room takes this person's own choice and tells everyone.
+			const { type, on } = message as { type: string; on?: boolean };
+			if (type === 'voice-transcribe-me' && on)
+				receive({
+					type: 'voice-transcribing',
+					kept: false,
+					me: true,
+					speakers: [...speakers, 'me']
+				});
 		}
 	} as unknown as VoiceSocket;
 	const receive = (message: object) => listener?.receive(message as never);
@@ -47,12 +57,7 @@ function room() {
 		start() {
 			receive({ type: 'voice-ice', iceServers: [] });
 			view();
-			receive({
-				type: 'voice-transcribing',
-				kept: false,
-				me: false,
-				speakers: ['ann', 'bob']
-			});
+			receive({ type: 'voice-transcribing', kept: false, me: false, speakers });
 		}
 	};
 }
@@ -63,6 +68,13 @@ async function say(speaker: string, text: string) {
 }
 const day = (number: number): TableNow => ({ game: 'g1', phase: { kind: 'day', number } });
 const list = () => page.getByRole('log', { name: 'Transcript' });
+const talking = () => page.getByTestId('talking');
+
+/** The window with every caption choice, opened from the Transcript. */
+async function settings() {
+	await page.getByRole('button', { name: 'Caption settings' }).click();
+	return page.getByTestId('caption-settings');
+}
 
 /** The view, in a room whose first line has come. */
 async function opened(now = day(1)) {
@@ -91,9 +103,10 @@ describe('the Transcript', () => {
 	it('is off until its own switch is on, which writes lines but shows no captions', async () => {
 		callSettings.update({ transcript: false });
 		await opened();
-		await expect.element(list()).toHaveTextContent('No captions');
+		await expect.element(list()).toHaveTextContent('Transcript is off');
 		expect(FakeListener.now).toBeUndefined();
-		await page.getByText('Writes down what you hear and say').click();
+		await (await settings()).getByText('Writes down what you hear and say').click();
+		await userEvent.keyboard('{Escape}');
 		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
 		await say('ann', 'I am the Card Counter, still.');
 		await expect.element(list()).toHaveTextContent('I am the Card Counter, still.');
@@ -121,8 +134,8 @@ describe('the Transcript', () => {
 		callSettings.update({ transcript: false });
 		await opened();
 		await expect
-			.element(page.getByText(`Captions are written by ${MODEL.name}, version ${MODEL.version}.`))
-			.toBeVisible();
+			.element(await settings())
+			.toHaveTextContent(`Captions are written by ${MODEL.name}, version ${MODEL.version}.`);
 	});
 
 	it('has your own words without Caption my voice, which only lets others have them', async () => {
@@ -134,12 +147,28 @@ describe('the Transcript', () => {
 
 	it('lists who is captioned by name, with this person’s own switch', async () => {
 		await opened();
-		await page.getByRole('button', { name: 'Who’s captioned · 2 of 2' }).click();
-		const who = page.getByTestId('who-captioned');
+		const who = await settings();
 		await expect.element(who).toHaveTextContent(/Captioned · 2\s*Ann\s*Bob/);
-		await expect.element(who).toHaveTextContent(/Not captioned · 0\s*Nobody/);
+		await expect.element(who).toHaveTextContent(/Not captioned · 1\s*Dana/);
 		await who.getByText('Caption my voice').click();
-		expect(callSettings.current.captionMe).toBe(true);
+		// Their own switch moves the count and their name, and neither reading switch.
+		await expect.element(who).toHaveTextContent(/Captioned · 3\s*Dana\s*Ann\s*Bob/);
+		await expect.element(who).toHaveTextContent(/Not captioned · 0\s*Nobody/);
+		expect(callSettings.current).toMatchObject({ captions: false, captionMe: true });
+	});
+
+	it('shows who is talking until their words come, of those it may write', async () => {
+		callSettings.update({ captions: true });
+		await opened();
+		FakeListener.now!.talking(['bob', 'me', 'stranger']);
+		const strip = page.getByTestId('call-captions');
+		await expect.element(strip).toHaveTextContent(/Bob\s.*Dana/);
+		await expect.poll(() => talking().elements().length).toBe(4);
+		await expect.element(strip).not.toHaveTextContent('stranger');
+		FakeListener.now!.talking([]);
+		await say('bob', 'I nominate Ann.');
+		await expect.element(list()).toHaveTextContent('I nominate Ann.');
+		await expect.poll(() => talking().elements().length).toBe(0);
 	});
 
 	it('finds lines by a name or a word', async () => {
