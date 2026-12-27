@@ -1,5 +1,5 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
-import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { avoids, STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
 import { talkPart } from '../src/lib/core/sync/nomination-talk.ts';
 import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
@@ -20,7 +20,11 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 		});
 	}
 	if (room.lobby?.open)
-		return room.members.map(({ memberId, name }) => ({ memberId, seated: !!name }));
+		return room.members.map(({ memberId, name, channel }) => ({
+			memberId,
+			seated: !!name,
+			...channel
+		}));
 	const seats = room.public?.seats ?? [];
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
@@ -79,13 +83,23 @@ function picturesOf(room: RoomState): Record<string, string> {
 	return pictures;
 }
 
-/** How each speaker shows on the other devices: their name and its colour, picture and seat. */
-export const shownOf = (room: RoomState) => ({
-	names: namesOf(room),
-	colours: coloursOf(room),
-	pictures: picturesOf(room),
-	seats: seatsOf(room)
-});
+/** The room as `viewer` may know it: without whoever they are kept from (a voice channel's blocks). */
+function metBy(room: RoomState, viewer: string): RoomState {
+	const roster = rosterOf(room);
+	const members = room.members.filter(({ memberId }) => !avoids(roster, viewer, memberId));
+	return members.length === room.members.length ? room : { ...room, members };
+}
+
+/** How each speaker shows on `viewer`'s device: their name and its colour, picture and seat. */
+export function shownOf(room: RoomState, viewer: string) {
+	const met = metBy(room, viewer);
+	return {
+		names: namesOf(met),
+		colours: coloursOf(met),
+		pictures: picturesOf(met),
+		seats: seatsOf(met)
+	};
+}
 
 /**
  * What of the room decides who hears whom: its members, their seats and names, and whose

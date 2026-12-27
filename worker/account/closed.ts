@@ -13,6 +13,7 @@ import { friendBook } from '../friends/routes.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop-api.ts';
+import { lookAgainFor } from '../voice-channel/look.ts';
 import { deleteAccount, leaveRecordings } from './delete.ts';
 import { directoryStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
@@ -38,6 +39,7 @@ export async function closeAccount(env: Env, id: string, closing: Closing): Prom
 	await liveGameIndex(env).setAlert(id, null);
 	await leaveRecordings(env, id);
 	await userStub(env, id).close(closing);
+	await lookAgainFor(env, id);
 }
 
 /** Opens it again, with what was set aside. */

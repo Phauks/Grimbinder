@@ -32,6 +32,8 @@
 	import { chatOf } from '#lib/features/messages/chat-changes.ts';
 	import { messages } from '#lib/features/messages/messages.svelte.ts';
 	import OpenChat from '#lib/features/messages/OpenChat.svelte';
+	import { channelName } from '#lib/features/messages/chat-view.ts';
+	import ChannelPane from '#lib/features/voice-channels/ChannelPane.svelte';
 	import ArrangeChannels from './ArrangeChannels.svelte';
 	import GroupAbout from './GroupAbout.svelte';
 	import { accountName, type GroupChoice } from './group-choice.ts';
@@ -74,6 +76,8 @@
 		if (picked === PLAY || picked === ABOUT || !messages.chats) return picked;
 		return chatOf(messages.chats, picked) ? picked : chat?.id;
 	});
+	/** The open one, when it is a voice channel. */
+	const voice = $derived(chat?.channels?.find((one) => one.voice && one.id === open));
 	const back = $derived(
 		wide
 			? undefined
@@ -279,6 +283,14 @@
 							onEditRules={() => (editingRules = true)}
 						/>
 					</GroupPane>
+				{:else if voice && chat && group}
+					<ChannelPane
+						channel={voice.id}
+						name={channelName(chat, voice)}
+						group={group.name}
+						{wide}
+						{back}
+					/>
 				{:else if open && chat}
 					<OpenChat {chat} thread={open} {wide} {back} />
 				{/if}

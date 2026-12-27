@@ -42,6 +42,10 @@ export const CHAT_TABLES = `
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		name TEXT NOT NULL
 	);
+	-- Which of its channels are voice channels.
+	CREATE TABLE IF NOT EXISTS voice_channel (
+		channel INTEGER PRIMARY KEY
+	);
 	-- The headings a group's channels are under, and where its owner put each channel. One without
 	-- a row there comes last of those with no heading.
 	CREATE TABLE IF NOT EXISTS heading (

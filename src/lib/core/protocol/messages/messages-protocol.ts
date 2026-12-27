@@ -7,6 +7,7 @@
  *   GET  /api/messages            -> 200 MessagesResponse
  *   POST /api/messages/<action>   one of MESSAGE_ACTIONS, its body below
  *   GET  /api/messages/live       a WebSocket that sends LiveEvent
+ *   POST /api/messages/voice-join, /voice-now and the socket /voice/<at>: voice channels
  *
  * Chat ids and words travel in bodies, never in an address.
  */
@@ -14,6 +15,17 @@ import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 
 export const MESSAGES_API = '/api/messages';
 export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
+/** `POST { chat }`: about to join this voice channel. -> VoiceJoined */
+export const VOICE_JOIN_API = `${MESSAGES_API}/voice-join`;
+/** `POST { chat }`: who is in each voice channel of a group's chat now. -> ChannelsNow */
+export const VOICE_NOW_API = `${MESSAGES_API}/voice-now`;
+/** A WebSocket to the channel `at` (VoiceJoined), with the messages of core/sync/voice-channel.ts. */
+export const voiceSocketApi = (at: string) => `${MESSAGES_API}/voice/${at}`;
+
+/** Where a voice channel's socket is: an id that names neither the group nor the channel. */
+export interface VoiceJoined {
+	at: string;
+}
 
 /** What an account may do, as `POST /api/messages/<action>`. */
 export const MESSAGE_ACTIONS = [
@@ -55,7 +67,7 @@ export const MESSAGE_ACTIONS = [
 	'block',
 	/** `{ chat, off }`: a group's owner turns its chat off, or on again, in every channel. */
 	'switch',
-	/** `{ chat, name }`: a group's owner adds a channel to its chat. */
+	/** `{ chat, name, voice? }`: a group's owner adds a channel to its chat, or a voice channel. */
 	'add-channel',
 	/** `{ chat, name }`: its owner renames a channel. */
 	'rename-channel',
@@ -91,8 +103,10 @@ export const MAX_CHAT_PEOPLE = 20;
 /** Chats with several people one account may be in when it starts or joins another. */
 export const MAX_CHATS = 100;
 export const MAX_CHAT_NAME = 60;
-/** Channels in one group's chat, the first included. */
+/** Channels to write in, in one group's chat, the first included. */
 export const MAX_CHANNELS = 20;
+/** Voice channels in one group. */
+export const MAX_VOICE_CHANNELS = 10;
 export const MAX_CHANNEL_NAME = 40;
 /** Headings a group's channels are sorted under. */
 export const MAX_HEADINGS = 10;
@@ -139,6 +153,8 @@ export interface ChatChannel {
 	id: string;
 	/** Empty for the first until its owner names it, and for one whose name an admin took down. */
 	name: string;
+	/** A voice channel: a call its members join, with nothing written in it. */
+	voice?: true;
 	/** Lines from others since you last read it; 0 while you mute it. */
 	unread: number;
 	muted?: true;
@@ -226,6 +242,8 @@ export type LiveEvent =
 	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson; about?: ChatPerson[] }
 	| { type: 'deleted'; chat: string; line: string }
 	| { type: 'typing'; chat: string; by: ChatPerson; stop?: true }
+	/** Someone came to a voice channel of this group's chat, or left one: ask who is in them. */
+	| { type: 'voice'; chat: string }
 	/** The chats or the people in them changed: ask for the list again. */
 	| { type: 'list' }
 	/** A question about a ruling, an answer or how it was ruled (features/rulings): ask again. */

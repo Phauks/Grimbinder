@@ -10,6 +10,7 @@
 	import { adminStatus } from './admin-status.svelte.ts';
 	import CopiesPanel from './CopiesPanel.svelte';
 	import CountsPanel from './CountsPanel.svelte';
+	import LoadPanel from './LoadPanel.svelte';
 	import MaintenancePanel from './MaintenancePanel.svelte';
 	import StatusPanel from './StatusPanel.svelte';
 	import UsagePanel from './UsagePanel.svelte';
@@ -17,9 +18,10 @@
 	// Server, at /server (the Dec 22 app review, points 6 and 8), for admins: the anonymous
 	// counts of errors by version, and the nightly copies with a way to put back what is gone. The
 	// call data used and a warning when a copy fails came with the Dec 22 admin review, and the charts that look back with Trevor's ask for "historic data" (2026-12-23).
-	// Maintenance closes the site for a while (M190), and Status page says what went wrong (M207). The Worker decides who may (worker/counts.ts, worker/admin-copies.ts).
-	type Tab = 'usage' | 'copies' | 'activity' | 'maintenance' | 'status';
-	let tab = $state<Tab>('usage');
+	// Maintenance closes the site for a while (M190), Status page says what went wrong (M207), and
+	// Load is how busy the server is (M219). The Worker decides who may (worker/counts.ts, worker/admin-copies.ts).
+	type Tab = 'load' | 'usage' | 'copies' | 'activity' | 'maintenance' | 'status';
+	let tab = $state<Tab>('load');
 	/** Goes up on Refresh, which reads the open tab again. */
 	let round = $state(0);
 
@@ -48,6 +50,7 @@
 			label={t('server.title')}
 			dense
 			tabs={[
+				{ value: 'load', label: t('server.load') },
 				{ value: 'usage', label: t('server.usage') },
 				{
 					value: 'copies',
@@ -69,6 +72,7 @@
 				<div class="panel">
 					{#key round}
 						{#if !account.admin}<p aria-busy="true">{t('account.loading')}</p>
+						{:else if shown === 'load'}<LoadPanel />
 						{:else if shown === 'usage'}<UsagePanel />
 						{:else if shown === 'copies'}<CopiesPanel />
 						{:else if shown === 'activity'}<CountsPanel />

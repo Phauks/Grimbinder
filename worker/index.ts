@@ -9,6 +9,8 @@ import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
 import { handleAdminSiteStatus, type SiteStatusEnv } from './admin-site-status.ts';
 import { handleAdminStatus } from './admin-status.ts';
 import { handleCallDays, keepCallDays } from './call-days.ts';
+import { checkLoad, LOAD_CRON } from './load-check.ts';
+import { handleLoad } from './load.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
@@ -53,10 +55,11 @@ import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
 import { endOldData } from './time-limits.ts';
+import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { countLimited } from './usage/limited.ts';
 import { countNight } from './usage/nightly.ts';
 import { handleAdminUsage } from './usage/routes.ts';
-import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
+import { handleMessages } from './messages/routes.ts';
 import { handleRulings } from './rulings/routes.ts';
 
 export { LiveGameIndex, PushKeyStore, ReportBox, Room, RoomTranscriber, SharedRecap, SharedScript };
@@ -66,6 +69,7 @@ export { ItemDraft } from './drafts/item-draft.ts';
 export { DiscordGroup } from './discord/group-posts.ts';
 export { DiscordServerGroups } from './discord/server-groups.ts';
 export { ScheduleRinger } from './schedule-ringer.ts';
+export { VoiceChannel } from './voice-channel/voice-channel.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -161,6 +165,8 @@ async function route(
 	if (promos) return promos;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
+	const load = await handleLoad(request, env, url);
+	if (load) return load;
 	const callDays = await handleCallDays(request, env, url);
 	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);
@@ -244,8 +250,9 @@ export default {
 		return tellMaintenance(withAnswerHeaders(answer), maintenance);
 	},
 
-	/** Each night (`triggers` in wrangler.jsonc). */
+	/** Every five minutes, and each night (`triggers` in wrangler.jsonc). */
 	async scheduled(controller, env, ctx): Promise<void> {
+		if (controller.cron === LOAD_CRON) return checkLoad(env, controller.scheduledTime);
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 		// Cloudflare drops its own figures after 32 days.
 		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));

@@ -6,6 +6,8 @@ export interface Channel {
 	name: string;
 	/** The heading it is under. */
 	heading?: number;
+	/** A voice channel (voice-channels.ts): nothing is written in it. */
+	voice?: true;
 }
 
 /** Channels under one heading, or under none. */
@@ -25,15 +27,21 @@ export class Layout {
 	/** As the owner put them in order; those never placed come after, the oldest first. */
 	channels(): Channel[] {
 		return this.sql
-			.exec<{ id: number; name: string; heading: number | null }>(
-				`SELECT every.id, every.name, placed.heading FROM (
+			.exec<{ id: number; name: string; heading: number | null; voice: number }>(
+				`SELECT every.id, every.name, placed.heading,
+					every.id IN (SELECT channel FROM voice_channel) AS voice FROM (
 					SELECT id, name FROM channel
 					UNION ALL SELECT 0, '' WHERE NOT EXISTS (SELECT 1 FROM channel WHERE id = 0)
 				) AS every LEFT JOIN placed ON placed.channel = every.id
 				ORDER BY placed.position IS NULL, placed.position, every.id`
 			)
 			.toArray()
-			.map(({ id, name, heading }) => ({ id, name, ...(heading === null ? {} : { heading }) }));
+			.map(({ id, name, heading, voice }) => ({
+				id,
+				name,
+				...(heading === null ? {} : { heading }),
+				...(voice ? { voice: true as const } : {})
+			}));
 	}
 
 	headings(): ChatHeading[] {
@@ -81,12 +89,15 @@ export class Layout {
 		}
 	}
 
-	/** Adds a channel; undefined when there are `most` already. */
-	addChannel(name: string, most: number): number | undefined {
-		if (this.channels().length >= most) return undefined;
-		return this.sql
+	/** Adds a channel to write in, or a voice one; undefined when there are `most` of its kind. */
+	addChannel(name: string, most: number, voice = false): number | undefined {
+		if (this.channels().filter((channel) => !!channel.voice === voice).length >= most)
+			return undefined;
+		const { id } = this.sql
 			.exec<{ id: number }>('INSERT INTO channel (name) VALUES (?) RETURNING id', name)
-			.one().id;
+			.one();
+		if (voice) this.sql.exec('INSERT INTO voice_channel (channel) VALUES (?)', id);
+		return id;
 	}
 
 	nameChannel(channel: number, name: string): void {
@@ -101,6 +112,7 @@ export class Layout {
 	/** Takes a channel out of the list; what was written in it is the chat's to delete. */
 	deleteChannel(channel: number): void {
 		this.sql.exec('DELETE FROM placed WHERE channel = ?', channel);
+		this.sql.exec('DELETE FROM voice_channel WHERE channel = ?', channel);
 		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
 	}
 }

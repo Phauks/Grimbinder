@@ -54,6 +54,7 @@ import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 import { refuseWords } from '../stopped-words.ts';
+import { lookAgainFor } from '../voice-channel/look.ts';
 
 /** A group by its code: the shared data Worker's when bound, else this Worker's own. */
 export function friendGroup(
@@ -301,6 +302,7 @@ export async function eraseGroup(env: FriendsEnv, code: string): Promise<void> {
 	await leaveDiscord(env, code);
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 	await directoryStub(env)?.endClosing('group', code);
+	await Promise.all(members.map((id) => lookAgainFor(env, id)));
 }
 
 /** An admin closes it: its games leave everyone's lists, and it is erased at `closing.until`. */
@@ -312,6 +314,8 @@ export async function closeGroup(env: FriendsEnv, code: string, closing: Closing
 	// Whatever breaks off after this, it is erased that night.
 	await directory.close('group', code, until);
 	await unlistFromGroup(env, code);
+	const members = await group.members();
+	await Promise.all(members.map((id) => lookAgainFor(env, id)));
 	await tellDiscord(env, [code]);
 }
 
@@ -335,6 +339,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	await leaveDiscord(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
+	await lookAgainFor(env, accountId);
 }
 
 /** Called when an account is deleted: it leaves every group, and its own go to someone else. */
@@ -490,6 +495,8 @@ export async function handleGroups(
 			if (!(await friendGroup(env, code).handOver(accountId, body.id))) {
 				return fail(404, 'Not found');
 			}
+			// Whoever runs the group's calls changed.
+			await Promise.all([accountId, body.id].map((id) => lookAgainFor(env, id)));
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_MEMBERS_API:
@@ -510,6 +517,7 @@ export async function handleGroups(
 				await unlistFromGroup(env, code, other);
 				await leaveDiscord(env, code, other);
 				await friendBook(env, other).dropGroup(code);
+				await lookAgainFor(env, other);
 			}
 			// The owner may hold one too.
 			if (path === GROUP_LICENSE_API && typeof body?.id === 'string') {

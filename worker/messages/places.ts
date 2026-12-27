@@ -138,6 +138,10 @@ export async function placeOf(
 	};
 }
 
+/** Those to write in. */
+export const textChannels = <C extends Channel>(channels: readonly C[]): C[] =>
+	channels.filter((channel) => !channel.voice);
+
 export const othersIn = (place: Place, me: string) =>
 	place.members.filter((member) => member.id !== me).map((member) => member.id);
 
@@ -236,17 +240,18 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 				unread: channels.reduce((sum, channel) => sum + channel.unread, 0),
 				...(place.kind === 'group' && (place.joined || place.owner)
 					? {
-							channels: channels.map(({ id: number, name, unread, muted, heading }) => ({
+							channels: channels.map(({ id: number, name, unread, muted, heading, voice }) => ({
 								id: channelId(id, number),
 								name,
 								unread,
+								...(voice ? { voice } : {}),
 								...(muted ? { muted: true as const } : {}),
 								...(heading === undefined ? {} : { heading })
 							})),
 							...(place.headings.length ? { headings: place.headings } : {})
 						}
 					: {}),
-				...(summary && channels.length > 1 && !summary.knowsChannels
+				...(summary && textChannels(channels).length > 1 && !summary.knowsChannels
 					? { tellOfChannels: true as const }
 					: {}),
 				...(summary?.notify ? { notify: true as const } : {}),

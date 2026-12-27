@@ -40,7 +40,12 @@ import {
 	GROUP_POLLS_API,
 	GROUPS_API
 } from '#lib/core/protocol/groups/groups-protocol.ts';
-import { isMessageAction, MESSAGES_API } from '#lib/core/protocol/messages/messages-protocol.ts';
+import {
+	isMessageAction,
+	MESSAGES_API,
+	VOICE_JOIN_API,
+	VOICE_NOW_API
+} from '#lib/core/protocol/messages/messages-protocol.ts';
 import {
 	actOnFriend,
 	askRecent,
@@ -57,7 +62,7 @@ import {
 	samplePolls
 } from './sample-groups.ts';
 import { SAMPLE_PROMO, SAMPLE_PROMO_USED } from './sample-codes.ts';
-import { actOnMessages, sampleChats } from './sample-messages.ts';
+import { actOnMessages, sampleChannels, sampleChats } from './sample-messages.ts';
 import { SAMPLE_ACCOUNTS, SAMPLE_USER } from './sample-people.ts';
 
 /** The call goes to the server after all. */
@@ -102,6 +107,11 @@ const ANSWERS: Record<string, (body: Body) => unknown> = {
 	[`POST ${GROUP_POLLS_API}`]: samplePolls,
 	[`POST ${GROUP_POLL_PICK_API}`]: ({ answer, on }) => pickSample(Number(answer), !!on),
 	[`GET ${MESSAGES_API}`]: sampleChats,
+	[`POST ${VOICE_NOW_API}`]: sampleChannels,
+	// Not as a 404, which would say that the channel is gone.
+	[`POST ${VOICE_JOIN_API}`]: () => {
+		throw new AccountApiError(t('showcase.sampleOnly'), 403);
+	},
 	[`POST ${PROMO_LOOK_API}`]: () => SAMPLE_PROMO,
 	[`POST ${PROMO_USE_API}`]: () => SAMPLE_PROMO_USED,
 	[`POST ${FORUM_LIST_API}`]: sampleForumList,

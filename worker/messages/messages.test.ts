@@ -16,7 +16,8 @@ import {
 	type MessagesResponse,
 	type OpenedChat,
 	type SentLine,
-	type StartedChat
+	type StartedChat,
+	MAX_VOICE_CHANNELS
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { REPORT_RULES } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import {
@@ -834,6 +835,46 @@ describe("a group's channels", () => {
 		await testEnv.DATA!.takeDownMessage(games, CHANNEL_NAME_LINE);
 		expect((await list(ben))[0].channels).toMatchObject([{ id: chat }, { id: games, name: '' }]);
 		expect(await texts(ben, games)).toEqual(['Still here']);
+	});
+});
+
+describe("a group's voice channels", () => {
+	it('are sorted with its other channels, and nothing is written in them', async () => {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		expect((await act(ben, 'add-channel', { chat, name: 'Lounge', voice: true })).status).toBe(404);
+		await done(ann, 'add-channel', { chat, name: 'Lounge', voice: true });
+		const [{ channels }] = await list(ben);
+		expect(channels!.map(({ name, voice }) => [name, voice])).toEqual([
+			['', undefined],
+			['Lounge', true]
+		]);
+		const lounge = channels![1].id;
+		expect((await act(ann, 'add-channel', { chat, name: 'lounge' })).status).toBe(409);
+		for (const [action, body] of [
+			['open', {}],
+			['send', { text: 'Hello?' }],
+			['mute', { on: true }]
+		] as const) {
+			expect((await act(ben, action, { chat: lounge, ...body })).status, action).toBe(404);
+		}
+		await done(ann, 'rename-channel', { chat: lounge, name: 'Table one' });
+		await done(ann, 'arrange', {
+			chat,
+			layout: [{ heading: null, channels: [lounge, chat] }]
+		});
+		expect((await list(ben))[0].channels!.map(({ name }) => name)).toEqual(['Table one', '']);
+		await done(ann, 'delete-channel', { chat: lounge });
+		expect((await list(ben))[0].channels).toHaveLength(1);
+	});
+
+	it('have a limit of their own', async () => {
+		const ann = await newPerson();
+		const chat = await groupChat(ann, []);
+		for (let i = 0; i < MAX_VOICE_CHANNELS; i++)
+			await done(ann, 'add-channel', { chat, name: `Voice ${i}`, voice: true });
+		expect((await act(ann, 'add-channel', { chat, name: 'Extra', voice: true })).status).toBe(409);
+		await done(ann, 'add-channel', { chat, name: 'Extra' });
 	});
 });
 
