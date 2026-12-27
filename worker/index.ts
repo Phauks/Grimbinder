@@ -3,6 +3,7 @@ import { handleAdminAct } from './admin-act.ts';
 import { versionedRequest, type ApiVersionEnv } from './api-version.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminGroups } from './admin-groups.ts';
+import { handleTeam } from './team.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
 import { handleAdminSiteStatus, type SiteStatusEnv } from './admin-site-status.ts';
@@ -139,6 +140,8 @@ async function route(
 	if (adminUsage) return adminUsage;
 	const adminGroups = await handleAdminGroups(request, env, url);
 	if (adminGroups) return adminGroups;
+	const team = await handleTeam(request, env, url);
+	if (team) return team;
 	const adminCopies = await handleAdminCopies(request, env, url);
 	if (adminCopies) return adminCopies;
 	const adminAct = await handleAdminAct(request, env, url);

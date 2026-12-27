@@ -46,7 +46,7 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		user.sessions(''),
 		user.hasLook(),
 		directoryStub(env)?.credit(id),
-		isAdminAccount(env, url, profile.email),
+		isAdminAccount(env, url, profile),
 		// Closing it ended its plan, which the payment company may not have told us yet.
 		standing.state === 'open' && hasPlan(env, url, user)
 	]);
@@ -121,7 +121,7 @@ export async function handleAdminAccounts(
 			account: target.id
 		});
 		// The quickest way to throw a thief out, and one a thief could use, so the admins hear.
-		if (await isAdminAccount(env, url, profile.email)) {
+		if (await isAdminAccount(env, url, profile)) {
 			await emailAdmins(env, url, (to) =>
 				adminSignedOutEmail(to, profile.username, auth.user.username)
 			);

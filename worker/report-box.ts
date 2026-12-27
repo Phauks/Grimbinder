@@ -38,22 +38,10 @@ import { remote, type DataBinding } from './shared-data.ts';
 export interface ReportBoxEnv {
 	REPORTS: DurableObjectNamespace<ReportBox>;
 	DATA?: DataBinding;
-	/**
-	 * Comma-separated sign-in emails of the admins (Trevor, 2026-10-22: "set it in Cloudflare";
-	 * admin is inherent by user type, nothing to manage in the app). Set as a secret on the
-	 * Worker holding the reports, `grim-games-data`, so it stays out of this public repo and
-	 * survives deploys.
-	 */
+	/** Only for `ReportBox.isAdmin`; the team list reads it (account/objects/team.ts). */
 	ADMIN_EMAILS?: string;
 	/** Where reports are copied every night; only the shared data Worker binds it. */
 	COPIES?: R2Bucket;
-}
-
-/** Whether `email` is one of the comma-separated `list`. */
-export function listedAdmin(list: string | undefined, email: string | undefined): boolean {
-	const wanted = normaliseEmail(email);
-	if (!wanted || !list) return false;
-	return list.split(',').some((entry) => normaliseEmail(entry) === wanted);
 }
 
 /** The one ReportBox there is. */
@@ -332,10 +320,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	/**
-	 * The admins' addresses to tell of the report stored as `id` at `now`: none for one sent
-	 * again, for the kinds everyone reads, or once `ALERTS_PER_HOUR` came in the last hour.
+	 * Whether to email the admins of the report stored as `id` at `now`: not for one sent again,
+	 * for the kinds everyone reads, or once `ALERTS_PER_HOUR` came in the last hour.
 	 */
-	async adminsToTell(id: number, now: number): Promise<string[]> {
+	async worthTelling(id: number, now: number): Promise<boolean> {
 		const recent = this.sql
 			.exec<{ id: number; created_at: number }>(
 				`SELECT id, created_at FROM reports WHERE kind IN (${PRIVATE_KINDS}) AND created_at > ?`,
@@ -343,13 +331,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		const isNew = recent.some((row) => row.id === id && row.created_at === now);
-		return !isNew || recent.length > ALERTS_PER_HOUR ? [] : this.adminEmails();
-	}
-
-	/** Every admin's address, to tell them of an admin key. */
-	async adminEmails(): Promise<string[]> {
-		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
-		return listed.filter((email): email is string => !!email);
+		return isNew && recent.length <= ALERTS_PER_HOUR;
 	}
 
 	#rows(
@@ -773,9 +755,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
-	/** Whether the account signing in with `email` is in ADMIN_EMAILS. */
+	/**
+	 * Asked only by the app from before the team list, which runs for a minute beside a newer data
+	 * Worker while a release arrives. Goes with the next release.
+	 */
 	async isAdmin(email: string): Promise<boolean> {
-		return listedAdmin(this.env.ADMIN_EMAILS, email);
+		const wanted = normaliseEmail(email);
+		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
+		return !!wanted && listed.includes(wanted);
 	}
 }
 

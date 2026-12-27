@@ -16,7 +16,7 @@ import {
 	type AdminLog
 } from '#lib/core/protocol/admin/act-protocol.ts';
 
-const post = (path: string, body: unknown) =>
+export const post = (path: string, body: unknown) =>
 	fetchWithTimeout(path, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

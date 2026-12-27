@@ -1,4 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
+import type { TeamRole } from '../../../src/lib/core/protocol/admin/team-protocol.ts';
+import { localAccounts, type AccountEnv } from '../objects.ts';
+import { normaliseEmail } from '../../../src/lib/core/protocol/account/account-protocol.ts';
+import { TeamStore, type TeamEntry, type TeamList, type TeamSettings } from './team.ts';
 import {
 	NO_ACCOUNT,
 	type CountedUse,
@@ -17,17 +21,55 @@ export type ClosedKind = 'account' | 'group';
  * itself when it is made or next signs in (`AccountUser`) and leaves when it is deleted. Only
  * ids: each account says what it holds when an admin asks, so the list is never out of date.
  *
- * Also what admins closed, for the nightly job, and the names Supporters show on the
- * Credits page (payments/credits.ts), kept only here: the page needs them all at once. And what
- * each account used by month (usage/book.ts).
+ * Also who runs the site (objects/team.ts), what admins closed, for the nightly job, and the names
+ * Supporters show on the Credits page (payments/credits.ts), kept only here: the page needs them
+ * all at once. And what each account used by month (usage/book.ts).
  */
-export class AccountDirectory extends DurableObject {
+export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 	private readonly sql: SqlStorage;
 
-	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+	constructor(ctx: DurableObjectState, env: AccountEnv & TeamSettings) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.sql.exec(usage.USAGE_TABLES);
+	}
+
+	/** `app`: the settings of the Worker asking, which only the local server has. */
+	#team(app: TeamSettings): TeamStore {
+		const settings = {
+			OWNER_EMAILS: this.env.OWNER_EMAILS ?? app.OWNER_EMAILS,
+			ADMIN_EMAILS: this.env.ADMIN_EMAILS ?? app.ADMIN_EMAILS
+		};
+		return new TeamStore(this.ctx.storage, settings, async (email) =>
+			localAccounts(this.env)
+				.address(normaliseEmail(email) ?? email)
+				.ownerId()
+		);
+	}
+
+	async roleOf(id: string, email: string, app: TeamSettings): Promise<TeamRole | undefined> {
+		return this.#team(app).roleOf(id, email);
+	}
+
+	async namesOwner(email: string, app: TeamSettings): Promise<boolean> {
+		return this.#team(app).owns(email);
+	}
+
+	async team(app: TeamSettings): Promise<TeamList> {
+		return this.#team(app).list();
+	}
+
+	async giveRole(id: string, entry: TeamEntry): Promise<void> {
+		await this.#team({}).give(id, entry);
+	}
+
+	/** What the list keeps about an account, for its Download my data. */
+	async listedRole(id: string): Promise<TeamEntry | undefined> {
+		return this.#team({}).entry(id);
+	}
+
+	async endRole(id: string): Promise<boolean> {
+		return this.#team({}).end(id);
 	}
 
 	async add(userId: string): Promise<void> {
@@ -38,7 +80,8 @@ export class AccountDirectory extends DurableObject {
 		await this.ctx.storage.delete([
 			`user:${userId}`,
 			`credit:${userId}`,
-			`closing:account:${userId}`
+			`closing:account:${userId}`,
+			`team:${userId}`
 		]);
 		usage.forgetUsage(this.sql, userId);
 	}

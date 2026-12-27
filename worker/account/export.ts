@@ -55,6 +55,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		requestReplies,
 		recordings,
 		creditsName,
+		role,
 		slowGames,
 		usage
 	] = await Promise.all([
@@ -72,6 +73,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		reportBox(env).requestRepliesBy(userId),
 		accountRecordings(env.RECORDINGS, userId),
 		directoryStub(env)?.credit(userId),
+		directoryStub(env)?.listedRole(userId),
 		writtenInRooms(env, userId),
 		directoryStub(env)?.usageOf(userId)
 	]);
@@ -89,6 +91,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			received: account.gifts.received.map(named)
 		},
 		creditsName: creditsName ?? null,
+		// Without who gave it.
+		teamRole: role ? { role: role.role, at: role.at } : null,
 		/** What it used each month, as admins see it (usage/book.ts). */
 		usage: usage ?? [],
 		planPeople: account.planPeople.map(({ id, at }) => ({ username: names.get(id)!, at })),

@@ -68,6 +68,8 @@ export const workerTests: TestProjectConfiguration = {
 				},
 				bindings: {
 					ENVIRONMENT: 'test',
+					// Named in Cloudflare (team.test.ts); the admins below go on the list as they come.
+					OWNER_EMAILS: 'owner-1@example.com,owner-2@example.com',
 					// One for most tests, and more for those that sign in often (5 codes an hour each).
 					ADMIN_EMAILS: ['admin', ...Array.from({ length: 10 }, (_, n) => `admin-${n + 1}`)]
 						.map((name) => `${name}@example.com`)

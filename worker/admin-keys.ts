@@ -222,7 +222,7 @@ export async function handleAdminKey(
 		scopes === 'all' ||
 		!isAdminKey(scopes) ||
 		!scopesAllow(scopes, need) ||
-		!(await isAdminAccount(env, url, keyed.requester.user.email))
+		!(await isAdminAccount(env, url, keyed.requester.user))
 	) {
 		return fail(401, 'This key isn’t valid, or can’t do this.');
 	}

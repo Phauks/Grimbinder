@@ -55,7 +55,9 @@ function emailed(subject: string): { to: string[]; text: string } {
 		text: sent[0] ?? ''
 	};
 }
-const everyAdmin = testEnv.ADMIN_EMAILS!.split(',').sort();
+const everyAdmin = [testEnv.OWNER_EMAILS, testEnv.ADMIN_EMAILS]
+	.flatMap((l) => l!.split(','))
+	.sort();
 
 /** An admin with the second step set up on this device just now. */
 async function adminWithStep(): Promise<{ admin: Device & { id: string }; key: string }> {

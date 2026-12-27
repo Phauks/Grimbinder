@@ -11,7 +11,7 @@
  *   DELETE /api/reports/<id>/message (admin)                      -> 204, deletes the message
  *   GET    /api/reports/<id>/game    (admin, or its sender)       -> 200 the game file
  *
- * Triage needs a signed-in admin, one whose sign-in email is in the ADMIN_EMAILS secret
+ * Triage needs a signed-in admin, one on the team (admin/team-protocol.ts)
  * (Trevor, 2026-10-22: no admin key, admin is inherent by user type); otherwise it answers 404.
  * Any other signed-in account reads its own. Kinds that ask something of the app are sent here too
  * when they are kept private, and read on the forum's App requests board (Trevor, 2026-12-25;

@@ -21,6 +21,7 @@ export type SecurityEvent =
 	| 'key-revoked'
 	| 'sessions-ended'
 	| 'account-deleted'
+	| 'team-changed'
 	| 'refused';
 
 export function logSecurity(

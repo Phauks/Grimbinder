@@ -17,9 +17,10 @@ import {
 } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
-import { emailSender, reportEmail } from './account/email.ts';
+import { reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
+import { emailAdmins } from './admin-emails.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
@@ -82,8 +83,8 @@ export async function tellAdmins(
 	now: number
 ): Promise<void> {
 	try {
-		const sender = emailSender(env, url);
-		for (const to of await box.adminsToTell(id, now)) await sender.send(reportEmail(to, id));
+		if (!(await box.worthTelling(id, now))) return;
+		await emailAdmins(env, url, (to) => reportEmail(to, id));
 	} catch (error) {
 		console.error('Report: the admins were not emailed', String(error));
 	}

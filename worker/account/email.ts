@@ -332,6 +332,69 @@ export function adminSignedOutEmail(to: string, who: string | null, by: string |
 	});
 }
 
+/** The team member an email is about, by account ID where they have no username. */
+interface OnTeam {
+	id: string;
+	username: string | null;
+}
+const teamName = ({ id, username }: OnTeam) => (username ? `@${username}` : id);
+const openTeam: EmailBlock = {
+	button: 'Open Team',
+	url: `${SITE_URL}/team`,
+	lead: 'Open Team:'
+};
+const notThisOwner = (username: string | null): EmailBlock => ({
+	text: `If ${username ? `@${username}` : 'they'} didn’t do this, someone else has an owner’s account. Take its address out of OWNER_EMAILS in Cloudflare.`
+});
+
+/** To every owner and admin, and who it is about: an owner gave a role, or took it back. */
+export function roleEmail(
+	to: string,
+	who: OnTeam,
+	role: 'admin' | undefined,
+	by: string | null
+): Email {
+	const heading = role ? 'Someone is now an admin' : 'Someone is no longer an admin';
+	return designed(to, {
+		subject: `${APP_NAME}: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`,
+		preview: `${teamName(who)}, by ${byline(by)}.`,
+		heading,
+		blocks: [
+			{
+				facts: [
+					['Who', teamName(who)],
+					[role ? 'Added by' : 'Removed by', byline(by)]
+				]
+			},
+			...(role
+				? [{ text: `${teamName(who)} sets up a second step in Account before it starts.` }]
+				: []),
+			openTeam,
+			notThisOwner(by)
+		]
+	});
+}
+
+/** To every owner and admin: an owner cleared the second step of one who lost it. */
+export function stepResetEmail(to: string, who: OnTeam, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: a second step was reset`,
+		preview: `${teamName(who)}’s, by ${byline(by)}.`,
+		heading: 'A second step was reset',
+		blocks: [
+			{
+				facts: [
+					['Whose', teamName(who)],
+					['Reset by', byline(by)]
+				]
+			},
+			{ text: `${teamName(who)} signs in again and sets up a new one in Account.` },
+			openTeam,
+			notThisOwner(by)
+		]
+	});
+}
+
 /** To every admin: one of them moved their second step to another authenticator app. */
 export function stepReplacedEmail(to: string, by: string | null): Email {
 	return designed(to, {

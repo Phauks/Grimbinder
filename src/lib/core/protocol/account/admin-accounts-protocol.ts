@@ -39,7 +39,7 @@ export interface AdminAccount {
 	devices: number;
 	/** When any of them was last used; undefined with none signed in. */
 	lastSeenAt?: number;
-	/** Named in ADMIN_EMAILS. */
+	/** On the team (admin/team-protocol.ts). */
 	admin: boolean;
 	/** Has Pro now, paid for or given. */
 	pro: boolean;
