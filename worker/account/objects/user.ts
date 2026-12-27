@@ -60,8 +60,8 @@ import {
 	type AccountLook,
 	type LookPicture
 } from './look.ts';
-import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
-import { storedSessions, type AccountKept } from './kept.ts';
+import { helperAsked, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
+import { storedRows, storedSessions, type AccountKept } from './kept.ts';
 import * as gifts from './gifts.ts';
 import { moderate, MODERATION_TABLES, type Moderation } from './moderation.ts';
 import * as plan from './plan-people.ts';
@@ -70,7 +70,7 @@ import * as promo from './promo-gifts.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import * as subscriptions from './subscriptions.ts';
-import { adultSince, USER_TABLES } from './user-tables.ts';
+import { USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
 import * as step from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
@@ -662,18 +662,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			user: this.user(),
 			privacy: this.privacy(),
 			sessions: storedSessions(await this.sessions('')),
-			subscriptions: await this.subscriptions(),
-			trialAgreed: subscriptions.readTrialYes(this.sql),
-			gifts: { given: gifts.giftsGiven(this.sql), received: gifts.giftsReceived(this.sql) },
-			fromCodes: promo.promoGiftsKept(this.sql),
-			planPeople: plan.planPeople(this.sql).people,
-			onPlans: plan.onPlans(this.sql),
-			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
-			oldUsernames: oldNames(this.sql, Date.now()),
 			tablePictures: this.files.tablePictures().map((path) => `${SITE_URL}${path}`),
-			helperAsks: readHelperAsks(this.sql),
-			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
+			...storedRows(this.sql, Date.now())
 		};
 	}
 

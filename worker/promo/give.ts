@@ -59,7 +59,7 @@ const GIVE: { [K in RewardKind]: (reward: Of<K>, to: Giving) => Promise<RewardRe
 		const info = await group.info();
 		const owner = info && (await userStub(env, info.owner).profile());
 		// Its owner lets people in, so a code stops doing it once that is no longer an admin.
-		if (!owner || !(await isAdminAccount(env, url, owner.email))) return { state: 'gone' };
+		if (!owner || !(await isAdminAccount(env, url, owner))) return { state: 'gone' };
 		const book = friendBook(env, account);
 		if (!(await group.isMember(account))) {
 			const mine = [...(await book.groups()), ...(await book.askedGroups())];

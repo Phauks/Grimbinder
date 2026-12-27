@@ -14,15 +14,15 @@ import {
 } from '../../src/lib/core/promo/promo.ts';
 import { shownReward } from '../../src/lib/core/promo/rewards.ts';
 import { mailbox } from '../../src/lib/core/payments/trials.ts';
-import { emailSender, usedUpEmail } from '../account/email.ts';
+import { usedUpEmail } from '../account/email.ts';
 import { userStub } from '../account/objects.ts';
+import { emailAdmins } from '../admin-emails.ts';
 import type { Authenticated } from '../account/objects/user.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { clientAddress, noStore } from '../http.ts';
 import { hasPlan } from '../payments/providers.ts';
 import { allowed } from '../rate-limits.ts';
-import { reportBox } from '../report-box.ts';
 import { promoBook } from './api.ts';
 import type { KeptUse } from './book.ts';
 import { giveAll, type GiveEnv } from './give.ts';
@@ -61,16 +61,6 @@ async function notFor(
 	const theirs = settings.choose ? settings.gives.filter((_, i) => i === choice) : settings.gives;
 	const refusesPro = theirs.some((reward) => reward.kind === 'pro' && reward.had === 'refuse');
 	return refusesPro && (await hasPlan(env, url, userStub(env, userId))) ? 'pro' : undefined;
-}
-
-/** The admins asked to hear when nobody can use a code any more. */
-async function tellAdmins(env: PromoEnv, url: URL, name: string): Promise<void> {
-	const sender = emailSender(env, url);
-	const sent = await Promise.allSettled(
-		(await reportBox(env).adminEmails()).map((to) => sender.send(usedUpEmail(to, name)))
-	);
-	for (const one of sent)
-		if (one.status === 'rejected') console.error('codes: an admin was not emailed', one.reason);
 }
 
 /** Undefined for other paths. */
@@ -126,6 +116,6 @@ export async function handlePromos(
 		waitUntil
 	});
 	await book.settle(use.id, results);
-	if (ranOut) waitUntil(tellAdmins(env, url, name));
+	if (ranOut) waitUntil(emailAdmins(env, url, (to) => usedUpEmail(to, name)));
 	return json(shownUse({ gives: use.gives, results }));
 }
