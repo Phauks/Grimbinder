@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { overlaps } from './boxes.ts';
 import { addGameFiles } from './game-files.ts';
@@ -39,7 +40,7 @@ test('the logo fills what room the top bar has, for the Storyteller and a player
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -122,8 +123,8 @@ test("the player view's title keeps its line, and the logo goes first", async ({
 	] as const) {
 		await page.setViewportSize({ width, height: 1000 });
 		await page.goto('/');
-		await page.goto('/play#e=tb');
-		const name = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+		await page.goto(PLAY_FIRST_ROUND);
+		const name = page.getByRole('heading', { name: 'First Round', level: 1 });
 		await expect(name).toBeVisible();
 		await expect(page.getByTestId('page-logo')).toBeVisible({ visible: shown });
 		const print = page.getByRole('button', { name: 'Print script' });

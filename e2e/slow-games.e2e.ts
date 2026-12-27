@@ -12,7 +12,7 @@ import { openTab, playerFrame } from './tabs.ts';
 
 async function newGame(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;
@@ -162,7 +162,7 @@ test('a slow game’s night and day each say how long is left, and the Storytell
 	await seat.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seat).toBeHidden();

@@ -224,7 +224,7 @@ test(
 	'a clock is published, seen at work on its page and used by someone else',
 	{ tag: '@data-check' },
 	async ({ browser }) => {
-		const author = await signedIn(browser, 'clockmaker');
+		const author = await signedIn(browser, 'surveyor');
 		const name = `Full moon ${Date.now().toString(36)}`;
 		await author.page.goto('/library');
 		await author.page.getByLabel('Script file').setInputFiles({

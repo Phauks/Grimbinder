@@ -30,18 +30,22 @@ test('New game opens on Last Orders, which a player joins with nothing to add', 
 	await expect(phone.getByTestId('library-table')).toContainText('No items');
 });
 
-test('a script that names no game plays Clocktower, whatever New game opened on', async ({
-	page
-}) => {
+test('a script that names no game plays Last Orders', async ({ page }) => {
 	await page.goto('/new');
 	await page.getByTestId('script-side').getByText('Custom', { exact: true }).tap();
 	await page
 		.getByTestId('script-import')
 		.fill(
-			JSON.stringify([{ id: '_meta', name: 'Dry Gulch' }, 'chef', 'empath', 'poisoner', 'imp'])
+			JSON.stringify([
+				{ id: '_meta', name: 'Dry Gulch' },
+				'cardcounter',
+				'pianoplayer',
+				'apothecary',
+				'outlaw'
+			])
 		);
 	await page.getByTestId('script-import').press('Enter');
-	await expect(page.getByTestId('new-game-game')).toHaveText('Blood on the Clocktower');
+	await expect(page.getByTestId('new-game-game')).toHaveText('Last Orders');
 	await expect(page.getByTestId('script-choice')).toHaveText('Dry Gulch');
 });
 

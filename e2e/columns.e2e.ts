@@ -41,11 +41,11 @@ async function scrolled(box: Locator, from = 0): Promise<number> {
 }
 async function buildTheBag(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await expect(
-		page.getByRole('checkbox', { name: 'Chef' }).or(page.getByText('Chef'))
+		page.getByRole('checkbox', { name: 'Card Counter' }).or(page.getByText('Card Counter'))
 	).not.toHaveCount(0);
 }
 

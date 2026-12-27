@@ -5,14 +5,14 @@ import { openProfile, setPlayerName } from './player-name.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { addSeat } from './seating.ts';
 
-// Travellers choose on their phones (plan L102; Trevor, 2026-10-31): the Storyteller sends the
-// Travellers allowed, everyone choosing sees the same list, a tap holds one so no one else can
+// Strangers choose on their phones (plan L102; Trevor, 2026-10-31): the Storyteller sends the
+// Strangers allowed, everyone choosing sees the same list, a tap holds one so no one else can
 // take it, the player can change until Confirm, and the Storyteller picks the alignment
-// (https://wiki.bloodontheclocktower.com/Glossary, "Traveller").
+//.
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -59,16 +59,16 @@ async function startNight(page: Page) {
 async function askTraveller(page: Page, seat: number) {
 	await page.getByRole('button', { name: new RegExp(`^Seat ${seat}:`) }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await sheet.getByRole('button', { name: 'Add as a Traveller?' }).tap();
-	return page.getByRole('dialog', { name: 'Add as a Traveller?' });
+	await sheet.getByRole('button', { name: 'Add as a Stranger?' }).tap();
+	return page.getByRole('dialog', { name: 'Add as a Stranger?' });
 }
 
 const row = (page: Page, name: string) =>
 	page
-		.getByRole('dialog', { name: 'Choose your Traveller' })
+		.getByRole('dialog', { name: 'Choose your Stranger' })
 		.getByRole('button', { name: new RegExp(`^${name}`) });
 
-test('Travellers choose on their phones: a tap holds one, Confirm puts it on the seat', async ({
+test('Strangers choose on their phones: a tap holds one, Confirm puts it on the seat', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -81,15 +81,15 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	await nameSeat(page, 2, 'Bo');
 	await nameSeat(page, 3, 'Cy');
 
-	// A Traveller arrives mid-game: Add seat only places the seat, not in play (Trevor,
+	// A Stranger arrives mid-game: Add seat only places the seat, not in play (Trevor,
 	// 2026-11-02). Its token asks "Add as a Traveller?"; with no phone there, Send to their device
 	// starts off. The Storyteller turns it on, ticks the other three and sends the recommended.
 	const seats = await openPane(page, 'Seats');
-	await expect(seats.getByRole('button', { name: 'Travellers choose' })).toHaveCount(0);
+	await expect(seats.getByRole('button', { name: 'Strangers choose' })).toHaveCount(0);
 	await closePane(page);
 	await startNight(page);
 	await addSeat(page, /^Place between Cy and /);
-	await expect(page.getByRole('dialog', { name: 'Add as a Traveller?' })).toHaveCount(0);
+	await expect(page.getByRole('dialog', { name: 'Add as a Stranger?' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /^Seat 4:/ })).toHaveAccessibleName(/not in play/);
 	const ask = await askTraveller(page, 4);
 	const phones = ask.getByRole('checkbox', { name: 'Send to their device' });
@@ -101,12 +101,12 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	// Selection (Trevor, 2026-11-01): All, Recommended (shown), or Custom (the full list).
 	await send.getByRole('combobox', { name: 'Selection' }).tap();
 	await expect(page.getByRole('option')).toHaveText([
-		'All Travellers',
-		'Recommended Travellers',
+		'All Strangers',
+		'Recommended Strangers',
 		'Custom'
 	]);
-	await page.getByRole('option', { name: 'Recommended Travellers' }).tap();
-	await expect(send.getByTestId('traveller-pick-recommended')).toContainText('Scapegoat');
+	await page.getByRole('option', { name: 'Recommended Strangers' }).tap();
+	await expect(send.getByTestId('traveller-pick-recommended')).toContainText('Fall Guy');
 	for (const name of ['Ana', 'Bo', 'Cy']) await send.getByText(name, { exact: true }).tap();
 	await page.getByRole('button', { name: 'Send' }).tap();
 	// The phones choose in the background (Trevor, 2026-11-02): the pop-up closes, and the new
@@ -114,34 +114,34 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	await expect(ask).toBeHidden();
 	const status = page.getByTestId('traveller-pick-status');
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
-	await sheet.getByRole('button', { name: 'Travellers choose' }).tap();
+	await sheet.getByRole('button', { name: 'Strangers choose' }).tap();
 	await expect(status).toContainText('Choosing');
 
-	// Both phones get the same list: Trouble Brewing's own Travellers.
-	await expect(row(ana, 'Scapegoat')).toBeVisible();
-	await expect(row(bo, 'Thief')).toBeVisible();
-	await expect(row(ana, 'Harlot')).toHaveCount(0);
+	// Both phones get the same list: First Round's own Strangers.
+	await expect(row(ana, 'Fall Guy')).toBeVisible();
+	await expect(row(bo, 'Vote Snatcher')).toBeVisible();
+	await expect(row(ana, 'Late Caller')).toHaveCount(0);
 
-	// Ana holds the Scapegoat: Bo can't take it, and sees who holds it.
-	await row(ana, 'Scapegoat').tap();
-	await expect(row(ana, 'Scapegoat')).toHaveAttribute('aria-current', 'true');
-	await expect(row(bo, 'Scapegoat')).toBeDisabled();
-	await expect(status).toContainText(/Scapegoat\s*held/);
+	// Ana holds the Fall Guy: Bo can't take it, and sees who holds it.
+	await row(ana, 'Fall Guy').tap();
+	await expect(row(ana, 'Fall Guy')).toHaveAttribute('aria-current', 'true');
+	await expect(row(bo, 'Fall Guy')).toBeDisabled();
+	await expect(status).toContainText(/Fall Guy\s*held/);
 
-	// Ana changes her mind before sending: the Scapegoat is free again.
-	await row(ana, 'Thief').tap();
-	await expect(row(bo, 'Scapegoat')).toBeEnabled();
-	await expect(row(bo, 'Thief')).toBeDisabled();
+	// Ana changes her mind before sending: the Fall Guy is free again.
+	await row(ana, 'Vote Snatcher').tap();
+	await expect(row(bo, 'Fall Guy')).toBeEnabled();
+	await expect(row(bo, 'Vote Snatcher')).toBeDisabled();
 	await ana
-		.getByRole('dialog', { name: 'Choose your Traveller' })
+		.getByRole('dialog', { name: 'Choose your Stranger' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(row(ana, 'Thief')).toHaveAccessibleName(/Sent/);
+	await expect(row(ana, 'Vote Snatcher')).toHaveAccessibleName(/Sent/);
 	// Locked once sent.
-	await expect(row(ana, 'Scapegoat')).toBeDisabled();
+	await expect(row(ana, 'Fall Guy')).toBeDisabled();
 
 	// The Storyteller sees it confirmed.
-	await expect(status).toContainText(/Thief\s*confirmed/);
+	await expect(status).toContainText(/Vote Snatcher\s*confirmed/);
 
 	// Cy has no phone: the Storyteller picks for them.
 	await status
@@ -150,23 +150,27 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 		.getByRole('button', { name: 'Pick' })
 		.tap();
 	const pickFor = page.getByRole('dialog', { name: 'Pick for Cy' });
-	await expect(pickFor.getByRole('button', { name: /^Thief/ })).toHaveCount(0);
-	await pickFor.getByRole('button', { name: /^Beggar/ }).tap();
-	await expect(status).toContainText(/Beggar\s*confirmed/);
-	await expect(row(bo, 'Beggar')).toBeDisabled();
+	await expect(pickFor.getByRole('button', { name: /^Vote Snatcher/ })).toHaveCount(0);
+	await pickFor.getByRole('button', { name: /^Panhandler/ }).tap();
+	await expect(status).toContainText(/Panhandler\s*confirmed/);
+	await expect(row(bo, 'Panhandler')).toBeDisabled();
 
-	// The alignment waits for the Traveller alignment step or the seat (Trevor, 2026-11-01).
+	// The alignment waits for the Stranger alignment step or the seat (Trevor, 2026-11-01).
 	await expect(status.getByRole('combobox')).toHaveCount(0);
 
-	// Confirmed Travellers are on their seats (stopping, then closing Seat 4's sheet under it).
+	// Confirmed Strangers are on their seats (stopping, then closing Seat 4's sheet under it).
 	await page.getByRole('button', { name: 'Stop choosing' }).tap();
 	await expect(status).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	await expect(page.getByRole('button', { name: /^Seat 1: Ana/ })).toHaveAccessibleName(/Thief/);
-	await expect(page.getByRole('button', { name: /^Seat 3: Cy/ })).toHaveAccessibleName(/Beggar/);
+	await expect(page.getByRole('button', { name: /^Seat 1: Ana/ })).toHaveAccessibleName(
+		/Vote Snatcher/
+	);
+	await expect(page.getByRole('button', { name: /^Seat 3: Cy/ })).toHaveAccessibleName(
+		/Panhandler/
+	);
 
-	// The next arrival: seats with a character token, Travellers too, are shown but greyed.
+	// The next arrival: seats with a character token, Strangers too, are shown but greyed.
 	await addSeat(page, /^Place between Bo and /);
 	await (await askTraveller(page, 3)).getByText('Send to their device').tap();
 	await expect(send.getByRole('checkbox', { name: 'Ana' })).toBeDisabled();
@@ -177,11 +181,11 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	await bo.context().close();
 });
 
-test('a Traveller arriving with no room open is picked here', async ({ page }) => {
+test('a Stranger arriving with no room open is picked here', async ({ page }) => {
 	// "Add as a Traveller?" on a seat added mid-game (Trevor, 2026-11-02): with no room, Send to
-	// their phone is off and the allowed Travellers are a list to tap; the alignment waits.
+	// their phone is off and the allowed Strangers are a list to tap; the alignment waits.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await startNight(page);
@@ -192,9 +196,11 @@ test('a Traveller arriving with no room open is picked here', async ({ page }) =
 	await expect(phones).toBeDisabled();
 	await ask
 		.getByTestId('traveller-pick-here')
-		.getByRole('button', { name: /^Thief/ })
+		.getByRole('button', { name: /^Vote Snatcher/ })
 		.tap();
 	await expect(ask).toBeHidden();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: /^Seat 3:/ })).toHaveAccessibleName(/Thief/);
+	await expect(page.getByRole('button', { name: /^Seat 3:/ })).toHaveAccessibleName(
+		/Vote Snatcher/
+	);
 });

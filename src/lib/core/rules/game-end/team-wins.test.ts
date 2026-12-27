@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { gameEnds } from './game-end.ts';
@@ -24,7 +24,7 @@ vi.mock('#lib/core/data/ruleset/index.ts', async (original) => {
 });
 
 used.ruleset = {
-	...BOTC,
+	...MAIN_GAME,
 	alignments: [
 		{
 			id: 'good',

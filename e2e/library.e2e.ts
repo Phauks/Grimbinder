@@ -1,4 +1,4 @@
-import { BOTC_VERSION } from './shell.ts';
+import { GAME_VERSION } from './shell.ts';
 import { expect, test, type Page } from '@playwright/test';
 import {
 	itemAction,
@@ -18,11 +18,11 @@ import { botcHas } from './script-sites.ts';
 
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-	'washerwoman',
-	'chef',
-	'saint',
-	'poisoner',
-	'imp'
+	'barkeep',
+	'cardcounter',
+	'folkhero',
+	'apothecary',
+	'outlaw'
 ];
 
 const row = (page: Page, name: string | RegExp = 'Storm Front') =>
@@ -129,7 +129,7 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 
 	// Search finds items in every folder and says where each one is.
 	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
-	await search(page, 'washerwoman');
+	await search(page, 'barkeep');
 	await expect(row(page)).toContainText('Club night / Teensy');
 	await page.getByRole('searchbox', { name: 'Search the Library' }).fill('');
 
@@ -227,7 +227,11 @@ test('Select several moves, tags and deletes the ticked items at once', async ({
 	await page.goto('/library');
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
 	for (const name of ['Pocket Storm', 'Long Winter']) {
-		const script = [{ id: '_meta', name }, 'imp', name === 'Long Winter' ? 'chef' : 'saint'];
+		const script = [
+			{ id: '_meta', name },
+			'outlaw',
+			name === 'Long Winter' ? 'cardcounter' : 'folkhero'
+		];
 		await (await addScript(page, script)).getByRole('button', { name: 'Close' }).tap();
 	}
 	await newFolder(page, 'Club night');
@@ -306,7 +310,7 @@ test('+ adds anything: a file, a new script, character or game, a folder', async
 	await builder.getByTestId('character-ability').fill('Each night, learn something.');
 	await builder.getByRole('button', { name: 'Confirm' }).tap();
 	await pane(page, 'Lamp Lighter').getByRole('button', { name: 'Close' }).tap();
-	await expect(row(page, 'Lamp Lighter')).toContainText('Character · Townsfolk');
+	await expect(row(page, 'Lamp Lighter')).toContainText('Character · Citizen');
 });
 
 // Trevor (2026-10-22): "add a download button to the library next to the other buttons".
@@ -363,7 +367,7 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	await expect(fun).toHaveAttribute('aria-pressed', 'true');
 	// Every saved script opens in the Script builder (Trevor, 2026-10-17).
 	await expect(script.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
-	await expect(script.getByTestId('script-sheet')).toContainText('Washerwoman');
+	await expect(script.getByTestId('script-sheet')).toContainText('Barkeep');
 	await script.getByRole('button', { name: 'Close' }).tap();
 
 	// A tag in the sidebar shows what carries it, from every folder.
@@ -502,7 +506,10 @@ test('characters and character collections are Library items too', async ({ page
 	await expect(collection.getByTestId('library-collection')).toContainText('No characters');
 	await collection.getByRole('button', { name: 'Choose characters' }).tap();
 	const choose = page.getByRole('dialog', { name: 'Choose characters' });
-	await choose.getByRole('button', { name: /^Chef/ }).first().tap();
+	await choose
+		.getByRole('button', { name: /^Card Counter/ })
+		.first()
+		.tap();
 	await choose
 		.getByRole('button', { name: /^Lamp Lighter/ })
 		.first()
@@ -510,7 +517,7 @@ test('characters and character collections are Library items too', async ({ page
 	await choose.getByRole('button', { name: 'Close' }).tap();
 	const members = collection.getByRole('list', { name: 'Characters' });
 	await expect(members.getByRole('listitem')).toHaveCount(2);
-	await expect(members).toContainText('Chef');
+	await expect(members).toContainText('Card Counter');
 	await expect(members).toContainText('Lamp Lighter');
 	await collection.getByRole('button', { name: 'Close' }).tap();
 
@@ -546,7 +553,7 @@ test('a script saved without a name is named after the time it was saved', async
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'nameless.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: '' }, 'chef', 'imp']))
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: '' }, 'cardcounter', 'outlaw']))
 	});
 	const timeName = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 	await expect(
@@ -656,8 +663,14 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	const collection = pane(page, 'Lamp set');
 	await collection.getByRole('button', { name: 'Choose characters' }).tap();
 	const choose = page.getByRole('dialog', { name: 'Choose characters' });
-	await choose.getByRole('button', { name: /^Chef/ }).first().tap();
-	await choose.getByRole('button', { name: /^Imp/ }).first().tap();
+	await choose
+		.getByRole('button', { name: /^Card Counter/ })
+		.first()
+		.tap();
+	await choose
+		.getByRole('button', { name: /^Outlaw/ })
+		.first()
+		.tap();
 	await choose.getByRole('button', { name: 'Close' }).tap();
 
 	// Into a script: everything carries over.
@@ -698,14 +711,17 @@ test.describe('in a computer window', () => {
 		// Trevor (2026-10-18): "open it to the right side, not as a modal".
 		await page.goto('/library');
 		await addStormFront(page);
-		await addScript(page, [{ id: '_meta', name: 'Pocket Storm' }, 'chef', 'saint', 'imp']);
+		await addScript(page, [
+			{ id: '_meta', name: 'Pocket Storm' },
+			'cardcounter',
+			'folkhero',
+			'outlaw'
+		]);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(pane(page, 'Pocket Storm')).toBeVisible();
 		// Another row swaps what the pane shows; nothing to close first.
 		await row(page).click();
-		await expect(pane(page, 'Storm Front').getByTestId('script-sheet')).toContainText(
-			'Washerwoman'
-		);
+		await expect(pane(page, 'Storm Front').getByTestId('script-sheet')).toContainText('Barkeep');
 		// One main button, Edit, and the rest in words under ⋯ (Trevor, 2026-12-23).
 		const buttons = pane(page, 'Storm Front').getByTestId('library-item-actions');
 		await expect(buttons.getByRole('button')).toHaveText(['Play', 'Edit', '']);
@@ -812,7 +828,7 @@ test.describe('in a computer window', () => {
 		// From the preview, Open puts the same item in a window; closing it keeps the preview.
 		await pane(page, 'Storm Front').getByRole('button', { name: 'Open in a window' }).click();
 		const window = page.getByRole('dialog', { name: 'Storm Front' });
-		await expect(window.getByTestId('script-sheet')).toContainText('Washerwoman');
+		await expect(window.getByTestId('script-sheet')).toContainText('Barkeep');
 		await window.getByRole('button', { name: 'Close' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(page.getByRole('region', { name: 'Storm Front' })).toBeVisible();
@@ -832,7 +848,7 @@ test.describe('in a computer window', () => {
 		await page.reload();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 		await row(page).click();
-		await expect(window.getByTestId('script-sheet')).toContainText('Washerwoman');
+		await expect(window.getByTestId('script-sheet')).toContainText('Barkeep');
 		await window.getByRole('button', { name: 'Close' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await toggle.click();
@@ -865,7 +881,7 @@ test('a script shows the same details as in Search, and plays from there', async
 		await expect(details.getByRole('term').filter({ hasText: fact }).first()).toBeVisible();
 	}
 	await expect(script.getByTestId('script-checks')).toBeVisible();
-	await expect(script.getByTestId('script-sheet')).toContainText('Washerwoman');
+	await expect(script.getByTestId('script-sheet')).toContainText('Barkeep');
 	await expect(await itemAction(script, 'Print')).toBeEnabled();
 	await expect(await itemAction(script, 'Share')).toBeEnabled();
 	await page.keyboard.press('Escape');
@@ -878,9 +894,27 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 	await page.goto('/library');
 	const long = [
 		{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-		...['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'],
-		...['undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor'],
-		...['butler', 'drunk', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
+		...['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'],
+		...[
+			'coroner',
+			'deputy',
+			'telegraphoperator',
+			'newlywed',
+			'gunfighter',
+			'sheriff',
+			'saloonowner'
+		],
+		...[
+			'hiredhand',
+			'impostor',
+			'loner',
+			'folkhero',
+			'apothecary',
+			'peepingtom',
+			'righthand',
+			'railroadtycoon',
+			'outlaw'
+		]
 	];
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'storm-front.json',
@@ -888,15 +922,15 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 		buffer: Buffer.from(JSON.stringify(long))
 	});
 	const script = pane(page, 'Storm Front');
-	await expect(script.getByTestId('script-sheet')).toContainText('Imp');
+	await expect(script.getByTestId('script-sheet')).toContainText('Outlaw');
 	const scroller = script.getByTestId('library-pane');
 	expect(
 		await scroller.evaluate((el) => el.scrollHeight > el.clientHeight),
 		'the script is longer than the dialog'
 	).toBe(true);
 	// Part way down, a pinned type heading stops right under the pinned script header, with
-	// no row showing between them (Trevor, 2026-11-06: Preacher sat above Townsfolk).
-	const townsfolk = script.getByRole('button', { name: /Townsfolk/ }).first();
+	// no row showing between them (Trevor, 2026-11-06: Temperance Speaker sat above Citizens).
+	const townsfolk = script.getByRole('button', { name: /Citizens/ }).first();
 	const typeTop = await townsfolk.evaluate((el) => el.getBoundingClientRect().top);
 	await scroller.evaluate((el, by) => el.scrollBy(0, by), typeTop);
 	await expect
@@ -912,7 +946,7 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 		.poll(() => scroller.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 2))
 		.toBe(true);
 	await expect(
-		script.getByTestId('script-sheet').getByText('Imp', { exact: true }).last()
+		script.getByTestId('script-sheet').getByText('Outlaw', { exact: true }).last()
 	).toBeInViewport();
 	await noSidewaysScroll(page);
 });
@@ -944,7 +978,7 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	const content = (version: string) => [
 		{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
 		...homebrew.slice(1),
-		...(version === '1.1.0' ? ['mayor'] : [])
+		...(version === '1.1.0' ? ['saloonowner'] : [])
 	];
 	await botcHas(page, {
 		number: 1900,
@@ -960,7 +994,7 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 		.getByRole('button', { name: /^Storm Front/ })
 		.tap();
 	const search = page.getByRole('complementary', { name: 'Script details' });
-	await expect(search.getByTestId('script-sheet')).toContainText('Washerwoman');
+	await expect(search.getByTestId('script-sheet')).toContainText('Barkeep');
 	await search.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(search.getByRole('button', { name: 'Save', exact: true })).toHaveAttribute(
 		'aria-pressed',
@@ -978,7 +1012,7 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	await expect(script.getByTestId('newer-version').getByRole('button')).toHaveText('Newer: 1.1.0');
 	await script.getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: /^1\.1\.0/ }).tap();
-	await expect(script.getByTestId('script-sheet')).toContainText('Mayor');
+	await expect(script.getByTestId('script-sheet')).toContainText('Saloon Owner');
 	// Only a preview until saved: the Library still holds 1.0.0, so nothing here deletes it.
 	await expect(save).toBeVisible();
 	await expect(play).toHaveCount(0);
@@ -1006,14 +1040,14 @@ test('a script edited in the Script builder is marked as a variation, with what 
 	await page.goto('/library');
 	await (await addStormFront(page)).getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(page).toHaveURL(/\/build-script$/);
-	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front (no Saint)');
+	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front (no Folk Hero)');
 	await page
 		.getByTestId('character-picker')
-		.getByRole('button', { name: 'Saint', exact: true })
+		.getByRole('button', { name: 'Folk Hero', exact: true })
 		.tap();
 	await page
 		.getByTestId('character-picker')
-		.getByRole('button', { name: 'Mayor', exact: true })
+		.getByRole('button', { name: 'Saloon Owner', exact: true })
 		.tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
@@ -1021,14 +1055,14 @@ test('a script edited in the Script builder is marked as a variation, with what 
 	await page.goto('/library');
 	// The original stays in the Library beside the variation.
 	await expect(row(page)).toHaveCount(2);
-	await row(page, /^Storm Front \(no Saint\)/).tap();
-	const script = pane(page, 'Storm Front (no Saint)');
+	await row(page, /^Storm Front \(no Folk Hero\)/).tap();
+	const script = pane(page, 'Storm Front (no Folk Hero)');
 	await expect(script.getByTestId('variation-of')).toContainText('Storm Front');
 	await script.getByRole('button', { name: 'What changed' }).tap();
 	const changes = page.getByTestId('variation-changes');
-	await expect(changes).toContainText('Storm Front (no Saint)');
-	await expect(changes.getByRole('definition').nth(4)).toContainText('Mayor');
-	await expect(changes.getByRole('definition').nth(5)).toContainText('Saint');
+	await expect(changes).toContainText('Storm Front (no Folk Hero)');
+	await expect(changes.getByRole('definition').nth(4)).toContainText('Saloon Owner');
+	await expect(changes.getByRole('definition').nth(5)).toContainText('Folk Hero');
 	await noSidewaysScroll(page);
 });
 
@@ -1093,10 +1127,10 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'tiny-mode',
 		name: 'Tiny Mode',
-		games: [{ id: 'botc', version: BOTC_VERSION }],
+		games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 		sources: [{ title: 'Our group', url: 'https://example.com/tiny' }],
 		// Setting the counts makes it a game mode (one format, labelled by its parts).
-		setup: { counts: { kind: 'table' }, restricted: { banned: ['pithag'] } }
+		setup: { counts: { kind: 'table' }, restricted: { banned: ['taxidermist'] } }
 	});
 	const mode = pane(page, 'Tiny Mode');
 	await expect(mode.getByTestId('library-mode')).toBeVisible();
@@ -1107,7 +1141,7 @@ test('game mode and special rule files are Library items, added and opened like 
 		format: 2,
 		id: 'quiet-rule',
 		name: 'Quiet Rule',
-		games: [{ id: 'botc', version: BOTC_VERSION }],
+		games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	});

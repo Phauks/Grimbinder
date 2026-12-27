@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
 import { buildBag, openStep } from './bag-steps.ts';
-import { chooseClocktower, chooseGame, pickModes, pickScript } from './new-game.ts';
+import { chooseGame, pickModes, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addGameModes } from './game-mode-files.ts';
 
@@ -24,10 +24,10 @@ async function create(page: Page): Promise<void> {
 /** Two characters and a bluff chosen, on the Bluffs step. */
 async function chooseSome(page: Page): Promise<void> {
 	await openStep(page, 'Characters');
-	await tapCharacter(page, 'Empath');
-	await tapCharacter(page, 'Imp');
+	await tapCharacter(page, 'Piano Player');
+	await tapCharacter(page, 'Outlaw');
 	await openStep(page, 'Bluffs');
-	await tapCharacter(page, 'Chef');
+	await tapCharacter(page, 'Card Counter');
 	await expect(step(page, 'Bluffs 1/3')).toHaveAttribute('aria-selected', 'true');
 }
 
@@ -36,7 +36,7 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 		page
 	}) => {
 		await page.goto('/new');
-		await pickScript(page, 'Trouble Brewing');
+		await pickScript(page, 'First Round');
 		await create(page);
 		await chooseSome(page);
 		const back = async (name: string) => {
@@ -61,21 +61,20 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 
 test('another script starts empty, and so does New game opened afresh', async ({ page }) => {
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await create(page);
 	await chooseSome(page);
 	for (const name of ['Characters', 'Players', 'New game'])
 		await bar(page).getByRole('button', { name }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await create(page);
 	await expect(step(page, 'Characters 0/8')).toBeVisible();
 
-	await chooseSomeOf(page, 'Sailor');
+	await chooseSomeOf(page, 'Riverboat Captain');
 	for (const name of ['Players', 'New game']) await bar(page).getByRole('button', { name }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await create(page);
 	await expect(step(page, 'Characters 0/8')).toBeVisible();
 });
@@ -91,7 +90,6 @@ test('the browser’s Back from New game skips the setup of the game that was dr
 }) => {
 	await page.goto('/rules');
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await create(page);
 	await chooseSome(page);
 	await openStep(page, 'Characters');
@@ -114,17 +112,16 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 }) => {
 	await addGameModes(page);
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
 	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
-	await page.getByRole('option', { name: 'Bad Moon Rising', exact: true }).tap();
+	await page.getByRole('option', { name: 'Bad Blood', exact: true }).tap();
 	await pickNumber(panel, 'Players', 5);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const first = page.url();
 	await openStep(page, 'Characters');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await tapCharacter(page, name);
 	await buildBag(page);
 	await expect(page).not.toHaveURL(first);
@@ -139,7 +136,13 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	await expect(page).toHaveURL(second);
 
 	await openStep(page, 'Characters');
-	for (const name of ['Grandmother', 'Sailor', 'Chambermaid', 'Godfather', 'Zombuul'])
+	for (const name of [
+		'Godparent',
+		'Riverboat Captain',
+		'Night Porter',
+		'Cattle Rustler',
+		'Revenant'
+	])
 		await tapCharacter(page, name);
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/towns\/[\w-]+\/review$/);
@@ -151,14 +154,12 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	for (const name of ['Players', 'Town 1', 'Players', 'New game'])
 		await bar(page).getByRole('button', { name }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
-	await expect(panel.getByRole('combobox', { name: 'Town 2 script' })).toContainText(
-		'Bad Moon Rising'
-	);
+	await expect(panel.getByRole('combobox', { name: 'Town 2 script' })).toContainText('Bad Blood');
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(step(page, 'Characters 5/5')).toBeVisible();
 	await buildBag(page);
 	await expect(step(page, 'Characters 5/5')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Grandmother', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Godparent', exact: true })).toBeVisible();
 });
 
 for (const { game, path } of [
@@ -187,7 +188,6 @@ test(
 	async ({ page }) => {
 		await addGameModes(page);
 		await page.goto('/new');
-		await chooseClocktower(page);
 		await pickModes(page, 'Flesh and Bone (Beta)');
 		await create(page);
 		await page.getByTestId('game-options').getByRole('button', { name: 'Game settings' }).tap();

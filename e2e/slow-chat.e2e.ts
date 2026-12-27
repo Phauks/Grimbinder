@@ -44,13 +44,13 @@ test('a private message waits for a player who is away, and its writer deletes i
 	await expect(toDev).toContainText(
 		'Kept until a week after the game. Only you and Dev can read it.'
 	);
-	await send(toDev, 'Are you the Imp?');
+	await send(toDev, 'Are you the Outlaw?');
 	await send(toDev, 'Oops');
 
 	await dev.goto(devAway);
 	await openTab(dev, 'Chat');
 	const fromCat = await openChat(chats(dev), 'Cat');
-	await expect(words(fromCat, 'Are you the Imp?')).toBeVisible();
+	await expect(words(fromCat, 'Are you the Outlaw?')).toBeVisible();
 	await dev.screenshot({ path: testInfo.outputPath('kept.png') });
 
 	// Deleted by its writer, it goes from both; the other person's can't be deleted.
@@ -73,7 +73,7 @@ test('a private message waits for a player who is away, and its writer deletes i
 	await openTab(dev, 'Chat');
 	await toChatList(chats(dev));
 	const row = chats(dev).getByTestId('chat-list-item').filter({ hasText: 'Cat' });
-	await expect(row).toContainText('Are you the Imp?');
+	await expect(row).toContainText('Are you the Outlaw?');
 	await expect(row).not.toHaveAccessibleName(/unread/);
 
 	// Turning chat off deletes it all, so the Storyteller is asked first.
@@ -89,7 +89,7 @@ test('a private message waits for a player who is away, and its writer deletes i
 	await dev.reload();
 	await openTab(dev, 'Chat');
 	await toChatList(chats(dev));
-	await expect(row).not.toContainText('Are you the Imp?');
+	await expect(row).not.toContainText('Are you the Outlaw?');
 	for (const phone of [cat, dev]) await phone.context().close();
 });
 

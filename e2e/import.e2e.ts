@@ -1,41 +1,29 @@
 import { openImport } from './library-actions.ts';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import {
-	chooseClocktower,
-	chooseCollection,
-	chooseCustom,
-	chooseScript,
-	openModesAndRules
-} from './new-game.ts';
-import { partsOf } from './shell.ts';
+import { chooseCollection, chooseCustom, chooseScript, openModesAndRules } from './new-game.ts';
+import { GAME_VERSION, mainGame, partsOf } from './shell.ts';
 
 /**
  * Importing on New game (Trevor, 2026-12-22, picked "Collections or Custom"): the Script card's
  * Custom side takes a link, pasted JSON, a file or a photo over this device's own scripts, and
  * one Import box takes a script, rule, mode or game wherever it opens.
  */
-const ruleset = (id: string) =>
-	JSON.parse(
-		readFileSync(new URL(`../src/lib/core/data/ruleset/${id}.json`, import.meta.url), 'utf8')
-	) as Record<string, unknown>;
-const BOTC_VERSION = ruleset('botc').version;
 
 const dryGulch = [
 	{ id: '_meta', name: 'Dry Gulch', author: 'Sample author' },
-	...['washerwoman', 'chef', 'empath', 'monk', 'drunk', 'poisoner', 'imp']
+	...['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'impostor', 'apothecary', 'outlaw']
 ];
 const rule = {
 	kind: 'special-rule',
 	format: 2,
 	id: 'high-noon',
 	name: 'High Noon',
-	games: [{ id: 'botc', version: BOTC_VERSION }],
+	games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 	sources: [{ title: 'Our group', url: 'https://example.com/noon' }],
 	setup: { text: ['On day 3, everyone must nominate.'] }
 };
 
-/** A game of one's own, made from Blood on the Clocktower's parts. */
+/** A game of one's own, made from Last Orders' parts. */
 function tumbleweed() {
 	return {
 		kind: 'game',
@@ -45,7 +33,7 @@ function tumbleweed() {
 		version: 1,
 		sources: [],
 		setup: {},
-		game: partsOf(ruleset('botc'))
+		game: partsOf(mainGame)
 	};
 }
 
@@ -68,7 +56,7 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Bad Moon Rising');
+	await chooseScript(page, 'Bad Blood');
 	const side = page.getByTestId('script-side');
 	const top = async () => (await list(page).boundingBox())!.y - (await side.boundingBox())!.y;
 	await page.evaluate(() => document.fonts.ready);
@@ -94,8 +82,8 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	await expect(field(page)).toHaveValue('');
 	expect(await top()).toBeCloseTo(before, 0);
 
-	await chooseCollection(page, 'Starter');
-	await expect(page.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
+	await chooseCollection(page, 'Last Orders');
+	await expect(page.getByTestId('script-choice')).toHaveText('Bad Blood');
 	await chooseCustom(page);
 	await expect(page.getByTestId('script-choice')).toHaveText('Dry Gulch');
 });
@@ -129,7 +117,6 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 }) => {
 	await page.route('https://scripts.example/rule.json', (route) => route.fulfill({ json: rule }));
 	await page.goto('/new');
-	await chooseClocktower(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const text = box(page).getByTestId('import-text');
@@ -154,7 +141,6 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 
 test('a rule pasted in Custom is turned on, and the script stays', async ({ page }) => {
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(rule));
 	await expect(page.getByTestId('modes-and-rules')).toContainText('High Noon');

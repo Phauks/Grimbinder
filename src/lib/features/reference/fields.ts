@@ -10,7 +10,6 @@ export const FIELD_IDS = [
 	'token',
 	'name',
 	'type',
-	'edition',
 	'icons',
 	'alignment',
 	'setup',
@@ -42,7 +41,6 @@ const FIELDS: readonly Omit<ReferenceField, 'label'>[] = [
 	{ id: 'token' },
 	{ id: 'name' },
 	{ id: 'type' },
-	{ id: 'edition' },
 	// Every icon the character has (good, evil, unaligned); the token shows only one.
 	{ id: 'icons' },
 	{ id: 'alignment' },

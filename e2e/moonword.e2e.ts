@@ -5,8 +5,8 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * Moonword (Trevor, 2026-12-17, the fifth of the secret word family), on one phone passed round
- * the table and then kept by the Mayor as the answer board: each player sees their secret role,
- * the Mayor, the Seer and the werewolf the word too; the Mayor answers from a limited stock on
+ * the table and then kept by the Saloon Owner as the answer board: each player sees their secret role,
+ * the Saloon Owner, the Seer and the werewolf the word too; the Saloon Owner answers from a limited stock on
  * the day clock; then the werewolves hunt the Seer, or the table hunts a werewolf.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
@@ -22,7 +22,7 @@ async function saved(page: Page): Promise<Saved> {
 	return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY);
 }
 
-/** Where the Mayor, the Seer and the Werewolf sit, and the word. */
+/** Where the Saloon Owner, the Seer and the Werewolf sit, and the word. */
 async function startAndDeal(page: Page) {
 	await createGame(page, 'Moonword', /\/question-games\/wildheart-moonword$/);
 	await addPlayers(page, PLAYERS);
@@ -39,7 +39,7 @@ async function startAndDeal(page: Page) {
 		const secret = page.getByTestId('word-game-secret');
 		const role = seat === round.seer ? 'Seer' : seat === round.werewolf ? 'Werewolf' : 'Villager';
 		const knows = seat === round.mayor || role !== 'Villager';
-		await expect(secret).toContainText(seat === round.mayor ? `Mayor` : role);
+		await expect(secret).toContainText(seat === round.mayor ? `Saloon Owner` : role);
 		await expect(secret).toContainText(role);
 		if (knows) await expect(secret).toContainText(round.word);
 		else await expect(secret).not.toContainText('The word');
@@ -56,7 +56,7 @@ async function startAndDeal(page: Page) {
 
 test.beforeEach(({ page }) => addGameFiles(page, 'moonword'));
 
-test('the Mayor answers from the board, the word is found and the werewolves miss the Seer', async ({
+test('the Saloon Owner answers from the board, the word is found and the werewolves miss the Seer', async ({
 	page
 }) => {
 	const round = await startAndDeal(page);
@@ -70,7 +70,7 @@ test('the Mayor answers from the board, the word is found and the werewolves mis
 	await expect(board.getByRole('button', { name: /^So close/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Correct' }).tap();
 	await expect(page.getByText(`${round.word} was found.`, { exact: false })).toBeVisible();
-	// Neither the Mayor nor a werewolf, who has just shown themselves, can be the Seer.
+	// Neither the Saloon Owner nor a werewolf, who has just shown themselves, can be the Seer.
 	const known = [round.mayor, round.werewolf];
 	const wrong = PLAYERS.find((_, seat) => !known.includes(seat) && seat !== round.seer)!;
 	for (const index of known) await expect(seat(page, index)).toBeDisabled();
@@ -101,7 +101,7 @@ test('when time runs out, the table points at the werewolf and catches them', as
 	);
 });
 
-test('on their own devices the Mayor answers for all to see, and the werewolf names the Seer', async ({
+test('on their own devices the Saloon Owner answers for all to see, and the werewolf names the Seer', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -115,11 +115,11 @@ test('on their own devices the Mayor answers for all to see, and the werewolf na
 		);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const cards = await lookAtCards(phones);
-	const mayor = cards.findIndex((card) => card.includes('Mayor'));
+	const mayor = cards.findIndex((card) => card.includes('Saloon Owner'));
 	const seer = cards.findIndex((card) => card.includes('Seer'));
 	const werewolf = cards.findIndex((card) => card.includes('Werewolf'));
 
-	// The clock runs by itself once everyone has looked; the board is on the Mayor's device.
+	// The clock runs by itself once everyone has looked; the board is on the Saloon Owner's device.
 	await expect(phones[seer].getByTestId('wildheart-moonword-clock')).toHaveText(/^3:\d\d$/);
 	await expect(phones[seer].getByTestId('wildheart-moonword-board')).toHaveCount(0);
 	const board = phones[mayor].getByTestId('wildheart-moonword-board');

@@ -5,18 +5,18 @@ import { tapStartGame } from './start-game.ts';
 import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
 import { addSpecialRules } from './special-rules.ts';
 
-// The Savant information sheet (L2): one true and one false statement from the grimoire,
-// from the Savant seat's ⋯ menu (https://wiki.bloodontheclocktower.com/Savant).
+// The Snake Oil Seller information sheet (L2): one true and one false statement from the grimoire,
+// from the Snake Oil Seller seat's ⋯ menu.
 
 const CAST = [
-	'Savant',
-	'Clockmaker',
-	'Dreamer',
-	'Snake Charmer',
-	'Mutant',
-	'Witch',
-	'Philosopher',
-	'Vigormortis'
+	'Snake Oil Seller',
+	'Surveyor',
+	'Hypnotist',
+	'Rattlesnake Handler',
+	'Oddity',
+	'Hexer',
+	'Jack of All Trades',
+	'Bone Rancher'
 ];
 
 async function openSeat(page: Page, number: number) {
@@ -31,11 +31,11 @@ async function closeSheet(page: Page) {
 	await expect(page.locator('[data-scope="drawer"][data-part="content"]')).toBeHidden();
 }
 
-test('the Savant seat offers one true and one false statement, each cycled or written on its own', async ({
+test('the Snake Oil Seller seat offers one true and one false statement, each cycled or written on its own', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -50,8 +50,11 @@ test('the Savant seat offers one true and one false statement, each cycled or wr
 
 	const sheet = await openSeat(page, 1);
 	await sheet.getByRole('button', { name: 'Seat actions' }).tap();
-	await page.getByRole('dialog').getByRole('button', { name: 'Savant information…' }).tap();
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	await page
+		.getByRole('dialog')
+		.getByRole('button', { name: 'Snake Oil Seller information…' })
+		.tap();
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	const lines = savant.getByTestId('savant-line');
 	await expect(lines).toHaveCount(2);
 	// One true and one false, in either order.
@@ -74,7 +77,7 @@ test('the Savant seat offers one true and one false statement, each cycled or wr
 	await expect(savant.locator('[data-truth="true"]')).toHaveCount(1);
 	await expect(savant.locator('[data-truth="false"]')).toHaveCount(1);
 
-	// Both false on request (a drunk or poisoned Savant may hear two of a kind).
+	// Both false on request (a drunk or poisoned Snake Oil Seller may hear two of a kind).
 	await savant.getByRole('combobox', { name: 'Statements' }).tap();
 	await page.getByRole('option', { name: 'Both false' }).tap();
 	await expect(savant.locator('[data-truth="false"]')).toHaveCount(2);
@@ -102,11 +105,13 @@ test('the Savant seat offers one true and one false statement, each cycled or wr
 	await expect(savant).toBeHidden();
 });
 
-test('the day view recommends Savant information until it is set for today', async ({ page }) => {
+test('the day view recommends Snake Oil Seller information until it is set for today', async ({
+	page
+}) => {
 	// Eight character picks first: past 30s on a loaded runner, as in the tests below.
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -124,7 +129,7 @@ test('the day view recommends Savant information until it is set for today', asy
 	await expect(info).toHaveCount(1);
 	await expect(info).toHaveClass(/recommend/);
 	await info.tap();
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	// Cancel closes it and sets nothing (L41: Trevor saw neither button respond, Oct 23).
 	await savant.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(savant).toBeHidden();
@@ -137,11 +142,13 @@ test('the day view recommends Savant information until it is set for today', asy
 	await expect(info).not.toHaveClass(/recommend/);
 });
 
-test('ending the night offers to set the Savant’s information before Dawn', async ({ page }) => {
+test('ending the night offers to set the Snake Oil Seller’s information before Dawn', async ({
+	page
+}) => {
 	// Eight character picks before the night: about 15s alone, past 30s on a loaded runner.
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -162,7 +169,9 @@ test('ending the night offers to set the Savant’s information before Dawn', as
 		.tap();
 	// A question, never a block (Trevor, 2026-10-23: L46), before Dawn (2026-11-06): the night
 	// is still on until it is answered.
-	const ask = page.getByRole('alertdialog', { name: 'Set the Savant’s information for today?' });
+	const ask = page.getByRole('alertdialog', {
+		name: 'Set the Snake Oil Seller’s information for today?'
+	});
 	await expect(ask).toBeVisible();
 	await expect(page.getByText('End night', { exact: true }).first()).toBeAttached();
 	// Its switch is in Settings, through ⋯ (Trevor, 2026-10-30).
@@ -170,12 +179,12 @@ test('ending the night offers to set the Savant’s information before Dawn', as
 	await page.getByRole('menuitem', { name: 'View in settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await expect(
-		settings.locator('.content [data-search-label="Suggest Savant information"]')
+		settings.locator('.content [data-search-label="Suggest Snake Oil Seller information"]')
 	).toBeInViewport();
 	await settings.locator('[data-part="close-trigger"]').first().tap();
 	await expect(settings).toHaveCount(0);
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	await expect(savant.getByTestId('savant-line')).toHaveCount(2);
 	await savant.getByRole('button', { name: 'Use these' }).tap();
 	await expect(savant).toBeHidden();
@@ -188,7 +197,7 @@ test('Use these saves the statements: reopening shows them, true or false as giv
 }) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	for (const [i, name] of CAST.entries()) {
@@ -202,7 +211,7 @@ test('Use these saves the statements: reopening shows them, true or false as giv
 	await paneDay(page);
 	const info = page.getByTestId('savant-info');
 	await info.tap();
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	const lines = savant.getByTestId('savant-line');
 	const field = (i: number) =>
 		savant.getByRole('textbox', { name: `Statement ${i + 1}, your words` });
@@ -234,12 +243,12 @@ test('Use these saves the statements: reopening shows them, true or false as giv
 	}
 });
 
-test('earlier days’ Savant information sits beside today’s, which is edited on its own', async ({
+test('earlier days’ Snake Oil Seller information sits beside today’s, which is edited on its own', async ({
 	page
 }) => {
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	for (const [i, name] of CAST.entries()) {
@@ -258,11 +267,11 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 		await page
-			.getByRole('alertdialog', { name: 'Set the Savant’s information for today?' })
+			.getByRole('alertdialog', { name: 'Set the Snake Oil Seller’s information for today?' })
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 	};
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	const earlier = savant.getByRole('region', { name: 'Earlier days' });
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();
@@ -305,12 +314,14 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 
 // One Day More's Signal Failure (https://beardytas.com/garden-of-djinn/one-day-more/): "There
 // is a 24 hour delay impacting all characters with abilities that know or learn information."
-test('with One Day More, the Savant is given yesterday’s statements today', async ({ page }) => {
+test('with One Day More, the Snake Oil Seller is given yesterday’s statements today', async ({
+	page
+}) => {
 	// Eight seats, two nights and a day: about 20s on a quiet machine, past 30s on a busy CI runner.
 	test.slow();
 	await addSpecialRules(page);
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'One Day More');
 	await toBoard(page);
@@ -330,11 +341,11 @@ test('with One Day More, the Savant is given yesterday’s statements today', as
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 		await page
-			.getByRole('alertdialog', { name: 'Set the Savant’s information for today?' })
+			.getByRole('alertdialog', { name: 'Set the Snake Oil Seller’s information for today?' })
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 	};
-	const savant = page.getByRole('dialog', { name: /^Savant information/ });
+	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
 	const earlier = savant.getByRole('region', { name: 'Earlier days' });
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();

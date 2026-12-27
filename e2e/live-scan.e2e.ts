@@ -1,6 +1,6 @@
+import { FIRST_ROUND } from './main-game.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { renderSVG } from 'uqr';
 
@@ -9,28 +9,17 @@ import { renderSVG } from 'uqr';
 // and read, then reviewed like a photo, with a scan again offered only when something looked
 // wrong. The camera here is a pretend one: a printed sheet, photographed, shaking a little.
 
-interface Role {
-	id: string;
-	name: string;
-	team: string;
-	edition?: string;
-	ability?: string;
-}
-const roles = JSON.parse(readFileSync('static/data/roles.json', 'utf8')) as Role[];
-const PLAYABLE = ['townsfolk', 'outsider', 'minion', 'demon'];
-const tb = roles.filter((r) => r.edition === 'tb' && PLAYABLE.includes(r.team));
-
 /** A printed sheet on a table, as a picture: the title, then each character and ability. */
 async function sheet(
 	browser: Browser,
 	title: string,
-	rows: readonly Role[],
+	rows: typeof FIRST_ROUND,
 	qr = ''
 ): Promise<string> {
 	const context = await browser.newContext({ viewport: { width: 1100, height: 1500 } });
 	const maker = await context.newPage();
 	const lines = rows
-		.map((r) => `<div class="r"><b>${r.name}</b><span>${r.ability ?? ''}</span></div>`)
+		.map((r) => `<div class="r"><b>${r.name}</b><span>${r.ability}</span></div>`)
 		.join('');
 	await maker.setContent(
 		`<body style="margin:0;background:#4a3b2c;display:grid;place-items:center;height:1500px">
@@ -79,16 +68,17 @@ test('Take a Photo takes the picture once the sheet is steady, and reviews what 
 	page,
 	browser
 }) => {
-	await pretendCamera(page, await sheet(browser, 'Trouble Brewing', tb));
+	await pretendCamera(page, await sheet(browser, 'First Round', FIRST_ROUND));
 	const scan = await takeAPhoto(page);
 	await expect(scan.getByTestId('live-scan-status')).toBeVisible();
 	const review = page.getByRole('dialog', { name: 'Script from a photo' });
 	// The reader sometimes drops the title's last letter; the title's own reading is checked in the matcher's tests.
-	await expect(review.getByRole('textbox', { name: 'Name' })).toHaveValue(/^Trouble Brewin/, {
+	await expect(review.getByRole('textbox', { name: 'Name' })).toHaveValue(/^First Roun/, {
 		timeout: 90_000
 	});
 	await expect(scan).toHaveCount(0);
-	for (const r of tb) await expect(review.locator(`[data-character="${r.id}"]`)).toBeVisible();
+	for (const r of FIRST_ROUND)
+		await expect(review.locator(`[data-character="${r.id}"]`)).toBeVisible();
 	await expect(review.getByTestId('live-scan-issues')).toHaveCount(0);
 	// The picture taken, straightened, with each line read marked (Trevor, 2026-11-15).
 	await review.getByRole('button', { name: 'Pictures Read' }).tap();
@@ -106,7 +96,7 @@ test('a picture with problems says so and offers a scan again; Take Picture take
 	page,
 	browser
 }) => {
-	await pretendCamera(page, await sheet(browser, 'Short Sheet', tb.slice(0, 3)));
+	await pretendCamera(page, await sheet(browser, 'Short Sheet', FIRST_ROUND.slice(0, 3)));
 	let scan = await takeAPhoto(page);
 	await scan.getByRole('button', { name: 'Take Picture' }).tap();
 	const review = page.getByRole('dialog', { name: 'Script from a photo' });
@@ -125,11 +115,11 @@ test("a sheet with its script's QR code loads that exact script, with no review"
 	const own = new URL(test.info().project.use.baseURL ?? '').origin;
 	const link = `${own}/play#s=${await encodeSharedScript([
 		{ id: '_meta', name: 'Night Shift' },
-		'washerwoman',
-		'chef',
-		'imp'
+		'barkeep',
+		'cardcounter',
+		'outlaw'
 	])}`;
-	await pretendCamera(page, await sheet(browser, 'Printed Sheet', tb.slice(0, 4), link));
+	await pretendCamera(page, await sheet(browser, 'Printed Sheet', FIRST_ROUND.slice(0, 4), link));
 	const scan = await takeAPhoto(page);
 	await scan.getByRole('button', { name: 'Take Picture' }).tap();
 	await expect(libraryItem(page, 'Night Shift')).toBeVisible({ timeout: 90_000 });

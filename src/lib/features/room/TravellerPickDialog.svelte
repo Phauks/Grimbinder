@@ -41,11 +41,7 @@
 	const data = $derived(officialData.current);
 	const script = $derived(data ? shownGameScript(game.game.script, data) : undefined);
 	const ruleset = $derived(rulesetOf(game.game.script));
-	const recommended = $derived(
-		data && script
-			? recommendedTravellers(script.characters, script.edition, data.characters, ruleset)
-			: []
-	);
+	const recommended = $derived(script ? recommendedTravellers(script.characters, ruleset) : []);
 	const others = $derived(data ? moreTravellers(recommended, data.characters, ruleset) : []);
 	const byId = $derived(new Map([...recommended, ...others].map((c) => [c.id, c] as const)));
 

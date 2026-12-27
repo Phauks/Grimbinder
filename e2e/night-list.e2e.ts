@@ -28,24 +28,24 @@ test('the icon swaps tonight for the whole script with its night text, and back'
 	expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(43.5);
 	const tonight = await rows.count();
 	const count = list.getByTestId('step-count');
-	await list.getByRole('checkbox', { name: 'Poisoner done' }).tap();
+	await list.getByRole('checkbox', { name: 'Apothecary done' }).tap();
 	await expect(count).toHaveText(`1 of ${tonight}`);
 
 	await icon.tap();
 	await expect(icon).toHaveAccessibleName('Showing the whole script');
-	const spy = checklistRow(page, 'Spy');
+	const spy = checklistRow(page, 'Peeping Tom');
 	await expect(spy).toContainText('Not in play');
 	await expect(spy.getByRole('checkbox')).toHaveCount(0);
 	// The night's own steps, ticks and count are as they were, and the icon hasn't moved.
-	await expect(list.getByRole('checkbox', { name: 'Poisoner done' })).toBeChecked();
+	await expect(list.getByRole('checkbox', { name: 'Apothecary done' })).toBeChecked();
 	await expect(list.getByRole('checkbox')).toHaveCount(tonight);
 	await expect(count).toHaveText(`1 of ${tonight}`);
 	expect(await icon.boundingBox()).toEqual(size);
-	// The Chef comes before the Empath on the sheet.
+	// The Card Counter comes before the Piano Player on the sheet.
 	const names = await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-step-row')));
-	expect(names.indexOf('Chef')).toBeGreaterThan(names.indexOf('Poisoner'));
-	expect(names.indexOf('Chef')).toBeLessThan(names.indexOf('Empath'));
-	await expect(checklistRow(page, 'Poisoner')).toContainText('chooses a player');
+	expect(names.indexOf('Card Counter')).toBeGreaterThan(names.indexOf('Apothecary'));
+	expect(names.indexOf('Card Counter')).toBeLessThan(names.indexOf('Piano Player'));
+	await expect(checklistRow(page, 'Apothecary')).toContainText('chooses a player');
 	// The list shown is kept on the device; a phone's sheet closes on a reload.
 	await page.reload();
 	await openPane(page, 'Night');

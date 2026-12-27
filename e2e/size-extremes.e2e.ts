@@ -61,23 +61,23 @@ async function expectFits(dialog: Locator) {
 for (const size of SIZES) {
 	test(`character details fit at the ${size.name} sizes`, async ({ page }) => {
 		await setSizes(page, size);
-		await page.goto('/character-analyzer#witch');
-		await page.getByRole('button', { name: 'About the Witch' }).tap();
-		const dialog = page.getByRole('dialog', { name: 'Witch' });
+		await page.goto('/character-analyzer#hexer');
+		await page.getByRole('button', { name: 'About the Hexer' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Hexer' });
 		await expect(dialog.getByTestId('own-summary')).toBeVisible();
 		await expect(dialog.locator('.character .ring img')).toBeInViewport();
 		await expectFits(dialog);
-		await dialog.getByRole('button', { name: 'Jinxes' }).tap();
+		await dialog.getByRole('button', { name: 'Clashes' }).tap();
 		await expect(dialog.getByTestId('jinx-section')).toBeVisible();
 		await expectFits(dialog);
 	});
 
 	test(`the Glossary fits at the ${size.name} sizes`, async ({ page }) => {
 		await setSizes(page, size);
-		await page.goto('/character-analyzer#poisoner');
+		await page.goto('/character-analyzer#apothecary');
 		await page
 			.getByTestId('character-table')
-			.locator('tr[data-character="poisoner"]')
+			.locator('tr[data-character="apothecary"]')
 			.getByRole('button', { name: 'poisoned: explain rules term' })
 			.tap();
 		await page
@@ -93,7 +93,7 @@ for (const size of SIZES) {
 test('a rules term’s tap area never reaches past the word sideways', async ({ page }) => {
 	// A wider hit area widened the line when a term ended it at the right edge, so the page
 	// scrolled sideways on some phones (2026-10-16).
-	await page.goto('/character-analyzer#poisoner');
+	await page.goto('/character-analyzer#apothecary');
 	const terms = page.locator('.glossary-term');
 	await expect(terms.first()).toBeVisible();
 	const wide = await terms.evaluateAll(

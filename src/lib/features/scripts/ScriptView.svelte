@@ -8,7 +8,6 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
-		editionScript,
 		loadScript,
 		loadScriptText,
 		scriptToJson,
@@ -174,8 +173,6 @@
 		if (shownSaved) return reloadSavedScript(shownSaved, data);
 		const target = l.target;
 		switch (target.kind) {
-			case 'edition':
-				return editionScript(target.edition, data);
 			case 'saved':
 				return reloadSavedScript(target.saved, data);
 			case 'json':
@@ -211,8 +208,6 @@
 		if (shownSaved) return shownSaved.source;
 		const target = shownListing?.target;
 		switch (target?.kind) {
-			case 'edition':
-				return { kind: 'edition' };
 			case 'saved':
 				return target.saved.source;
 			case 'json':
@@ -276,7 +271,7 @@
 	});
 
 	// A script shares before it is saved (Trevor, 2026-10-19): an unsaved one shares what
-	// is shown, from its source (a BotC Scripts number, an edition) or as a share code.
+	// is shown, from its source (a BotC Scripts number) or as a share code.
 	const shareTarget = $derived.by(() => {
 		if (ownShare) return ownShare;
 		const s = shownSaved;
@@ -284,18 +279,14 @@
 		const shown = preview;
 		const source = shownSource;
 		if (!shown || !source) return undefined;
-		return () =>
-			shareTargetFor(
-				{ edition: shown.edition, json: scriptToJson(shown), source },
-				location.origin
-			);
+		return () => shareTargetFor({ json: scriptToJson(shown), source }, location.origin);
 	});
 	/** What the printed sheet's QR code opens (M56): the same script Share links to. */
 	const printShare = $derived.by((): Shareable | undefined => {
 		const s = shownSaved;
 		if (isSaved && s && s.scriptId !== 'unsaved') return s;
 		if (!preview || !shownSource) return undefined;
-		return { edition: preview.edition, json: scriptToJson(preview), source: shownSource };
+		return { json: scriptToJson(preview), source: shownSource };
 	});
 
 	let printer = $state<PrintScriptButton>();

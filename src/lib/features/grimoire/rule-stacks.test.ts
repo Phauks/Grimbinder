@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { testCharacters } from '#lib/core/model/fixtures.test-support.ts';
 import { ruleStacks } from './rule-stacks.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 const ids = (...names: string[]) => names as CharacterId[];
 
@@ -13,8 +13,8 @@ describe('ruleStacks', () => {
 		expect(
 			ruleStacks(ids('housebrew', 'luckyhorseshoe', 'houseexceptions'), testCharacters)
 		).toEqual([
-			{ kind: 'fabled', label: 'Fabled', ids: ['luckyhorseshoe', 'houseexceptions'] },
-			{ kind: 'loric', label: 'Loric', ids: ['housebrew'] }
+			{ kind: 'fabled', label: 'Omens', ids: ['luckyhorseshoe', 'houseexceptions'] },
+			{ kind: 'loric', label: 'Edicts', ids: ['housebrew'] }
 		]);
 	});
 
@@ -27,18 +27,18 @@ describe('ruleStacks', () => {
 	});
 
 	it("stacks by the game's own rule types, named in its words", () => {
-		const omens = {
-			...BOTC,
+		const laws = {
+			...MAIN_GAME,
 			types: [
-				...BOTC.types.filter((t) => t.id !== 'loric'),
-				{ id: 'loric', one: 'Omen', many: 'Omens', role: 'rule' as const }
+				...MAIN_GAME.types.filter((t) => t.id !== 'loric'),
+				{ id: 'loric', one: 'Law', many: 'Laws', role: 'rule' as const }
 			]
 		};
-		expect(ruleStacks(ids('housebrew', 'luckyhorseshoe'), testCharacters, omens)).toEqual([
-			{ kind: 'fabled', label: 'Fabled', ids: ['luckyhorseshoe'] },
-			{ kind: 'loric', label: 'Omens', ids: ['housebrew'] }
+		expect(ruleStacks(ids('housebrew', 'luckyhorseshoe'), testCharacters, laws)).toEqual([
+			{ kind: 'fabled', label: 'Omens', ids: ['luckyhorseshoe'] },
+			{ kind: 'loric', label: 'Laws', ids: ['housebrew'] }
 		]);
-		const none = { ...BOTC, types: BOTC.types.filter((t) => t.role !== 'rule') };
+		const none = { ...MAIN_GAME, types: MAIN_GAME.types.filter((t) => t.role !== 'rule') };
 		expect(ruleStacks(ids('luckyhorseshoe'), testCharacters, none)).toEqual([]);
 	});
 });

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
-test('a Traveller badge is half good, half evil until its alignment is set', async ({ page }) => {
-	await page.goto('/character-analyzer#beggar');
-	const badge = page.locator('button.badge[data-character-id="beggar"]').first();
+test('a Stranger badge is half good, half evil until its alignment is set', async ({ page }) => {
+	await page.goto('/character-analyzer#panhandler');
+	const badge = page.locator('button.badge[data-character-id="panhandler"]').first();
 	await expect(badge).toHaveAttribute('data-team', 'traveller');
 	await expect(badge).toHaveCSS('background-image', /linear-gradient/);
 });
@@ -13,35 +13,35 @@ test('opening a character shows its summary and jinxes, with nothing fetched', a
 	page.on('request', (request) => {
 		if (!new URL(request.url()).host.startsWith('localhost')) fetched.push(request.url());
 	});
-	await page.goto('/character-analyzer#witch');
-	await page.getByRole('button', { name: 'About the Witch' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Witch' });
+	await page.goto('/character-analyzer#hexer');
+	await page.getByRole('button', { name: 'About the Hexer' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Hexer' });
 	// Its reminder tokens, drawn as on the board, sit with the ability, above every section.
 	const reminders = dialog.getByTestId('character-reminders');
 	await expect(reminders.getByTestId('board-reminder')).toHaveText(['Cursed']);
 	// The top band names the type and where the character comes from.
-	await expect(dialog.locator('.character .type')).toHaveText('Minion · Sects & Violets');
+	await expect(dialog.locator('.character .type')).toHaveText('Henchman · Loose Talk');
 	const sections = dialog.getByRole('navigation', { name: 'About this character' });
 	const wide = (await dialog.boundingBox())!.width >= 40 * 16;
 	await expect(sections.getByRole('button', { name: 'Summary' })).toBeVisible({ visible: wide });
-	// Jinxes lists TPI's (the Witch has none).
-	await sections.getByRole('button', { name: 'Jinxes' }).tap();
+	// Clashes lists TPI's (the Hexer has none).
+	await sections.getByRole('button', { name: 'Clashes' }).tap();
 	await expect(dialog.getByTestId('jinx-section')).toContainText('No jinxes');
 	await expect(reminders).toBeInViewport();
 	expect(fetched).toEqual([]);
 });
 
-test('the Jinxes section lists every TPI jinx under the other character', async ({ page }) => {
-	await page.goto('/character-analyzer#alchemist');
-	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
+test('the Clashes section lists every TPI jinx under the other character', async ({ page }) => {
+	await page.goto('/character-analyzer#assayer');
+	await page.getByRole('button', { name: 'About the Assayer' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Assayer' });
 	const sections = dialog.getByRole('navigation', { name: 'About this character' });
-	await sections.getByRole('button', { name: 'Jinxes' }).tap();
+	await sections.getByRole('button', { name: 'Clashes' }).tap();
 	const jinxes = dialog.getByTestId('jinx-section');
 	// Each jinx is headed by the other character's text-size badge, across the section, with
 	// the jinx indented under it (Trevor, 2026-10-16).
 	const bar = jinxes.locator('.entry .bar').first().locator('.badge');
-	await expect(bar).toHaveAttribute('data-character-id', 'boffin');
+	await expect(bar).toHaveAttribute('data-character-id', 'gunsmith');
 	const barBox = (await bar.boundingBox())!;
 	const sectionBox = (await jinxes.locator('.entry').first().boundingBox())!;
 	expect(barBox.width).toBeGreaterThan(sectionBox.width - 2);
@@ -52,15 +52,15 @@ test("a character's own badge inside its details brings them back into view", as
 	// Tapping it opened a second copy over the first: a flash, and one more close (Trevor,
 	// 2026-10-19). It stays tappable and highlights the details instead (Trevor, 2026-10-20).
 	// Other characters' badges there still open theirs.
-	await page.goto('/character-analyzer#alchemist');
-	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
-	// The jinxes name the Alchemist and the Boffin.
+	await page.goto('/character-analyzer#assayer');
+	await page.getByRole('button', { name: 'About the Assayer' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Assayer' });
+	// The jinxes name the Assayer and the Gunsmith.
 	await dialog
 		.getByRole('navigation', { name: 'About this character' })
-		.getByRole('button', { name: 'Jinxes' })
+		.getByRole('button', { name: 'Clashes' })
 		.tap();
-	const own = dialog.locator('p .badge[data-character-id="alchemist"]').first();
+	const own = dialog.locator('p .badge[data-character-id="assayer"]').first();
 	await expect(own).toBeVisible();
 	await expect(own).toHaveRole('button');
 	await expect(own).not.toHaveAttribute('aria-haspopup');
@@ -71,8 +71,8 @@ test("a character's own badge inside its details brings them back into view", as
 	await expect(summary).toHaveAttribute('data-pulse', '');
 	// Drawn inside the box, so the dialog's edges can't clip it (Trevor, 2026-10-24).
 	await expect(summary).toHaveCSS('box-shadow', /inset/);
-	await expect(page.getByRole('dialog', { name: 'Alchemist' })).toHaveCount(1);
-	await expect(dialog.locator('p .badge[data-character-id="boffin"]').first()).toHaveAttribute(
+	await expect(page.getByRole('dialog', { name: 'Assayer' })).toHaveCount(1);
+	await expect(dialog.locator('p .badge[data-character-id="gunsmith"]').first()).toHaveAttribute(
 		'aria-haspopup',
 		'dialog'
 	);
@@ -81,17 +81,17 @@ test("a character's own badge inside its details brings them back into view", as
 test('the sections list counts the jinxes, with lines between', async ({ page }) => {
 	// Trevor, 2026-10-20: a count per section, and lines between the list and the text and
 	// between entries, on a computer as on a phone.
-	await page.goto('/character-analyzer#alchemist');
-	await page.getByRole('button', { name: 'About the Alchemist' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Alchemist' });
+	await page.goto('/character-analyzer#assayer');
+	await page.getByRole('button', { name: 'About the Assayer' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Assayer' });
 	const sections = dialog.getByRole('navigation', { name: 'About this character' });
 	const count = (name: string) =>
 		sections.getByRole('button', { name }).getByTestId('contents-count');
-	// As many as the Jinxes section lists.
-	const jinxes = Number(await count('Jinxes').textContent());
+	// As many as the Clashes section lists.
+	const jinxes = Number(await count('Clashes').textContent());
 	expect(jinxes).toBeGreaterThan(0);
 	// A line under every entry; beside the text when the list sits on its left.
-	const entry = sections.getByRole('button', { name: 'Jinxes' });
+	const entry = sections.getByRole('button', { name: 'Clashes' });
 	await expect(entry).not.toHaveCSS('border-bottom-width', '0px');
 	const wide = (await dialog.boundingBox())!.width >= 40 * 16;
 	if (wide) {
@@ -111,45 +111,45 @@ test('the sections list counts the jinxes, with lines between', async ({ page })
 test("a character's type and source open every character of that group", async ({ page }) => {
 	// Trevor, 2026-10-20: a page of all the characters of one source script or the Carousel
 	// and one character type.
-	await page.goto('/character-analyzer#witch');
-	await page.getByRole('button', { name: 'About the Witch' }).tap();
-	const witch = page.getByRole('dialog', { name: 'Witch' });
-	const line = witch.getByRole('button', { name: 'Minion · Sects & Violets' });
-	await expect(line).toHaveAttribute('title', 'Every Minion from Sects & Violets');
+	await page.goto('/character-analyzer#hexer');
+	await page.getByRole('button', { name: 'About the Hexer' }).tap();
+	const witch = page.getByRole('dialog', { name: 'Hexer' });
+	const line = witch.getByRole('button', { name: 'Henchman · Loose Talk' });
+	await expect(line).toHaveAttribute('title', 'Every Henchman from Loose Talk');
 	await line.tap();
 
-	await expect(page.getByRole('dialog', { name: 'Sects & Violets Minions' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Loose Talk Henchmen' })).toBeVisible();
 	// The title follows the choices below.
 	const group = page.getByRole('dialog').filter({ has: page.getByTestId('character-group') });
 	// Each as every list draws a character, with its ability (Trevor, 2026-11-02).
 	const entries = group.getByTestId('character-group').locator('.ring-row');
 	await expect(entries).toHaveCount(4);
-	await expect(entries.and(page.locator('[data-character-id="witch"]'))).toContainText(
+	await expect(entries.and(page.locator('[data-character-id="hexer"]'))).toContainText(
 		'if they nominate tomorrow'
 	);
 
 	// The type and source can be changed here.
 	await group.getByRole('combobox', { name: 'Character type' }).tap();
-	await page.getByRole('option', { name: 'Demon', exact: true }).tap();
-	await expect(page.getByRole('dialog', { name: 'Sects & Violets Demons' })).toBeVisible();
+	await page.getByRole('option', { name: 'Beast', exact: true }).tap();
+	await expect(page.getByRole('dialog', { name: 'Loose Talk Beasts' })).toBeVisible();
 	await expect(entries).toHaveCount(4);
 	await group.getByRole('combobox', { name: 'Source' }).tap();
-	await page.getByRole('option', { name: 'Trouble Brewing', exact: true }).tap();
-	await expect(entries).toHaveAttribute('data-character-id', 'imp');
+	await page.getByRole('option', { name: 'First Round', exact: true }).tap();
+	await expect(entries).toHaveAttribute('data-character-id', 'outlaw');
 
 	// A character there opens its own details, over the list.
-	await group.getByRole('button', { name: 'About the Imp' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Imp' })).toBeVisible();
+	await group.getByRole('button', { name: 'About the Outlaw' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Outlaw' })).toBeVisible();
 });
 
 test('a badge on its own line keeps the in-line height, with a 44px tap area', async ({ page }) => {
 	// One design everywhere (Trevor, 2026-10-20): the script sheet's normal density once drew a
 	// tall pill. The base button rule's 44px minimum must not stretch the badge either. A jinx's
 	// pair is the sheet's badges on their own line (its characters are rings, 2026-10-28).
-	const shared = [{ id: '_meta', name: 'Jinx Night' }, 'alchemist', 'marionette', 'imp'];
+	const shared = [{ id: '_meta', name: 'Clash Night' }, 'assayer', 'patsy', 'outlaw'];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
-	// TPI jinx: Alchemist and Marionette (wiki: Djinn's Jinxes list).
-	const badge = page.locator('.jinx .badge[data-character-id="alchemist"]').first();
+	// Clash: Assayer and Patsy.
+	const badge = page.locator('.jinx .badge[data-character-id="assayer"]').first();
 	await expect(badge).toBeVisible();
 	const sizes = await badge.evaluate((el) => {
 		const fontSize = parseFloat(getComputedStyle(el).fontSize);

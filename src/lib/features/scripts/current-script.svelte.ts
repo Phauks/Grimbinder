@@ -50,23 +50,12 @@ export const recentScripts = {
 	}
 };
 
-/**
- * Stores the script's icons for offline use, with its edition's Travellers: the player
- * sheet and the Traveller picker show those even though they are not on the script.
- */
-function keepScriptOffline(script: LoadedScript, data: GameData): void {
-	const travellers = script.edition
-		? data.characters.filter((c) => c.edition === script.edition && c.type === 'traveller')
-		: [];
-	keepIconsOffline([...script.characters, ...travellers]);
-}
-
 async function refresh(data: GameData, lib: IdbScriptLibrary): Promise<void> {
 	recent = await lib.list();
 	const first = recent[0];
 	const script = first && reloadSavedScript(first, data);
 	current = first && script ? { saved: first, script } : undefined;
-	if (script) keepScriptOffline(script, data);
+	if (script) keepIconsOffline(script.characters);
 }
 
 /** Restores the current script and Recent list from the device. Safe to call repeatedly. */
@@ -83,7 +72,7 @@ export function restoreScripts(): Promise<void> {
 	return restoring;
 }
 
-type NewRecord = Pick<SavedScript, 'name' | 'edition' | 'json' | 'source'>;
+type NewRecord = Pick<SavedScript, 'name' | 'json' | 'source'>;
 
 /** A record that could not be saved (no storage), so the script still works this visit. */
 function unsaved(record: NewRecord): SavedScript {
@@ -99,14 +88,7 @@ function unsaved(record: NewRecord): SavedScript {
 }
 
 function recordFor(script: LoadedScript, source: ScriptSource): NewRecord {
-	return script.edition
-		? {
-				name: script.name,
-				edition: script.edition,
-				json: [script.edition],
-				source: { kind: 'edition' }
-			}
-		: { name: script.name, json: scriptToJson(script), source };
+	return { name: script.name, json: scriptToJson(script), source };
 }
 
 /**
@@ -146,9 +128,7 @@ export async function chooseScript(chosen: LoadedScript, source: ScriptSource): 
 		if (lib) reportError(e, { area: 'scripts', notify: false });
 		current = { saved: unsaved(record), script };
 	}
-	void loadOfficialData()
-		.then((data) => keepScriptOffline(script, data))
-		.catch(() => {});
+	keepIconsOffline(script.characters);
 }
 
 /**
@@ -200,9 +180,7 @@ export function offerScript(chosen: LoadedScript, source: ScriptSource): void {
 	} catch {
 		// No storage: still offered for this visit.
 	}
-	void loadOfficialData()
-		.then((data) => keepScriptOffline(script, data))
-		.catch(() => {});
+	keepIconsOffline(script.characters);
 }
 
 /** Offers `script` and has New game open with it chosen (Play). */

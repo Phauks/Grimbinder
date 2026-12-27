@@ -18,7 +18,7 @@ const SET = {
 	id: 'storyteller-firsts',
 	name: 'Storyteller firsts',
 	author: 'Wildheart',
-	game: 'botc',
+	game: 'wildheart-last-orders',
 	achievements: [
 		{
 			id: 'first',
@@ -26,12 +26,17 @@ const SET = {
 			check: { kind: 'gamesPlayed', count: 1, as: 'storyteller' }
 		},
 		{ id: 'third', name: 'Regular', check: { kind: 'gamesPlayed', count: 3, as: 'storyteller' } },
-		{ id: 'imp', name: 'Imp', character: 'imp', check: { kind: 'playedAs', character: 'imp' } },
 		{
-			id: 'saint',
-			name: 'Never trust a Saint',
+			id: 'outlaw',
+			name: 'Outlaw',
+			character: 'outlaw',
+			check: { kind: 'playedAs', character: 'outlaw' }
+		},
+		{
+			id: 'folkhero',
+			name: 'Never trust a Folk Hero',
 			hidden: true,
-			check: { kind: 'playedAs', character: 'saint' }
+			check: { kind: 'playedAs', character: 'folkhero' }
 		}
 	]
 };
@@ -75,7 +80,7 @@ test('an achievement is earned from games, and the Achievements page shows it on
 	const listed = (await addSet(page)).getByTestId('achievement');
 	await expect(listed).toHaveCount(4);
 	await expect(listed.nth(0)).toContainText('Run 1 game as the Storyteller');
-	await expect(listed.nth(2)).toContainText('Play a game as the Imp');
+	await expect(listed.nth(2)).toContainText('Play a game as the Outlaw');
 
 	await startGame(page);
 	await paneButton(page, 'Session', 'End game');
@@ -102,7 +107,7 @@ test('an achievement is earned from games, and the Achievements page shows it on
 	await expect(page.getByRole('heading', { name: 'Achievements', level: 1 })).toBeVisible();
 	await expect(profile).toBeHidden();
 
-	// One game run: the first is earned, the next part way, the Imp still locked.
+	// One game run: the first is earned, the next part way, the Outlaw still locked.
 	await expect(rows(page).nth(0)).toHaveAttribute('data-earned', '');
 	await expect(rows(page).nth(0)).toContainText(/Earned/);
 	await expect(rows(page).nth(1)).not.toHaveAttribute('data-earned');
@@ -139,20 +144,20 @@ test('the Achievements page finds achievements by set, words and status, and kee
 	// A hidden one says nothing of itself, and a search for its name doesn't find it.
 	const secret = rows(page).nth(3);
 	await expect(secret).toContainText('Hidden achievement');
-	await expect(page.getByText('Never trust a Saint')).toBeHidden();
+	await expect(page.getByText('Never trust a Folk Hero')).toBeHidden();
 	const search = page.getByRole('searchbox', { name: 'Search achievements' });
-	await search.fill('Saint');
+	await search.fill('Folk Hero');
 	await expect(rows(page)).toHaveCount(0);
 	await search.fill('');
 
 	await secret.getByRole('button', { name: 'Reveal' }).tap();
-	await expect(secret).toContainText('Never trust a Saint');
-	await expect(secret).toContainText('Play a game as the Saint');
-	await search.fill('Saint');
+	await expect(secret).toContainText('Never trust a Folk Hero');
+	await expect(secret).toContainText('Play a game as the Folk Hero');
+	await search.fill('Folk Hero');
 	await expect(rows(page)).toHaveCount(1);
 	// It stays revealed.
 	await page.reload();
-	await expect(rows(page).nth(3)).toContainText('Never trust a Saint');
+	await expect(rows(page).nth(3)).toContainText('Never trust a Folk Hero');
 
 	await choose(page, 'Status', 'Earned');
 	await expect(rows(page)).toHaveCount(0);
@@ -183,7 +188,7 @@ test('each achievement says what share of people have it, counting only who turn
 	await expect(share(1)).toContainText('40%');
 	await expect(rows(page).nth(3).getByTestId('achievement-share')).toHaveCount(0);
 	await choose(page, 'Order', 'Rarest first');
-	await expect(rows(page).nth(0)).toContainText('Imp');
+	await expect(rows(page).nth(0)).toContainText('Outlaw');
 
 	// Off until someone turns it on, which needs an account.
 	const count = page.getByRole('checkbox', { name: 'Count my achievements' });
@@ -263,7 +268,7 @@ test('a game someone joined counts for them, and more once the grimoire is share
 	await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
 	await page
 		.getByRole('dialog', { name: /^Character for / })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toHaveCount(0);
@@ -281,11 +286,11 @@ test('a game someone joined counts for them, and more once the grimoire is share
 		.getByRole('alertdialog', { name: 'Share the grimoire?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
-	await expect(phone.getByTestId('unlock-card')).toContainText('Imp');
+	await expect(phone.getByTestId('unlock-card')).toContainText('Outlaw');
 
 	const mine = await phoneContext.newPage();
 	await mine.goto('/achievements');
-	await expect(rows(mine).filter({ hasText: 'Play a game as the Imp' })).toHaveAttribute(
+	await expect(rows(mine).filter({ hasText: 'Play a game as the Outlaw' })).toHaveAttribute(
 		'data-earned',
 		''
 	);

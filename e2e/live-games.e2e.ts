@@ -11,7 +11,7 @@ import { crampedTables } from './tables.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -43,8 +43,8 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	await goTo(admin, 'Admin', 'Live games');
 	await expect(admin).toHaveURL(/\/live-games$/);
 	const row = admin.getByTestId('live-games').locator('tr', { hasText: shown });
-	await expect(row).toContainText('Trouble Brewing');
-	await row.getByRole('button', { name: 'Trouble Brewing' }).tap();
+	await expect(row).toContainText('First Round');
+	await row.getByRole('button', { name: 'First Round' }).tap();
 	await expect(admin).toHaveURL(new RegExp(`/live-games/${code}$`));
 
 	// The whole grimoire, view-only (Trevor, 2026-10-26: "whole grimoire"), with characters.
@@ -56,7 +56,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	await expect(page.getByTestId('status-players')).toHaveText('0 players');
 
 	// Live: what the Storyteller does shows at once.
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	const seat = page.getByRole('button', { name: /^Seat 1:/ });
 	await seat.tap();
 	await page
@@ -77,18 +77,18 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	const phoneMark = phone.getByTestId('board-admin-watching');
 	await expect(phoneMark).toHaveText('An admin is watching');
 
-	// A Fabled stays where the board puts it (Trevor, 2026-10-27: "Admin view allows moving
+	// An Omen stays where the board puts it (Trevor, 2026-10-27: "Admin view allows moving
 	// fable and lorics"): only the Storyteller removes it.
 	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
-		.getByRole('button', { name: 'Spirit of Ivory', exact: true })
+		.getByRole('button', { name: 'Fair Fight', exact: true })
 		.tap();
 	const fabled = admin
-		.getByRole('list', { name: 'Fabled and Loric' })
-		.getByRole('button', { name: 'Spirit of Ivory' });
+		.getByRole('list', { name: 'Omens and Edicts' })
+		.getByRole('button', { name: 'Fair Fight' });
 	await fabled.tap();
-	const entry = admin.getByRole('dialog', { name: 'Spirit of Ivory' });
+	const entry = admin.getByRole('dialog', { name: 'Fair Fight' });
 	await expect(entry.getByRole('button', { name: 'Remove from the game' })).toBeDisabled();
 	await admin.keyboard.press('Escape');
 
@@ -99,7 +99,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 	await expect(pane.getByRole('tab', { name: 'Seats', exact: true })).toHaveCount(0);
 	await expect(pane.getByRole('button', { name: 'End game' })).toHaveCount(0);
 	const history = pane.getByTestId('history');
-	await expect(history.getByRole('listitem').filter({ hasText: 'Spirit of Ivory' })).toBeVisible();
+	await expect(history.getByRole('listitem').filter({ hasText: 'Fair Fight' })).toBeVisible();
 	await expect(history.getByRole('button', { name: 'Restore' })).toHaveCount(0);
 	await expect(history.getByRole('button', { name: 'Show' }).first()).toBeVisible();
 	await adminContext.close();
@@ -138,7 +138,7 @@ test('a grimoire Live games cannot show says so, and the next one shows', async 
 	await expect(admin.getByTestId('public-town')).toBeVisible();
 
 	// The Storyteller's next change sends it again, and the board shows.
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	await page
 		.locator('[data-scope="drawer"][data-part="content"]')
@@ -195,10 +195,10 @@ test('Live games tells a finished game from one going on, and Game history keeps
 	const game = games.locator('tr', { hasText: shown });
 	await expect(async () => {
 		await admin.getByRole('button', { name: 'Refresh' }).tap();
-		await expect(game).toContainText('Trouble Brewing', { timeout: 2000 });
+		await expect(game).toContainText('First Round', { timeout: 2000 });
 	}).toPass();
 	await expect(admin.getByTestId('game-history-summary')).toContainText('Games');
-	await expect(admin.getByTestId('game-history-scripts')).toContainText('Trouble Brewing');
+	await expect(admin.getByTestId('game-history-scripts')).toContainText('First Round');
 	expect(await crampedTables(admin)).toEqual([]);
 	if (testInfo.project.name.startsWith('tablet')) {
 		// Wide enough for every column: who won and what finished it.

@@ -1,33 +1,19 @@
 import type { GameData } from '#lib/core/data/index.ts';
-import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 /**
- * Official character data, fetched once from the synced files in `static/data/`, with our rules
- * for each character (the service worker precaches them all, so this works offline). Both load
- * only when a screen asks: together they are larger than the rest of Home.
+ * The main game's characters, read once from its file with their rules
+ * (the service worker precaches it, so this works offline). It loads
+ * only when a screen asks: it is larger than the rest of Home.
  */
 let data = $state<GameData | undefined>(undefined);
 let loading: Promise<GameData> | undefined;
 
-async function fetchJson(path: string): Promise<unknown> {
-	// The character data is the largest file the app reads.
-	const response = await fetchWithTimeout(path, { timeoutMs: SLOW_FETCH_TIMEOUT_MS });
-	if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-	return response.json();
-}
-
-function read(): Promise<GameData> {
-	return Promise.all([
-		import('#lib/core/data/game-data.ts'),
-		fetchJson('/data/roles.json'),
-		fetchJson('/data/jinxes.json'),
-		fetchJson('/data/nightsheet.json'),
-		// The game that comes with the app, whose characters the same screens show.
-		import('#lib/features/modes/included-game.ts').then((m) => m.loadIncludedGame())
-	]).then(
-		([{ loadGameData }, roles, jinxes, nightsheet]) =>
-			(data = loadGameData({ roles, jinxes, nightsheet }))
-	);
+async function read(): Promise<GameData> {
+	const [{ gameDataOf }, { loadIncludedGame }] = await Promise.all([
+		import('#lib/core/modes/game-file-data.ts'),
+		import('#lib/features/modes/included-game.ts')
+	]);
+	return (data = gameDataOf(await loadIncludedGame()));
 }
 
 /** The service worker answering for this page, which has the files stored; none on a first visit. */

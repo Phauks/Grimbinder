@@ -249,7 +249,7 @@ describe('custom characters', () => {
 		...extra: ((s: string[]) => Command)[]
 	) {
 		const issues = new Issues();
-		const character = parseCharacter(raw, '[0]', issues, { strict: false, scriptFields: true });
+		const character = parseCharacter(raw, '[0]', issues, { scriptFields: true });
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [character!.id, character!]]);
 		const { session, ctx, seats } = newGame(cast.length, { ctx: testContext({ characters: all }) });

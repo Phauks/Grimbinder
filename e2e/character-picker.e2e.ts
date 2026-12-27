@@ -7,7 +7,7 @@ test('the seat character picker has collapsible type groups; search shows every 
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -15,13 +15,13 @@ test('the seat character picker has collapsible type groups; search shows every 
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	const picker = page.getByRole('dialog', { name: 'Character for Seat 1' });
 
-	const townsfolk = picker.getByRole('button', { name: 'Townsfolk', exact: true });
-	const washerwoman = picker.getByRole('button', { name: 'Washerwoman', exact: true });
+	const townsfolk = picker.getByRole('button', { name: 'Citizens', exact: true });
+	const washerwoman = picker.getByRole('button', { name: 'Barkeep', exact: true });
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'true');
 	await townsfolk.tap();
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'false');
 	await expect(washerwoman).toBeHidden();
-	await expect(picker.getByRole('button', { name: 'Imp', exact: true })).toBeVisible();
+	await expect(picker.getByRole('button', { name: 'Outlaw', exact: true })).toBeVisible();
 
 	// A search shows matches in closed groups too, then the group closes again.
 	const search = picker.getByRole('searchbox', { name: 'Search characters' });

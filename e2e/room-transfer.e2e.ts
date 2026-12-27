@@ -13,7 +13,7 @@ import { playerAction, sessionSection } from './players.ts';
 
 async function startGame(page: Page): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameStoryteller(page, 'Trevor');
@@ -62,7 +62,7 @@ async function claim(other: Page, code: string) {
 	const field = other.getByRole('textbox', { name: 'Room Code' });
 	await field.tap();
 	await field.pressSequentially(code);
-	await expect(other.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await expect(other.getByTestId('room-preview')).toContainText('First Round');
 	await other.getByRole('button', { name: 'More ways to join' }).tap();
 	await other.getByRole('menuitem', { name: 'Room transfer' }).tap();
 	return other.getByRole('dialog', { name: 'Room transfer' });
@@ -99,7 +99,7 @@ test('a Storyteller hands the room and the game to another device, and the playe
 	await setPlayerName(phone, 'Alex');
 	await phone.keyboard.press('Escape');
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('button', { name: 'Edit player name' }).tap();

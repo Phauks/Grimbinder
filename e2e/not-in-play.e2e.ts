@@ -6,14 +6,14 @@ import { pickNumber } from './number-select.ts';
 import { addSeat } from './seating.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
-// Seats not in play yet (Trevor, 2026-10-31): a Traveller who arrives mid-game sits down at
+// Seats not in play yet (Trevor, 2026-10-31): a Stranger who arrives mid-game sits down at
 // the table before the night they join at. The seat is greyed with a "Not in play" pill and
 // counts for nothing until the night's "Travellers not in play" step or the Status list puts
-// it in play. Only a Traveller sits out (Trevor, 2026-11-02).
+// it in play. Only a Stranger sits out (Trevor, 2026-11-02).
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);
@@ -69,28 +69,28 @@ async function walkTo(page: Page, title: string): Promise<Locator> {
 	return strip;
 }
 
-/** Day 1: a Traveller arrives, sits down between Seat 8 and Seat 1, and is the Thief. */
+/** Day 1: a Stranger arrives, sits down between Seat 8 and Seat 1, and is the Vote Snatcher. */
 async function thiefArrives(page: Page) {
 	await addSeat(page, 'Place between Seat 8 and Seat 1');
 	const arrival = page.getByRole('button', { name: /^Seat 9:/ });
 	await expect(arrival).toHaveAccessibleName(/not in play/);
 	await arrival.tap();
-	// Its empty token asks "Add as a Traveller?" (Trevor, 2026-11-02); Not a Traveller goes on
-	// to the seat's own character list, which has the Travellers too.
-	await seatSheet(page).getByRole('button', { name: 'Add as a Traveller?' }).tap();
+	// Its empty token asks "Add as a Traveller?" (Trevor, 2026-11-02); Not a Stranger goes on
+	// to the seat's own character list, which has the Strangers too.
+	await seatSheet(page).getByRole('button', { name: 'Add as a Stranger?' }).tap();
 	await page
-		.getByRole('dialog', { name: 'Add as a Traveller?' })
-		.getByRole('button', { name: 'Not a Traveller' })
+		.getByRole('dialog', { name: 'Add as a Stranger?' })
+		.getByRole('button', { name: 'Not a Stranger' })
 		.tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 9' })
-		.getByRole('button', { name: 'Thief, Recommended', exact: true })
+		.getByRole('button', { name: 'Vote Snatcher, Recommended', exact: true })
 		.tap();
 	await page.getByRole('dialog', { name: 'Alignment' }).getByRole('button', { name: 'Evil' }).tap();
 	return arrival;
 }
 
-test('a Traveller added mid-game is not in play until the night brings them in', async ({
+test('a Stranger added mid-game is not in play until the night brings them in', async ({
 	page
 }) => {
 	await startGame(page);
@@ -110,7 +110,7 @@ test('a Traveller added mid-game is not in play until the night brings them in',
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet(page)).toBeHidden();
-	await expect(arrival).toHaveAccessibleName(/Thief.*not in play/);
+	await expect(arrival).toHaveAccessibleName(/Vote Snatcher.*not in play/);
 	await expect(arrival.getByTestId('not-in-play')).toHaveText('Not in play');
 	// Not counted: 8 alive of 8, not 9.
 	expect(await aliveCount(page)).toBe('8 of 8 players alive');
@@ -118,10 +118,10 @@ test('a Traveller added mid-game is not in play until the night brings them in',
 	// Tonight offers to bring them in; the night alone does not.
 	await execution(page);
 	await expect(arrival).toHaveAccessibleName(/not in play/);
-	await walkTo(page, 'Travellers not in play');
+	await walkTo(page, 'Strangers not in play');
 	await openWalkStep(page);
-	const step = nightStep(page, 'Travellers not in play');
-	await expect(step.getByTestId('traveller-joins')).toContainText('Thief');
+	const step = nightStep(page, 'Strangers not in play');
+	await expect(step.getByTestId('traveller-joins')).toContainText('Vote Snatcher');
 	const alive = step.getByRole('button', { name: 'Alive', exact: true });
 	await expect(alive).toHaveAttribute('aria-pressed', 'false');
 	await alive.tap();
@@ -133,7 +133,7 @@ test('a Traveller added mid-game is not in play until the night brings them in',
 	expect(await aliveCount(page)).toBe('9 of 9 players alive');
 });
 
-test('only a Traveller is offered Not in play', async ({ page }) => {
+test('only a Stranger is offered Not in play', async ({ page }) => {
 	await startGame(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	// The sheet has finished opening (a layer opening closes any list open under it).

@@ -9,13 +9,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import {
-		editionScript,
-		loadScriptText,
-		OFFICIAL_EDITIONS,
-		type ScriptLoadResult,
-		type GameData
-	} from '#lib/core/data/index.ts';
+	import { loadScriptText, type ScriptLoadResult, type GameData } from '#lib/core/data/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { scriptCharacters } from '#lib/features/modes/script-characters.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -29,6 +23,7 @@
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
 		loadScriptChoice,
+		firstGameScripts,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
@@ -265,14 +260,10 @@
 	const shownName = $derived(script && shownScript(script).name);
 	// A report sent from here carries the script (Trevor, 2026-10-22).
 	offerScriptToReports(() => script);
-	/** No script yet: the Scripts page no longer lists the base three, so offer them here. */
+	/** No script yet: the first game's are offered here. */
 	const choosing = $derived(!!data && !script);
-	function chooseEdition(id: string) {
-		const chosen = data && editionScript(id, data);
-		if (chosen) void chooseScript(chosen, { kind: 'edition' });
-	}
 	let sheetOpen = $state(false);
-	/** A script picked in the Choose a script sheet is played at once, as the base three are. */
+	/** A script picked in the Choose a script sheet is played at once, as the first game's are. */
 	function chooseFromSheet(choice: ScriptChoice) {
 		if (!data) return;
 		try {
@@ -282,7 +273,7 @@
 		}
 	}
 
-	/** What Share links to: the saved script, or the edition or script itself. */
+	/** What Share links to: the saved script, or the script itself. */
 	const shareable = $derived.by(() => {
 		if (!script) return undefined;
 		return scriptShareable(
@@ -297,8 +288,7 @@
 			: undefined
 	);
 	// One notebook per game in a room (Trevor, 2026-10-25: a new game kept the last one's
-	// scratch pads); otherwise per script: official editions by id, saved scripts by their
-	// library id.
+	// scratch pads); otherwise per script: saved scripts by their library id.
 	const key = $derived.by(() => {
 		if (!script) return undefined;
 		if (inRoom && inRoom === lastRoom() && roomTable.gameId) return `game:${gameKey(inRoom)}`;
@@ -376,7 +366,6 @@
 			key,
 			name: script.name,
 			at: Date.now(),
-			...(script.edition ? { edition: script.edition } : {}),
 			...(saved && saved.scriptId !== 'unsaved' ? { scriptId: saved.scriptId } : {})
 		};
 		// Writes the list it reads, so not followed.
@@ -572,9 +561,9 @@
 			<!-- Only when no script is loaded; no Change script once there is one (Trevor). -->
 			<PageSection title={t('player.chooseScript')}>
 				<ul class="choose">
-					{#each OFFICIAL_EDITIONS as edition (edition.id)}
+					{#each firstGameScripts() as option (option.value)}
 						<li>
-							<Button onclick={() => chooseEdition(edition.id)}>{edition.name}</Button>
+							<Button onclick={() => chooseFromSheet(option.value)}>{option.label}</Button>
 						</li>
 					{/each}
 					<!-- A players-only game can start from a photo of the printed sheet (Trevor,

@@ -47,12 +47,6 @@ describe('profile scripts', () => {
 		expect(botc?.online).toBe(true);
 	});
 
-	it('does not save official editions, which are built into the app', () => {
-		expect(
-			fromSavedScript(saved({ edition: 'tb', json: ['tb'], source: { kind: 'edition' } }), 1)
-		).toBeUndefined();
-	});
-
 	it('reads stored records and refuses ones it cannot read', () => {
 		const script = fromSavedScript(saved(), 1)!;
 		expect(readProfileScript(JSON.parse(JSON.stringify(script)))).toEqual(script);

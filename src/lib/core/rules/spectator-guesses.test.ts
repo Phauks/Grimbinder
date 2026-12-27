@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { GuessResult } from '#lib/core/sync/room-guesses.ts';
 import { MAFIA, WEREWOLF } from '#lib/core/testing/games/index.ts';
@@ -9,8 +9,8 @@ const [A, B, C, D] = ['a', 'b', 'c', 'd'] as SeatId[];
 
 describe('what spectators guess', () => {
 	it('is as many as the table deals to the team that hides', () => {
-		expect(guessQuestion(BOTC, 7)).toEqual({ team: 'evil', most: 2, lead: 'demon' });
-		expect(guessQuestion(BOTC, 12)).toEqual({ team: 'evil', most: 3, lead: 'demon' });
+		expect(guessQuestion(MAIN_GAME, 7)).toEqual({ team: 'evil', most: 2, lead: 'demon' });
+		expect(guessQuestion(MAIN_GAME, 12)).toEqual({ team: 'evil', most: 3, lead: 'demon' });
 	});
 
 	it('names no leader where the whole team is alike', () => {
@@ -24,7 +24,7 @@ describe('what spectators guess', () => {
 
 	it('is not asked in a game with no night killer', () => {
 		expect(
-			guessQuestion({ ...BOTC, types: BOTC.types.filter((t) => !t.nightKill) }, 7)
+			guessQuestion({ ...MAIN_GAME, types: MAIN_GAME.types.filter((t) => !t.nightKill) }, 7)
 		).toBeUndefined();
 	});
 });

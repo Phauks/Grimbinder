@@ -4,7 +4,6 @@
  */
 import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/types.ts';
 import type { LearnsGained, NightChoice } from '#lib/core/data/jinx-rules.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import {
@@ -71,7 +70,6 @@ export interface NightAlert {
 	works: boolean;
 	/** Why the source's ability does not work (empty when it works). */
 	impairments: Impairment[];
-	wiki?: string;
 	/** For `jinx-chosen`: whether the chosen partner acts without dying, or dies. */
 	outcome?: NightChoice['partner'];
 	/** For `learns-gained`: what the player learns, the ability or its answer. */
@@ -95,25 +93,17 @@ export interface NightAlert {
 	about?: SeatId;
 }
 
-/** The character's wiki page, when it has one. */
-export function wikiOf(source: AbilitySource, characters: CharacterLookup): string | undefined {
-	const character = characters.get(source.characterId);
-	return character && wikiUrl(character);
-}
-
 /** An alert about `seatId` from `source`, which works unless its own player is impaired. */
 export function sourceAlert(
 	game: Game,
 	kind: NightAlertKind,
 	seatId: SeatId,
 	source: AbilitySource,
-	characters: CharacterLookup,
-	wiki: string | undefined
+	characters: CharacterLookup
 ): NightAlert {
 	const impairments = source.seatId
 		? abilityState(game, source.seatId, characters).impairments
 		: [];
 	const alert: NightAlert = { kind, seatId, source, works: impairments.length === 0, impairments };
-	if (wiki) alert.wiki = wiki;
 	return alert;
 }

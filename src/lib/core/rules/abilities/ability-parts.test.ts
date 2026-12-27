@@ -1,11 +1,11 @@
 /**
  * The Character builder's standard ability parts. Setup brackets follow TPI's own ability
- * text and the wiki's Setup page (https://wiki.bloodontheclocktower.com/Setup); the openings
+ * text and the wiki's Setup page; the openings
  * are TPI's Sort Order phrases (sort-order.ts).
  */
 import { describe, expect, it } from 'vitest';
 import type { Character, CharacterName } from '#lib/core/data/types.ts';
-import { gameData } from '#lib/core/testing/official-fixtures.test-support.ts';
+import { gameData } from '#lib/core/model/fixtures.test-support.ts';
 import {
 	abilityChoice,
 	choiceRule,
@@ -25,15 +25,16 @@ import {
 } from './ability-parts.ts';
 import { modifierFromText } from '#lib/core/rules/setup/setup-modifiers.ts';
 
-const King = 'King' as CharacterName;
+const baron = 'Cattle Baron' as CharacterName;
 
 /** The ability's action, read from its whole text. */
 const abilityAction = (ability: string, self: string) => {
 	const parts = readAbility(ability, self);
 	return readAction(parts.rest, !!parts.opening);
 };
-const king = { id: 'king', name: King };
-const findByName = (name: string) => (name.trim().toLowerCase() === 'king' ? king : undefined);
+const cattlebaron = { id: 'cattlebaron', name: baron };
+const findByName = (name: string) =>
+	name.trim().toLowerCase() === 'cattle baron' ? cattlebaron : undefined;
 
 const homebrew = (ability: string, name = 'Scholar'): Character => ({
 	id: 'scholar',
@@ -59,7 +60,7 @@ describe('setup parts are written as TPI writes them', () => {
 		[{ kind: 'any', type: 'outsider' }, '-? to +? Outsiders'],
 		[{ kind: 'none', type: 'demon' }, 'No Demon'],
 		[{ kind: 'copies', from: 0, to: 2 }, '+0 to +2 Scholars'],
-		[{ kind: 'character', id: 'king', name: King }, '+the King'],
+		[{ kind: 'character', id: 'cattlebaron', name: baron }, '+the Cattle Baron'],
 		[{ kind: 'text', text: '1 Townsfolk is evil' }, '1 Townsfolk is evil']
 	];
 	it.each(cases)('%o', (part, text) => expect(setupPartText(part, 'Scholar')).toBe(text));
@@ -87,14 +88,14 @@ describe('setup reads what the builder writes', () => {
 		expect(modifier?.notes).toEqual([]);
 	});
 
-	it('a linked character must be in play, as the Choirboy needs the King', () => {
+	it('a linked character must be in play, as the Bell Ringer needs the Cattle Baron', () => {
 		const ability = withSetup(
-			'If the Demon kills the King, you learn which player is the Demon.',
-			[{ kind: 'character', id: 'king', name: King }],
+			'If the Demon kills the Cattle Baron, you learn which player is the Demon.',
+			[{ kind: 'character', id: 'cattlebaron', name: baron }],
 			'Scholar'
 		);
 		const modifier = modifierFromText(homebrew(ability), (name) => findByName(name)?.id);
-		expect(modifier?.requires).toBe('king');
+		expect(modifier?.requires).toBe('cattlebaron');
 	});
 
 	it('copies of this character', () => {
@@ -118,7 +119,7 @@ describe('reading an ability into parts', () => {
 
 	it('splits the opening, the rest and the setup', () => {
 		const parts = readAbility(
-			'Each night, choose a player. [+the King. +2 Outsiders]',
+			'Each night, choose a player. [+the Cattle Baron. +2 Outsiders]',
 			'Scholar',
 			findByName
 		);
@@ -126,7 +127,7 @@ describe('reading an ability into parts', () => {
 			opening: 'Each night',
 			rest: ', choose a player.',
 			setup: [
-				{ kind: 'character', id: 'king', name: King },
+				{ kind: 'character', id: 'cattlebaron', name: baron },
 				{ kind: 'count', type: 'outsider', from: 2 }
 			]
 		});

@@ -19,9 +19,7 @@ import { ownJinxRules, registeredTo } from '#lib/core/rules/jinxes/jinxes.ts';
 import { jinxApplies } from '#lib/core/rules/jinxes/jinx-when.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
-import { abilityState, type AbilitySource, wikiOf } from './ability.ts';
-
-const W = 'https://wiki.bloodontheclocktower.com/';
+import { abilityState, type AbilitySource } from './ability.ts';
 
 /**
  * A player who may register as another alignment or character type, by their own or
@@ -33,7 +31,6 @@ export interface Registration {
 	alignments: Alignment[];
 	types: CharacterType[];
 	source: AbilitySource;
-	wiki: string;
 }
 
 /**
@@ -85,8 +82,7 @@ export function registrations(
 		out.push({
 			seatId,
 			...to,
-			source: own?.source ?? { characterId: id, seatId },
-			wiki: own?.wiki ?? wikiOf(id, characters)
+			source: own?.source ?? { characterId: id, seatId }
 		});
 	}
 	return out;
@@ -124,8 +120,7 @@ function ownRegistration(
 			types: [type, ...(self.types ?? [])].filter(
 				(t, i, all): t is CharacterType => all.indexOf(t) === i
 			),
-			source: { characterId: by, seatId },
-			wiki: wikiOf(by, characters)
+			source: { characterId: by, seatId }
 		};
 	}
 	for (const token of game.seats[seatId].reminders) {
@@ -150,8 +145,7 @@ function ownRegistration(
 				characterId: token.characterId,
 				...(source ? { seatId: source } : {}),
 				reminderId: token.reminderId
-			},
-			wiki: wikiOf(token.characterId, characters)
+			}
 		};
 	}
 	return undefined;
@@ -202,8 +196,7 @@ export function registrationWorlds(
 				seatId,
 				alignments: ['good', 'evil'],
 				types: [type],
-				source: { characterId: id, seatId },
-				wiki: `${W}Travellers`
+				source: { characterId: id, seatId }
 			}
 		];
 	});

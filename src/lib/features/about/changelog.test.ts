@@ -33,16 +33,6 @@ describe('changelog', () => {
 		expect(releases[1].days[0].changes.commits.map((c) => c.sha)).toEqual(['b', 'a']);
 	});
 
-	it('puts changes in no tag under the candidate being tested', () => {
-		const history = {
-			complete: true,
-			changes: [change('b', '2026-11-02'), change('a', '2026-10-30', '0.5.0')]
-		};
-		const versions = (running: string) => changelogReleases(history, running).map((r) => r.version);
-		expect(versions('1.0.0.RC1')).toEqual(['1.0.0.RC1', '0.5.0']);
-		expect(versions('1.0.0')).toEqual([null, '0.5.0']);
-	});
-
 	it('marks only the oldest day incomplete when the history stops short', () => {
 		const releases = changelogReleases({
 			complete: false,

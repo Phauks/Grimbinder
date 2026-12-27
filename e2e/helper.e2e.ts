@@ -11,7 +11,7 @@ const GUARDIAN = {
 	id: 'guardian',
 	name: 'Guardian',
 	team: 'townsfolk',
-	ability: 'Each night, choose a player: the Demon cannot kill them tonight.',
+	ability: 'Each night, choose a player: the Beast cannot kill them tonight.',
 	reminders: ['Safe'],
 	otherNightReminder: 'The Guardian points to a player. Place the Safe token beside them.',
 	rules: { protects: { who: 'marked', token: 'Safe', from: 'demon' } }

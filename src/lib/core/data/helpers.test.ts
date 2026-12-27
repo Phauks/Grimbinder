@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { defaultAlignment, isSeatable, teamTone, typeTone } from './character-type.ts';
-import { BOTC } from './ruleset/botc.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import { TEAM_COLOURS } from './ruleset/parts/alignments.ts';
-import { characterIcon } from './icons.ts';
 import { findJinx, indexJinxes, jinxesAmong, jinxesFor } from './jinxes.ts';
-import type { Character, Jinx } from './types.ts';
+import type { Jinx } from './types.ts';
 import { BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 describe('defaultAlignment', () => {
-	// https://wiki.bloodontheclocktower.com/Character_Types
+	// Character Types
 	it('follows the character type', () => {
 		expect(defaultAlignment('townsfolk')).toBe('good');
 		expect(defaultAlignment('outsider')).toBe('good');
@@ -30,9 +29,9 @@ describe('defaultAlignment', () => {
 
 	it("seats every type but the game's own rule types", () => {
 		const omens = {
-			...BOTC,
+			...MAIN_GAME,
 			types: [
-				...BOTC.types.filter((t) => t.role !== 'rule'),
+				...MAIN_GAME.types.filter((t) => t.role !== 'rule'),
 				{ id: 'omen', one: 'Omen', many: 'Omens', role: 'rule' as const }
 			]
 		};
@@ -44,50 +43,29 @@ describe('defaultAlignment', () => {
 
 describe('jinx lookup', () => {
 	const jinxes: Jinx[] = [
-		{ characters: ['spy', 'magician'], reason: 'A' },
-		{ characters: ['spy', 'poppygrower'], reason: 'B' },
-		{ characters: ['lunatic', 'mathematician'], reason: 'C' }
+		{ characters: ['peepingtom', 'illusionist'], reason: 'A' },
+		{ characters: ['peepingtom', 'fogbank'], reason: 'B' },
+		{ characters: ['pretender', 'auditor'], reason: 'C' }
 	];
 	const index = indexJinxes(jinxes);
 
 	it('finds a pair in either order', () => {
-		expect(findJinx(index, 'spy', 'magician')?.reason).toBe('A');
-		expect(findJinx(index, 'magician', 'spy')?.reason).toBe('A');
-		expect(findJinx(index, 'spy', 'lunatic')).toBeUndefined();
+		expect(findJinx(index, 'peepingtom', 'illusionist')?.reason).toBe('A');
+		expect(findJinx(index, 'illusionist', 'peepingtom')?.reason).toBe('A');
+		expect(findJinx(index, 'peepingtom', 'pretender')).toBeUndefined();
 	});
 
 	it('lists jinxes by character and among a script', () => {
-		expect(jinxesFor(index, 'spy').map((j) => j.reason)).toEqual(['A', 'B']);
-		expect(jinxesFor(index, 'chef')).toEqual([]);
-		expect(jinxesAmong(index, ['spy', 'magician', 'lunatic']).map((j) => j.reason)).toEqual(['A']);
-	});
-});
-
-describe('characterIcon', () => {
-	const base: Character = {
-		id: 'x',
-		name: 'X',
-		type: 'townsfolk',
-		edition: 'tb',
-		ability: '',
-		setup: false,
-		reminders: [],
-		remindersGlobal: [],
-		special: []
-	};
-
-	it('names one icon per character, whatever its type', () => {
-		expect(characterIcon({ ...base, id: 'chef' })).toBe('tb/chef.svg');
-		expect(characterIcon({ ...base, id: 'thief', type: 'traveller' })).toBe('tb/thief.svg');
-		expect(characterIcon({ ...base, id: 'angel', type: 'fabled', edition: 'fabled' })).toBe(
-			'fabled/angel.svg'
-		);
-		expect(characterIcon({ ...base, edition: undefined })).toBeUndefined();
+		expect(jinxesFor(index, 'peepingtom').map((j) => j.reason)).toEqual(['A', 'B']);
+		expect(jinxesFor(index, 'cardcounter')).toEqual([]);
+		expect(
+			jinxesAmong(index, ['peepingtom', 'illusionist', 'pretender']).map((j) => j.reason)
+		).toEqual(['A']);
 	});
 });
 
 describe('typeTone', () => {
-	// https://wiki.bloodontheclocktower.com/Character_Types: the seated types' teams; Travellers,
+	// Character Types: the seated types' teams; Travellers,
 	// Fabled and Loric have none, so they get their own colours (Trevor, 2026-10-18).
 	it('colours each type', () => {
 		expect(typeTone('townsfolk')).toBe('good');

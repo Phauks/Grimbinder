@@ -1,7 +1,7 @@
 import { itemAction, libraryItem, openImport } from './library-actions.ts';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
-import { chooseClocktower, toBoard, openCustomSheet } from './new-game.ts';
+import { toBoard, openCustomSheet } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import {
@@ -20,17 +20,17 @@ import { crampedTables, openFilter } from './tables.ts';
 
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-	'washerwoman',
-	'chef',
+	'barkeep',
+	'cardcounter',
 	{
 		id: 'stormwarden',
 		name: 'Storm Warden',
 		team: 'townsfolk',
-		ability: 'Each night, choose a player: they are safe from the Demon tonight.'
+		ability: 'Each night, choose a player: they are safe from the Beast tonight.'
 	},
-	'saint',
-	'poisoner',
-	'imp'
+	'folkhero',
+	'apothecary',
+	'outlaw'
 ];
 
 /** The details beside the list (over it on a phone). */
@@ -81,7 +81,7 @@ test('Search finds scripts: saved ones stay in the Library, off its list', async
 	// The base three are always in New game, so never here.
 	await expect(sourcePicker(page)).toContainText('BotC Scripts');
 	await expect(page.getByTestId('picker-status')).toHaveText('None');
-	await expect(page.getByRole('button', { name: /^Trouble Brewing/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^First Round/ })).toHaveCount(0);
 	// Adding scripts is the Library's (Trevor, 2026-10-17).
 	await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
 
@@ -100,8 +100,8 @@ test('Save is one toggle: un-saving asks first, and the script stays shown', asy
 	// The details show the script as players see it: names and abilities by type (Trevor).
 	const sheet = page.getByTestId('script-sheet');
 	await expect(sheet).toContainText('Storm Warden');
-	await expect(sheet).toContainText('they are safe from the Demon tonight');
-	await expect(sheet.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
+	await expect(sheet).toContainText('they are safe from the Beast tonight');
+	await expect(sheet.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
 	// Its source stays as listed, saved or not: the Save toggle shows it is saved (Trevor,
 	// 2026-10-19).
 	const rows = page.getByRole('row').filter({ hasText: 'Storm Front' });
@@ -162,7 +162,7 @@ test('a pasted script with a typo is checked, then saved anyway', async ({ page 
 
 	const check = page.getByRole('dialog', { name: 'Script check' });
 	await expect(check).toContainText('Not loaded');
-	await expect(check).toContainText('Did you mean Fortune Teller');
+	await expect(check).toContainText('Did you mean Card Reader');
 	await check.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(added(page, 'Storm Front')).toContainText('Trevor');
 	await expect(added(page, 'Storm Front')).toContainText('Pasted');
@@ -174,24 +174,30 @@ test('hand-edited script JSON with comments and trailing commas is saved', async
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(
-			'[\n  // made by hand\n  { "id": "_meta", "name": "Hand Made", },\n  "chef", "choirboy", "baron", "imp", /* more */\n]'
+			'[\n  // made by hand\n  { "id": "_meta", "name": "Hand Made", },\n  "cardcounter", "bellringer", "railroadtycoon", "outlaw", /* more */\n]'
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(added(page, 'Hand Made')).toContainText('Chef');
-	await expect(added(page, 'Hand Made')).toContainText('Choirboy');
+	await expect(added(page, 'Hand Made')).toContainText('Card Counter');
+	await expect(added(page, 'Hand Made')).toContainText('Bell Ringer');
 	await noSidewaysScroll(page);
 });
 
 test('script checks name setup changes and partners missing from the script', async ({ page }) => {
-	const handMade = [{ id: '_meta', name: 'Hand Made' }, 'chef', 'choirboy', 'baron', 'imp'];
+	const handMade = [
+		{ id: '_meta', name: 'Hand Made' },
+		'cardcounter',
+		'bellringer',
+		'railroadtycoon',
+		'outlaw'
+	];
 	await listsHave(page, handMade);
 	await page.goto('/scripts#kind=script');
 	await page.getByRole('button', { name: /^Hand Made/ }).tap();
-	await expect(page.getByTestId('script-sheet')).toContainText('Chef');
-	// The Baron changes setup; the Choirboy needs the King, who isn't here.
-	await expect(page.getByTestId('script-checks')).toContainText('Baron');
-	await expect(page.getByTestId('script-warnings')).toContainText('Choirboy');
-	await expect(page.getByTestId('script-warnings')).toContainText('King');
+	await expect(page.getByTestId('script-sheet')).toContainText('Card Counter');
+	// The Railroad Tycoon changes setup; the Bell Ringer needs the Cattle Baron, who isn't here.
+	await expect(page.getByTestId('script-checks')).toContainText('Railroad Tycoon');
+	await expect(page.getByTestId('script-warnings')).toContainText('Bell Ringer');
+	await expect(page.getByTestId('script-warnings')).toContainText('Cattle Baron');
 	await expect(page.getByTestId('script-warnings')).toContainText('not on the script');
 	await noSidewaysScroll(page);
 });
@@ -221,8 +227,8 @@ test("a script's own character is tagged Custom beside its name, official ones a
 	});
 	const row = (id: string) => page.locator(`[data-character="${id}"]`).first();
 	await expect(row('stormwarden').getByTestId('custom-tag')).toHaveText('Custom');
-	await expect(row('washerwoman')).toBeVisible();
-	await expect(row('washerwoman').getByTestId('custom-tag')).toHaveCount(0);
+	await expect(row('barkeep')).toBeVisible();
+	await expect(row('barkeep').getByTestId('custom-tag')).toHaveCount(0);
 });
 
 test("a homebrew character shows its own image, and the generic token when that won't load", async ({
@@ -249,7 +255,7 @@ test("a homebrew character shows its own image, and the generic token when that 
 			ability: 'You start knowing a player.',
 			image: [own]
 		},
-		'imp'
+		'outlaw'
 	];
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
@@ -314,7 +320,7 @@ test('a script without a description has no Description section', async ({ page 
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'plain.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Plain' }, 'washerwoman', 'imp']))
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Plain' }, 'barkeep', 'outlaw']))
 	});
 	await expect(libraryItem(page, 'Plain')).toBeVisible();
 	await expect(page.getByTestId('script-copy')).toBeVisible();
@@ -326,9 +332,7 @@ test('a script from a file has no source page: its Source names the file', async
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'my-script.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(
-			JSON.stringify([{ id: '_meta', name: 'From A File' }, 'washerwoman', 'imp'])
-		)
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'From A File' }, 'barkeep', 'outlaw']))
 	});
 	await expect(libraryItem(page, 'From A File')).toBeVisible();
 	const details = page.getByTestId('script-details');
@@ -545,7 +549,15 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	page
 }) => {
 	const searches: string[] = [];
-	const tb = ['washerwoman', 'chef', 'empath', 'drunk', 'saint', 'poisoner', 'imp'];
+	const tb = [
+		'barkeep',
+		'cardcounter',
+		'pianoplayer',
+		'impostor',
+		'folkhero',
+		'apothecary',
+		'outlaw'
+	];
 	const row = (number: number, name: string, json: unknown[] = [{ id: '_meta', name }, ...tb]) => ({
 		number,
 		name,
@@ -579,7 +591,7 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	await page.getByLabel('Search scripts').pressSequentially('storm');
 	await expect(status).toHaveText('1 on BotC Scripts · most votes');
 
-	// One Filters button in the header row: Teensyville scripts with the Imp.
+	// One Filters button in the header row: Teensyville scripts with the Outlaw.
 	await (await openFilter(table, 'Type')).getByLabel('Teensyville').tap();
 	await expect.poll(() => searches.at(-1)).toBe('page=1&q=storm&type=Teensyville');
 	await page.keyboard.press('Escape');
@@ -590,13 +602,13 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 		.getByRole('button', { name: 'Choose' })
 		.tap();
 	const picker = page.getByRole('dialog', { name: 'Includes' });
-	await picker.getByRole('button', { name: 'Imp', exact: true }).tap();
+	await picker.getByRole('button', { name: 'Outlaw', exact: true }).tap();
 	await picker.getByRole('button', { name: 'Done' }).tap();
-	await expect.poll(() => searches.at(-1)).toBe('page=1&q=storm&type=Teensyville&include=imp');
+	await expect.poll(() => searches.at(-1)).toBe('page=1&q=storm&type=Teensyville&include=outlaw');
 	await expect(table.getByRole('button', { name: 'Filters (2 set)' })).toBeVisible();
 
 	await expect((await openFilter(table, 'Chars')).getByTestId('filter-include')).toContainText(
-		'Imp'
+		'Outlaw'
 	);
 	await page.keyboard.press('Escape');
 	// One request on opening, one after typing paused, one per filter.
@@ -604,7 +616,7 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 		'page=1',
 		'page=1&q=storm',
 		'page=1&q=storm&type=Teensyville',
-		'page=1&q=storm&type=Teensyville&include=imp'
+		'page=1&q=storm&type=Teensyville&include=outlaw'
 	]);
 
 	// Chars sorts what is loaded, without asking the site again. (Likes and No. give way on
@@ -622,7 +634,7 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(detailsName(page)).toHaveText('Storm Front');
 	await expect(details(page)).toContainText('Storm Warden');
-	await expect(details(page)).toContainText('Imp');
+	await expect(details(page)).toContainText('Outlaw');
 	await expect(details(page).getByRole('link', { name: 'BotC Scripts 1.0.0' })).toHaveAttribute(
 		'href',
 		'https://www.botcscripts.com/script/1900/1.0.0'
@@ -657,24 +669,34 @@ function scriptToolLink(script: unknown[]): string {
 
 const teensy = [
 	{ id: '_meta', name: 'Little Hamlet', author: 'Someone Small' },
-	'chef',
-	'empath',
-	'investigator',
-	'librarian',
-	'monk',
-	'saint',
-	'recluse',
-	'poisoner',
-	'spy',
-	'imp'
+	'cardcounter',
+	'pianoplayer',
+	'privateeye',
+	'bookkeeper',
+	'deputy',
+	'folkhero',
+	'loner',
+	'apothecary',
+	'peepingtom',
+	'outlaw'
 ];
 
-// Every Trouble Brewing character: a full-size script.
+// Every First Round character: a full-size script.
 const bigTown = [
 	{ id: '_meta', name: 'Big Town', author: 'Someone Big' },
-	...['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'],
-	...['undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor'],
-	...['butler', 'drunk', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
+	...['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'],
+	...['coroner', 'deputy', 'telegraphoperator', 'newlywed', 'gunfighter', 'sheriff', 'saloonowner'],
+	...[
+		'hiredhand',
+		'impostor',
+		'loner',
+		'folkhero',
+		'apothecary',
+		'peepingtom',
+		'righthand',
+		'railroadtycoon',
+		'outlaw'
+	]
 ];
 
 test('Play starts a new game with a found script, without saving it', async ({ page }) => {
@@ -696,9 +718,8 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 
 	// Still offered after a reload, and never saved.
 	await page.goto('/new');
-	await chooseClocktower(page);
-	await expect(collection).toHaveText('Starter');
-	await expect(field).toHaveText('Trouble Brewing');
+	await expect(collection).toHaveText('Last Orders');
+	await expect(field).toHaveText('First Round');
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await expect(sheet.getByRole('button').filter({ hasText: 'Big Town' })).toHaveCount(1);
@@ -751,7 +772,7 @@ test('more BotC Scripts results load by themselves when the list end comes near'
 		pages.push(n);
 		const scripts = Array.from({ length: 30 }, (_, i) => {
 			const name = `Page ${n} Script ${i + 1}`;
-			return { number: n * 100 + i, name, json: [{ id: '_meta', name }, 'chef', 'imp'] };
+			return { number: n * 100 + i, name, json: [{ id: '_meta', name }, 'cardcounter', 'outlaw'] };
 		});
 		return { ...listOf(scripts), count: 60, hasMore: n < 2 };
 	});
@@ -774,7 +795,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 	const content = (version: string) => [
 		{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
 		...homebrew.slice(1),
-		...(version === '1.1.0' ? ['mayor'] : [])
+		...(version === '1.1.0' ? ['saloonowner'] : [])
 	];
 	let release: () => void = () => {};
 	const held = new Promise<void>((done) => (release = done));
@@ -792,7 +813,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 		.getByRole('button', { name: /^Storm Front/ })
 		.tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
-	await expect(page.getByTestId('script-sheet')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-sheet')).toContainText('Barkeep');
 	// Scrolling the details keeps Back (phones) and the script's name pinned at the top.
 	const top = details(page).getByTestId('script-details-top');
 	const pinnedAt = (await top.boundingBox())!.y;
@@ -803,7 +824,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 	expect((await top.boundingBox())!.y).toBeGreaterThanOrEqual(paneTop - 1);
 	await page.locator('.pane-scroll').evaluate((el) => el.scrollTo(0, 0));
 	// Checks are rows of the main info, the counts on one line.
-	await expect(details(page).getByTestId('script-checks')).toContainText('Townsfolk');
+	await expect(details(page).getByTestId('script-checks')).toContainText('Citizens');
 	await expect(page.getByRole('button', { name: 'Script checks' })).toHaveCount(0);
 	// Where the details cover the list (phones), the table's sticky header never shows on top.
 	await expect
@@ -835,7 +856,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 	const [pickBox, newerBox] = [await picker.boundingBox(), await newer.boundingBox()];
 	expect(pickBox && newerBox && newerBox.y >= pickBox.y + pickBox.height - 1).toBe(true);
 	expect(pickBox && pickBox.width >= newerBox!.width).toBe(true);
-	await expect(page.getByTestId('script-sheet')).not.toContainText('Mayor');
+	await expect(page.getByTestId('script-sheet')).not.toContainText('Saloon Owner');
 	await newer.tap();
 	release();
 	await expect(details(page).getByRole('combobox', { name: 'Version' })).toContainText('1.1.0');
@@ -843,13 +864,13 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 		'href',
 		'https://www.botcscripts.com/script/1900/1.1.0'
 	);
-	await expect(page.getByTestId('script-sheet')).toContainText('Mayor');
+	await expect(page.getByTestId('script-sheet')).toContainText('Saloon Owner');
 	await expect(newer).toBeHidden();
 
 	// Previous versions are listed too, and can be viewed again.
 	await details(page).getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: '1.0.0', exact: true }).tap();
-	await expect(page.getByTestId('script-sheet')).not.toContainText('Mayor');
+	await expect(page.getByTestId('script-sheet')).not.toContainText('Saloon Owner');
 	// Print, beside Share, prints the version shown.
 	await page.evaluate(() => {
 		window.print = () => {
@@ -874,7 +895,7 @@ test('a BotC Scripts result offers its other versions, and says when a newer one
 		.toContain('Storm Warden');
 	const printed = await page.evaluate(() => (window as unknown as { printed: string }).printed);
 	expect(printed).toContain('1.0.0');
-	expect(printed).not.toContain('Mayor');
+	expect(printed).not.toContain('Saloon Owner');
 	// Saving keeps the version shown.
 	await saveToggle(page).tap();
 	await expect(saveToggle(page)).toHaveAttribute('aria-pressed', 'true');
@@ -922,7 +943,13 @@ test('a site that only names its scripts loads each one when it is opened, and l
 		const link = 'https://names.example.org/s/stone-and-salt';
 		if (!id) {
 			return listOf([
-				{ id: 'stone-and-salt', name, author, page: link, characters: ['quarrywarden', 'chef'] },
+				{
+					id: 'stone-and-salt',
+					name,
+					author,
+					page: link,
+					characters: ['quarrywarden', 'cardcounter']
+				},
 				{ id: 'lanterns', name: 'Lanterns', author: 'Another' }
 			]);
 		}
@@ -932,9 +959,9 @@ test('a site that only names its scripts loads each one when it is opened, and l
 			id: 'quarrywarden',
 			name: 'Quarry Warden',
 			team: 'townsfolk',
-			ability: 'You start knowing how many steps from the Demon to its nearest Minion.'
+			ability: 'Night 1: Learn a number: how many steps from the Beast to its nearest Henchman.'
 		};
-		const json = [{ id: '_meta', name, author }, warden, 'chef', 'imp'];
+		const json = [{ id: '_meta', name, author }, warden, 'cardcounter', 'outlaw'];
 		return { version: 1, script: { id, name, author, json, page: link } };
 	});
 	await page.goto('/scripts#kind=script');
@@ -955,7 +982,7 @@ test('a site that only names its scripts loads each one when it is opened, and l
 	await expect(page.getByTestId('script-characters')).toHaveCount(0);
 	release();
 	await expect(page.getByTestId('script-sheet')).toContainText('Quarry Warden');
-	await expect(page.getByTestId('script-sheet')).toContainText('nearest Minion');
+	await expect(page.getByTestId('script-sheet')).toContainText('nearest Henchman');
 	await expect(page.getByTestId('script-loading')).toHaveCount(0);
 	expect(asked).toEqual(['stone-and-salt']);
 	// Saved, its Source is unchanged and still links to its page; nothing is fetched again.
@@ -1215,7 +1242,15 @@ test('with no script site yet, the list offers the ones to add, and adding one l
 	const { item: id, file } = BOTC;
 	const about = 'Search the scripts people share on BotC Scripts.';
 	const shared = {
-		...{ id, kind: 'connector', name: file.name, about, game: 'botc', tags: [], ai: { parts: [] } },
+		...{
+			id,
+			kind: 'connector',
+			name: file.name,
+			about,
+			game: 'wildheart-last-orders',
+			tags: [],
+			ai: { parts: [] }
+		},
 		...{ author: 'Wildheart', version: 1, published: 1, updated: 1, downloads: 2, favourites: 0 },
 		...{ access: 'everyone', needs: [], lately: { downloads: 0, favourites: 0 } }
 	};
@@ -1259,7 +1294,7 @@ test('Search lists every source on in one table, once they have all answered', a
 		await botcAnswered;
 		return botcAnswer(asked, [numbered('From The Site')]);
 	});
-	const json = [{ id: '_meta', name: 'Little Hamlet' }, 'washerwoman', 'imp'];
+	const json = [{ id: '_meta', name: 'Little Hamlet' }, 'barkeep', 'outlaw'];
 	await answerSite(page, LISTS, () => listOf([{ name: 'Little Hamlet', json }]));
 	await answerSite(page, NAMES, (_, route) => route.fulfill({ status: 503 }));
 	await page.goto('/scripts#kind=script');
@@ -1310,10 +1345,10 @@ test('saving and un-saving a found script leaves its source as it was', async ({
 	// Written with objects and old ids, as some sites write them, which saving rewrites.
 	const json = [
 		{ id: '_meta', name: 'Probe Script', author: 'Someone' },
-		{ id: 'washerwoman' },
-		'librarian',
+		{ id: 'barkeep' },
+		'bookkeeper',
 		'fortune_teller',
-		{ id: 'imp' }
+		{ id: 'outlaw' }
 	];
 	await listsHave(page, json);
 	await page.goto('/scripts#kind=script');
@@ -1376,18 +1411,26 @@ test.describe('on a wide screen', () => {
 test.describe('beside the list', () => {
 	test.use({ viewport: { width: 1500, height: 976 } });
 
-	// Trevor, 2026-11-05: the pinned Townsfolk heading covered the script's name while the
+	// Trevor, 2026-11-05: the pinned Citizens heading covered the script's name while the
 	// details scrolled. It now stops under the pinned name and buttons.
 	test("a pinned type heading stops under the details' pinned name", async ({ page }) => {
-		const tb = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'];
-		tb.push('undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor');
-		const json = [{ id: '_meta', name: 'Long Townsfolk', author: 'Someone' }, ...tb, 'imp'];
+		const tb = ['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'];
+		tb.push(
+			'coroner',
+			'deputy',
+			'telegraphoperator',
+			'newlywed',
+			'gunfighter',
+			'sheriff',
+			'saloonowner'
+		);
+		const json = [{ id: '_meta', name: 'Long Citizens', author: 'Someone' }, ...tb, 'outlaw'];
 		await listsHave(page, json);
 		await page.goto('/scripts#kind=script');
-		await page.getByRole('button', { name: /^Long Townsfolk/ }).click();
+		await page.getByRole('button', { name: /^Long Citizens/ }).click();
 		const band = page
 			.getByTestId('script-sheet')
-			.getByRole('button', { name: 'Townsfolk', exact: true });
+			.getByRole('button', { name: 'Citizens', exact: true });
 		await expect(band).toBeVisible();
 		await page
 			.getByTestId('script-pane')

@@ -29,6 +29,7 @@ import {
 	parseModeOrRule,
 	tableFileRules
 } from '#lib/core/modes/index.ts';
+import { knownFor } from '#lib/core/modes/games.ts';
 import { readAnyGameFile } from '#lib/core/modes/kept-files.ts';
 import { fitsTests } from '#lib/core/workshop/workshop.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -48,7 +49,7 @@ async function boardTests(file: unknown, tests: unknown): Promise<PublishTests> 
 	const read = parseItemTests(tests);
 	if (!read.file || !fitsTests(tests)) return leftOut(read);
 	const data = await loadOfficialData();
-	const parsed = parseModeOrRule(file, new Set(data.characters.map((c) => c.id)));
+	const parsed = parseModeOrRule(file, knownFor(file, new Set(data.characters.map((c) => c.id))));
 	// Publish names the file's own problem; its tests have nothing to run on.
 	if (!parsed.ok) return { state: 'none' };
 	const built = 'mode' in parsed ? parsed.mode : 'rule' in parsed ? parsed.rule : parsed.game;

@@ -162,7 +162,6 @@ export type DeathCauseFlag =
 	| {
 			code: 'registers';
 			source: AbilitySource;
-			wiki: string;
 			/** What the rule needs the player to register as. */
 			as: RegistersAs;
 			unless?: true;
@@ -308,7 +307,6 @@ export function validDeathCauses(
 					flags.push({
 						code: 'registers',
 						source: reg.source,
-						wiki: reg.wiki,
 						as: rule.as,
 						...unless
 					});

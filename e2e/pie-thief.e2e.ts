@@ -5,7 +5,7 @@ import { addGameFiles } from './game-files.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
 
 /**
- * The Pie Thief on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
+ * The Pie Vote Snatcher on one phone passed round (Trevor, 2026-12-18): New game only picks the game,
  * its own screen sets it up; each player sees their role and die, makes their choice, then
  * learns who was awake with them; the table votes and the phone says who won.
  */
@@ -24,20 +24,22 @@ async function turn(page: Page, name: string) {
 
 test.beforeEach(({ page }) => addGameFiles(page, 'pie-thief'));
 
-test('New game picks The Pie Thief, and its own screen sets it up and deals', async ({ page }) => {
+test('New game picks The Pie Vote Snatcher, and its own screen sets it up and deals', async ({
+	page
+}) => {
 	await page.goto('/new');
-	await chooseGame(page, 'The Pie Thief');
+	await chooseGame(page, 'The Pie Vote Snatcher');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night\/wildheart-pie-thief$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
-	await expect(page.getByTestId('followers')).toHaveText('The Pie Thief gains 1 Helper.');
+	await expect(page.getByTestId('followers')).toHaveText('The Pie Vote Snatcher gains 1 Helper.');
 	// The Patsy needs six players.
 	await expect(page.getByRole('checkbox', { name: /Patsy/, includeHidden: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 	await expect(page.getByTestId('wildheart-pie-thief')).toHaveAttribute('data-phase', 'night');
 });
 
-test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ page }) => {
+test('a lone Farmhand peeks at the Pie Vote Snatcher, who the table finds', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate(
 		([key, rules]) => {
@@ -48,7 +50,7 @@ test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ pag
 					game: 'wildheart-pie-thief',
 					rules,
 					players: ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'],
-					roles: ['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
+					roles: ['votesnatcher', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
 					dice: [[3], [3], [5], [2], [4]],
 					choices: [{}, {}, {}, {}, {}],
 					phase: 'night',
@@ -61,7 +63,7 @@ test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ pag
 	await page.goto('/one-night/wildheart-pie-thief');
 
 	await turn(page, 'Alex');
-	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'thief');
+	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'votesnatcher');
 	await page.getByTestId('turn-done').tap();
 	for (const name of ['Bea', 'Cal']) {
 		await turn(page, name);
@@ -102,11 +104,11 @@ test('each player plays on their own device: the hours chosen at once, then ever
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const code = await hostRoom(page, 'The Pie Thief', 'one-night/wildheart-pie-thief');
+	const code = await hostRoom(page, 'The Pie Vote Snatcher', 'one-night/wildheart-pie-thief');
 	const phones = [page];
 	for (const name of ['Bea', 'Cal', 'Dee'])
 		phones.push(await phoneJoins(browser, testInfo, 'one-night/wildheart-pie-thief', code, name));
-	await expect(page.getByTestId('followers')).toHaveText('The Pie Thief gains no Helpers.');
+	await expect(page.getByTestId('followers')).toHaveText('The Pie Vote Snatcher gains no Helpers.');
 	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 

@@ -306,8 +306,8 @@
 				entry('download', () =>
 					downloadJson(fileNameFor(row.listing.row.name, 'script'), shareable.json)
 				),
-				entry('publish', () => (publishing = true), !editable || Boolean(editable.edition)),
-				languagesEntry(row.key, !editable || Boolean(editable.edition)),
+				entry('publish', () => (publishing = true), !editable),
+				languagesEntry(row.key, !editable),
 				entry('changeKind', () => (changingKind = true)),
 				...(needsGame ? [] : convert),
 				...following,

@@ -174,13 +174,10 @@ export interface Character {
 	id: CharacterId;
 	name: CharacterName;
 	type: CharacterType;
-	/** Edition id, e.g. `tb`, `bmr`, `snv`, `carousel`, `fabled`, `loric`. Never set on a script's own (homebrew) character, so it marks an official one. */
-	edition?: string;
 	/**
-	 * The game (ruleset id) this character comes with: one of a bundled game's own characters,
-	 * such as Classic Werewolf's Seer. Like `edition`, it means the character is not custom
-	 * (Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base
-	 * game"). Set when a script's entry matches the game's bundled character exactly.
+	 * The game (ruleset id) this character comes with: one of its own characters, not
+	 * custom (Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base
+	 * game"). Set when a script's entry matches the game's own character exactly.
 	 */
 	game?: string;
 	ability: string;

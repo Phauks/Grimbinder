@@ -28,7 +28,11 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 		name: 'framed.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(
-			JSON.stringify([{ id: '_meta', name, logo: 'https://logos.example/logo.png' }, 'imp', 'chef'])
+			JSON.stringify([
+				{ id: '_meta', name, logo: 'https://logos.example/logo.png' },
+				'outlaw',
+				'cardcounter'
+			])
 		)
 	});
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));

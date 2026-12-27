@@ -44,8 +44,8 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	await addChoice(page, { script: null, mode: 'Sushi Buffet' });
 	// A ballot of one game reads as before.
 	await expect(slots).toHaveText([
-		/^1\s*Trouble Brewing · \+1\s*$/,
-		/^2\s*Sushi Buffet \(Beta\) · Trouble Brewing\s*$/,
+		/^1\s*First Round · \+1\s*$/,
+		/^2\s*Sushi Buffet \(Beta\) · First Round\s*$/,
 		/^3\s*Sushi Buffet \(Beta\)\s*$/
 	]);
 	await slots
@@ -76,7 +76,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	await imposter.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	// The game is named where no script or game mode says it.
 	await expect(slots).toHaveText([
-		/^1\s*Trouble Brewing · \+1\s*$/,
+		/^1\s*First Round · \+1\s*$/,
 		/^2\s*Sushi Buffet \(Beta\)\s*$/,
 		/^3\s*Classic Werewolf\s*$/,
 		/^4\s*Mafia\s*$/,

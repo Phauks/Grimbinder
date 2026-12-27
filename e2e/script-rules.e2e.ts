@@ -1,6 +1,5 @@
-import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
+import { GAME_VERSION } from './shell.ts';
 import { libraryItem, openImport } from './library-actions.ts';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
 import {
 	chooseCollection,
@@ -11,15 +10,13 @@ import {
 	toBoard
 } from './new-game.ts';
 
-test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
-
-// A script's own rules (`_meta.bootlegger`) show on the Bootlegger, and a new game starts with
-// the script's Fabled and Loric in play (Trevor, 2026-10-18). The World Cup 2025 scripts carry
+// A script's own rules (`_meta.bootlegger`) show on the House Brew, and a new game starts with
+// the script's Omens and Edicts in play (Trevor, 2026-10-18). The World Cup 2025 scripts carry
 // their rule this way (https://botc-script-viewer.sthom.kiwi/wc25/); the rule below is made up.
 
 const RULE = 'One seat stays empty and the Storyteller plays it.';
 
-test("a script's rules show on the Bootlegger, and its Fabled and Loric start in play", async ({
+test("a script's rules show on the House Brew, and its Omens and Edicts start in play", async ({
 	page
 }) => {
 	await page.goto('/library');
@@ -30,15 +27,15 @@ test("a script's rules show on the Bootlegger, and its Fabled and Loric start in
 		.fill(
 			JSON.stringify([
 				{ id: '_meta', name: 'Empty Chair', bootlegger: [RULE] },
-				'chef',
-				'empath',
-				'imp',
-				'ferryman'
+				'cardcounter',
+				'pianoplayer',
+				'outlaw',
+				'secondballot'
 			])
 		);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, 'Empty Chair')).toBeVisible();
-	// The players' copy lists the Bootlegger with the rule, though the script doesn't list it.
+	// The players' copy lists the House Brew with the rule, though the script doesn't list it.
 	await expect(page.getByText(RULE)).toBeVisible();
 
 	await page.goto('/new');
@@ -46,31 +43,28 @@ test("a script's rules show on the Bootlegger, and its Fabled and Loric start in
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
-	const rules = page.getByRole('list', { name: 'Fabled and Loric' });
-	await expect(rules.getByRole('button', { name: 'Ferryman' })).toBeVisible();
-	const bootlegger = rules.getByRole('button', { name: 'Bootlegger' });
+	const rules = page.getByRole('list', { name: 'Omens and Edicts' });
+	await expect(rules.getByRole('button', { name: 'Second Ballot' })).toBeVisible();
+	const bootlegger = rules.getByRole('button', { name: 'House Brew' });
 	await expect(bootlegger).toBeVisible();
 	await bootlegger.tap();
-	await expect(page.getByRole('dialog', { name: 'Bootlegger' })).toContainText(RULE);
+	await expect(page.getByRole('dialog', { name: 'House Brew' })).toContainText(RULE);
 });
 
 // Rules inside a script go on with it (Trevor, 2026-12-22, picked "On with the script"): Modes and
 // rules lists them under From this script, where each can be switched off.
-const botc = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
-) as { version: number };
 const HIGH_NOON = {
 	kind: 'special-rule',
 	format: 2,
 	id: 'high-noon',
 	name: 'High Noon',
-	games: [{ id: 'botc', version: botc.version }],
+	games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 	sources: [],
 	setup: { text: ['On day 3, everyone must nominate.'] }
 };
 const DRY_GULCH = [
 	{ id: '_meta', name: 'Dry Gulch', bootlegger: [RULE], specialRules: [HIGH_NOON] },
-	...['washerwoman', 'chef', 'empath', 'monk', 'drunk', 'poisoner', 'imp']
+	...['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'impostor', 'apothecary', 'outlaw']
 ];
 const fromScript = (dialog: Locator) => dialog.getByTestId('script-rules');
 const ruleSwitch = (dialog: Locator, name: string) =>
@@ -99,7 +93,7 @@ test('a script brings its rules on, and each can be switched off and on again', 
 	await expect(preview).toContainText('On day 3, everyone must nominate.');
 
 	// Another script has none of them; this one comes back as it was left.
-	await chooseCollection(page, 'Starter');
+	await chooseCollection(page, 'Last Orders');
 	await expect(button).toHaveText('Standard 0');
 	await chooseCustom(page);
 	await expect(button).toHaveText('High Noon 1');
@@ -122,10 +116,10 @@ test('a script brings its rules on, and each can be switched off and on again', 
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const bootlegger = page
-		.getByRole('list', { name: 'Fabled and Loric' })
-		.getByRole('button', { name: 'Bootlegger' });
+		.getByRole('list', { name: 'Omens and Edicts' })
+		.getByRole('button', { name: 'House Brew' });
 	await bootlegger.tap();
-	const info = page.getByRole('dialog', { name: 'Bootlegger' });
+	const info = page.getByRole('dialog', { name: 'House Brew' });
 	await expect(info).toContainText(RULE);
 	await expect(info).not.toContainText('everyone must nominate');
 });
@@ -133,7 +127,7 @@ test('a script brings its rules on, and each can be switched off and on again', 
 test('Script builder puts rules on a script, and New game has them on', async ({ page }) => {
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Ruled Gulch');
-	for (const name of ['Chef', 'Imp'])
+	for (const name of ['Card Counter', 'Outlaw'])
 		await page.locator('[aria-pressed]').filter({ hasText: name }).first().tap();
 	const button = page.getByTestId('builder-rules');
 	await button.tap();

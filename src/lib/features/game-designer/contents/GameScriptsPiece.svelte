@@ -58,11 +58,12 @@
 		const sources = copyable(read.characters, designer.types);
 		if (!sources.length) return;
 		const held = designer.characters.map((c) => c.id);
+		const cards = designer.cards.map((c) => c.id);
 		designer.setContents('characters', [
 			...designer.characters,
 			...sources
 				.filter((s) => !held.includes(s.character.id))
-				.map((s) => copiedEntry(s, designer.types))
+				.map((s) => copiedEntry(s, designer.types, cards))
 		]);
 		const name = row.listing.row.name || read.name || t('common.none');
 		designer.setContents('scripts', [

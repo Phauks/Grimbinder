@@ -1,17 +1,15 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
- * the first row, above Host): the game it opens on, the app's other, then the games in this device's Library,
+ * the first row, above Host): the game it opens on, then the games in this device's Library,
  * made in the Game designer (Trevor, 2026-12-17: one builder makes games and modes) or added from
- * the Workshop. A game's scripts are the ones in its file, and the main game's the three editions.
+ * the Workshop. A game's scripts are the ones in its file.
  * Every game plays a saved script too.
  */
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
-import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { playerRange } from '#lib/core/data/ruleset/ports.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { OFFICIAL_EDITIONS, type LoadedScript } from '#lib/core/data/index.ts';
+import type { LoadedScript } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 import { itemOfGame } from '#lib/features/workshop/game-item.ts';
@@ -49,7 +47,6 @@ function listedGames(): ListedGame[] {
 	const { name: label, categories } = FIRST_GAME;
 	return [
 		{ value: FIRST_CHOICE, label, categories },
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
 		...ownGames.map((g) => ({
 			value: ownGameValue(g.id),
 			// One from the Workshop is a game like the app's own; one made here says so.
@@ -182,18 +179,20 @@ export const playedAs = (loaded: LoadedScript, own: Ruleset | undefined): Loaded
 	own ? { ...loaded, meta: { ...loaded.meta, game: own, ruleset: own.id } } : loaded;
 
 /**
- * The game a script choice plays: the one of one's own it names or, saved, was made for, else
- * Blood on the Clocktower, as a script that names no game is one of its own.
+ * The game a script choice names: the one whose script it is or, saved, was made for. None for a
+ * saved script that names no game.
  */
-export function gameOfChoice(choice: ScriptChoice): string {
+export function namedGame(choice: ScriptChoice): string | undefined {
 	if (choice.startsWith(FIRST_CHOICE)) return FIRST_CHOICE;
 	const own = ownGameFile(choice) ?? savedScriptGame(choice);
-	return own ? ownGameValue(own.id) : MAIN_GAME.id;
+	return own && ownGameValue(own.id);
 }
+
+/** The game a script choice plays: the one it names, else the one New game opens on. */
+export const gameOfChoice = (choice: ScriptChoice): string => namedGame(choice) ?? FIRST_CHOICE;
 
 /** The first script a game offers, chosen when the game is picked. */
 export function firstChoiceOf(game: string): ScriptChoice | undefined {
-	if (game === BOTC.id) return OFFICIAL_EDITIONS[0].id;
 	if (game === FIRST_CHOICE) return mainScript();
 	const own = ownGameFile(game);
 	return own && ownGameScripts(own)[0]?.value;
@@ -201,6 +200,3 @@ export function firstChoiceOf(game: string): ScriptChoice | undefined {
 
 /** The script a new choice starts on: the first of the game it opens on. */
 export const mainScript = (): ScriptChoice => `${FIRST_CHOICE}:${FIRST_GAME.script}`;
-
-/** The script a game with none of its own is played with. */
-export const plainScript = (): ScriptChoice => OFFICIAL_EDITIONS[0].id;

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
-import { characterIcon, homebrewImage } from '#lib/core/data/icons.ts';
+import { homebrewImage } from '#lib/core/data/icons.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
@@ -13,9 +13,9 @@ import { gameScriptJson, gameScripts, isTableFile, type GameFile } from '#lib/co
 import { readGameFile } from '#lib/core/modes/kept-files.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { ownScriptFacts } from '#lib/core/sync/own-files.ts';
-import { committedGameData } from '../committed-data.ts';
+import { testGameData } from '../game-data.ts';
 
-const data = committedGameData();
+const data = testGameData();
 /** The last is the one that also comes with the app. */
 const all = import.meta.glob<object>(['./*.game.json', '../../data/games/*.game.json'], {
 	eager: true,
@@ -54,8 +54,6 @@ describe.each(Object.entries(files))('%s', (path, file) => {
 			expect(script.characters.length).toBeGreaterThan(0);
 			for (const character of script.characters) {
 				expect(isCustomCharacter(character)).toBe(false);
-				// Never a picture guessed from the game's id, which the app doesn't have.
-				expect(characterIcon(character)).toBeUndefined();
 				const image = homebrewImage(character.image, character.type, undefined, false);
 				expect(icons).toHaveProperty([`/static${image}`]);
 			}

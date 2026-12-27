@@ -24,20 +24,20 @@ test('the menu opens the character reference', async ({ page }) => {
 	).toBeVisible();
 });
 
-test('a selected Witch shows everything the app uses for it', async ({ page }) => {
-	await select(page, 'witch');
-	const card = rowOf(page, 'witch');
+test('a selected Hexer shows everything the app uses for it', async ({ page }) => {
+	await select(page, 'hexer');
+	const card = rowOf(page, 'hexer');
 	await expect(card).toBeVisible();
-	await expect(card).toContainText('Each night, choose a player');
+	await expect(card).toContainText('Every night: Pick 1 player');
 	await expect(card.getByTestId('no-jinxes')).toBeVisible();
 	await expect(card.getByTestId('no-jinxes')).toHaveText('None');
 	await expect(card.getByTestId('night-first-position')).toHaveText(/^Step \d+/);
 	await expect(card.getByTestId('night-other-position')).toHaveText(/^Step \d+/);
-	// TPI's :reminder: markup is drawn as the Witch's own token, coloured as a Minion's.
+	// TPI's :reminder: markup is drawn as the Hexer's own token, coloured as a Henchman's.
 	const token = card.getByTestId('night-other').getByTestId('reminder-token');
 	await expect(token).toHaveText('Cursed');
 	await expect(token).toHaveAttribute('data-type', 'minion');
-	// Its owner's icon sits on the token, so it reads as the Witch's (Trevor, 2026-10-17).
+	// Its owner's icon sits on the token, so it reads as the Hexer's (Trevor, 2026-10-17).
 	await expect(token.locator('img.owner')).toHaveAttribute('src', /witch/i);
 	// Level with the words around it, not sitting high (Trevor, 2026-10-18).
 	const offset = await token.evaluate((chip) => {
@@ -55,13 +55,13 @@ test('a selected Witch shows everything the app uses for it', async ({ page }) =
 	await expect(card).toContainText('has chosen');
 	await expect(card).toContainText('player with Cursed');
 	await expect(
-		card.getByRole('img', { name: /Witch token: wakes on the first night/ })
+		card.getByRole('img', { name: /Hexer token: wakes on the first night/ })
 	).toBeVisible();
 	await expect(card.locator('[data-field="alignment"]')).toHaveText('Evil');
 	// Report a problem asks for a fix, titled with this character.
 	await card.getByRole('button', { name: 'Report a problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Feedback' });
-	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Witch: ');
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Hexer: ');
 	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A fix');
 	await form.getByRole('button', { name: 'Cancel' }).tap();
 
@@ -72,12 +72,12 @@ test('a selected Witch shows everything the app uses for it', async ({ page }) =
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('the Witch row shows every field, with its icons and flavour text', async ({ page }) => {
+test('the Hexer row shows every field, with its icons and flavour text', async ({ page }) => {
 	// Trevor (2026-10-19): "remove card mode ... verify we include all relevant info in the
 	// table". One cell per field (fields.ts); coverage.test.ts maps the data to them.
-	await select(page, 'witch');
-	const row = rowOf(page, 'witch');
-	await expect(row.locator('[data-field="ability"]')).toContainText('Each night, choose a player');
+	await select(page, 'hexer');
+	const row = rowOf(page, 'hexer');
+	await expect(row.locator('[data-field="ability"]')).toContainText('Every night: Pick 1 player');
 	for (const field of [
 		'token',
 		'name',
@@ -110,31 +110,31 @@ test('the Witch row shows every field, with its icons and flavour text', async (
 });
 
 test('there is no card view', async ({ page }) => {
-	await select(page, 'witch');
+	await select(page, 'hexer');
 	await expect(page.getByTestId('character-table')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Show as table' })).toHaveCount(0);
 	await expect(page.getByTestId('reference-card')).toHaveCount(0);
 });
 
 test('a link to one character scrolls to its row', async ({ page }) => {
-	await page.goto('/character-analyzer#witch');
-	await expect(rowOf(page, 'witch')).toBeInViewport();
+	await page.goto('/character-analyzer#hexer');
+	await expect(rowOf(page, 'hexer')).toBeInViewport();
 });
 
 test('each :reminder: shows the token it means, and reviewed night text replaces TPI’s', async ({
 	page
 }) => {
-	// https://wiki.bloodontheclocktower.com/Pukka: the new target is poisoned; last night's
+	// The new target is poisoned; last night's
 	// target dies and their Poisoned token comes off.
-	await select(page, 'pukka');
-	const pukka = rowOf(page, 'pukka');
+	await select(page, 'rattlesnake');
+	const pukka = rowOf(page, 'rattlesnake');
 	const tokens = pukka.getByTestId('night-other').getByTestId('reminder-token');
 	await expect(tokens).toHaveText(['Poisoned', 'Dead', 'Poisoned']);
 	await expect(tokens.nth(2)).toHaveAttribute('title', 'Remove this token');
 
-	// https://wiki.bloodontheclocktower.com/Grandmother: Trevor's reviewed edits.
-	await select(page, 'grandmother');
-	const grandmother = rowOf(page, 'grandmother');
+	// Trevor's reviewed edits.
+	await select(page, 'godparent');
+	const grandmother = rowOf(page, 'godparent');
 	await expect(grandmother.getByTestId('night-first').getByTestId('reminder-token')).toHaveText(
 		'Grandchild'
 	);
@@ -146,11 +146,11 @@ test('each :reminder: shows the token it means, and reviewed night text replaces
 });
 
 test('Info cards lists the info cards a character brings, or None', async ({ page }) => {
-	await select(page, 'mezepheles');
-	const card = rowOf(page, 'mezepheles');
+	await select(page, 'tempter');
+	const card = rowOf(page, 'tempter');
 	await expect(card.locator('[data-field="cards"]')).toContainText('Your Secret Word is');
-	await select(page, 'washerwoman');
-	const washerwoman = rowOf(page, 'washerwoman');
+	await select(page, 'barkeep');
+	const washerwoman = rowOf(page, 'barkeep');
 	await expect(washerwoman.locator('[data-field="cards"]')).toContainText('None');
 });
 
@@ -159,13 +159,13 @@ test('token number badges are drawn inside the token, with no leaves or setup fl
 }) => {
 	// Trevor (2026-10-18): the setup change is shown inside the Reference, not as a flower.
 	// Trevor (2026-12-17): numbers replace the leaves.
-	await select(page, 'villageidiot');
+	await select(page, 'tumbleweed');
 	const token = page.locator('.token[role="img"]').first();
 	await expect(token).toBeVisible();
 	const face = await token.locator('circle.face').boundingBox();
 	const badges = token.locator('g.badge');
 	await expect(token.locator('g.flower, g.leaf')).toHaveCount(0);
-	// The Village Idiot acts every night; no count of its reminders (Trevor, 2026-12-23).
+	// The Tumbleweed acts every night; no count of its reminders (Trevor, 2026-12-23).
 	await expect(badges).toHaveCount(2);
 	expect(face).not.toBeNull();
 	for (const badge of await badges.all()) {
@@ -180,18 +180,18 @@ test('token number badges are drawn inside the token, with no leaves or setup fl
 });
 
 test('the Reference has no token key (Trevor, 2026-10-18)', async ({ page }) => {
-	await select(page, 'witch');
+	await select(page, 'hexer');
 	await expect(page.getByRole('button', { name: 'Token key' })).toHaveCount(0);
 });
 
 test('characters in night text are game badges and reminders are smaller token chips', async ({
 	page
 }) => {
-	await select(page, 'witch');
-	const card = rowOf(page, 'witch');
+	await select(page, 'hexer');
+	const card = rowOf(page, 'hexer');
 	const night = card.getByTestId('night-other');
-	// "The Witch chooses a player." draws the Witch as a badge inside the sentence.
-	const badge = night.locator('button.badge[data-character-id="witch"]');
+	// "The Witch chooses a player." draws the Hexer as a badge inside the sentence.
+	const badge = night.locator('button.badge[data-character-id="hexer"]');
 	await expect(badge).toBeVisible();
 	const chip = night.getByTestId('reminder-token');
 	await expect(chip).toHaveText('Cursed');
@@ -205,8 +205,8 @@ test('characters in night text are game badges and reminders are smaller token c
 });
 
 test('prep steps show tokens as reminder chips', async ({ page }) => {
-	await select(page, 'fortuneteller');
-	const card = rowOf(page, 'fortuneteller');
+	await select(page, 'cardreader');
+	const card = rowOf(page, 'cardreader');
 	const prep = card.locator('[data-field="prep"]');
 	await expect(prep).toContainText('Choose a good player as the');
 	await expect(prep.getByTestId('reminder-token')).toHaveText('Red Herring');
@@ -217,9 +217,9 @@ test('on a phone the tables stack into labelled rows instead of scrolling sidewa
 	page
 }) => {
 	test.skip(test.info().project.name !== 'phone', 'phones stack; wider screens keep the table');
-	await select(page, 'witch');
+	await select(page, 'hexer');
 	const table = page.getByTestId('character-table');
-	const witch = table.locator('tr[data-character="witch"]');
+	const witch = table.locator('tr[data-character="hexer"]');
 	await witch.scrollIntoViewIfNeeded();
 	await expect(witch.locator('td[data-col="ability"]')).toHaveAttribute('data-label', 'Ability');
 	await expect(witch.locator('td[data-col="ability"] .cell')).not.toBeEmpty({ timeout: 15_000 });
@@ -242,9 +242,9 @@ test('on a phone the tables stack into labelled rows instead of scrolling sidewa
 test('jinxes start folded; Report sits under the name', async ({ page }) => {
 	// Trevor (2026-10-16): "start jinxes collapsed"; "move report and wiki to under the name in
 	// table".
-	await select(page, 'alchemist');
-	const row = rowOf(page, 'alchemist');
-	const toggle = row.locator('[data-field="jinxes"]').getByRole('button', { name: 'Jinxes' });
+	await select(page, 'assayer');
+	const row = rowOf(page, 'assayer');
+	const toggle = row.locator('[data-field="jinxes"]').getByRole('button', { name: 'Clashes' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(toggle.getByTestId('section-count')).toHaveText(/^\d+$/);
 	await expect(row.locator('.jinx').first()).toBeHidden();
@@ -258,29 +258,29 @@ test('jinxes start folded; Report sits under the name', async ({ page }) => {
 
 test('reminder tokens show their copies and whether setup places them', async ({ page }) => {
 	// Trevor (2026-10-17): "Designate tokens as setup tokens or not setup on the reference".
-	await select(page, 'nodashii');
-	const tokens = rowOf(page, 'nodashii')
+	await select(page, 'plaguerider');
+	const tokens = rowOf(page, 'plaguerider')
 		.locator('[data-field="tokens"]')
 		.getByTestId('board-reminder');
-	// TPI lists Poisoned twice; setup poisons both of its Townsfolk neighbours. Round tokens,
+	// TPI lists Poisoned twice; setup poisons both of its Citizen neighbours. Round tokens,
 	// as on the board (Trevor, 2026-10-30), the count beside them.
 	await expect(tokens).toHaveText(['Dead', 'Poisoned']);
 	// Beside each chip: when it goes down, and who it may go on (Trevor, 2026-10-18), read from
-	// the board's own placement rules. The chips carry the No Dashii's icon, not a setup flower.
+	// the board's own placement rules. The chips carry the Plague Rider's icon, not a setup flower.
 	const rowsOf = (id: string) => rowOf(page, id).locator('[data-field="tokens"] .token-row');
-	await expect(rowsOf('nodashii')).toHaveText([
+	await expect(rowsOf('plaguerider')).toHaveText([
 		'DeadGoes on: Any player',
-		'Poisoned×2Placed at setup · Goes on: Townsfolk, nearest each side'
+		'Poisoned×2Placed at setup · Goes on: Citizens, nearest each side'
 	]);
-	await expect(tokens.first().locator('img')).toHaveAttribute('src', /nodashii/);
+	await expect(tokens.first().locator('img')).toHaveAttribute('src', /microbe/);
 	// Stacked rows are told apart by a line between them, not spacing alone (Trevor).
-	await expect(rowsOf('nodashii').first()).toHaveCSS('border-top-width', '0px');
-	await expect(rowsOf('nodashii').nth(1)).not.toHaveCSS('border-top-width', '0px');
+	await expect(rowsOf('plaguerider').first()).toHaveCSS('border-top-width', '0px');
+	await expect(rowsOf('plaguerider').nth(1)).not.toHaveCSS('border-top-width', '0px');
 
-	await select(page, 'washerwoman');
-	await expect(rowsOf('washerwoman')).toHaveText([
-		'TownsfolkPlaced at setup · Goes on: Townsfolk',
-		'WrongPlaced at setup · Goes on: Players, not with Townsfolk'
+	await select(page, 'barkeep');
+	await expect(rowsOf('barkeep')).toHaveText([
+		'CitizenPlaced at setup · Goes on: Citizens',
+		'WrongPlaced at setup · Goes on: Players, not with Citizens'
 	]);
 });
 
@@ -294,9 +294,9 @@ test('the title row has no search, count or Clear filters', async ({ page }) => 
 	await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
 });
 
-test('Traveller reminders are split blue and red', async ({ page }) => {
+test('Stranger reminders are split blue and red', async ({ page }) => {
 	// Trevor (2026-10-18): "Assign travellers with their proper red/blue color".
-	await select(page, 'bureaucrat');
+	await select(page, 'electionofficial');
 	const token = (name: string) =>
 		page.evaluate(
 			(n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
@@ -304,7 +304,7 @@ test('Traveller reminders are split blue and red', async ({ page }) => {
 		);
 	const rgb = (hex: string) =>
 		`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-	const chip = rowOf(page, 'bureaucrat')
+	const chip = rowOf(page, 'electionofficial')
 		.locator('[data-field="tokens"]')
 		.getByTestId('board-reminder')
 		.first();
@@ -317,26 +317,26 @@ test('Traveller reminders are split blue and red', async ({ page }) => {
 test('tapping a token opens that character', async ({ page }) => {
 	// Trevor (2026-10-19): "in character reference, allow clicking token icon in order to open
 	// glossary".
-	await select(page, 'washerwoman');
-	await rowOf(page, 'washerwoman').getByRole('button', { name: 'About the Washerwoman' }).tap();
-	await expect(page.getByRole('dialog', { name: 'Washerwoman' })).toBeVisible();
+	await select(page, 'barkeep');
+	await rowOf(page, 'barkeep').getByRole('button', { name: 'About the Barkeep' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Barkeep' })).toBeVisible();
 });
 
 test('All data shows everything the app reads about a character, by file', async ({ page }) => {
 	// Trevor (2026-10-28): "a button to show all information our app would use to use the
 	// character".
-	await select(page, 'washerwoman');
-	const row = rowOf(page, 'washerwoman');
+	await select(page, 'barkeep');
+	const row = rowOf(page, 'barkeep');
 	await row.locator('[data-field="name"]').getByRole('button', { name: 'All data' }).tap();
 	const dialog = page.getByRole('dialog').filter({ hasText: ': all data' });
-	await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(/Washerwoman\s*: all data/);
+	await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(/Barkeep\s*: all data/);
 	const data = dialog.getByTestId('character-data');
 	await expect(data.locator('section[data-part]')).toHaveCount(6);
 	const rules = data.locator('section[data-part="rules"]');
 	await expect(rules).toContainText('src/lib/core/data/rules/washerwoman.json');
 	await expect(rules.locator('[data-key="setupPrep"] dt').first()).toHaveText('Setup prep');
 	await expect(data.locator('section[data-part="character"]')).toContainText(
-		'You start knowing that 1 of 2 players is a particular Townsfolk.'
+		'Night 1: Learn 2 players and a Citizen character: one of them has it.'
 	);
 	await expect(data.locator('section[data-part="jinxes"] .value')).toHaveText('None');
 
@@ -344,12 +344,12 @@ test('All data shows everything the app reads about a character, by file', async
 	await expect(dialog.getByTestId('character-data-file')).toBeHidden();
 	await dialog.getByRole('button', { name: 'All data as one file' }).tap();
 	const file = dialog.getByTestId('character-data-file');
-	await expect(file).toContainText('washerwoman-data.json');
+	await expect(file).toContainText('barkeep-data.json');
 	await expect(file).toContainText('"reminderTargets"');
 	await expect(file.getByRole('button', { name: 'Copy all data' })).toBeVisible();
 	const download = page.waitForEvent('download');
 	await file.getByRole('button', { name: 'Download all data' }).tap();
-	expect((await download).suggestedFilename()).toBe('washerwoman-data.json');
+	expect((await download).suggestedFilename()).toBe('barkeep-data.json');
 
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth

@@ -98,7 +98,7 @@ async function followRemovals(
 	await restoreScripts();
 	for (const saved of recentScripts.list) {
 		if (account.user?.id !== userId) return;
-		if (!saved.edition && gone.includes(libraryKey(saved))) await forgetScript(saved.scriptId);
+		if (gone.includes(libraryKey(saved))) await forgetScript(saved.scriptId);
 	}
 }
 

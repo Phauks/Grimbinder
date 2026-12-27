@@ -6,8 +6,8 @@ import { pickOption } from './new-game.ts';
 // and then just keep cycling through or manually changing like the different opposing
 // characters"), the Characters page for everyone since M45, with one core character since M47
 // (Trevor, 2026-11-05: "Just allow setting what the core one is on the left side, start
-// empty"), tested against its jinx partners on the right. The Philosopher's one jinx is with
-// the Bounty Hunter (static/data/jinxes.json).
+// empty"), tested against its jinx partners on the right. The Jack of All Trades's one jinx is with
+// the Pathfinder (static/data/jinxes.json).
 
 /** A computer window shows the lab beside the table, with the game above it; else the bar. */
 const onComputer = async (page: Page) => {
@@ -73,11 +73,11 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	await expect(page.getByTestId('lab-core')).toHaveText('None');
 	await expect(page.getByText('Jinxed with locked')).toHaveCount(0);
 
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	// Only the core character on the left, without its jinx partners under it.
 	await expect(rows).toHaveCount(1);
-	await expect(rows.nth(0)).toHaveAttribute('data-character', 'philosopher');
-	await expect(page.getByTestId('lab-core')).toContainText('Philosopher');
+	await expect(rows.nth(0)).toHaveAttribute('data-character', 'jackofalltrades');
+	await expect(page.getByTestId('lab-core')).toContainText('Jack of All Trades');
 	await expect(page.getByTestId('lab-position').first()).toHaveText('1 of 1');
 	await expect(
 		page.getByTestId('character-table').getByRole('button', { name: /^Columns/ })
@@ -87,15 +87,15 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
 	await expect(lab.getByTestId('lab-partners').getByRole('button')).toHaveCount(1);
-	await expect(lab.getByTestId('lab-partners')).toContainText('Bounty Hunter');
+	await expect(lab.getByTestId('lab-partners')).toContainText('Pathfinder');
 	await expect(lab.getByTestId('lab-jinxes').getByTestId('jinx-note')).toHaveCount(1);
-	await expect(lab.getByText('Jinx partner is')).toHaveCount(0);
+	await expect(lab.getByText('Clash partner is')).toHaveCount(0);
 	if (!computer) await page.keyboard.press('Escape');
 
 	await loadGame(page);
 	const seats = await labSeats(page);
-	await expect(seats.first()).toHaveAttribute('aria-label', /Philosopher/);
-	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Bounty Hunter/);
+	await expect(seats.first()).toHaveAttribute('aria-label', /Jack of All Trades/);
+	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Pathfinder/);
 
 	// The lab's game is not one being played: Join game doesn't list it.
 	await page.goto('/join');
@@ -105,12 +105,12 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	// An old Lab link opens the Character Analyzer, with the core character kept.
 	await page.goto('/character-lab');
 	await expect(page).toHaveURL(/\/character-analyzer$/);
-	await expect(rows.nth(0)).toHaveAttribute('data-character', 'philosopher');
+	await expect(rows.nth(0)).toHaveAttribute('data-character', 'jackofalltrades');
 });
 
 test('a character with no jinx says so once', async ({ page }) => {
 	await page.goto('/character-analyzer');
-	await lock(page, 'Chef');
+	await lock(page, 'Card Counter');
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
 	await expect(lab.getByText('No characters', { exact: true })).toHaveCount(1);
@@ -124,22 +124,22 @@ test('Select character picks the core one, filtered to characters with jinxes', 
 	await page.getByRole('button', { name: 'Select character' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Select character' });
 	await picker.getByText('Has jinxes', { exact: true }).tap();
-	// The Chef has no jinx; the Philosopher has one, counted in words on its row.
-	await expect(picker.getByRole('button', { name: /^Chef/ })).toHaveCount(0);
-	const philosopher = picker.getByRole('button', { name: /^Philosopher/ });
+	// The Card Counter has no jinx; the Jack of All Trades has one, counted in words on its row.
+	await expect(picker.getByRole('button', { name: /^Card Counter/ })).toHaveCount(0);
+	const philosopher = picker.getByRole('button', { name: /^Jack of All Trades/ });
 	await expect(philosopher.getByTestId('jinx-count')).toHaveText('1 jinx');
 	await philosopher.tap();
 	await expect(picker).toBeHidden();
-	await expect(page.getByTestId('lab-core')).toContainText('Philosopher');
+	await expect(page.getByTestId('lab-core')).toContainText('Jack of All Trades');
 	// Picking another replaces it.
-	await lock(page, 'Summoner');
-	await expect(page.getByTestId('lab-core')).toContainText('Summoner');
+	await lock(page, 'Rainmaker');
+	await expect(page.getByTestId('lab-core')).toContainText('Rainmaker');
 	await expect(page.getByTestId('character-table').locator('tr[data-character]')).toHaveCount(1);
 });
 
 test('steps through jinx partners with the arrows, one fresh game each', async ({ page }) => {
 	await page.goto('/character-analyzer');
-	await lock(page, 'Summoner');
+	await lock(page, 'Rainmaker');
 	await expect(page.getByTestId('lab-position').first()).toHaveText(/^1 of ([2-9]|\d\d)$/);
 	const next = (await onComputer(page))
 		? page.getByTestId('lab-panel').getByRole('button', { name: 'Next jinx partner' })
@@ -160,7 +160,7 @@ test('on a computer window the game opens on the right of the table', async ({ p
 	const panel = page.getByTestId('lab-panel');
 	await expect(panel).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Character Lab' })).toHaveCount(0);
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	await panel.getByRole('button', { name: 'Load game' }).tap();
 	// Measured from the top of the lab, where nothing has scrolled under the pinned game.
 	await panel.evaluate((el) => el.closest('[data-column-scroll]')?.scrollTo(0, 0));
@@ -178,7 +178,7 @@ test('on a computer window the game opens on the right of the table', async ({ p
 	await expect(page.getByTestId('lab-frame').locator('figcaption')).toHaveCount(0);
 	await expect(panel.getByText('Open the game')).toHaveCount(0);
 	const seats = page.getByTestId('lab-frame').locator('iframe').contentFrame().getByTestId('seat');
-	await expect(seats.first()).toHaveAttribute('aria-label', /Philosopher/);
+	await expect(seats.first()).toHaveAttribute('aria-label', /Jack of All Trades/);
 });
 
 // A second Load game on a computer opens the new game inside the frame's app, which keeps
@@ -188,7 +188,7 @@ test('a computer window opens each new game in the same frame', async ({ page })
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	await page.goto('/character-analyzer');
 	const panel = page.getByTestId('lab-panel');
-	await lock(page, 'Summoner');
+	await lock(page, 'Rainmaker');
 	const load = panel.getByRole('button', { name: 'Load game' });
 	await load.tap();
 	const inFrame = page.getByTestId('lab-frame').locator('iframe').contentFrame();
@@ -209,14 +209,14 @@ test('a computer window opens each new game in the same frame', async ({ page })
 
 // Load game sets the game up as after a real draw and starts it (Trevor, 2026-11-04: "load game
 // and start game should be the same"; the Marionette "thinks they are a player"): the
-// Marionette's seat holds a Townsfolk with the Is The Marionette reminder, and the first night
+// Patsy's seat holds a Citizen with the Is The Patsy reminder, and the first night
 // is under way.
-test('loads a started game, the Marionette thinking they are a Townsfolk', async ({ page }) => {
+test('loads a started game, the Patsy thinking they are a Citizen', async ({ page }) => {
 	await page.goto('/character-analyzer');
-	await lock(page, 'Marionette');
+	await lock(page, 'Patsy');
 	await loadGame(page);
 	const seats = await labSeats(page);
-	await expect(seats.nth(0)).toHaveAttribute('aria-label', /Marionette, believes they are the /);
+	await expect(seats.nth(0)).toHaveAttribute('aria-label', /Patsy, believes they are the /);
 	const frame = page.getByTestId('lab-frame');
 	const board = frame.locator('iframe').contentFrame();
 	// The bank's: beside the board on a wide screen, tonight's checklist has its own.
@@ -227,21 +227,21 @@ test('loads a started game, the Marionette thinking they are a Townsfolk', async
 
 test('Apply setup tokens off seats the characters as they are', async ({ page }) => {
 	await page.goto('/character-analyzer');
-	await lock(page, 'Marionette');
+	await lock(page, 'Patsy');
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
 	await lab.getByText('Apply setup tokens', { exact: true }).tap();
 	if (!computer) await page.keyboard.press('Escape');
 	await loadGame(page);
 	const seats = await labSeats(page);
-	await expect(seats.nth(0)).toHaveAttribute('aria-label', /Marionette/);
+	await expect(seats.nth(0)).toHaveAttribute('aria-label', /Patsy/);
 	await expect(seats.nth(0)).not.toHaveAttribute('aria-label', /believes they are/);
 });
 
 // Trevor, 2026-11-05: "what day of the game to start on".
 test('Start on opens the game on a later day', async ({ page }) => {
 	await page.goto('/character-analyzer');
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
 	await lab.getByRole('combobox', { name: 'Start on' }).tap();
@@ -251,7 +251,7 @@ test('Start on opens the game on a later day', async ({ page }) => {
 	const frame = page.getByTestId('lab-frame');
 	const board = frame.locator('iframe').contentFrame();
 	const execution = board.getByRole('button', { name: 'Execution', exact: true });
-	// The partners are random: with a Vortox in play, a day with no execution yet already asks
+	// The partners are random: with a Liar King in play, a day with no execution yet already asks
 	// to end the game, as it should. Cancel it to see the day.
 	const endGame = board.getByRole('alertdialog', { name: 'End game?' });
 	await expect(execution.or(endGame)).toBeVisible();
@@ -310,7 +310,7 @@ test('analyses a character of another game, in a game of that game', async ({ pa
 	await page.getByRole('button', { name: 'Select character' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Select character' });
 	await expect(picker.getByText('Villagers', { exact: true })).toBeVisible();
-	await expect(picker.getByText('Townsfolk', { exact: true })).toHaveCount(0);
+	await expect(picker.getByText('Citizens', { exact: true })).toHaveCount(0);
 	await picker.getByRole('button', { name: /^Seer/ }).tap();
 	await expect(picker).toBeHidden();
 	await expect(page.getByTestId('lab-core')).toContainText('Seer');
@@ -325,7 +325,7 @@ test('analyses a character of another game, in a game of that game', async ({ pa
 test('the address matches the title, and an old Reference link still opens its character', async ({
 	page
 }) => {
-	await page.goto('/reference#witch');
+	await page.goto('/reference#hexer');
 	await expect(page).toHaveURL(/\/character-analyzer#witch$/);
 	await expect(
 		page.getByRole('heading', { name: 'Character Analyzer', level: 1, exact: true })
@@ -333,7 +333,7 @@ test('the address matches the title, and an old Reference link still opens its c
 	await expect(page).toHaveTitle(/^Character Analyzer/);
 	await expect(
 		page.getByTestId('character-table').locator('tr[data-character]').nth(0)
-	).toHaveAttribute('data-character', 'witch');
+	).toHaveAttribute('data-character', 'hexer');
 });
 
 // Trevor, 2026-11-05: "you can expand to use more space, also, pin mock game on the top right".
@@ -343,7 +343,7 @@ test('a computer window uses its whole width, the game pinned while the lab scro
 	test.skip(test.info().project.name !== 'tablet', 'one window size is enough');
 	await page.setViewportSize({ width: 2400, height: 900 });
 	await page.goto('/character-analyzer');
-	await lock(page, 'Summoner');
+	await lock(page, 'Rainmaker');
 	const panel = page.getByTestId('lab-panel');
 	const box = (await panel.boundingBox())!;
 	expect(box.x + box.width).toBeGreaterThan(2400 - 100);
@@ -375,7 +375,7 @@ test("the lab's game stays on this device and never opens a room", async ({ page
 		if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/rooms') opened.push(r.url());
 	});
 	await page.goto('/character-analyzer');
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	await loadGame(page);
 	await expect((await labSeats(page)).first()).toBeVisible();
 	const board = page.getByTestId('lab-frame').locator('iframe').contentFrame();
@@ -397,7 +397,7 @@ test('a phone or tablet shows the game as its own screen, upright and clear of t
 	// Trevor, 2026-11-06: "Character lab is forcing a horizontal game for a phone, so it is hard
 	// to use. Should size coreectly".
 	await page.goto('/character-analyzer');
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	await loadGame(page);
 	// Load game brings the game into view by itself, from the bar at the bottom (Trevor,
 	// 2026-12-16: "scroll in character analyuzer has issues at different sizes for screens").
@@ -430,7 +430,7 @@ test('a computer window fits a tall Storyteller screen, its settings in view und
 	test.skip(test.info().project.name !== 'tablet', 'one window size is enough');
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/character-analyzer');
-	await lock(page, 'Philosopher');
+	await lock(page, 'Jack of All Trades');
 	const panel = page.getByTestId('lab-panel');
 	await panel.getByRole('combobox', { name: 'Storyteller screen' }).tap();
 	await page.getByRole('option', { name: /^Pixel 8/ }).tap();

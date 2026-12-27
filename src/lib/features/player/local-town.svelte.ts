@@ -30,12 +30,10 @@ const storeKey = (key: string) => `grim-games:play:town:${key}`;
 
 /**
  * The notebook key /play keeps a script's notes and players-only town under, with no room:
- * official editions by id, saved scripts by their library id.
+ * its id in the Library, else its name.
  */
 export function localNotesKey(script: LoadedScript, saved: SavedScript | undefined): string {
-	return !script.edition && saved && saved.scriptId !== 'unsaved'
-		? `saved:${saved.scriptId}`
-		: scriptKey(script);
+	return saved && saved.scriptId !== 'unsaved' ? `saved:${saved.scriptId}` : scriptKey(script);
 }
 
 /** The towns changed since they were read, so every reader follows them. */

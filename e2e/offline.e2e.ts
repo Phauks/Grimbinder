@@ -1,3 +1,4 @@
+import { FIRST_ROUND_ICONS, PLAY_FIRST_ROUND, mainGamePath } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
@@ -29,35 +30,24 @@ test('a fresh visit stores only what a game needs, and a chosen script works off
 
 	// Edition icons and .woff fonts wait for first use.
 	const fresh = Object.values(await cachedPaths(page)).flat();
-	expect(fresh).toContain('/data/roles.json');
-	expect(fresh.filter((path) => path.startsWith('/data/icons/tb/'))).toEqual([]);
+	expect(fresh).toContain(mainGamePath());
+	expect(fresh.filter((path) => path.startsWith('/data/icons/emoji/'))).toEqual([]);
 	expect(fresh.filter((path) => path.endsWith('.woff'))).toEqual([]);
 
 	// Choosing a script stores every icon on it, shown or not.
-	await page.goto('/play#e=tb');
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	// The player sheet also shows the edition's Travellers, so theirs are stored too. The
+	await page.goto(PLAY_FIRST_ROUND);
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
+	// The player sheet also shows the edition's Strangers, so theirs are stored too. The
 	// service worker stores them a few at a time: wait for every one before going offline.
-	const scriptIcons = await page.evaluate(async () => {
-		const roles = (await (await fetch('/data/roles.json')).json()) as {
-			id: string;
-			edition?: string;
-			team: string;
-		}[];
-		return roles
-			.filter((role) => role.edition === 'tb')
-			.map((role) => `/data/icons/tb/${role.id}.svg`);
-	});
-	expect(scriptIcons).toEqual(
-		expect.arrayContaining(['/data/icons/tb/imp.svg', '/data/icons/tb/thief.svg'])
-	);
+	const scriptIcons = FIRST_ROUND_ICONS;
+	expect(scriptIcons).toContain('/data/icons/emoji/cowboy-hat-face.svg');
 	await expect
 		.poll(async () => (await cachedPaths(page))['grim-games-runtime-v1'] ?? [], { timeout: 30_000 })
 		.toEqual(expect.arrayContaining(scriptIcons));
 
 	await context.setOffline(true);
 	await page.goto('/play');
-	const icons = page.locator('img[src^="/data/icons/tb/"]');
+	const icons = page.locator('img[src^="/data/icons/emoji/"]');
 	await expect(icons.first()).toBeVisible();
 	await expect
 		.poll(() =>
@@ -96,10 +86,10 @@ test("a homebrew character's good and evil images are stored with the script", a
 			id: 'stormwarden',
 			name: 'Storm Warden',
 			team: 'townsfolk',
-			ability: 'Each night, choose a player: they are safe from the Demon tonight.',
+			ability: 'Each night, choose a player: they are safe from the Beast tonight.',
 			image: [`${host}/stormwarden.png`, `${host}/stormwarden-evil.png`]
 		},
-		'imp'
+		'outlaw'
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(script)}`);
 	await expect(page.getByRole('heading', { name: 'Storm Front', level: 1 })).toBeVisible();
@@ -159,7 +149,7 @@ test('an update downloads only the files that changed', async ({ page, context }
 	expect(after[oldBuild]).toEqual(expect.arrayContaining(before[oldBuild]));
 	// ...but only the page itself came over the network.
 	expect(downloaded.filter((path) => path.startsWith('/_app/immutable/'))).toEqual([]);
-	expect(downloaded).not.toContain('/data/roles.json');
+	expect(downloaded).not.toContain(mainGamePath());
 	expect(downloaded).toContain('/');
 });
 
@@ -168,9 +158,9 @@ test('an update fetches only the character icons that changed', async ({ page, c
 	await page.goto('/');
 	await page.evaluate(() => navigator.serviceWorker.ready);
 	await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-	const changed = '/data/icons/tb/imp.svg';
-	const same = '/data/icons/tb/chef.svg';
-	// The build that stored them had another picture of the Imp.
+	const changed = '/data/icons/emoji/cowboy-hat-face.svg';
+	const same = '/data/icons/emoji/abacus.svg';
+	// The build that stored them had another picture of the Outlaw.
 	await page.evaluate(
 		async ({ changed, same }) => {
 			const hashes = await (await caches.match('/precache-hashes.json'))!.json();
@@ -193,7 +183,7 @@ test('an update fetches only the character icons that changed', async ({ page, c
 		);
 	});
 
-	expect(downloaded.filter((path) => path.startsWith('/data/icons/tb/'))).toEqual([changed]);
+	expect(downloaded.filter((path) => path.startsWith('/data/icons/emoji/'))).toEqual([changed]);
 	const stored = (path: string) =>
 		page.evaluate(async (path) => (await caches.match(path))!.text(), path);
 	expect(await stored(changed)).toContain('<svg');

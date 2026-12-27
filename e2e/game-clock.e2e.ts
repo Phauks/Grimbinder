@@ -13,7 +13,7 @@ test('the board shows how long the game has run since the first night began', as
 	// The corner as tall a board leaves it: on the phone's shorter board it has no line to spare.
 	await roomAboveBar(page);
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const clock = page.getByTestId('board-game-clock');
@@ -34,7 +34,7 @@ test('the board shows how long the game has run since the first night began', as
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

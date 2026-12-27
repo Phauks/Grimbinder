@@ -4,7 +4,7 @@ import { pickScript, toBoard } from './new-game.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
- * The Spy sees the Grimoire each night (https://wiki.bloodontheclocktower.com/Spy), so its night
+ * The Peeping Tom sees the Grimoire each night, so its night
  * step shows the board to that player clean: no reminder bank, no night order, and nothing in
  * the bar over it but the X, which goes back to the step, and seats laid out as with the night
  * order closed (Trevor, 2026-10-30).
@@ -12,7 +12,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -50,19 +50,19 @@ async function openStep(page: Page, title: string) {
 	return dialog;
 }
 
-test('the Spy is shown the Grimoire with nothing but the X over it', async ({ page }) => {
+test('the Peeping Tom is shown the Grimoire with nothing but the X over it', async ({ page }) => {
 	await startGame(page);
-	await choose(page, 1, 'Spy');
-	await choose(page, 2, 'Imp');
+	await choose(page, 1, 'Peeping Tom');
+	await choose(page, 2, 'Outlaw');
 	// The Storyteller's usual board: the reminder bank open, the night order closed.
 	const seat = page.getByTestId('seat').nth(4);
 	const usual = await seat.boundingBox();
-	const step = await openStep(page, 'Spy');
+	const step = await openStep(page, 'Peeping Tom');
 	const sheet = await paneIsSheet(page);
 
-	await step.getByRole('button', { name: 'Show the Grimoire' }).tap();
+	await step.getByRole('button', { name: 'Show the Binder' }).tap();
 	if (sheet) await expect(step).toBeHidden();
-	const toolbar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const toolbar = page.getByRole('toolbar', { name: 'Binder' });
 	await expect(toolbar.getByRole('button')).toHaveCount(1);
 	await expect(walkThrough(page)).toBeHidden();
 	await expect(page.getByRole('list', { name: 'Reminder bank' })).toBeHidden();
@@ -72,15 +72,15 @@ test('the Spy is shown the Grimoire with nothing but the X over it', async ({ pa
 	await expect.poll(() => seat.boundingBox()).toEqual(usual);
 
 	await toolbar.getByRole('button', { name: 'Close' }).tap();
-	await expect(nightStep(page, 'Spy')).toBeVisible();
+	await expect(nightStep(page, 'Peeping Tom')).toBeVisible();
 	// The bar has its controls back, under the step (which hides them from the accessibility tree).
 	await expect(page.locator('[role="toolbar"] button[aria-label="Info tokens"]')).toBeAttached();
 });
 
-/** Chooses the Demon's bluffs in the pane's Bluffs view, then goes back to the board. */
+/** Chooses the Beast's bluffs in the pane's Bluffs view, then goes back to the board. */
 async function chooseBluffs(page: Page, names: string[]) {
 	const bluffs = (await openPane(page, 'Bluffs')).getByTestId('pane-bluffs');
-	await bluffs.getByRole('button', { name: 'Choose the Demon bluffs' }).tap();
+	await bluffs.getByRole('button', { name: 'Choose the Beast bluffs' }).tap();
 	const list = page.getByRole('group', { name: 'Bluff characters' });
 	for (const name of names)
 		await list.getByRole('button', { name: new RegExp(`^${name}(, .*)?$`) }).tap();
@@ -89,13 +89,13 @@ async function chooseBluffs(page: Page, names: string[]) {
 	await closePane(page);
 }
 
-test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place", async ({
+test("the Grimoire shown to the Peeping Tom has the Beast's bluffs in the bank's place", async ({
 	page
 }) => {
 	await startGame(page);
-	await choose(page, 1, 'Spy');
-	await choose(page, 2, 'Imp');
-	await chooseBluffs(page, ['Chef', 'Monk', 'Saint']);
+	await choose(page, 1, 'Peeping Tom');
+	await choose(page, 2, 'Outlaw');
+	await chooseBluffs(page, ['Card Counter', 'Deputy', 'Folk Hero']);
 	// The pane has just closed and the board may still be settling: measure the bank once it stays put.
 	const bankList = page.getByRole('list', { name: 'Reminder bank' });
 	let bank = (await bankList.boundingBox())!;
@@ -109,13 +109,13 @@ test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place",
 	// Not on the Storyteller's own board, which has the pane's Bluffs view.
 	await expect(page.getByTestId('shown-bluffs')).toHaveCount(0);
 
-	const step = await openStep(page, 'Spy');
-	await step.getByRole('button', { name: 'Show the Grimoire' }).tap();
+	const step = await openStep(page, 'Peeping Tom');
+	await step.getByRole('button', { name: 'Show the Binder' }).tap();
 	// Trevor, 2026-12-13 (option A): in the bank's frame and place, under its caption.
-	const strip = page.getByTestId('shown-bluffs').getByRole('list', { name: 'Demon bluffs' });
+	const strip = page.getByTestId('shown-bluffs').getByRole('list', { name: 'Beast bluffs' });
 	await expect(strip).toBeVisible();
-	await expect(page.getByTestId('shown-bluffs')).toContainText('Demon bluffs');
-	for (const name of ['Chef', 'Monk', 'Saint'])
+	await expect(page.getByTestId('shown-bluffs')).toContainText('Beast bluffs');
+	for (const name of ['Card Counter', 'Deputy', 'Folk Hero'])
 		await expect(
 			strip.getByRole('img', { name: new RegExp(`^${name} token`) }).first()
 		).toBeVisible();
@@ -128,17 +128,14 @@ test("the Grimoire shown to the Spy has the Demon's bluffs in the bank's place",
 	// Only to look at: no handle bar to pull it up.
 	await expect(page.getByTestId('shown-bluffs').getByRole('button')).toHaveCount(0);
 
-	await page
-		.getByRole('toolbar', { name: 'Grimoire' })
-		.getByRole('button', { name: 'Close' })
-		.tap();
+	await page.getByRole('toolbar', { name: 'Binder' }).getByRole('button', { name: 'Close' }).tap();
 	await expect(page.getByTestId('shown-bluffs')).toHaveCount(0);
 });
 
 test('a step whose player does not see the Grimoire does not offer it', async ({ page }) => {
 	await startGame(page);
-	await choose(page, 1, 'Poisoner');
-	await choose(page, 2, 'Imp');
-	const step = await openStep(page, 'Poisoner');
-	await expect(step.getByRole('button', { name: 'Show the Grimoire' })).toHaveCount(0);
+	await choose(page, 1, 'Apothecary');
+	await choose(page, 2, 'Outlaw');
+	const step = await openStep(page, 'Apothecary');
+	await expect(step.getByRole('button', { name: 'Show the Binder' })).toHaveCount(0);
 });

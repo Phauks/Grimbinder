@@ -10,7 +10,7 @@ import { closeCheck, dealToEveryone } from './deal.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Add late player (Trevor, 2026-10-30): someone arrives after the tiles are dealt and joins as
-// one more player instead of a Traveller. Roll suggests who changes; the Storyteller confirms.
+// one more player instead of a Stranger. Roll suggests who changes; the Storyteller confirms.
 
 /** Options a drop-down's open list shows but something else is drawn over, by label. */
 const coveredOptions = (listbox: Locator) =>
@@ -32,11 +32,11 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
@@ -51,7 +51,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await expect(sheet.getByTestId('late-player-row')).toHaveCount(1);
 	await expect(sheet.getByTestId('late-player-row')).toContainText('No seat chosen');
 	// Every character type's band is drawn whole (Trevor, 2026-11-01: a cut-off pill).
-	await expect(sheet.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
+	await expect(sheet.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
 	expect(await clippedBands(page)).toEqual([]);
 	// The Players list is drawn over everything else in the dialog: no option it shows is
 	// covered by the counts, search or a type's band (Trevor, 2026-11-02).
@@ -90,7 +90,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await expect(sheet.getByRole('combobox', { name: 'Name' }).nth(1)).toHaveValue('Noa');
 
 	// Character selection's own list and counts, pinned at the top (Trevor, 2026-10-31).
-	// Seven players have 5, 0, 1, 1 (https://wiki.bloodontheclocktower.com/Setup); a count
+	// Seven players have 5, 0, 1, 1; a count
 	// that doesn't match is outlined, as on Character selection.
 	const list = sheet.getByTestId('late-after');
 	const band = list.getByTestId('selection-band');
@@ -99,15 +99,15 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await expect(matching).not.toHaveCount(5);
 	await sheet.getByRole('button', { name: 'Roll', exact: true }).tap();
 	await expect(matching).toHaveCount(5);
-	// The Sentinel is a character in the list, its icon and ability (Trevor, 2026-10-30).
-	await expect(list.getByText('Sentinel', { exact: true })).toBeVisible();
-	// A Fabled or Loric is chosen and taken out again like any character (Trevor, 2026-10-31).
+	// The Loose Headcount is a character in the list, its icon and ability (Trevor, 2026-10-30).
+	await expect(list.getByText('Loose Headcount', { exact: true })).toBeVisible();
+	// An Omen or Edicts is chosen and taken out again like any character (Trevor, 2026-10-31).
 	const sentinel = list
-		.getByRole('button', { name: /^Sentinel/ })
+		.getByRole('button', { name: /^Loose Headcount/ })
 		.and(page.locator('[aria-pressed]'));
-	await list.getByText('Sentinel', { exact: true }).tap();
+	await list.getByText('Loose Headcount', { exact: true }).tap();
 	await expect(sentinel).toHaveAttribute('aria-pressed', 'true');
-	await list.getByText('Sentinel', { exact: true }).tap();
+	await list.getByText('Loose Headcount', { exact: true }).tap();
 	await expect(sentinel).toHaveAttribute('aria-pressed', 'false');
 	// Invoking a rule character starts the roll over, so the button says Roll again.
 	await sheet.getByRole('button', { name: 'Roll', exact: true }).tap();
@@ -120,7 +120,7 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await changes.getByRole('button', { name: 'Close' }).tap();
 	// Show only In-Play keeps what is in play; Reset undoes the roll; Roll again.
 	await sheet.getByRole('button', { name: 'Show only In-Play', exact: true }).tap();
-	await expect(list.getByText('Sentinel', { exact: true })).toBeHidden();
+	await expect(list.getByText('Loose Headcount', { exact: true })).toBeHidden();
 	await sheet.getByRole('button', { name: 'Show only In-Play', exact: true }).tap();
 	await sheet.getByRole('button', { name: 'Reset', exact: true }).tap();
 	await expect(matching).not.toHaveCount(5);
@@ -142,11 +142,11 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
@@ -188,11 +188,11 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	// Trevor, 2026-11-15: every player has a character but the first night hasn't started.
 	// In Session, beside the game's other before-and-after items.
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
@@ -227,8 +227,8 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	await expect(check.getByRole('button', { name: 'Deal again' })).toBeDisabled();
 	await closeCheck(page);
 
-	// Gone once the first night starts: a late arrival is then a Traveller
-	// (https://wiki.bloodontheclocktower.com/Travellers).
+	// Gone once the first night starts: a late arrival is then a Stranger
+	//.
 	await page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')

@@ -4,7 +4,6 @@
  * their death sets off (the "If chosen" rows, see `night-alerts.ts`).
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -53,12 +52,8 @@ export function deathAlerts(
 	const seat = game.seats[seatId];
 	const own = trueCharacter(game, seatId, characters);
 	const out: NightAlert[] = [];
-	const alert = (kind: NightAlertKind, source: AbilitySource, wiki: string | undefined) =>
-		out.push(sourceAlert(game, kind, seatId, source, characters, wiki));
-	const wikiOf = (source: AbilitySource) => {
-		const character = characters.get(source.characterId);
-		return character && wikiUrl(character);
-	};
+	const alert = (kind: NightAlertKind, source: AbilitySource) =>
+		out.push(sourceAlert(game, kind, seatId, source, characters));
 	const holder = (id: CharacterId) =>
 		game.seating.find((s) => trueCharacter(game, s, characters) === id);
 
@@ -68,26 +63,25 @@ export function deathAlerts(
 			out.push({ kind: 'protected', seatId, source: 'override', works: true, impairments: [] });
 		}
 		for (const { source } of protectors(game, seatId, characters, killer.by, killerId)) {
-			alert('protected', source, wikiOf(source));
+			alert('protected', source);
 		}
 		// A player a working protection keeps safe doesn't die: no kill to move elsewhere (the
 		// Monk's Mayor example: https://wiki.bloodontheclocktower.com/Monk) and no first death
 		// spent (https://wiki.bloodontheclocktower.com/Fool, Example 3).
 		const safe = protection(game, seatId, characters, killer.by, killerId);
 		const redirect = safe ? undefined : killRedirect(game, seatId, characters, killer.by);
-		if (redirect) alert('may-bounce', redirect, wikiOf(redirect));
+		if (redirect) alert('may-bounce', redirect);
 		const saver = safe ? undefined : firstDeathSaver(game, seatId, characters);
-		if (saver) alert('survives-first-death', saver.source, wikiOf(saver.source));
+		if (saver) alert('survives-first-death', saver.source);
 	} else {
 		// A jinx's "cannot kill" holds even against a kill that ignores protection.
 		const safe = jinxSafeFrom(game, seatId, characters, killer.by, killerId);
-		if (safe) alert('protected', safe, wikiOf(safe));
+		if (safe) alert('protected', safe);
 	}
 
 	const trigger = own ? onDeathTrigger(game, own, characters) : undefined;
 	if (own && trigger && (trigger.by === 'any' || trigger.by === killer.by)) {
-		const character = characters.get(own);
-		alert('on-death', { characterId: own, seatId }, character && wikiUrl(character));
+		alert('on-death', { characterId: own, seatId });
 	}
 	// Or an ability they have from another character that their death sets off (the Cannibal who
 	// ate the Ravenkeeper keeps it when they die, https://wiki.bloodontheclocktower.com/Cannibal).
@@ -95,12 +89,7 @@ export function deathAlerts(
 		if (ability.how === 'own') continue;
 		const borrowed = onDeathTrigger(game, ability.characterId, characters);
 		if (!borrowed || (borrowed.by !== 'any' && borrowed.by !== killer.by)) continue;
-		const character = characters.get(ability.characterId);
-		alert(
-			'on-death',
-			{ characterId: ability.characterId, seatId },
-			character && wikiUrl(character)
-		);
+		alert('on-death', { characterId: ability.characterId, seatId });
 	}
 	// A player dies with the one their token marks when the Demon kills them (`deathCheck`
 	// `marked-killed-by-demon`: the Grandmother's Grandchild,
@@ -110,16 +99,11 @@ export function deathAlerts(
 			const check = rulesFor(game, r.characterId, characters)?.deathCheck;
 			if (check?.kind !== 'marked-killed-by-demon' || check.token !== r.label) continue;
 			const from = holder(r.characterId);
-			const character = characters.get(r.characterId);
-			alert(
-				'on-death',
-				{
-					characterId: r.characterId,
-					...(from ? { seatId: from } : {}),
-					reminderId: r.reminderId
-				},
-				character && wikiUrl(character)
-			);
+			alert('on-death', {
+				characterId: r.characterId,
+				...(from ? { seatId: from } : {}),
+				reminderId: r.reminderId
+			});
 		}
 	}
 	return out;

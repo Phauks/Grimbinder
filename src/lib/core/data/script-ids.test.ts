@@ -2,16 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
 import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
-import { loadGameData } from './game-data.ts';
+import { NO_GAME_DATA as nothing } from './game-data.ts';
 import { setLibraryGames, type LibraryGame } from './ruleset/moved-games.ts';
 import { loadScript } from './script.ts';
-import { NIGHT_MARKERS } from './types.ts';
 
-const nothing = loadGameData({
-	roles: [],
-	jinxes: [],
-	nightsheet: { firstNight: [...NIGHT_MARKERS], otherNight: [...NIGHT_MARKERS] }
-});
 const asGame = (file: GameFile): LibraryGame => ({
 	ruleset: gameFileRuleset(file),
 	characters: file.characters ?? [],

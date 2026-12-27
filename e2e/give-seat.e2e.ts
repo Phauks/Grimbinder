@@ -46,12 +46,12 @@ test('the Storyteller gives a spectator an open seat, or a player’s seat after
 	test.slow();
 	const use = { ...testInfo.project.use };
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);

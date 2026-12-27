@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 	import {
 		copiedEntry,
 		copyable,
-		gameSource,
 		readSource,
 		typeInGame,
 		type SourceCharacter
@@ -22,7 +21,7 @@
 
 	/**
 	 * Adding characters to a game of one's own (Trevor, 2026-12-18: "load in characters into a
-	 * game"): from a game the app plays, another of one's own, the Library's saved characters or
+	 * game"): from a game on this device, the Library's saved characters or
 	 * a file. A tick is a character the game holds, so a tap adds one or takes it out again. Each
 	 * shows under the type it takes in this game.
 	 */
@@ -40,7 +39,7 @@
 	const FILE = 'file';
 	const OWN = 'own:';
 
-	let from = $state<string>(ALL_RULESETS[0].id);
+	let from = $state<string>(`${OWN}${FIRST_GAME.id}`);
 	let loaded = $state.raw<{ name: string; characters: SourceCharacter[] }>();
 	let problem = $state('');
 	let fileInput = $state<HTMLInputElement>();
@@ -49,7 +48,6 @@
 		customGames.playable.filter((g) => g.id !== designer.file.id && g.characters?.length)
 	);
 	const options = $derived([
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...ownGames.map((g) => ({ value: `${OWN}${g.id}`, label: g.name })),
 		{ value: LIBRARY, label: t('modes.contents.yourLibrary') },
 		...(loaded ? [{ value: FILE, label: loaded.name }] : [])
@@ -66,16 +64,13 @@
 					: [saved.entry];
 				return readSource(json, data)?.characters ?? [];
 			});
-		if (from.startsWith(OWN)) {
-			const game = ownGames.find((g) => `${OWN}${g.id}` === from);
-			const all = game?.characters?.map((c) => c.id as CharacterId);
-			if (!game || !all) return [];
-			return (
-				readSource(gameScriptJson(game, { id: 'all', name: game.name, characters: all }), data)
-					?.characters ?? []
-			);
-		}
-		return gameSource(from, data);
+		const game = ownGames.find((g) => `${OWN}${g.id}` === from);
+		const all = game?.characters?.map((c) => c.id as CharacterId);
+		if (!game || !all) return [];
+		return (
+			readSource(gameScriptJson(game, { id: 'all', name: game.name, characters: all }), data)
+				?.characters ?? []
+		);
 	});
 	/** Two sources may use one id, such as two saved characters: the first is offered. */
 	const offered = $derived(
@@ -98,7 +93,11 @@
 	function toggle(id: CharacterId) {
 		const source = offered.find((s) => s.character.id === id);
 		if (!source) return;
-		const entry = copiedEntry(source, designer.types);
+		const entry = copiedEntry(
+			source,
+			designer.types,
+			designer.cards.map((c) => c.id)
+		);
 		const has = designer.characters.find((c) => c.id === id);
 		if (!has) designer.putCharacter(entry);
 		else if (JSON.stringify(has) === JSON.stringify(entry)) designer.removeCharacter(id);

@@ -130,7 +130,7 @@ test('an admin takes a name off every version, and the author can’t put it bac
 	const people = ['Jo Park', 'Sam Vale'].map((name) => ({ name, work: 'flavour' }));
 	const item = {
 		kind: 'script',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		name: `Harbour ${Date.now().toString(36)}`,
 		about: 'A script by the sea.',
 		tags: [],
@@ -138,7 +138,7 @@ test('an admin takes a name off every version, and the author can’t put it bac
 		needs: [],
 		notes: 'First.',
 		ai: [],
-		file: [{ id: '_meta', name: 'Harbour' }, 'imp', 'chef'],
+		file: [{ id: '_meta', name: 'Harbour' }, 'outlaw', 'cardcounter'],
 		credits: [{ place: 'item', people }]
 	};
 	const checksum = await workshopChecksum(item.file);
@@ -181,14 +181,14 @@ test('an admin takes a name off every version, and the author can’t put it bac
 test('someone credited with their account accepts, then takes their link off', async ({
 	browser
 }) => {
-	const { page: person, username } = await signedIn(browser, 'artist');
+	const { page: person, username } = await signedIn(browser, 'lawyer');
 	const { page } = await signedIn(browser, 'crediter');
 	const name = `Harbour ${Date.now().toString(36)}`;
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'harbour.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name }, 'imp', 'chef']))
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name }, 'outlaw', 'cardcounter']))
 	});
 	await (await itemAction(libraryItem(page, name), 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });

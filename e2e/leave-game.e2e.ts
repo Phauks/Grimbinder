@@ -1,7 +1,7 @@
 import { goTo, theMenu } from './shell.ts';
 import { expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { chooseClocktower, toBoard, chooseScript } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { openPlayers } from './players.ts';
 
 // Leaving a game in progress shows the game as Join game lists it (Trevor, 2026-11-06,
@@ -13,7 +13,7 @@ const homeLast = (page: Page) => page.getByRole('main').getByTestId('last-game')
 
 test('a Storyteller leaving the board sees the game, then finds it on Home', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
@@ -25,7 +25,7 @@ test('a Storyteller leaving the board sees the game, then finds it on Home', asy
 
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 	const card = leave.getByTestId('leave-game-card');
-	await expect(card).toContainText('Trouble Brewing');
+	await expect(card).toContainText('First Round');
 	await expect(card).toContainText(/seats/);
 	await expect(card).toContainText('You can open it again from Join game');
 	// Cancel is the only way to stay: no ✕ beside it.
@@ -42,7 +42,6 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	page
 }) => {
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -52,7 +51,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	await goTo(page, 'Workshop', 'Library');
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 	const card = leave.getByTestId('leave-game-card');
-	await expect(card).toContainText('Trouble Brewing');
+	await expect(card).toContainText('First Round');
 	await expect(card).toContainText('7 seats · None dead');
 	await expect(card).toContainText('Your town will stay on this device');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
@@ -60,7 +59,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 
 	await page.goto('/');
 	const last = homeLast(page);
-	await expect(last).toHaveAccessibleName('Last game: Trouble Brewing');
+	await expect(last).toHaveAccessibleName('Last game: First Round');
 	await last.tap();
 	await expect(page).toHaveURL(/\/play$/);
 	await expectOnGrim(page);
@@ -68,7 +67,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 
 async function newGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await page.goto('/');
@@ -84,7 +83,7 @@ test("Home's last game hides from its ⋯, and the game stays in Join game", asy
 	await expect(homeLast(page)).toHaveCount(0);
 
 	await page.goto('/join');
-	await expect(page.getByRole('link', { name: /Trouble Brewing/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /First Round/ })).toBeVisible();
 	await page.goto('/');
 	await expect(homeLast(page)).toHaveCount(0);
 });
@@ -101,7 +100,7 @@ test("Home's last game deletes the game from its ⋯ after asking", async ({ pag
 	await expect(last).toHaveCount(0);
 
 	await page.goto('/join');
-	await expect(page.getByRole('link', { name: /Trouble Brewing/ })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: /First Round/ })).toHaveCount(0);
 });
 
 // Trevor, 2026-11-16: "a way to leave the game if they don't want to be in it. That way they
@@ -112,7 +111,7 @@ test('a phone leaves the room from Leave the game, and the Storyteller no longer
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

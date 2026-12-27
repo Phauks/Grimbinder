@@ -22,7 +22,7 @@ const FILE = {
 	sources: [],
 	game: {
 		alignments: [
-			{ id: 'bootlegger', name: 'Royals', colour: 'blue' },
+			{ id: 'housebrew', name: 'Royals', colour: 'blue' },
 			{ id: 'informant', name: 'Rebels', colour: 'red' }
 		],
 		types,

@@ -26,7 +26,7 @@ import {
 
 /** A character as a file writes it: `team` for its type, and only two fields it must have. */
 type Entry = Pick<Character, 'id'> &
-	Partial<Omit<Character, 'id' | 'type' | 'edition' | 'game'>> & {
+	Partial<Omit<Character, 'id' | 'type' | 'game'>> & {
 		team: string;
 		jinxes?: unknown[];
 	};

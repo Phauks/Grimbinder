@@ -1,25 +1,16 @@
 /**
- * Every ruleset the app plays, and which one a script plays. A script names its game in its
+ * Which game a script plays. A script names its game in its
  * `_meta` (`ruleset`, an app extension); one that names none plays the main game (`main-game.ts`).
  */
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
-import { BOTC } from './botc.ts';
 import { MAIN_GAME } from './main-game.ts';
 import { libraryGame } from './moved-games.ts';
 import { readGame } from './read.ts';
 import type { Ruleset } from './types.ts';
 
-const RULESETS: Readonly<Record<string, Ruleset>> = { botc: BOTC };
-
-/** Every game the app plays, Blood on the Clocktower first. */
-export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);
-
-/** Whether the game with this id comes with the app, so every device has it. */
-export const isBundledGame = (id: string): boolean => Object.hasOwn(RULESETS, id);
-
-/** The game on the board with this id, if this device has it: the app's own, or the Library's. */
+/** The game on the board with this id, if this device has it: the main one, or the Library's. */
 export function rulesetById(id: string): Ruleset | undefined {
-	return isBundledGame(id) ? RULESETS[id] : libraryGame(id)?.ruleset;
+	return libraryGame(id)?.ruleset ?? (id === MAIN_GAME.id ? MAIN_GAME : undefined);
 }
 
 /**
@@ -47,16 +38,14 @@ export function readScriptGame(
 	const game = raw.game === undefined ? undefined : readGame(raw.game);
 	if (game?.ok) return { game: game.ruleset, ruleset: game.ruleset.id };
 	if (game) warn(`Ignored the game it carries: ${game.issues.join('; ')}.`);
-	const ruleset = readRuleset(raw.ruleset, warn);
-	if (!ruleset) return {};
-	return isBundledGame(ruleset)
-		? { ruleset }
-		: { game: rulesetById(ruleset), ruleset: rulesetById(ruleset)?.id };
+	const named = readRuleset(raw.ruleset, warn);
+	const ruleset = named === undefined ? undefined : rulesetById(named);
+	return ruleset ? { game: ruleset, ruleset: ruleset.id } : {};
 }
 
 /**
  * The ruleset a script plays: the whole game it carries (`meta.game`, a game changed by a mode
- * or one of one's own), else the bundled game its `meta.ruleset` names, else the app's
+ * or one of one's own), else the game its `meta.ruleset` names, else the app's
  * main game.
  */
 export function rulesetOf(

@@ -3,17 +3,13 @@
  * `game-names.ts`, which knows the table games too, so Join doesn't download them all.
  */
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { libraryGames } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 // Puts the Library's games where `libraryGames` finds them.
 import './custom-games.svelte.ts';
 
-/** Every game on the board this device has: the app's own, then the Library's. */
-export const boardGames = (): Ruleset[] => [
-	...ALL_RULESETS,
-	...libraryGames().map((game) => game.ruleset)
-];
+/** Every game on the board this device has: the one the app brings, then the Library's. */
+export const boardGames = (): Ruleset[] => libraryGames().map((game) => game.ruleset);
 
 /** Those games as a drop-down's options, the first game first, there before its file loads. */
 export function boardGameOptions(): { value: string; label: string }[] {

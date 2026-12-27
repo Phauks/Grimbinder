@@ -5,8 +5,7 @@
  */
 import { MAX_SWITCHES } from './switches.ts';
 import { FONT_IDS } from '#lib/core/data/fonts.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { currentGame } from './games.ts';
 import { FILE_SECTIONS, GAME_MODE_FORMAT, MODE_SECTIONS, WHOLE_GAME_SECTIONS } from './types.ts';
 import { guideSection } from './setup-guide.ts';
@@ -22,7 +21,7 @@ export const GUIDE_INTRO = [
 	`A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, is a game mode. Any other is a special rule.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a mode or rule you’ve added: Inspect shows its whole file.',
-	'Character ids are the official ones, lower case with no spaces or dashes (pithag, bountyhunter). Unknown ids are refused.',
+	'Character ids are the ones in the game’s file, lower case with no spaces or dashes (taxidermist). Unknown ids are refused.',
 	'Every setup section is optional. A section left out leaves the game’s own rule. A section the app can’t run yet is shown in Inspect as run by the Storyteller.',
 	'Links must start with https://. A mode names its sources, if a page describes it, and an author only with a link to a page that names them.'
 ];
@@ -53,7 +52,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'games',
 		type: 'list of games',
 		required: true,
-		about: `The games the file is written for, each { "id": …, "version": … }: the game's id (${ALL_RULESETS.map((r) => `${r.id} for ${r.name}`).join(', ')}, or the id in a Workshop game’s file) and the version of its rules the file was checked against (now ${ALL_RULESETS.map((r) => `${r.id} ${r.version}`).join(', ')}). New game offers the file only for these games, and marks it when the game’s rules have changed since.`
+		about: `The games it’s for, each { "id": …, "version": … }: the game’s id (${MAIN_GAME.id}, or the one in a Workshop game’s file) and version (now ${MAIN_GAME.version}).`
 	},
 	{
 		name: 'aliases',
@@ -239,11 +238,11 @@ export const GUIDE_SECTIONS: GuideSection[] = MODE_SECTIONS.map(guideSection);
 /** A file that is a standard game with one character banned: the least a mode needs. */
 export const MINIMAL_EXAMPLE = {
 	revision: GAME_MODE_REVISION,
-	id: 'no-pit-hag',
-	name: 'No Pit-Hag',
-	games: [currentGame(BOTC)],
+	id: 'no-taxidermist',
+	name: 'No Taxidermist',
+	games: [currentGame(MAIN_GAME)],
 	sources: [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }],
-	setup: { restricted: { banned: ['pithag'] } }
+	setup: { restricted: { banned: ['taxidermist'] } }
 };
 
 /** A mode of our own that uses several parts: the guide's long example. */
@@ -251,11 +250,11 @@ export const FULL_EXAMPLE = {
 	revision: GAME_MODE_REVISION,
 	id: 'pick-your-part',
 	name: 'Pick your part',
-	games: [currentGame(BOTC)],
+	games: [currentGame(MAIN_GAME)],
 	aliases: ['Draft night'],
 	sources: [{ title: 'Our group’s house rules', url: 'https://example.com/house-rules' }],
 	authors: [{ title: 'Our group', url: 'https://example.com/about' }],
-	about: 'Players take turns picking from a small offer, and the Demon gets two bluffs.',
+	about: 'Players take turns picking from a small offer, and the Beast gets two bluffs.',
 	setup: {
 		assignment: {
 			kind: 'draft',
@@ -266,9 +265,9 @@ export const FULL_EXAMPLE = {
 				'Offer each player three characters in turn. They keep one, or swap all three for two new ones.'
 		},
 		restricted: {
-			banned: ['pithag'],
-			instructions: 'Leave the Pit-Hag out, so no one changes character.'
+			banned: ['taxidermist'],
+			instructions: 'Leave the Taxidermist out, so no one changes character.'
 		},
-		bluffs: { count: 2, instructions: 'Show the Demon two bluffs.' }
+		bluffs: { count: 2, instructions: 'Show the Beast two bluffs.' }
 	}
 };

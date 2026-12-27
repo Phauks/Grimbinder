@@ -3,7 +3,7 @@ import { fetchRemote } from './remote-previews.svelte.ts';
 import type { LoadTarget } from './script-providers.ts';
 
 /** A listed script that arrives as text: carried in its row, or fetched from its source. */
-export type TextTarget = Exclude<LoadTarget, { kind: 'edition' } | { kind: 'saved' }>;
+export type TextTarget = Exclude<LoadTarget, { kind: 'saved' }>;
 
 /** The script text of a row from Search or the script sheet, ready for the Script check. */
 export function targetText(target: TextTarget): Promise<FetchedScript> {

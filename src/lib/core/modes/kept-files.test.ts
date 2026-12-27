@@ -7,7 +7,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
-import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
+import mainGame from '#lib/core/data/ruleset/main-game.json' with { type: 'json' };
 import { isObject } from '#lib/core/data/validate.ts';
 import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
@@ -147,9 +147,9 @@ describe('files kept readable across revisions', () => {
 			return up.ok ? up.file : up.issues;
 		};
 		const counts = {
-			5: { villager: 4, wolf: 1, hermit: 0 },
-			6: { villager: 4, wolf: 1, hermit: 1 },
-			7: { villager: 5, wolf: 2, hermit: 0 }
+			5: { villager: 4, wolf: 1, mountainman: 0 },
+			6: { villager: 4, wolf: 1, mountainman: 1 },
+			7: { villager: 5, wolf: 2, mountainman: 0 }
 		};
 		expect(read({ kind: 'table', min: 5, max: 7, counts })).toMatchObject({
 			game: {
@@ -159,7 +159,7 @@ describe('files kept readable across revisions', () => {
 					counts: {
 						villager: { kind: 'rest' },
 						wolf: { kind: 'steps', start: 1, from: 7 },
-						hermit: { kind: 'each', counts: { '5': 0, '6': 1, '7': 0 } }
+						mountainman: { kind: 'each', counts: { '5': 0, '6': 1, '7': 0 } }
 					}
 				}
 			}
@@ -217,9 +217,9 @@ describe('a whole game written before revision 24', () => {
 		sources: [],
 		setup: {},
 		game: {
-			terms: botc.terms,
-			types: botc.types,
-			alignments: botc.alignments
+			terms: mainGame.terms,
+			types: mainGame.types,
+			alignments: mainGame.alignments
 		}
 	};
 
@@ -229,7 +229,7 @@ describe('a whole game written before revision 24', () => {
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
 		expect(read.game.game.setup.counts?.townsfolk).toEqual({ kind: 'rest' });
-		const { by, ...limits } = botc.nominations;
+		const { by, ...limits } = mainGame.nominations;
 		expect(by).toBe('players');
 		// Its host records nominations, as before games said who makes them (revision 34).
 		expect(read.game.game.nominations).toEqual(limits);
@@ -261,7 +261,12 @@ describe('a whole game written before revision 24', () => {
 	});
 
 	it('keeps Travellers joining and Fabled and Loric as rules, from before types had roles', () => {
-		const types = botc.types.map(({ id, one, many, alignment }) => ({ id, one, many, alignment }));
+		const types = mainGame.types.map(({ id, one, many, alignment }) => ({
+			id,
+			one,
+			many,
+			alignment
+		}));
 		const read = readGameFile({ ...game, game: { ...game.game, types }, revision: 25 });
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		const roles = Object.fromEntries(read.game.game.types.map((t) => [t.id, t.role]));
@@ -329,8 +334,13 @@ describe('the special rules a game keeps (M103 step 2c)', () => {
 	});
 
 	it('leaves out Fabled and Loric, which the game reads as characters', () => {
-		const angel = { id: 'angel', name: 'Angel', group: 'fabled', setup: {} };
-		expect(keptSpecialRules([angel])).toEqual([]);
+		const luckyhorseshoe = {
+			id: 'luckyhorseshoe',
+			name: 'Lucky Horseshoe',
+			group: 'fabled',
+			setup: {}
+		};
+		expect(keptSpecialRules([luckyhorseshoe])).toEqual([]);
 	});
 
 	it('leaves out a kept rule that no longer reads as a file', () => {

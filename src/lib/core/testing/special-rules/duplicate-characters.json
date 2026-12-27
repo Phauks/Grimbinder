@@ -4,8 +4,8 @@
 	"name": "Duplicate Characters",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"about": "There can be multiple copies of characters in the bag.",
@@ -15,7 +15,7 @@
 			"kind": "allowed",
 			"extrasMayBeDrunk": false,
 			"notTypes": ["demon"],
-			"instructions": "You may put more than one copy of any character but a Demon in the bag."
+			"instructions": "You may put more than one copy of any character but a Beast in the bag."
 		}
 	},
 	"switches": [

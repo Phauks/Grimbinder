@@ -7,12 +7,11 @@
  * Travellers. The counts below are the ones on the physical setup sheet and the Traveller
  * sheet (02-game-rules-primer.md §2). They follow a pattern: one more Minion every three
  * players from 10, and Outsiders cycling 0, 1, 2 within each band of three. The table lives in
- * the Blood on the Clocktower ruleset's setup port (`data/ruleset/botc.json`).
+ * the main game's setup port (`data/ruleset/main-game.json`).
  */
 
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	restType,
@@ -78,7 +77,7 @@ function table(ruleset: DealtGame): Distribution {
 	);
 }
 
-/** Indexed by player count, 5 to 15: the ruleset's setup table (`data/ruleset/botc.json`). */
+/** Indexed by player count, 5 to 15: the ruleset's setup table (`data/ruleset/main-game.json`). */
 export const BASE_DISTRIBUTION = table(MAIN_GAME);
 
 /** A game's setup table, indexed by player count (BotC's is `BASE_DISTRIBUTION`). */
@@ -170,7 +169,7 @@ export function baseCounts(dealt: number, ruleset: Ruleset = MAIN_GAME): TypeCou
 		const top = { ...noCounts(ruleset), ...rows[max] };
 		return { ...top, [first]: (top[first] ?? 0) + dealt - max };
 	}
-	if (ruleset !== BOTC) {
+	if (ruleset.id !== MAIN_GAME.id) {
 		// Below another game's table: its smallest table, with fewer of the type everyone else is.
 		const low = { ...noCounts(ruleset), ...rows[min] };
 		return { ...low, [first]: Math.max(0, (low[first] ?? 0) - (min - dealt)) };

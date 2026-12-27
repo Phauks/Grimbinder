@@ -56,20 +56,15 @@ function filled(entry: unknown, whole: Json): Json {
 
 /**
  * `list` with the characters it only names written out from its game, and the game it was found
- * to play. The same list when it names none, or no game here has any of them. `known`: whether
- * an id needs no game, for a script that names none.
+ * to play. The same list when it names none, or no game here has any of them.
  */
-export function withNamedCharacters(
-	list: readonly unknown[],
-	known: (id: string) => boolean
-): readonly unknown[] {
+export function withNamedCharacters(list: readonly unknown[]): readonly unknown[] {
 	const ids = list.flatMap((entry) => {
 		const id = namedId(entry);
 		return id === undefined ? [] : [normaliseCharacterId(id)];
 	});
 	if (!ids.length) return list;
 	const says = scriptGame(list);
-	if (says === undefined && ids.some(known)) return list;
 	const game = says === undefined ? gameKnowing(ids) : libraryGame(says);
 	if (!game) return list;
 	const entries = entriesOf(game);

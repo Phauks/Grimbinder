@@ -4,7 +4,7 @@
  * a game of its own; a file that names a game and changes one of its parts is a game mode.
  */
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { STANDARD, standardFor } from './registry.ts';
 import { fileKind, gamePartsOf } from './file-kind.ts';
 import { currentGame, gameFileRuleset } from './games.ts';
@@ -122,7 +122,7 @@ describe('a game of one’s own, played', () => {
 
 describe('Standard, for each game', () => {
 	it('is the game’s own normal rules, from its source', () => {
-		expect(standardFor(BOTC)).toBe(STANDARD);
+		expect(standardFor(MAIN_GAME)).toEqual(STANDARD);
 		const werewolfStandard = standardFor(WEREWOLF);
 		expect(werewolfStandard.about).toBe('Normal rules for Werewolf');
 		expect(werewolfStandard.sources).toEqual([

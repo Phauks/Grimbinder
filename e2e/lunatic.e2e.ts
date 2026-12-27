@@ -4,14 +4,14 @@ import { pickScript, toBoard } from './new-game.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
- * The Lunatic's night step sells the Demon they believe they are (Trevor, 2026-10-29): fake
- * Minions, a decoy Lunatic, and on later nights the believed Demon's text, whom the Lunatic
- * chose for the real Demon, and the decoy (https://wiki.bloodontheclocktower.com/Lunatic).
+ * The Pretender's night step sells the Beast they believe they are (Trevor, 2026-10-29): fake
+ * Henchmen, a decoy Pretender, and on later nights the believed Beast's text, whom the Pretender
+ * chose for the real Beast, and the decoy.
  */
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -80,39 +80,39 @@ async function pickSeats(page: Page, title: string, numbers: number[], stays: bo
 
 const row = (step: Locator, key: string) => step.locator(`[data-row="${key}"]`);
 
-test('the Lunatic is shown fake Minions and a decoy Lunatic, kept for later nights', async ({
+test('the Pretender is shown fake Henchmen and a decoy Pretender, kept for later nights', async ({
 	page
 }) => {
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Lunatic');
-	await choose(page, 2, 'Po');
-	await choose(page, 3, 'Godfather');
+	await choose(page, 1, 'Pretender');
+	await choose(page, 2, 'Patient One');
+	await choose(page, 3, 'Cattle Rustler');
 
-	const step = await openStep(page, 'Lunatic');
-	await expect(step.getByRole('heading', { name: 'Sell the Demon' })).toBeVisible();
+	const step = await openStep(page, 'Pretender');
+	await expect(step.getByRole('heading', { name: 'Sell the Beast' })).toBeVisible();
 	// Nothing to show until players are chosen.
 	await expect(
-		row(step, 'minions').getByRole('button', { name: 'Show to player: These are your Minions' })
+		row(step, 'minions').getByRole('button', { name: 'Show to player: These are your Henchmen' })
 	).toBeDisabled();
 	await row(step, 'minions').getByRole('button', { name: 'Choose' }).tap();
-	await pickSeats(page, 'These are your Minions', [4, 5], true);
+	await pickSeats(page, 'These are your Henchmen', [4, 5], true);
 	await expect(row(step, 'minions')).toContainText('Seat 4');
 	await expect(row(step, 'minions')).toContainText('Seat 5');
 
-	// The decoy: another player the Lunatic is told is the Lunatic.
+	// The decoy: another player the Pretender is told is the Pretender.
 	await row(step, 'decoy').getByRole('button', { name: 'Choose' }).tap();
 	await pickSeats(page, 'This player is', [6], false);
 	await expect(row(step, 'decoy')).toContainText('Seat 6');
 	await row(step, 'decoy').getByRole('button', { name: 'Show to player: This player is' }).tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
 	await expect(shown.getByRole('heading')).toHaveText('This player is');
-	await expect(shown).toContainText('Lunatic');
+	await expect(shown).toContainText('Pretender');
 	await shown.getByRole('button', { name: 'Close' }).tap();
 	await expect(step).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	// Night 2: the Po's own text, and the decoy kept from the first night.
+	// Night 2: the Patient One's own text, and the decoy kept from the first night.
 	await bank(page, 'End night').tap();
 	await page
 		.getByRole('alertdialog', { name: 'End the night?' })
@@ -121,8 +121,8 @@ test('the Lunatic is shown fake Minions and a decoy Lunatic, kept for later nigh
 	await expect(page.getByTestId('pane-day')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(walkThrough(page)).toBeHidden();
-	const later = await openStep(page, 'Lunatic');
-	await expect(later.getByRole('heading', { name: /^As the/ })).toContainText('Po');
+	const later = await openStep(page, 'Pretender');
+	await expect(later.getByRole('heading', { name: /^As the/ })).toContainText('Patient One');
 	await expect(later.getByTestId('believed-demon-text')).toBeVisible();
 	await expect(row(later, 'demon-wake')).toContainText('Seat 1');
 	await expect(row(later, 'decoy')).toContainText('Seat 6');

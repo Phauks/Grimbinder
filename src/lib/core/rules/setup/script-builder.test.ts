@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { loadScript } from '#lib/core/data/script.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import { testGameData } from '#lib/core/testing/game-data.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	builtScriptJson,
 	expectedScriptCounts,
@@ -52,17 +52,18 @@ describe('builtScriptJson', () => {
 	});
 
 	// Trevor, 2026-12-18: the Script builder chooses the game it is built for.
-	it('carries a game from the Library whole, and names none for the main game', () => {
+	it('carries a game from the Library whole, and names the main game', () => {
 		const settler = { id: 'settler', name: 'Settler', team: 'villager', ability: 'None.' };
 		const details = { name: 'W', author: '', game: BAR_THE_DOORS.id };
 		const json = builtScriptJson(['settler'], details, data, { settler });
 		expect(json[0]).toEqual({ id: '_meta', name: 'W', game: BAR_THE_DOORS });
 		expect(loadScript(json, data).script?.meta.ruleset).toBe(BAR_THE_DOORS.id);
 		expect(
-			builtScriptJson(['cardcounter'], { name: 'B', author: '', game: 'botc' }, data)[0]
+			builtScriptJson(['cardcounter'], { name: 'B', author: '', game: MAIN_GAME.id }, data)[0]
 		).toEqual({
 			id: '_meta',
-			name: 'B'
+			name: 'B',
+			ruleset: MAIN_GAME.id
 		});
 	});
 
@@ -160,13 +161,13 @@ describe('a script’s rules', () => {
 
 describe('expectedScriptCounts', () => {
 	it("is the game's usual counts, or its game mode's, when nothing is set", () => {
-		expect(expectedScriptCounts(usualScriptCounts(BOTC))).toEqual({
+		expect(expectedScriptCounts(usualScriptCounts(MAIN_GAME))).toEqual({
 			townsfolk: 13,
 			outsider: 4,
 			minion: 4,
 			demon: 4
 		});
-		expect(expectedScriptCounts(usualScriptCounts(BOTC, TEENSYVILLE))).toEqual({
+		expect(expectedScriptCounts(usualScriptCounts(MAIN_GAME, TEENSYVILLE))).toEqual({
 			townsfolk: 6,
 			outsider: 2,
 			minion: 2,
@@ -180,14 +181,14 @@ describe('expectedScriptCounts', () => {
 
 	it('takes a type the builder set in place of the usual one', () => {
 		// Trevor (2026-10-26): some scripts have 1 Demon, some 5 or 6 Outsiders or Minions.
-		expect(expectedScriptCounts(usualScriptCounts(BOTC), { demon: 1, outsider: 6 })).toEqual({
+		expect(expectedScriptCounts(usualScriptCounts(MAIN_GAME), { demon: 1, outsider: 6 })).toEqual({
 			townsfolk: 13,
 			outsider: 6,
 			minion: 4,
 			demon: 1
 		});
-		expect(expectedScriptCounts(usualScriptCounts(BOTC, TEENSYVILLE), { minion: 0 }).minion).toBe(
-			0
-		);
+		expect(
+			expectedScriptCounts(usualScriptCounts(MAIN_GAME, TEENSYVILLE), { minion: 0 }).minion
+		).toBe(0);
 	});
 });

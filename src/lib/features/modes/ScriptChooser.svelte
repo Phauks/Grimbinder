@@ -102,7 +102,6 @@
 	/** An online script: fetched, checked as Search checks it, then saved and picked. */
 	async function pickListing(listing: ScriptListing) {
 		const target = listing.target;
-		if (target.kind === 'edition') return finish(target.edition);
 		busy = true;
 		try {
 			const data = await loadOfficialData();

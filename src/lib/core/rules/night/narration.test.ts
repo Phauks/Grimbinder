@@ -6,14 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { loadScript, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { boardNightSteps } from '#lib/core/rules/night/board-steps.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
+import { scenario } from '#lib/core/testing/scenario.ts';
 import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 import { CADENCE } from '#lib/core/voice/narrator-voice.ts';
 import { everyNight, narrateNight, type NarratedStep } from './narration.ts';
 
 function werewolfGame() {
-	const loaded = loadScript(classicScript(WEREWOLF_FILE), committedGameData());
+	const loaded = loadScript(classicScript(WEREWOLF_FILE), testGameData());
 	if (!loaded.script) throw new Error('Classic Werewolf did not load');
 	const script = toScript(loaded.script);
 	return scenario(['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager'], {
@@ -32,7 +32,7 @@ describe('the night read aloud', () => {
 		// Plotkin: everyone closes their eyes; the werewolves open theirs and pick a victim; then
 		// the seer opens theirs and asks about one player; then everyone wakes.
 		const s = werewolfGame();
-		const steps = narrateNight(boardNightSteps(s.game, s.characters, 'first', committedGameData()));
+		const steps = narrateNight(boardNightSteps(s.game, s.characters, 'first', testGameData()));
 		expect(steps.map((step) => step.id)).toEqual(['dusk', 'werewolf', 'seer', 'dawn']);
 		expect(steps[0]).toMatchObject({
 			wake: ['Night falls. Everyone, close your eyes.'],
@@ -50,7 +50,7 @@ describe('the night read aloud', () => {
 	it('still calls a dead Seer, so the table can’t tell which character died', () => {
 		const s = werewolfGame();
 		const read = ({ game, characters }: typeof s) =>
-			narrateNight(boardNightSteps(game, characters, 'other', committedGameData()));
+			narrateNight(boardNightSteps(game, characters, 'other', testGameData()));
 		const before = read(s);
 		expect(read(s.dies('seer'))).toEqual(before);
 		expect(before.map((step) => step.name)).toContain('Seer');
@@ -58,7 +58,7 @@ describe('the night read aloud', () => {
 
 	it('gives players as long to act as the game says', () => {
 		const s = werewolfGame();
-		const steps = boardNightSteps(s.game, s.characters, 'first', committedGameData());
+		const steps = boardNightSteps(s.game, s.characters, 'first', testGameData());
 		const read = narrateNight(steps, { ...CADENCE, act: 45 });
 		expect(read.map((step) => step.seconds)).toEqual([0, 45, 45, 0]);
 	});
@@ -68,11 +68,11 @@ describe('the night read aloud', () => {
 			ids.map((id) => ({ id, wake: [], seconds: 0, sleep: [] }));
 		const all = everyNight(
 			night('dusk', 'cupid', 'seer', 'dawn'),
-			night('dusk', 'witch', 'bodyguard', 'seer', 'hunter', 'dawn')
+			night('dusk', 'hexer', 'bodyguard', 'seer', 'hunter', 'dawn')
 		);
 		expect(all.map((step) => step.id)).toEqual([
 			'dusk',
-			'witch',
+			'hexer',
 			'bodyguard',
 			'cupid',
 			'seer',

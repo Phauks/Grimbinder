@@ -31,7 +31,7 @@ describe('generate-icons', () => {
 describe('generate-character-icons', () => {
 	const icons = generatedIcons();
 
-	it('the committed character icons match their emoji (run `npm run icons:characters`)', () => {
+	it('the committed pictures match their emoji (run `npm run icons:characters`)', () => {
 		const onDisk = (readdirSync(ICONS_DIR, { recursive: true }) as string[])
 			.map((file) => file.split(path.sep).join('/'))
 			.filter((file) => file.includes('.'))
@@ -42,16 +42,9 @@ describe('generate-character-icons', () => {
 		}
 	});
 
-	it('gives every character of a game its own emoji', () => {
-		const emoji = JSON.parse(
-			readFileSync(new URL('../src/lib/core/data/character-emoji.json', import.meta.url), 'utf8')
-		) as Record<string, string>;
-		// The official characters' pictures, then the ones in the game that comes with the app.
-		for (const names of [
-			Object.values(emoji),
-			lastOrders.characters.map((character) => character.image)
-		])
-			expect(new Set(names).size).toBe(names.length);
+	it('gives every character of the game that comes with the app its own picture', () => {
+		const images = lastOrders.characters.map((character) => character.image);
+		expect(new Set(images).size).toBe(images.length);
 	});
 });
 
@@ -349,7 +342,7 @@ describe('check-lines', () => {
 		expect(counted('src/lib/core/rules/example.data.ts')).toBe(false);
 		expect(counted('src/lib/i18n/messages/en/room.ts')).toBe(false);
 		expect(counted('src/lib/ui/icons/generated/ph-regular.ts')).toBe(false);
-		expect(counted('src/lib/core/data/rules/fool.json')).toBe(false);
+		expect(counted('src/lib/core/data/games/last-orders.game.json')).toBe(false);
 	});
 
 	it('flags a long file unless listed, a listed file over its cap, and one once it is short', () => {

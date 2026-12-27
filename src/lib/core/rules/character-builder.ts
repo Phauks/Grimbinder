@@ -329,7 +329,6 @@ export function editedCharacter(original: Character, entry: HomebrewEntry): Char
 	const raw: Record<string, unknown> = { ...entry, id: original.id };
 	if (original.special.length) raw.special = original.special;
 	const character = parseCharacter(raw, original.id, new Issues(), {
-		strict: false,
 		scriptFields: true
 	});
 	return character && withSpecialParts(character);

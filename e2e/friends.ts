@@ -97,7 +97,7 @@ export async function sendRequest(page: Page, username: string) {
 	return dialog;
 }
 
-/** Starts a Trouble Brewing game and opens its room; returns the board's path and the code. */
+/** Starts a First Round game and opens its room; returns the board's path and the code. */
 export async function liveRoom(
 	page: Page,
 	storyteller?: string
@@ -105,7 +105,7 @@ export async function liveRoom(
 	await page.goto('/new');
 	// Named first: the game is created with the name, so leaving the board can't outrun its save.
 	if (storyteller) await nameStoryteller(page, storyteller);
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await toBoard(page);

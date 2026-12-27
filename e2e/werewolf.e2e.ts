@@ -44,10 +44,10 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	// (Trevor, 2026-12-17: "custom characters are simply those who are not bundled with the base game").
 	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
 	await expect(page.getByTestId('count-traveller')).toHaveCount(0);
-	for (const type of ['Travellers', 'Fabled', 'Loric'])
+	for (const type of ['Strangers', 'Omens', 'Edicts'])
 		await expect(page.getByRole('button', { name: type, exact: true })).toHaveCount(0);
 	await expect(page.getByTestId('custom-tag')).toHaveCount(0);
-	await expect(page.getByText('Bootlegger')).toHaveCount(0);
+	await expect(page.getByText('House Brew')).toHaveCount(0);
 });
 
 /** New game on Bar the Doors, which every test below plays. */
@@ -74,7 +74,7 @@ test('Bar the Doors starts from New game with its own roles and one Werewolf for
 	await expect(table.locator('tbody th')).toHaveText(['Settlers', 'Werewolves']);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
 	await openStep(page, 'Characters');
-	for (const name of ['Bodyguard', 'Witch', 'Fur Trader', "Seer's Pupil", 'Runt', 'Accomplice'])
+	for (const name of ['Bodyguard', 'Hexer', 'Fur Trader', "Seer's Pupil", 'Runt', 'Accomplice'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/types.ts';
 import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/record.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameCast, testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	assembleScript,
 	campaignCandidates,
@@ -21,7 +21,7 @@ import { NO_RESTRICTIONS, runsSection } from './pool.ts';
 import { modeById } from '#lib/core/testing/game-modes/index.ts';
 
 const data = testGameData();
-const tb = data.characters.filter((c) => c.edition === 'tb');
+const tb = testGameCast('first-round');
 const byId = (id: string) => data.characters.find((c) => c.id === id)!;
 const fleshAndBone = modeById('flesh-and-bone')!;
 const rule = campaignRule(fleshAndBone)!;

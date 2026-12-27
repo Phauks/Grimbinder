@@ -72,6 +72,7 @@
 		gameCharacterEntries,
 		gameCharacters
 	} from '#lib/core/data/game-characters.ts';
+	import { BOTC_SCRIPTS_GAME } from '#lib/core/workshop/other-makers-games.ts';
 	import CharacterBuilderDialog from '#lib/features/character-builder/CharacterBuilderDialog.svelte';
 	import type { SavedCharacter } from '#lib/features/character-builder/saved-characters.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -90,8 +91,9 @@
 
 	/**
 	 * Build a script (Trevor, 2026-10-16): name and author, characters by type with their
-	 * ability text, and the script check as it grows. Characters come from TPI or from a BotC
-	 * Homebrew Wiki collection (2026-10-17), credited to their creators. Save puts it in the
+	 * ability text, and the script check as it grows. Characters are the game's own,
+	 * this device's, or from a BotC Homebrew Wiki collection (2026-10-17), credited to their
+	 * creators. Save puts it in the
 	 * same saved scripts the Scripts page and New game use.
 	 */
 
@@ -120,19 +122,6 @@
 	/** Where the list's characters come from. */
 	type Source = 'official' | 'homebrew' | 'mine';
 	let source = $state<Source>('official');
-	/**
-	 * Official's sub-choice, in the collection's place (Trevor, 2026-10-18): the base three
-	 * editions, Carousel, or both. The Fabled and Loric are listed with either.
-	 */
-	type OfficialPart = 'all' | 'base' | 'carousel';
-	let officialPart = $state<OfficialPart>('all');
-	const BASE_THREE = ['tb', 'bmr', 'snv'];
-	const RULE_EDITIONS = ['fabled', 'loric'];
-	function inPart(character: Character): boolean {
-		const edition = character.edition ?? '';
-		if (officialPart === 'all' || RULE_EDITIONS.includes(edition)) return true;
-		return BASE_THREE.includes(edition) === (officialPart === 'base');
-	}
 	let collections = $state.raw<HomebrewCollection[]>([]);
 	let collectionId = $state('');
 	let collectionOpen = $state(false);
@@ -194,23 +183,17 @@
 	/**
 	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"):
 	 * its characters, types and words are the builder's, and its game modes and usual script
-	 * counts (Trevor, 2026-12-18: the details follow the chosen game). Only Blood on the
-	 * Clocktower has editions and Homebrew Wiki characters.
+	 * counts (Trevor, 2026-12-18: the details follow the chosen game).
 	 */
 	const game = $derived(d.game ?? DEFAULT_GAME);
 	const ruleset = $derived(builderRuleset(game));
-	const isBotc = $derived(game === DEFAULT_GAME);
+	/** The Homebrew Wiki's characters are for one game. */
+	const hasWiki = $derived(game === BOTC_SCRIPTS_GAME);
 	useGameWords(() => ruleset);
-	/** The game's own characters: TPI's in their Sort Order, or another game's as it lists them. */
-	const official = $derived(
-		data ? (isBotc ? sortByStandardOrder(data.characters) : gameCharacters(game, data)) : []
-	);
-	/** Another game's script: Homebrew Wiki characters and editions are Blood on the Clocktower's. */
+	/** The game's own characters, as it lists them. */
+	const official = $derived(data ? gameCharacters(game, data) : []);
 	function gameChosen(next: string) {
-		if (next !== DEFAULT_GAME) {
-			source = source === 'homebrew' ? 'official' : source;
-			officialPart = 'all';
-		}
+		if (next !== BOTC_SCRIPTS_GAME && source === 'homebrew') source = 'official';
 	}
 	const json = $derived(
 		data
@@ -268,7 +251,7 @@
 		const own = savedCharacters.list.filter((c) => (c.game ?? DEFAULT_GAME) === game);
 		if (!data || own.length === 0) return { characters: [], entries: {} };
 		return homebrewFromScript(
-			[{ id: '_meta', name: '', ...(isBotc ? {} : { ruleset: game }) }, ...own.map((c) => c.entry)],
+			[{ id: '_meta', name: '', ruleset: game }, ...own.map((c) => c.entry)],
 			data
 		);
 	});
@@ -279,9 +262,7 @@
 				? sortByStandardOrder(homebrewSet?.characters ?? [])
 				: source === 'mine'
 					? sortByStandardOrder(mine.characters)
-					: isBotc
-						? official.filter(inPart)
-						: official
+					: official
 	);
 
 	function choose(id: CharacterId) {
@@ -421,9 +402,7 @@
 				? source.variationOf
 				: { name: script.name, source: $state.snapshot(source), json };
 		const game = script.meta.ruleset;
-		const small = game
-			? undefined
-			: smallScriptMode(script.characters, scriptModes(builderRuleset(game), allModes()));
+		const small = smallScriptMode(script.characters, scriptModes(builderRuleset(game), allModes()));
 		draft.replace({
 			version: 3,
 			...(game ? { game } : {}),
@@ -507,30 +486,16 @@
 					options={[
 						// The game's own characters, named as the game (Trevor, 2026-12-18).
 						{ value: 'official', label: ruleset.name },
-						// The Homebrew Wiki's characters are Blood on the Clocktower's.
-						...(isBotc
+						...(hasWiki
 							? [{ value: 'homebrew' as const, label: t('script-builder.source.homebrew') }]
 							: []),
 						{ value: 'mine', label: t('script-builder.source.mine') }
 					]}
 					onChange={(value) => (value === 'homebrew' ? showHomebrew() : (source = value))}
 				/>
-				<!-- Always in place, so switching source never moves the page: Official's editions,
-				     or the Homebrew Wiki collection (disabled for My characters). A game with no
-				     editions has none (Trevor, 2026-12-18). -->
-				{#if source === 'official' && isBotc}
-					<Select
-						label={t('script-builder.editions')}
-						hideLabel
-						value={officialPart}
-						options={[
-							{ value: 'all', label: t('script-builder.editions.all') },
-							{ value: 'base', label: t('script-builder.editions.base') },
-							{ value: 'carousel', label: t('script-builder.editions.carousel') }
-						]}
-						onChange={(value) => (officialPart = value)}
-					/>
-				{:else if source !== 'official'}
+				<!-- The Homebrew Wiki collection, in place for every source of a game that has one, so
+				     switching never moves the page. -->
+				{#if hasWiki}
 					<!-- A search over the collections, not a drop-down of all of them (Trevor, 2026-10-18),
 				     so it stays usable when more sources (Bloodstar) are added. -->
 					<Button

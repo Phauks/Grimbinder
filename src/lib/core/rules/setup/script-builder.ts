@@ -6,7 +6,7 @@
  * Order: TPI's Sort Order (`sortByStandardOrder`), as on official scripts. Output is TPI's
  * script format, so it loads, saves and shares like any other script.
  */
-import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+import { builderRuleset } from '#lib/core/data/game-characters.ts';
 import { libraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
@@ -104,7 +104,7 @@ export function builtScriptJson(
 	// A game from the Library goes in whole, so the script plays where that game isn't.
 	const library = details.game ? libraryGame(details.game) : undefined;
 	if (library) meta.game = library.ruleset;
-	else if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
+	else if (details.game) meta.ruleset = details.game;
 	const lines = scriptRules(details.rules);
 	if (lines.length) {
 		meta.bootlegger = lines;

@@ -16,11 +16,11 @@ import {
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-	'washerwoman',
-	'chef',
-	'saint',
-	'poisoner',
-	'imp'
+	'barkeep',
+	'cardcounter',
+	'folkhero',
+	'apothecary',
+	'outlaw'
 ];
 
 // Sign-in attempts are limited per network address; each test gets its own, so the file
@@ -710,9 +710,9 @@ test('Profile in the menu keeps its icon with a character token chosen', async (
 	await page.getByRole('option', { name: 'Character token', exact: true }).tap();
 	await form.getByRole('button', { name: 'Pick character' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Character token' });
-	await picker.getByRole('searchbox').fill('Fortune Teller');
+	await picker.getByRole('searchbox').fill('Card Reader');
 	await picker
-		.getByRole('button', { name: /Fortune Teller/ })
+		.getByRole('button', { name: /Card Reader/ })
 		.first()
 		.tap();
 	await expect(picker).toBeHidden();

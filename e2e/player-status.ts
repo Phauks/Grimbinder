@@ -19,7 +19,7 @@ export async function expectRoomClosed(phone: Page, code: string): Promise<void>
 	await expect(phone.getByRole('alert')).toHaveText('The Storyteller closed this room.');
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	await expect(phone.getByRole('tab', { name: 'Grim' })).toHaveCount(0);
-	await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toHaveCount(0);
+	await expect(phone.getByRole('heading', { name: 'First Round', level: 1 })).toHaveCount(0);
 	for (const part of [
 		phone.getByRole('alert'),
 		phone.getByRole('textbox', { name: 'Room Code' }),

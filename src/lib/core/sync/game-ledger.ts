@@ -29,7 +29,7 @@ export interface LedgerGame {
 	finish: LedgerFinish;
 	/** The script's name, once the Storyteller's device sent it. */
 	script?: string;
-	/** No characters of its own (an edition or a script of official characters). */
+	/** No characters of its own: it lists its game's by id. */
 	official?: boolean;
 	/** Seats at the table when it finished. */
 	players: number;

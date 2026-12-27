@@ -85,7 +85,7 @@ test('each person turns captions on for themselves, and reads them under every t
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -264,7 +264,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -331,8 +331,8 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await expect(mine.getByRole('log')).toContainText('No captions');
 	host.agreed('Storyteller', 'Ann');
 	await download(mine);
-	await host.say('Ann', 'I am the Chef.');
-	await expect(mine.getByRole('log')).toContainText('I am the Chef.');
+	await host.say('Ann', 'I am the Card Counter.');
+	await expect(mine.getByRole('log')).toContainText('I am the Card Counter.');
 	await context.close();
 });
 

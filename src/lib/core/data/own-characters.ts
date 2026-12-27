@@ -5,7 +5,6 @@
  * from the script, which carries it whole (Trevor, 2026-12-23: games are Workshop items, and play
  * as they did built in).
  */
-import { isBundledGame } from './ruleset/index.ts';
 import { libraryGame, type LibraryGame } from './ruleset/moved-games.ts';
 import { canonical } from './canonical.ts';
 import type { Character, CharacterId, ScriptMeta } from './types.ts';
@@ -24,7 +23,7 @@ export function markOwnCharacters(
 	reader: Reader
 ): void {
 	const { game: carried } = meta;
-	if (!carried || isBundledGame(carried.id)) return;
+	if (!carried) return;
 	const library = libraryGame(carried.id);
 	// Another version's characters may differ from the Library's, so there is no telling.
 	const known =

@@ -11,8 +11,7 @@
 		gameOptions,
 		isScriptless,
 		FIRST_CHOICE,
-		mainScript,
-		plainScript
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -78,7 +77,7 @@
 			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : FIRST_CHOICE);
 			game = start;
 			withScript = from ? !!from.script : true;
-			script = chosen ?? firstChoiceOf(start) ?? plainScript();
+			script = chosen ?? firstChoiceOf(start) ?? mainScript();
 			mode = from?.mode ?? '';
 			ruleIds = from ? [...from.rules] : [];
 		});

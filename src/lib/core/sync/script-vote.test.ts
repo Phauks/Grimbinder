@@ -42,13 +42,13 @@ function room() {
 describe('a vote on the next script', () => {
 	it("keeps each script's logo, only as script-logo.ts gives one (Trevor, 2026-10-24)", () => {
 		const vote = newScriptVote('v1', 'single', [
-			{ id: 'tb', name: 'Trouble Brewing', logo: '/data/logos/tb.webp' },
+			{ id: 'round', name: 'First Round' },
 			{ id: 'a', name: 'A', logo: 'https://example.com/a.png' },
 			{ id: 'b', name: 'B', logo: 'javascript:alert(1)' },
 			{ id: 'c', name: 'C', logo: '/data/logos/../secret' }
 		])!;
 		expect(vote.options.map((o) => o.logo)).toEqual([
-			'/data/logos/tb.webp',
+			undefined,
 			'https://example.com/a.png',
 			undefined,
 			undefined
@@ -57,14 +57,12 @@ describe('a vote on the next script', () => {
 
 	it("keeps each script's share link, only as a share hash (Trevor, 2026-12-03)", () => {
 		const vote = newScriptVote('v1', 'single', [
-			{ id: 'tb', name: 'Trouble Brewing', share: '#e=tb' },
 			{ id: 'a', name: 'A', share: '#bs=123/1.0.2' },
 			{ id: 'b', name: 'B', share: '#c=ABCD-EFGH' },
-			{ id: 'c', name: 'C', share: 'https://evil.example/#e=tb' },
+			{ id: 'c', name: 'C', share: 'https://evil.example/#c=ABCD-EFGH' },
 			{ id: 'd', name: 'D', share: `#s=1.${'a'.repeat(MAX_VOTE_SHARE)}` }
 		])!;
 		expect(vote.options.map((o) => o.share)).toEqual([
-			'#e=tb',
 			'#bs=123/1.0.2',
 			'#c=ABCD-EFGH',
 			undefined,

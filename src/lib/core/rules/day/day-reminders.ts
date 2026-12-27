@@ -40,7 +40,6 @@ import {
 	type DayReminderSpec,
 	type DeathCauseMatch
 } from '#lib/core/data/parts/day-reminders.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { effectDayLines, type DayLineEffect } from '#lib/core/rules/reminders/reminder-effects.ts';
 import { grantedWishSeats } from '#lib/core/rules/abilities/wishes.ts';
 import { notDeclared } from '#lib/core/rules/jinxes/jinxes.ts';
@@ -135,7 +134,6 @@ export interface DayReminder {
 	target?: SeatId;
 	/** Set when a Storyteller override changed or added it. */
 	overridden?: 'edited' | 'added';
-	wiki?: string;
 }
 
 export interface DayReminderGroup {
@@ -187,20 +185,18 @@ export function dayRulesOf(
 	return lookup.get(characterId)?.rules?.dayReminders;
 }
 
-/** One character's day reminders, with the wiki page to link. */
+/** One character's day reminders. */
 interface DayReminderEntry {
 	id: CharacterId;
-	wiki: string | undefined;
 	impairable?: true;
 	reminders: readonly DayReminderSpec[];
 }
 
-function entryOf(state: DayState, characterId: CharacterId, character: Character | undefined) {
+function entryOf(state: DayState, characterId: CharacterId) {
 	const rules = ruleBlock(state, characterId)?.dayReminders;
 	if (!rules?.reminders?.length && !rules?.impairable) return { rules };
 	const entry: DayReminderEntry = {
 		id: characterId,
-		wiki: character && wikiUrl(character),
 		...(rules.impairable ? { impairable: true as const } : {}),
 		reminders: rules.reminders ?? []
 	};
@@ -261,8 +257,7 @@ function seatImpairments(state: DayState, seat: DaySeat): Impairment[] {
 		return [
 			{
 				reason,
-				source: { characterId: r.characterId },
-				wiki: 'https://wiki.bloodontheclocktower.com/Glossary'
+				source: { characterId: r.characterId }
 			}
 		];
 	});
@@ -284,8 +279,7 @@ function impairedLine(
 	seat: DaySeat,
 	impairments: readonly Impairment[],
 	state: DayState,
-	group: DayGroup,
-	wiki: string | undefined
+	group: DayGroup
 ): DayReminder {
 	const segments: ReminderSegment[] = [{ kind: 'character', ref: refFor(seat, characterId) }];
 	const seen = new Set<string>();
@@ -316,8 +310,7 @@ function impairedLine(
 		characterId,
 		group,
 		segments,
-		autoDetected: false,
-		...(wiki ? { wiki } : {})
+		autoDetected: false
 	};
 }
 
@@ -335,8 +328,6 @@ function effectLines(state: DayState): DayReminder[] {
 	return effectDayLines(state.seats, state.days ?? 0).flatMap((line) => {
 		const seat = state.seats.find((s) => s.seatId === line.seatId);
 		if (!seat?.characterId) return [];
-		const source = state.character(line.source);
-		const wiki = source && wikiUrl(source);
 		return [
 			{
 				key: `${line.source}#${line.kind}@${seat.seatId}`,
@@ -347,8 +338,7 @@ function effectLines(state: DayState): DayReminder[] {
 					{ kind: 'text', text: EFFECT_LINES[line.kind].text },
 					{ kind: 'character', ref: { characterId: line.source } }
 				],
-				autoDetected: false,
-				...(wiki ? { wiki } : {})
+				autoDetected: false
 			}
 		];
 	});
@@ -491,7 +481,6 @@ function curated(
 			characterId: entry.id,
 			group: spec.group,
 			autoDetected: false,
-			...(entry.wiki ? { wiki: entry.wiki } : {}),
 			...(holds === 'unknown' ? { uncertain: true } : {})
 		};
 		const key = `${entry.id}#${index}@${at}`;
@@ -532,14 +521,7 @@ function curated(
 	});
 	if (impaired.length > 0 && seat) {
 		out.push(
-			impairedLine(
-				entry.id,
-				seat,
-				impaired,
-				state,
-				entry.reminders[0]?.group ?? 'day-ability',
-				entry.wiki
-			)
+			impairedLine(entry.id, seat, impaired, state, entry.reminders[0]?.group ?? 'day-ability')
 		);
 	}
 	return out;
@@ -650,7 +632,6 @@ function interactions(state: DayState): DayReminder[] {
 	const living = (id: CharacterId) => state.seats.filter((s) => s.characterId === id && !s.dead);
 	const registrants = new Set(state.seats.flatMap((s) => (s.characterId ? [s.characterId] : [])));
 	for (const id of registrants) {
-		const character = state.character(id);
 		ruleBlock(state, id)?.dayReminders?.interactions?.forEach((rule, index) => {
 			const others = living(rule.other);
 			if (others.length === 0) return;
@@ -669,8 +650,7 @@ function interactions(state: DayState): DayReminder[] {
 							{ kind: 'text', text: rule.text },
 							{ kind: 'character', ref: refFor(other, rule.other) }
 						],
-						autoDetected: false,
-						...(character && wikiUrl(character) ? { wiki: wikiUrl(character) } : {})
+						autoDetected: false
 					});
 				}
 			}
@@ -684,14 +664,14 @@ export function dayReminders(state: DayState): DayReminders {
 	const all: DayReminder[] = [];
 	const visit = (characterId: CharacterId, seat: DaySeat | undefined) => {
 		const character = state.character(characterId);
-		const { rules, entry } = entryOf(state, characterId, character);
+		const { rules, entry } = entryOf(state, characterId);
 		// A character with no ability at all (a Minion the Preacher chose) is always worth a
 		// line, even when its entry is not impairable or it has nothing to watch by day.
 		if (seat && !entry?.impairable) {
 			const none = seatImpairments(state, seat).filter((i) => i.reason === 'no-ability');
 			if (none.length > 0) {
 				const group = entry?.reminders[0]?.group ?? 'day-ability';
-				all.push(impairedLine(characterId, seat, none, state, group, none[0].wiki));
+				all.push(impairedLine(characterId, seat, none, state, group));
 				return;
 			}
 		}

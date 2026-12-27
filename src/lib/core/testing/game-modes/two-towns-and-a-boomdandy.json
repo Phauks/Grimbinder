@@ -4,8 +4,8 @@
 	"name": "Two Towns and a Boomdandy",
 	"games": [
 		{
-			"id": "botc",
-			"version": 15
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"about": "Two towns play side by side, each with its own Storyteller and script. Some players swap towns each day.",
@@ -40,12 +40,12 @@
 			"maxDifference": 1
 		},
 		"forced": {
-			"inPlay": ["boomdandy", "mayor"]
+			"inPlay": ["powderkeg", "saloonowner"]
 		},
 		"ruleChanges": [
 			{
-				"characters": ["mayor", "leviathan"],
-				"instructions": "If the Leviathan and the Mayor are alive on day 5 and no execution occurs, good wins."
+				"characters": ["saloonowner", "doomsdaytrain"],
+				"instructions": "If the Doomsday Train and the Saloon Owner are alive on day 5 and no execution occurs, good wins."
 			}
 		],
 		"information": [
@@ -64,15 +64,15 @@
 			"kind": "all-towns",
 			"splitTiebreak": {
 				"afterDay": 5,
-				"together": ["boomdandy", "mayor"],
+				"together": ["powderkeg", "saloonowner"],
 				"winner": "evil"
 			},
-			"instructions": "Good wins when both Demons are dead. After day 5, evil wins if both live, or one does with the living Boomdandy in the living Mayor's town. Otherwise, good wins."
+			"instructions": "Good wins when both Beasts are dead. After day 5, evil wins if both live, or one does with the living Powder Keg in the Saloon Owner's town. Otherwise, good."
 		},
 		"towns": {
 			"count": 2,
 			"storytellers": 2,
-			"inPlay": [["boomdandy"], ["mayor"]]
+			"inPlay": [["powderkeg"], ["saloonowner"]]
 		}
 	},
 	"revision": 50

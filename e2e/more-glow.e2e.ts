@@ -42,7 +42,7 @@ test('Settings glows where there is more above or below, and takes taps through 
 
 test("the game pane's Script glows where there is more above or below", async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await openPane(page, 'Script');

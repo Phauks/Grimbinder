@@ -9,7 +9,6 @@ export const bluffs = {
 	'bluffs.editSet': 'Name or delete this set',
 	'bluffs.pickTitle': '{set} · {count}/{max}',
 	'bluffs.set.demon': '{demon_one}',
-	'bluffs.set.lunatic': 'Lunatic',
 	'bluffs.set.numbered': 'Set {number}',
 	'bluffs.inPlayReplace': 'In play: replace',
 	'bluffs.inDemonSet': '{demon_one} bluff',

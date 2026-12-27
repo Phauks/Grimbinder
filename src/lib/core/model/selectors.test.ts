@@ -177,7 +177,6 @@ describe('registersAsDead and isAliveForWin', () => {
 			...gameData.byId.get('revenant')!,
 			id: 'gravewalker',
 			name: 'Gravewalker',
-			edition: undefined,
 			rules: { gameEnd: { aliveWhileDead: { untilToken: 'Dead' } } }
 		};
 		const characters = new Map([...testCharacters, ['gravewalker', zombie]]);

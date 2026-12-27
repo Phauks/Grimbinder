@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseClocktower, chooseRulesOnSetup, pickScript } from './new-game.ts';
+import { chooseRulesOnSetup, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addSpecialRules } from './special-rules.ts';
 
@@ -16,14 +16,14 @@ test('a plain game goes to Character selection, and Back returns to New game as 
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 9);
 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
 	await expect(page).toHaveURL(/\/new#back$/);
-	await expect(page.getByTestId('script-choice')).toHaveText('Bad Moon Rising');
+	await expect(page.getByTestId('script-choice')).toHaveText('Bad Blood');
 	// The count chosen on Character selection comes back with the next game (Trevor, 2026-10-28).
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('player-count')).toHaveText('9');
@@ -31,7 +31,7 @@ test('a plain game goes to Character selection, and Back returns to New game as 
 	await expect(page).toHaveURL(/\/new#back$/);
 	// The game Start made was dropped, so starting again leaves one game, not two.
 	await page.goto('/join');
-	await expect(page.getByText('Bad Moon Rising')).toHaveCount(0);
+	await expect(page.getByText('Bad Blood')).toHaveCount(0);
 });
 
 test('special rules are chosen on Character selection, and Back and Create game keep them', async ({
@@ -39,7 +39,6 @@ test('special rules are chosen on Character selection, and Back and Create game 
 }) => {
 	// Trevor, 2026-10-29: special rules on the Character selection screen, not a step of their own.
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await expect(page.getByRole('main').getByRole('button', { name: /^Special rules/ })).toHaveCount(
 		0
 	);
@@ -62,7 +61,6 @@ test('special rules are chosen on Character selection, and Back and Create game 
 
 test('Character selection goes on to the board without a bag', async ({ page }) => {
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('setup-to-board').tap();

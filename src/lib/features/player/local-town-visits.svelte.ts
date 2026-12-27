@@ -7,12 +7,11 @@ import { readStored, writeStored } from '#lib/ui/stored.ts';
 /**
  * Where each players-only town came from, so Join game can list it and open it again (Trevor,
  * 2026-11-05: "they should also show up differently in the resume game area"): its script's
- * name, the edition or saved script to load, and when /play last showed it.
+ * name, the saved script to load, and when /play last showed it.
  */
 export interface LocalTownVisit {
 	key: string;
 	name: string;
-	edition?: string;
 	scriptId?: string;
 	at: number;
 }
@@ -25,14 +24,13 @@ function parseVisits(raw: unknown): LocalTownVisit[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((v): LocalTownVisit[] => {
 		if (typeof v !== 'object' || v === null) return [];
-		const { key, name, edition, scriptId, at } = v as Record<string, unknown>;
+		const { key, name, scriptId, at } = v as Record<string, unknown>;
 		if (typeof key !== 'string' || typeof name !== 'string' || typeof at !== 'number') return [];
 		return [
 			{
 				key,
 				name,
 				at,
-				...(typeof edition === 'string' ? { edition } : {}),
 				...(typeof scriptId === 'string' ? { scriptId } : {})
 			}
 		];

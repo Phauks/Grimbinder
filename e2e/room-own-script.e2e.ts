@@ -36,7 +36,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name, author: 'Tester' },
-				'chef',
+				'cardcounter',
 				{
 					id: 'lamplighter',
 					name: 'Lamplighter',
@@ -44,7 +44,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 					ability: 'Each night, learn something.',
 					image: PICTURE
 				},
-				'imp'
+				'outlaw'
 			])
 		)
 	});
@@ -111,14 +111,14 @@ test("a game's own script played for this session only stays out of the Library 
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name, author: 'Tester' },
-				'chef',
+				'cardcounter',
 				{
 					id: 'lamplighter',
 					name: 'Lamplighter',
 					team: 'townsfolk',
 					ability: 'Each night, learn something.'
 				},
-				'imp'
+				'outlaw'
 			])
 		)
 	});

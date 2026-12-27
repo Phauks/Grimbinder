@@ -12,7 +12,7 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name: 'Dead Link', author: 'Trevor' },
-				'chef',
+				'cardcounter',
 				{
 					id: 'lamplighter',
 					name: 'Lamplighter',
@@ -20,7 +20,7 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 					ability: 'Each night, learn something.',
 					image: 'https://images.example.test/lamplighter.png'
 				},
-				'imp'
+				'outlaw'
 			])
 		)
 	});
@@ -63,7 +63,7 @@ test.describe('with no service worker', () => {
 			buffer: Buffer.from(
 				JSON.stringify([
 					{ id: '_meta', name: 'Hotlink Test', author: 'Trevor' },
-					'chef',
+					'cardcounter',
 					{
 						id: 'oldseadog',
 						name: 'Old Seadog',
@@ -71,7 +71,7 @@ test.describe('with no service worker', () => {
 						ability: 'Each night, learn something.',
 						image: ['https://botchomebrew.wiki/assets/art/old-seadog.png']
 					},
-					'imp'
+					'outlaw'
 				])
 			)
 		});

@@ -249,7 +249,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	await write(ann.page, '# sunday-games', 'Who is in for Sunday?');
 	await toList(bob.page);
 	await expect(channelRow(bob.page, 'sunday-games').getByTestId('chat-unread')).toHaveText('1');
-	await expect(channelRow(bob.page, 'general').getByTestId('chat-unread')).toHaveCount(0);
+	await expect(channelRow(bob.page, 'oddsmaker').getByTestId('chat-unread')).toHaveCount(0);
 	await channelRow(bob.page, 'sunday-games').tap();
 	await expect(lines(bob.page)).toContainText('Who is in for Sunday?');
 
@@ -277,7 +277,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
 	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
 	await expect(async () => {
-		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
+		if (!(await notice.isVisible())) await channelRow(bob.page, 'oddsmaker').tap({ timeout: 1000 });
 		await expect(notice).toBeVisible({ timeout: 2000 });
 	}).toPass();
 	const known = bob.page.waitForResponse('**/api/messages/know-channels');
@@ -320,7 +320,7 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	await expect(ann.page.getByText('Open Share in your game first')).toBeVisible();
 
 	const { code } = await liveRoom(ann.page);
-	const script = [{ id: '_meta', name: 'Friday night' }, 'washerwoman', 'imp'];
+	const script = [{ id: '_meta', name: 'Friday night' }, 'barkeep', 'outlaw'];
 	await ann.page.goto(`/play#s=${await encodeSharedScript(script)}`);
 	await expect(ann.page.getByText('Friday night').first()).toBeVisible();
 	await ann.page.goto('/messages');
@@ -333,7 +333,7 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	await expect(card(ann.page, 'Fishbowl')).toBeVisible();
 	await attach('Invite to your game');
 	// Your own invite is there, with nowhere to take you.
-	const invite = card(ann.page, 'Trouble Brewing');
+	const invite = card(ann.page, 'First Round');
 	await expect(invite.getByRole('button', { name: 'Join' })).toBeDisabled();
 
 	const openChat = async () => {
@@ -348,7 +348,7 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	await card(bob.page, 'Fishbowl').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/workshop/${item.id}$`));
 	await openChat();
-	await card(bob.page, 'Trouble Brewing').getByRole('button', { name: 'Join' }).tap();
+	await card(bob.page, 'First Round').getByRole('button', { name: 'Join' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
 });
 

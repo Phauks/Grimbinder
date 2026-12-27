@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { artFor, artPackText, type ArtPack } from '#lib/core/art/art-pack.ts';
+	import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 	import type { CharacterName, GameData } from '#lib/core/data/index.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -38,7 +39,7 @@
 	const NO_MARKS = { firstNight: false, otherNight: false };
 </script>
 
-<!-- Its pictures are named by Blood on the Clocktower's character ids, as Settings uses them. -->
+<!-- Its pictures are named by the main game's character ids, as Settings uses them. -->
 <FilePane
 	bind:open
 	{inline}
@@ -56,7 +57,7 @@
 			toast(t('library.usedArt'));
 		}
 	}}
-	publish={{ kind: 'art-pack', file: pack, game: 'botc' }}
+	publish={{ kind: 'art-pack', file: pack, game: FIRST_GAME.item }}
 	remove={{
 		confirm: t('art.deleteConfirm', { name: pack.name }),
 		onConfirm: () => void characterArt.remove(pack.id)

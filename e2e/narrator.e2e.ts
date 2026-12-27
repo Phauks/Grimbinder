@@ -65,7 +65,7 @@ async function dealWerewolf(page: Page): Promise<string> {
 	return board;
 }
 
-test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a Storyteller', async ({
+test('the app reads a Werewolf night aloud, and Last Orders needs a Storyteller', async ({
 	page
 }) => {
 	await fakeVoice(page);
@@ -74,11 +74,11 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await page.goto('/new');
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
-	// Who can run it is each game's own rule (Trevor, 2026-12-22): Blood on the Clocktower needs
+	// Who can run it is each game's own rule (Trevor, 2026-12-22): Last Orders needs
 	// a Storyteller, so the app is listed but can't be chosen.
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await host.tap();
-	await expect(theApp).toContainText('Blood on the Clocktower needs a Storyteller.');
+	await expect(theApp).toContainText('Last Orders needs a Storyteller.');
 	await expect(theApp).toHaveAttribute('data-disabled', '');
 	await page.keyboard.press('Escape');
 	await expect(theApp).toBeHidden();

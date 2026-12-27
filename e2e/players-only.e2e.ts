@@ -1,10 +1,10 @@
-import { chooseClocktower } from './new-game.ts';
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openNotes, openTab, expectOnGrim, playerFrame } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
 import { leaveNote, newNoteRow, noteSummaries, noteTitle } from './notes.ts';
 
-/** The titles of the notes this phone keeps for Trouble Brewing (notebook-store). */
+/** The titles of the notes this phone keeps for First Round (notebook-store). */
 const storedNotes = (page: Page) => () =>
 	page.evaluate(
 		() =>
@@ -30,7 +30,7 @@ const storedNotes = (page: Page) => () =>
 // player keeps their own town on /play's Grim tab, on this phone only.
 
 test('a player sets up and marks their own town with no room', async ({ page }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const grim = page.getByRole('tabpanel');
 
@@ -78,7 +78,6 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// the first screen. It just changes the options later", and players-only games "show up
 	// differently in the resume game area" (2026-11-05).
 	await page.goto('/new');
-	await chooseClocktower(page);
 	const host = page.getByRole('combobox', { name: 'Host' });
 	await expect(host).toHaveText(/Storyteller/);
 	// A line under Host says when to use each (Trevor, 2026-11-06), and nothing moves with it.
@@ -126,7 +125,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	]);
 	const row = page.getByTestId('players-only-games').getByRole('button');
 	await expect(row).toHaveCount(1);
-	await expect(row).toContainText('Trouble Brewing');
+	await expect(row).toContainText('First Round');
 	await expect(row).toContainText('6 seats · 1 dead');
 
 	// A tap goes back to its town, on Grim.
@@ -138,15 +137,14 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// A note written in this game, kept on the phone.
 	const notes = await openNotes(page);
 	await notes.getByTestId('new-note').first().tap();
-	await noteTitle(newNoteRow(notes)).fill('Bob claims Chef');
+	await noteTitle(newNoteRow(notes)).fill('Bob claims Card Counter');
 	await leaveNote(page);
-	await expect.poll(noteSummaries(notes)).toContain('Bob claims Chef');
-	await expect.poll(storedNotes(page)).toContain('Bob claims Chef');
+	await expect.poll(noteSummaries(notes)).toContain('Bob claims Card Counter');
+	await expect.poll(storedNotes(page)).toContain('Bob claims Card Counter');
 
 	// A new game on the same script starts on a clear board (Trevor, 2026-11-10: the old
 	// town stayed "not even making a new game").
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -157,8 +155,8 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 	// Notes go too: they are "usually associated with actions in a game" (Trevor, 2026-11-10).
 	await openNotes(page);
 	await expect(notes.getByTestId('new-note').first()).toBeVisible();
-	await expect.poll(noteSummaries(notes)).not.toContain('Bob claims Chef');
-	expect(await storedNotes(page)()).not.toContain('Bob claims Chef');
+	await expect.poll(noteSummaries(notes)).not.toContain('Bob claims Card Counter');
+	expect(await storedNotes(page)()).not.toContain('Bob claims Card Counter');
 	await page.goto('/join');
 	await expect(page.getByTestId('players-only-games').getByRole('button')).toContainText('7 seats');
 });
@@ -166,7 +164,7 @@ test('New game starts a players-only game, and Join game lists it apart', async 
 test('New game in More clears a Local board and its notes', async ({ page }) => {
 	// Trevor, 2026-11-10: not on the Grim tab, "because it affects notes and grim"; in the game
 	// screen, More > Session (one game screen, Dec 17 2026).
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	// Only a script being read: no game yet, so no New game.
 	await expect(page.getByTestId('local-new-game')).toHaveCount(0);
 	await openTab(page, 'Grim');
@@ -177,9 +175,9 @@ test('New game in More clears a Local board and its notes', async ({ page }) => 
 	await expect(sheet).toBeHidden();
 	let notes = await openNotes(page);
 	await notes.getByTestId('new-note').first().tap();
-	await noteTitle(newNoteRow(notes)).fill('Sam claims Chef');
+	await noteTitle(newNoteRow(notes)).fill('Sam claims Card Counter');
 	await leaveNote(page);
-	await expect.poll(storedNotes(page)).toContain('Sam claims Chef');
+	await expect.poll(storedNotes(page)).toContain('Sam claims Card Counter');
 
 	// More's New game asks first, then opens the new game's town: everyone kept in their
 	// seat while Keep seats is on (Trevor, 2026-12-13: "retain user seats in case ppl don't
@@ -199,8 +197,8 @@ test('New game in More clears a Local board and its notes', async ({ page }) => 
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Sam/);
 	notes = await openNotes(page);
 	await expect(notes.getByTestId('new-note').first()).toBeVisible();
-	await expect.poll(noteSummaries(notes)).not.toContain('Sam claims Chef');
-	expect(await storedNotes(page)()).not.toContain('Sam claims Chef');
+	await expect.poll(noteSummaries(notes)).not.toContain('Sam claims Card Counter');
+	expect(await storedNotes(page)()).not.toContain('Sam claims Card Counter');
 
 	// Keep seats off: an empty town.
 	await openTab(page, 'Session');
@@ -219,12 +217,12 @@ test('New game in More clears a Local board and its notes', async ({ page }) => 
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 });
 
-test('a Local seat takes a Traveller from the character list, and gives it back', async ({
+test('a Local seat takes a Stranger from the character list, and gives it back', async ({
 	page
 }) => {
-	// Trevor, 2026-11-10: a Traveller "should show up as a character type, not above", and
+	// Trevor, 2026-11-10: a Stranger "should show up as a character type, not above", and
 	// must come off again once set.
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	// No Storyteller's board to fit (Trevor, 2026-11-10): the shape button isn't there at all.
 	await expect(page.getByTestId('grim-tools')).toBeVisible();
@@ -233,26 +231,26 @@ test('a Local seat takes a Traveller from the character list, and gives it back'
 	const seat = page.getByTestId('grim-seat').nth(3);
 	await seat.tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 4/ });
-	// No separate Traveller drop-down over the seat's rows.
-	await expect(sheet.getByRole('combobox', { name: 'Traveller' })).toHaveCount(0);
+	// No separate Stranger drop-down over the seat's rows.
+	await expect(sheet.getByRole('combobox', { name: 'Stranger' })).toHaveCount(0);
 	const townsfolk = sheet.locator('[data-guess-key="type:townsfolk"]');
 	await expect(townsfolk).toBeVisible();
 
-	// The script's Travellers, and any other one, sit in the list as their own type.
-	await expect(sheet.getByRole('button', { name: 'Barista', exact: true })).toBeAttached();
-	const scapegoat = sheet.getByRole('button', { name: 'Scapegoat', exact: true });
+	// The script's Strangers, and any other one, sit in the list as their own type.
+	await expect(sheet.getByRole('button', { name: 'Coffee Wagon', exact: true })).toBeAttached();
+	const scapegoat = sheet.getByRole('button', { name: 'Fall Guy', exact: true });
 	await scapegoat.scrollIntoViewIfNeeded();
 	await scapegoat.tap();
-	await expect(sheet.getByTestId('seat-guesses')).toContainText('Scapegoat');
-	await expect(seat).toHaveAttribute('aria-label', /Traveller: Scapegoat/);
-	// A Traveller's seat takes only Good or Evil.
+	await expect(sheet.getByTestId('seat-guesses')).toContainText('Fall Guy');
+	await expect(seat).toHaveAttribute('aria-label', /Stranger: Fall Guy/);
+	// A Stranger's seat takes only Good or Evil.
 	await expect(townsfolk).toHaveCount(0);
 
-	// A second tap takes the Traveller off again; it also leads the seat's Guesses now
+	// A second tap takes the Stranger off again; it also leads the seat's Guesses now
 	// (Trevor, 2026-11-16).
 	await expect(scapegoat).toHaveCount(2);
 	await scapegoat.last().tap();
-	await expect(seat).not.toHaveAttribute('aria-label', /Traveller/);
+	await expect(seat).not.toHaveAttribute('aria-label', /Stranger/);
 	await expect(townsfolk).toBeVisible();
 });
 
@@ -260,7 +258,7 @@ test('a Local seat takes a Traveller from the character list, and gives it back'
 // the board's own seat arranging (hold a seat, then drag it anywhere, or onto another seat to
 // swap the two players).
 test('a players-only town arranges its seats as the board does', async ({ page }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(7);
@@ -319,18 +317,18 @@ test('a players-only town arranges its seats as the board does', async ({ page }
 });
 
 // Trevor, 2026-11-16: "In grim view for local, parity is having issues. Traveler does not
-// appear in guesses area." A marked Traveller leads the seat's Guesses, the dead badge spends
-// the ghost vote as on the board, and the Script tab lists the town's Travellers as a room's.
-test("a players-only town's Travellers and ghost votes work as the board's", async ({ page }) => {
-	await page.goto('/play#e=tb');
+// appear in guesses area." A marked Stranger leads the seat's Guesses, the dead badge spends
+// the ghost vote as on the board, and the Script tab lists the town's Strangers as a room's.
+test("a players-only town's Strangers and ghost votes work as the board's", async ({ page }) => {
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await seats.nth(0).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 1/ });
-	await sheet.getByRole('searchbox').first().fill('Barista');
-	await sheet.getByText('Barista', { exact: true }).first().tap();
+	await sheet.getByRole('searchbox').first().fill('Coffee Wagon');
+	await sheet.getByText('Coffee Wagon', { exact: true }).first().tap();
 	const guesses = sheet.getByTestId('seat-guesses');
-	await expect(guesses.getByRole('button', { name: /Barista/ })).toBeVisible();
+	await expect(guesses.getByRole('button', { name: /Coffee Wagon/ })).toBeVisible();
 	await sheet.getByText('Dead', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -342,37 +340,37 @@ test("a players-only town's Travellers and ghost votes work as the board's", asy
 	await seats.nth(0).getByTestId('dead-mark').tap();
 	await expect(seats.nth(0)).toHaveAttribute('aria-label', /ghost vote not used/);
 
-	// The Script tab lists the Traveller in play, not the recommended ones.
+	// The Script tab lists the Stranger in play, not the recommended ones.
 	await openTab(page, 'Script');
-	await expect(page.locator('[data-character="barista"]')).toBeVisible();
-	await expect(page.locator('[data-character="scapegoat"]')).toHaveCount(0);
+	await expect(page.locator('[data-character="coffeewagon"]')).toBeVisible();
+	await expect(page.locator('[data-character="fallguy"]')).toHaveCount(0);
 
-	// A tap on the Traveller in Guesses takes it off the seat.
+	// A tap on the Stranger in Guesses takes it off the seat.
 	await openTab(page, 'Grim');
 	await seats.nth(0).tap();
-	await guesses.getByRole('button', { name: /Barista/ }).tap();
-	await expect(guesses.getByRole('button', { name: /Barista/ })).toHaveCount(0);
-	await expect(seats.nth(0)).not.toHaveAttribute('aria-label', /Traveller/);
+	await guesses.getByRole('button', { name: /Coffee Wagon/ }).tap();
+	await expect(guesses.getByRole('button', { name: /Coffee Wagon/ })).toHaveCount(0);
+	await expect(seats.nth(0)).not.toHaveAttribute('aria-label', /Stranger/);
 });
 
 // Trevor, 2026-11-16: an "Off-script characters" toggle on a Local seat's sheet lets a
 // guess be any official character, and the game remembers it.
 test('a Local seat guesses an off-script character once the toggle is on', async ({ page }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const seats = page.getByTestId('grim-seat');
 	await seats.nth(1).tap();
 	const sheet = page.getByRole('dialog', { name: /Seat 2/ });
 	const offScript = sheet.getByRole('checkbox', { name: 'Off-script characters' });
 	await expect(offScript).not.toBeChecked();
-	// Pukka is not on Trouble Brewing, so the list leaves it out until the toggle is on.
-	await expect(sheet.getByRole('button', { name: 'Pukka', exact: true })).toHaveCount(0);
+	// Rattlesnake is not on First Round, so the list leaves it out until the toggle is on.
+	await expect(sheet.getByRole('button', { name: 'Rattlesnake', exact: true })).toHaveCount(0);
 	await sheet.getByText('Off-script characters', { exact: true }).tap();
 	await expect(offScript).toBeChecked();
-	await sheet.getByRole('searchbox').first().fill('Pukka');
-	await sheet.getByRole('button', { name: 'Pukka', exact: true }).tap();
+	await sheet.getByRole('searchbox').first().fill('Rattlesnake');
+	await sheet.getByRole('button', { name: 'Rattlesnake', exact: true }).tap();
 	await expect(
-		sheet.getByTestId('seat-guesses').getByRole('button', { name: /Pukka/ })
+		sheet.getByTestId('seat-guesses').getByRole('button', { name: /Rattlesnake/ })
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -383,5 +381,5 @@ test('a Local seat guesses an off-script character once the toggle is on', async
 	await seats.nth(2).tap();
 	const next = page.getByRole('dialog', { name: /Seat 3/ });
 	await expect(next.getByRole('checkbox', { name: 'Off-script characters' })).toBeChecked();
-	await expect(next.getByRole('button', { name: 'Pukka', exact: true })).toBeAttached();
+	await expect(next.getByRole('button', { name: 'Rattlesnake', exact: true })).toBeAttached();
 });
