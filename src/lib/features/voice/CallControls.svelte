@@ -30,7 +30,7 @@
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
-	 * While the room talks on Discord (CallPlace), one button that opens it takes their place.
+	 * While the room talks on Discord (Servers), one button that opens it takes their place.
 	 */
 	interface Props {
 		call: VoiceCall;

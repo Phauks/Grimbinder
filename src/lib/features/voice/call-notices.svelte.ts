@@ -3,10 +3,17 @@ import type { StreamStatus } from '#lib/core/stream/stream-protocol.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { CallServersHere } from './call-servers.svelte.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 
 export abstract class CallNotices extends CallChat {
+	/** Where the call can run and runs now, and this person's own computer. */
+	abstract readonly servers: CallServersHere;
+	/** Where the room talks instead, on Discord (core/sync/call-link.ts); none while its call is here. */
+	discord = $state<`https://${string}`>();
+	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
+	camerasOff = $state(false);
 	/** Everyone's name, by speaker id. */
 	names = $state<Record<string, string>>({});
 	/** The colour each speaker picked for their name, when they picked one. */
@@ -32,6 +39,7 @@ export abstract class CallNotices extends CallChat {
 		else if (message.type === 'voice-recording') this.recording = heardRecording(message);
 		else if (message.type === 'stream-status') this.stream = message;
 		else if (message.type === 'voice-mirrors') this.mirrored = message.speakers;
+		else if (message.type === 'voice-servers') this.servers.receive(message);
 		else if (message.type === 'voice-slows') this.slow = message.speakers;
 		else return false;
 		return true;

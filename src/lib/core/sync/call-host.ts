@@ -1,12 +1,12 @@
 /**
- * What a room and the program on the Storyteller's own computer say to each other (plan M197).
+ * What a room and the program on someone's own computer say to each other (plan M197).
  * The program carries the call's voices and pictures in place of our call service; the room, the
  * game, chat and votes stay here, and the program is told nothing of them but what its window
- * shows the Storyteller: the game's name and who is in the call. It dials out to
+ * shows its person: the game's name and who is in the call. It dials out to
  * `/api/room/<code>/call-host`, so nothing on a home network has to accept a connection from us.
  *
- * Connecting moves nothing: the call goes there when the Storyteller saves that choice in Change
- * call (`voice-program`), which shows them first whether this computer's upload is enough.
+ * Connecting moves nothing: it offers the computer to the room (call-computers.ts), and the call
+ * goes there once the Storyteller picks it and its person agrees.
  */
 
 /** The program's version, as its installers have it (programs/call-host/app/tauri.conf.json). */
@@ -26,7 +26,10 @@ export interface CallHostAsk {
 	body: unknown;
 }
 
-/** Who is in the call, for the program's window: their names by their sessions' ids. */
+/**
+ * Who is in the call, for the program's window: their names by their sessions' ids. A player's
+ * computer gets none, as it could then tell who is in a private talk with whom.
+ */
 export interface CallHostPeople {
 	type: 'people';
 	game?: string;
@@ -39,9 +42,9 @@ export type ProgramSystem = (typeof PROGRAM_SYSTEMS)[number];
 /** Where the program's installer for `system` downloads from. */
 export const programPath = (system: ProgramSystem): string => `/api/call-host/program/${system}`;
 
-/** The room wants the upload tested again; the program answers with its own `speed`. */
-export interface CallHostTest {
-	type: 'speed';
+/** The call went elsewhere, and the computer is still offered. Older programs pass over it. */
+export interface CallHostIdle {
+	type: 'idle';
 }
 
 /**
@@ -52,16 +55,6 @@ export type CallHostSays =
 	| { type: 'beat' }
 	| { type: 'speed'; up: number }
 	| { type: 'answer'; id: number; status: number; body: unknown };
-
-/** What the Storyteller's own device hears of the program, for Change call. */
-export interface CallProgram {
-	/** It is open and connected to this room. */
-	open: boolean;
-	/** The call runs on it, or goes back to it once it is there. */
-	on: boolean;
-	/** What its computer can send, in Mbps: 0 when the test failed, left out until it has run. */
-	up?: number;
-}
 
 export const BEAT_MS = 2000;
 /** This long without a word and the program is gone: its computer sleeps or lost its internet. */

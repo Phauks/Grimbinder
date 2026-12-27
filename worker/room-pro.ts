@@ -7,6 +7,7 @@ import { followPaying, hasPro, type RoomPro } from '../src/lib/core/sync/room-pr
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { hasPlan, type PaymentEnv } from './payments/providers.ts';
+import { callHostId } from './call-host.ts';
 import { socketAccount } from './room-accounts.ts';
 import type { Attachment } from './room-sockets.ts';
 import { rosterOf } from './room-voice-roster.ts';
@@ -34,6 +35,10 @@ export async function proPayer(ctx: DurableObjectState): Promise<string | undefi
 	const pro = await ctx.storage.get<RoomPro>(PRO_KEY);
 	return hasPro(pro, Date.now()) ? pro?.payer : undefined;
 }
+
+/** HD faces: with Pro, or on someone's own computer, where they cost us nothing. */
+export const sendsHd = async (ctx: DurableObjectState): Promise<boolean> =>
+	callHostId(ctx) !== undefined || (await proPayer(ctx)) !== undefined;
 
 /**
  * The accounts playing now, the Storyteller's first: a phone that is connected, and tells the

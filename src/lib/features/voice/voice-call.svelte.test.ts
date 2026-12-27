@@ -479,7 +479,8 @@ describe('a call on the Storyteller’s own computer', () => {
 		);
 	});
 	afterEach(() => void vi.unstubAllGlobals());
-	const moves = (iceServers = [TURN]) => say({ type: 'voice-ice', iceServers, locked: true });
+	const moves = (iceServers = [TURN]) =>
+		say({ type: 'voice-ice', iceServers, locked: true, computer: { id: 'theirs' } });
 
 	it('lets go of the call until this person agrees, then hides their address if they want', async () => {
 		await call.join({ mic: false, camera: false });
@@ -528,10 +529,11 @@ describe('a call on the Storyteller’s own computer', () => {
 		expect(call.local?.getVideoTracks()[0]).toBe(cameras[0]);
 	});
 
-	it('is not asked about on the device that runs the room', () => {
+	it('is not asked about by the person whose computer it is', () => {
 		const socket = { send: () => true, listenForVoice: () => () => {} } as unknown as VoiceSocket;
 		const theirs = new VoiceCall(socket, 'host', 'ANOTHER');
-		theirs.route.take({ type: 'voice-ice', iceServers: [], locked: true });
+		const computer = { id: 'own', mine: true as const };
+		theirs.route.take({ type: 'voice-ice', iceServers: [], locked: true, computer });
 		expect(theirs.route.onHost).toBe(true);
 		expect(theirs.route.asks).toBe(false);
 	});
