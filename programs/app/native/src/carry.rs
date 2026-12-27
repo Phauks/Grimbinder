@@ -6,8 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use call_carrier::Carrier;
 use tauri::{AppHandle, Manager, RunEvent, Runtime, State, WindowEvent, async_runtime, command};
 
-/// Our site, whose calls are the only ones that run here.
-pub struct Site(pub &'static str);
+use crate::Site;
 
 /// Whether the engine reached the room `code`. Nothing moves until the room is told to use it.
 #[command]
@@ -25,11 +24,14 @@ pub fn carry_stop(carrier: State<Carrier>) {
     carrier.stop();
 }
 
-/// The person closed the window and then said yes to ending the call here.
+/// The person closed the window and then said yes to ending the call here. The app ends with its
+/// window, unless it stays for notifications.
 #[command]
 pub fn close_app<R: Runtime>(app: AppHandle<R>) {
     app.state::<Carrier>().stop();
-    app.exit(0);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.destroy();
+    }
 }
 
 /// Closing the window would move a call that runs here, so the page asks first. A second try
