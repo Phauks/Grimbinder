@@ -54,7 +54,7 @@ export class GameCall {
 	/**
 	 * This device stays out of the call until its set-up is done: its first call, which also asks
 	 * someone with no account their age (not a spectator who only listens, with nothing to set up),
-	 * or a player's yes to a call on the Storyteller's own computer (CallRoute).
+	 * or a player's yes to a call on someone's own computer (CallRoute).
 	 */
 	readonly needsSetup = $derived(
 		!!this.call?.on &&

@@ -47,6 +47,7 @@ import {
 } from './call-media.ts';
 import { withoutStoryteller, withStoryteller } from './call-faces.ts';
 import { CallRoute } from './call-route.svelte.ts';
+import { CallServersHere } from './call-servers.svelte.ts';
 import { CallWatch } from './call-watch.svelte.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { CallReactions } from './call-reactions.svelte.ts';
@@ -74,8 +75,6 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	problem = $state<string>();
 	/** The call (its voice or video) is on; false until the Storyteller starts it, and while only chat is. */
 	on = $state(false);
-	/** Where the room talks instead, on Discord (core/sync/call-link.ts); none while its call is here. */
-	discord = $state<`https://${string}`>();
 	view = $state<VoiceView>();
 	/**
 	 * The call carries voice, and video (Trevor, 2026-12-17: "a game can have one but not the
@@ -89,9 +88,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	 * a spectator who only listens still sees them on (CallSwitch).
 	 */
 	room = $state({ voice: false, video: false });
-	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
-	camerasOff = $state(false);
-	/** The game has Pro (core/sync/room-pro.ts): a face shown big comes in HD. */
+	/** A face shown big comes in HD: the game has Pro, or someone's own computer carries the call. */
 	pro = $state(false);
 	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
@@ -175,6 +172,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 
 	/** What carries the call, and how this device connects to it. */
 	readonly route: CallRoute;
+	readonly servers: CallServersHere;
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
 	#pc: RTCPeerConnection | undefined;
@@ -208,7 +206,9 @@ export class VoiceCall extends CallNotices implements KeptCall {
 		this.screen = new CallScreen({ send: this.#send.bind(this), control, unseen: this.unseen });
 		this.keeper = new CallKeeper(this);
 		this.code = code;
-		this.route = new CallRoute(code, () => role === 'host' || this.#switches !== socket);
+		this.route = new CallRoute(code);
+		const [send, tell] = [this.#send.bind(this), this.control.bind(this)];
+		this.servers = new CallServersHere({ code, host: role === 'host', send, control: tell });
 		this.captions = new CallCaptions((message) => this.#send(message), code, this);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
@@ -697,7 +697,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				// Turned down where the call was (no data left, no way to lock), it may be let in here.
 				if (this.status === 'unavailable') this.problem = undefined;
 				if (['connecting', 'unavailable'].includes(this.status)) this.status = 'ready';
-				// Moved to the Storyteller's computer: out of it until this person says yes.
+				// Moved to someone's computer: out of it until this person says yes.
 				if (this.route.asks) return this.#want && this.leave();
 				// Sent after every (re)connect of the room socket: the room forgot this device's session.
 				this.keeper.signal({ type: 'socket-back' });
@@ -730,6 +730,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				this.seats = this.waitingRoom ? withStoryteller(message.seats) : (message.seats ?? {});
 				const gained = !this.pro && message.pro === true;
 				this.pro = message.pro === true;
+				this.servers.paid = message.paid === true;
 				if (gained && this.status === 'in') this.#queue(() => this.#picture.grow());
 				const before = this.maySend;
 				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);

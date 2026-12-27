@@ -2,8 +2,8 @@
  * Streaming a game (plan M175; rules in src/lib/core/stream): the room keeps who allowed it, who
  * streams it and who said yes, and tells everyone. The page a streamer opens in OBS joins with
  * the link's secret, gets the view stream-view.ts builds for it, and is sent sound and pictures
- * on a call session of its own, kept apart from the call's people so nobody there sees it. On the
- * Storyteller's own computer (call-host.ts) those are locked, and it gets the keys to no others.
+ * on a call session of its own, kept apart from the call's people so nobody there sees it. On
+ * someone's own computer (call-host.ts) those are locked, and it gets the keys to no others.
  * Off without STREAM_VIEW (wrangler.jsonc), so a server can go without streaming.
  */
 import {

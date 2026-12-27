@@ -7,6 +7,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import jsQR from 'jsqr';
+import { BRAND } from '../src/lib/core/brand.ts';
 import { addGameFiles } from './game-files.ts';
 import { closesForEveryone, toCall } from './table-rooms.ts';
 import { expectAccessible } from './accessible.ts';
@@ -282,21 +283,26 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 	await startRoomCall(page);
 	for (const device of [page, bob]) await expect(device.getByTestId('call-mic')).toBeVisible();
 	await expect(bob.getByTestId('room-call')).toHaveText('In app');
-	await expect(bob.getByTestId('room-call-change')).toBeDisabled();
 
 	const link = 'https://discord.gg/aB3xyz';
-	const change = page.getByTestId('room-call-change');
-	const call = dialog(page, 'Call');
-	const field = call.getByTestId('call-link');
-	const save = call.getByRole('button', { name: 'Save' });
-	await change.tap();
-	await expect(field).toBeDisabled();
-	await call.getByTestId('call-where').tap();
-	await page.getByRole('option', { name: 'Discord', exact: true }).tap();
+	const servers = dialog(page, 'Servers');
+	const form = dialog(page, 'Call on Discord');
+	const field = form.getByTestId('call-link');
+	const save = form.getByRole('button', { name: 'Save' });
+	// Everyone sees where the call runs; only whoever runs the room picks.
+	await bob.getByTestId('room-call-change').tap();
+	const theirs = dialog(bob, 'Servers').getByRole('radio', { name: /^Discord/ });
+	await expect(theirs).toBeDisabled();
+	await bob.keyboard.press('Escape');
+	await page.getByTestId('room-call-change').tap();
+	await servers.getByText('Discord', { exact: true }).tap();
+	await expect(save).toBeDisabled();
 	await field.fill('https://example.com/aB3xyz');
 	await expect(save).toBeDisabled();
 	await field.fill('discord.gg/aB3xyz');
 	await save.tap();
+	await expect(servers.getByRole('radio', { name: /^Discord/ })).toBeChecked();
+	await page.keyboard.press('Escape');
 	for (const device of [page, bob]) {
 		await expect(device.getByTestId('room-call')).toHaveText('Discord');
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
@@ -314,10 +320,7 @@ test('the Room talks on Discord, in the game too, and comes back to the app', as
 		await expect(device.getByTestId('call-discord')).toHaveAttribute('href', link);
 
 	// Back in the app from the game's own call switches.
-	await (await toCall(page)).getByTestId('call-place-open').tap();
-	await call.getByTestId('call-where').tap();
-	await page.getByRole('option', { name: 'In app' }).tap();
-	await save.tap();
+	await (await toCall(page)).getByText(`${BRAND.shortName} servers`, { exact: true }).tap();
 	for (const device of [page, bob]) {
 		await expect(device.getByTestId('call-discord')).toHaveCount(0);
 		await expect(device.getByTestId('call-mic').first()).toBeVisible();

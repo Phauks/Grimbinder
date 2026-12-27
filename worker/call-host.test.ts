@@ -10,13 +10,19 @@ import {
 	type CallHostAsk
 } from '../src/lib/core/sync/call-host.ts';
 import {
-	callHostConnects,
+	ASK_MS,
+	type CallComputers,
+	type CallServers
+} from '../src/lib/core/sync/call-computers.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { callHostConnects, computerMessage, offerCallComputer } from './call-computers.ts';
+import {
+	callComputer,
 	callHostGone,
 	callHostId,
 	callHostSays,
 	callSfu,
-	newCallHostKey,
-	programAsked
+	type CallRoom
 } from './call-host.ts';
 import { endReportedStream, reportedStream } from './stream-report.ts';
 import {
@@ -29,7 +35,7 @@ import {
 	type FromRoom
 } from './testing/client.ts';
 
-/** The program on the Storyteller's computer: it answers as our call service would. */
+/** The program on someone's computer: it answers as our call service would. */
 class Program {
 	readonly asked: string[] = [];
 	readonly heard: { type: string }[] = [];
@@ -103,25 +109,40 @@ async function call() {
 		expect(answer.status).toBe(101);
 		return new Program(answer.webSocket!);
 	};
-	/** Connects the program, and moves the call to it as Save in Change call does. */
+	/** Connects the program, and picks its computer in Servers. */
 	const move = async () => {
 		const program = await connect();
-		say(host, { type: 'voice-program', on: true });
+		const mine = await host.until(() => servers(host).mine, 'the offer');
+		say(host, { type: 'voice-server', computer: mine.id });
 		return program;
 	};
-	return { code, host, player, key, say, connect, move };
+	/** `phone`'s person offers their own computer. */
+	const offer = async (phone: RoomPhone) => {
+		const answer = await new Device().post(path(code), {}, withKey(phone.key));
+		const own = (await answer.json()) as { key: string };
+		const socket = await new Device().get(path(code), asProgram(own.key));
+		const program = new Program(socket.webSocket!);
+		const { id } = await phone.until(() => servers(phone).mine, 'their offer');
+		return { program, id, key: own.key };
+	};
+	return { code, host, player, key, say, connect, move, offer };
 }
+
+const servers = (phone: RoomPhone) =>
+	(phone.last('voice-servers') ?? { computers: [] }) as unknown as CallServers;
 
 const since = (phone: RoomPhone, from: number, type: string): FromRoom | undefined =>
 	phone.messages.slice(from).findLast((m) => m.type === type);
 
-describe('the call on the Storyteller’s own computer', () => {
+describe('the call on someone’s own computer', () => {
 	it('moves to the program while it is there, and every device is told to join again', async () => {
 		const { host, player, say, move } = await call();
 		let from = player.messages.length;
 		const program = await move();
 		await player.until(() => since(player, from, 'voice-ice'), 'the call moving');
 		expect(since(player, from, 'voice-view')).toMatchObject({ onHost: true, pro: true });
+		// HD comes from that computer: our servers' HD is still for Pro.
+		expect(since(player, from, 'voice-view')?.paid).toBeUndefined();
 
 		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];
 		// A browser that can't lock what it sends stays out: the program would hear it.
@@ -188,18 +209,31 @@ describe('the call on the Storyteller’s own computer', () => {
 		expect(player.last('voice-view')?.screen).toBeUndefined();
 	});
 
-	it('goes back to our servers when the Storyteller says so, and the key stops working', async () => {
-		const { code, host, player, key, say, move } = await call();
+	it('goes back to our servers when the Storyteller says so, with the computer still offered', async () => {
+		const { host, player, say, move } = await call();
 		const program = await move();
-		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
-		say(host, { type: 'voice-program', on: false });
+		await player.until(() => servers(player).at, 'the call moving');
+		say(host, { type: 'voice-server' });
+		await player.until(() => !servers(player).at, 'the list saying so');
+		await player.until(() => !player.last('voice-view')?.onHost, 'the call moving back');
+		expect(program.heard.at(-1)).toEqual({ type: 'idle' });
+		expect(program.closed).toBeUndefined();
+		expect(servers(player).computers).toHaveLength(1);
+	});
+
+	it('leaves a computer its person takes back, whose key then stops working', async () => {
+		const { code, player, host, key, say, move } = await call();
+		const program = await move();
+		await player.until(() => servers(player).at, 'the call moving');
+		say(host, { type: 'voice-computer', off: true });
+		await player.until(() => !servers(player).computers.length, 'the offer going');
 		await player.until(() => !player.last('voice-view')?.onHost, 'the call moving back');
 		await vi.waitFor(() => expect(program.closed).toBe(4403));
 		expect((await new Device().get(path(code), asProgram(key))).status).toBe(403);
 	});
 
-	it('stays when someone else becomes Storyteller, and says it is lent to them', async () => {
-		const { code, host, player, move } = await call();
+	it('leaves the Storyteller’s computer when someone else becomes Storyteller, who can pick it again', async () => {
+		const { code, host, player, key, move, say } = await call();
 		player.send({ type: 'request', name: 'Ana' });
 		type Mine = { me: { memberId: string; name?: string } };
 		const me = () => (player.last('player-view') as unknown as Mine).me;
@@ -207,7 +241,8 @@ describe('the call on the Storyteller’s own computer', () => {
 		const program = await move();
 		await host.until(() => host.last('voice-ice')?.computer, 'the call moving');
 		const { id } = host.last('voice-ice')!.computer as { id: string };
-		expect(host.last('voice-ice')!.computer).toEqual({ id });
+		expect(host.last('voice-ice')!.computer).toEqual({ id, by: 'storyteller', mine: true });
+		expect(player.last('voice-ice')!.computer).toEqual({ id, by: 'storyteller' });
 
 		const codeHash = await sha256Hex('123456');
 		host.send({ type: 'open-transfer', codeHash, bringGame: false, to: me().memberId });
@@ -218,48 +253,135 @@ describe('the call on the Storyteller’s own computer', () => {
 		claim.send({ type: 'take-room', offer: true });
 		await claim.until(() => claim.last('transferred'), 'the hand-over');
 		const next = await RoomPhone.connect(code, 'host', claim.key);
-		next.sendRaw(JSON.stringify({ type: 'voice-ready' }));
-		await next.until(() => next.last('voice-ice'), 'where to connect');
-		expect(next.last('voice-ice')).toMatchObject({ locked: true, computer: { id, lent: true } });
-		expect(player.last('voice-view')).toMatchObject({ onHost: true, pro: true });
+		say(next, { type: 'voice-ready' });
+		await next.until(() => next.last('voice-servers') && !servers(next).at, 'the call leaving');
+		expect(next.last('voice-ice')?.computer).toBeUndefined();
+		// Still offered, by nobody they know yet.
+		expect(servers(next).computers).toMatchObject([{ id }]);
 		expect(program.closed).toBeUndefined();
+
+		// The one before plays on, and shows with the program's key that the computer is theirs.
+		const before = await RoomPhone.connect(code, 'player', newKey());
+		await before.until(() => before.last('player-view'), 'joining');
+		say(before, { type: 'voice-ready' });
+		say(before, { type: 'voice-computer', key });
+		await before.until(() => servers(before).mine, 'their computer');
+		expect(servers(before)).toMatchObject({ mine: { id } });
+		expect(servers(before).at).toBeUndefined();
+		const { by } = servers(before).computers[0];
+		expect(by).toEqual(expect.any(String));
+
+		// Picked again, it is a player's: its person agrees, and it hears nobody's name.
+		say(next, { type: 'voice-server', computer: id });
+		await before.until(() => servers(before).asked, 'the question');
+		const from = program.heard.length;
+		say(before, { type: 'voice-server-answer', yes: true });
+		await next.until(() => next.last('voice-ice')?.computer, 'the call moving');
+		expect(next.last('voice-ice')!.computer).toEqual({ id, by });
+		expect(JSON.stringify(program.heard.slice(from))).not.toContain('Ana');
+		say(before, { type: 'voice-computer', off: true });
+		await next.until(() => !servers(next).computers.length, 'the offer going');
 	});
 
-	it('moves nothing by opening the program, and tells only the Storyteller about it', async () => {
+	it('moves nothing by being offered, and everyone sees who offers what', async () => {
 		const { host, player, say, connect } = await call();
 		const program = await connect();
-		await host.until(() => host.last('call-program')?.open, 'the program');
-		expect(host.last('call-program')).toEqual({ type: 'call-program', open: true, on: false });
+		const { id } = await host.until(() => servers(host).mine, 'the offer');
+		await player.until(() => servers(player).computers.length, 'the list');
+		expect(servers(player)).toMatchObject({ computers: [{ id, by: 'storyteller' }] });
+		expect(servers(player).mine).toBeUndefined();
 
-		say(host, { type: 'voice-program', test: true });
-		await host.until(() => program.heard.some((m) => m.type === 'speed'), 'the test');
 		program.say({ type: 'speed', up: 22.5 });
-		await host.until(() => host.last('call-program')?.up, 'its upload');
-		expect(host.last('call-program')).toMatchObject({ on: false, up: 22.5 });
+		await player.until(() => servers(player).computers[0].fits, 'its upload');
+		await host.until(() => servers(host).mine?.up, 'its speed');
+		expect(servers(host).mine).toEqual({ id, up: 22.5 });
+		expect(servers(player).computers[0].fits!.hd).toBeGreaterThan(12);
+		expect(JSON.stringify(servers(player))).not.toContain('22.5');
 
 		// A player can't move the call.
 		const from = player.messages.length;
-		say(player, { type: 'voice-program', on: true });
+		say(player, { type: 'voice-server', computer: id });
 		say(player, { type: 'voice-ready' });
 		await player.until(() => since(player, from, 'voice-view'), 'the room hearing them');
-		expect(player.last('voice-view')?.onHost).toBeUndefined();
-		expect(player.last('call-program')).toBeUndefined();
+		expect(servers(player).at).toBeUndefined();
 		expect(program.asked).toEqual([]);
 	});
 
-	it('goes to a program opened again, once the Storyteller chose one', async () => {
-		const { code, host, player, move } = await call();
-		await move();
-		await player.until(() => player.last('voice-view')?.onHost, 'the call moving');
-		const again = await new Device().post(path(code), {}, withKey(host.key));
-		await player.until(() => !player.last('voice-view')?.onHost, 'the old key letting go');
-		expect(host.last('call-program')).toMatchObject({ open: false, on: true });
-		const { key } = (await again.json()) as { key: string };
-		await new Device().get(path(code), asProgram(key)).then((a) => a.webSocket!.accept());
-		await player.until(() => player.last('voice-view')?.onHost, 'the call moving there again');
+	it('goes to someone else’s computer only once they agree to that move', async () => {
+		const { host, player, say, offer } = await call();
+		const { id, program } = await offer(player);
+		await host.until(() => servers(host).computers.length, 'the offer');
+		const pick = () => say(host, { type: 'voice-server', computer: id });
+		pick();
+		await player.until(() => servers(player).asked === id, 'the question');
+		// Nobody answers for them.
+		say(host, { type: 'voice-server-answer', yes: true });
+		say(player, { type: 'voice-server-answer', yes: false });
+		await host.until(() => !servers(host).asked, 'the no');
+		expect(servers(host).at).toBeUndefined();
+
+		pick();
+		await player.until(() => servers(player).asked === id, 'the question again');
+		say(player, { type: 'voice-server-answer', yes: true });
+		await host.until(() => servers(host).at === id, 'the call moving');
+		await player.until(() => player.last('voice-ice')?.computer, 'where to connect');
+		expect(player.last('voice-ice')).toMatchObject({ computer: { id, mine: true } });
+		await host.until(() => host.last('voice-ice')?.computer, 'where to connect');
+		expect(host.last('voice-ice')!.computer).not.toHaveProperty('mine');
+
+		// Offered again after they closed it, they are asked again.
+		program.close();
+		await host.until(() => !servers(host).at, 'the call moving back');
+		await offer(player);
+		await host.until(() => servers(host).computers.some((one) => !one.away), 'the new offer');
+		expect(servers(host)).not.toHaveProperty('at');
 	});
 
-	it('is for whoever runs the room, and a program of this format with its key', async () => {
+	it('goes from one computer to the next in one move', async () => {
+		const { host, player, say, move, offer } = await call();
+		const first = await move();
+		await player.until(() => servers(player).at, 'the first move');
+		const { id } = await offer(player);
+		const from = player.messages.length;
+		say(host, { type: 'voice-server', computer: id });
+		await player.until(() => servers(player).asked === id, 'the question');
+		say(player, { type: 'voice-server-answer', yes: true });
+		await player.until(() => servers(player).at === id, 'the next move');
+		await player.until(() => since(player, from, 'voice-ice'), 'where to connect');
+		const moves = player.messages.slice(from).filter((m) => m.type === 'voice-ice');
+		expect(moves).toEqual([expect.objectContaining({ computer: expect.objectContaining({ id }) })]);
+		expect(first.heard.at(-1)).toEqual({ type: 'idle' });
+		expect(first.closed).toBeUndefined();
+	});
+
+	it('leaves the computer of someone removed from the room', async () => {
+		const { host, player, say, offer } = await call();
+		const { id, program } = await offer(player);
+		say(host, { type: 'voice-server', computer: id });
+		await player.until(() => servers(player).asked === id, 'the question');
+		say(player, { type: 'voice-server-answer', yes: true });
+		await host.until(() => servers(host).at === id, 'the call moving');
+		type Mine = { me: { memberId: string } };
+		const { memberId } = (player.last('player-view') as unknown as Mine).me;
+		host.send({ type: 'remove', memberId });
+		await host.until(() => !servers(host).computers.length, 'the offer going');
+		expect(servers(host).at).toBeUndefined();
+		await vi.waitFor(() => expect(program.closed).toBe(4403));
+	});
+
+	it('goes to a program opened again, once the Storyteller chose their own', async () => {
+		const { code, host, player, move } = await call();
+		await move();
+		await player.until(() => servers(player).at, 'the call moving');
+		const again = await new Device().post(path(code), {}, withKey(host.key));
+		await player.until(() => !servers(player).at, 'the old key letting go');
+		expect(servers(player).computers).toMatchObject([{ away: true }]);
+		const { key } = (await again.json()) as { key: string };
+		await new Device().get(path(code), asProgram(key)).then((a) => a.webSocket!.accept());
+		await player.until(() => servers(player).at, 'the call moving there again');
+	});
+
+	it('is for whoever is in the room, and a program of this format with its key', async () => {
 		const { code, host, key } = await call();
 		const someone = new Device();
 		expect((await someone.post(path(code), {}, withKey(newKey()))).status).toBe(404);
@@ -430,6 +552,37 @@ describe('a game streamed while the program carries the call', () => {
 		await page.until(() => page.last('stream-view')?.call === true, 'the call again');
 	});
 
+	it('goes with the call to a player’s computer, whose window names only the stream', async () => {
+		const { page, player, host, say, offer, had } = await onAir();
+		const { id, program } = await offer(player);
+		const from = page.messages.length;
+		const before = ownKey(host).audio.key;
+		say(host, { type: 'voice-server', computer: id });
+		await player.until(() => servers(player).asked === id, 'the question');
+		say(player, { type: 'voice-server-answer', yes: true });
+		await page.until(
+			() => page.messages.slice(from).some((m) => m.type === 'stream-view' && m.call === false),
+			'the page leaving the first computer'
+		);
+		await page.until(() => page.last('stream-view')?.call === true, 'the call in its new place');
+
+		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];
+		const joined = host.messages.length;
+		say(host, { type: 'voice-join', sdp: 'offer', tracks, locked: true });
+		await host.until(() => since(host, joined, 'voice-joined'), 'joining again');
+		say(host, { type: 'voice-connected' });
+		say(page, { type: 'voice-join', locked: true });
+		await page.until(() => since(page, from, 'voice-offer'), 'their voice again');
+		await vi.waitFor(() => expect(had()).toContain(ownKey(host).audio.key));
+		expect(ownKey(host).audio.key).not.toBe(before);
+		await vi.waitFor(() => {
+			const told = program.heard.findLast((m) => m.type === 'people') as unknown as {
+				people: Record<string, string>;
+			};
+			expect(Object.values(told.people)).toEqual(['Stream view']);
+		});
+	});
+
 	it('is not sent to a page that can’t open it, or without our relay', async () => {
 		const { page, program, say } = await streamed({ relay: false });
 		say(page, { type: 'voice-join' });
@@ -448,40 +601,55 @@ describe('a program that drops', () => {
 	beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
 	afterEach(() => void vi.useRealTimers());
 
-	/** The parts of a room the program needs, and what it was told. */
+	/** The parts of a room its programs need, and where it was told the call is. */
 	async function room() {
 		const stored = new Map<string, unknown>();
 		const sockets: WebSocket[] = [];
+		const waiting: Promise<unknown>[] = [];
 		const ctx = {
 			storage: {
 				get: async (key: string) => stored.get(key),
 				put: async (key: string, value: unknown) => void stored.set(key, value),
 				delete: async (key: string) => stored.delete(key)
 			},
-			waitUntil: () => {},
+			waitUntil: (step: Promise<unknown>) => void waiting.push(step),
 			getWebSockets: () => sockets,
 			acceptWebSocket: (ws: WebSocket) => {
 				ws.accept();
 				sockets.unshift(ws);
 			}
 		} as unknown as DurableObjectState;
+		const state = { hostKeyHash: 'owner', members: [{ memberId: 'ana' }] } as RoomState;
 		const moves: ('program' | 'ours')[] = [];
-		const moved = () => void moves.push(callHostId(ctx) ? 'program' : 'ours');
-		const { key } = await newCallHostKey(ctx, 'owner', moved);
-		await programAsked(ctx, { type: 'voice-program', on: true }, moved);
-		const connect = async () => {
-			const request = new Request(`https://room${path('123456')}`, { headers: asProgram(key) });
-			const answer = await callHostConnects(ctx, request, moved);
+		const calls: CallRoom = {
+			ctx,
+			load: async () => state,
+			moved: () => void moves.push(callHostId(ctx) ? 'program' : 'ours'),
+			changed: () => {}
+		};
+		const { key } = (await offerCallComputer(calls, 'owner'))!;
+		const connect = async (own = key) => {
+			const request = new Request(`https://room${path('123456')}`, { headers: asProgram(own) });
+			const answer = await callHostConnects(calls, request);
 			expect(answer?.status).toBe(101);
 			return sockets[0];
 		};
-		const beat = (ws: WebSocket) => callHostSays(ctx, ws, '{"type":"beat"}', moved);
-		return { ctx, moves, moved, connect, beat };
+		const beat = (ws: WebSocket) => callHostSays(calls, ws, '{"type":"beat"}');
+		const say = (speaker: string, message: Parameters<typeof computerMessage>[3]) =>
+			computerMessage(calls, state, speaker, message);
+		const kept = () => stored.get('call-computers') as CallComputers;
+		/** The Storyteller's own program, carrying the call. */
+		const carrying = async () => {
+			const ws = await connect();
+			await say('storyteller', { type: 'voice-server', computer: kept().list[0].id });
+			return ws;
+		};
+		return { ctx, calls, moves, connect, carrying, beat, say, kept };
 	}
 
 	it('is gone once it falls silent, with everything asked of it', async () => {
-		const { ctx, moves, connect, beat } = await room();
-		const ws = await connect();
+		const { ctx, moves, carrying, beat } = await room();
+		const ws = await carrying();
 		expect(moves).toEqual(['program']);
 		vi.advanceTimersByTime(BEAT_MS);
 		beat(ws);
@@ -494,8 +662,8 @@ describe('a program that drops', () => {
 	});
 
 	it('carries the call again only once it has stayed a while', async () => {
-		const { ctx, moves, moved, connect, beat } = await room();
-		callHostGone(ctx, await connect(), moved);
+		const { ctx, calls, moves, carrying, connect, beat } = await room();
+		callHostGone(calls, await carrying());
 		expect(moves).toEqual(['program', 'ours']);
 		const ws = await connect();
 		for (let at = 0; at < STEADY_MS - BEAT_MS; at += BEAT_MS) {
@@ -507,6 +675,23 @@ describe('a program that drops', () => {
 		vi.advanceTimersByTime(BEAT_MS);
 		beat(ws);
 		expect(moves).toEqual(['program', 'ours', 'program']);
+	});
+
+	it('leaves the call where it is when the person asked says nothing in time', async () => {
+		const { ctx, calls, moves, connect, beat, say, kept } = await room();
+		const { key } = (await offerCallComputer(calls, 'ana'))!;
+		const ws = await connect(key);
+		const id = kept().list.find((one) => one.owner === 'ana')!.id;
+		await say('storyteller', { type: 'voice-server', computer: id });
+		expect(kept().asked?.id).toBe(id);
+		for (let at = 0; at < ASK_MS; at += BEAT_MS) {
+			vi.advanceTimersByTime(BEAT_MS);
+			beat(ws);
+		}
+		await vi.waitFor(() => expect(kept().asked).toBeUndefined());
+		await say('ana', { type: 'voice-server-answer', yes: true });
+		expect(callComputer(ctx)).toBeUndefined();
+		expect(moves).toEqual([]);
 	});
 
 	it('takes its installers only from the workflow that builds them', async () => {

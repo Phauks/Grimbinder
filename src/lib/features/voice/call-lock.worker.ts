@@ -1,6 +1,6 @@
 /**
  * Locks what this device sends and opens what it receives, away from the page, while a program on
- * the Storyteller's own computer carries the call (core/sync/call-locks.ts). A frame it has no key
+ * someone's own computer carries the call (core/sync/call-locks.ts). A frame it has no key
  * for is dropped, on its way out as well: nothing ever leaves unlocked.
  */
 import type { DeviceKeys, LockKind } from '#lib/core/sync/call-locks.ts';

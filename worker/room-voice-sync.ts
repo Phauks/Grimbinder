@@ -69,7 +69,7 @@ export interface SyncFor {
 }
 
 /**
- * What this month's data allows `speaker`: all of it where the Storyteller's own computer sends
+ * What this month's data allows `speaker`: all of it where someone's own computer sends
  * them the call, unless they hide from it, as then it comes through Cloudflare's relay.
  */
 export const levelFor = (state: SfuState, speaker: string, month: BudgetLevel): BudgetLevel =>
@@ -295,4 +295,23 @@ export async function syncOne(
 			tell({ type: 'voice-offer', sdp: result.offer, tracks: offered });
 		}
 	}
+}
+
+/**
+ * A device turned its camera or microphone on or off: whether that changed anything. Back on,
+ * its tracks of that kind may be asked for again at once.
+ */
+export function switchTrack(
+	pub: Publication,
+	type: 'voice-camera' | 'voice-mic',
+	on: boolean
+): boolean {
+	const flag = type === 'voice-camera' ? 'cameraOff' : 'micOff';
+	if (!pub[flag] === on) return false;
+	if (on) {
+		delete pub[flag];
+		const kind = type === 'voice-camera' ? 'video' : 'audio';
+		for (const track of pub.tracks) if (track.kind === kind) delete pub.empty?.[track.name];
+	} else pub[flag] = true;
+	return true;
 }
