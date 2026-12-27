@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-	isMoveId,
-	lockBox,
-	movedLink,
-	moveLink,
-	movePath,
-	openBox,
-	parseMovedHash,
-	parseMoveHash,
-	parseMovePath,
-	ticketOf
-} from './room-move.ts';
+import { movedLink, moveLink, parseMovedHash, parseMoveHash } from './room-move-links.ts';
+import { isMoveId, lockBox, movePath, openBox, parseMovePath, ticketOf } from './room-move.ts';
 
 const SECRET = 'ab'.repeat(32);
 const buffer = (bytes: Uint8Array) => bytes.slice().buffer as ArrayBuffer;

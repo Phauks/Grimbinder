@@ -67,9 +67,9 @@
 	let shown = $state<(typeof OTHERS)[number]>(OTHERS[0]);
 	let open = $state(false);
 
-	/** The call HD's need is given for: a big game with its Storyteller. */
+	/** The call 1080p's need is given for: a big game with its Storyteller. */
 	const PEOPLE = 13;
-	const upload = Math.ceil(uploadFor(PEOPLE, true) / UPLOAD_SHARE);
+	const upload = Math.ceil(uploadFor(PEOPLE, 1080) / UPLOAD_SHARE);
 	/** Linux's web engine has no calls: the app carries one there, and people join in a browser. */
 	const noCalls = system === 'linux' && computer;
 	const hd: ComparisonRow = [t('downloads.has.hd'), false, { when: t('downloads.has.hdIf') }];

@@ -57,7 +57,7 @@
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
-	import { parseMoveHash } from '#lib/core/sync/room-move.ts';
+	import { parseMoveHash } from '#lib/core/sync/room-move-links.ts';
 	import { moving } from '#lib/features/room/move/moving.svelte.ts';
 	import { followAppClosing, followAppLinks } from '#lib/ui/own-app.ts';
 	import { closing } from '#lib/features/call-host/closing.svelte.ts';

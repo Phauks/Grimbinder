@@ -24,6 +24,7 @@ import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
+import type { Reach } from '../src/lib/core/sync/call-computers.ts';
 import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { RoomEnv } from './room-env.ts';
@@ -115,9 +116,14 @@ export function programsIn(ctx: DurableObjectState): Map<string, WebSocket> {
 	);
 }
 
-/** What each computer connected now can send, in Mbps, once tested. */
-export const uploadsIn = (ctx: DurableObjectState): Map<string, number | undefined> =>
-	new Map([...programsIn(ctx)].map(([computer, ws]) => [computer, programOn(ws)?.up]));
+const reachOf = (ws: WebSocket): Reach => {
+	const { up, near } = programOn(ws) ?? {};
+	return { up, near };
+};
+
+/** What each computer connected now can carry, as its program said. */
+export const reachesIn = (ctx: DurableObjectState): Map<string, Reach> =>
+	new Map([...programsIn(ctx)].map(([computer, ws]) => [computer, reachOf(ws)]));
 
 function connected(ws: WebSocket): Connected {
 	const before = known.get(ws);
@@ -163,6 +169,12 @@ export function callHostId(ctx: DurableObjectState): string | undefined {
 	return ws && programOn(ws)?.id;
 }
 
+/** What the computer that carries the call now can; undefined while our servers do. */
+export function callReach(ctx: DurableObjectState): Reach | undefined {
+	const ws = carrier(ctx);
+	return ws && reachOf(ws);
+}
+
 /** The computer that carries the call now, by the id everyone knows it by. */
 export function callComputer(ctx: DurableObjectState): string | undefined {
 	const ws = carrier(ctx);
@@ -187,7 +199,7 @@ export function carryOn(room: CallRoom, computer: string | undefined): void {
 			// One that is back after a drop still waits until it has stayed a while.
 			if (who.from === undefined) note(ws, { from: Date.now() });
 		} else if (who.from !== undefined) {
-			note(ws, { from: undefined });
+			note(ws, { from: undefined, near: undefined });
 			const program = connected(ws);
 			delete program.told;
 			delete program.people;
@@ -285,6 +297,11 @@ export function callHostSays(room: CallRoom, ws: WebSocket, raw: string | ArrayB
 	if (said.type === 'answer') connected(ws).waiting.get(said.id)?.(said);
 	if (said.type === 'speed') {
 		note(ws, { up: said.up });
+		room.changed();
+	}
+	// Said of a call it carries: one that left it meanwhile has nobody near it.
+	if (said.type === 'near' && carrier(room.ctx) === ws) {
+		note(ws, { near: said.count });
 		room.changed();
 	}
 	return true;

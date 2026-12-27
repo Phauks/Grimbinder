@@ -88,7 +88,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 	 * a spectator who only listens still sees them on (CallSwitch).
 	 */
 	room = $state({ voice: false, video: false });
-	/** A face shown big comes in HD: the game has Pro, or someone's own computer carries the call. */
+	/** A face shown big has 720 lines or more: the game has Pro, or someone's own computer carries the call. */
 	pro = $state(false);
 	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
@@ -689,7 +689,7 @@ export class VoiceCall extends CallNotices implements KeptCall {
 				return;
 			case 'voice-large':
 				this.#picture
-					.showLarge(message.on ? { hd: message.hd === true } : undefined)
+					.showLarge(message.on ? (message.lines ?? 480) : undefined)
 					.catch((error) => console.warn('large picture', error));
 				return;
 			case 'voice-ice':

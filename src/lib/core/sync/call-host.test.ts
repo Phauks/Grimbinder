@@ -21,6 +21,11 @@ describe('what the program on the host computer says', () => {
 		expect(says({ type: 'answer', id: 1, status: 200, body: 'x'.repeat(MAX_SAYS) })).toBeNull();
 	});
 
+	it('is how many people are on its own network, as a number', () => {
+		expect(says({ type: 'near', count: 4 })).toEqual({ type: 'near', count: 4 });
+		for (const count of [-1, 1.5, '4', undefined]) expect(says({ type: 'near', count })).toBeNull();
+	});
+
 	it('is a failure when its status is one no answer with a body can have', () => {
 		for (const status of [undefined, 'ok', 101, 204, 304, 700])
 			expect(says({ type: 'answer', id: 1, status })).toMatchObject({ status: 502, body: {} });

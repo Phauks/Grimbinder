@@ -98,7 +98,7 @@ test.describe('on a computer', () => {
 			'Versions',
 			'Checksums'
 		]);
-		await expect(row(page, 'Free 720p video in calls you host').getByRole('cell')).toHaveText([
+		await expect(row(page, 'Free 1080p video in calls you host').getByRole('cell')).toHaveText([
 			'No',
 			/With fast internet/
 		]);
@@ -106,7 +106,7 @@ test.describe('on a computer', () => {
 			'Included',
 			/Coming soon/
 		]);
-		await expect(main.getByText('a call of 13 needs about 19 Mbps upload')).toBeVisible();
+		await expect(main.getByText('a call of 13 needs about 28 Mbps upload')).toBeVisible();
 		await expect(main.getByText('Version 1.0.7 · 11.4 MB · .exe')).toBeVisible();
 
 		// No browser prompt has come yet, so the button says where the browser keeps it.

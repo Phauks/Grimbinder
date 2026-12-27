@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { LINES } from '#lib/core/sync/call-upload.ts';
 	import type { OfferedComputer } from '#lib/core/sync/call-computers.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { appCarries, programHere } from '#lib/features/call-host/program-here.svelte.ts';
@@ -60,11 +61,9 @@
 		if (one.away) return { what: t('voice.servers.away') };
 		const { fits } = one;
 		if (!fits) return { what: t('voice.servers.testing') };
-		if (!fits.plain) return { what: t('voice.servers.testFailed') };
-		if (fits.hd >= people && fits.hd > 1)
-			return { what: t('voice.servers.hd', { count: fits.hd }) };
-		if (fits.plain >= people && fits.plain > 1)
-			return { what: t('voice.servers.fine', { count: fits.plain }) };
+		if (!fits[480]) return { what: t('voice.servers.testFailed') };
+		const lines = LINES.find((size) => fits[size] >= people && fits[size] > 1);
+		if (lines) return { what: t('voice.servers.upTo', { size: `${lines}p`, count: fits[lines] }) };
 		return { low: true, what: t('voice.servers.slow', { count: people }) };
 	}
 

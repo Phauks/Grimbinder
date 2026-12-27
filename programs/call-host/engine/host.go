@@ -33,6 +33,7 @@ type host struct {
 	room   *websocket.Conn // the room's socket while there is one
 	site   string          // whose servers the upload is tested to
 	up     *float64        // Mbps this computer can send, once tested
+	near   int             // how many people on our own network the room last heard of
 }
 
 // Counts what goes out of the one UDP socket, with 28 bytes of IP and UDP header a packet.
@@ -118,6 +119,7 @@ func (h *host) stop() {
 func (h *host) setRoom(c *websocket.Conn) {
 	h.mu.Lock()
 	h.room = c
+	h.near = 0
 	h.mu.Unlock()
 	if c != nil {
 		h.sayUpload()
@@ -152,6 +154,28 @@ func (h *host) sayUpload() {
 	defer stop()
 	out, _ := json.Marshal(upload{"speed", *up})
 	_ = c.Write(soon, websocket.MessageText, out)
+}
+
+// Tells the room how many people are on this computer's own network, when that changed.
+func (h *host) sayNear(count int) {
+	h.mu.Lock()
+	c := h.room
+	same := count == h.near
+	h.mu.Unlock()
+	if c == nil || same {
+		return
+	}
+	soon, stop := context.WithTimeout(context.Background(), beatEvery)
+	defer stop()
+	out, _ := json.Marshal(near{"near", count})
+	if c.Write(soon, websocket.MessageText, out) != nil {
+		return
+	}
+	h.mu.Lock()
+	if h.room == c {
+		h.near = count
+	}
+	h.mu.Unlock()
 }
 
 func (h *host) setAwake(on bool) {
@@ -233,6 +257,7 @@ func (h *host) figures(each time.Duration) {
 			People: h.call.people(game.People),
 			Up:     float64(out-was) * 8 / 1e6 / now.Sub(then).Seconds(),
 		})
+		h.sayNear(h.call.near())
 		was, then = out, now
 	}
 }

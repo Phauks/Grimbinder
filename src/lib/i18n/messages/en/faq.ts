@@ -19,6 +19,9 @@ export const faq = {
 	'faq.ownCall': 'Can I run the call from my own computer?',
 	'faq.ownCall.answer':
 		'Yes. Get {app} from {downloads}, then turn on {offer} under {servers}. It needs a fast upload, and everyone can see your internet address.',
+	'faq.sharpVideo': 'What do I need for 1080p video?',
+	'faq.sharpVideo.answer':
+		'A 1080p camera, a recent computer and a call that runs on someone’s computer. {quality} in the Call view tests your device.',
 	'faq.otherSites': 'Can another site or app show your public games?',
 	'faq.otherSites.answer':
 		"Yes. {address} lists what anyone can see on {join}'s {public} tab, without players' names. It's a list of schema.org Events, updated every minute.",

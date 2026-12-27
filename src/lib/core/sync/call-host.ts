@@ -40,12 +40,15 @@ export interface CallHostIdle {
 }
 
 /**
- * What the program says: that it is still there, every `BEAT_MS`, the answer to an ask, or how
- * much its computer can send, in Mbps (0: the test failed).
+ * What the program says: that it is still there, every `BEAT_MS`, the answer to an ask, how much
+ * its computer can send, in Mbps (0: the test failed), or how many people in the call are `near`:
+ * on its own network or that computer itself, so they take none of its internet. Only the
+ * number, never who.
  */
 export type CallHostSays =
 	| { type: 'beat' }
 	| { type: 'speed'; up: number }
+	| { type: 'near'; count: number }
 	| { type: 'answer'; id: number; status: number; body: unknown };
 
 export const BEAT_MS = 2000;
@@ -76,6 +79,10 @@ export function parseCallHostSays(raw: string): CallHostSays | null {
 	if (said.type === 'speed') {
 		const up = said.up;
 		return typeof up === 'number' && up >= 0 && up < 1e6 ? { type: 'speed', up } : null;
+	}
+	if (said.type === 'near') {
+		const count = said.count as number;
+		return Number.isInteger(count) && count >= 0 && count < 1000 ? { type: 'near', count } : null;
 	}
 	if (said.type !== 'answer' || !Number.isInteger(said.id)) return null;
 	const { status } = said;

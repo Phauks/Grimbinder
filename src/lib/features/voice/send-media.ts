@@ -10,7 +10,7 @@ import { SCREEN_PICTURE, screensHere } from './call-screen.svelte.ts';
 const VOICE_BITRATE = 24_000;
 
 /** The codecs cameras use here (camera-codec.ts): none when this browser can't do VP9. */
-function codecsHere(): RTCRtpCodec[] {
+export function codecsHere(): RTCRtpCodec[] {
 	if (typeof RTCRtpTransceiver === 'undefined') return [];
 	if (!('setCodecPreferences' in RTCRtpTransceiver.prototype)) return [];
 	if (!cameraCodecs(RTCRtpSender.getCapabilities('video')?.codecs ?? []).length) return [];

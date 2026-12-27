@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { offersApp } from '#lib/ui/app-here.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { moving } from './moving.svelte.ts';
@@ -15,9 +16,14 @@
 		join?: boolean;
 		disabled?: boolean;
 	} = $props();
+
+	/** On a computer, where the two are side by side; a phone's links open the app by themselves. */
+	const COMPUTERS: readonly string[] = ['windows', 'macos', 'linux'];
+	const app = ownApp();
+	const offered = app ? COMPUTERS.includes(app.system) : offersApp();
 </script>
 
-{#if moving.offered}
+{#if offered}
 	<Button
 		variant="quiet"
 		icon="openInNewTab"
@@ -25,6 +31,6 @@
 		{disabled}
 		onclick={() => code && void (join ? moving.join(code) : moving.go(code))}
 	>
-		{t(ownApp() ? 'room.openInBrowser' : 'room.openInApp')}
+		{t(app ? 'room.openInBrowser' : 'room.openInApp')}
 	</Button>
 {/if}

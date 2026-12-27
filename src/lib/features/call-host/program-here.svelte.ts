@@ -6,7 +6,7 @@
 import { APP_SCHEME } from '#lib/core/protocol/app-files.ts';
 import { appDownloaded, appKept, appLost } from '#lib/ui/app-here.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import { follow } from '#lib/ui/installer.ts';
+import { follow } from '#lib/ui/follow.ts';
 import { appCan, askApp } from '#lib/ui/own-app.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 

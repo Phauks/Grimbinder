@@ -47,8 +47,11 @@ export const showcase = {
 	'showcase.pushToTalkLine': 'Hold a button or key to talk, and set how loud each person is.',
 	'showcase.discordCall': 'Call on Discord',
 	'showcase.discordCallLine': 'Give everyone in the room a button that opens your Discord call.',
+	'showcase.quality': 'Video quality test',
+	'showcase.qualityLine': 'See if your camera, computer and internet are ready for 1080p.',
 	'showcase.ownCall': 'Call on your own computer',
-	'showcase.ownCallLine': 'Run the call from someone’s computer and get video up to 720p for free.',
+	'showcase.ownCallLine':
+		'Run the call from someone’s computer and get video up to 1080p for free.',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character and reminders, and who has died.',
 	'showcase.stepTalk': 'Talk with who wakes',

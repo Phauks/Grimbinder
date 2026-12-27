@@ -6,6 +6,7 @@ import {
 	UNCLOSED_TIMED_TRIES,
 	type Publication
 } from '../src/lib/core/sync/room-voice-pulls.ts';
+import type { Lines } from '../src/lib/core/sync/call-upload.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { SfuError, type CloseResult, type Sfu } from './realtime-sfu.ts';
@@ -30,7 +31,7 @@ const publication = (speaker: string): Publication => ({
 		{ name: 'cam-large', kind: 'video' }
 	],
 	connected: true,
-	large: { hd: false, sending: true }
+	large: { lines: 480, sending: true }
 });
 
 /** Ann receives Bob's voice and camera, and the call may send cameras or not (`level`). */
@@ -290,8 +291,8 @@ describe('the large picture', () => {
 		};
 		const told: [string, VoiceServerMessage][] = [];
 		const rules = { voice: newVoiceState(), roster, mod: undefined, level: 'ok' as const };
-		const sync = (pro = false) => {
-			syncLarge(state, facesShownBig(state, rules), pro, (speaker, message) =>
+		const sync = (lines: Lines = 480) => {
+			syncLarge(state, facesShownBig(state, rules), lines, (speaker, message) =>
 				told.push([speaker, message])
 			);
 			return told.splice(0);
@@ -302,7 +303,7 @@ describe('the large picture', () => {
 
 	it('is asked for once someone shows that face big, and sent on once it is there', async () => {
 		const { bob, sfu, started, sync } = shown();
-		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true, lines: 480 }]]);
 		expect(sync()).toEqual([]);
 		await syncStarted(sfu, bob);
 		expect(started).toEqual(['s-bob/cam@1']);
@@ -338,7 +339,7 @@ describe('the large picture', () => {
 		state.pulls.ann = [{ speaker: 'bob', track: 'cam', mid: '5' }];
 		expect(sync()).toEqual([['bob', { type: 'voice-large', on: false }]]);
 		delete bob.slow;
-		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true }]]);
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true, lines: 480 }]]);
 	});
 
 	it('counts what someone hidden from the Storyteller’s computer is sent as data of ours', () => {
@@ -368,12 +369,12 @@ describe('the large picture', () => {
 		expect(sync()).toEqual([]);
 	});
 
-	it('is HD while the game has Pro, without starting again', () => {
+	it('changes its size without starting again', () => {
 		const { bob, sync } = shown();
-		expect(sync(true)).toEqual([['bob', { type: 'voice-large', on: true, hd: true }]]);
-		expect(sync(true)).toEqual([]);
+		expect(sync(1080)).toEqual([['bob', { type: 'voice-large', on: true, lines: 1080 }]]);
+		expect(sync(1080)).toEqual([]);
 		largeStarted(bob);
-		expect(sync(false)).toEqual([['bob', { type: 'voice-large', on: true }]]);
-		expect(bob.large).toEqual({ hd: false, sending: true });
+		expect(sync()).toEqual([['bob', { type: 'voice-large', on: true, lines: 480 }]]);
+		expect(bob.large).toEqual({ lines: 480, sending: true });
 	});
 });

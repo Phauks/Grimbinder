@@ -3,7 +3,7 @@
  * this device remembers that it downloaded one, and only then offers to open a page in it.
  */
 import { APP_SCHEME } from '#lib/core/protocol/app-files.ts';
-import { follow } from './installer.ts';
+import { follow } from './follow.ts';
 import { ownApp } from './own-app.ts';
 import { readStored, writeStored } from './stored.ts';
 
