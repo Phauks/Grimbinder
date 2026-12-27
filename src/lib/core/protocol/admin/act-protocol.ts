@@ -31,6 +31,8 @@ export const ADMIN_LOG_API = '/api/admin/log';
 export const ADMIN_ACTIONS = [
 	...TOLD_ACTIONS,
 	'delete-account',
+	// Undoes a deletion before it is erased (core/protocol/account/closing.ts); 'keep-group' too.
+	'keep-account',
 	// A player group's free Pro licenses; those who hold one are told (worker/friends/licenses.ts).
 	'give-group',
 	'take-group',
@@ -114,10 +116,12 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 	'give-pro': 'account',
 	'take-pro': 'account',
 	'delete-account': 'account',
+	'keep-account': 'account',
 	'end-listing': 'room',
 	'close-room': 'room',
 	'rename-group': 'group',
 	'delete-group': 'group',
+	'keep-group': 'group',
 	'delete-message': 'report',
 	'delete-recording': 'report',
 	'give-group': 'group',
@@ -129,12 +133,14 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 };
 /** Done with no rule broken. */
 export const needsNoReason = (action: AdminAction): boolean =>
-	['lift', 'take-pro', 'take-group', 'put-back', 'nothing'].includes(action);
+	['lift', 'keep-account', 'keep-group', 'take-pro', 'take-group', 'put-back', 'nothing'].includes(
+		action
+	);
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
 
-/** What deletes someone else's things for good, so it asks for a code and is limited. */
+/** What deletes someone else's things, so it asks for a code and is limited. */
 export const isDeletion = (action: AdminAction): boolean =>
 	action === 'delete-account' || action === 'delete-group';
 /** The most accounts and groups one admin may delete (Trevor, 2026-12-27). */

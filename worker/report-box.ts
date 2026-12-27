@@ -27,6 +27,7 @@ import * as requests from './requests.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as opened from './open-reports.ts';
 import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
@@ -84,7 +85,7 @@ interface Row extends Record<string, SqlStorageValue> {
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
-export type StoredAbout = Omit<ReportSubject, 'account'> & {
+export type StoredAbout = Omit<ReportSubject, 'account' | 'closed'> & {
 	/** The id of the account that answers for it. */
 	account?: string;
 };
@@ -448,40 +449,28 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Whether a report is still open, who sent it, and the account it is about. */
 	async answering(
 		id: number
-	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+	): Promise<{ open: boolean; sender?: string; about?: StoredAbout } | undefined> {
 		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
 		return (
 			report && {
 				open: !isClosedStatus(report.status),
 				...(report.userId && { sender: report.userId }),
-				...(report.about?.account && { account: report.about.account })
+				...(report.about && { about: report.about })
 			}
 		);
 	}
 
-	/** The reports not closed yet about the same words, for one decision to answer them all. */
-	async openAbout({ chat, line }: MessageRef): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(message, '$.chat') = ?
-				 AND json_extract(message, '$.line') = ? AND status NOT IN ('done', 'declined')`,
-				chat,
-				line
-			)
-			.toArray()
-			.map(({ id }) => id);
+	/** The open reports about the same words, the same group, or an item or recording (open-reports.ts). */
+	async openAbout(words: MessageRef): Promise<number[]> {
+		return opened.openAbout(this.sql, words);
 	}
 
-	/** The open reports about the group itself, for when an admin deletes it. */
 	async openAboutGroup(code: string): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
-				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
-				code
-			)
-			.toArray()
-			.map(({ id }) => id);
+		return opened.openAboutGroup(this.sql, code);
+	}
+
+	async openThings(): Promise<opened.OpenThing[]> {
+		return opened.openThings(this.sql);
 	}
 
 	/** Every report about the account, newest first, for its page. */

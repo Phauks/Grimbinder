@@ -141,6 +141,12 @@ export class BookPush {
 		);
 	}
 
+	/** The account is closed: no device hears from it, and none is known any more. */
+	clear(): void {
+		for (const table of [...Object.values(PUSH_TABLES), 'push_session'])
+			this.sql.exec(`DELETE FROM ${table}`);
+	}
+
 	all(): { kind: PushKind; endpoint: string; at: number }[] {
 		return (Object.keys(PUSH_TABLES) as PushKind[]).flatMap((kind) =>
 			this.rows(kind).map(({ endpoint, at }) => ({ kind, endpoint, at }))

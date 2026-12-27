@@ -91,6 +91,10 @@
 			also email you the same.
 		</li>
 		<li>
+			When an admin deletes an account or a group, it closes straight away and is erased seven days
+			later, so that a mistake can be undone.
+		</li>
+		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
 			rulings, join calls, list or join public games, write in a public game's chat, post in the
 			forum or the Workshop, or put pictures online for Tabletop Simulator. You can still download

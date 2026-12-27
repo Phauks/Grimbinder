@@ -124,6 +124,7 @@ export const admin = {
 	'server.copies.failed': "Couldn't restore them",
 	'server.copies.notBack': 'Not restored',
 	'server.copies.emailTaken': 'Another account now uses its email',
+	'server.copies.closed': 'Deleted by an admin. Accounts can bring it back',
 	'server.copies.noAuthor': 'Its author no longer has an account',
 	'server.copies.notInCopy': "Couldn't read the backup",
 	'server.copies.withoutUsername': 'Restored without its username, because someone else has it now',
@@ -157,6 +158,8 @@ export const admin = {
 	'act.title.rename-group': 'Rename the group {name}?',
 	'act.title.delete-group': 'Delete the group {name}?',
 	'act.title.delete-account': "Delete {name}'s account?",
+	'act.title.keep-group': 'Keep the group {name}?',
+	'act.title.keep-account': "Keep {name}'s account?",
 	'act.title.nothing': 'Close this report?',
 	'act.title.take-pro': 'Take Pro back from {name}?',
 
@@ -179,9 +182,12 @@ export const admin = {
 	'act.what.rename-group':
 		'Everyone in it sees the new name. We tell its owner which rule was broken and why.',
 	'act.what.delete-group':
-		"This deletes the group, its chat and polls. We tell its owner why. You can't undo this.",
+		'Closes the group now and deletes it in 7 days. Any admin can undo it until then.',
 	'act.what.delete-account':
-		"This deletes the account and everything in it. We email them why. You can't undo this.",
+		'Closes their account now and deletes it in 7 days. Any admin can undo it until then.',
+	'act.what.keep-group': 'Everyone in it gets it back, with its chat and polls.',
+	'act.what.keep-account':
+		"They can sign in again, with everything back. Paid plans and scheduled games won't return.",
 	'act.what.nothing':
 		"It didn't break a rule. We'll tell whoever reported it, and show it again if it was hidden.",
 	'act.what.take-pro': "They keep their files and any plan they pay for. We'll tell them.",
@@ -199,8 +205,10 @@ export const admin = {
 	'act.line.close-room': 'Ends the game for everyone',
 	'act.line.give-pro': 'Free, for a time or for good',
 	'act.line.rename-group': 'Everyone in it sees the new name',
-	'act.line.delete-group': 'Its chat and polls are deleted too',
-	'act.line.delete-account': 'Along with everything saved to it',
+	'act.line.delete-group': 'Closes now, with 7 days to undo it',
+	'act.line.delete-account': 'Closes now, with 7 days to undo it',
+	'act.erased': 'Will be deleted on {date}',
+	'act.closedBy': 'By {name}, {date}. {rule}',
 	'act.line.nothing': 'Close it, because no rule was broken',
 
 	'act.row.suspend': 'Suspend {name}',
@@ -216,6 +224,7 @@ export const admin = {
 	'act.row.rename-group': 'Rename the group',
 	'act.row.delete-group': 'Delete the group',
 	'act.row.delete-account': 'Delete the account',
+	'act.row.keep-group': 'Keep the group',
 	'act.row.nothing': 'Nothing to do',
 	'act.row.give-pro': 'Give Pro',
 	'act.row.take-pro': 'Take Pro back',
@@ -234,6 +243,8 @@ export const admin = {
 	'act.button.rename-group': 'Rename group',
 	'act.button.delete-group': 'Delete group',
 	'act.button.delete-account': 'Delete',
+	'act.button.keep-group': 'Keep the group',
+	'act.button.keep-account': 'Keep the account',
 	'act.button.nothing': 'Close',
 	'act.button.take-pro': 'Take back',
 
@@ -252,6 +263,8 @@ export const admin = {
 	'act.done.rename-group': 'Group renamed',
 	'act.done.delete-group': 'Group deleted',
 	'act.done.delete-account': 'Account deleted',
+	'act.done.keep-group': 'Group kept',
+	'act.done.keep-account': 'Account kept',
 	'act.done.maintenance-on': 'Maintenance turned on',
 	'act.done.maintenance-change': 'Maintenance changed',
 	'act.done.maintenance-off': 'Maintenance turned off',
