@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
+import { goTo } from './shell.ts';
 import { pageAction } from './page-actions.ts';
 import { sayNoAi } from './publish-dialog.ts';
 
@@ -112,4 +113,17 @@ test('two people edit an item at once, see each other, and publish it', async ({
 
 	await (await pageAction(owner.page, 'Stop editing together')).tap();
 	await expect(owner.page).toHaveURL(`/workshop/${id}`);
+});
+
+test('leaves a shared draft by the menu, and finds it as it was', async ({ browser }, testInfo) => {
+	const { owner, id, name } = await sharedItem(browser, testInfo);
+	const line = (designer: Awaited<ReturnType<typeof editTogether>>) =>
+		designer.locator('[data-part="text"]').getByRole('textbox', { name: 'Line 1' });
+	await line(await editTogether(owner.page, id, name)).fill('No talking after midnight.');
+	await goTo(owner.page, 'Social', 'Messages');
+	await expect(owner.page.getByRole('heading', { name: 'Messages', level: 1 })).toBeVisible();
+	await expect(owner.page.getByTestId('editing-now')).toHaveCount(0);
+	await expect(line(await editTogether(owner.page, id, name))).toHaveValue(
+		'No talking after midnight.'
+	);
 });
