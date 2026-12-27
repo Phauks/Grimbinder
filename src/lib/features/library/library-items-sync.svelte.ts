@@ -67,6 +67,8 @@ import {
 	LANGUAGES_KEY,
 	published,
 	PUBLISHED_KEY,
+	STARTED_FROM_KEY,
+	startedFrom,
 	type Downloaded
 } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { parseRooms, type Room } from '#lib/ui/seating/rooms.ts';
@@ -231,6 +233,14 @@ export const libraryItemsSync = syncedStores({
 			read: () => Object.entries(published.all),
 			fromBody: (raw) => entry(raw, (id) => (typeof id === 'string' ? id : undefined)),
 			show: (list) => published.show(Object.fromEntries(list))
+		}),
+		'started-from': store<Entry<number>>({
+			key: STARTED_FROM_KEY,
+			id: ([item]) => item,
+			read: () => Object.entries(startedFrom.all),
+			fromBody: (raw) =>
+				entry(raw, (version) => (Number.isSafeInteger(version) ? (version as number) : undefined)),
+			show: (list) => startedFrom.show(Object.fromEntries(list))
 		}),
 		languages: store<Entry<ItemLanguages>>({
 			key: LANGUAGES_KEY,

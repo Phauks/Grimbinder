@@ -344,6 +344,55 @@ test('publishing from the Library, then a new version of the same item', async (
 	await expect(page.getByTestId('workshop-versions')).toContainText('Only the Storyteller updates');
 });
 
+// Trevor, 2026-12-27: two people who start from the same version don't lose each other's changes.
+test('publishing over a version newer than the one you started from asks first', async ({
+	browser
+}) => {
+	const { page, username } = await signedIn(browser, 'over');
+	const rule = quietRule('quiet-dawn', 'Quiet Dawn', []);
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'quiet-dawn.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(rule.file))
+	});
+	const opened = page
+		.getByRole('dialog', { name: 'Quiet Dawn' })
+		.or(page.getByRole('region', { name: 'Quiet Dawn' }));
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	let publish = page.getByRole('dialog', { name: 'Publish Quiet Dawn' });
+	await sayNoAi(publish);
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const id = page.url().split('/').pop();
+
+	// Another device publishes 2.0, which this one's copy knows nothing of.
+	const other = await post(page, '/api/workshop/publish', { ...rule, id, over: V(1) });
+	expect(other.body).toMatchObject({ ok: true, version: V(2) });
+
+	await page.goto('/library');
+	await page
+		.getByRole('button', { name: /^Quiet Dawn/ })
+		.first()
+		.tap();
+	await (await itemAction(opened, 'Publish to the Workshop')).tap();
+	publish = page.getByRole('dialog', { name: 'Publish a new version of Quiet Dawn' });
+	await sayNoAi(publish);
+	await publish.getByLabel('Updates', { exact: true }).fill('Mine.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	const asks = page.getByRole('alertdialog', {
+		name: `${username} published 2.0 after you started`
+	});
+	await asks.getByRole('button', { name: 'Cancel' }).tap();
+	// Nothing went up, and what was typed is still there.
+	await expect(publish.getByLabel('Updates', { exact: true })).toHaveValue('Mine.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page).toHaveURL(new RegExp(`/workshop/${id}$`));
+	await expect(page.getByTestId('workshop-version')).toHaveText('3.0');
+});
+
 // Search opens on the Workshop (Trevor, 2026-12-17, layout A), narrowed by Kind, Game and Tags;
 // Kind Scripts is the script search Search always had.
 test('Search lists the Workshop, narrowed by kind, game and tags', async ({ browser }) => {
@@ -2466,7 +2515,12 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	const helper = await signedIn(browser, 'helper');
 	const made = await post(owner.page, '/api/workshop/publish', quietRule('shared-rule', name, []));
 	const id = made.body.id as string;
-	const version = { ...quietRule('shared-rule', name, []), id, notes: 'Fixed the count.' };
+	const version = {
+		...quietRule('shared-rule', name, []),
+		id,
+		over: V(1),
+		notes: 'Fixed the count.'
+	};
 
 	await owner.page.goto(`/workshop/${id}`);
 	const share = await openShare(owner.page, name);

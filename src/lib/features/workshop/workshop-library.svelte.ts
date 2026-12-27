@@ -80,6 +80,7 @@ import {
 	itemLanguages,
 	leaving,
 	published,
+	startedFrom,
 	type Downloaded
 } from './workshop-downloads.svelte.ts';
 
@@ -426,6 +427,13 @@ export function workshopItemAt(kind: WorkshopKind, itemKey: string): string | un
 	)?.[0];
 }
 
+/** The version of Workshop item `id` that the Library's row `itemKey` was made from, if known. */
+export function versionStartedFrom(id: string, itemKey: string): number | undefined {
+	const entry = downloads.get(id);
+	if (entry && present(entry) && itemKey.endsWith(`:${entry.ref}`)) return entry.version;
+	return published.get(itemKey) === id ? startedFrom.get(itemKey) : undefined;
+}
+
 /** The copy downloaded as item `id` was just published from here as `version`: it is that one now. */
 export function publishedFromHere(id: string, version: number, beta: boolean): void {
 	const entry = downloads.get(id);
@@ -442,6 +450,7 @@ export function madeOwn(kind: WorkshopKind, ref: string, itemKey: string): void 
 	const item = downloadedAs(kind, ref);
 	if (!item) return;
 	if (!published.get(itemKey)) published.set(itemKey, item.id);
+	if (published.get(itemKey) === item.id) startedFrom.set(itemKey, item.version);
 	downloads.delete(item.id);
 }
 

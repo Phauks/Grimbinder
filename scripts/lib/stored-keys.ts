@@ -108,6 +108,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'which Library items came from the Workshop (kind library-item)'
 	},
+	'grim-games:workshop:started-from:v1': {
+		home: 'synced',
+		why: 'which version each own item was last published as (kind library-item)'
+	},
 	'grim-games:workshop:codes:v1': {
 		home: 'synced',
 		why: 'the beta codes entered for Workshop items (kind library-item)'
