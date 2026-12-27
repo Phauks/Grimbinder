@@ -9,7 +9,9 @@ export const APP_FILES = {
 	'windows-zip': 'zip',
 	mac: 'dmg',
 	/** What a Mac's app is replaced with. */
-	'mac-update': 'tar.gz'
+	'mac-update': 'tar.gz',
+	/** For Ubuntu, Debian and Mint. */
+	linux: 'deb'
 } as const;
 export type AppFile = keyof typeof APP_FILES;
 

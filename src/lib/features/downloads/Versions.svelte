@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
-	import { PROGRAM_VERSION } from '#lib/core/sync/call-host.ts';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -18,114 +16,93 @@
 	 */
 	interface Props {
 		appFiles: Kept[];
-		programs: Kept[];
 		past: PastVersion[];
 		about: Record<string, Installer>;
 		download: (file: Kept) => Promise<void>;
 	}
-	let { appFiles, programs, past, about, download }: Props = $props();
+	let { appFiles, past, about, download }: Props = $props();
 
-	const hostName = `${BRAND.shortName} Host`;
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 	const day = $derived(new Intl.DateTimeFormat(locale.current, { dateStyle: 'medium' }));
 	const sized = (files: Kept[]) =>
 		files.map((file) => ({ ...file, size: about[file.path]?.size, hash: about[file.path]?.hash }));
-	const products = $derived([
+	const versions = $derived([
 		{
-			title: APP_NAME,
-			files: appFiles,
-			versions: [
-				{
-					version: about[appFiles[0].path]?.version,
-					when: t('downloads.newest'),
-					files: sized(appFiles)
-				},
-				...past.map(({ version, at, files }) => ({
-					version,
-					when: day.format(new Date(at)),
-					files
-				}))
-			]
+			version: about[appFiles[0].path]?.version,
+			when: t('downloads.newest'),
+			files: sized(appFiles)
 		},
-		{
-			title: hostName,
-			files: programs,
-			versions: [{ version: PROGRAM_VERSION, when: t('downloads.newest'), files: sized(programs) }]
-		}
+		...past.map(({ version, at, files }) => ({
+			version,
+			when: day.format(new Date(at)),
+			files
+		}))
 	]);
 	/** Every version's files, for a download to be checked against. */
 	const known = $derived(
-		products.flatMap(({ title, versions }): Known[] =>
-			versions.flatMap(({ version, files }) =>
-				files.map(({ name, size, hash }) => ({
-					name: [title, version, name].filter(Boolean).join(' · '),
-					size,
-					hash
-				}))
-			)
+		versions.flatMap(({ version, files }): Known[] =>
+			files.map(({ name, size, hash }) => ({
+				name: [version, name].filter(Boolean).join(' · '),
+				size,
+				hash
+			}))
 		)
 	);
 </script>
 
 <PageSection title={t('downloads.versions')}>
-	{#each products as { title, versions } (title)}
-		<h3>{title}</h3>
-		<ul data-testid="downloads-versions">
-			{#each versions as { version, when, files }, i (i)}
-				<li class="version">
-					<div>
-						<strong>{version ?? when}</strong>
-						{#if version}<span class="note">{when}</span>{/if}
-					</div>
-					<div class="files">
-						{#each files as file (file.path)}
-							<Button
-								variant="quiet"
-								icon={file.system}
-								aria-label={t('downloads.get', { file: file.name })}
-								onclick={() => void download(file)}
-								><span class="file"
-									>{words(file.short)}<span class="note"
-										>{[file.size && megabytes(file.size), words(file.file)]
-											.filter(Boolean)
-											.join(' · ')}</span
-									></span
-								></Button
-							>
-						{/each}
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{/each}
+	<ul data-testid="downloads-versions">
+		{#each versions as { version, when, files }, i (i)}
+			<li class="version">
+				<div>
+					<strong>{version ?? when}</strong>
+					{#if version}<span class="note">{when}</span>{/if}
+				</div>
+				<div class="files">
+					{#each files as file (file.path)}
+						<Button
+							variant="quiet"
+							icon={file.system}
+							aria-label={t('downloads.get', { file: file.name })}
+							onclick={() => void download(file)}
+							><span class="file"
+								>{words(file.short)}<span class="note"
+									>{[file.size && megabytes(file.size), words(file.file)]
+										.filter(Boolean)
+										.join(' · ')}</span
+								></span
+							></Button
+						>
+					{/each}
+				</div>
+			</li>
+		{/each}
+	</ul>
 	<p class="note">{t('downloads.processor')}</p>
 </PageSection>
 
 <PageSection title={t('downloads.checksums')}>
 	<CheckFile {known} />
 	<ul class="sums" data-testid="downloads-checksums">
-		{#each products as { title, files } (title)}
-			{#each files as file (file.path)}
-				<ItemRow
-					icon={file.system}
-					name="{title} · {file.name}"
-					line={about[file.path]?.hash ?? t('downloads.checksumNone')}
-				>
-					{#snippet end()}
-						<CopyButton
-							label={t('downloads.checksumCopy', { file: file.name })}
-							text={about[file.path]?.hash}
-							failed={t('downloads.checksumFailed')}
-						/>
-					{/snippet}
-				</ItemRow>
-			{/each}
+		{#each appFiles as file (file.path)}
+			<ItemRow
+				icon={file.system}
+				name={file.name}
+				line={about[file.path]?.hash ?? t('downloads.checksumNone')}
+			>
+				{#snippet end()}
+					<CopyButton
+						label={t('downloads.checksumCopy', { file: file.name })}
+						text={about[file.path]?.hash}
+						failed={t('downloads.checksumFailed')}
+					/>
+				{/snippet}
+			</ItemRow>
 		{/each}
 	</ul>
 </PageSection>
 
 <style>
-	h3,
 	p {
 		margin: 0;
 	}
