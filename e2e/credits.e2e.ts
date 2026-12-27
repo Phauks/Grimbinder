@@ -10,6 +10,7 @@ test('Credits sits beneath About and holds the credits About used to', async ({ 
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
 	await expect(main).toContainText('Character icons: Noto Emoji by Google');
+	await expect(main).toContainText('Linux’s penguin: Larry Ewing');
 	await expect(main).toContainText('Phosphor Icons, MIT License');
 	await expect(main.getByRole('heading', { name: 'Sound credits' })).toBeVisible();
 

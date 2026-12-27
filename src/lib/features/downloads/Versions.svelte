@@ -9,6 +9,7 @@
 	import CheckFile from './CheckFile.svelte';
 	import type { Kept, Known, PastVersion } from './kept.ts';
 	import { megabytes } from './megabytes.ts';
+	import SystemIcon from './SystemIcon.svelte';
 
 	/**
 	 * Every installer we keep, a row for each version, and the newest ones' checksums. On the page
@@ -62,14 +63,15 @@
 					{#each files as file (file.path)}
 						<Button
 							variant="quiet"
-							icon={file.system}
 							aria-label={t('downloads.get', { file: file.name })}
 							onclick={() => void download(file)}
 							><span class="file"
-								>{words(file.short)}<span class="note"
-									>{[file.size && megabytes(file.size), words(file.file)]
-										.filter(Boolean)
-										.join(' · ')}</span
+								><SystemIcon system={file.system} /><span
+									>{words(file.short)}<span class="note"
+										>{[file.size && megabytes(file.size), words(file.file)]
+											.filter(Boolean)
+											.join(' · ')}</span
+									></span
 								></span
 							></Button
 						>
@@ -85,11 +87,8 @@
 	<CheckFile {known} />
 	<ul class="sums" data-testid="downloads-checksums">
 		{#each appFiles as file (file.path)}
-			<ItemRow
-				icon={file.system}
-				name={file.name}
-				line={about[file.path]?.hash ?? t('downloads.checksumNone')}
-			>
+			<ItemRow name={file.name} line={about[file.path]?.hash ?? t('downloads.checksumNone')}>
+				{#snippet icon()}<SystemIcon system={file.system} />{/snippet}
 				{#snippet end()}
 					<CopyButton
 						label={t('downloads.checksumCopy', { file: file.name })}
@@ -122,10 +121,13 @@
 		border-top: 1px solid var(--row-line);
 	}
 	.version > div:first-child,
-	.file {
+	.file > span {
 		display: grid;
 	}
 	.file {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 		text-align: start;
 	}
 	.files {
