@@ -49,9 +49,6 @@ export const ICON_SLOTS = {
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
-	/** Whose a download is (features/downloads/SystemIcon.svelte, with Linux's own penguin). */
-	windows: { label: 'Windows', choices: ['ph:app-window'], later: true },
-	mac: { label: 'Mac', choices: ['ph:command'], later: true },
 	download: { label: 'Download', choices: ['ph:download-simple', 'ph:file-arrow-down'] },
 	open: { label: 'Open', choices: ['ph:folder-open', 'ph:folder'] },
 	notes: { label: 'Notes', choices: ['ph:note-pencil', 'ph:notepad', 'ph:feather'] },
