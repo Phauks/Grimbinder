@@ -81,6 +81,7 @@ export const shell = {
 	'shell.navAdminLog': 'Admin Log',
 	'shell.navAccounts': 'Accounts',
 	'shell.navServer': 'Server',
+	'shell.navTeam': 'Team',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
 	'shell.terms': 'Terms',

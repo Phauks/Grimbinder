@@ -48,8 +48,10 @@ const has = (sql: SqlStorage, query: string, ...values: SqlStorageValue[]) =>
 const plainBackup = (code: string) => code.toUpperCase().replace(/[^A-Z2-7]/g, '');
 const backupHash = (code: string) => sha256(`backup:${plainBackup(code)}`);
 
+export const hasSecondStep = (sql: SqlStorage): boolean => has(sql, 'SELECT 1 FROM second_step');
+
 export function secondStepOf(sql: SqlStorage, sessionId: string): SecondStepState {
-	if (!has(sql, 'SELECT 1 FROM second_step')) return 'none';
+	if (!hasSecondStep(sql)) return 'none';
 	return has(sql, 'SELECT 1 FROM session_second_step WHERE id = ?', sessionId) ? 'passed' : 'asked';
 }
 
@@ -63,8 +65,9 @@ export function stepIsFresh(sql: SqlStorage, sessionId: string, now: number): bo
 	);
 }
 
-function passed(sql: SqlStorage, sessionId: string, now: number): void {
+function passed(sql: SqlStorage, sessionId: string, now: number, keep = true): void {
 	sql.exec('INSERT OR IGNORE INTO session_second_step (id) VALUES (?)', sessionId);
+	if (!keep) return;
 	sql.exec('INSERT OR REPLACE INTO session_second_step_at (id, at) VALUES (?, ?)', sessionId, now);
 }
 
@@ -72,6 +75,19 @@ function passed(sql: SqlStorage, sessionId: string, now: number): void {
 export function dropEndedSteps(sql: SqlStorage): void {
 	for (const table of ['session_second_step', 'session_second_step_at'])
 		sql.exec(`DELETE FROM ${table} WHERE id NOT IN (SELECT id FROM sessions)`);
+}
+
+/** As if it was never set up: an owner helps an admin who lost their app and backup codes. */
+export function clearSecondStep(sql: SqlStorage): void {
+	for (const table of [
+		'second_step',
+		'second_step_new',
+		'second_step_backup',
+		'second_step_wrong',
+		'session_second_step',
+		'session_second_step_at'
+	])
+		sql.exec(`DELETE FROM ${table}`);
 }
 
 /** A new key to show; the one in use stays until a code from this one is typed. */
@@ -120,16 +136,18 @@ export async function finishSecondStep(
 
 /**
  * Passes the step on this session. After MAX_WRONG_CODES_PER_DAY wrong codes only a backup code
- * works until the day is over: no number of guesses reaches one of those.
+ * works until the day is over: no number of guesses reaches one of those. Without `keep` the code
+ * was for one act, and the next that asks (stepIsFresh) wants another.
  */
 export async function enterSecondStep(
 	sql: SqlStorage,
 	typed: string,
 	sessionId: string,
-	now: number
+	now: number,
+	keep = true
 ): Promise<SecondStepResult> {
 	const pass = (): SecondStepResult => {
-		passed(sql, sessionId, now);
+		passed(sql, sessionId, now, keep);
 		return { ok: true };
 	};
 	const code = normaliseCode(typed);

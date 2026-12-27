@@ -71,17 +71,7 @@ import { HOUR_MS, type PasswordHash } from './shared.ts';
 import * as subscriptions from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
-import {
-	dropEndedSteps,
-	enterSecondStep,
-	finishSecondStep,
-	SECOND_STEP_TABLES,
-	secondStepOf,
-	startSecondStep,
-	stepIsFresh,
-	type SecondStepResult,
-	type SecondStepState
-} from './second-step.ts';
+import * as step from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/core/protocol/account/unused-accounts.ts';
 
@@ -103,7 +93,7 @@ export type Authenticated = {
 	remember: boolean;
 	confirmed: boolean;
 	/** Whether this session passed the account's second step (second-step.ts). */
-	secondStep: SecondStepState;
+	secondStep: step.SecondStepState;
 	/** Whether it did so in the last STEP_FRESH_MS. */
 	stepFresh: boolean;
 };
@@ -134,7 +124,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		);
 		subscriptions.createSubscriptions(this.sql);
 		this.files.createTable();
-		this.sql.exec(SECOND_STEP_TABLES);
+		this.sql.exec(step.SECOND_STEP_TABLES);
 	}
 
 	/** The account; nobody while an admin has it closed (closing.ts), as when it is deleted. */
@@ -403,7 +393,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM sessions)');
 		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM sessions)');
 		this.sql.exec('DELETE FROM session_confirmed WHERE id NOT IN (SELECT id FROM sessions)');
-		dropEndedSteps(this.sql);
+		step.dropEndedSteps(this.sql);
 		const hash = await sha256(`session:${secret}`);
 		const row = this.sql
 			.exec<{ id: string; last_seen_at: number }>(
@@ -429,8 +419,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			sessionId: row.id,
 			remember: short === 0,
 			confirmed: confirmed > 0,
-			secondStep: secondStepOf(this.sql, row.id),
-			stepFresh: stepIsFresh(this.sql, row.id, now)
+			secondStep: step.secondStepOf(this.sql, row.id),
+			stepFresh: step.stepIsFresh(this.sql, row.id, now)
 		};
 	}
 
@@ -441,18 +431,38 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** The key to put in an authenticator app; nothing changes until a code from it is typed. */
 	async startSecondStep(now: number): Promise<string> {
-		return startSecondStep(this.sql, now);
+		return step.startSecondStep(this.sql, now);
 	}
 
 	/** The backup codes, returned only now; undefined for a wrong code. */
 	async finishSecondStep(code: string, session: string, now: number) {
-		const codes = await finishSecondStep(this.sql, code, session, now);
+		const codes = await step.finishSecondStep(this.sql, code, session, now);
 		if (codes) endAdminKeys(this.sql);
 		return codes;
 	}
 
-	async enterSecondStep(code: string, session: string, now: number): Promise<SecondStepResult> {
-		return enterSecondStep(this.sql, code, session, now);
+	/** Without `keep`, the code counts for one act alone. */
+	async enterSecondStep(
+		code: string,
+		session: string,
+		now: number,
+		keep = true
+	): Promise<step.SecondStepResult> {
+		return step.enterSecondStep(this.sql, code, session, now, keep);
+	}
+
+	async hasSecondStep(): Promise<boolean> {
+		return step.hasSecondStep(this.sql);
+	}
+
+	/** They set it up again before their role does anything, and sign in again first. */
+	async clearSecondStep(): Promise<void> {
+		step.clearSecondStep(this.sql);
+		await this.endAllSessions();
+	}
+
+	async endAdminKeys(): Promise<void> {
+		endAdminKeys(this.sql);
 	}
 
 	/** The sign-ins that still count, so a device signed out of is told nothing more. */

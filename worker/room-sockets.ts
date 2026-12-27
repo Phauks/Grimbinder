@@ -36,7 +36,8 @@ export type Attachment =
 	| { role: 'waiting'; memberId: string; voice?: true }
 	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
 	| { role: 'town'; townId: string; shape?: boolean }
-	| { role: 'admin' }
+	/** `account`: whose, to close it when they stop being an admin. */
+	| { role: 'admin'; account?: string }
 	/**
 	 * A program on someone's own `computer` (call-host.ts): it carries the call from the time
 	 * `from` on, once picked, and can send `up` Mbps, of which `near` people in it take none.
@@ -144,6 +145,17 @@ export function tellAdminWatching(
 		send(socket, { type: 'admin-watching', on });
 		if (who.role === 'host') send(socket, { type: 'grimoire-wanted', on });
 	}
+}
+
+/** This account is no admin now, so it watches the room no longer. */
+export function closeAdmin(ctx: DurableObjectState, account: string): void {
+	const watching = ctx.getWebSockets().filter((socket) => {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		return who?.role === 'admin' && who.account === account;
+	});
+	if (!watching.length) return;
+	for (const socket of watching) refuseNoRoom(socket);
+	tellAdminWatching(ctx);
 }
 
 /** Whether the Storyteller's device is connected now, leaving out one that is going. */

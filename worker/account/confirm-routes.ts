@@ -146,7 +146,7 @@ async function secondStep(
 	auth: Authenticated & { userId: string },
 	action: string
 ): Promise<Response> {
-	if (!(await isAdminAccount(env, url, auth.user.email))) return fail(404, 'Not found.');
+	if (!(await isAdminAccount(env, url, auth.user))) return fail(404, 'Not found.');
 	const user = userStub(env, auth.userId);
 	const now = Date.now();
 	if (action === 'start') {

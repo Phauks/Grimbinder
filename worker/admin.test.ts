@@ -158,8 +158,9 @@ describe('admin routes', () => {
 	it('trust no admin where sign-in codes are shown on screen', async () => {
 		const env = { ...testEnv, ADMINS_TRUST_PREVIEW_SIGN_IN: undefined };
 		const local = new URL('http://localhost/');
-		expect(await isAdminAccount(env, local, ADMIN_EMAIL)).toBe(false);
-		expect(await isAdminAccount(testEnv, local, ADMIN_EMAIL)).toBe(true);
+		const admin = { id: (await theAdmin()).id, email: ADMIN_EMAIL };
+		expect(await isAdminAccount(env, local, admin)).toBe(false);
+		expect(await isAdminAccount(testEnv, local, admin)).toBe(true);
 	});
 });
 
@@ -282,21 +283,20 @@ describe('reports', () => {
 		const box = localReports(testEnv, 'emails');
 		const draft = { kind: 'removal', title: 'Harm', body: 'Words' } as const;
 		const now = Date.now();
-		const admins = testEnv.ADMIN_EMAILS!.split(',');
 		const add = async (at: number, kind: ReportKind = 'removal', sendId?: string) =>
 			(await box.add({ ...draft, kind, ...(sendId ? { sendId } : {}) }, at))!;
 		const sent = await add(now, 'removal', 'send-id-1');
-		expect(await box.adminsToTell(sent, now)).toEqual(admins);
+		expect(await box.worthTelling(sent, now)).toBe(true);
 		// The same report again after a lost answer, and one everyone reads.
 		expect(await add(now + 1, 'removal', 'send-id-1')).toBe(sent);
-		expect(await box.adminsToTell(sent, now + 1)).toEqual([]);
-		expect(await box.adminsToTell(await add(now + 2, 'bug'), now + 2)).toEqual([]);
+		expect(await box.worthTelling(sent, now + 1)).toBe(false);
+		expect(await box.worthTelling(await add(now + 2, 'bug'), now + 2)).toBe(false);
 
 		for (let i = 0; i < 9; i++) await add(now + 10 + i);
 		const flood = now + 30;
-		expect(await box.adminsToTell(await add(flood), flood)).toEqual([]);
+		expect(await box.worthTelling(await add(flood), flood)).toBe(false);
 		const later = flood + 2 * 60 * 60 * 1000;
-		expect(await box.adminsToTell(await add(later), later)).toEqual(admins);
+		expect(await box.worthTelling(await add(later), later)).toBe(true);
 		// The email says which report, and nothing of what is in it.
 		const { subject, text } = reportEmail(ADMIN_EMAIL, sent);
 		expect(text).toContain(`/reports#${sent}`);

@@ -59,6 +59,9 @@ export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status
 /** What the server did to keep an admin account in check (worker/admin-act.ts, account/confirm-routes.ts). */
 export type GuardAction = 'delete-stopped' | 'step-replaced';
 
+/** What an owner did to the team (worker/team.ts). */
+export type TeamAction = 'role-admin' | 'role-ended' | 'step-reset';
+
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
@@ -199,6 +202,7 @@ export interface StoredLogLine {
 		| SiteAction
 		| KeyAction
 		| GuardAction
+		| TeamAction
 		| PictureAction
 		| NewsAction
 		| UsageAction

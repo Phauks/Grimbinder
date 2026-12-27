@@ -254,7 +254,7 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The News, Downloads, Diagnostics, Server, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The News, Downloads, Diagnostics, Server, Team, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
@@ -266,6 +266,7 @@ export interface MoreNavItem extends Omit<NavItem, 'path'> {
 		| '/diagnostics'
 		| '/server'
 		| '/admin-log'
+		| '/team'
 		| '/plans'
 		| '/sponsor'
 		| '/forum'
@@ -342,6 +343,14 @@ const ADMIN_LOG_ITEM: MoreNavItem = {
 	path: '/admin-log',
 	label: 'shell.navAdminLog',
 	icon: 'history'
+};
+
+/** Who the admins are, in the Admin group; only owners change it (Trevor, 2026-12-27). */
+const TEAM_ITEM: MoreNavItem = {
+	id: 'team',
+	path: '/team',
+	label: 'shell.navTeam',
+	icon: 'protected'
 };
 
 /** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
@@ -455,6 +464,7 @@ export function menuGroups(
 								GAME_HISTORY_ITEM,
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
+								TEAM_ITEM,
 								ADMIN_LOG_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
 								...(open.support ? [] : [SUPPORT_ITEM]),
