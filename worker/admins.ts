@@ -10,7 +10,11 @@ import { emailSender, type EmailEnv } from './account/email.ts';
 import { directoryStub, userStub, type AccountEnv } from './account/objects.ts';
 import type { TeamSettings } from './account/objects/team.ts';
 import type { Authenticated } from './account/objects/user.ts';
-import type { SecondStep } from '../src/lib/core/protocol/account/account-protocol.ts';
+import type {
+	AccountUser,
+	SessionInfo
+} from '../src/lib/core/protocol/account/account-protocol.ts';
+import { MODERATOR_RULES_AT } from '../src/lib/core/protocol/admin/moderator-protocol.ts';
 
 export interface AdminsEnv extends EmailEnv, AccountEnv, TeamSettings {
 	/**
@@ -49,13 +53,15 @@ export async function teamRole(
 export const namesOwner = async (env: AdminsEnv, email: string): Promise<boolean> =>
 	(await directoryStub(env)?.namesOwner(email, settings(env))) ?? false;
 
-/** Whether the account is an admin's, or an owner's. */
+const isAdminRole = (role: TeamRole | undefined): boolean => role === 'owner' || role === 'admin';
+
+/** Whether the account is an admin's, or an owner's; a moderator's is not. */
 export async function isAdminAccount(
 	env: AdminsEnv,
 	url: URL,
 	account: { id: string; email: string }
 ): Promise<boolean> {
-	return (await teamRole(env, url, account)) !== undefined;
+	return isAdminRole(await teamRole(env, url, account));
 }
 
 /** Everyone with a role, and the addresses the settings name. */
@@ -66,7 +72,8 @@ export const teamList = async (env: AccountEnv & TeamSettings) =>
 export async function teamEmails(env: AccountEnv & TeamSettings): Promise<string[]> {
 	const team = await teamList(env);
 	if (!team) return [];
-	const listed = await Promise.all(team.listed.map(({ id }) => userStub(env, id).profile()));
+	const admins = team.listed.filter(({ role }) => role === 'admin');
+	const listed = await Promise.all(admins.map(({ id }) => userStub(env, id).profile()));
 	const all = [...team.owners, ...team.named, ...listed.flatMap((user) => user ?? [])];
 	return [...new Set(all.map(({ email }) => email))];
 }
@@ -75,20 +82,48 @@ export async function teamEmails(env: AccountEnv & TeamSettings): Promise<string
  * Whether this session has admin rights: an admin's account that passed its second step
  * (account/objects/second-step.ts; Trevor, 2026-12-22). Every admin route asks this one
  * function, which no API key passes. The local server lets an admin in who hasn't set the step up.
+ * One chosen in the app first says they are 18 or over and agrees to the rules, as moderators do.
  */
 export async function isAdmin(env: AdminsEnv, url: URL, auth: Authenticated): Promise<boolean> {
-	const passed =
-		auth.secondStep === 'passed' ||
-		(auth.secondStep === 'none' && env.ADMINS_TRUST_PREVIEW_SIGN_IN === 'on');
-	return passed && isAdminAccount(env, url, auth.user);
+	if (!passedStep(env, auth)) return false;
+	const role = await teamRole(env, url, auth.user);
+	return isAdminRole(role) && !(await mustAgree(env, role, auth.user));
 }
 
-/** What an admin's session has yet to do for its rights; undefined for other accounts. */
-export async function secondStepFor(
+const passedStep = (env: AdminsEnv, { secondStep }: Authenticated): boolean =>
+	secondStep === 'passed' || (secondStep === 'none' && env.ADMINS_TRUST_PREVIEW_SIGN_IN === 'on');
+
+/** What a session may do for its account's role, and has yet to do first. */
+export async function roleRights(
 	env: AdminsEnv,
 	url: URL,
 	auth: Authenticated
-): Promise<SecondStep | undefined> {
-	if (!(await isAdminAccount(env, url, auth.user))) return undefined;
-	return ({ none: 'set-up', asked: 'enter', passed: 'done' } as const)[auth.secondStep];
+): Promise<Pick<SessionInfo, 'admin' | 'moderator' | 'agrees' | 'secondStep'>> {
+	const role = await teamRole(env, url, auth.user);
+	if (!role) return { admin: false };
+	const passed = passedStep(env, auth);
+	const agrees = passed && (await mustAgree(env, role, auth.user));
+	return {
+		admin: passed && isAdminRole(role) && !agrees,
+		...(role === 'moderator' && {
+			moderator: agrees ? ('agree' as const) : passed ? ('ready' as const) : ('step' as const)
+		}),
+		...(agrees && isAdminRole(role) && { agrees }),
+		secondStep: ({ none: 'set-up', asked: 'enter', passed: 'done' } as const)[auth.secondStep]
+	};
+}
+
+/**
+ * Whether they have yet to say they are 18 or over and yes to today's rules, before they read what
+ * people reported. Not asked of those Cloudflare's settings named, who are the site's own.
+ */
+async function mustAgree(
+	env: AdminsEnv,
+	role: TeamRole | undefined,
+	{ id, adult, suspended }: AccountUser
+): Promise<boolean> {
+	if (!role || role === 'owner') return false;
+	const entry = await directoryStub(env)?.listedRole(id);
+	if (role === 'admin' && entry?.by === undefined) return false;
+	return !adult || !!suspended || entry?.agreed?.rules !== MODERATOR_RULES_AT;
 }

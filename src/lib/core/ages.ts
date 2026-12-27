@@ -29,6 +29,8 @@ export const AGES = {
 	forum: 18,
 	/** Asking the general public how to rule, and answering them: both are strangers. */
 	'public-rulings': 18,
+	/** Reading what people reported (admin/moderator-protocol.ts). */
+	moderator: 18,
 	/** Asking the AI Helper: the makers of its models want extra safeguards for anyone younger. */
 	helper: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
@@ -48,6 +50,7 @@ export type AdultFeature =
 	| 'call-host'
 	| 'forum'
 	| 'public-rulings'
+	| 'moderator'
 	| 'helper'
 	| 'pro'
 	| 'code';

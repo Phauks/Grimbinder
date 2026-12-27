@@ -2,6 +2,7 @@ import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SecondStepKey } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { ADMIN_LOG_API, type AdminLog } from '../src/lib/core/protocol/admin/act-protocol.ts';
+import { MODERATOR_AGREE_API } from '../src/lib/core/protocol/admin/moderator-protocol.ts';
 import {
 	TEAM_API,
 	TEAM_CHANGE_API,
@@ -57,6 +58,11 @@ async function team(by: Device): Promise<Team> {
 const memberOf = async (by: Device, email: string): Promise<TeamMember | undefined> =>
 	(await team(by)).members.find((member) => member.email === email);
 const isAdmin = async (who: Device) => (await who.session()).admin;
+/** What a new admin does first: says they are 18 or over and yes to the rules. */
+async function agree(who: Device): Promise<void> {
+	await who.put('/api/account/adult', { adult: true });
+	expect((await who.post(MODERATOR_AGREE_API)).status).toBe(204);
+}
 
 async function withStep(who: Device): Promise<() => Promise<string>> {
 	const { key } = (await (await who.post(`${STEP}/start`)).json()) as SecondStepKey;
@@ -78,13 +84,15 @@ describe('the team', () => {
 		const person = await signedIn('person@example.com', 'Person');
 
 		expect((await person.post(TEAM_API)).status).toBe(404);
-		expect((await change(person, { action: 'add', who: 'Person' })).status).toBe(404);
-		expect(await team(admin)).toMatchObject({ owned: true, owner: false });
-		expect((await change(admin, { action: 'add', who: 'Person' })).status).toBe(403);
+		expect((await change(person, { action: 'add', who: 'Person', role: 'admin' })).status).toBe(
+			404
+		);
+		expect(await team(admin)).toMatchObject({ owned: true, mine: 'admin' });
+		expect((await change(admin, { action: 'add', who: 'Person', role: 'admin' })).status).toBe(409);
 		expect(await isAdmin(person)).toBe(false);
 
-		const { members, owner: mayChange } = await team(owner);
-		expect(mayChange).toBe(true);
+		const { members, mine } = await team(owner);
+		expect(mine).toBe('owner');
 		// Owners first, the one with no account too.
 		expect(members.map(({ role }) => role).lastIndexOf('owner')).toBe(1);
 		expect(members.find(({ email }) => email === 'owner-2@example.com')).not.toHaveProperty('id');
@@ -96,9 +104,15 @@ describe('the team', () => {
 		const owner = await ownerOne();
 		const tenth = await signedIn('tenth@example.com', 'TheTenth');
 
-		const added = await change(owner, { action: 'add', who: '@thetenth' });
+		const added = await change(owner, { action: 'add', who: '@thetenth', role: 'admin' });
 		expect(added.status).toBe(200);
+		// Nothing of the admins' before they agree to the rules.
+		expect(await tenth.session()).toMatchObject({ admin: false, agrees: true });
+		expect((await tenth.post(TEAM_API)).status).toBe(404);
+		expect((await tenth.post(MODERATOR_AGREE_API)).status).toBe(409);
+		await agree(tenth);
 		expect(await isAdmin(tenth)).toBe(true);
+		expect(await tenth.session()).not.toHaveProperty('agrees');
 		expect(await memberOf(owner, 'tenth@example.com')).toMatchObject({
 			id: tenth.id,
 			role: 'admin',
@@ -108,7 +122,9 @@ describe('the team', () => {
 		expect(emailed('someone is now an admin')).toEqual(
 			expect.arrayContaining(['owner-2@example.com', ADMIN_EMAIL, 'tenth@example.com'])
 		);
-		expect((await change(owner, { action: 'add', who: 'tenth@example.com' })).status).toBe(409);
+		expect(
+			(await change(owner, { action: 'add', who: 'tenth@example.com', role: 'admin' })).status
+		).toBe(409);
 		// Their own copy says so, without who.
 		const { data } = await runExport(tenth);
 		expect(data).toMatchObject({ teamRole: { role: 'admin' } });
@@ -132,13 +148,15 @@ describe('the team', () => {
 		const other = await signedIn('owner-2@example.com', 'OwnerTwo');
 		expect((await change(owner, { action: 'remove', account: other.id })).status).toBe(409);
 		expect(await isAdmin(other)).toBe(true);
-		expect((await change(owner, { action: 'add', who: 'nobody-at-all' })).status).toBe(409);
-		expect((await change(owner, { action: 'add', who: ' ' })).status).toBe(400);
+		expect(
+			(await change(owner, { action: 'add', who: 'nobody-at-all', role: 'admin' })).status
+		).toBe(409);
+		expect((await change(owner, { action: 'add', who: ' ', role: 'admin' })).status).toBe(400);
 
 		const rude = await signedIn('rude@example.com', 'Rude');
 		const suspend = { action: 'suspend', account: rude.id, rule: 'spam', reason: 'Ads.', days: 7 };
 		expect((await owner.post('/api/admin/act', suspend)).status).toBe(200);
-		expect((await change(owner, { action: 'add', who: 'Rude' })).status).toBe(409);
+		expect((await change(owner, { action: 'add', who: 'Rude', role: 'admin' })).status).toBe(409);
 		// Nobody suspends an admin before the role is gone.
 		const act = { ...suspend, account: other.id };
 		expect((await owner.post('/api/admin/act', act)).status).toBe(409);
@@ -148,7 +166,7 @@ describe('the team', () => {
 		const owner = await signedIn('owner-2@example.com', 'OwnerTwo');
 		const next = await withStep(owner);
 		await signedIn('coded@example.com', 'Coded');
-		const add = { action: 'add', who: 'Coded' } as const;
+		const add = { action: 'add', who: 'Coded', role: 'admin' } as const;
 		// It set the step up a moment ago, which is enough for a deletion and not for this.
 		expect((await change(owner, add)).status).toBe(403);
 		const code = await next();
@@ -186,7 +204,10 @@ describe('the team', () => {
 		};
 		for (const [name, end] of Object.entries(ended)) {
 			const watcher = await signedIn(`watch-${name}@example.com`, `Watch${name}`);
-			expect((await change(owner, { action: 'add', who: `Watch${name}` })).status).toBe(200);
+			expect(
+				(await change(owner, { action: 'add', who: `Watch${name}`, role: 'admin' })).status
+			).toBe(200);
+			await agree(watcher);
 			const watching = await RoomPhone.watch(code, watcher);
 			expect((await end(watcher.id)).status).toBe(200);
 			await watching.until(() => watching.closed, `${name}: the game to close`);

@@ -25,6 +25,7 @@ import {
 	waitingSessions,
 	type SessionValue
 } from './cookies.ts';
+import { isAdminAccount } from '../admins.ts';
 import { accountType } from './account-type.ts';
 import { userStub, type Authenticated } from './objects.ts';
 import { fail, json, readBody, sessionInfo, type Env } from './routes.ts';
@@ -123,8 +124,9 @@ async function list(
 ): Promise<Response> {
 	const row = async (found: SignedIn, inUse: boolean): Promise<DeviceAccount> => {
 		const { id, email, username, icon } = found.user;
-		const [{ pro, secondStep }, looks] = await Promise.all([
+		const [{ pro }, admin, looks] = await Promise.all([
 			accountType(env, url, found.userId, found),
+			isAdminAccount(env, url, found.user),
 			inUse ? undefined : profileLook(env, id)
 		]);
 		return {
@@ -133,7 +135,7 @@ async function list(
 			username,
 			icon,
 			inUse,
-			admin: secondStep !== undefined,
+			admin,
 			pro: pro === true,
 			...(looks && { look: looks })
 		};

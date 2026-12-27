@@ -51,8 +51,11 @@
 	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 
 	const WORDS = { what: doneWords, by: byWords, about: aboutWords, why: whyWords };
-	/** The key a change came with, by its name. */
-	const keyName = (line: LogLine) => (sourceOf(line) === 'key' && line.key ? [line.key] : []);
+	/** The key a change came with, by its name, or that a moderator made it. */
+	const detailOf = (line: LogLine): string[] => [
+		...(sourceOf(line) === 'key' && line.key ? [line.key] : []),
+		...(line.moderator ? [t('team.role.moderator')] : [])
+	];
 
 	type Column = 'what' | 'by' | 'source' | 'about' | 'why' | 'when';
 	const columns = $derived<DataColumn<Column, LogLine>[]>([
@@ -81,7 +84,7 @@
 			secondLine: true,
 			filterKind: 'pick',
 			// Both, so the filter offers every key's changes and one key's.
-			value: (line) => [sourceWords(line), ...keyName(line)]
+			value: (line) => [sourceWords(line), ...detailOf(line)]
 		},
 		{
 			id: 'about',
@@ -118,7 +121,7 @@
 	<span class="from">
 		<span class="icon"><Icon name={ICON[sourceOf(line)]} /></span>
 		<span class="names"
-			><span>{sourceWords(line)}</span>{#each keyName(line) as name (name)}<span class="muted"
+			><span>{sourceWords(line)}</span>{#each detailOf(line) as name (name)}<span class="muted"
 					>{name}</span
 				>{/each}</span
 		>
