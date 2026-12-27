@@ -4,7 +4,7 @@
  * itself uses. The app's own addresses may change with any deploy; what these promise is in
  * api-guide/version.ts.
  */
-import { API_CALLS } from '../src/lib/core/api-guide/index.ts';
+import { ALL_API_CALLS } from '../src/lib/core/api-guide/index.ts';
 import { API_BASE } from '../src/lib/core/api-guide/version.ts';
 import { isKeyRequest } from './account/routes.ts';
 import { fail } from './friends/routes.ts';
@@ -16,7 +16,7 @@ export type ApiVersionEnv = LimitsEnv & { API_USES: RateLimit };
 const VERSIONED = /^\/api\/v\d+(\/|$)/;
 
 /** Each call's method and the addresses it answers, `<…>` standing for one part of them. */
-const CALLS = API_CALLS.flatMap(({ calls }) => calls).map(({ method, path, orAt, needs }) => ({
+const CALLS = ALL_API_CALLS.flatMap(({ calls }) => calls).map(({ method, path, orAt, needs }) => ({
 	method,
 	needs,
 	paths: [path, ...(orAt ? [orAt] : [])].map(

@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { API_VERSION, apiCall } from '#lib/core/api-guide/index.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import GuideDownload from '#lib/features/modes/GuideDownload.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
@@ -25,7 +26,7 @@
 	}
 	let { chosen }: Props = $props();
 
-	const call = $derived(chosen === undefined ? undefined : apiCall(chosen));
+	const call = $derived(chosen === undefined ? undefined : apiCall(chosen, account.admin));
 
 	/** Side by side from 60rem of the page's own width. */
 	let width = $state(0);
@@ -35,7 +36,10 @@
 
 <Page title={t('developers.title')}>
 	{#snippet subtitle()}{t('developers.version', { version: API_VERSION })}{/snippet}
-	{#snippet actions()}<GuideDownload name="api-guide" text={apiGuideText} />{/snippet}
+	{#snippet actions()}<GuideDownload
+			name="api-guide"
+			text={(format) => apiGuideText(format, account.admin)}
+		/>{/snippet}
 	<div class="wrap" bind:clientWidth={width}>
 		{#if wide}
 			<Columns

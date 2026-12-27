@@ -1,8 +1,8 @@
 import { SITE_URL } from '#lib/core/brand.ts';
 import {
-	API_CALLS,
 	API_STATUSES,
 	API_VERSION,
+	apiCallsFor,
 	KEY_HEADER,
 	type ApiCall,
 	type CallNeed
@@ -44,8 +44,8 @@ export function curl({ method, needs, example }: ApiCall): string {
 	return parts.join(' \\\n  ');
 }
 
-/** The whole page as one file to download, for a person or an AI agent. */
-export function apiGuideText(format: GuideFormat): string {
+/** The page as one file to download, for a person or an AI agent; all an admin sees, for one. */
+export function apiGuideText(format: GuideFormat, admin: boolean): string {
 	const { heading, code, block, fields, line, text } = guideWriter(format);
 	const version = API_VERSION;
 	heading(1, `${t('developers.title')}: ${t('developers.version', { version })}`);
@@ -59,7 +59,7 @@ export function apiGuideText(format: GuideFormat): string {
 	heading(2, t('developers.readAnswer'));
 	line(t('developers.readAnswer.text'));
 	for (const [status, means] of API_STATUSES) line(`${code(String(status))}: ${means}`);
-	for (const group of API_CALLS) {
+	for (const group of apiCallsFor(admin)) {
 		for (const call of group.calls) {
 			heading(2, `${t(`developers.group.${group.id}`)}: ${call.name}`);
 			line(code(`${call.method} ${SITE_URL}${call.path}`));

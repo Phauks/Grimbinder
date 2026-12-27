@@ -1,8 +1,9 @@
 /**
  * The API other people's apps, scripts and sites may use, call by call (plan M208), for the API
  * page and its download, and what `/api/v1/` serves (worker/api-version.ts). A new call for other
- * people's scripts gets an entry here; `api-guide.test.ts` fails for a permission no call uses. The calls of an admin key are in docs/api-keys.md alone.
+ * people's scripts gets an entry here; `api-guide.test.ts` fails for a permission no call uses.
  */
+import { ADMIN_CALLS } from './admin.ts';
 import type { ApiCall, ApiCallGroup } from './guide.ts';
 import { ANSWER_CALL, ASK_CALL, FRIENDS_CALL, REMOVE_CALL, REQUESTS_CALL } from './friends.ts';
 import { FEEDBACK_CALL, HISTORY_CALL } from './history.ts';
@@ -44,6 +45,7 @@ import {
 	VERSION_CALL
 } from './workshop.ts';
 
+/** What everyone sees. */
 export const API_CALLS: readonly ApiCallGroup[] = [
 	{ id: 'open', calls: [OPEN_GAMES_CALL, LIST_CALL, ITEM_CALL, FILE_CALL, PICTURE_CALL] },
 	{ id: 'key', calls: [KEY_CALL] },
@@ -79,8 +81,16 @@ export const API_CALLS: readonly ApiCallGroup[] = [
 	}
 ];
 
-export const apiCall = (id: string): ApiCall | undefined =>
-	API_CALLS.flatMap(({ calls }) => calls).find((call) => call.id === id);
+/** What an admin sees: the calls of an admin key too, last. */
+export const ALL_API_CALLS: readonly ApiCallGroup[] = [...API_CALLS, ADMIN_CALLS];
+
+/** The groups this person sees. */
+export const apiCallsFor = (admin: boolean) => (admin ? ALL_API_CALLS : API_CALLS);
+
+export const apiCall = (id: string, admin = false): ApiCall | undefined =>
+	apiCallsFor(admin)
+		.flatMap(({ calls }) => calls)
+		.find((call) => call.id === id);
 
 /** What a key is sent in. */
 export const KEY_HEADER = 'Authorization: Bearer key.<account id>.<key id>.<secret>';

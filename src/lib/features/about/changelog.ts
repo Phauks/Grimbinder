@@ -1,8 +1,9 @@
 /**
  * The changelog, filled from the repository's history at build time (build-info.ts) instead
  * of by hand: every merged PR, newest first, by the day it merged. Releases come from git tags
- * (`v0.5.0`), so until the first one everything is Unreleased. This replaces the Keep a
- * Changelog page that was to stay empty until 1.0 (2026-10-15).
+ * (`v0.5.0`), so until the first one everything is unreleased: under the running version's name
+ * while that is a release candidate. This replaces the Keep a Changelog page that was to stay
+ * empty until 1.0 (2026-10-15).
  */
 import type { BuildCommit, Changes } from './update-notes.ts';
 
@@ -21,13 +22,16 @@ export interface ChangeHistory {
 	complete: boolean;
 }
 
+/** A version still being tested before its release, such as `1.0.0.RC1`. */
+const CANDIDATE = /\.RC\d+$/;
+
 export interface ChangelogDay {
 	date: string;
 	changes: Changes;
 }
 
 export interface ChangelogRelease {
-	/** e.g. '0.5.0'; `null` for changes not yet released. */
+	/** e.g. '0.5.0', or the candidate being tested; `null` for other changes not yet released. */
 	version: string | null;
 	/** The day of its newest change. */
 	date: string;
@@ -36,13 +40,16 @@ export interface ChangelogRelease {
 }
 
 /**
- * The history in the page's order: a block per release (Unreleased first), and in each a list
- * per day. Only the very last list is marked incomplete when the history stops short.
+ * The history in the page's order: a block per release (unreleased changes first), and in each
+ * a list per day. Only the very last list is marked incomplete when the history stops short.
+ * `running` is the build's version: a release candidate names the changes no tag holds yet,
+ * which are all part of it.
  */
-export function changelogReleases(history: ChangeHistory): ChangelogRelease[] {
+export function changelogReleases(history: ChangeHistory, running?: string): ChangelogRelease[] {
+	const candidate = running && CANDIDATE.test(running) ? running : null;
 	const releases: ChangelogRelease[] = [];
 	for (const change of history.changes) {
-		const version = change.release ?? null;
+		const version = change.release ?? candidate;
 		let release = releases.at(-1);
 		if (!release || release.version !== version) {
 			release = { version, date: change.date, count: 0, days: [] };

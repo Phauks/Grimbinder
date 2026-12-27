@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NameText from '#lib/ui/primitives/NameText.svelte';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
+	import TalkingDots from './captions/TalkingDots.svelte';
 	import { captionsModel } from './captions/captions-model.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
@@ -23,6 +24,8 @@
 			.filter(Boolean)
 	);
 
+	const talking = $derived(call.captions.talking);
+
 	let box = $state<HTMLElement>();
 	/** Scrolled back to read: new lines wait below rather than pull it down. */
 	let back = false;
@@ -30,7 +33,8 @@
 		if (box) back = box.scrollHeight - box.scrollTop - box.clientHeight > box.clientHeight / 2;
 	}
 	$effect(() => {
-		if (call.captions.lines.length && box && !back) box.scrollTop = box.scrollHeight;
+		if ((call.captions.lines.length || talking.length) && box && !back)
+			box.scrollTop = box.scrollHeight;
 	});
 </script>
 
@@ -55,7 +59,16 @@
 				>
 				{line.text}
 			</p>
-		{:else}
+		{/each}
+		<!-- Hidden from screen readers, which read the line itself when it comes. -->
+		{#each talking as speaker (speaker)}
+			<p aria-hidden="true" data-testid="talking">
+				<strong><NameText name={call.names[speaker] ?? ''} colour={call.colours[speaker]} /></strong
+				>
+				<TalkingDots />
+			</p>
+		{/each}
+		{#if !call.captions.lines.length && !talking.length}
 			{#if captionsModel.state === 'ready'}
 				<p class="hint">
 					{from.length
@@ -63,7 +76,7 @@
 						: t('voice.captions.none')}
 				</p>
 			{:else}<CaptionsDownload turnsOn="captions" />{/if}
-		{/each}
+		{/if}
 	</div>
 </div>
 

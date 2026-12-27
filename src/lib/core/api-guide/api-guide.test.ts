@@ -8,16 +8,24 @@ import {
 } from '#lib/core/protocol/account/account-keys.ts';
 import { readPublish, workshopChecksum } from '#lib/core/workshop/workshop.ts';
 import type { WorkshopPublishRequest } from '#lib/core/workshop/workshop.ts';
-import { API_CALLS, apiCall } from './index.ts';
+import { ALL_API_CALLS, API_CALLS, apiCall } from './index.ts';
 import { PROFILE_IDS } from './profile.ts';
 import { checksum } from './publish-checksum.js';
 
-const calls = API_CALLS.flatMap((group) => group.calls);
+const calls = ALL_API_CALLS.flatMap((group) => group.calls);
 
 describe('the API guide', () => {
 	it('gives every call a page of its own', () => {
 		expect(new Set(calls.map(({ id }) => id)).size).toBe(calls.length);
-		for (const call of calls) expect(apiCall(call.id)).toBe(call);
+		for (const call of calls) expect(apiCall(call.id, true)).toBe(call);
+	});
+
+	it('shows the calls of an admin key to admins alone', () => {
+		const forAdmins = calls.filter(({ needs }) => needs.startsWith('admin'));
+		expect(forAdmins).toHaveLength(7);
+		const everyone = API_CALLS.flatMap((group) => group.calls);
+		expect(everyone).toEqual(calls.filter((call) => !forAdmins.includes(call)));
+		for (const { id } of forAdmins) expect(apiCall(id)).toBeUndefined();
 	});
 
 	it('has a call for every permission a key can be given', () => {
@@ -28,7 +36,7 @@ describe('the API guide', () => {
 		const unused = GRANTABLE_SCOPES.filter((scope) => {
 			const area = scope.split(/[.:]/)[0];
 			const whole = `${area}:${scope.split(':')[1]}` as KeyScope;
-			if (area === 'admin' || scope === whole) return false;
+			if (scope === whole) return false;
 			return !scopes.includes(scope) && !scopes.includes(whole);
 		});
 		expect(unused, 'a permission that does nothing').toEqual([]);

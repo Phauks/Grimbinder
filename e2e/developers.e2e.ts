@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
 import { goTo } from './shell.ts';
 
 // The API page (Trevor, 2026-12-26: "there should be a page for it here as well", picked "A:
@@ -63,4 +64,25 @@ test('a laptop shows the list, the call and its example side by side', async ({ 
 	// The list opens at the chosen call, even its last.
 	await page.goto('/developers/ai-statement');
 	await expect(calls.getByRole('link', { name: 'Change the AI statement' })).toBeInViewport();
+});
+
+// Trevor, 2026-12-27, picked "A: built into the API page"; what they answer is
+// worker/admin-keys.test.ts.
+test('an admin sees the calls of an admin key last, and nobody else does', async ({
+	page
+}, testInfo) => {
+	await page.goto('/developers/admin-games');
+	const main = page.getByRole('main');
+	const calls = main.getByTestId('api-calls');
+	await expect(calls.getByRole('link')).toHaveCount(38);
+	await expect(main).not.toContainText('Games open now');
+
+	await signIn(page, listedAdmin(testInfo, 27));
+	await goTo(page, 'App', 'API');
+	await expect(calls.getByRole('heading', { name: 'Admin' })).toBeVisible();
+	await expect(calls.getByRole('link')).toHaveCount(45);
+	await calls.getByRole('link', { name: 'Update feedback' }).tap();
+	const call = main.getByTestId('api-call');
+	await expect(call).toContainText('Admin: Feedback, Write');
+	await expect(main.getByTestId('api-example')).toContainText('-X PATCH');
 });
