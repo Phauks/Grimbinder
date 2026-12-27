@@ -3,11 +3,13 @@ import {
 	ADMIN_COPIES_API,
 	ADMIN_COPIES_LIST,
 	ADMIN_COPIES_TAKE,
+	copyTime,
 	parseAdminCopyPath,
 	parseRestoreRequest
 } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import { getUser, readBody, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
+import { reportBox } from './report-box.ts';
 
 /**
  * `/api/admin/copies/*` (admin-copies-protocol.ts): the nightly copies of the shared data
@@ -29,7 +31,12 @@ export async function handleAdminCopies(
 	const answer = (body: unknown) => Response.json(body, { headers: noStore });
 
 	if (url.pathname === ADMIN_COPIES_LIST) return answer({ copies: await data.listCopies() });
-	if (url.pathname === ADMIN_COPIES_TAKE) return answer({ copy: await data.takeCopy() });
+	const line = { at: Date.now(), admin: auth.userId };
+	if (url.pathname === ADMIN_COPIES_TAKE) {
+		const copy = await data.takeCopy();
+		await reportBox(env).addLog({ ...line, action: 'backup-made' });
+		return answer({ copy });
+	}
 
 	const target = parseAdminCopyPath(url.pathname);
 	if (!target) return text('Not found', 404);
@@ -43,5 +50,12 @@ export async function handleAdminCopies(
 	if (!result) return text('Not found', 404);
 	// Who restored what, by id only, for the logs.
 	console.log(`Admin ${auth.userId} restored from ${target.id}`, JSON.stringify(result));
+	const { accounts, items, reports, games } = result;
+	await reportBox(env).addLog({
+		...line,
+		action: 'backup-restored',
+		backup: copyTime(target.id),
+		restored: { accounts: accounts.length, items: items.length, reports, games }
+	});
 	return answer(result);
 }

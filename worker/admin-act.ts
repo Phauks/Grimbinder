@@ -42,6 +42,7 @@ import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
 import { endReportedStream } from './stream-report.ts';
 import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
+import { workshop } from './workshop-api.ts';
 import type { RoomEnv } from './room-env.ts';
 
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
@@ -407,9 +408,7 @@ async function onSite(env: ActEnv, asked: SiteActRequest, admin: string): Promis
 /** The log with today's usernames, each account looked up once. */
 async function log(env: ActEnv): Promise<AdminLog> {
 	const lines = await reportBox(env).log();
-	const ids = new Set(
-		lines.flatMap(({ admin, account }) => (account ? [admin, account] : [admin]))
-	);
+	const ids = new Set(lines.flatMap(({ admin, account }) => [admin ?? [], account ?? []].flat()));
 	const names = new Map(
 		await Promise.all(
 			[...ids].map(async (id): Promise<[string, string | null]> => {
@@ -427,10 +426,25 @@ async function log(env: ActEnv): Promise<AdminLog> {
 			])
 		)
 	);
+	const items = await workshop(env)
+		?.named([...new Set(lines.flatMap(({ item }) => item ?? []))])
+		.catch(() => []);
+	const itemNames = new Map(items?.map(({ id, name }) => [id, name]));
+	const posts = new Set(lines.flatMap(({ post }) => post ?? []));
+	const titles = new Map(
+		await Promise.all(
+			[...posts].map(async (n): Promise<[number, string | null]> => [
+				n,
+				(await forum(env)?.reported({ n }))?.title || null
+			])
+		)
+	);
 	return {
 		lines: lines.map((line): LogLine => ({
 			...line,
-			adminName: names.get(line.admin) ?? null,
+			...(line.admin && { adminName: names.get(line.admin) ?? null }),
+			...(line.item && { itemName: itemNames.get(line.item) ?? null }),
+			...(line.post && { postTitle: titles.get(line.post) ?? null }),
 			...(line.account && { accountName: names.get(line.account) ?? null }),
 			...(line.group && { groupName: groups.get(line.group) ?? null })
 		}))

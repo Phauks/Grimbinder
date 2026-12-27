@@ -151,7 +151,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 		.tap();
 	await expect(details.getByTestId('admin-account-suspended')).toHaveCount(0);
 
-	// A nightly copy that failed: its warning stays on the row, and the log is still in reach.
+	// A nightly copy that failed: its warning stays on the row.
 	await admin.route('**/api/admin/status', async (route) => {
 		const answer = await route.fetch();
 		const status = (await answer.json()) as AdminStatus;
@@ -159,10 +159,24 @@ test('an admin clears a profile and suspends its account, and the person is told
 	});
 	await admin.goto('/server');
 	await expect(admin.getByRole('tab', { name: 'Backups 1' })).toBeVisible();
-	await openTab(admin, 'Admin log');
+	// Who did it and how, with the account a tap away; nothing the app does by itself is about them.
+	await goTo(admin, 'Admin', 'Admin log');
 	const log = admin.getByTestId('admin-log');
-	await expect(log.locator('tr', { hasText: name }).first()).toBeVisible();
+	const lifted = log.locator('tr', { hasText: 'Suspension lifted' }).first();
+	await expect(lifted).toContainText('Signed in');
 	expect(await crampedTables(admin)).toEqual([]);
+	await openTab(admin, 'Automatic');
+	await expect(lifted).toHaveCount(0);
+	await openTab(admin, 'Signed in');
+	const popover = await openFilter(log, 'About');
+	await popover.getByLabel('Search About', { exact: true }).fill(name);
+	await popover.getByRole('button', { name: 'Close' }).tap();
+	await expect(log.getByRole('rowheader')).toHaveCount(2);
+	await lifted.getByRole('button', { name: 'Suspension lifted' }).tap();
+	const entry = admin.getByRole('dialog', { name: 'Suspension lifted' });
+	await expect(entry).toContainText('Signed in');
+	await entry.getByRole('link', { name }).tap();
+	await expect(admin.getByTestId('admin-account-username')).toHaveText(name);
 
 	await admin.context().close();
 });

@@ -59,6 +59,7 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		['/reports', 'Reports'],
 		['/accounts', 'Accounts'],
 		['/server', 'Server'],
+		['/admin-log', 'Admin log'],
 		['/live-games', 'Live games'],
 		['/game-history', 'Game history']
 	];

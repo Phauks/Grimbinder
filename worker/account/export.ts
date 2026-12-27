@@ -133,7 +133,15 @@ async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
 	const [log, locked] = await Promise.all([box.log(userId), box.lockedAndTold(userId)]);
 	const removed = locked.map((at) => ({ at, action: 'picture-removed', rule: 'sexual' }));
 	return [
-		...log.map(({ at, action, rule, reason, days }) => ({ at, action, rule, reason, days })),
+		...log.map(({ at, action, item, post, rule, reason, days }) => ({
+			at,
+			action,
+			item,
+			post,
+			rule,
+			reason,
+			days
+		})),
 		...removed
 	].sort((a, b) => b.at - a.at);
 }
