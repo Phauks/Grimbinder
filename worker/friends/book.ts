@@ -527,6 +527,10 @@ export class FriendBook extends DurableObject {
 		this.push.drop(endpoints, kind);
 	}
 
+	async clearPush(): Promise<void> {
+		this.push.clear();
+	}
+
 	/** Every device that gets notifications, for "Download my data": its push address, not its keys. */
 	async pushDevices(): Promise<{ kind: PushKind; endpoint: string; at: number }[]> {
 		return this.push.all();

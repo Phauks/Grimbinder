@@ -249,8 +249,8 @@
 		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
 		Admins also get an email when a private report arrives, when an admin key is made or changed, when
 		a code they hand out is used up, and, so that a stolen admin account is noticed, when an admin deletes
-		an account or a group (with its name), restores a copy, changes their second step or signs another
-		admin out. We send no other email.
+		an account or a group (with its id and the day it is erased), reaches the limit on deletions, restores
+		a copy, changes their second step or signs another admin out. We send no other email.
 	</p>
 </PageSection>
 

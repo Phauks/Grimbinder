@@ -9,6 +9,7 @@ import {
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+import type { Closing } from '../src/lib/core/protocol/account/closing.ts';
 import { adminSignedOutEmail } from './account/email.ts';
 import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
@@ -38,15 +39,16 @@ async function listAccounts(env: Env, url: URL): Promise<AdminAccount[]> {
 
 async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccount | null> {
 	const user = userStub(env, id);
-	const found = await user.profile();
-	if (!found) return null;
-	const profile = await withGiverNames(env, found);
+	const standing = await user.standing();
+	if (standing.state === 'gone') return null;
+	const profile = await withGiverNames(env, standing.user);
 	const [sessions, hasLook, credit, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
 		directoryStub(env)?.credit(id),
 		isAdminAccount(env, url, profile.email),
-		hasPlan(env, url, user)
+		// Closing it ended its plan, which the payment company may not have told us yet.
+		standing.state === 'open' && hasPlan(env, url, user)
 	]);
 	return {
 		id,
@@ -63,8 +65,17 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		pro,
 		...(profile.suspended && { suspended: profile.suspended }),
 		// With a code's name, which is only for admins.
-		...(profile.given && { given: found.given?.fromCode ? found.given : profile.given })
+		...(profile.given && {
+			given: standing.user.given?.fromCode ? standing.user.given : profile.given
+		}),
+		...(standing.state === 'closed' && { closing: await namedClosing(env, standing.closing) })
 	};
+}
+
+/** With the admin's username of today in place of their account. */
+async function namedClosing(env: Env, { at, until, by, rule }: Closing) {
+	const admin = await userStub(env, by).profile();
+	return { at, until, by: admin?.username ?? null, ...(rule && { rule }) };
 }
 
 function answer(account: AdminAccount | null): Response {
@@ -101,8 +112,9 @@ export async function handleAdminAccounts(
 	const target = parseAdminAccountPath(url.pathname);
 	if (!target) return text('Not found', 404);
 	const user = userStub(env, target.id);
-	const profile = await user.profile();
-	if (!profile) return text('Not found', 404);
+	const standing = await user.standing();
+	if (standing.state === 'gone') return text('Not found', 404);
+	const profile = standing.user;
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
 		await reportBox(env).addLog({

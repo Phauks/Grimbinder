@@ -10,7 +10,15 @@ import {
 	type ChatHeading,
 	type ChatKind
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { CHAT_TABLES, withDetails, type Row } from './chat-details.ts';
+import { ASIDE_TABLE, bringBack, dropAside } from '../set-aside.ts';
+import {
+	CHAT_TABLES,
+	dropLines,
+	dropPerson,
+	keepPerson,
+	withDetails,
+	type Row
+} from './chat-details.ts';
 import {
 	asSeen,
 	Comings,
@@ -86,7 +94,7 @@ export class AccountChatRoom extends DurableObject {
 
 	private createTables(): void {
 		this.comings.createTables();
-		this.sql.exec(CHAT_TABLES);
+		this.sql.exec(CHAT_TABLES + ASIDE_TABLE);
 	}
 
 	/**
@@ -217,7 +225,7 @@ export class AccountChatRoom extends DurableObject {
 			.exec<{ line: number }>("SELECT line FROM event WHERE kind = 'named'")
 			.toArray()
 			.map(({ line }) => line);
-		for (const line of lines) this.dropLines('id = ?', line);
+		for (const line of lines) dropLines(this.sql, 'id = ?', line);
 		return lines.map(String);
 	}
 
@@ -300,7 +308,7 @@ export class AccountChatRoom extends DurableObject {
 
 	/** A channel goes, with everything written in it. */
 	async deleteChannel(channel: number): Promise<void> {
-		this.dropLines('channel = ?', channel);
+		dropLines(this.sql, 'channel = ?', channel);
 		for (const table of ['seen', 'mute', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
 		}
@@ -662,7 +670,7 @@ export class AccountChatRoom extends DurableObject {
 	async deleteLine(me: string, channel: number, id: number, any: boolean): Promise<boolean> {
 		const line = this.message(channel, id);
 		if (!line || (line.from !== me && !any)) return false;
-		this.dropLines('id = ?', id);
+		dropLines(this.sql, 'id = ?', id);
 		return true;
 	}
 
@@ -717,17 +725,6 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(channel, id);
 	}
 
-	/** Deletes the lines `where` holds for, with everything kept about them. */
-	private dropLines(where: string, value: SqlStorageValue): void {
-		for (const table of ['version', 'reaction', 'pin', 'card', 'event', 'event_who']) {
-			this.sql.exec(
-				`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`,
-				value
-			);
-		}
-		this.sql.exec(`DELETE FROM line WHERE ${where}`, value);
-	}
-
 	/** What `me` wrote and reacted, for "Download my data". */
 	async sentBy(me: string): Promise<{
 		lines: (ChatLine & { channel: string; target?: string })[];
@@ -758,16 +755,21 @@ export class AccountChatRoom extends DurableObject {
 		return { lines, reactions, events: this.comings.about(me) };
 	}
 
+	/** An admin closed `id`'s account: what `forget` deletes goes, until `on` brings it back. */
+	async show(id: string, on: boolean): Promise<void> {
+		if (on) {
+			bringBack(this.sql, id);
+			await this.alarm();
+		} else {
+			keepPerson(this.sql, id);
+			dropPerson(this.sql, this.comings, id);
+		}
+	}
+
 	/** `id`'s account was deleted: everything they wrote goes. Returns who is left. */
 	async forget(id: string): Promise<ChatMember[]> {
-		this.dropLines('sender = ?', id);
-		for (const line of this.comings.forget(id)) this.dropLines('id = ?', line);
-		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
-		const tables = ['seen', 'mute', 'knows_channels', 'notify', 'notified', 'member', 'ruler'];
-		for (const table of tables) {
-			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
-		}
-		this.sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);
+		dropAside(this.sql, id);
+		dropPerson(this.sql, this.comings, id);
 		return (await this.info())?.members ?? [];
 	}
 
@@ -781,7 +783,7 @@ export class AccountChatRoom extends DurableObject {
 	/** Lines go a year after they were sent (MESSAGE_TTL_MS), swept at most once a day. */
 	override async alarm(): Promise<void> {
 		const now = Date.now();
-		this.dropLines('at <= ?', now - MESSAGE_TTL_MS);
+		dropLines(this.sql, 'at <= ?', now - MESSAGE_TTL_MS);
 		const oldest = this.sql.exec<{ at: number | null }>('SELECT MIN(at) AS at FROM line').one().at;
 		if (oldest !== null) {
 			await this.ctx.storage.setAlarm(Math.max(oldest + MESSAGE_TTL_MS, now + DAY_MS));

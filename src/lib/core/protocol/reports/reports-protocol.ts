@@ -169,7 +169,11 @@ export interface ReportSubject {
 		createdAt: number;
 		/** Reports about the same account from before this one. */
 		earlier: number;
+		/** An admin deleted it, and Accounts can still keep it. */
+		closed?: true;
 	};
+	/** A group an admin deleted, until it is erased at this time. */
+	closed?: number;
 }
 
 /**

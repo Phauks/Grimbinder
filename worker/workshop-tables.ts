@@ -11,6 +11,7 @@ import { ISSUE_TABLES } from './workshop-issues.ts';
 import { DAILY_TABLE } from './workshop-daily.ts';
 import { PEOPLE_TABLE } from './workshop-people.ts';
 import { REVIEW_TABLE } from './workshop-reviews.ts';
+import { ASIDE_TABLE } from './set-aside.ts';
 
 /** Where an item version's file and tests are kept in R2. */
 export function fileKey(id: string, version: number): string {
@@ -122,6 +123,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 		${ISSUE_TABLES}
 		${PEOPLE_TABLE}
 		${CREDITED_TABLES}
+		${ASIDE_TABLE}
 	`);
 	const columnsOf = (table: string) =>
 		sql

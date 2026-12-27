@@ -4,7 +4,6 @@ import {
 	maxDocs,
 	CONFIRMED_MS,
 	MAX_SESSION_MS,
-	PRIVACY_VERSION,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -48,7 +47,9 @@ import {
 	writeDoc,
 	type DocKey
 } from './docs.ts';
+import type { Closing } from '../../../src/lib/core/protocol/account/closing.ts';
 import { SITE_URL } from '../../../src/lib/core/brand.ts';
+import { CLOSING_TABLE, readClosing, writeClosing, type Standing } from './closing.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, endAdminKeys, listKeys, updateKey, type KeyReach } from './keys.ts';
@@ -62,8 +63,9 @@ import {
 import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
 import { storedSessions, type AccountKept } from './kept.ts';
 import * as gifts from './gifts.ts';
-import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
+import { moderate, MODERATION_TABLES, type Moderation } from './moderation.ts';
 import * as plan from './plan-people.ts';
+import { readProfile } from './profile.ts';
 import * as promo from './promo-gifts.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
@@ -128,7 +130,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				MODERATION_TABLES,
 				gifts.GIFT_TABLES,
 				plan.PLAN_PEOPLE_TABLES,
-				promo.PROMO_GIFT_TABLES
+				promo.PROMO_GIFT_TABLES,
+				CLOSING_TABLE
 			].join(';')
 		);
 		subscriptions.createSubscriptions(this.sql);
@@ -136,37 +139,34 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		this.sql.exec(SECOND_STEP_TABLES);
 	}
 
+	/** The account; nobody while an admin has it closed (closing.ts), as when it is deleted. */
 	private user(): User | undefined {
-		const row = this.sql
-			.exec<{
-				email: string;
-				created_at: number;
-				username: string | null;
-				icon: string | null;
-				has_password: number;
-				adult_at: number | null;
-			}>(
-				`SELECT email, created_at, (SELECT name FROM username WHERE id = 1) AS username,
-				   (SELECT character_id FROM icon WHERE id = 1) AS icon,
-				   EXISTS (SELECT 1 FROM password) AS has_password,
-				   (SELECT confirmed_at FROM adult) AS adult_at
-				 FROM profile WHERE id = 1`
-			)
-			.toArray()[0];
-		return (
-			row && {
-				id: this.accountId(),
-				email: row.email,
-				username: row.username,
-				icon: row.icon,
-				hasPassword: row.has_password === 1,
-				adult: row.adult_at !== null,
-				adultAt: row.adult_at,
-				createdAt: row.created_at,
-				...moderationOf(this.sql, Date.now()),
-				...(this.privacy()?.version !== PRIVACY_VERSION && { policyDue: PRIVACY_VERSION })
-			}
-		);
+		return readClosing(this.sql) ? undefined : this.stored();
+	}
+
+	/** The account, closed or not. */
+	private stored(): User | undefined {
+		return readProfile(this.sql, this.accountId(), this.privacy()?.version);
+	}
+
+	/** For admins, and for what drops the rows of deleted accounts: a closed one may come back. */
+	async standing(): Promise<Standing> {
+		const user = this.stored();
+		const closing = readClosing(this.sql);
+		if (!user) return { state: 'gone' };
+		return closing ? { state: 'closed', user, closing } : { state: 'open', user };
+	}
+
+	/** An admin closes it: every device is signed out. Answers with how it was first closed. */
+	async close(closing: Closing): Promise<Closing> {
+		await this.endAllSessions();
+		return writeClosing(this.sql, closing);
+	}
+
+	async reopen(now: number): Promise<void> {
+		this.sql.exec('DELETE FROM closing');
+		// The days it was closed aren't days nobody used it (use.ts).
+		noteUse(this.sql, now);
 	}
 
 	/** After the new address was confirmed (`AccountEmail.confirmChange`). Returns the old one. */
@@ -194,7 +194,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** An admin decided something about it, or it read what they did (moderation.ts). */
 	async moderate(change: Moderation): Promise<User | undefined> {
-		if (this.user()) moderate(this.sql, change);
+		if (this.stored()) moderate(this.sql, change);
 		return this.user();
 	}
 
@@ -276,7 +276,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	 * id already belongs to one (the caller picks another).
 	 */
 	async init(accountId: string, email: string, now: number, privacy: string): Promise<boolean> {
-		if (this.user()) return false;
+		if (this.stored()) return false;
 		this.sql.exec('INSERT INTO account (id, account_id) VALUES (1, ?)', accountId);
 		this.sql.exec('INSERT INTO profile (id, email, created_at) VALUES (1, ?, ?)', email, now);
 		await this.acceptPrivacy(privacy, now);
@@ -335,18 +335,18 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return `${this.accountId()}.${secret}`;
 	}
 
-	/** The profile, or undefined once the account is deleted. */
+	/** The profile, or undefined once the account is closed or deleted. */
 	async profile(): Promise<User | undefined> {
 		return this.user();
 	}
 
 	/** Its Profile look and who may see it (Trevor, 2026-12-22; worker/friends/looks.ts). */
 	async look(): Promise<AccountLook> {
-		return readLook(this.sql, this.user()?.adult === true);
+		return readLook(this.sql, this.user());
 	}
 
 	async lookPicture(rev: number): Promise<LookPicture | undefined> {
-		return readLookPicture(this.sql, this.files, rev);
+		return this.user() && readLookPicture(this.sql, this.files, rev);
 	}
 
 	/** Whether its Profile holds a picture or words, for the admins' list. */
@@ -673,7 +673,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	async keepSubscription(subscription: KeptSubscription, askedAt: number): Promise<boolean> {
-		if (!this.user()) return false;
+		if (!this.stored()) return false;
 		subscriptions.writeSubscription(this.sql, subscription, askedAt);
 		return true;
 	}
@@ -684,7 +684,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Pro a friend bought it, or it bought a friend (gifts.ts); false when it doesn't exist. */
 	async gift(change: gifts.GiftChange): Promise<boolean> {
-		if (!this.user()) return false;
+		// A closed account gets no gift, but still hears of one that ends or whose giver is gone.
+		if (!('receive' in change ? this.user() : this.stored())) return false;
 		gifts.changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
 	}
@@ -712,7 +713,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Who shares the plan it pays for, and whose it is on, after `change` (plan-people.ts). */
 	async planPeople(change?: plan.PeopleChange): Promise<plan.PlanPeople> {
-		return plan.planPeople(this.sql, this.user() && change);
+		return plan.planPeople(this.sql, this.stored() && change);
 	}
 
 	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */
@@ -770,7 +771,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const copies = this.env.COPIES!;
 		const copy = await readAccount(copies, folder);
 		if (!copy) return undefined;
-		if (!this.user()) putBackProfile(this.sql, copy);
+		if (!this.stored()) putBackProfile(this.sql, copy);
 		await this.directory()?.add(this.accountId());
 		this.sql.exec('INSERT OR IGNORE INTO listed (id) VALUES (1)');
 		let count = 0;
@@ -786,7 +787,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async deleteAccount(): Promise<{ email?: string; usernames: string[] }> {
 		// First, while the account is still there to try again.
 		await this.files.clear();
-		const user = this.user();
+		const user = this.stored();
 		const old = oldNames(this.sql, Date.now()).map(({ name }) => name);
 		if (user) await this.directory()?.remove(user.id);
 		await this.ctx.storage.deleteAll();

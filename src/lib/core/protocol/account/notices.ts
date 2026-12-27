@@ -33,7 +33,8 @@ export const TOLD_ACTIONS = [
 	'give-pro',
 	'take-pro',
 	'rename-group',
-	'delete-group'
+	'delete-group',
+	'keep-group'
 ] as const;
 export type ToldAction = (typeof TOLD_ACTIONS)[number];
 

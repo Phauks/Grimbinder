@@ -80,6 +80,8 @@ export interface DataBinding {
 	messagePushDevices(line: NewLine, open: string[]): Promise<AccountDevices[]>;
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]): Promise<void>;
 	forgetMessages(account: string): Promise<void>;
+	/** Takes what a closed account wrote out of its chats, or brings it back. */
+	showMessages(account: string, on: boolean): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
 	/** Who wrote it; missing from an older data Worker. */
