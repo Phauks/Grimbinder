@@ -23,6 +23,8 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	// Whether the forum may be read, and everything done in it.
 	'forum/routes.ts': { logs: 1, reads: 1 },
 	'helper/routes.ts': { reads: 1 },
+	// Changing when admins are emailed about the server's load.
+	'load.ts': { logs: 1 },
 	// Watching a live game leaves no line (Trevor, 2026-12-27).
 	'live-games.ts': { reads: 1 },
 	// An admin may use the closed site.

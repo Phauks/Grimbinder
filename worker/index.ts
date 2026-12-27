@@ -9,6 +9,8 @@ import { handleAdminKey, type AdminKeysEnv } from './admin-keys.ts';
 import { handleAdminSiteStatus, type SiteStatusEnv } from './admin-site-status.ts';
 import { handleAdminStatus } from './admin-status.ts';
 import { handleCallDays, keepCallDays } from './call-days.ts';
+import { checkLoad, LOAD_CRON } from './load-check.ts';
+import { handleLoad } from './load.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
@@ -154,6 +156,8 @@ async function route(
 	if (siteStatus) return siteStatus;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
+	const load = await handleLoad(request, env, url);
+	if (load) return load;
 	const callDays = await handleCallDays(request, env, url);
 	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);
@@ -237,8 +241,9 @@ export default {
 		return tellMaintenance(withAnswerHeaders(answer), maintenance);
 	},
 
-	/** Each night (`triggers` in wrangler.jsonc). */
+	/** Every five minutes, and each night (`triggers` in wrangler.jsonc). */
 	async scheduled(controller, env, ctx): Promise<void> {
+		if (controller.cron === LOAD_CRON) return checkLoad(env, controller.scheduledTime);
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 		// Cloudflare drops its own figures after 32 days.
 		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));

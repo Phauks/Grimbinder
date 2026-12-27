@@ -16,10 +16,10 @@ const PORT = Number(process.env.E2E_PORT) || 8787;
 const OWNER_EMAILS = ['phone', 'tablet']
 	.flatMap((project) => [1, 2, 3].map((n) => `${project}-owner-${n}@example.com`))
 	.join(',');
-/** The admins `listedAdmin` signs in as (e2e/admin.ts): 32 for each project, so a test takes a free one. */
+/** The admins `listedAdmin` signs in as (e2e/admin.ts): 33 for each project, so a test takes a free one. */
 const ADMIN_EMAILS = ['phone', 'tablet']
 	.flatMap((project) =>
-		Array.from({ length: 32 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
+		Array.from({ length: 33 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
 	)
 	.join(',');
 
