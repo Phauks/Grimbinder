@@ -50,7 +50,8 @@ import { claimGone, claimMessage, dropOldCopy } from './room-transfer.ts';
 import { claimMove, offerMove, takeBox, type Moved } from './room-move.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { giveNightInfo } from './room-night-grimoire.ts';
-import { callHostConnects, callHostGone, callHostSays, newCallHostKey } from './call-host.ts';
+import { callHostGone, callHostSays } from './call-host.ts';
+import { callHostConnects, offerCallComputer } from './call-computers.ts';
 import * as voice from './room-voice.ts';
 import * as stream from './room-stream-messages.ts';
 import { streamGone } from './stream-notes.ts';
@@ -293,15 +294,12 @@ export class Room extends DurableObject<RoomEnv> {
 		return (await this.load()) ? roomFriendsView(this.ctx) : undefined;
 	}
 
-	/** The call moved to the Storyteller's program, or back to our servers. */
-	private callMoved = () =>
-		this.ctx.waitUntil(this.load().then((room) => room && voice.callMoved(this.parts, room)));
+	/** The room, for the programs that can carry its call. */
+	private readonly calls = voice.callRoom(this.parts);
 
-	/** A key for the program that carries the call, for who holds the room's own key. */
-	async callHostKey(hostKeyHash: string): Promise<{ key: string } | undefined> {
-		const room = await this.load();
-		if (room?.hostKeyHash !== hostKeyHash) return undefined;
-		return newCallHostKey(this.ctx, hostKeyHash, this.callMoved);
+	/** A key for a program on the computer of whoever `keyHash` is in this room. */
+	offerComputer(keyHash: string): Promise<{ key: string } | undefined> {
+		return offerCallComputer(this.calls, keyHash);
 	}
 
 	/** Someone goes on from their browser in our app, or back (room-move.ts). */
@@ -315,7 +313,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async fetch(request: Request): Promise<Response> {
 		const room = await this.load();
-		const program = room && (await callHostConnects(this.ctx, request, this.callMoved));
+		const program = room && (await callHostConnects(this.calls, request));
 		if (program) return program;
 		const touch = async () => room && this.touch(room);
 		const checked = (bytes: ArrayBuffer, hash: string) => pictureState(this.env, bytes, hash);
@@ -337,7 +335,7 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
-		if (callHostSays(this.ctx, ws, raw, this.callMoved)) return;
+		if (callHostSays(this.calls, ws, raw)) return;
 		return this.sockets.take(ws, () => this.receive(ws, raw));
 	}
 
@@ -404,7 +402,7 @@ export class Room extends DurableObject<RoomEnv> {
 	 * candles, and the Storyteller's count of who is watching on Grim view.
 	 */
 	async webSocketClose(ws: WebSocket): Promise<void> {
-		if (callHostGone(this.ctx, ws, this.callMoved)) return;
+		if (callHostGone(this.calls, ws)) return;
 		const who = ws.deserializeAttachment() as Attachment | null;
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.followPro(ws);

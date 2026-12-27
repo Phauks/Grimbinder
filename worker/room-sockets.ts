@@ -38,10 +38,10 @@ export type Attachment =
 	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
 	/**
-	 * The Storyteller's program (call-host.ts): it carries the call from the time `from` on, once
-	 * they chose it, and its computer can send `up` Mbps.
+	 * A program on someone's own `computer` (call-host.ts): it carries the call from the time
+	 * `from` on, once picked, and can send `up` Mbps.
 	 */
-	| { role: 'call-host'; id: string; from?: number; up?: number }
+	| { role: 'call-host'; id: string; computer: string; from?: number; up?: number }
 	/** The page the game is streamed through (room-stream.ts), by its place among the call's sessions. */
 	| { role: 'stream'; page: string }
 	/** A device taking the room over (room-transfer.ts), by its new host key's hash; `memberId`: its place in the room, when it showed it. */
