@@ -8,6 +8,7 @@
 	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
+	import { startItems } from '#lib/features/about/start-items.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
 	import { recordBuild } from '#lib/features/about/seen-builds.ts';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -226,22 +227,22 @@
 		return whenIdle(warm, { within: 5000, fallback: 3000 });
 	});
 
-	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
-	// at the start: an item set to Latest on Updates waits for its Update button.
+	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19), or
+	// sooner under the update screen (start-items.svelte.ts). Asked once, at the start: an item
+	// set to Latest on Updates waits for its Update button.
 	$effect(() => {
 		if (!untrack(hasWorkshopDownloads)) return;
-		const run = () =>
-			void import('#lib/features/workshop/workshop-updates.svelte.ts')
-				.then(async ({ updateLatest }) => {
-					const updated = await updateLatest();
-					if (updated === 1) toast(t('workshop.updates.autoOne'));
-					else if (updated > 1) toast(t('workshop.updates.autoMany', { count: updated }));
-				})
-				.catch(() => {
-					// Offline, or the Workshop is away: Updates checks again when opened.
-				});
-		return whenIdle(run, { within: 8000, fallback: 5000 });
+		return whenIdle(() => void startItems.start(), { within: 8000, fallback: 5000 });
+	});
+	// A popup only for what the update screen never listed (Trevor, 2026-12-27).
+	$effect(() => {
+		const updated = startItems.untold;
+		if (!updated || launchUpdate.showing) return;
+		untrack(() => {
+			startItems.tell();
+			if (updated === 1) toast(t('workshop.updates.autoOne'));
+			else toast(t('workshop.updates.autoMany', { count: updated }));
+		});
 	});
 
 	// The Profile dialog loads the first time it opens (Trevor, 2026-11-15: its own dialog).

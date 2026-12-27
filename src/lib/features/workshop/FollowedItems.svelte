@@ -51,6 +51,10 @@
 					)}
 					href={resolve('/workshop/[id]', { id: item.id })}
 				>
+					{#snippet below()}
+						<!-- Its short description (Trevor, 2026-12-27). -->
+						<span class="about">{item.about.split('\n')[0]}</span>
+					{/snippet}
 					{#snippet end()}
 						<IconButton
 							icon="download"
@@ -66,6 +70,16 @@
 </PageSection>
 
 <style>
+	.about {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
+		font-size: 0.9em;
+		line-height: calc(1.3 * var(--line-spacing));
+	}
 	.rows {
 		list-style: none;
 		margin: 0;

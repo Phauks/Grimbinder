@@ -504,6 +504,7 @@ export const workshop = {
 	'workshop.follow.signIn': 'Sign in to follow creators.',
 	'workshop.follow.failed': 'Something went wrong',
 	'workshop.updates.autoOne': 'Updated a Workshop item',
+	'workshop.updates.notUpdated': "Couldn't update",
 	'workshop.updates.autoMany': 'Updated {count} Workshop items',
 	'workshop.updates.all': 'Update all',
 	'workshop.updates.check': 'Check again',

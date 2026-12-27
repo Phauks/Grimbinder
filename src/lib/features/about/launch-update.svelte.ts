@@ -24,12 +24,18 @@
  * only once a build is found. A game, a room and a bag draw never wait, nor does coming back
  * to a dialog, a text field or signing in.
  *
+ * Workshop items on Latest update under the same screen, in the same list (Trevor, 2026-12-27:
+ * "Update on load should also reflect workshop items"; he picked one list). A fresh load checks
+ * them with the build, the screen also covers for items alone, and the app doesn't start on a
+ * new build until they are in. A check slower than `LAUNCH_MS` leaves them to the popup.
+ *
  * A device that chose "After opening" on About never gets the screen.
  */
 import { guardBlocksReload, isGuarded } from '#lib/features/shell/shell.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { AWAY_MS } from './auto-update.svelte.ts';
 import { LAUNCHED_KEY } from './launched.ts';
+import { startItems, type StartRun } from './start-items.svelte.ts';
 import { fetchChanges, updateCheck, type UpdateCheck } from './update-check.svelte.ts';
 import type { Changes } from './update-notes.ts';
 
@@ -96,10 +102,15 @@ export class LaunchUpdate {
 	held = $state(false);
 	/** What the downloading build changed; undefined while asked, null when it couldn't be. */
 	news = $state<Changes | null | undefined>();
+	/** This opening lists the Workshop items it updates. */
+	withItems = $state(false);
+	/** The screen is up for those alone: there is no newer build. */
+	only = $state(false);
 	#over = true;
 	/** Counts the openings, so an old answer never opens a later one. */
 	#opening = 0;
 	#timer: ReturnType<typeof setTimeout> | undefined;
+	#itemsTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/** Begins watching as the app opens, and as it comes back; returns the cleanup. */
 	start(place: LaunchPlace): () => void {
@@ -148,6 +159,8 @@ export class LaunchUpdate {
 			await registration?.update().catch(() => {});
 			return !!(registration?.installing || registration?.waiting);
 		});
+		this.withItems = false;
+		this.only = false;
 		// "After opening": the build still downloads, with no screen over the app.
 		if (preferences.current.updateOrder === 'after') {
 			void asked?.catch(() => {});
@@ -157,17 +170,27 @@ export class LaunchUpdate {
 		this.#over = false;
 		this.news = undefined;
 		this.#timer = setTimeout(() => this.open(), LAUNCH_MS);
+		const opening = ++this.#opening;
+		let items: StartRun | undefined;
 		// Not on a first visit, which has nothing to update, nor offline, nor over a draw.
 		if (cover && worker?.controller && navigator.onLine !== false && !isGuarded()) {
 			this.showing = true;
 			this.checking = true;
+			items = startItems.start();
+			this.withItems = true;
+			clearTimeout(this.#itemsTimer);
+			this.#itemsTimer = setTimeout(() => {
+				if (!startItems.checked) this.withItems = false;
+			}, LAUNCH_MS);
 		}
-		const opening = ++this.#opening;
-		const nothingNew = () => {
-			if (opening === this.#opening && this.checking) this.open();
+		const nothingNew = async () => {
+			await items?.found;
+			if (opening !== this.#opening || !this.checking) return;
+			if (items && this.withItems && startItems.items.length > 0) this.#coverItems(items);
+			else this.open();
 		};
 		void asked?.then((newer) => {
-			if (!newer) nothingNew();
+			if (!newer) void nothingNew();
 		}, nothingNew);
 		// A download already under way reports nothing new to `follow`.
 		if (updateCheck.result === 'downloading') this.follow('downloading', updateCheck.ready);
@@ -182,14 +205,15 @@ export class LaunchUpdate {
 		if (step === 'take') void this.#take();
 	}
 
-	/** The screen's "Open when ready" switch; turned on over a build that waits, it opens now. */
+	/** The screen's "Open when ready" switch; turned on over an update that waits, it opens now. */
 	openWhenReady(on: boolean): void {
 		preferences.update({ openWhenReady: on });
 		if (on && this.held) this.update();
 	}
 
-	/** "Update now", on a build that is in. */
+	/** "Update now", on a build that is in; "Open", once the items alone are. */
 	update(): void {
+		if (this.only) return this.open();
 		this.held = false;
 		this.taking = true;
 		void updateCheck.refresh();
@@ -200,7 +224,24 @@ export class LaunchUpdate {
 		clearTimeout(this.#timer);
 		this.#over = true;
 		this.checking = false;
-		if (!this.taking) this.showing = false;
+		if (this.taking) return;
+		this.showing = false;
+		this.held = false;
+	}
+
+	/** No newer build, but Workshop items to update: the screen is theirs until they are in. */
+	#coverItems(items: StartRun): void {
+		if (isGuarded()) return this.open();
+		clearTimeout(this.#timer);
+		this.#over = true;
+		this.checking = false;
+		this.only = true;
+		const opening = this.#opening;
+		void items.done.then(() => {
+			if (opening !== this.#opening || !this.showing) return;
+			if (preferences.current.openWhenReady) this.open();
+			else this.held = true;
+		});
 	}
 
 	#cover(): void {
@@ -226,6 +267,15 @@ export class LaunchUpdate {
 			this.taking = false;
 			this.showing = false;
 			return;
+		}
+		// The items finish first: the new build's page would start them over.
+		if (this.withItems && !startItems.finished) {
+			this.taking = false;
+			const opening = this.#opening;
+			await startItems.start().done;
+			// "Open now" was pressed meanwhile: the build waits behind the update card.
+			if (opening !== this.#opening || !this.showing) return;
+			this.taking = true;
 		}
 		if (!preferences.current.openWhenReady) {
 			this.taking = false;
