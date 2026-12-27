@@ -475,6 +475,7 @@ GET /api/v1/admin/counts · The answer · days: list of days, required
 GET /api/v1/admin/counts · The answer · versions: list of versions, required
 GET /api/v1/admin/counts · The answer · errors: list of errors, required
 GET /api/v1/admin/counts · Each day · day: text, required
+GET /api/v1/admin/counts · Each day · refused: number, required
 GET /api/v1/admin/counts · Each day · started: number, required
 GET /api/v1/admin/counts · Each day · joined: number, required
 GET /api/v1/admin/counts · Each day · errors: number, required

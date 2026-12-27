@@ -23,7 +23,10 @@ import { normaliseEmail } from '../src/lib/core/protocol/account/account-protoco
 import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import * as open from './open-reports.ts';
 import * as requests from './requests.ts';
+import { recordsBetween } from './usage/reported.ts';
+import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
@@ -460,28 +463,18 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	/** The reports not closed yet about the same words, for one decision to answer them all. */
-	async openAbout({ chat, line }: MessageRef): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(message, '$.chat') = ?
-				 AND json_extract(message, '$.line') = ? AND status NOT IN ('done', 'declined')`,
-				chat,
-				line
-			)
-			.toArray()
-			.map(({ id }) => id);
+	async openAbout(message: MessageRef): Promise<number[]> {
+		return open.openAbout(this.sql, message);
 	}
 
 	/** The open reports about the group itself, for when an admin deletes it. */
 	async openAboutGroup(code: string): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
-				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
-				code
-			)
-			.toArray()
-			.map(({ id }) => id);
+		return open.openAboutGroup(this.sql, code);
+	}
+
+	/** What was reported about each account in that time, and taken down of its. */
+	async recordsBetween(from: number, to: number): Promise<AccountRecord[]> {
+		return recordsBetween(this.sql, from, to);
 	}
 
 	/** Every report about the account, newest first, for its page. */

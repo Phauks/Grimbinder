@@ -172,7 +172,11 @@ const COUNTS_CALL: ApiCall = {
 				day: { type: 'text', about: UTC_DAY },
 				started: { type: 'number', about: 'Games started.' },
 				joined: { type: 'number', about: 'Times someone joined a game.' },
-				errors: { type: 'number', about: 'Errors.' }
+				errors: { type: 'number', about: 'Errors.' },
+				refused: {
+					type: 'number',
+					about: 'Sign-in codes not sent, as one address asked too often.'
+				}
 			})
 		},
 		{
@@ -201,7 +205,7 @@ const COUNTS_CALL: ApiCall = {
 	example: {
 		path: `${versioned(ADMIN_COUNTS_API)}?days=7`,
 		answer: {
-			days: [{ day: '2026-12-26', started: 41, joined: 288, errors: 3 }],
+			days: [{ day: '2026-12-26', started: 41, joined: 288, errors: 3, refused: 0 }],
 			versions: [{ build: '89637047', since: '2026-12-26', started: 41, joined: 288, errors: 3 }],
 			errors: [
 				{

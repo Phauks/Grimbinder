@@ -446,3 +446,37 @@ test('an admin sees what each account used and what it cost', async ({
 	await admin.getByRole('button', { name: /^Usage this month/ }).tap();
 	await expect(admin.getByRole('dialog', { name })).toContainText('Last six months');
 });
+
+test('an admin sees who may be under attack, and says it looks fine', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { email, name } = await someone(page, testInfo);
+	const headers = { Origin: new URL(page.url()).origin };
+	for (let i = 0; i < 11; i++)
+		await page.request.post('/api/auth/password', {
+			headers,
+			data: { email, password: 'a guess' }
+		});
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 30));
+	await admin.goto('/reports');
+	await openTab(admin, 'Worth a look');
+	const row = admin.getByTestId('account-signs').getByRole('row').filter({ hasText: name });
+	await expect(row).toContainText('11 refused sign-ins');
+	expect(await crampedTables(admin)).toEqual([]);
+	await row.getByRole('button', { name: 'May be under attack' }).tap();
+	const details = admin.getByRole('dialog', { name });
+	await details.getByRole('button', { name: 'Looks fine' }).tap();
+	await expect(details.getByTestId('usage-sign')).toHaveCount(0);
+	await details.getByRole('button', { name: 'Close' }).tap();
+	await expect(row).toHaveCount(0);
+
+	// The numbers stay, and the way to the account.
+	await admin.goto('/accounts');
+	await openTab(admin, 'Usage');
+	await admin.getByTestId('account-usage').getByRole('button', { name, exact: true }).tap();
+	await expect(details).toContainText('Sign-ins refused');
+	await expect(details.getByRole('definition').filter({ hasText: '11' })).toBeVisible();
+});
