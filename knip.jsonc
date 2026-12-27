@@ -27,6 +27,8 @@
 	],
 	// Written by `npm run cf-typegen` when the Worker is checked.
 	"ignoreUnresolved": ["./worker-configuration.d.ts"],
+	// Go, which scripts/licences.ts asks for the call engine's libraries.
+	"ignoreBinaries": ["go"],
 	// The Worker runtime's own modules (cloudflare:workers).
 	// The photo reader's English data is read by path from node_modules (vite.config.ts ocrFiles).
 	// The word list generator reads WordNet's dictionary files by path (scripts/word-lists.ts).

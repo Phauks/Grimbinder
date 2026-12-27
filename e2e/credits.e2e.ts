@@ -55,3 +55,20 @@ test('Each credit list opens and closes from its header and is remembered', asyn
 	await expect(sound).toHaveAttribute('aria-expanded', 'false');
 	await expect(day).toBeHidden();
 });
+
+// The code libraries' licences ask for their text to go with them.
+test('A code library on Credits opens its licence', async ({ page }) => {
+	await page.goto('/credits');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Website/ }).click();
+	const row = main.getByRole('button', { name: 'svelte MIT', exact: true });
+	await row.scrollIntoViewIfNeeded();
+	expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	await row.click();
+	const licence = page.getByRole('dialog', { name: 'svelte' });
+	await expect(licence).toContainText('Permission is hereby granted, free of charge');
+	await expect(licence.getByRole('link', { name: 'Open its page' })).toHaveAttribute(
+		'href',
+		'https://www.npmjs.com/package/svelte'
+	);
+});

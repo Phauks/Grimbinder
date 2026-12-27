@@ -15,7 +15,7 @@ The licence covers what the contributors made: the code, the tests, the document
 
 ## Not covered: Blood on the Clocktower
 
-Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. This project isn't affiliated with them, and nothing here gives you any right to their work. None of their characters, scripts or art comes with this version. What is left is mentions: code comments and tests name some of their characters, link to their wiki, and in a few places repeat a short ability word for word. Those names and words are theirs.
+Blood on the Clocktower belongs to Steven Medway and The Pandemonium Institute. This project isn't affiliated with them, and nothing here gives you any right to their work. None of their characters, scripts or art comes with this version. What is left is mentions: code comments and tests name some of their characters and link to their wiki. Those names are theirs.
 
 ## Not covered: other people's game modes and rules
 
@@ -51,4 +51,4 @@ These are other people's work, kept under the licence each came with:
 | Words from WordNet, by Princeton University                                  | `src/lib/core/testing/word-games/`, `scripts/word-lists/` | [WordNet licence](static/licences/wordnet.txt)                         |
 | Facts from Wikidata                                                          | `src/lib/core/testing/word-games/`, `scripts/word-lists/` | CC0                                                                    |
 
-Libraries and fonts aren't kept in this repository. `package.json`, `programs/*/Cargo.toml`, `programs/call-host/engine/go.mod` and `worker/voice/container/requirements.txt` list them, and each comes under its own licence.
+Libraries and fonts aren't kept in this repository, and each comes under its own licence. The app's Credits page lists the ones inside the website and the apps, with their licences (`src/lib/features/about/libraries/`, written by `npm run licences`). The server's are in `package.json` and `worker/voice/container/requirements.txt`.
