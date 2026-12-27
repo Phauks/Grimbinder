@@ -32,6 +32,8 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	// Opening a picture by its link, and deciding about one.
 	'pictures/routes.ts': { logs: 2 },
 	'reports.ts': { logs: 1 },
+	// Opening one person's usage.
+	'usage/routes.ts': { logs: 1 },
 	// Changed: a review, taking down, hiding, credits, picking, the AI statement and issues.
 	// Read: a hidden item's page, numbers, contents and pictures.
 	'workshop-routes.ts': { logs: 7, reads: 4 }
