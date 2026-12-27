@@ -22,6 +22,7 @@ const ONE_THING = [
 	'src/routes/vote/+page.svelte',
 	// The way back, to the page above it.
 	'src/lib/features/account/ApiKeysPage.svelte',
+	'src/lib/features/downloads/OlderPage.svelte',
 	'src/lib/features/library/LanguagesPage.svelte',
 	'src/lib/features/workshop/GameCategoryPage.svelte',
 	'src/lib/features/workshop/KindCategoryPage.svelte',

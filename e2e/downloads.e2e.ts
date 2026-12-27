@@ -4,7 +4,8 @@ import { goTo } from './shell.ts';
 
 // Trevor (2026-12-26): "we do not properly delineate the difference in features between the PWA
 // and the installed app", and "No popup modal for versions, should be built into the page". The
-// web app and the desktop app side by side, then every version and checksum.
+// web app and the desktop app side by side, then the newest files and checksums; older versions
+// have a page of their own (Trevor, 2026-12-27).
 
 /** What a row of the comparison says, its name first. */
 const row = (page: Page, name: string) =>
@@ -95,7 +96,7 @@ test.describe('on a computer', () => {
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 			'Web app',
 			'Desktop app',
-			'Versions',
+			'All files',
 			'Checksums'
 		]);
 		await expect(row(page, 'Free 1080p video in calls you host').getByRole('cell')).toHaveText([
@@ -132,14 +133,21 @@ test.describe('on a computer', () => {
 		// One download for everyone (Trevor, 2026-12-27: "I only want one download").
 		const app = main.getByTestId('downloads-versions');
 		await expect(app.getByRole('listitem')).toHaveText([
-			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac.*Linux/s,
+			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac.*Linux/s
+		]);
+		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(4);
+
+		await main.getByRole('link', { name: 'Older versions' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Older versions' })).toBeVisible();
+		await expect(app.getByRole('listitem')).toHaveText([
 			/^1\.0\.6 Dec 30, 2026.*Windows\s*11\.3 MB · \.exe/s
 		]);
 		await downloads(
-			app.getByRole('listitem').nth(1).getByRole('button', { name: 'Download Windows' }),
+			app.getByRole('button', { name: 'Download Windows' }),
 			'/api/app/file/windows/1.0.6'
 		);
-		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(4);
+		await main.getByRole('link', { name: 'Downloads' }).click();
+		await expect(page).toHaveURL(/\/downloads$/);
 	});
 
 	// Trevor (2026-12-27): "allow users to use the app to do the hash check".
@@ -174,10 +182,11 @@ test.describe('on a computer', () => {
 		page.on('request', (request) => {
 			if (request.postData()?.includes('installer')) sent.push(request.url());
 		});
+		const versions = page.waitForResponse('**/api/app/versions');
 		await page.goto('/downloads');
+		await versions;
 		const box = page.getByTestId('downloads-check');
 		await expect(page.getByTestId('downloads-checksums')).toContainText(sum(newest));
-		await expect(page.getByTestId('downloads-versions').first()).toContainText('1.0.6');
 		const tall = (await box.boundingBox())!.height;
 		const choose = async (buffer: Buffer) => {
 			const chooser = page.waitForEvent('filechooser');
@@ -217,6 +226,8 @@ test.describe('on a computer', () => {
 			.locator('input')
 			.setInputFiles({ name: 'setup.exe', mimeType: '', buffer: Buffer.from('any') });
 		await expect(box).toContainText('Couldn’t check it');
+		await page.goto('/downloads/older');
+		await expect(page.getByRole('main')).toContainText('Couldn’t load them');
 	});
 });
 
