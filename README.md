@@ -177,6 +177,10 @@ Every page footer shows the version, commit, branch, channel (`production`, `pre
 
 In code, load the files with `loadGameData` from `#lib/core/data/game-data.ts`; it maps TPI's `team` field to our character `type`.
 
+## News
+
+Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
+
 ## Data and acknowledgements
 
 Character data, icons and edition logos come from The Pandemonium Institute's [botc-release](https://github.com/ThePandemoniumInstitute/botc-release) under its Community Created Content policy. The app never fetches, shows or links the BotC wiki: its rules terms are its own bundled rulebook (the `rulebook` part of `src/lib/core/data/ruleset/botc.json`), in our own words. The wiki is only the rules authority the tests cite.

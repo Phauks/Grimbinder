@@ -117,6 +117,7 @@ import ph_monitor_arrow_up from '~icons/ph/monitor-arrow-up';
 import ph_moon from '~icons/ph/moon';
 import ph_moon_stars from '~icons/ph/moon-stars';
 import ph_mountains from '~icons/ph/mountains';
+import ph_newspaper from '~icons/ph/newspaper';
 import ph_note_pencil from '~icons/ph/note-pencil';
 import ph_paint_bucket from '~icons/ph/paint-bucket';
 import ph_palette from '~icons/ph/palette';
@@ -313,6 +314,7 @@ const icons: IconMap = {
 	'ph:moon': ph_moon,
 	'ph:moon-stars': ph_moon_stars,
 	'ph:mountains': ph_mountains,
+	'ph:newspaper': ph_newspaper,
 	'ph:note-pencil': ph_note_pencil,
 	'ph:paint-bucket': ph_paint_bucket,
 	'ph:palette': ph_palette,

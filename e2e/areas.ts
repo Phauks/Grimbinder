@@ -327,6 +327,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'language-setting.e2e.ts',
 			'moving-backgrounds.e2e.ts',
 			'navigation.e2e.ts',
+			'news.e2e.ts',
 			'no-sideways-scroll.e2e.ts',
 			'none-state.e2e.ts',
 			'keyboard.e2e.ts',
@@ -354,6 +355,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'about',
 			'developers',
 			'downloads',
+			'news',
 			'plans',
 			'reports',
 			'maintenance'

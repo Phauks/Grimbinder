@@ -56,6 +56,9 @@ export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
+/** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
+export type NewsAction = 'news-saved' | 'news-removed';
+
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
@@ -126,7 +129,7 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction | 'status-page';
+	action: AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
