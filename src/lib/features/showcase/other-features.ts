@@ -752,6 +752,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.statusLine',
 				target: { page: '/about' },
 				spot: '[data-testid="status-link"]'
+			},
+			{
+				// Posts and videos from the admins (Trevor, 2026-12-27).
+				id: 'news',
+				icon: 'news',
+				title: 'showcase.news',
+				line: 'showcase.newsLine',
+				target: { page: '/news' }
 			}
 		]
 	}

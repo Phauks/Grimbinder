@@ -201,6 +201,7 @@ import ph_monitor_arrow_up_duotone from '~icons/ph/monitor-arrow-up-duotone';
 import ph_moon_duotone from '~icons/ph/moon-duotone';
 import ph_moon_stars_duotone from '~icons/ph/moon-stars-duotone';
 import ph_mountains_duotone from '~icons/ph/mountains-duotone';
+import ph_newspaper_duotone from '~icons/ph/newspaper-duotone';
 import ph_note_pencil_duotone from '~icons/ph/note-pencil-duotone';
 import ph_notebook_duotone from '~icons/ph/notebook-duotone';
 import ph_notepad_duotone from '~icons/ph/notepad-duotone';
@@ -532,6 +533,7 @@ const icons: IconMap = {
 	'ph:moon-duotone': ph_moon_duotone,
 	'ph:moon-stars-duotone': ph_moon_stars_duotone,
 	'ph:mountains-duotone': ph_mountains_duotone,
+	'ph:newspaper-duotone': ph_newspaper_duotone,
 	'ph:note-pencil-duotone': ph_note_pencil_duotone,
 	'ph:notebook-duotone': ph_notebook_duotone,
 	'ph:notepad-duotone': ph_notepad_duotone,

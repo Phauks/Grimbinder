@@ -238,6 +238,8 @@ export const admin = {
 	'act.done.maintenance-change': 'Maintenance changed',
 	'act.done.maintenance-off': 'Maintenance turned off',
 	'act.done.status-page': 'Status page changed',
+	'act.done.news-saved': 'News post saved',
+	'act.done.news-removed': 'News post deleted',
 	'act.done.key-made': 'Admin key made',
 	'act.done.key-changed': 'Admin key changed',
 	'act.done.key-revoked': 'Admin key revoked',

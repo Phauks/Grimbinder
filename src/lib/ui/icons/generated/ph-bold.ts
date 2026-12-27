@@ -201,6 +201,7 @@ import ph_monitor_arrow_up_bold from '~icons/ph/monitor-arrow-up-bold';
 import ph_moon_bold from '~icons/ph/moon-bold';
 import ph_moon_stars_bold from '~icons/ph/moon-stars-bold';
 import ph_mountains_bold from '~icons/ph/mountains-bold';
+import ph_newspaper_bold from '~icons/ph/newspaper-bold';
 import ph_note_pencil_bold from '~icons/ph/note-pencil-bold';
 import ph_notebook_bold from '~icons/ph/notebook-bold';
 import ph_notepad_bold from '~icons/ph/notepad-bold';
@@ -532,6 +533,7 @@ const icons: IconMap = {
 	'ph:moon-bold': ph_moon_bold,
 	'ph:moon-stars-bold': ph_moon_stars_bold,
 	'ph:mountains-bold': ph_mountains_bold,
+	'ph:newspaper-bold': ph_newspaper_bold,
 	'ph:note-pencil-bold': ph_note_pencil_bold,
 	'ph:notebook-bold': ph_notebook_bold,
 	'ph:notepad-bold': ph_notepad_bold,
