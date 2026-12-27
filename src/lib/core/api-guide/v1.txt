@@ -59,6 +59,7 @@ GET /api/v1/workshop/items/<id> · The answer · needs: list of items, required
 GET /api/v1/workshop/items/<id> · The answer · favourite: true or false, required
 GET /api/v1/workshop/items/<id> · The answer · role: text
 GET /api/v1/workshop/items/<id> · The answer · people: list, required
+GET /api/v1/workshop/items/<id> · The answer · together: true
 GET /api/v1/workshop/items/<id> · The answer · credited: list, required
 GET /api/v1/workshop/items/<id> · The answer · creditsYou: true
 GET /api/v1/workshop/items/<id> · The answer · tester: true or false, required

@@ -2,6 +2,7 @@ import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 import {
 	REPORTS_API,
+	reportDraftPath,
 	reportGamePath,
 	reportScriptPath,
 	type CreatedReport,
@@ -79,6 +80,14 @@ export async function fetchReportScript(id: number): Promise<unknown[] | undefin
 /** The game file a report was sent with (report-game.svelte.ts); undefined when there is none. */
 export async function fetchReportGame(id: number): Promise<unknown> {
 	const response = await fetchWithTimeout(reportGamePath(id), { timeoutMs: SLOW_FETCH_TIMEOUT_MS });
+	if (response.status === 404) return undefined;
+	if (!response.ok) throw new Error(await response.text());
+	return (await response.json()) as unknown;
+}
+
+/** The copy of the reported draft (plan M214), for the admins; undefined when there is none. */
+export async function fetchReportDraft(id: number): Promise<unknown> {
+	const response = await fetchWithTimeout(reportDraftPath(id));
 	if (response.status === 404) return undefined;
 	if (!response.ok) throw new Error(await response.text());
 	return (await response.json()) as unknown;

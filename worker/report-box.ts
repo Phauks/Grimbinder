@@ -23,6 +23,7 @@ import { normaliseEmail } from '../src/lib/core/protocol/account/account-protoco
 import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import { reportTables } from './report-tables.ts';
 import * as requests from './requests.ts';
 import { recordsBetween } from './usage/reported.ts';
 import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
@@ -138,26 +139,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	constructor(ctx: DurableObjectState, env: ReportBoxEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
-		// admin_users held admins added in the app until 2026-10-22; no longer read, never dropped.
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS admin_users (
-				user_id TEXT PRIMARY KEY,
-				added_at INTEGER NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS reports (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				kind TEXT NOT NULL,
-				title TEXT NOT NULL,
-				body TEXT NOT NULL,
-				details TEXT,
-				contact TEXT,
-				page TEXT,
-				build TEXT,
-				device TEXT,
-				status TEXT NOT NULL DEFAULT 'new',
-				created_at INTEGER NOT NULL
-			);
-		`);
+		reportTables(this.sql);
 		this.sql.exec(ADMIN_LOG_TABLE);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
@@ -167,42 +149,6 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// the order and nothing else, for a month (account/delete.ts, payments/gifts.ts).
 		this.sql.exec(
 			'CREATE TABLE IF NOT EXISTS gift_left (id TEXT PRIMARY KEY, at INTEGER NOT NULL)'
-		);
-		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
-		// before it, and those sent signed out, have none.
-		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
-		if (!columns.some((c) => c.name === 'user_id')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN user_id TEXT');
-		}
-		// The script it was sent from (Trevor, 2026-10-22), as TPI's JSON, and its name.
-		if (!columns.some((c) => c.name === 'script')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN script TEXT');
-			this.sql.exec('ALTER TABLE reports ADD COLUMN script_name TEXT');
-		}
-		// The app's own id for each report (outbox.svelte.ts): a report resent after a dropped
-		// connection is stored once. Older reports and older apps have none.
-		// The game it was sent from, when the Storyteller turned it on (Trevor, 2026-10-30).
-		if (!columns.some((c) => c.name === 'game')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN game TEXT');
-		}
-		// The message it is about (2026-12-22), as `ReportedMessage` JSON.
-		if (!columns.some((c) => c.name === 'message')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN message TEXT');
-		}
-		// What it is about, as `StoredAbout` JSON, and the rule broken (the Dec 22 admin review).
-		if (!columns.some((c) => c.name === 'about')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN about TEXT');
-			this.sql.exec('ALTER TABLE reports ADD COLUMN rule TEXT');
-		}
-		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
-		if (!columns.some((c) => c.name === 'closed_at')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
-		}
-		if (!columns.some((c) => c.name === 'send_id')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN send_id TEXT');
-		}
-		this.sql.exec(
-			'CREATE UNIQUE INDEX IF NOT EXISTS reports_send_id ON reports (send_id) WHERE send_id IS NOT NULL'
 		);
 		requests.requestTables(this.sql);
 		turns.turnTables(this.sql);
@@ -214,7 +160,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		userId?: string,
 		message?: ReportedMessage,
 		about?: StoredAbout,
-		post?: number
+		post?: number,
+		itemDraft?: string
 	): Promise<number | undefined> {
 		// Sent before, and the answer was lost on the way back: the same report, not a new one.
 		if (draft.sendId) {
@@ -237,8 +184,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return this.sql
 			.exec<{ id: number }>(
 				`INSERT INTO reports (kind, title, body, details, contact, page, build, device, created_at,
-				 user_id, script, script_name, send_id, game, message, about, rule, post)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+				 user_id, script, script_name, send_id, game, message, about, rule, post, draft)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 				draft.kind,
 				// The forum has a post's words.
 				post === undefined ? draft.title : '',
@@ -257,7 +204,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				message ? JSON.stringify(message) : null,
 				about ? JSON.stringify(about) : null,
 				draft.rule ?? null,
-				post ?? null
+				post ?? null,
+				itemDraft ?? null
 			)
 			.one().id;
 	}
@@ -415,6 +363,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return row.user_id === null
 			? { script: row.script }
 			: { script: row.script, userId: row.user_id };
+	}
+
+	/** The Workshop item's draft a report is about, as it was then; undefined when it is about none. */
+	async itemDraft(id: number): Promise<string | undefined> {
+		const row = this.sql
+			.exec<{ draft: string | null }>('SELECT draft FROM reports WHERE id = ?', id)
+			.toArray()[0];
+		return row?.draft ?? undefined;
 	}
 
 	/** A report's game file and its sending account's id; undefined when it has no game. */

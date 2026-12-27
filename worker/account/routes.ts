@@ -38,6 +38,7 @@ import {
 	type UserResponse,
 	usernameKey
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { ItemDraftEnv } from '../drafts/item-draft.ts';
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
 import {
@@ -98,6 +99,7 @@ export type Env = AccountEnv &
 	AdminsEnv &
 	PaymentEnv &
 	LimitsEnv &
+	ItemDraftEnv &
 	FriendsEnv & {
 		AUTH_STARTS?: RateLimit;
 		AUTH_PASSWORDS?: RateLimit;

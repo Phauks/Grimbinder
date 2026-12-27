@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
 		gamePartsOf,
@@ -8,13 +11,9 @@
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
-		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
-	import { gameSource } from '#lib/core/modes/game-copy.ts';
-	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -23,13 +22,19 @@
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
+	import EditingNow from '#lib/features/drafts/EditingNow.svelte';
+	import { itemOfHash } from '#lib/features/drafts/draft-link.ts';
+	import { personColour } from '#lib/features/drafts/person-colour.ts';
+	import { sharedDraft } from '#lib/features/drafts/shared-draft.svelte.ts';
+	import SharedDraftTools from '#lib/features/drafts/SharedDraftTools.svelte';
+	import SharedFields from '#lib/features/drafts/SharedFields.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/core/protocol/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
@@ -45,15 +50,11 @@
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
-	import GameFlow from './GameFlow.svelte';
 	import GameHelper from './GameHelper.svelte';
+	import HowItPlays from './HowItPlays.svelte';
 	import OpenGameFile from './OpenGameFile.svelte';
-	import { roundOf } from './rounds/round-screens.ts';
 	import { ROUND, showScreen } from './rounds/round-sections.ts';
-	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
-	import { flowNotes } from './flow-notes.ts';
-	import type { PlayedWith } from './flow-pages.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import ChangesStrip from './steps/ChangesStrip.svelte';
 	import { cardOf, stepAt, stepOfCard, stepSection, STEPS } from './steps/steps.ts';
@@ -117,88 +118,6 @@
 			sections: piece.sections(designer)
 		}))
 	);
-	/** Where the file's tests fail, outlined on How it plays (M100). */
-	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
-	/** The screens of a game played a round at a time, each of them a step of How it plays. */
-	const screens = $derived(designer.round && roundOf(designer.round).screens);
-	/** A part by its section's name, for a game the app runs, whose parts have no other. */
-	const partName = (part: string) =>
-		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
-			?.label ??
-		screens?.find((s) => s.id === part)?.title ??
-		modeLabel('part', part);
-	/** How the tests went, in one line over How it plays, while the file has tests. */
-	const testsLine = $derived.by(() => {
-		const count = designer.tests?.tests.length ?? 0;
-		if (!count) return undefined;
-		const results = designer.results;
-		if (!results) return { text: t('modes.tests.notRun'), failing: false };
-		const first = designer.failures[0];
-		if (!first)
-			return { text: t('modes.tests.allPass', { total: results.length }), failing: false };
-		const part = first.parts[0];
-		return {
-			text: part
-				? t('modes.tests.failsAt', { part: partName(part), test: first.test })
-				: t('modes.tests.failsTest', { test: first.test }),
-			failing: true
-		};
-	});
-	/** How the game plays, from the file's game parts over its game's. */
-	const flowParts = $derived(
-		partsAsPlayed(
-			kind === 'game'
-				? { ...designer.gameParts, ...designer.triedTogether.game }
-				: designer.gameParts,
-			baseGame?.parts
-		)
-	);
-	const showPlayers = (players: number) => (designer.players = players);
-	/** The game's characters, or its game's, that change how many of each type are dealt. */
-	const gameCast = $derived(
-		baseGame && !designer.holder && designer.data
-			? gameSource(baseGame.id, designer.data).map((source) => source.character)
-			: designer.cast
-	);
-	const countChanges = $derived(
-		gameCast.flatMap((character) => {
-			const modifier = setupModifierFor(character);
-			return modifier?.ops.length ? [{ character, summary: modifier.summary }] : [];
-		})
-	);
-	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
-	const triedNotes = $derived(
-		kind === 'game' ? flowNotes(designer.tried, designer.triedTogether.conflicts) : {}
-	);
-	const trying = $derived(
-		kind === 'game'
-			? {
-					text: designer.tried.map((p) => p.name).join(', ') || t('common.none'),
-					warn: designer.triedTogether.conflicts.length > 0
-				}
-			: undefined
-	);
-	const changedParts = $derived(
-		new Set(
-			baseGame
-				? Object.keys(designer.gameParts)
-				: [...Object.keys(triedNotes), ...Object.keys(designer.triedTogether.game ?? {})]
-		)
-	);
-	/** What the game plays with, for the pages of How it plays (`flow-pages.ts`). */
-	const playedWith = $derived.by((): PlayedWith => {
-		const setup: ModeSetup =
-			kind === 'game' ? designer.triedTogether.setup : (designer.setupParts as ModeSetup);
-		const own = typeof file.name === 'string' ? file.name.trim() : '';
-		return {
-			cast: designer.cast,
-			scripts: designer.scripts.map((s) => s.name).filter(Boolean),
-			rules: kind === 'game' ? designer.held.map((h) => h.name).filter(Boolean) : [own || name],
-			...(kind === 'game' ? {} : { game: designer.holder ? designer.wholeName : baseGame?.name }),
-			assignment: setup.assignment?.kind,
-			bluffs: setup.bluffs?.count
-		};
-	});
 	/** The step of How it plays whose page is open, kept while the output is shown. */
 	let openStep = $state<string>();
 	const places = $derived(
@@ -281,8 +200,6 @@
 
 	/** The section in view, which the nav marks and How it plays outlines. */
 	let current = $state<string>('details');
-	/** The parts the test in view plays through, marked while the Tests piece is in view. */
-	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(
 		current.startsWith('game.') ? current.slice(5) : stepAt(current)?.flow
 	);
@@ -329,6 +246,52 @@
 		el.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
 		el.focus({ preventScroll: true });
 	}
+
+	/** The Workshop item whose draft is edited here with others (plan M214), from the address. */
+	const together = $derived(itemOfHash(page.url.hash));
+	$effect(() => {
+		if (!together) return;
+		const item = together;
+		untrack(() => modeDraft.share(item));
+		return () => modeDraft.unshare();
+	});
+	// It closed for good, and said why: back to this device's own draft.
+	$effect(() => {
+		if (together && !sharedDraft.item) {
+			void goto(resolve('/build-game'), { replaceState: true });
+		}
+	});
+	/** Its first copy is on its way. */
+	const opening = $derived(together !== undefined && !sharedDraft.draft);
+
+	let sharedTools = $state<ReturnType<typeof SharedDraftTools>>();
+	const sharedMore = $derived([
+		{
+			value: 'people',
+			label: t('together.addPeople'),
+			icon: 'follow' as const,
+			onSelect: (): void => void sharedTools?.showPeople()
+		},
+		{
+			value: 'report',
+			label: t('together.report'),
+			icon: 'flag' as const,
+			onSelect: (): void => sharedTools?.report()
+		}
+	]);
+
+	/** Where the open file is in the draft, as the editor's rows name its fields. */
+	const heldPath = $derived(
+		designer.inside === undefined ? '' : `modesAndRules[${designer.inside}].`
+	);
+	const sectionName = (id: string) =>
+		groups.flatMap((g) => g.sections).find((section) => section.id === id)?.label;
+	const others = $derived(
+		sharedDraft.others.map((person) => ({
+			...person,
+			colour: personColour(person, sharedDraft.people)
+		}))
+	);
 
 	const outputLabel = $derived(
 		shownIssues.length
@@ -464,35 +427,56 @@
 <Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
 		<BuilderTools
-			save={{
-				ready: !!wholeBuilt,
-				saved: isSaved,
-				editing: !!savedOne,
-				onSave: () => save(),
-				onSaveNew: () => save(true)
-			}}
+			save={together
+				? undefined
+				: {
+						ready: !!wholeBuilt,
+						saved: isSaved,
+						editing: !!savedOne,
+						onSave: () => save(),
+						onSaveNew: () => save(true)
+					}}
 			openLabel={t('modes.builder.open')}
+			openDisabled={together !== undefined}
 			onOpen={() => (openOpen = true)}
 			downloadLabel={t('modes.builder.download')}
 			downloadDisabled={!wholeBuilt}
 			json={wholeBuilt ?? whole}
 			fileName={fileNameFor(name, 'mode')}
 			jsonTitle={name}
-			clearLabel={savedOne ? t('modes.builder.delete') : t('modes.builder.clear')}
-			clearDisabled={!savedOne && isEmptyDraft(draft)}
-			onClear={() => (savedOne ? (deleteOpen = true) : (clearOpen = true))}
-			more={[
-				// Shares what is saved, so the link always matches a file on this device. In ⋯,
-				// so the title keeps its one row on a phone.
-				{
-					value: 'share',
-					label: t('modes.shareFile', { name }),
-					icon: 'share',
-					disabled: !isSaved || savedOne?.kind === 'game',
-					onSelect: () => (shareOpen = true)
-				}
-			]}
+			clearLabel={together
+				? t('together.leave')
+				: savedOne
+					? t('modes.builder.delete')
+					: t('modes.builder.clear')}
+			clearDisabled={!together && !savedOne && isEmptyDraft(draft)}
+			onClear={() => {
+				if (together) void goto(resolve('/workshop/[id]', { id: together }));
+				else if (savedOne) deleteOpen = true;
+				else clearOpen = true;
+			}}
+			more={together
+				? sharedMore
+				: [
+						// Shares what is saved, so the link always matches a file on this device. In ⋯,
+						// so the title keeps its one row on a phone.
+						{
+							value: 'share',
+							label: t('modes.shareFile', { name }),
+							icon: 'share',
+							disabled: !isSaved || savedOne?.kind === 'game',
+							onSelect: () => (shareOpen = true)
+						}
+					]}
 		>
+			{#if together}<SharedDraftTools
+					bind:this={sharedTools}
+					item={together}
+					{name}
+					built={wholeBuilt}
+					tests={draft.tests}
+					showsPeople={!helperOn() || three}
+				/>{/if}
 			{#if helperOn() && !three}<IconButton
 					icon="assistance"
 					label={t('helper.title')}
@@ -502,7 +486,17 @@
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" data-testid="game-designer" data-tab={tab} bind:clientWidth={width}>
+		{#if opening}
+			<WaitingRows label={t('together.opening')} rows={6} />
+		{/if}
+		<div
+			class="designer"
+			class:opening-now={opening}
+			data-testid="game-designer"
+			data-tab={tab}
+			bind:clientWidth={width}
+		>
+			{#if together && !three}<EditingNow row {sectionName} onGo={go} />{/if}
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -552,6 +546,12 @@
 	</ErrorBoundary>
 </Page>
 
+{#if together}<SharedFields
+		root={settingsEl}
+		held={heldPath}
+		{current}
+		drawn={[groups, draft]}
+	/>{/if}
 {#if helperOn() && !three}
 	<BottomSheet bind:open={helperOpen} title={t('helper.title')}>
 		<GameHelper onUsed={() => (helperOpen = false)} />
@@ -581,12 +581,14 @@
 			onGo={go}
 			problems={shownIssues.length}
 			onProblems={() => showSide('output')}
+			people={others}
 		/>
 	</div>
 {/snippet}
 
 {#snippet plays()}
 	<div class="side">
+		{#if together && three}<EditingNow {sectionName} onGo={go} />{/if}
 		<div class="side-tabs">
 			<Tabs
 				dense
@@ -603,34 +605,16 @@
 		</div>
 		{#if sideTab === 'helper'}
 			<GameHelper />
-		{:else if sideTab === 'plays' && designer.tableKind}
-			<TableFlow
-				{designer}
-				current={currentPart}
-				onPick={go}
-				{places}
-				bind:open={openStep}
-				tested={testedParts}
-				failed={failedParts}
-				{testsLine}
-			/>
 		{:else if sideTab === 'plays'}
-			<GameFlow
-				parts={flowParts}
-				chosen={designer.players}
-				onPlayers={showPlayers}
-				changes={countChanges}
-				held={playedWith}
-				bind:open={openStep}
-				changed={changedParts}
+			<HowItPlays
+				{designer}
+				sections={groups.flatMap((g) => g.sections)}
+				{name}
+				testing={current === 'tests'}
 				current={currentPart}
-				onPick={go}
 				{places}
-				tested={testedParts}
-				failed={failedParts}
-				{testsLine}
-				{trying}
-				notes={triedNotes}
+				onPick={go}
+				bind:open={openStep}
 			/>
 		{:else}
 			<div class="code-font">
@@ -777,6 +761,9 @@
 	.settings :global([data-flash]) {
 		outline: 2px solid var(--accent); /* px-ok: focus ring */
 		outline-offset: 2px; /* px-ok: focus ring */
+	}
+	.opening-now {
+		display: none !important;
 	}
 	.group {
 		margin: 0;

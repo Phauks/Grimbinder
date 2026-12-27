@@ -82,11 +82,16 @@ const WROTE_IN_MS = CHAT_MAX_MS + 35 * 24 * 60 * 60 * 1000;
  */
 export class FriendBook extends DurableObject {
 	private readonly sql: SqlStorage;
-	private readonly push: BookPush;
+	private push: BookPush;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.openTables();
+		this.push = new BookPush(this.sql);
+	}
+
+	private openTables(): void {
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS friend (id TEXT PRIMARY KEY, since INTEGER NOT NULL);
 			-- direction 'in': the other asked this account; 'out': this account asked.
@@ -170,7 +175,6 @@ export class FriendBook extends DurableObject {
 				last_game TEXT NOT NULL
 			);
 		`);
-		this.push = new BookPush(this.sql);
 	}
 
 	private entries(query: string, ...args: SqlStorageValue[]): BookEntry[] {
@@ -766,6 +770,9 @@ export class FriendBook extends DurableObject {
 			)
 		);
 		await this.ctx.storage.deleteAll();
+		// Empty again, for a deletion that broke off further on and is tried once more.
+		this.openTables();
+		this.push = new BookPush(this.sql);
 		return [...ids];
 	}
 }

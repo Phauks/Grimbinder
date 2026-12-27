@@ -137,6 +137,7 @@
 		<div class="span">
 			<TextListField
 				label={name}
+				path={card}
 				values={items.map(textOf)}
 				onChange={(lines) => onChange(lines.length ? lines : undefined)}
 				rowLabel={(n) => t('modes.builder.line', { number: n })}

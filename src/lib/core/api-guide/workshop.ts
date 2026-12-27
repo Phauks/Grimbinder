@@ -221,6 +221,11 @@ export const ITEM_CALL: ApiCall = {
 					values: ['owner', 'member', 'collaborator']
 				},
 				people: { type: 'list', about: 'Who works on it with its author.' },
+				together: {
+					type: 'true',
+					optional: true,
+					about: 'You can edit its draft with others, in the app.'
+				},
 				credited: { type: 'list', about: 'The usernames of credited people who accepted.' },
 				creditsYou: { type: 'true', optional: true, about: 'It credits you, and you accepted.' },
 				tester: { type: 'true or false', about: 'Whether you get its betas.' },

@@ -88,10 +88,13 @@ export function myPublished(): readonly WorkshopItem[] | undefined {
  * it was published as here, else the one it was downloaded as (`from`), while this account
  * published it or works on it.
  */
-export function publishedItem(itemKey: string, from?: string): WorkshopItem | undefined {
+export function publishedItem(
+	itemKey: string | undefined,
+	from?: string
+): WorkshopItem | undefined {
 	const find = (id: string | undefined) =>
 		id === undefined ? undefined : myItems.items.find((item) => item.id === id);
-	return find(published.get(itemKey)) ?? find(from);
+	return find(itemKey === undefined ? undefined : published.get(itemKey)) ?? find(from);
 }
 
 /** The accounts on the credits of an item this account works on, asked ones too. */
@@ -131,11 +134,11 @@ export class NewerVersion extends Error {
 }
 
 /**
- * Publishes `item` from the Library item `itemKey`, a new one as the team `as` when given; its
- * Workshop id and version.
+ * Publishes `item` from the Library item `itemKey`, or a draft edited with others that is in no
+ * Library, a new one as the team `as` when given; its Workshop id and version.
  */
 export async function publishItem(
-	itemKey: string,
+	itemKey: string | undefined,
 	item: WorkshopPublish & Pick<WorkshopPublishRequest, 'accounts' | 'over'>,
 	as?: string
 ): Promise<{ id: string; version: number }> {
@@ -155,8 +158,10 @@ export async function publishItem(
 	}
 	if (!result.ok && result.reason === 'newer') throw new NewerVersion(result.newest, result.by);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
-	published.set(itemKey, result.id);
-	startedFrom.set(itemKey, result.version);
+	if (itemKey !== undefined) {
+		published.set(itemKey, result.id);
+		startedFrom.set(itemKey, result.version);
+	}
 	await loadMine();
 	return { id: result.id, version: result.version };
 }

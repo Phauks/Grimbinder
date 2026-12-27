@@ -179,6 +179,15 @@
 			the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
+			When people work on a Workshop item together, its unpublished draft is kept on our server.
+			Everyone who works on the item, its author's team included, sees the draft and each other's
+			changes as they are typed. While you have it open, they also see your username, your name's
+			colour, your picture and which part you are in. That is gone when you leave. The draft doesn't
+			keep who wrote what. Our admins see a draft only when someone reports it. It is deleted with
+			the item, or with its author's account. If you stop working on the item, you can't open the
+			draft any more, and what you wrote in it stays.
+		</li>
+		<li>
 			If you turn on Count my achievements, when you did and which achievements you have in each
 			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
 			people share theirs. Turning it off deletes it.

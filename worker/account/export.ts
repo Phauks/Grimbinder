@@ -19,6 +19,7 @@ import { workshop } from '../workshop-api.ts';
 import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
 import { giftNames, withGiverNames } from './gift-names.ts';
+import { draftsOf } from '../drafts/routes.ts';
 import { directoryStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -115,7 +116,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 				following: [],
 				countedAchievements: { since: null, sets: {} }
 			}),
-			team: team ?? []
+			team: team ?? [],
+			drafts: await draftsOf(env, published?.published ?? [])
 		},
 		reports,
 		requestReplies,

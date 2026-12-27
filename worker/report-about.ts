@@ -20,6 +20,7 @@ import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { isItemId } from '../src/lib/core/workshop/workshop.ts';
 import { nameStub, userStub } from './account/objects.ts';
 import { forum } from './forum/api.ts';
+import type { ItemDraftEnv } from './drafts/item-draft.ts';
 import { friendGroup } from './friends/groups.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 
@@ -27,7 +28,7 @@ import type { StoredAbout } from './report-box.ts';
 import { codeOf } from './stream-report.ts';
 import { workshop, type WorkshopEnv } from './workshop-api.ts';
 
-export type AboutEnv = FriendsEnv & WorkshopEnv;
+export type AboutEnv = FriendsEnv & WorkshopEnv & ItemDraftEnv;
 type Found = Promise<StoredAbout | undefined>;
 
 export async function accountById(env: AboutEnv, id: string): Found {
@@ -66,6 +67,22 @@ async function group(env: AboutEnv, named: string): Found {
 async function item(env: AboutEnv, id: string): Found {
 	const page = isItemId(id) ? await workshop(env)?.page(id) : undefined;
 	return page && { kind: 'item', id, name: page.item.name };
+}
+
+/** An item's draft, for someone who works on it; with a copy of it as it is now. */
+export async function reportedDraft(
+	env: AboutEnv,
+	target: ReportTarget | undefined,
+	sender: string | undefined
+): Promise<{ about: StoredAbout; copy: string } | undefined> {
+	if (!target?.draft || !sender || !isItemId(target.id)) return undefined;
+	const draft = await env.ITEM_DRAFTS.get(env.ITEM_DRAFTS.idFromName(target.id)).reported(sender);
+	return (
+		draft && {
+			about: { kind: 'item', id: target.id, name: draft.name, draft: true },
+			copy: draft.copy
+		}
+	);
 }
 
 /** Whoever streams the game, for someone signed in to it; else the game alone. */

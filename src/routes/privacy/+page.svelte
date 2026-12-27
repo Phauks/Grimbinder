@@ -677,7 +677,10 @@
 				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
 				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
-			<li>The copies hold nothing you wrote in the forum.</li>
+			<li>
+				The copies hold nothing you wrote in the forum, and no unpublished drafts except reported
+				ones.
+			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
 				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
