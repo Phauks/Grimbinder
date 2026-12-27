@@ -24,7 +24,6 @@
 		// Plain text: wide enough for the longest names (Deus ex Fiasco, Hell's Librarian).
 		name: 13,
 		type: 7,
-		edition: 9,
 		icons: 6.5,
 		// "Starting alignment" on one line (Trevor, 2026-10-18).
 		alignment: 14.5,

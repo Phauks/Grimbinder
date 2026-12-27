@@ -118,7 +118,6 @@ export class IdbScriptLibrary {
 					schemaVersion: SAVED_SCRIPT_VERSION,
 					scriptId: crypto.randomUUID(),
 					name: script.name,
-					...(script.edition ? { edition: script.edition } : {}),
 					json: script.json,
 					source: script.source,
 					addedAt: now,

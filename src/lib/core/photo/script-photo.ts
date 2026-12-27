@@ -689,7 +689,7 @@ export function photoScriptJson(
 			...(otherNight && { otherNight })
 		},
 		characters: [...characters],
-		homebrew: characters.filter((c) => !c.edition).map((c) => c.id),
+		homebrew: characters.map((c) => c.id),
 		homebrewJinxes: [],
 		renamedIds: {}
 	});

@@ -12,7 +12,7 @@ test('a chat keeps its name and newest line in view over the on-screen keyboard'
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

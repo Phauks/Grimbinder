@@ -263,7 +263,7 @@ test('feedback from the board carries its script, for its sender and the admins 
 	const title = `From a script ${Date.now()}`;
 	await signIn(page, `scripted-${Date.now()}@example.com`);
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -271,10 +271,10 @@ test('feedback from the board carries its script, for its sender and the admins 
 
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('The Chef counts wrong.');
+	await form.getByRole('textbox', { name: 'Post' }).fill('The Card Counter counts wrong.');
 	await expect(form.getByLabel('Include the script')).toBeChecked();
 	await form.getByRole('button', { name: 'See what’s sent' }).tap();
-	await expect(page.getByTestId('report-script')).toHaveText('Trouble Brewing');
+	await expect(page.getByTestId('report-script')).toHaveText('First Round');
 	await closeSent(page);
 	await form.getByRole('button', { name: 'Send' }).tap();
 	await openFromBoard(page);
@@ -282,9 +282,9 @@ test('feedback from the board carries its script, for its sender and the admins 
 	// Its sender opens the script from the request, as its JSON; the game itself never goes.
 	const sent = page.getByTestId('request-sent');
 	await expect(sent.getByRole('button', { name: 'Open game' })).toHaveCount(0);
-	await sent.getByRole('button', { name: 'Trouble Brewing' }).tap();
-	const json = page.getByRole('dialog', { name: 'Trouble Brewing' });
-	await expect(json).toContainText('washerwoman');
+	await sent.getByRole('button', { name: 'First Round' }).tap();
+	const json = page.getByRole('dialog', { name: 'First Round' });
+	await expect(json).toContainText('barkeep');
 	await expect(json).not.toContainText('Seat');
 });
 
@@ -295,7 +295,7 @@ test('feedback sent mid-game can carry the game, which opens as a copy to step t
 	const title = `With the game ${Date.now()}`;
 	await signIn(page, `gamefile-${Date.now()}@example.com`);
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -304,7 +304,7 @@ test('feedback sent mid-game can carry the game, which opens as a copy to step t
 
 	const form = page.getByRole('dialog', { name: 'Feedback' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Post' }).fill('The Chef counts wrong.');
+	await form.getByRole('textbox', { name: 'Post' }).fill('The Card Counter counts wrong.');
 	// It holds the players' names and notes, so it goes only when turned on.
 	const include = form.getByLabel('Include this game');
 	await expect(include).not.toBeChecked();
@@ -312,7 +312,7 @@ test('feedback sent mid-game can carry the game, which opens as a copy to step t
 	await form.getByText('Include this game', { exact: true }).tap();
 	await expect(include).toBeChecked();
 	await form.getByRole('button', { name: 'See what’s sent' }).tap();
-	await expect(page.getByTestId('report-game')).toHaveText('Trouble Brewing');
+	await expect(page.getByTestId('report-game')).toHaveText('First Round');
 	await closeSent(page);
 	await form.getByRole('button', { name: 'Send' }).tap();
 	await openFromBoard(page);
@@ -330,7 +330,7 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	page
 }) => {
 	// Trevor, 2026-10-23: "add report button to those screens" (their script covers the footer).
-	const script = [{ id: '_meta', name: 'Storm Front', author: 'Trevor' }, 'washerwoman', 'imp'];
+	const script = [{ id: '_meta', name: 'Storm Front', author: 'Trevor' }, 'barkeep', 'outlaw'];
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'storm-front.json',

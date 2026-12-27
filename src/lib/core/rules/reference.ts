@@ -14,7 +14,6 @@ import {
 	type CharacterType,
 	type ReminderLabel
 } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { DAY_GROUP_TITLES, type DayGroup } from '#lib/core/data/parts/day-reminders.ts';
 import { dayRulesOf, detectDayReminders } from '#lib/core/rules/day/day-reminders.ts';
 import { describeImpairable, describeWhen } from './describe.ts';
@@ -150,7 +149,6 @@ export interface ReferenceEntry {
 	differences: ReferenceDifference[];
 	/** Why the character has no pre-day reminders (`dayReminders.none`). */
 	noDayReason?: string;
-	wiki?: string;
 	/** Consistency checks that failed: things to look at. */
 	problems: string[];
 	filters: ReadonlySet<ReferenceFilter>;
@@ -184,17 +182,6 @@ function nightFor(
 		issues: []
 	};
 }
-
-const samePage = (a: string | undefined, b: string | undefined) => {
-	const norm = (u: string) => {
-		try {
-			return decodeURIComponent(u);
-		} catch {
-			return u;
-		}
-	};
-	return a === undefined || b === undefined || norm(a) === norm(b);
-};
 
 function dayFor(character: Character, name: (id: CharacterId) => string, problems: string[]) {
 	const rules = dayRulesOf(character.id, new Map([[character.id, character]]));
@@ -278,12 +265,9 @@ export function characterReference(data: GameData): ReferenceEntry[] {
 	const other = nightPositions(data.nightSheet.otherNight);
 	return data.characters.map((character) => {
 		const problems: string[] = [];
-		const wiki = wikiUrl(character);
 		const setup = setupModifierFor(character, (n) => byName.get(n.trim().toLowerCase()));
 		if (character.setup && setup?.source !== 'table')
 			problems.push('Has [setup] text but no curated setup modifier: read from the text.');
-		if (setup && !samePage(setup.wiki, wiki))
-			problems.push(`Setup-modifier wiki link (${setup.wiki}) is not the character’s wiki page.`);
 		const jinxes = jinxesFor(data.jinxes, character.id).map((j) => ({
 			with: j.characters[0] === character.id ? j.characters[1] : j.characters[0],
 			reason: j.reason,
@@ -342,7 +326,6 @@ export function characterReference(data: GameData): ReferenceEntry[] {
 			dayReminders: day.reminders,
 			differences,
 			...(day.noDayReason !== undefined ? { noDayReason: day.noDayReason } : {}),
-			...(wiki ? { wiki } : {}),
 			problems,
 			filters
 		};

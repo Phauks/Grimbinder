@@ -24,7 +24,7 @@ import { buildBag, setPlayers } from './bag-steps.ts';
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -201,7 +201,7 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 
 test('Character selection opens Seating, and Done comes back to it', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	const setup = page.url();
@@ -244,11 +244,11 @@ test('a seat still waiting for its place is let go by its Cancel, with its spots
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await enterSeating(page);
-	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const bar = page.getByRole('toolbar', { name: 'Binder' });
 	const spots = page.getByRole('button', { name: /^Place between/ });
 	await seatingTools(page).getByRole('button', { name: 'Add seat' }).tap();
 	await expect(spots.first()).toBeVisible();
@@ -261,11 +261,11 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await setPlayers(page, 5);
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);

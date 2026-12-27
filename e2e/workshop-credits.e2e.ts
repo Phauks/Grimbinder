@@ -43,8 +43,8 @@ test('a creator credits several people on each part, and they show wherever the 
 			JSON.stringify([
 				{ id: '_meta', name },
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn who is awake.',
 					flavor: 'The wick is short and the night is long.'
@@ -70,10 +70,10 @@ test('a creator credits several people on each part, and they show wherever the 
 	// The https is filled in, and a picture only has art to credit.
 	await credit(page, window, 'Picture 1', { name: 'Mei Okafor', link: 'mei.example', works: [] });
 	await credit(page, window, 'Picture 1', { name: 'Tomas Lind', works: [] });
-	await credit(page, window, 'Lamplighter', { name: 'Mei Okafor', works: ['Icon'] });
-	await credit(page, window, 'Lamplighter', { name: 'Jo Park', works: ['Flavour text'] });
-	await credit(page, window, 'Lamplighter', { name: 'Sam Vale', works: ['Flavour text'] });
-	await credit(page, window, 'Lamplighter', { name: 'Wrong Person', works: ['Ability'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Mei Okafor', works: ['Icon'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Jo Park', works: ['Flavour text'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Sam Vale', works: ['Flavour text'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Wrong Person', works: ['Ability'] });
 	await window.getByRole('button', { name: 'Remove Wrong Person, Ability' }).tap();
 	await expect(window.getByTestId('credits-characters').getByTestId('credit')).toHaveCount(3);
 	await window.getByRole('button', { name: 'Confirm' }).tap();
@@ -94,8 +94,8 @@ test('a creator credits several people on each part, and they show wherever the 
 		'href',
 		'https://mei.example/'
 	);
-	await credits.getByRole('button', { name: 'Lamplighter' }).tap();
-	const picture = page.getByRole('dialog', { name: 'Lamplighter' });
+	await credits.getByRole('button', { name: 'Lampkeeper' }).tap();
+	const picture = page.getByRole('dialog', { name: 'Lampkeeper' });
 	await expect(picture).toContainText('Art by Mei Okafor');
 	await picture.getByRole('button', { name: 'Close' }).tap();
 	await page.getByRole('button', { name: 'Picture 1, full size' }).tap();
@@ -114,10 +114,10 @@ test('a creator credits several people on each part, and they show wherever the 
 		.first()
 		.tap();
 	await libraryItem(other, name)
-		.getByRole('button', { name: /Lamplighter/ })
+		.getByRole('button', { name: /Lampkeeper/ })
 		.first()
 		.tap();
-	const details = other.getByRole('dialog', { name: 'Lamplighter' });
+	const details = other.getByRole('dialog', { name: 'Lampkeeper' });
 	await expect(details.getByTestId('character-credit')).toContainText(
 		/Flavour text by Jo Park and Sam Vale.*Icon by Mei Okafor/s
 	);
@@ -130,7 +130,7 @@ test('an admin takes a name off every version, and the author can’t put it bac
 	const people = ['Jo Park', 'Sam Vale'].map((name) => ({ name, work: 'flavour' }));
 	const item = {
 		kind: 'script',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		name: `Harbour ${Date.now().toString(36)}`,
 		about: 'A script by the sea.',
 		tags: [],
@@ -138,7 +138,7 @@ test('an admin takes a name off every version, and the author can’t put it bac
 		needs: [],
 		notes: 'First.',
 		ai: [],
-		file: [{ id: '_meta', name: 'Harbour' }, 'imp', 'chef'],
+		file: [{ id: '_meta', name: 'Harbour' }, 'outlaw', 'cardcounter'],
 		credits: [{ place: 'item', people }]
 	};
 	const checksum = await workshopChecksum(item.file);
@@ -181,14 +181,14 @@ test('an admin takes a name off every version, and the author can’t put it bac
 test('someone credited with their account accepts, then takes their link off', async ({
 	browser
 }) => {
-	const { page: person, username } = await signedIn(browser, 'artist');
+	const { page: person, username } = await signedIn(browser, 'lawyer');
 	const { page } = await signedIn(browser, 'crediter');
 	const name = `Harbour ${Date.now().toString(36)}`;
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'harbour.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name }, 'imp', 'chef']))
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name }, 'outlaw', 'cardcounter']))
 	});
 	await (await itemAction(libraryItem(page, name), 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });

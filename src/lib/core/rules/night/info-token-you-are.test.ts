@@ -6,18 +6,16 @@
  * `data/rules/<id>.json` (`infoTokenCharacters`).
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { scenario } from '#lib/core/testing/official-fixtures.test-support.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import { testGameData, testGameRules } from '#lib/core/testing/game-data.ts';
+import { scenario } from '#lib/core/testing/scenario.ts';
 import { ruleEntries } from '#lib/core/data/parts/info-token-characters.ts';
 import { infoTokensNamedIn } from '#lib/core/data/info-tokens.ts';
 import { stepInfoCards, type FillContext } from './info-token-characters.ts';
 import { nightTextFor } from './night-text.ts';
 import { SHOWN_OWN_CHARACTER } from './character-changes.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const character = (id: string) => data.byId.get(id)!;
-const W = 'https://wiki.bloodontheclocktower.com/';
 
 /** The cards `id`'s step offers on `night`, as token id and the characters filled in. */
 function cards(id: string, night: 'first' | 'other', context: FillContext = {}) {
@@ -33,46 +31,65 @@ describe('"You are" cards', () => {
 				const named = infoTokensNamedIn(nightTextFor(c, night)?.text).some(
 					(t) => t.id === 'you-are'
 				);
-				const rule = OFFICIAL_RULES.get(c.id)?.infoTokenCharacters?.['you-are'];
+				const rule = testGameRules().get(c.id)?.infoTokenCharacters?.['you-are'];
 				return named && ruleEntries(rule).length === 0 ? [`${c.id} (${night})`] : [];
 			})
 		);
 		expect(unfilled).toEqual([]);
 	});
 
-	describe(`the Snake Charmer (${W}Snake_Charmer)`, () => {
-		// The Snake Charmer learns they are now the Demon; the old Demon learns they are now
-		// the Snake Charmer.
-		it('shows "You are" twice: the Demon, then the Snake Charmer', () => {
-			const s = scenario(['snakecharmer', 'imp', 'chef', 'poisoner', 'empath']);
-			expect(cards('snakecharmer', 'other', { game: s.game, characters: s.characters })).toEqual([
-				{ token: 'you-are', ids: ['imp'], upTo: 1 },
-				{ token: 'you-are', ids: ['snakecharmer'], upTo: 1 }
+	describe('the Rattlesnake Handler', () => {
+		// The Rattlesnake Handler learns they are now the Demon; the old Demon learns they are now
+		// the Rattlesnake Handler.
+		it('shows "You are" twice: the Demon, then the Rattlesnake Handler', () => {
+			const s = scenario([
+				'rattlesnakehandler',
+				'outlaw',
+				'cardcounter',
+				'apothecary',
+				'pianoplayer'
+			]);
+			expect(
+				cards('rattlesnakehandler', 'other', { game: s.game, characters: s.characters })
+			).toEqual([
+				{ token: 'you-are', ids: ['outlaw'], upTo: 1 },
+				{ token: 'you-are', ids: ['rattlesnakehandler'], upTo: 1 }
 			]);
 		});
 
 		it('still names the Demon once the tokens are swapped', () => {
-			const s = scenario(['snakecharmer', 'imp', 'chef', 'poisoner', 'empath']).do((at) => ({
+			const s = scenario([
+				'rattlesnakehandler',
+				'outlaw',
+				'cardcounter',
+				'apothecary',
+				'pianoplayer'
+			]).do((at) => ({
 				type: 'SwapCharacters',
-				seatId: at.seat('snakecharmer'),
-				withSeatId: at.seat('imp')
+				seatId: at.seat('rattlesnakehandler'),
+				withSeatId: at.seat('outlaw')
 			}));
 			expect(
-				cards('snakecharmer', 'other', { game: s.game, characters: s.characters })[0].ids
-			).toEqual(['imp']);
+				cards('rattlesnakehandler', 'other', { game: s.game, characters: s.characters })[0].ids
+			).toEqual(['outlaw']);
 		});
 	});
 
 	// Trevor (2026-11-02): players draw the Demon token and the Storyteller decides who is the
-	// Lunatic, so the real Demon needs no "You are" (https://wiki.bloodontheclocktower.com/Lunatic).
-	it('the Lunatic step offers no "You are"', () => {
-		expect(cards('lunatic', 'first').map((c) => c.token)).not.toContain('you-are');
+	// Pretender, so the real Demon needs no "You are".
+	it('the Pretender step offers no "You are"', () => {
+		expect(cards('pretender', 'first').map((c) => c.token)).not.toContain('you-are');
 	});
 
-	// The Scarlet Woman learns which Demon she has become
-	// (https://wiki.bloodontheclocktower.com/Scarlet_Woman).
+	// The Right Hand learns which Demon she has become
+	// (Right Hand).
 	it.each([
-		['scarletwoman', 'other', ['scarletwoman', 'fanggu', 'chef', 'mutant', 'empath'], 'fanggu']
+		[
+			'righthand',
+			'other',
+			['righthand', 'bodyhopper', 'cardcounter', 'oddity', 'pianoplayer'],
+			'bodyhopper'
+		]
 	] as const)('%s: "You are" shows the Demon in play', (id, night, cast, demon) => {
 		const s = scenario([...cast]);
 		const card = cards(id, night, { game: s.game, characters: s.characters }).find(
@@ -81,46 +98,46 @@ describe('"You are" cards', () => {
 		expect(card).toEqual({ token: 'you-are', ids: [demon], upTo: 1 });
 	});
 
-	it('prefers a living Demon, as when the Scarlet Woman takes over a dead one', () => {
-		const s = scenario(['scarletwoman', 'imp', 'chef', 'empath', 'monk'])
-			.dies('imp')
-			.becomes('scarletwoman', 'imp');
-		expect(cards('scarletwoman', 'other', { game: s.game, characters: s.characters })).toEqual([
-			{ token: 'you-are', ids: ['imp'], upTo: 1 }
+	it('prefers a living Demon, as when the Right Hand takes over a dead one', () => {
+		const s = scenario(['righthand', 'outlaw', 'cardcounter', 'pianoplayer', 'deputy'])
+			.dies('outlaw')
+			.becomes('righthand', 'outlaw');
+		expect(cards('righthand', 'other', { game: s.game, characters: s.characters })).toEqual([
+			{ token: 'you-are', ids: ['outlaw'], upTo: 1 }
 		]);
 	});
 
-	// A player whose character the step changes learns the new one: the Pit-Hag's
-	// (https://wiki.bloodontheclocktower.com/Pit-Hag), the Engineer's, the Huntsman's Damsel,
-	// the Barber's, the Hatter's, the Cacklejack's, the Kazali's, the Summoner's Demon.
+	// A player whose character the step changes learns the new one: the Taxidermist's
+	// (Taxidermist), the Train Dispatcher's, the Pony Express Rider's Runaway Heiress,
+	// the Dentist's, the Tailor's, the Trickster's, the Recruiter's, the Rainmaker's Demon.
 	it.each([
-		['pithag', 'other'],
-		['engineer', 'first'],
-		['huntsman', 'other'],
-		['barber', 'other'],
-		['hatter', 'other'],
-		['cacklejack', 'other'],
-		['kazali', 'first'],
-		['summoner', 'other']
+		['taxidermist', 'other'],
+		['traindispatcher', 'first'],
+		['ponyexpressrider', 'other'],
+		['dentist', 'other'],
+		['tailor', 'other'],
+		['trickster', 'other'],
+		['recruiter', 'first'],
+		['rainmaker', 'other']
 	] as const)('%s: "You are" shows the character the step just made', (id, night) => {
 		const you = (changed?: string[]) =>
 			cards(id, night, changed ? { changed } : {}).find((c) => c.token === 'you-are');
 		expect(you()).toEqual({ token: 'you-are', ids: [], upTo: 1 });
-		expect(you(['witch', 'vigormortis'])).toEqual({
+		expect(you(['hexer', 'bonerancher'])).toEqual({
 			token: 'you-are',
-			ids: ['vigormortis'],
+			ids: ['bonerancher'],
 			upTo: 1
 		});
 	});
 
-	// The Apprentice and Alchemist hold another character's token, marked with their own
-	// reminder (https://wiki.bloodontheclocktower.com/Apprentice,
-	// https://wiki.bloodontheclocktower.com/Alchemist).
+	// The Trainee and Assayer hold another character's token, marked with their own
+	// reminder (Trainee,
+	// Assayer).
 	it.each([
-		['apprentice', 'Is The Apprentice', 'monk'],
-		['alchemist', 'Is The Alchemist', 'poisoner']
+		['trainee', 'Is The Trainee', 'deputy'],
+		['assayer', 'Is The Assayer', 'apothecary']
 	] as const)('%s: "You are" shows the character on the marked player', (id, token, held) => {
-		const s = scenario([id, 'imp', 'chef', 'empath', 'monk']);
+		const s = scenario([id, 'outlaw', 'cardcounter', 'pianoplayer', 'deputy']);
 		const swapped = s.becomes(id, held).reminder(id, id, token);
 		expect(cards(id, 'first', { game: s.game, characters: s.characters })).toEqual([
 			{ token: 'you-are', ids: [], upTo: 1 }
@@ -130,11 +147,11 @@ describe('"You are" cards', () => {
 		]);
 	});
 
-	// The Storyteller taps the player woken: a Lord of Typhon neighbour, the player the Tor
-	// shows (https://wiki.bloodontheclocktower.com/Lord_of_Typhon).
+	// The Storyteller taps the player woken: a Wagon Master neighbour, the player the Blank Cards
+	// shows.
 	it.each([
-		['lordoftyphon', 'first'],
-		['tor', 'other']
+		['wagonmaster', 'first'],
+		['blankcards', 'other']
 	] as const)('%s: "You are" asks which player first', (id, night) => {
 		const card = stepInfoCards(character(id), nightTextFor(character(id), night)?.text).find(
 			(c) => c.token.id === 'you-are'
@@ -142,25 +159,23 @@ describe('"You are" cards', () => {
 		expect(card?.filled).toEqual({ characterIds: [], upTo: 1, chosenAt: 0 });
 	});
 
-	// The Damsel's own step offers no "You are": the Huntsman's step shows the Damsel their new
-	// Townsfolk (https://wiki.bloodontheclocktower.com/Huntsman), and the Damsel stops being the
-	// Damsel, so no Damsel step follows.
+	// The Runaway Heiress's own step offers no "You are": the Pony Express Rider's step shows the Runaway Heiress their new
+	// Townsfolk, and the Runaway Heiress stops being the
+	// Runaway Heiress, so no Runaway Heiress step follows.
 	it.each(['first', 'other'] as const)('damsel (%s): no "You are" card', (night) => {
-		// Wiki: "If they chose the Damsel, wake the Damsel, show the YOU ARE info token, then a
-		// not-in-play Townsfolk token, then put the Damsel to sleep."
-		expect(cards('damsel', night).map((c) => c.token)).not.toContain('you-are');
-		expect(cards('huntsman', night, { changed: ['washerwoman'] })).toContainEqual({
+		expect(cards('runawayheiress', night).map((c) => c.token)).not.toContain('you-are');
+		expect(cards('ponyexpressrider', night, { changed: ['barkeep'] })).toContainEqual({
 			token: 'you-are',
-			ids: ['washerwoman'],
+			ids: ['barkeep'],
 			upTo: 1
 		});
 	});
 
 	// Only the alignment changes: the card shows alone, with a thumb signal
-	// (https://wiki.bloodontheclocktower.com/Cult_Leader, https://wiki.bloodontheclocktower.com/Mezepheles).
+	// (Tent Revivalist, Tempter).
 	it.each([
-		['cultleader', 'other'],
-		['mezepheles', 'other']
+		['tentrevivalist', 'other'],
+		['tempter', 'other']
 	] as const)('%s: "You are" shows alone', (id, night) => {
 		expect(cards(id, night).find((c) => c.token === 'you-are')).toEqual({
 			token: 'you-are',
@@ -170,44 +185,40 @@ describe('"You are" cards', () => {
 	});
 
 	it('a player woken to learn a changed character is shown it, whatever its own rules say', () => {
-		const text = 'Wake this player. Show the *YOU ARE* info token, then the Poisoner token.';
-		const shown = stepInfoCards(character('poisoner'), text, {}, SHOWN_OWN_CHARACTER);
-		expect(shown.map((c) => c.filled?.characterIds)).toEqual([['poisoner']]);
-		// The Snake Charmer's own two cards give way to the one the step fills.
-		const charmer = stepInfoCards(character('snakecharmer'), text, {}, SHOWN_OWN_CHARACTER);
-		expect(charmer.map((c) => c.filled?.characterIds)).toEqual([['snakecharmer']]);
+		const text = 'Wake this player. Show the *YOU ARE* info token, then the Apothecary token.';
+		const shown = stepInfoCards(character('apothecary'), text, {}, SHOWN_OWN_CHARACTER);
+		expect(shown.map((c) => c.filled?.characterIds)).toEqual([['apothecary']]);
+		// The Rattlesnake Handler's own two cards give way to the one the step fills.
+		const charmer = stepInfoCards(character('rattlesnakehandler'), text, {}, SHOWN_OWN_CHARACTER);
+		expect(charmer.map((c) => c.filled?.characterIds)).toEqual([['rattlesnakehandler']]);
 	});
 });
 
-describe(`the Cerenovus (${W}Cerenovus)`, () => {
-	// Trevor (2026-11-01): "This character selected you" with the Cerenovus, then "You are mad
+describe('the Stage Manager', () => {
+	// Trevor (2026-11-01): "This character selected you" with the Stage Manager, then "You are mad
 	// as" with the madness character, shown together.
-	it('offers "You are mad as", shown after "This character selected you"', () => {
+	it('offers "You are bluffing as", shown after "This character selected you"', () => {
 		const shown = stepInfoCards(
-			character('cerenovus'),
-			nightTextFor(character('cerenovus'), 'other')?.text
+			character('stagemanager'),
+			nightTextFor(character('stagemanager'), 'other')?.text
 		);
-		expect(shown.map((c) => c.token.id)).toEqual(['selected-you', 'mad-as']);
-		expect(shown[0].filled).toEqual({ characterIds: ['cerenovus'], upTo: 1 });
+		expect(shown.map((c) => c.token.id)).toEqual(['selected-you', 'bluffing-as']);
+		expect(shown[0].filled).toEqual({ characterIds: ['stagemanager'], upTo: 1 });
 		expect(shown[1].filled?.characterIds).toEqual([]);
 		expect(shown[1].filled?.before?.token.id).toBe('selected-you');
-		expect(shown[1].filled?.before?.characterIds).toEqual(['cerenovus']);
+		expect(shown[1].filled?.before?.characterIds).toEqual(['stagemanager']);
 	});
 });
 
-describe(`the Harlot (${W}Harlot)`, () => {
-	// Trevor (2026-11-02): the chosen player is asked "Sleep with the Harlot?"; with a yes, the
-	// Harlot is shown "This player is" with that player's character.
-	it('asks the chosen player, then shows the Harlot their character', () => {
+describe('the Late Caller', () => {
+	// Trevor (2026-11-02): the chosen player is asked "Sleep with the Late Caller?"; with a yes, the
+	// Late Caller is shown "This player is" with that player's character.
+	it('asks the chosen player, then shows the Late Caller their character', () => {
 		const shown = stepInfoCards(
-			character('harlot'),
-			nightTextFor(character('harlot'), 'other')?.text
+			character('latecaller'),
+			nightTextFor(character('latecaller'), 'other')?.text
 		);
-		expect(shown.map((c) => c.token.id)).toEqual([
-			'selected-you',
-			'sleep-with-harlot',
-			'this-player-is'
-		]);
+		expect(shown.map((c) => c.token.id)).toEqual(['selected-you', 'late-call', 'this-player-is']);
 		expect(shown[1].filled).toBeUndefined();
 		expect(shown[2].filled).toEqual({ characterIds: [], upTo: 1, chosenAt: 0 });
 	});
@@ -224,11 +235,10 @@ describe('reading several cards for one token', () => {
 		};
 		expect(parse({ 'you-are': [{ characters: ['demon'] }, { characters: ['self'] }] })).toEqual([]);
 		expect(parse({ 'you-are': { characters: ['marked'] } })).toHaveLength(1);
-		expect(parse({ 'you-are': { characters: ['marked'], token: 'Mad' } })).toEqual([]);
-		expect(parse({ 'mad-as': { characters: [], after: 'no-such-card' } })).toHaveLength(1);
+		expect(parse({ 'you-are': { characters: ['marked'], token: 'Bluffing' } })).toEqual([]);
+		expect(parse({ 'game:bluffing-as': { characters: [], after: 'no-such-card' } })).toHaveLength(
+			1
+		);
 		expect(parse({ 'you-are': { characters: [], upTo: -1 } })).toHaveLength(1);
-		// A card that shows no characters takes none.
-		expect(parse({ 'sleep-with-harlot': { characters: [], offer: true } })).toEqual([]);
-		expect(parse({ 'sleep-with-harlot': { characters: ['self'] } })).toHaveLength(1);
 	});
 });

@@ -20,7 +20,6 @@ import {
 	endsOf,
 	executedOn,
 	impaired,
-	wikiOf,
 	winnerFor
 } from './game-end-helpers.ts';
 
@@ -162,7 +161,6 @@ export function conditionEnds(
 				characterId,
 				seats: hit.seats,
 				...(hit.day !== undefined ? { day: hit.day } : {}),
-				wiki: wikiOf(characterId, characters),
 				holds: impaired(game, seatId, characterId, characters)
 			}));
 		})

@@ -1,10 +1,8 @@
 import type { Alignment, Character } from './types.ts';
 
 /**
- * Character icons are plain Noto Emoji in `static/data/icons/` (written by
- * `npm run icons:characters`, Trevor 2026-12-17): one `<edition>/<id>.svg` per character,
- * the same for either alignment. A token's rim and word band show its team, so the icon
- * needs no team colour of its own (Trevor, 2026-12-17).
+ * Character icons are plain Noto Emoji in `static/data/icons/emoji/` (Trevor, 2026-12-17), which
+ * a character's entry names as its `image`.
  */
 
 /** URL path of the icons folder, as served from `static/`. */
@@ -20,14 +18,6 @@ export function emojiOfIcon(image: string): string | undefined {
 	return image.startsWith(EMOJI_PATH) && image.endsWith('.svg')
 		? image.slice(EMOJI_PATH.length, -4)
 		: undefined;
-}
-
-/**
- * An official character's icon, relative to `ICONS_PATH`. Undefined for a character without
- * an edition (homebrew characters bring their own `image`).
- */
-export function characterIcon(character: Character): string | undefined {
-	return character.edition ? `${character.edition}/${character.id}.svg` : undefined;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles } from './game-files.ts';
-import { chooseClocktower, openModesAndRules, pickOption } from './new-game.ts';
+import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { addRule } from './table-designer.ts';
 import { addGameModes } from './game-mode-files.ts';
@@ -78,13 +78,13 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	).toHaveValue(/\/new#m=1\./);
 });
 
-// Trevor, 2026-12-23: "allow 0/1/2/3" for the Demon's bluffs, in place of "standard" or none.
-test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }) => {
+// Trevor, 2026-12-23: "allow 0/1/2/3" for the Beast's bluffs, in place of "standard" or none.
+test('a rule gives the Beast 0 to 3 bluffs, chosen from a list', async ({ page }) => {
 	await page.goto('/build-game');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('One Bluff');
 	const bluffs = builder.locator('[data-part="bluffs"]');
-	await addRule(page, 'Set up', 'Demon bluffs');
+	await addRule(page, 'Set up', 'Beast bluffs');
 	await bluffs.getByRole('combobox', { name: /^How many/ }).tap();
 	await expect(page.getByRole('option')).toHaveText(['0', '1', '2', '3']);
 	await page.getByRole('option', { name: '1', exact: true }).tap();
@@ -121,7 +121,6 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 		'dead-wake'
 	);
 	await page.goto('/new');
-	await chooseClocktower(page);
 	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
 	const picks = await openModesAndRules(page);
 	await expect(
@@ -284,7 +283,7 @@ test("a mode for another game chooses from that game's characters", async ({ pag
 		.tap();
 	const picker = page.getByRole('dialog').getByTestId('character-picker');
 	await expect(picker.getByRole('button', { name: 'Seer', exact: true })).toBeVisible();
-	await expect(picker.getByRole('button', { name: 'Chef', exact: true })).toHaveCount(0);
+	await expect(picker.getByRole('button', { name: 'Card Counter', exact: true })).toHaveCount(0);
 	await expect(picker.getByRole('heading', { name: /^Villagers/ })).toBeVisible();
 });
 

@@ -42,7 +42,7 @@ function fitted(outer: Box, aspect: number): Box {
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;
@@ -58,7 +58,7 @@ test("Public Town keeps the Storyteller's seat places and board shape", async ({
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	const boardBox = (await page.locator('.board').boundingBox())!;
 	const theirs = await clock(page.getByTestId('seat'), boardBox);
 	const aspect = boardBox.width / boardBox.height;

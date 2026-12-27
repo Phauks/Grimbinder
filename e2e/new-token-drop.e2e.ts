@@ -7,7 +7,7 @@ import { confirmToken, inHand, pickLook, tapToSeat } from './reminder-bank.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -16,7 +16,7 @@ async function startGame(page: Page) {
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Poisoner', exact: true })
+		.getByRole('button', { name: 'Apothecary', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -56,8 +56,8 @@ test('a reminder dropped on "+ New token" becomes a new ∞ token with its words
 	const copy = bank.getByRole('button', { name: 'Generic reminder: Poisoned' });
 	await expect(copy).toHaveCount(1);
 	await expect(poisoned).toBeVisible();
-	// It shows the Poisoner's art, and while carried marks the seats as Poisoned does: the
-	// Poisoner's seat as its source (Trevor, 2026-10-27).
+	// It shows the Apothecary's art, and while carried marks the seats as Poisoned does: the
+	// Apothecary's seat as its source (Trevor, 2026-10-27).
 	await expect(copy.locator('img')).toHaveAttribute('src', /.+/);
 	// Held (tapped), it keeps that art (Trevor, 2026-11-03: it showed as a blank ∞).
 	await copy.tap();
@@ -117,7 +117,7 @@ test('a reminder dropped on "+ New token" becomes a new ∞ token with its words
 	);
 });
 
-// https://wiki.bloodontheclocktower.com/Imp: the Imp kills, so its Dead reminder marks the
+// The Outlaw kills, so its Dead reminder marks the
 // player dead; a copy reads the same, so it does too (M21; Trevor, 2026-11-02).
 test('a copy of a Dead reminder marks the player dead, as the reminder does', async ({ page }) => {
 	await startGame(page);
@@ -126,7 +126,7 @@ test('a copy of a Dead reminder marks the player dead, as the reminder does', as
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 2' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

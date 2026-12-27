@@ -120,7 +120,7 @@ test('every caret has a line between it and what is above it', async ({ page }) 
 	seen.push(...(await unlined(page, 'settings')));
 	// The board: the day's sections and the board's Script sheet.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	seen.push(...(await unlined(page, 'board')));
@@ -130,8 +130,8 @@ test('every caret has a line between it and what is above it', async ({ page }) 
 
 test('the player’s tabs share one stack: same inset, a line between sections', async ({ page }) => {
 	await page.goto('/play');
-	await page.getByRole('button', { name: 'Trouble Brewing' }).tap({ timeout: 15_000 });
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: 'First Round' }).tap({ timeout: 15_000 });
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
 	// The tabs download beside the page, so its title can show before them.
 	await expect(page.getByRole('tab').first()).toBeVisible();
 	const insets: number[] = [];

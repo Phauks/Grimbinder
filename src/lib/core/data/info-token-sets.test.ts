@@ -1,6 +1,5 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { afterEach, describe, expect, it } from 'vitest';
-import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
-import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
 import { WEREWOLF, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 import { setLibraryGames } from './ruleset/moved-games.ts';
 import {
@@ -103,27 +102,24 @@ describe('info token sets', () => {
 	});
 
 	it("gives the app's own cards to the main game, and to a game whose characters show them", () => {
-		const file = lastOrders as unknown as GameFile;
 		setLibraryGames(() => [
-			{ ruleset: gameFileRuleset(file), characters: file.characters ?? [], scripts: [] },
 			{ ruleset: WEREWOLF, characters: WEREWOLF_FILE.characters ?? [], scripts: [] }
 		]);
-		expect(builtInInfoTokens('botc')).toBe(STANDARD_INFO_TOKENS);
-		const own = builtInInfoTokens(file.id);
-		// In its own words, without the cards of characters it doesn't have.
-		expect(own.map((card) => card.text)).toContain('This is the Beast');
-		expect(own.filter((card) => card.characterId)).toEqual([]);
-		expect(own.map((card) => card.id)).toContain('you-are');
+		expect(builtInInfoTokens(MAIN_GAME.id)).toBe(STANDARD_INFO_TOKENS);
 		expect(builtInInfoTokens(WEREWOLF.id)).toEqual([]);
 		expect(builtInInfoTokens('no-such-game')).toEqual([]);
 	});
 
 	it("makes a Storyteller's own cards a set, listing a card with no section under Info", () => {
-		const own = setOfOwnCards('botc', 'Your cards', [
+		const own = setOfOwnCards(MAIN_GAME.id, 'Your cards', [
 			{ id: 'mine', text: 'You smell smoke', source: 'custom' },
 			{ id: 'ask', text: 'Who?', source: 'custom', group: 'questions' }
 		]);
-		expect(own).toMatchObject({ id: 'own-botc', name: 'Your cards', game: 'botc' });
+		expect(own).toMatchObject({
+			id: `own-${MAIN_GAME.id}`,
+			name: 'Your cards',
+			game: MAIN_GAME.id
+		});
 		expect(own.cards.map((c) => c.group)).toEqual(['info', 'questions']);
 		expect(readInfoTokenSet(infoTokenSetFile(own)).ok).toBe(true);
 	});

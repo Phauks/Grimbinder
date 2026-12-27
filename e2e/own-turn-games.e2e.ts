@@ -31,7 +31,7 @@ const TALL_TALES = whole('tall-tales', 'Tall Tales', {
 		{ id: 'liar', one: 'Liar', many: 'Liars', called: 'a Liar', rest: true }
 	],
 	setup: { ...foolsGoldFile.game.setup, min: 3 },
-	answers: { guesser: { one: 'Judge' } },
+	answers: { guesser: { one: 'Circuit Judge' } },
 	turns: { most: 2, first: 1 },
 	points: foolsGoldFile.game.points
 });
@@ -100,7 +100,9 @@ test('a game of made-up answers added to the Library is played on one phone', as
 	await create(page, TALL_TALES, 'bluff-games');
 	await addPlayers(page, ['Alex', 'Bea', 'Cal']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByTestId('tall-tales-status')).toHaveText('Alex is the Judge · Turn 1 of 3');
+	await expect(page.getByTestId('tall-tales-status')).toHaveText(
+		'Alex is the Circuit Judge · Turn 1 of 3'
+	);
 	const honest = [
 		await answer(page, 'tall-tales', 'A fib from Bea', 'Done, pass it on'),
 		await answer(page, 'tall-tales', 'A fib from Cal', 'Done, pass it on')
@@ -112,7 +114,9 @@ test('a game of made-up answers added to the Library is played on one phone', as
 	await page.getByRole('button', { name: 'It’s a fake' }).tap();
 	await expect(page.getByTestId('tall-tales-outcome')).toHaveText('Alex found every fake.');
 	await page.getByRole('button', { name: 'Next, Bea' }).tap();
-	await expect(page.getByTestId('tall-tales-status')).toHaveText('Bea is the Judge · Turn 2 of 3');
+	await expect(page.getByTestId('tall-tales-status')).toHaveText(
+		'Bea is the Circuit Judge · Turn 2 of 3'
+	);
 });
 
 test('phones with no copy of a quick guessing game play it in a room', async ({
@@ -144,7 +148,7 @@ test('phones with no copy of a game of made-up answers play it in a room', async
 		phones.push(await phoneJoins(browser, testInfo, 'tall-tales', code, name));
 	await expect(phones[0].getByRole('heading', { name: 'Tall Tales' })).toBeVisible();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
-	await expect(page.getByText('You are the Judge')).toBeVisible();
+	await expect(page.getByText('You are the Circuit Judge')).toBeVisible();
 	const honest: boolean[] = [];
 	for (const phone of phones) honest.push(await answer(phone, 'tall-tales', 'A fib', 'Send'));
 	expect(honest.filter(Boolean)).toHaveLength(1);

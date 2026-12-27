@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseClocktower, openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
+import { openGameInfo, pickScript, toBoard, chooseScript } from './new-game.ts';
 import { paneButton, openPane, closePane } from './players.ts';
 import { nameSeat } from './seat-name.ts';
 import { expectInRoom } from './player-status.ts';
@@ -25,9 +25,9 @@ async function newGameFromMenu(page: Page) {
 	await paneButton(page, 'Session', 'New game');
 }
 
-async function startTroubleBrewing(page: Page, { keepSeats }: { keepSeats?: boolean } = {}) {
+async function startFirstRound(page: Page, { keepSeats }: { keepSeats?: boolean } = {}) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	if (keepSeats !== undefined) await setKeepSeats(page, keepSeats);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -45,7 +45,7 @@ async function setKeepSeats(page: Page, on: boolean) {
 test('New game in the board menu, once the game ends, starts the next game with the same players', async ({
 	page
 }) => {
-	await startTroubleBrewing(page);
+	await startFirstRound(page);
 	const board = page.url();
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -55,7 +55,7 @@ test('New game in the board menu, once the game ends, starts the next game with 
 	await sheet.getByRole('button', { name: 'Choose' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Ana' })
-		.getByRole('button', { name: 'Washerwoman', exact: true })
+		.getByRole('button', { name: 'Barkeep', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -83,25 +83,25 @@ test('New game in the board menu, once the game ends, starts the next game with 
 	await expect(vote).toHaveCount(0);
 	const preview = newGame.getByTestId('script-preview');
 	await expect(preview).toContainText('Barkeep');
-	await chooseScript(page, 'Bad Moon Rising', newGame);
-	await expect(preview).toContainText('Grandmother');
+	await chooseScript(page, 'Bad Blood', newGame);
+	await expect(preview).toContainText('Godparent');
 	await newGame.getByRole('button', { name: 'Create game' }).tap();
 
 	// Character selection of the next game, then its board: the same seats and names.
 	await toBoard(page);
 	expect(page.url()).not.toBe(board);
-	await expect(page.getByTestId('script-title')).toContainText('Bad Moon Rising');
+	await expect(page.getByTestId('script-title')).toContainText('Bad Blood');
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1: Ana"]')).toBeAttached();
 
 	// The old game is over, in History, and stays on its own script.
 	await page.goto(board);
-	await expect(page.getByTestId('script-title')).toContainText('Trouble Brewing');
+	await expect(page.getByTestId('script-title')).toContainText('First Round');
 	await expect(page.getByTestId('game-over')).toBeVisible();
 });
 
 test('closing New game from an ended game changes nothing', async ({ page }) => {
-	await startTroubleBrewing(page);
+	await startFirstRound(page);
 	// Character selection is in the pane's Session until Start game.
 	const more = await openPane(page, 'Session');
 	await expect(more.getByRole('button', { name: 'Character selection' })).toBeVisible();
@@ -113,14 +113,14 @@ test('closing New game from an ended game changes nothing', async ({ page }) => 
 	await expect(newGame).toBeVisible();
 	await newGame.getByRole('button', { name: 'Close' }).tap();
 	await expect(newGame).toBeHidden();
-	await expect(page.getByTestId('script-title')).toContainText('Trouble Brewing');
+	await expect(page.getByTestId('script-title')).toContainText('First Round');
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 });
 
 test('players carry only into the game started from that sheet, never a later one', async ({
 	page
 }) => {
-	await startTroubleBrewing(page);
+	await startFirstRound(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('button', { name: 'Edit player name' }).tap();
@@ -138,7 +138,7 @@ test('players carry only into the game started from that sheet, never a later on
 
 	// A brand-new game from New game with Keep seats off starts with no names, and the old
 	// game stays as it was.
-	await startTroubleBrewing(page, { keepSeats: false });
+	await startFirstRound(page, { keepSeats: false });
 	expect(page.url()).not.toBe(board);
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1:"]')).toBeAttached();
 	await expect(page.locator('[data-testid="seat"][aria-label*="Ana"]')).toHaveCount(0);
@@ -156,18 +156,17 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keep).not.toBeChecked();
 	await expect(keep).toBeDisabled();
-	await startTroubleBrewing(page);
+	await startFirstRound(page);
 	await nameSeat(page, 1, 'Ana');
 	await nameSeat(page, 3, 'Ben');
 
 	// The switch says whose names come along (Trevor, 2026-12-23), so a leftover one shows first.
 	await page.goto('/new');
-	await chooseClocktower(page);
 	const names = page.getByTestId('kept-names').getByTestId('player-badge');
 	await expect(names).toHaveText(['Ana', 'Ben']);
 
 	// From Home's New game, without ending the game: on by default, the same seats and names.
-	await startTroubleBrewing(page, { keepSeats: true });
+	await startFirstRound(page, { keepSeats: true });
 	await nameSeat(page, 4, 'Cy');
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1: Ana"]')).toBeAttached();
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 3: Ben"]')).toBeAttached();
@@ -195,7 +194,7 @@ test("a phone in the room keeps its seat in a new game from Home's New game", as
 	// Trevor, 2026-12-13: "the room was always the same, but between the same scripts or
 	// different scripts, seats had to be resat".
 	test.setTimeout(90_000);
-	await startTroubleBrewing(page);
+	await startFirstRound(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -214,11 +213,11 @@ test("a phone in the room keeps its seat in a new game from Home's New game", as
 
 	// Another script, from Home's New game.
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await setKeepSeats(page, true);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await expect(phone.getByRole('heading', { name: 'Bad Moon Rising', level: 1 })).toBeVisible();
+	await expect(phone.getByRole('heading', { name: 'Bad Blood', level: 1 })).toBeVisible();
 	await expect(status).toHaveAttribute('data-seat', '3');
 	await phoneContext.close();
 });

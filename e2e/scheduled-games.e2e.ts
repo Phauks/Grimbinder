@@ -237,7 +237,7 @@ test.describe('with the service worker, which notifications need', () => {
 		const { id } = await post(host.page, '', {
 			draft: {
 				name,
-				games: ['botc'],
+				games: ['wildheart-last-orders'],
 				host: 'me',
 				about: '',
 				tags: [],

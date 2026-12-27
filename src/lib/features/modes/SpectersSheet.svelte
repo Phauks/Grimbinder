@@ -134,7 +134,7 @@
 				onChange={(kind) =>
 					setAbility(
 						kind === 'character'
-							? { kind, characterId: step?.grants?.[0] ?? 'wizard' }
+							? { kind, characterId: step?.grants?.[0] ?? data?.characters[0]?.id ?? '' }
 							: { kind, text: customText }
 					)}
 			/>

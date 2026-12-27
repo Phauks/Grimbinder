@@ -8,8 +8,6 @@
  */
 // The Library's games, which what is read here may name.
 import '#lib/features/modes/custom-games.svelte.ts';
-import type { LabFiller } from '#lib/core/lab/lab-game.ts';
-import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
@@ -20,7 +18,7 @@ const KEY = 'grim-games:character-lab:v1';
 export interface LabState {
 	/**
 	 * The game the lab tests in (Trevor, 2026-12-18: the Character analyzer chooses its game),
-	 * as a ruleset id. Absent: Blood on the Clocktower.
+	 * as a ruleset id. Absent: the main game.
 	 */
 	game?: string;
 	playerCount: number;
@@ -31,7 +29,6 @@ export interface LabState {
 	/** Select character lists only characters with a jinx, or that change setup. */
 	pickJinxed: boolean;
 	pickSetup: boolean;
-	filler: LabFiller;
 	/** Where the game opens: 0 the first night, else that day (Trevor, 2026-11-05). */
 	startDay: number;
 	/** The opponent shown, as a place in the list of opponents. */
@@ -45,7 +42,6 @@ export const DEFAULT_LAB: LabState = {
 	setupTokens: true,
 	pickJinxed: false,
 	pickSetup: false,
-	filler: 'all',
 	startDay: 0,
 	index: 0
 };
@@ -68,10 +64,6 @@ export function parseLab(raw: unknown): LabState {
 		setupTokens: typeof raw.setupTokens === 'boolean' ? raw.setupTokens : DEFAULT_LAB.setupTokens,
 		pickJinxed: raw.pickJinxed === true,
 		pickSetup: raw.pickSetup === true,
-		filler:
-			raw.filler === 'all' || OFFICIAL_EDITIONS.some((e) => e.id === raw.filler)
-				? (raw.filler as LabFiller)
-				: DEFAULT_LAB.filler,
 		startDay:
 			Number.isInteger(raw.startDay) &&
 			(raw.startDay as number) >= 0 &&

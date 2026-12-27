@@ -113,7 +113,7 @@ export const setup = {
 	'setup.selectedOnly': 'Show only selected',
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
-	'setup.addOfType': 'Add a {type}',
+	'setup.addOfType': 'Add {type}',
 	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
 	'setup.notInBagLong': 'In play, but its token doesn’t go in the bag.',

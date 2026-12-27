@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
@@ -33,7 +34,12 @@ function item(name: string, more: Partial<WorkshopItem> = {}): WorkshopItem {
 const pick = item('Lantern Night', { picked: DAY, players: { min: 5, max: 12 }, downloads: 90 });
 const large = item('Harvest Moon', { players: { min: 6, max: 20 }, downloads: 40 });
 const small = item('Three Coins', { players: { min: 3, max: 5 }, downloads: 30 });
-const extra = item('Long Nights', { kind: 'special-rule', game: 'botc', downloads: 20 });
+const extra = item('Long Nights', {
+	kind: 'special-rule',
+	// The Workshop files what is for the app's own game under that game's item.
+	game: FIRST_GAME.item,
+	downloads: 20
+});
 const sounds = item('Town bells', { kind: 'sound-pack', count: 3 });
 const rules = Array.from({ length: 6 }, (_, i) =>
 	item(`Quiet rule ${i + 1}`, { kind: 'special-rule' })
@@ -120,7 +126,7 @@ async function publishRule(page: Page, name: string): Promise<string> {
 		format: 2,
 		id: 'discovered-rule',
 		name,
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'wildheart-last-orders', version: 1 }],
 		sources: [],
 		setup: { text: ['Everyone whispers.'] }
 	};
@@ -130,7 +136,7 @@ async function publishRule(page: Page, name: string): Promise<string> {
 			kind: 'special-rule',
 			name,
 			about: 'Everyone whispers.',
-			game: 'botc',
+			game: 'wildheart-last-orders',
 			tags: [],
 			notes: 'First version.',
 			access: 'everyone',
@@ -150,7 +156,7 @@ test('a game played on this device gets its own row of extras', async ({ page })
 	await page.goto('/workshop/discover');
 	await expect(page.getByRole('heading', { name: /^More for / })).toBeVisible();
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.goto('/workshop/discover');

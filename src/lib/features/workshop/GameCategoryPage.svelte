@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
+	import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 	import { kindTotals } from '#lib/core/workshop/workshop-categories.ts';
 	import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 	import { fitsAnyGame, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
@@ -21,10 +21,10 @@
 
 	onMount(() => void workshopList.load());
 
-	/** A game the app has is no Workshop item itself; one from the Workshop is. */
+	/** A game by another maker is no Workshop item itself; one from the Workshop is. */
 	function shown(kind: WorkshopKind): boolean {
 		if (game === ANY_GAME) return fitsAnyGame(kind);
-		return kind !== 'game' || !isBundledGame(game);
+		return kind !== 'game' || !OTHER_MAKERS_GAMES.has(game);
 	}
 
 	const name = $derived(categoryTitle(game, workshopList.games));

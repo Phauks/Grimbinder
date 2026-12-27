@@ -9,16 +9,16 @@ import { botcHas } from './script-sites.ts';
 const SAVE = {
 	meta: { name: 'Harbour Nights', author: 'Sam' },
 	links: { almanac: 'https://bloodstar.clocktica.com/p/sam/harbour/almanac.html' },
-	firstNightOrder: ['lamplighter'],
+	firstNightOrder: ['lampkeeper'],
 	characterList: [
 		{
-			id: 'lamplighter',
-			name: 'Lamplighter',
+			id: 'lampkeeper',
+			name: 'Lampkeeper',
 			team: 'townsfolk',
 			ability: 'Each night, learn who is awake.',
 			firstNightReminder: 'Show who is awake.',
 			almanac: {
-				howToRun: '<p>Wake the Lamplighter.</p><p>Point to each player.</p>',
+				howToRun: '<p>Wake the Lampkeeper.</p><p>Point to each player.</p>',
 				tip: '<p>Stay quiet at dusk.</p>'
 			}
 		},
@@ -41,11 +41,11 @@ test("a Bloodstar save's almanac and credit show with the character", async ({ p
 	// The Library opens what was added, with its characters.
 	const sheet = libraryItem(page, 'Harbour Nights');
 	await sheet
-		.getByRole('button', { name: /Lamplighter/ })
+		.getByRole('button', { name: /Lampkeeper/ })
 		.first()
 		.tap();
 
-	const dialog = page.getByRole('dialog', { name: 'Lamplighter' });
+	const dialog = page.getByRole('dialog', { name: 'Lampkeeper' });
 	const credit = dialog.getByTestId('character-credit');
 	await expect(credit).toContainText('Made by Sam');
 	const link = credit.getByRole('link', { name: 'See it on Bloodstar Clocktica' });
@@ -58,7 +58,7 @@ test("a Bloodstar save's almanac and credit show with the character", async ({ p
 	await rows.getByRole('button', { name: 'How to run' }).tap();
 	const page1 = dialog.getByTestId('almanac-section');
 	await expect(page1.getByRole('paragraph')).toHaveText([
-		'Wake the Lamplighter.',
+		'Wake the Lampkeeper.',
 		'Point to each player.'
 	]);
 	const overflow = await page.evaluate(

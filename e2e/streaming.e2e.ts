@@ -11,7 +11,7 @@ import { openTab } from './tabs.ts';
 /** A game the Storyteller, on `page`, lets be streamed, and the player's phone about to. */
 async function allowedGame(page: Page, browser: Browser, testInfo: TestInfo) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

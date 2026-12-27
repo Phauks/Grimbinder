@@ -20,7 +20,7 @@ test.describe('on a laptop with a scrollbar beside the page', () => {
 	}) => {
 		test.skip(test.info().project.name !== 'tablet', 'one laptop run is enough');
 		await page.goto('/play');
-		await page.getByRole('button', { name: 'Trouble Brewing' }).click();
+		await page.getByRole('button', { name: 'First Round' }).click();
 		const tab = page.getByRole('tab', { name: 'Grim' });
 		const left = async (name: string) => {
 			await page.getByRole('tab', { name }).click();
@@ -39,7 +39,7 @@ test.describe('on a laptop with a scrollbar beside the page', () => {
 	}) => {
 		test.skip(test.info().project.name !== 'tablet', 'one laptop run is enough');
 		await page.goto('/new');
-		await chooseScript(page, 'Trouble Brewing');
+		await chooseScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await toBoard(page);
 		// A sliver past the bottom, as a rounding on a scaled laptop screen left.

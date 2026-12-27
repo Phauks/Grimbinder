@@ -1,22 +1,24 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const get = (id: string) => data.byId.get(id)!;
+/** A character in its picture's own colours: colouring one needs a browser. */
+const plain = (id: string) => ({ ...get(id), imageColour: undefined });
 
 describe('iconUrl', () => {
-	it('gives an official character one icon for either alignment', () => {
-		expect(iconUrl(get('poisoner'))).toBe('/data/icons/tb/poisoner.svg');
-		expect(iconUrl(get('poisoner'), 'good')).toBe('/data/icons/tb/poisoner.svg');
-		expect(iconUrl(get('washerwoman'), 'evil')).toBe('/data/icons/tb/washerwoman.svg');
+	it('gives a character with one picture that picture for either alignment', () => {
+		const picture = plain('apothecary').image;
+		expect(picture).toMatch(/^\/data\/icons\/emoji\/.+\.svg$/);
+		expect(iconUrl(plain('apothecary'))).toBe(picture);
+		expect(iconUrl(plain('apothecary'), 'good')).toBe(picture);
 	});
 	it('draws a homebrew character’s second image once its player flips alignment', () => {
 		const homebrew = {
-			...get('poisoner'),
+			...plain('apothecary'),
 			id: 'sample-homebrew',
-			edition: undefined,
 			image: ['https://example.test/regular.png', 'https://example.test/flipped.png']
 		};
 		expect(iconUrl(homebrew)).toBe('https://example.test/regular.png');
@@ -24,9 +26,8 @@ describe('iconUrl', () => {
 	});
 	it('gives a homebrew character without an image the generic icon', () => {
 		const homebrew = {
-			...get('poisoner'),
+			...plain('apothecary'),
 			id: 'sample-homebrew',
-			edition: undefined,
 			image: undefined
 		};
 		expect(iconUrl(homebrew)).toBe('/data/icons/generic/character.svg');
@@ -44,8 +45,8 @@ describe('iconUrl with an art pack chosen on this device (2026-12-17)', () => {
 		id: 'inked',
 		name: 'Inked',
 		pictures: {
-			imp: { evil: 'https://art.test/imp.png' },
-			mayor: { default: 'https://art.test/m.png' }
+			outlaw: { evil: 'https://art.test/imp.png' },
+			saloonowner: { default: 'https://art.test/m.png' }
 		}
 	};
 	afterEach(() => {
@@ -53,16 +54,16 @@ describe('iconUrl with an art pack chosen on this device (2026-12-17)', () => {
 		characterArt.packs = [];
 	});
 
-	it('shows the pack’s picture for the characters it has, and the app’s icon for the rest', () => {
+	it('shows the pack’s picture for the characters it has, and their own for the rest', () => {
 		characterArt.packs = [pack];
 		characterArt.choose('pack:inked');
-		expect(iconUrl(get('imp'))).toBe('https://art.test/imp.png');
-		expect(iconUrl(get('mayor'), 'evil')).toBe('https://art.test/m.png');
-		expect(iconUrl(get('baron'))).toBe('/data/icons/tb/baron.svg');
+		expect(iconUrl(get('outlaw'))).toBe('https://art.test/imp.png');
+		expect(iconUrl(get('saloonowner'), 'evil')).toBe('https://art.test/m.png');
+		expect(iconUrl(plain('railroadtycoon'))).toBe(get('railroadtycoon').image);
 	});
 
-	it('shows the app’s icons again once the choice is App icons', () => {
+	it('shows the characters’ own pictures again once the choice is App icons', () => {
 		characterArt.packs = [pack];
-		expect(iconUrl(get('imp'))).toBe('/data/icons/tb/imp.svg');
+		expect(iconUrl(plain('outlaw'))).toBe(get('outlaw').image);
 	});
 });

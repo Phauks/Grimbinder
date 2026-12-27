@@ -7,7 +7,7 @@
  * Rules: Trouble Brewing and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds, starPass } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker, isAllowed } from '#lib/core/rules/night/info/picker.ts';
@@ -15,7 +15,7 @@ import { characterNominationPrompts } from '#lib/core/rules/day/nominations.ts';
 import { nightAnswer } from '#lib/core/rules/night/info/answers.ts';
 import { savedBy } from '#lib/core/testing/saved-by.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import {
 	boardNightSteps,
@@ -25,7 +25,7 @@ import {
 } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 
 // Eight players round the table: 5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon (TB's setup sheet).
 const cast = [

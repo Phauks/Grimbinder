@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { publicProjection } from '#lib/core/sync/public-projection.ts';
@@ -18,7 +18,7 @@ const dealt = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
 
 /** Clocktower treating its late players this way, in play on day 1 with one more seat added. */
 function lateGame(late: Late) {
-	const game: Ruleset = { ...BOTC, latePlayers: { ...BOTC.latePlayers, ...late } };
+	const game: Ruleset = { ...MAIN_GAME, latePlayers: { ...MAIN_GAME.latePlayers, ...late } };
 	const script = {
 		...testScript,
 		meta: { ...testScript.meta, id: '_meta' as const, name: 'L', game }
@@ -100,7 +100,7 @@ describe('late players', () => {
 	});
 
 	it('have the app’s own name in a game with no name for them', () => {
-		expect(inTypeWords('{traveller_many} are exiled', BOTC)).toBe('Travellers are exiled');
+		expect(inTypeWords('{traveller_many} are exiled', MAIN_GAME)).toBe('Strangers are exiled');
 		expect(inTypeWords('{traveller_many} are exiled', WEREWOLF)).toBe('Late players are exiled');
 	});
 });

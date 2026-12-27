@@ -45,7 +45,7 @@ test('the board timer has the same solid fill and edge as the toolbar buttons', 
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page).toHaveURL(/\/game\/[\w-]+$/);

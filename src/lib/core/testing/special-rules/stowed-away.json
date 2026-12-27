@@ -4,8 +4,8 @@
 	"name": "Stowed Away",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"sources": [
@@ -16,8 +16,8 @@
 	],
 	"setup": {
 		"text": [
-			"Up to 2 Travellers may be in the bag, with the counts set for that many fewer players.",
-			"Travellers are not announced. Exiles count as executions."
+			"Up to 2 Strangers may be in the bag, with the counts set for that many fewer players.",
+			"Strangers are not announced. Exiles count as executions."
 		],
 		"travellers": {
 			"inBag": 2,

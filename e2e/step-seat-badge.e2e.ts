@@ -25,11 +25,11 @@ async function choose(page: Page, number: number, name: string) {
 test("a step's seat badge moves its reminder and never opens the character", async ({ page }) => {
 	test.slow();
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await choose(page, 1, 'Grandmother');
-	await choose(page, 2, 'Zombuul');
+	await choose(page, 1, 'Godparent');
+	await choose(page, 2, 'Revenant');
 	await putReminder(page, 'Grandchild', 2);
 
 	await page
@@ -45,12 +45,12 @@ test("a step's seat badge moves its reminder and never opens the character", asy
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });
-	for (let i = 0; i < 30 && (await name.textContent()) !== 'Grandmother'; i++) await next.tap();
-	await expect(name).toHaveText('Grandmother');
+	for (let i = 0; i < 30 && (await name.textContent()) !== 'Godparent'; i++) await next.tap();
+	await expect(name).toHaveText('Godparent');
 	await openWalkStep(page);
-	const step = nightStep(page, 'Grandmother');
+	const step = nightStep(page, 'Godparent');
 	const move = step.getByRole('button', { name: 'Move', exact: true }).first();
-	await expect(move).toContainText('Zombuul');
+	await expect(move).toContainText('Revenant');
 
 	// Beside the board the step stays; a phone's step, over the board in the game screen's pane,
 	// steps aside for the board.
@@ -58,10 +58,10 @@ test("a step's seat badge moves its reminder and never opens the character", asy
 		(el) => !el.closest('[role="dialog"], [data-testid="pane-over"]')
 	);
 	const inHand = page.getByTestId('reminder-in-hand');
-	await move.getByText('Zombuul').tap();
+	await move.getByText('Revenant').tap();
 	await expect(inHand).toBeVisible();
-	// Nothing about the Zombuul opened over the step.
-	await expect(page.getByRole('dialog', { name: /Zombuul/ })).toHaveCount(0);
+	// Nothing about the Revenant opened over the step.
+	await expect(page.getByRole('dialog', { name: /Revenant/ })).toHaveCount(0);
 	if (!beside) return;
 	await move.tap();
 	await expect(inHand).toBeHidden();

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BOTC } from './botc.ts';
+import { MAIN_GAME } from './main-game.ts';
 import {
 	dayName,
 	hasNights,
@@ -15,9 +15,9 @@ type Phase = Ruleset['rounds']['phases'][number];
 const withRounds = (
 	night: Partial<Phase>,
 	day: Partial<Phase> = {},
-	nightOrder = BOTC.rounds.nightOrder
+	nightOrder = MAIN_GAME.rounds.nightOrder
 ): Ruleset => ({
-	...BOTC,
+	...MAIN_GAME,
 	rounds: {
 		phases: [
 			{ runs: 'night', name: 'Night {number}', ...night },
@@ -29,12 +29,12 @@ const withRounds = (
 
 describe('round names', () => {
 	test('a game that leaves them out names its rounds as Blood on the Clocktower does', () => {
-		expect([nightName(BOTC, 1), dayName(BOTC, 1), nightName(BOTC, 2)]).toEqual([
+		expect([nightName(MAIN_GAME, 1), dayName(MAIN_GAME, 1), nightName(MAIN_GAME, 2)]).toEqual([
 			'Night 1',
 			'Day 1',
 			'Night 2'
 		]);
-		expect([nightOrderHeading(BOTC, 'first'), nightOrderHeading(BOTC, 'other')]).toEqual([
+		expect([nightOrderHeading(MAIN_GAME, 'first'), nightOrderHeading(MAIN_GAME, 'other')]).toEqual([
 			'First night',
 			'Other nights'
 		]);
@@ -73,14 +73,17 @@ describe('round names', () => {
 
 	// Trevor, 2026-12-22, "Only the tabs the game has": Round and History, no Night.
 	test('a game of rounds with no night opens with its round and names its tab by it', () => {
-		const rounds = { ...BOTC.rounds, phases: [{ runs: 'day' as const, name: 'Round {number}' }] };
-		const game = { ...BOTC, rounds };
+		const rounds = {
+			...MAIN_GAME.rounds,
+			phases: [{ runs: 'day' as const, name: 'Round {number}' }]
+		};
+		const game = { ...MAIN_GAME, rounds };
 		expect([hasNights(game), startsWithDay(game)]).toEqual([false, true]);
 		expect([phaseTitle(game, 'day'), dayName(game, 2)]).toEqual(['Round', 'Round 2']);
-		expect([hasNights(BOTC), phaseTitle(BOTC, 'night'), phaseTitle(BOTC, 'day')]).toEqual([
-			true,
-			'Night',
-			'Day'
-		]);
+		expect([
+			hasNights(MAIN_GAME),
+			phaseTitle(MAIN_GAME, 'night'),
+			phaseTitle(MAIN_GAME, 'day')
+		]).toEqual([true, 'Night', 'Day']);
 	});
 });

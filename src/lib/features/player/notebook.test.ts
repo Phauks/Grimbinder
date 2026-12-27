@@ -13,18 +13,17 @@ import {
 } from './notebook.ts';
 
 /** A notebook holding one empty note, `n1`, as "+ New note" leaves it. */
-const oneNote = (now = 0) => addNote(emptyNotebook('edition:tb', now)).book;
+const oneNote = (now = 0) => addNote(emptyNotebook('script:first round', now)).book;
 
 describe('player notebook', () => {
-	it('keys official editions by id and custom scripts by name', () => {
-		expect(scriptKey({ edition: 'tb', name: 'Trouble Brewing' })).toBe('edition:tb');
+	it('keys a script by its name', () => {
 		expect(scriptKey({ name: ' My Script ' })).toBe('script:my script');
 	});
 
 	it('starts with no notes', () => {
-		expect(emptyNotebook('edition:tb', 0)).toEqual({
+		expect(emptyNotebook('script:first round', 0)).toEqual({
 			schemaVersion: NOTEBOOK_VERSION,
-			scriptKey: 'edition:tb',
+			scriptKey: 'script:first round',
 			notes: [],
 			updatedAt: 0
 		});
@@ -65,15 +64,17 @@ describe('player notebook', () => {
 	it('reads a saved notebook and refuses data it does not understand', () => {
 		const book = updateNote(oneNote(5), 'n1', { title: 'Evil team' });
 		expect(readNotebook(JSON.parse(JSON.stringify(book)))).toEqual(book);
-		expect(readNotebook({ schemaVersion: 99, scriptKey: 'edition:tb' })).toBeUndefined();
+		expect(readNotebook({ schemaVersion: 99, scriptKey: 'script:first round' })).toBeUndefined();
 		expect(readNotebook('nope')).toBeUndefined();
 		expect(readNotebook({ schemaVersion: 4 })).toBeUndefined();
-		expect(readNotebook({ schemaVersion: 5, scriptKey: 'edition:tb', notes: [] })).toBeUndefined();
+		expect(
+			readNotebook({ schemaVersion: 5, scriptKey: 'script:first round', notes: [] })
+		).toBeUndefined();
 	});
 
 	it('keeps when a note was written', () => {
 		const time = { at: 7, stage: { kind: 'day', number: 1 } as const };
-		const { book, noteId } = addNote(emptyNotebook('edition:tb', 0), time);
+		const { book, noteId } = addNote(emptyNotebook('script:first round', 0), time);
 		const edited = updateNote(book, noteId, { text: 'Card Counter: 0' });
 		expect(edited.notes[0]).toMatchObject(time);
 		expect(readNotebook(JSON.parse(JSON.stringify(edited)))).toEqual(edited);
@@ -90,7 +91,7 @@ describe('player notebook', () => {
 // Trevor, 2026-12-18: "account sync should sync everything", player notes included.
 describe('notes from two devices', () => {
 	const book = (...notes: [id: string, text: string][]): PlayerNotebook => ({
-		...emptyNotebook('edition:tb', 1),
+		...emptyNotebook('script:first round', 1),
 		notes: notes.map(([noteId, text]) => ({ noteId, title: '', text, hidden: false }))
 	});
 	const texts = (b: PlayerNotebook) => b.notes.map((n) => n.text);

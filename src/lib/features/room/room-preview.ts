@@ -3,7 +3,7 @@
  * Worker (`GET /api/room/<code>`, the code in the path, never a query string) and turns
  * what it says into what the Join game page shows.
  */
-import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
+import { authorLogo } from '#lib/core/data/index.ts';
 import type { JoinTerms, RoomPreview } from '#lib/core/sync/room.ts';
 import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
@@ -39,12 +39,9 @@ export async function fetchRoomPreview(
 export function toGamePreview(preview: RoomPreview): GamePreview | undefined {
 	if (!preview.open) return undefined;
 	const script = preview.script;
-	const edition = script?.official
-		? OFFICIAL_EDITIONS.find((e) => e.name === script.name)
-		: undefined;
 	const game: GamePreview = { name: script?.name ?? '' };
 	if (script?.author) game.author = script.author;
-	const logo = editionLogo(edition?.id) ?? authorLogo(script?.logo);
+	const logo = authorLogo(script?.logo);
 	if (logo) game.logo = logo;
 	if (preview.storyteller) game.storyteller = preview.storyteller;
 	if (preview.seats !== undefined) {

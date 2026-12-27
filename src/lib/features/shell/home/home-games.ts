@@ -34,7 +34,6 @@ export interface HomeGame {
 
 /** The games that come first, by the id the app had them under: one or two of each kind. */
 const FIRST: readonly string[] = [
-	'botc',
 	'werewolf',
 	'mafia',
 	'one-night',
@@ -47,7 +46,6 @@ const FIRST: readonly string[] = [
 
 /** Each game's characters to draw, by icon (`static/data/icons`), until games have logos (M180). */
 export const PICTURES: Readonly<Record<string, readonly string[]>> = {
-	botc: ['tb/fortuneteller', 'tb/imp', 'tb/mayor'],
 	werewolf: ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
 	mafia: ['emoji/detective', 'emoji/person-in-tuxedo', 'emoji/health-worker'],
 	'one-night': ['emoji/footprints', 'emoji/cowboy-hat-face', 'emoji/purse'],

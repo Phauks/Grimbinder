@@ -11,7 +11,6 @@ import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import '#lib/features/modes/custom-games.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import {
-	editionScript,
 	loadScript,
 	type GameData,
 	type LoadedScript,
@@ -29,7 +28,6 @@ export const MAX_SAVED_SCRIPTS = 20;
 
 /** Where a script came from, shown in Recent and used to load it again. */
 export type ScriptSource =
-	| { kind: 'edition' }
 	| { kind: 'paste' }
 	/** Read from a photo of its printed sheet (plan M54). */
 	| { kind: 'photo' }
@@ -64,7 +62,7 @@ export type ScriptSource =
 
 /**
  * The script a variation was made from, kept whole so what changed can still be shown after
- * the original is removed. `json` is the original in TPI's format, official editions included.
+ * the original is removed. `json` is the original in TPI's format.
  */
 export interface VariationOf {
 	name: string;
@@ -76,8 +74,6 @@ export interface SavedScript {
 	schemaVersion: typeof SAVED_SCRIPT_VERSION;
 	scriptId: string;
 	name: string;
-	/** Set for an official edition; `json` is then unused. */
-	edition?: string;
 	/** The script in TPI's format (`scriptToJson`). */
 	json: unknown[];
 	source: ScriptSource;
@@ -91,7 +87,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 const SOURCE_KINDS: readonly unknown[] = [
-	'edition',
 	'paste',
 	'photo',
 	'built',
@@ -123,8 +118,7 @@ export function readSavedScript(raw: unknown): SavedScript | undefined {
 }
 
 /** Same script, whatever its source: used so loading a script again moves it to the top. */
-export function sameScript(a: Pick<SavedScript, 'edition' | 'json'>, b: typeof a): boolean {
-	if (a.edition || b.edition) return a.edition === b.edition;
+export function sameScript(a: Pick<SavedScript, 'json'>, b: typeof a): boolean {
 	return JSON.stringify(a.json) === JSON.stringify(b.json);
 }
 
@@ -133,10 +127,9 @@ export function sameScript(a: Pick<SavedScript, 'edition' | 'json'>, b: typeof a
  * on this device has, which can't be played until it is converted or its game is added.
  */
 export function reloadSavedScript(
-	saved: Pick<SavedScript, 'edition' | 'json'>,
+	saved: Pick<SavedScript, 'json'>,
 	data: GameData
 ): LoadedScript | undefined {
-	if (saved.edition) return editionScript(saved.edition, data);
 	const script = wholeScript(loadScript(saved.json, data));
 	return script && withLanguages(script, saved);
 }
@@ -148,7 +141,7 @@ export const wholeScript = (read: ScriptLoadResult): LoadedScript | undefined =>
 /** A script with the languages its Languages page keeps for it, or as it came with none kept. */
 export function withLanguages(
 	script: LoadedScript,
-	saved: Pick<SavedScript, 'edition' | 'json'>
+	saved: Pick<SavedScript, 'json'>
 ): LoadedScript {
 	const languages = itemLanguages.get(libraryKey(saved));
 	return languages ? { ...script, languages } : script;
@@ -157,8 +150,6 @@ export function withLanguages(
 /** A short description of the source for the Recent list. */
 export function describeSource(source: ScriptSource): string {
 	switch (source.kind) {
-		case 'edition':
-			return t('scripts.from.official');
 		case 'paste':
 			return t('scripts.from.paste');
 		case 'photo':
@@ -188,10 +179,9 @@ export function describeSource(source: ScriptSource): string {
 
 /**
  * The script's own page where it came from (Trevor, 2026-10-16: every script links to its
- * source page, never just a site): its BotC Scripts page, its section of a collection doc,
- * the official page that lists it, or the link it was loaded from. Undefined for pasted,
- * file, shared, built-in and base scripts, which have no page: the wiki is never linked
- * (Trevor, 2026-12-17).
+ * source page, never just a site): its BotC Scripts page, its section of a collection doc, or
+ * the link it was loaded from. Undefined for pasted, file, shared and built-in scripts, which
+ * have no page.
  */
 export function sourcePage(source: ScriptSource): string | undefined {
 	switch (source.kind) {

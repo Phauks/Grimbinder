@@ -14,8 +14,6 @@ import {
 	SPECIAL_TYPES,
 	type Character,
 	type CharacterType,
-	type Jinx,
-	type NightSheet,
 	type Special
 } from './types.ts';
 import {
@@ -33,36 +31,9 @@ import {
 /** Character ids: lower-case letters and digits (`script-schema.json`). */
 export const CHARACTER_ID_PATTERN = /^[a-z0-9]+$/;
 
-const ROLE_KEYS = [
-	'id',
-	'name',
-	'team',
-	'edition',
-	'ability',
-	'flavor',
-	'setup',
-	'reminders',
-	'remindersGlobal',
-	'firstNightReminder',
-	'otherNightReminder',
-	'special'
-] as const;
-const SCRIPT_CHARACTER_KEYS = [
-	...ROLE_KEYS,
-	'image',
-	'imageColour',
-	'firstNight',
-	'otherNight',
-	'jinxes',
-	'rules',
-	'almanac',
-	'credit'
-] as const;
 const SPECIAL_KEYS = ['type', 'name', 'value', 'time', 'global'] as const;
 
 export interface CharacterOptions {
-	/** Reject fields that are not in TPI's format (used for TPI's own files). */
-	strict: boolean;
 	/** Allow `image`, numeric night order and `jinxes` (script characters only). */
 	scriptFields: boolean;
 	/** The character types `team` may name: Clocktower's, or the script's game's own too. */
@@ -107,9 +78,6 @@ export function parseCharacter(
 		issues.add(path, `expected object, got ${describe(raw)}`);
 		return undefined;
 	}
-	if (options.strict) {
-		checkKeys(raw, options.scriptFields ? SCRIPT_CHARACTER_KEYS : ROLE_KEYS, path, issues);
-	}
 	const before = issues.list.length;
 	const id = readString(raw, 'id', path, issues, true);
 	if (id !== undefined && !CHARACTER_ID_PATTERN.test(id)) {
@@ -118,7 +86,6 @@ export function parseCharacter(
 	const name = readString(raw, 'name', path, issues, true);
 	const type = readEnum(raw, 'team', options.types ?? CHARACTER_TYPES, path, issues, true);
 	const ability = readString(raw, 'ability', path, issues, true);
-	const edition = readString(raw, 'edition', path, issues, false);
 	const flavor = readString(raw, 'flavor', path, issues, false);
 	const setup = readBoolean(raw, 'setup', path, issues) ?? false;
 	const reminders = readStringArray(raw, 'reminders', path, issues) ?? [];
@@ -168,7 +135,6 @@ export function parseCharacter(
 		remindersGlobal,
 		special
 	};
-	if (edition !== undefined) character.edition = edition;
 	if (flavor !== undefined) character.flavor = flavor;
 	if (firstNightReminder !== undefined) character.firstNightReminder = firstNightReminder;
 	if (otherNightReminder !== undefined) character.otherNightReminder = otherNightReminder;
@@ -186,98 +152,9 @@ export function parseCharacter(
 	return character;
 }
 
-/** Parses TPI's `roles.json`. Strict: unknown fields fail, so upstream schema changes are noticed. */
-export function parseRoles(json: unknown): Character[] {
-	const issues = new Issues();
-	const characters: Character[] = [];
-	if (!Array.isArray(json)) {
-		issues.add('', `expected array, got ${describe(json)}`);
-		issues.throwIfAny('roles.json');
-	}
-	const seen = new Set<string>();
-	(json as unknown[]).forEach((raw, i) => {
-		const character = parseCharacter(raw, `[${i}]`, issues, { strict: true, scriptFields: false });
-		if (!character) return;
-		if (seen.has(character.id)) issues.add(`[${i}].id`, `duplicate id ${character.id}`);
-		seen.add(character.id);
-		characters.push(character);
-	});
-	issues.throwIfAny('roles.json');
-	return characters;
-}
-
-/** Parses TPI's `jinxes.json` (`[{ id, jinx: [{ id, reason }] }]`) into one entry per pair. */
-export function parseJinxes(json: unknown): Jinx[] {
-	const issues = new Issues();
-	const jinxes: Jinx[] = [];
-	if (!Array.isArray(json)) {
-		issues.add('', `expected array, got ${describe(json)}`);
-		issues.throwIfAny('jinxes.json');
-	}
-	const pairs = new Set<string>();
-	(json as unknown[]).forEach((entry, i) => {
-		const path = `[${i}]`;
-		if (!isObject(entry)) {
-			issues.add(path, `expected object, got ${describe(entry)}`);
-			return;
-		}
-		checkKeys(entry, ['id', 'jinx'], path, issues);
-		const id = readString(entry, 'id', path, issues, true);
-		if (!Array.isArray(entry.jinx)) {
-			issues.add(`${path}.jinx`, `expected array, got ${describe(entry.jinx)}`);
-			return;
-		}
-		entry.jinx.forEach((item, j) => {
-			const itemPath = `${path}.jinx[${j}]`;
-			if (!isObject(item)) {
-				issues.add(itemPath, `expected object, got ${describe(item)}`);
-				return;
-			}
-			checkKeys(item, ['id', 'reason'], itemPath, issues);
-			const other = readString(item, 'id', itemPath, issues, true);
-			const reason = readString(item, 'reason', itemPath, issues, true);
-			if (id === undefined || other === undefined || reason === undefined) return;
-			if (id === other) issues.add(itemPath, `${id} is jinxed with itself`);
-			const key = pairKey(id, other);
-			if (pairs.has(key)) issues.add(itemPath, `duplicate jinx ${id} + ${other}`);
-			pairs.add(key);
-			jinxes.push({ characters: [id, other], reason });
-		});
-	});
-	issues.throwIfAny('jinxes.json');
-	return jinxes;
-}
-
 /** Order-independent key for a pair of character ids. */
 export function pairKey(a: string, b: string): string {
 	return a < b ? `${a}+${b}` : `${b}+${a}`;
-}
-
-/** Parses TPI's `nightsheet.json`. */
-export function parseNightSheet(json: unknown): NightSheet {
-	const issues = new Issues();
-	if (!isObject(json)) {
-		issues.add('', `expected object, got ${describe(json)}`);
-		issues.throwIfAny('nightsheet.json');
-	}
-	const obj = json as Record<string, unknown>;
-	checkKeys(obj, ['firstNight', 'otherNight'], '', issues);
-	const sheet: NightSheet = { firstNight: [], otherNight: [] };
-	for (const night of ['firstNight', 'otherNight'] as const) {
-		if (!Array.isArray(obj[night])) {
-			issues.add(night, `expected array, got ${describe(obj[night])}`);
-			continue;
-		}
-		const list = readStringArray(obj, night, '', issues) ?? [];
-		const seen = new Set<string>();
-		list.forEach((id, i) => {
-			if (seen.has(id)) issues.add(`${night}[${i}]`, `duplicate ${id}`);
-			seen.add(id);
-		});
-		sheet[night] = list;
-	}
-	issues.throwIfAny('nightsheet.json');
-	return sheet;
 }
 
 /**

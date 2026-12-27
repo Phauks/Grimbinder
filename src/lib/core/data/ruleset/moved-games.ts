@@ -110,6 +110,8 @@ export interface LibraryGame {
 	characters: readonly Readonly<Record<string, unknown>>[];
 	/** The scripts it comes with, in TPI's format, each carrying the game. */
 	scripts: readonly { id: string; json: readonly unknown[] }[];
+	/** The one that comes with the app, whose characters every device already reads by id. */
+	comesWithApp?: true;
 }
 
 let listGames: () => readonly LibraryGame[] = () => [];

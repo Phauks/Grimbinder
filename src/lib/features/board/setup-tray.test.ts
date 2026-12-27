@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import { setupReminders, type SetupReminder } from '#lib/core/rules/setup/setup-reminders.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { trayItems, traySeats, withoutOffSeat } from './setup-tray.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 const characters = characterLookup(data, script);
 let n = 0;
 const ctx: EngineContext = { characters, newId: () => `id${++n}`, now: () => 0, random: () => 0 };
@@ -20,7 +20,6 @@ function suggestion(characterId: string, label: string, extra: Partial<SetupRemi
 		reason: '',
 		candidates: [],
 		timing: 'setup',
-		wiki: '',
 		...extra
 	} as SetupReminder;
 }
@@ -36,7 +35,7 @@ describe('setup tray', () => {
 	it('keeps the second copy of a token once the first is placed', () => {
 		// The Plague Rider poisons both Townsfolk neighbours, so it has two Poisoned tokens
 		// (Plague Rider).
-		const snv = toScript(editionScript('snv', data)!);
+		const snv = toScript(testGameScript('loose-talk'));
 		const lookup = characterLookup(data, snv);
 		const local: EngineContext = { ...ctx, characters: lookup };
 		const created = createGame({ type: 'CreateGame', script: snv, playerCount: 5 }, local);

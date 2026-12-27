@@ -1,3 +1,4 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import { newGame, run } from '#lib/core/model/fixtures.test-support.ts';
 import { dispatch, openSession, redo, undo } from './log.ts';
@@ -70,7 +71,7 @@ describe('saved games', () => {
 			scriptName: 'Test Brewing',
 			seatCount: 6,
 			days: 0,
-			game: 'botc'
+			game: MAIN_GAME.id
 		});
 	});
 
@@ -83,7 +84,7 @@ describe('saved games', () => {
 		expect(summariseSavedGame(copy).game).toBe(BAR_THE_DOORS.id);
 	});
 
-	it("reads the script's logo for the list: an edition's own, else the author's link", () => {
+	it("reads the script's logo for the list: the author's link", () => {
 		const { saved } = savedGame();
 		const withMeta = (meta: { name: string; logo?: string }) => {
 			const copy = structuredClone(saved);
@@ -92,7 +93,6 @@ describe('saved games', () => {
 			created.script = { ...created.script, meta: { ...created.script.meta, ...meta } };
 			return summariseSavedGame(copy).scriptLogo;
 		};
-		expect(withMeta({ name: 'Trouble Brewing' })).toBe('/data/logos/tb.webp');
 		expect(withMeta({ name: 'Storm', logo: 'https://logo.example/storm.png' })).toBe(
 			'https://logo.example/storm.png'
 		);

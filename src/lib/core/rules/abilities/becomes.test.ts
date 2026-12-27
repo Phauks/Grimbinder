@@ -1,16 +1,16 @@
 /**
  * Reminders that say a player changed character or alignment (`becomes` in a character's
- * rules): the Scarlet Woman takes over the dead Demon
- * (https://wiki.bloodontheclocktower.com/Scarlet_Woman), the player who said the Mezepheles's
- * word turns evil that night (https://wiki.bloodontheclocktower.com/Mezepheles), and the Snake
+ * rules): the Right Hand takes over the dead Demon
+ * (Right Hand), the player who said the Tempter's
+ * word turns evil that night, and the Snake
  * Charmer swaps characters and alignments with the Demon it chose
- * (https://wiki.bloodontheclocktower.com/Snake_Charmer). The board offers the change; these pin
+ * (Rattlesnake Handler). The board offers the change; these pin
  * what it offers, and when it offers none.
  */
 import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import { testGameRules } from '#lib/core/testing/game-data.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
@@ -20,7 +20,7 @@ import {
 	run,
 	testCharacters as characters,
 	testContext
-} from '#lib/core/testing/official-fixtures.test-support.ts';
+} from '#lib/core/model/fixtures.test-support.ts';
 import {
 	becomesOffer,
 	changeableSeats,
@@ -30,9 +30,9 @@ import {
 	swappableSeats
 } from './becomes.ts';
 
-const isTheDemon = { characterId: 'scarletwoman', label: 'Is The Demon' };
-const turnsEvil = { characterId: 'mezepheles', label: 'Turns Evil' };
-const charmed = { characterId: 'snakecharmer', label: 'Poisoned' };
+const isTheDemon = { characterId: 'righthand', label: 'Is The Beast' };
+const turnsEvil = { characterId: 'tempter', label: 'Turns Evil' };
+const charmed = { characterId: 'rattlesnakehandler', label: 'Poisoned' };
 const dead =
 	(i: number) =>
 	(s: string[]): Command => ({ type: 'SetDead', seatId: s[i], dead: true, cause: 'execution' });
@@ -55,22 +55,22 @@ const SCENARIOS: Record<
 > = {
 	// The Demon dies and the character's player becomes it.
 	demon: (id) => ({
-		cast: ['chef', 'empath', 'monk', id, 'imp'],
+		cast: ['cardcounter', 'pianoplayer', 'deputy', id, 'outlaw'],
 		steps: [dead(4)],
 		carrier: 3,
-		expected: { into: 'demon', characterId: 'imp' }
+		expected: { into: 'demon', characterId: 'outlaw' }
 	}),
 	// A good player turns evil.
 	evil: (id) => ({
-		cast: ['chef', 'empath', id, 'imp'],
+		cast: ['cardcounter', 'pianoplayer', id, 'outlaw'],
 		carrier: 0,
-		expected: { into: 'evil', characterId: 'chef' }
+		expected: { into: 'evil', characterId: 'cardcounter' }
 	}),
 	// The Demon swaps with the character's player.
-	swap: (id) => ({ cast: [id, 'chef', 'imp'], carrier: 2, expected: { into: 'swap' } }),
+	swap: (id) => ({ cast: [id, 'cardcounter', 'outlaw'], carrier: 2, expected: { into: 'swap' } }),
 	// The character's good player takes an evil carrier's alignment.
 	'carrier-alignment': (id) => ({
-		cast: [id, 'chef', 'imp'],
+		cast: [id, 'cardcounter', 'outlaw'],
 		carrier: 2,
 		changes: 0,
 		expected: { into: 'alignment', characterId: id, alignment: 'evil' }
@@ -81,20 +81,20 @@ const SCENARIOS: Record<
  * `carrier-character` is offered when the carrier dies, not when a token moves: its tests are in
  * the game that has one (`bar-the-doors.tests.json`, the Heir).
  */
-const BECOMES = [...OFFICIAL_RULES].flatMap(([id, r]) =>
+const BECOMES = [...testGameRules()].flatMap(([id, r]) =>
 	r.becomes && r.becomes.into !== 'carrier-character'
 		? [{ id, ...r.becomes, into: r.becomes.into }]
 		: []
 );
 
 describe('every becomes rule offers its change, at its moment only', () => {
-	it('covers the characters the wiki says change a player', () => {
+	it('covers the characters whose ability changes a player', () => {
 		expect(BECOMES.map((b) => b.id).sort()).toEqual([
-			'goon',
-			'mezepheles',
-			'ogre',
-			'scarletwoman',
-			'snakecharmer'
+			'blindloyalty',
+			'rattlesnakehandler',
+			'righthand',
+			'tempter',
+			'turncoat'
 		]);
 	});
 
@@ -110,61 +110,68 @@ describe('every becomes rule offers its change, at its moment only', () => {
 	});
 });
 
-describe('becomesOffer: Scarlet Woman (https://wiki.bloodontheclocktower.com/Scarlet_Woman)', () => {
+describe('becomesOffer: Right Hand', () => {
 	const demonOf = (cast: CharacterId[], seat: number, ...deaths: number[]) => {
 		const { session, seats } = castGame(cast, ...deaths.map(dead));
 		const offer = becomesOffer(session.game, seats[seat], isTheDemon, characters);
 		return offer?.into === 'demon' ? offer.characterId : offer;
 	};
 
-	it('offers the Scarlet Woman the Demon who just died', () => {
-		// Five alive, the Imp executed: she becomes the Imp.
-		expect(demonOf(['chef', 'empath', 'monk', 'mayor', 'scarletwoman', 'imp'], 4, 5)).toBe('imp');
+	it('offers the Right Hand the Demon who just died', () => {
+		// Five alive, the Outlaw executed: she becomes the Outlaw.
+		expect(
+			demonOf(['cardcounter', 'pianoplayer', 'deputy', 'saloonowner', 'righthand', 'outlaw'], 4, 5)
+		).toBe('outlaw');
 	});
 
 	it('prefers a dead Demon to a living one', () => {
-		expect(demonOf(['chef', 'empath', 'scarletwoman', 'imp', 'nodashii'], 2, 4)).toBe('nodashii');
+		expect(
+			demonOf(['cardcounter', 'pianoplayer', 'righthand', 'outlaw', 'plaguerider'], 2, 4)
+		).toBe('plaguerider');
 	});
 
 	it('offers the Demon in play when none is dead yet', () => {
-		expect(demonOf(['chef', 'empath', 'scarletwoman', 'imp'], 2)).toBe('imp');
+		expect(demonOf(['cardcounter', 'pianoplayer', 'righthand', 'outlaw'], 2)).toBe('outlaw');
 	});
 
 	it('offers nothing for other reminders, a Demon already, or no Demon on the board', () => {
-		const { session, seats } = castGame(['chef', 'empath', 'scarletwoman', 'imp']);
+		const { session, seats } = castGame(['cardcounter', 'pianoplayer', 'righthand', 'outlaw']);
 		const game = session.game;
-		const poisoned = { characterId: 'poisoner', label: 'Poisoned' };
+		const poisoned = { characterId: 'apothecary', label: 'Poisoned' };
 		expect(becomesOffer(game, seats[2], poisoned, characters)).toBeUndefined();
 		expect(becomesOffer(game, seats[3], isTheDemon, characters)).toBeUndefined();
-		expect(demonOf(['chef', 'empath', 'scarletwoman'], 2)).toBeUndefined();
+		expect(demonOf(['cardcounter', 'pianoplayer', 'righthand'], 2)).toBeUndefined();
 	});
 });
 
-describe('becomesOffer: Mezepheles (https://wiki.bloodontheclocktower.com/Mezepheles)', () => {
+describe('becomesOffer: Tempter', () => {
 	it('offers to make the player evil when Turns Evil comes off, not when it goes on', () => {
-		const { session, seats } = castGame(['chef', 'empath', 'mezepheles', 'imp']);
+		const { session, seats } = castGame(['cardcounter', 'pianoplayer', 'tempter', 'outlaw']);
 		const game = session.game;
 		expect(becomesOffer(game, seats[1], turnsEvil, characters, 'removed')).toEqual({
 			into: 'evil',
 			seatId: seats[1],
-			characterId: 'empath'
+			characterId: 'pianoplayer'
 		});
 		expect(becomesOffer(game, seats[1], turnsEvil, characters)).toBeUndefined();
 	});
 
 	it('offers nothing to a player already evil', () => {
-		const { session, seats } = castGame(['chef', 'empath', 'mezepheles', 'imp'], (s) => ({
-			type: 'SetAlignment',
-			seatId: s[1],
-			alignment: 'evil'
-		}));
+		const { session, seats } = castGame(
+			['cardcounter', 'pianoplayer', 'tempter', 'outlaw'],
+			(s) => ({
+				type: 'SetAlignment',
+				seatId: s[1],
+				alignment: 'evil'
+			})
+		);
 		expect(becomesOffer(session.game, seats[1], turnsEvil, characters, 'removed')).toBeUndefined();
 	});
 });
 
-describe('becomesOffer: Snake Charmer (https://wiki.bloodontheclocktower.com/Snake_Charmer)', () => {
-	it('offers the Demon it chose a swap with the Snake Charmer', () => {
-		const { session, seats } = castGame(['snakecharmer', 'chef', 'imp']);
+describe('becomesOffer: Rattlesnake Handler', () => {
+	it('offers the Demon it chose a swap with the Rattlesnake Handler', () => {
+		const { session, seats } = castGame(['rattlesnakehandler', 'cardcounter', 'outlaw']);
 		expect(becomesOffer(session.game, seats[2], charmed, characters)).toEqual({
 			into: 'swap',
 			seatId: seats[2],
@@ -173,7 +180,7 @@ describe('becomesOffer: Snake Charmer (https://wiki.bloodontheclocktower.com/Sna
 	});
 
 	it('offers nothing on a player who is not the Demon, so after the swap it just poisons', () => {
-		const { session, seats, ctx } = castGame(['snakecharmer', 'chef', 'imp']);
+		const { session, seats, ctx } = castGame(['rattlesnakehandler', 'cardcounter', 'outlaw']);
 		expect(becomesOffer(session.game, seats[1], charmed, characters)).toBeUndefined();
 		const swapped = run(session, ctx, {
 			type: 'SwapCharacters',
@@ -184,22 +191,25 @@ describe('becomesOffer: Snake Charmer (https://wiki.bloodontheclocktower.com/Sna
 	});
 
 	it('swaps characters and alignments', () => {
-		const { session, seats, ctx } = castGame(['snakecharmer', 'chef', 'imp']);
+		const { session, seats, ctx } = castGame(['rattlesnakehandler', 'cardcounter', 'outlaw']);
 		const { game } = run(session, ctx, {
 			type: 'SwapCharacters',
 			seatId: seats[2],
 			withSeatId: seats[0]
 		});
-		expect(game.seats[seats[0]]).toMatchObject({ characterId: 'imp', alignment: 'evil' });
-		expect(game.seats[seats[2]]).toMatchObject({ characterId: 'snakecharmer', alignment: 'good' });
+		expect(game.seats[seats[0]]).toMatchObject({ characterId: 'outlaw', alignment: 'evil' });
+		expect(game.seats[seats[2]]).toMatchObject({
+			characterId: 'rattlesnakehandler',
+			alignment: 'good'
+		});
 	});
 });
 
 // A character whose night step changes a chosen player's character (`changesCharacter`):
-// https://wiki.bloodontheclocktower.com/Summoner (on the 3rd night, a player becomes an evil
-// Demon of its choice), https://wiki.bloodontheclocktower.com/Pit-Hag (each night*, a player
-// becomes a not-in-play character) and https://wiki.bloodontheclocktower.com/Huntsman (once
-// per game, the Damsel, if chosen, becomes a not-in-play Townsfolk).
+// Rainmaker (on the 3rd night, a player becomes an evil
+// Demon of its choice), Taxidermist (each night*, a player
+// becomes a not-in-play character) and Pony Express Rider (once
+// per game, the Runaway Heiress, if chosen, becomes a not-in-play Townsfolk).
 describe('a character that changes a chosen player (changesCharacter)', () => {
 	const remind =
 		(i: number, characterId: string, label: string) =>
@@ -209,122 +219,152 @@ describe('a character that changes a chosen player (changesCharacter)', () => {
 			reminder: { characterId, label }
 		});
 
-	it('is the Summoner, the Pit-Hag and the Huntsman', () => {
-		const changers = [...OFFICIAL_RULES].filter(([, r]) => r.changesCharacter).map(([id]) => id);
+	it('is the Rainmaker, the Taxidermist and the Pony Express Rider', () => {
+		const changers = [...testGameRules()].filter(([, r]) => r.changesCharacter).map(([id]) => id);
 		expect(changers.sort()).toEqual([
-			'cacklejack',
-			'engineer',
-			'hatter',
-			'huntsman',
-			'kazali',
-			'lordoftyphon',
-			'marionette',
-			'pithag',
-			'summoner'
+			'patsy',
+			'ponyexpressrider',
+			'rainmaker',
+			'recruiter',
+			'tailor',
+			'taxidermist',
+			'traindispatcher',
+			'trickster',
+			'wagonmaster'
 		]);
 	});
 
 	it('asks on the night its token is on its own living player', () => {
 		const { session, seats } = castGame(
-			['summoner', 'chef', 'empath'],
-			remind(0, 'summoner', 'Night 3')
+			['rainmaker', 'cardcounter', 'pianoplayer'],
+			remind(0, 'rainmaker', 'Night 3')
 		);
-		expect(characterChanger(session.game, 'summoner', characters)).toBe(seats[0]);
+		expect(characterChanger(session.game, 'rainmaker', characters)).toBe(seats[0]);
 	});
 
 	it('does not ask before its night, or once its player is dead', () => {
-		const early = castGame(['summoner', 'chef', 'empath'], remind(0, 'summoner', 'Night 2'));
-		expect(characterChanger(early.session.game, 'summoner', characters)).toBeUndefined();
+		const early = castGame(
+			['rainmaker', 'cardcounter', 'pianoplayer'],
+			remind(0, 'rainmaker', 'Night 2')
+		);
+		expect(characterChanger(early.session.game, 'rainmaker', characters)).toBeUndefined();
 		const gone = castGame(
-			['summoner', 'chef', 'empath'],
-			remind(0, 'summoner', 'Night 3'),
+			['rainmaker', 'cardcounter', 'pianoplayer'],
+			remind(0, 'rainmaker', 'Night 3'),
 			dead(0)
 		);
-		expect(characterChanger(gone.session.game, 'summoner', characters)).toBeUndefined();
+		expect(characterChanger(gone.session.game, 'rainmaker', characters)).toBeUndefined();
 	});
 
 	it('the chosen player becomes the Demon, evil', () => {
 		const { session, seats, ctx } = castGame(
-			['summoner', 'chef', 'empath'],
-			remind(0, 'summoner', 'Night 3')
+			['rainmaker', 'cardcounter', 'pianoplayer'],
+			remind(0, 'rainmaker', 'Night 3')
 		);
 		const { game } = run(session, ctx, {
 			type: 'AssignCharacter',
 			seatId: seats[1],
-			characterId: 'nodashii',
+			characterId: 'plaguerider',
 			alignment: 'evil'
 		});
-		expect(game.seats[seats[1]]).toMatchObject({ characterId: 'nodashii', alignment: 'evil' });
+		expect(game.seats[seats[1]]).toMatchObject({ characterId: 'plaguerider', alignment: 'evil' });
 	});
 
-	it('asks each night for a living Pit-Hag, who may change anyone', () => {
-		const { session, seats } = castGame(['pithag', 'chef', 'empath', 'imp']);
-		expect(characterChanger(session.game, 'pithag', characters)).toBe(seats[0]);
-		expect(changeableSeats(session.game, 'pithag', characters)).toEqual(seats);
-		expect(OFFICIAL_RULES.get('pithag')?.changesCharacter).toMatchObject({ notInPlay: true });
+	it('asks each night for a living Taxidermist, who may change anyone', () => {
+		const { session, seats } = castGame(['taxidermist', 'cardcounter', 'pianoplayer', 'outlaw']);
+		expect(characterChanger(session.game, 'taxidermist', characters)).toBe(seats[0]);
+		expect(changeableSeats(session.game, 'taxidermist', characters)).toEqual(seats);
+		expect(testGameRules().get('taxidermist')?.changesCharacter).toMatchObject({ notInPlay: true });
 	});
 
-	// https://wiki.bloodontheclocktower.com/Pit-Hag (Tips): changing a Traveller is an optional
-	// rule the Storyteller may allow, so the Pit-Hag skips Travellers unless the game turns it on.
-	it('skips Travellers, unless the game plays the Pit-Hag optional rule', () => {
-		const cast: CharacterId[] = ['pithag', 'chef', 'empath', 'imp', 'gunslinger'];
+	// Taxidermist (Tips): changing a Traveller is an optional
+	// rule the Storyteller may allow, so the Taxidermist skips Travellers unless the game turns it on.
+	it('skips Travellers, unless the game plays the Taxidermist optional rule', () => {
+		const cast: CharacterId[] = [
+			'taxidermist',
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'quickdraw'
+		];
 		const off = castGame(cast);
-		expect(changeableSeats(off.session.game, 'pithag', characters)).toEqual(off.seats.slice(0, 4));
+		expect(changeableSeats(off.session.game, 'taxidermist', characters)).toEqual(
+			off.seats.slice(0, 4)
+		);
 		const on = castGame(cast, () => ({
 			type: 'SetOptionalRule',
-			characterId: 'pithag',
+			characterId: 'taxidermist',
 			on: true
 		}));
-		expect(changeableSeats(on.session.game, 'pithag', characters)).toEqual(on.seats);
+		expect(changeableSeats(on.session.game, 'taxidermist', characters)).toEqual(on.seats);
 	});
 
-	it('asks the Huntsman only while a Damsel is in play and before its No Ability', () => {
-		const none = castGame(['huntsman', 'chef', 'empath']);
-		expect(characterChanger(none.session.game, 'huntsman', characters)).toBeUndefined();
-		const { session, seats } = castGame(['huntsman', 'damsel', 'empath']);
-		expect(characterChanger(session.game, 'huntsman', characters)).toBe(seats[0]);
-		expect(changeableSeats(session.game, 'huntsman', characters)).toEqual([seats[1]]);
-		const used = castGame(['huntsman', 'damsel', 'empath'], remind(0, 'huntsman', 'No Ability'));
-		expect(characterChanger(used.session.game, 'huntsman', characters)).toBeUndefined();
-	});
-
-	// https://wiki.bloodontheclocktower.com/Hatter: if it died today or tonight, each Minion and
-	// Demon player may become another character of their own type.
-	it('asks for the dead Hatter, and changes only the Minions and Demon', () => {
-		const { session, seats } = castGame(['hatter', 'chef', 'poisoner', 'imp'], dead(0));
-		expect(characterChanger(session.game, 'hatter', characters)).toBe(seats[0]);
-		expect(changeableSeats(session.game, 'hatter', characters)).toEqual(seats.slice(2));
-		const none = castGame(['hatter', 'chef', 'empath'], dead(0));
-		expect(characterChanger(none.session.game, 'hatter', characters)).toBeUndefined();
-	});
-
-	// https://wiki.bloodontheclocktower.com/Engineer: once per game it chooses which Minions or
-	// which Demon are in play; the evil players keep their type, and No Ability marks it used.
-	it('asks the living Engineer to change the Minions or Demon, until No Ability', () => {
-		const { session, seats } = castGame(['engineer', 'chef', 'poisoner', 'imp']);
-		expect(characterChanger(session.game, 'engineer', characters)).toBe(seats[0]);
-		expect(changeableSeats(session.game, 'engineer', characters)).toEqual(seats.slice(2));
+	it('asks the Pony Express Rider only while a Runaway Heiress is in play and before its No Ability', () => {
+		const none = castGame(['ponyexpressrider', 'cardcounter', 'pianoplayer']);
+		expect(characterChanger(none.session.game, 'ponyexpressrider', characters)).toBeUndefined();
+		const { session, seats } = castGame(['ponyexpressrider', 'runawayheiress', 'pianoplayer']);
+		expect(characterChanger(session.game, 'ponyexpressrider', characters)).toBe(seats[0]);
+		expect(changeableSeats(session.game, 'ponyexpressrider', characters)).toEqual([seats[1]]);
 		const used = castGame(
-			['engineer', 'chef', 'poisoner', 'imp'],
-			remind(0, 'engineer', 'No Ability')
+			['ponyexpressrider', 'runawayheiress', 'pianoplayer'],
+			remind(0, 'ponyexpressrider', 'No Ability')
 		);
-		expect(characterChanger(used.session.game, 'engineer', characters)).toBeUndefined();
+		expect(characterChanger(used.session.game, 'ponyexpressrider', characters)).toBeUndefined();
 	});
 
-	// https://wiki.bloodontheclocktower.com/Kazali: no Minions are dealt; on the first night the
-	// Kazali makes players into evil Minions, one at a time, up to the usual number.
-	it('asks the Kazali on the first night only, until the usual Minions are in play', () => {
+	// Tailor: if it died today or tonight, each Minion and
+	// Demon player may become another character of their own type.
+	it('asks for the dead Tailor, and changes only the Minions and Demon', () => {
+		const { session, seats } = castGame(['tailor', 'cardcounter', 'apothecary', 'outlaw'], dead(0));
+		expect(characterChanger(session.game, 'tailor', characters)).toBe(seats[0]);
+		expect(changeableSeats(session.game, 'tailor', characters)).toEqual(seats.slice(2));
+		const none = castGame(['tailor', 'cardcounter', 'pianoplayer'], dead(0));
+		expect(characterChanger(none.session.game, 'tailor', characters)).toBeUndefined();
+	});
+
+	// Train Dispatcher: once per game it chooses which Minions or
+	// which Demon are in play; the evil players keep their type, and No Ability marks it used.
+	it('asks the living Train Dispatcher to change the Minions or Demon, until No Ability', () => {
+		const { session, seats } = castGame(['traindispatcher', 'cardcounter', 'apothecary', 'outlaw']);
+		expect(characterChanger(session.game, 'traindispatcher', characters)).toBe(seats[0]);
+		expect(changeableSeats(session.game, 'traindispatcher', characters)).toEqual(seats.slice(2));
+		const used = castGame(
+			['traindispatcher', 'cardcounter', 'apothecary', 'outlaw'],
+			remind(0, 'traindispatcher', 'No Ability')
+		);
+		expect(characterChanger(used.session.game, 'traindispatcher', characters)).toBeUndefined();
+	});
+
+	// Recruiter: no Minions are dealt; on the first night the
+	// Recruiter makes players into evil Minions, one at a time, up to the usual number.
+	it('asks the Recruiter on the first night only, until the usual Minions are in play', () => {
 		// 7 players usually have one Minion.
-		const cast = ['kazali', 'chef', 'empath', 'monk', 'butler', 'saint', 'mayor'];
+		const cast = [
+			'recruiter',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'hiredhand',
+			'folkhero',
+			'saloonowner'
+		];
 		const { session, seats } = castGame(cast);
 		expect(minionsLeft(session.game, characters)).toBe(1);
-		expect(characterChanger(session.game, 'kazali', characters)).toBe(seats[0]);
-		expect(changeableSeats(session.game, 'kazali', characters)).toEqual(seats.slice(1));
+		expect(characterChanger(session.game, 'recruiter', characters)).toBe(seats[0]);
+		expect(changeableSeats(session.game, 'recruiter', characters)).toEqual(seats.slice(1));
 		const later = { ...session.game, pastDays: [session.game.today] };
-		expect(characterChanger(later, 'kazali', characters)).toBeUndefined();
-		const full = castGame(['kazali', 'poisoner', 'empath', 'monk', 'butler', 'saint', 'mayor']);
+		expect(characterChanger(later, 'recruiter', characters)).toBeUndefined();
+		const full = castGame([
+			'recruiter',
+			'apothecary',
+			'pianoplayer',
+			'deputy',
+			'hiredhand',
+			'folkhero',
+			'saloonowner'
+		]);
 		expect(minionsLeft(full.session.game, characters)).toBe(0);
-		expect(characterChanger(full.session.game, 'kazali', characters)).toBeUndefined();
+		expect(characterChanger(full.session.game, 'recruiter', characters)).toBeUndefined();
 	});
 
 	// A homebrew Minion that turns a chosen player into an Outsider each night: its rules block
@@ -339,7 +379,6 @@ describe('a character that changes a chosen player (changesCharacter)', () => {
 		};
 		const issues = new Issues();
 		const character = parseCharacter(tailor, '[0]', issues, {
-			strict: false,
 			scriptFields: true
 		});
 		expect(issues.list).toEqual([]);
@@ -348,7 +387,7 @@ describe('a character that changes a chosen player (changesCharacter)', () => {
 		const session = run(
 			created.session,
 			created.ctx,
-			...['tailor', 'chef', 'empath'].map((characterId, i): Command => ({
+			...['tailor', 'cardcounter', 'pianoplayer'].map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: created.seats[i],
 				characterId
@@ -360,53 +399,61 @@ describe('a character that changes a chosen player (changesCharacter)', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Barber: if the Barber died today or tonight, the Demon
+// Dentist: if the Dentist died today or tonight, the Demon
 // may choose 2 players (not another Demon) to swap characters; alignments stay.
 describe('a character whose step swaps two players (swapsCharacters)', () => {
-	it('is the Barber', () => {
-		const swappers = [...OFFICIAL_RULES].filter(([, r]) => r.swapsCharacters).map(([id]) => id);
-		expect(swappers).toEqual(['barber']);
+	it('is the Dentist', () => {
+		const swappers = [...testGameRules()].filter(([, r]) => r.swapsCharacters).map(([id]) => id);
+		expect(swappers).toEqual(['dentist']);
 	});
 
 	it('offers every player, a Demon only to swap itself, not another Demon', () => {
-		const { session, seats } = castGame(['barber', 'chef', 'empath', 'imp', 'pukka']);
-		expect(swappableSeats(session.game, 'barber', characters)).toEqual(seats);
-		expect(swappableSeats(session.game, 'barber', characters, seats[3])).toEqual(seats.slice(0, 3));
-		expect(swappableSeats(session.game, 'barber', characters, seats[1])).toEqual([
+		const { session, seats } = castGame([
+			'dentist',
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'rattlesnake'
+		]);
+		expect(swappableSeats(session.game, 'dentist', characters)).toEqual(seats);
+		expect(swappableSeats(session.game, 'dentist', characters, seats[3])).toEqual(
+			seats.slice(0, 3)
+		);
+		expect(swappableSeats(session.game, 'dentist', characters, seats[1])).toEqual([
 			seats[0],
 			seats[2],
 			seats[3],
 			seats[4]
 		]);
-		expect(swappableSeats(session.game, 'chef', characters)).toEqual([]);
+		expect(swappableSeats(session.game, 'cardcounter', characters)).toEqual([]);
 	});
 
 	it('swaps characters and keeps alignments', () => {
-		const { session, seats, ctx } = castGame(['barber', 'chef', 'poisoner']);
+		const { session, seats, ctx } = castGame(['dentist', 'cardcounter', 'apothecary']);
 		const { game } = run(session, ctx, {
 			type: 'SwapCharacters',
 			seatId: seats[1],
 			withSeatId: seats[2],
 			keepAlignments: true
 		});
-		expect(game.seats[seats[1]]).toMatchObject({ characterId: 'poisoner', alignment: 'good' });
-		expect(game.seats[seats[2]]).toMatchObject({ characterId: 'chef', alignment: 'evil' });
+		expect(game.seats[seats[1]]).toMatchObject({ characterId: 'apothecary', alignment: 'good' });
+		expect(game.seats[seats[2]]).toMatchObject({ characterId: 'cardcounter', alignment: 'evil' });
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Goon and https://wiki.bloodontheclocktower.com/Ogre: the
-// Goon becomes the alignment of the first player to choose it; the Ogre, of the friend it chose.
-describe("becomesOffer: the Goon and the Ogre take the carrier's alignment", () => {
+// Turncoat and Blind Loyalty: the
+// Turncoat becomes the alignment of the first player to choose it; the Blind Loyalty, of the friend it chose.
+describe("becomesOffer: the Turncoat and the Blind Loyalty take the carrier's alignment", () => {
 	it('offers nothing when the alignments already match', () => {
-		const { session, seats } = castGame(['goon', 'chef', 'imp']);
-		const drunk = { characterId: 'goon', label: 'Drunk' };
+		const { session, seats } = castGame(['turncoat', 'cardcounter', 'outlaw']);
+		const drunk = { characterId: 'turncoat', label: 'Drunk' };
 		expect(becomesOffer(session.game, seats[1], drunk, characters)).toBeUndefined();
 	});
 
-	it('turns an evil Ogre good when its friend is good', () => {
-		const { session, seats, ctx } = castGame(['ogre', 'chef', 'imp']);
+	it('turns an evil Blind Loyalty good when its friend is good', () => {
+		const { session, seats, ctx } = castGame(['blindloyalty', 'cardcounter', 'outlaw']);
 		const evil = run(session, ctx, { type: 'SetAlignment', seatId: seats[0], alignment: 'evil' });
-		const friend = { characterId: 'ogre', label: 'Friend' };
+		const friend = { characterId: 'blindloyalty', label: 'Friend' };
 		expect(becomesOffer(evil.game, seats[1], friend, characters)).toMatchObject({
 			into: 'alignment',
 			seatId: seats[0],
@@ -414,50 +461,52 @@ describe("becomesOffer: the Goon and the Ogre take the carrier's alignment", () 
 		});
 	});
 
-	it('offers nothing while the Goon is drunk, but the Ogre changes even if drunk', () => {
-		const goon = castGame(['goon', 'chef', 'imp', 'poisoner']);
-		const poisoned = run(goon.session, goon.ctx, {
+	it('offers nothing while the Turncoat is drunk, but the Blind Loyalty changes even if drunk', () => {
+		const turncoat = castGame(['turncoat', 'cardcounter', 'outlaw', 'apothecary']);
+		const poisoned = run(turncoat.session, turncoat.ctx, {
 			type: 'AddReminder',
-			seatId: goon.seats[0],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			seatId: turncoat.seats[0],
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		});
-		const drunk = { characterId: 'goon', label: 'Drunk' };
-		expect(becomesOffer(poisoned.game, goon.seats[2], drunk, characters)).toBeUndefined();
+		const drunk = { characterId: 'turncoat', label: 'Drunk' };
+		expect(becomesOffer(poisoned.game, turncoat.seats[2], drunk, characters)).toBeUndefined();
 
-		const ogre = castGame(['ogre', 'chef', 'imp', 'poisoner']);
-		const poisonedOgre = run(ogre.session, ogre.ctx, {
+		const blindloyalty = castGame(['blindloyalty', 'cardcounter', 'outlaw', 'apothecary']);
+		const poisonedOgre = run(blindloyalty.session, blindloyalty.ctx, {
 			type: 'AddReminder',
-			seatId: ogre.seats[0],
-			reminder: { characterId: 'poisoner', label: 'Poisoned' }
+			seatId: blindloyalty.seats[0],
+			reminder: { characterId: 'apothecary', label: 'Poisoned' }
 		});
-		const friend = { characterId: 'ogre', label: 'Friend' };
-		expect(becomesOffer(poisonedOgre.game, ogre.seats[2], friend, characters)).toMatchObject({
+		const friend = { characterId: 'blindloyalty', label: 'Friend' };
+		expect(
+			becomesOffer(poisonedOgre.game, blindloyalty.seats[2], friend, characters)
+		).toMatchObject({
 			into: 'alignment',
-			seatId: ogre.seats[0],
+			seatId: blindloyalty.seats[0],
 			alignment: 'evil'
 		});
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Cult_Leader: each night it becomes the alignment of an
+// Tent Revivalist: each night it becomes the alignment of an
 // alive neighbour; when they differ, either.
-describe("the Cult Leader takes a living neighbour's alignment (takesNeighbourAlignment)", () => {
-	it('is the Cult Leader', () => {
-		const takers = [...OFFICIAL_RULES].filter(([, r]) => r.takesNeighbourAlignment);
-		expect(takers.map(([id]) => id)).toEqual(['cultleader']);
+describe("the Tent Revivalist takes a living neighbour's alignment (takesNeighbourAlignment)", () => {
+	it('is the Tent Revivalist', () => {
+		const takers = [...testGameRules()].filter(([, r]) => r.takesNeighbourAlignment);
+		expect(takers.map(([id]) => id)).toEqual(['tentrevivalist']);
 	});
 
 	it('offers both when the neighbours differ, one when they agree, skipping the dead', () => {
-		const mixed = castGame(['imp', 'cultleader', 'chef', 'empath']);
-		expect(neighbourAlignments(mixed.session.game, 'cultleader', characters)).toEqual({
+		const mixed = castGame(['outlaw', 'tentrevivalist', 'cardcounter', 'pianoplayer']);
+		expect(neighbourAlignments(mixed.session.game, 'tentrevivalist', characters)).toEqual({
 			seatId: mixed.seats[1],
 			alignments: ['evil', 'good']
 		});
-		const good = castGame(['imp', 'cultleader', 'chef', 'empath'], dead(0));
-		expect(neighbourAlignments(good.session.game, 'cultleader', characters)?.alignments).toEqual([
-			'good'
-		]);
-		const gone = castGame(['imp', 'cultleader', 'chef'], dead(1));
-		expect(neighbourAlignments(gone.session.game, 'cultleader', characters)).toBeUndefined();
+		const good = castGame(['outlaw', 'tentrevivalist', 'cardcounter', 'pianoplayer'], dead(0));
+		expect(
+			neighbourAlignments(good.session.game, 'tentrevivalist', characters)?.alignments
+		).toEqual(['good']);
+		const gone = castGame(['outlaw', 'tentrevivalist', 'cardcounter'], dead(1));
+		expect(neighbourAlignments(gone.session.game, 'tentrevivalist', characters)).toBeUndefined();
 	});
 });

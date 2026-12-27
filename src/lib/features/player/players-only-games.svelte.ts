@@ -3,9 +3,9 @@
  * it can still load. Join game's Players only, the leave dialog and the menu's last game share
  * them.
  */
-import { editionScript, type LoadedScript } from '#lib/core/data/index.ts';
+import type { LoadedScript } from '#lib/core/data/index.ts';
 import { officialData } from '#lib/features/characters/game-data.svelte.ts';
-import { recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
+import { recentScripts, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { localTownVisits, type LocalTownVisit } from './local-town-visits.svelte.ts';
@@ -19,6 +19,9 @@ export interface PlayersOnlyGame {
 	dead: number;
 }
 
+/** Reads the saved scripts, and the characters they name, which the towns are found by. */
+export const readPlayersOnlyGames = restoreScripts;
+
 /** Reactive while the character data loads: empty until it has. */
 export function playersOnlyGames(): PlayersOnlyGame[] {
 	const data = officialData.current;
@@ -29,11 +32,9 @@ export function playersOnlyGames(): PlayersOnlyGame[] {
 		const saved = visit.scriptId
 			? recentScripts.list.find((s) => s.scriptId === visit.scriptId)
 			: undefined;
-		const script = visit.edition
-			? editionScript(visit.edition, data)
-			: saved && reloadSavedScript(saved, data);
+		const script = saved && reloadSavedScript(saved, data);
 		if (!script) return [];
-		const source = saved?.source ?? { kind: 'edition' as const };
+		const { source } = saved;
 		const dead = seats.filter((s) => s.dead).length;
 		return [{ visit, script, source, seats: seats.length, dead }];
 	});

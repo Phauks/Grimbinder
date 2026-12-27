@@ -51,7 +51,7 @@ export function textSignature(ability: string, type: string, night: Night): Set<
 	if (chooses) out.add('choose:player');
 	if (has(/choose (a|an) (good |evil )?character/)) out.add('choose:character');
 	if (has(/poison|drunk/)) out.add('do:impair');
-	if (has(/safe from|protect|survives?|(don't|do not) die/)) out.add('do:protect');
+	if (has(/safe from|protect|survives?|(don't|do not) die|cannot kill/)) out.add('do:protect');
 	if (has(/: they die|a player (might )?dies|they die tonight/))
 		out.add(chooses ? 'who:kill-chosen' : 'who:kill-another-player');
 	if (has(/you die/) && has(/at night|tonight|each night/)) out.add('who:kill-self');

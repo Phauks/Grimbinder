@@ -40,7 +40,7 @@ test.describe('on a laptop', () => {
 	}) => {
 		await demoRoom(page);
 		const beside = page.getByTestId('beside-pane');
-		const board = page.getByRole('toolbar', { name: 'Grimoire' });
+		const board = page.getByRole('toolbar', { name: 'Binder' });
 		await expect(beside).toBeVisible();
 		const narrow = (await board.boundingBox())!.width;
 		const own = await popOut(page);

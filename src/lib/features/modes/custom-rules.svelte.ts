@@ -6,6 +6,7 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { knownFor } from '#lib/core/modes/games.ts';
 import { readSpecialRuleFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import type { SpecialRule } from '#lib/core/modes/index.ts';
 import { heldRules } from './held-picks.ts';
@@ -45,7 +46,7 @@ export const customRules = {
 	},
 	/** Saves a checked rule file, replacing one of the same id. */
 	add(value: unknown, known?: ReadonlySet<CharacterId>) {
-		const parsed = readSpecialRuleFile(value, known);
+		const parsed = readSpecialRuleFile(value, knownFor(value, known));
 		if (!parsed.ok) return parsed;
 		write([...list.filter((r) => r.id !== parsed.rule.id), parsed.rule]);
 		return parsed;

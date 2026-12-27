@@ -18,7 +18,6 @@
 import { type CharacterId, type ReminderLabel } from '#lib/core/data/types.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { ImpairmentReason, TokenImpairment } from '#lib/core/data/character-rules.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { isOnScript, type CharacterLookup } from '#lib/core/model/characters.ts';
 import {
 	getSeat,
@@ -41,8 +40,6 @@ import { effectImpairment } from '#lib/core/rules/reminders/reminder-effects.ts'
 import { drunkByWish } from './wishes.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
-const W = 'https://wiki.bloodontheclocktower.com/';
-
 /** The character (and seat, when one holds it) whose ability causes an effect. */
 export interface AbilitySource {
 	characterId: CharacterId;
@@ -54,7 +51,6 @@ export interface AbilitySource {
 export interface Impairment {
 	reason: ImpairmentReason;
 	source: AbilitySource;
-	wiki: string;
 }
 
 export interface AbilityState {
@@ -86,17 +82,6 @@ function tokenImpairment(
 	characters: CharacterLookup
 ): TokenImpairment | undefined {
 	return rulesFor(game, r.characterId, characters)?.impairs?.tokens?.[r.label];
-}
-
-/** The character's wiki page, or the Glossary for a homebrew character. */
-export function wikiOf(characterId: CharacterId, characters: CharacterLookup): string {
-	const character = characters.get(characterId);
-	return (character && wikiUrl(character)) ?? `${W}Glossary`;
-}
-
-/** An impairment from `source`, linked to its character's wiki page. */
-function sourced(reason: ImpairmentReason, source: AbilitySource, characters: CharacterLookup) {
-	return { reason, source, wiki: wikiOf(source.characterId, characters) };
 }
 
 const ORDER: Record<ImpairmentReason, number> = { 'no-ability': 0, poisoned: 1, drunk: 2 };
@@ -210,9 +195,10 @@ function impairmentsOf(
 		// no ability for a day, https://wiki.bloodontheclocktower.com/Angel).
 		const picked = effectImpairment(r.effect, game);
 		if (picked) {
-			out.push(
-				sourced(picked, { characterId: r.characterId, reminderId: r.reminderId }, characters)
-			);
+			out.push({
+				reason: picked,
+				source: { characterId: r.characterId, reminderId: r.reminderId }
+			});
 			continue;
 		}
 		const rule = tokenImpairment(game, r, characters);
@@ -241,7 +227,7 @@ function impairmentsOf(
 			)
 				continue;
 			const at = { characterId: r.characterId, reminderId: r.reminderId };
-			out.push(sourced(rule.reason, source ? { ...at, seatId: source } : at, characters));
+			out.push({ reason: rule.reason, source: source ? { ...at, seatId: source } : at });
 			continue;
 		}
 		const reason = impairmentOfLabel(r.label);
@@ -269,8 +255,7 @@ function impairmentsOf(
 				characterId: r.characterId,
 				...(sourceSeat ? { seatId: sourceSeat } : {}),
 				reminderId: r.reminderId
-			},
-			wiki: `${W}Glossary`
+			}
 		});
 	}
 
@@ -283,7 +268,7 @@ function impairmentsOf(
 	for (const { partner, kind } of jinxed) {
 		const source = seatOfCharacter(game, partner, characters, seatId);
 		const at = source ? { characterId: partner, seatId: source } : { characterId: partner };
-		out.push(sourced(kind, at, characters));
+		out.push({ reason: kind, source: at });
 	}
 
 	// Its own player is impaired: always (the Drunk, whether or not an "Is The Drunk" token
@@ -301,7 +286,7 @@ function impairmentsOf(
 				? alive <= self.aliveAtMost
 				: !out.some((i) => i.source.characterId === characterId);
 		if (applies) {
-			out.push(sourced(self.reason, { characterId, seatId }, characters));
+			out.push({ reason: self.reason, source: { characterId, seatId } });
 		}
 	}
 
@@ -311,9 +296,9 @@ function impairmentsOf(
 	// none once their host was executed (`survives` `carrier-executed`: the Lleech with the
 	// Mastermind, https://wiki.bloodontheclocktower.com/Lleech#Related_Jinxes).
 	const taken = gainedAbilityTaken(game, seatId, characters);
-	if (taken) out.push(sourced(taken.kind, { characterId: taken.partner }, characters));
+	if (taken) out.push({ reason: taken.kind, source: { characterId: taken.partner } });
 	const survivedBy = survivesCarrierBy(game, seatId, characters);
-	if (survivedBy) out.push(sourced('no-ability', { characterId: survivedBy }, characters));
+	if (survivedBy) out.push({ reason: 'no-ability', source: { characterId: survivedBy } });
 
 	// A token that impairs every other player but Travellers while it is on the board (the
 	// Minstrel's "Everyone Is Drunk": https://wiki.bloodontheclocktower.com/Minstrel), or only
@@ -335,14 +320,14 @@ function impairmentsOf(
 			)
 				continue;
 			const at = { characterId: token.characterId, seatId: source, reminderId: token.reminderId };
-			out.push(sourced(rule.reason, at, characters));
+			out.push({ reason: rule.reason, source: at });
 			break others;
 		}
 	}
 
 	// A granted wish making every good player drunk (the Wizard's, wishes.ts).
 	const wish = drunkByWish(game, seatId);
-	if (wish) out.push(sourced('drunk', wish, characters));
+	if (wish) out.push({ reason: 'drunk', source: wish });
 
 	// A player safe from the Demon (`protects.from: demon`: the Monk's Safe, the Soldier) is
 	// safe from every harmful effect of the Demon's ability, its poisoning too, not only its kill
@@ -370,7 +355,7 @@ function impairmentsOf(
 	if (pair && !visiting.has(pair.other)) {
 		const next = new Set(visiting).add(seatId);
 		if (impairmentsOf(game, pair.other, characters, next).length === 0)
-			kept.push(sourced(pair.kind, { characterId: pair.partner }, characters));
+			kept.push({ reason: pair.kind, source: { characterId: pair.partner } });
 	}
 	return kept.sort((a, b) => ORDER[a.reason] - ORDER[b.reason]);
 }

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { loadScript } from '#lib/core/data/script.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	blocksSaving,
 	characterEntry,
@@ -21,12 +21,12 @@ import {
 	type CharacterFields
 } from './character-builder.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function fields(over: Partial<CharacterFields> = {}): CharacterFields {
 	return {
 		...emptyCharacterFields(),
-		name: 'Lamp Lighter',
+		name: 'Street Sweeper',
 		ability: 'Each night, learn 1.',
 		...over
 	};
@@ -34,16 +34,16 @@ function fields(over: Partial<CharacterFields> = {}): CharacterFields {
 
 describe('characterIdFor', () => {
 	it('keeps lower-case letters and digits only', () => {
-		expect(characterIdFor('Lamp Lighter')).toBe('lamplighter');
-		expect(characterIdFor("Ojo's 2nd Café")).toBe('ojos2ndcafe');
+		expect(characterIdFor('Street Sweeper')).toBe('streetsweeper');
+		expect(characterIdFor("Wanted Poster's 2nd Café")).toBe('wantedposters2ndcafe');
 	});
 });
 
 describe('characterEntry', () => {
 	it('leaves empty fields out', () => {
 		expect(characterEntry(fields())).toEqual({
-			id: 'lamplighter',
-			name: 'Lamp Lighter',
+			id: 'streetsweeper',
+			name: 'Street Sweeper',
 			team: 'townsfolk',
 			ability: 'Each night, learn 1.'
 		});
@@ -112,7 +112,7 @@ describe('characterEntry', () => {
 			...chose,
 			rules: { chooses: { who: 'alive', count: 'half', token: 'Drunk' }, actsTwice: true }
 		};
-		expect(withAbility(picked, half.replace('drunk', 'poisoned')).rules).toEqual(picked.rules);
+		expect(withAbility(picked, half.replace('impostor', 'poisoned')).rules).toEqual(picked.rules);
 		const three = withAbility(picked, 'Each night, choose 3 players: they are drunk.');
 		expect(three.rules).toEqual({
 			chooses: { who: 'players', count: 3, token: 'Drunk' },
@@ -125,11 +125,11 @@ describe('characterEntry', () => {
 
 	it('loads as a homebrew character on a script', () => {
 		const entry = characterEntry(fields({ reminders: ['Lit'], otherNightReminder: 'Wake.' }));
-		const { script, ok } = loadScript([{ id: '_meta', name: 'Test' }, entry, 'imp'], data);
+		const { script, ok } = loadScript([{ id: '_meta', name: 'Test' }, entry, 'outlaw'], data);
 		expect(ok).toBe(true);
-		const character = script!.characters.find((c) => c.id === 'lamplighter');
-		expect(character).toMatchObject({ name: 'Lamp Lighter', reminders: ['Lit'] });
-		expect(script!.homebrew).toContain('lamplighter');
+		const character = script!.characters.find((c) => c.id === 'streetsweeper');
+		expect(character).toMatchObject({ name: 'Street Sweeper', reminders: ['Lit'] });
+		expect(script!.homebrew).toContain('streetsweeper');
 	});
 });
 
@@ -157,15 +157,15 @@ describe('characterProblems', () => {
 	});
 
 	it('warns, without blocking, when the id is an official character', () => {
-		const problems = characterProblems(fields({ name: 'Chef' }), data);
-		expect(problems).toEqual([{ kind: 'id-official', id: 'chef' }]);
+		const problems = characterProblems(fields({ name: 'Card Counter' }), data);
+		expect(problems).toEqual([{ kind: 'id-official', id: 'cardcounter' }]);
 		expect(blocksSaving(problems)).toBe(false);
 	});
 
 	it('refuses setup text the app cannot apply, so a setup change does what it says', () => {
 		const ability = (text: string) => fields({ ability: `Each night, learn a number. ${text}` });
 		expect(characterProblems(ability('[+2 Outsiders]'), data)).toEqual([]);
-		expect(characterProblems(ability('[+the King]'), data)).toEqual([]);
+		expect(characterProblems(ability('[+the Cattle Baron]'), data)).toEqual([]);
 		const problems = characterProblems(ability('[+2 Outsiders. Some players swap]'), data);
 		expect(problems).toEqual([{ kind: 'setup-unread', clause: 'Some players swap' }]);
 		expect(blocksSaving(problems)).toBe(true);
@@ -181,7 +181,7 @@ describe('characterProblems', () => {
 describe('previewCharacter', () => {
 	it('shows night text and reminders as the app reads them', () => {
 		const c = previewCharacter(fields({ reminders: ['Lit', ''], firstNightReminder: 'Wake.' }));
-		expect(c).toMatchObject({ id: 'lamplighter', reminders: ['Lit'] });
+		expect(c).toMatchObject({ id: 'streetsweeper', reminders: ['Lit'] });
 		expect(c).not.toHaveProperty('firstNight');
 		expect(c.firstNightReminder).toBe('Wake.');
 	});
@@ -197,13 +197,13 @@ describe('night place (M59)', () => {
 		const rules = withNightPlace(
 			{ ...base, rules: { nightOrder: { first: { stage: 'learns' } } } },
 			'other',
-			{ stage: 'impairs', after: 'monk' }
+			{ stage: 'impairs', after: 'deputy' }
 		);
 		expect(rules).toEqual({
-			nightOrder: { first: { stage: 'learns' }, other: { stage: 'impairs', after: 'monk' } }
+			nightOrder: { first: { stage: 'learns' }, other: { stage: 'impairs', after: 'deputy' } }
 		});
 		const fields = { ...base, rules };
-		expect(nightPlaceOf(fields, 'other')).toEqual({ stage: 'impairs', after: 'monk' });
+		expect(nightPlaceOf(fields, 'other')).toEqual({ stage: 'impairs', after: 'deputy' });
 		expect(nightPlaceOf(fields, 'first')).toEqual({ stage: 'learns' });
 	});
 
@@ -216,14 +216,14 @@ describe('night place (M59)', () => {
 		const fields = {
 			...base,
 			otherNightReminder: 'Wake the Storm Warden.',
-			rules: { nightOrder: { other: { stage: 'impairs', after: 'monk' } } }
+			rules: { nightOrder: { other: { stage: 'impairs', after: 'deputy' } } }
 		};
 		const entry = characterEntry(fields);
 		expect(entry.rules).toEqual(fields.rules);
 		expect(fieldsFromEntry(entry).rules).toEqual(fields.rules);
 		expect(previewCharacter(fields).rules?.nightOrder?.other).toEqual({
 			stage: 'impairs',
-			after: 'monk'
+			after: 'deputy'
 		});
 	});
 });

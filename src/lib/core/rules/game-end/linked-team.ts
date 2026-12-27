@@ -5,7 +5,6 @@
  * the sole survivors" (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook).
  */
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -58,7 +57,6 @@ export function linkedTeamWins(game: Game, characters: CharacterLookup): GameEnd
 			winner: team,
 			characterId,
 			seats,
-			wiki: rulesetOf(game.script).source,
 			holds: []
 		}));
 }

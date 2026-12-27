@@ -3,7 +3,7 @@
  * (https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/).
  */
 import { describe, expect, it } from 'vitest';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameCast, testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	allowedOffScript,
 	announceBounds,
@@ -18,7 +18,7 @@ import { STANDARD } from './registry.ts';
 import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 
 const data = testGameData();
-const tb = data.characters.filter((c) => c.edition === 'tb');
+const tb = testGameCast('first-round');
 // Since 2026-10-18 a special rule, played here on Standard.
 const infinite = withRules(STANDARD, [specialRuleById('infinite-possibilities')!]);
 

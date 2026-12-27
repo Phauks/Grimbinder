@@ -3,7 +3,6 @@ import type { CharacterId } from '#lib/core/data/types.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { VariationOf } from '#lib/features/scripts/saved-scripts.ts';
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { emptyDraft, parseDraft, type DraftCredit, type ScriptDraft } from './draft.ts';
 
 const STORAGE_KEY = 'grim-games:script-builder';
@@ -34,7 +33,7 @@ class ScriptBuilderDraft {
 	setGame(game: string): void {
 		const { name, author, scriptVersion, description, fonts, rulesText, rulesBlock } = this.#draft;
 		const next: ScriptDraft = {
-			...emptyDraft(game === DEFAULT_GAME ? undefined : game),
+			...emptyDraft(game),
 			name,
 			author
 		};

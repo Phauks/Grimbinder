@@ -697,7 +697,7 @@ describe('promptable', () => {
 describe('custom characters', () => {
 	function custom(raw: Record<string, unknown>, cast: string[], ...steps: Step[]) {
 		const issues = new Issues();
-		const character = parseCharacter(raw, '[0]', issues, { strict: false, scriptFields: true });
+		const character = parseCharacter(raw, '[0]', issues, { scriptFields: true });
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [character!.id, character!]]);
 		const created = newGame(cast.length, { ctx: testContext({ characters: all }) });
@@ -890,7 +890,7 @@ describe('custom characters', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(saloonowner?.rules?.gameEnd?.ends?.[0]).toMatchObject({
 			kind: 'condition',
@@ -911,7 +911,7 @@ describe('custom characters', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(issues.list).toEqual([
 			'[0].rules.gameEnd.ends[0].wins: `opposing` is about who was executed'
@@ -931,7 +931,7 @@ describe('custom characters', () => {
 			},
 			'[0]',
 			counts,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(counts.list).toEqual([
 			'[0].rules.gameEnd.ends[0]: a count needs who it counts: `alignment` or `types`'

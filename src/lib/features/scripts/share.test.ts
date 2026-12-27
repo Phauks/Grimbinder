@@ -47,9 +47,8 @@ describe('share links', () => {
 		await expect(decodeSharedScript('2.AAAA')).rejects.toThrow(/newer version/);
 	});
 
-	it('reads short links: an edition, a BotC Scripts script or a share code', () => {
+	it('reads short links: a BotC Scripts script or a share code', () => {
 		const refs: LinkedRef[] = [
-			{ kind: 'edition', edition: 'tb' },
 			{ kind: 'botcscripts', ref: { number: 1234 } },
 			{ kind: 'botcscripts', ref: { number: 1234, version: '1.0.0' } },
 			{ kind: 'code', code: '482913' },
@@ -57,7 +56,7 @@ describe('share links', () => {
 			{ kind: 'inline', payload: '1.abc' }
 		];
 		for (const ref of refs) expect(sharedRefFromHash(sharedRefHash(ref))).toEqual(ref);
-		expect(sharedRefHash(refs[3])).toBe('#c=482913');
+		expect(sharedRefHash(refs[2])).toBe('#c=482913');
 	});
 
 	it('reads the links of scripts the app once came with', () => {
@@ -72,7 +71,7 @@ describe('share links', () => {
 		for (const hash of [
 			'',
 			'#other=1',
-			'#e=TB!',
+			'#e=tb',
 			'#bs=12x',
 			'#c=poisoned-drunk',
 			'#c=a-b-c-d',
@@ -86,14 +85,6 @@ describe('share links', () => {
 
 describe('offline codes', () => {
 	const origin = 'https://grim.example';
-
-	it('names an edition without the script, marked offline', async () => {
-		const code = await offlineCode(origin, { edition: 'tb', json: ['tb'] });
-		expect(code).toEqual({ url: `${origin}/play#e=tb&o=1` });
-		const hash = new URL(code.url).hash;
-		expect(isOfflineHash(hash)).toBe(true);
-		expect(sharedRefFromHash(hash)).toEqual({ kind: 'edition', edition: 'tb' });
-	});
 
 	it('carries a short script whole in one code, and reads back', async () => {
 		const code = await offlineCode(origin, { json: script });
@@ -184,14 +175,13 @@ describe('offline codes', () => {
 
 	it('is not offline without the mark', () => {
 		expect(isOfflineHash('#s=1.abc')).toBe(false);
-		expect(isOfflineHash('#e=tb&o=1')).toBe(true);
+		expect(isOfflineHash('#c=482913&o=1')).toBe(true);
 	});
 });
 
 describe('printed QR code links (M56)', () => {
 	const origin = 'https://grimbinder.com';
-	it('prints an edition or a BotC Scripts script as its short link', async () => {
-		expect(await printedLink(origin, { edition: 'tb', json: ['tb'] })).toBe(`${origin}/play#e=tb`);
+	it('prints a BotC Scripts script as its short link', async () => {
 		expect(
 			await printedLink(origin, { botcscripts: { number: 123, version: '1.0' }, json: [] })
 		).toBe(`${origin}/play#bs=123/1.0`);

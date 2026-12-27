@@ -3,8 +3,8 @@
  * follows each mode's rules. Sources per mode are in its file, core/testing/game-modes.
  */
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { testGameCast, testGameData } from '#lib/core/testing/game-data.ts';
 import { withRules } from './combine.ts';
 import { STANDARD } from './registry.ts';
 import { ALL_MODES, modeById } from '#lib/core/testing/game-modes/index.ts';
@@ -22,9 +22,9 @@ import { parseGameMode, parseModeOrRule } from './validate.ts';
 import { MODE_SECTIONS } from './types.ts';
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const known = new Set(data.characters.map((c) => c.id));
-const tb = data.characters.filter((c) => c.edition === 'tb');
+const tb = testGameCast('first-round');
 const mode = (id: string) => {
 	const m = modeById(id);
 	if (!m) throw new Error(id);
@@ -136,17 +136,17 @@ describe('Whale Buffet (https://whalebuffet.com/)', () => {
 	const whale = mode('whale-buffet');
 	const characters = modeCharacters(whale, tb, data.characters);
 
-	it('plays with every character, without Atheist, Engineer and Pit-Hag', () => {
+	it('plays with every character, without Sceptic, Train Dispatcher and Taxidermist', () => {
 		const ids = new Set(characters.map((c) => c.id));
-		expect(ids.has('imp')).toBe(true);
-		expect(ids.has('vortox')).toBe(true);
-		for (const id of ['atheist', 'engineer', 'pithag']) expect(ids.has(id)).toBe(false);
+		expect(ids.has('outlaw')).toBe(true);
+		expect(ids.has('liarking')).toBe(true);
+		for (const id of ['sceptic', 'traindispatcher', 'taxidermist']) expect(ids.has(id)).toBe(false);
 		expect(characters.every((c) => c.type !== 'fabled' && c.type !== 'loric')).toBe(true);
 	});
 
-	it('keeps Drunk, Lunatic and Marionette in the game but not choosable', () => {
+	it('keeps Drunk, Pretender and Patsy in the game but not choosable', () => {
 		const choosable = new Set(choosableCharacters(whale, characters).map((c) => c.id));
-		for (const id of ['drunk', 'lunatic', 'marionette']) {
+		for (const id of ['impostor', 'pretender', 'patsy']) {
 			expect(characters.some((c) => c.id === id)).toBe(true);
 			expect(choosable.has(id)).toBe(false);
 		}
@@ -168,35 +168,35 @@ describe('Sushi Buffet (https://grimbits.com/draft-buffet/)', () => {
 	it('drafts from every official character, less restricted ones (Trevor, 2026-10-18)', () => {
 		const sushi = mode('sushi-buffet');
 		const ids = new Set(
-			modeCharacters(sushi, tb, data.characters, { banned: ['vortox'], allowed: [] }).map(
+			modeCharacters(sushi, tb, data.characters, { banned: ['liarking'], allowed: [] }).map(
 				(c) => c.id
 			)
 		);
-		expect(ids.has('imp')).toBe(true);
-		expect(ids.has('nodashii')).toBe(true);
-		expect(ids.has('vortox')).toBe(false);
+		expect(ids.has('outlaw')).toBe(true);
+		expect(ids.has('plaguerider')).toBe(true);
+		expect(ids.has('liarking')).toBe(false);
 	});
 });
 
 describe('Storyteller restrictions', () => {
 	it('add bans and lift the mode’s own', () => {
 		const whale = mode('whale-buffet');
-		const banned = bannedIn(whale, { banned: ['imp'], allowed: ['pithag'] });
-		expect([...banned].sort()).toEqual(['atheist', 'engineer', 'imp']);
+		const banned = bannedIn(whale, { banned: ['outlaw'], allowed: ['taxidermist'] });
+		expect([...banned].sort()).toEqual(['outlaw', 'sceptic', 'traindispatcher']);
 		const ids = modeCharacters(whale, tb, data.characters, {
-			banned: ['imp'],
-			allowed: ['pithag']
+			banned: ['outlaw'],
+			allowed: ['taxidermist']
 		}).map((c) => c.id);
-		expect(ids).toContain('pithag');
-		expect(ids).not.toContain('imp');
+		expect(ids).toContain('taxidermist');
+		expect(ids).not.toContain('outlaw');
 	});
 
 	it('apply to an ordinary script in a standard game', () => {
 		const ids = modeCharacters(mode('standard'), tb, data.characters, {
-			banned: ['baron'],
+			banned: ['railroadtycoon'],
 			allowed: []
 		}).map((c) => c.id);
-		expect(ids).not.toContain('baron');
+		expect(ids).not.toContain('railroadtycoon');
 		expect(ids).toHaveLength(tb.length - 1);
 	});
 });
@@ -209,12 +209,12 @@ describe('A Script of Infinite Possibilities (https://chillclocktower.com/2024/0
 			tb,
 			data.characters
 		).map((c) => c.id);
-		expect(ids).not.toContain('banshee');
+		expect(ids).not.toContain('ghostrider');
 		expect(ids).toHaveLength(tb.length);
 	});
 });
 
-describe('Two Towns and a Boomdandy (https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/)', () => {
+describe('Two Towns and a Powder Keg (https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/)', () => {
 	it('plays each town with its own script as it is', () => {
 		const two = mode('two-towns-and-a-boomdandy');
 		expect(modeCharacters(two, tb, data.characters).map((c) => c.id)).toEqual(tb.map((c) => c.id));
@@ -243,16 +243,16 @@ describe('about', () => {
 
 describe('Demon bluffs (Trevor, 2026-10-18)', () => {
 	it('are off in Sushi Buffet and Whale Buffet only', () => {
-		const off = ALL_MODES.filter((m) => !demonBluffs(m, BOTC)).map((m) => m.id);
+		const off = ALL_MODES.filter((m) => !demonBluffs(m, MAIN_GAME)).map((m) => m.id);
 		expect(off.sort()).toEqual(['sushi-buffet', 'whale-buffet']);
 	});
 
 	it('are the mode’s own number, else the game’s (Trevor, 2026-12-23: "allow 0/1/2/3")', () => {
-		expect(demonBluffs(undefined, BOTC)).toBe(3);
+		expect(demonBluffs(undefined, MAIN_GAME)).toBe(3);
 		expect(demonBluffs(undefined, WEREWOLF)).toBe(0);
 		const two = parseGameMode({ ...mode('standard'), setup: { bluffs: { count: 2 } } }, known);
 		if (!two.ok) throw new Error(two.issues.join('\n'));
-		expect(demonBluffs(two.mode, BOTC)).toBe(2);
+		expect(demonBluffs(two.mode, MAIN_GAME)).toBe(2);
 		expect(demonBluffs(two.mode, WEREWOLF)).toBe(2);
 		const four = parseGameMode({ ...mode('standard'), setup: { bluffs: { count: 4 } } }, known);
 		expect(four.ok ? [] : four.issues).toEqual([expect.stringMatching(/^setup\.bluffs\.count: /)]);
@@ -273,13 +273,13 @@ describe('authors (Trevor, 2026-10-18: only when properly attributed)', () => {
 	});
 });
 
-describe('Two Towns and a Boomdandy: always in play', () => {
-	it('puts the Boomdandy in the Zombuul town and the Mayor in the other', () => {
-		// "Boomdandy and Mayor are guaranteed to be in play"; they "start in different towns".
+describe('Two Towns and a Powder Keg: always in play', () => {
+	it('puts the Powder Keg in the Revenant town and the Saloon Owner in the other', () => {
+		// "Powder Keg and Saloon Owner are guaranteed to be in play"; they "start in different towns".
 		// https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/
 		const two = mode('two-towns-and-a-boomdandy');
-		expect(inPlayFor(two, 0)).toEqual(['boomdandy']);
-		expect(inPlayFor(two, 1)).toEqual(['mayor']);
+		expect(inPlayFor(two, 0)).toEqual(['powderkeg']);
+		expect(inPlayFor(two, 1)).toEqual(['saloonowner']);
 		expect(runsSection(two, 'forced')).toBe(true);
 		expect(inPlayFor(mode('standard'))).toEqual([]);
 	});

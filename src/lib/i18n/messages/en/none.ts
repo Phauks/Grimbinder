@@ -90,7 +90,7 @@ export const none = {
 	'none.tags': 'No tags',
 	'none.talks': 'No private talks',
 	'none.towns': 'No towns',
-	'none.travellers': 'No Travellers',
+	'none.travellers': 'No {traveller_many}',
 	'none.updates': 'No updates',
 	'none.toCheck': 'Nothing left to check',
 	'none.votes': 'No votes',

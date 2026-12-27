@@ -1,7 +1,7 @@
-/** The Savant information sheet (src/lib/features/savant). */
+/** The two statements a day sheet (src/lib/features/savant). */
 export const savant = {
-	'savant.title': 'Savant information',
-	'savant.titleSeat': 'Savant information · {seat}',
+	'savant.title': 'Two statements',
+	'savant.titleSeat': 'Two statements · {seat}',
 	'savant.mode': 'Statements',
 	'savant.modeOneEach': 'One true, one false',
 	'savant.modeBothTrue': 'Both true',

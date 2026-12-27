@@ -6,15 +6,15 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 
 /**
  * Reminders and deaths that change a player's character or alignment offer the change (the
- * `becomes` rule and the Demon's star pass): the Snake Charmer choosing the Demon
- * (https://wiki.bloodontheclocktower.com/Snake_Charmer), the Fang Gu jumping into an Outsider
- * (https://wiki.bloodontheclocktower.com/Fang_Gu) and the Mezepheles's word
- * (https://wiki.bloodontheclocktower.com/Mezepheles).
+ * `becomes` rule and the Beast's star pass): the Rattlesnake Handler choosing the Beast
+ *, the Body Hopper jumping into an Outcast
+ * and the Tempter's word
+ *.
  */
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -44,63 +44,63 @@ async function choose(page: Page, number: number, name: string, offScript = fals
 	await closeSheet(page);
 }
 
-test("the Snake Charmer's Poisoned on the Demon offers to swap characters and alignments", async ({
+test("the Rattlesnake Handler's Poisoned on the Beast offers to swap characters and alignments", async ({
 	page
 }) => {
 	await startGame(page);
-	await choose(page, 1, 'Snake Charmer');
-	await choose(page, 2, 'Vigormortis');
-	// The Snake Charmer's Poisoned, from the bank.
+	await choose(page, 1, 'Rattlesnake Handler');
+	await choose(page, 2, 'Bone Rancher');
+	// The Rattlesnake Handler's Poisoned, from the bank.
 	await putReminder(page, 'Poisoned', 2);
 	const ask = page.getByRole('alertdialog', { name: 'Swap characters and alignments?' });
 	await expect(ask.getByTestId('swap-ask')).toContainText(
-		/Seat 2\s*New character\s*Snake Charmer\s*New alignment\s*Good/
+		/Seat 2\s*New character\s*Rattlesnake Handler\s*New alignment\s*Good/
 	);
 	await expect(ask.getByTestId('swap-ask')).toContainText(
-		/Seat 1\s*New character\s*Vigormortis\s*New alignment\s*Evil/
+		/Seat 1\s*New character\s*Bone Rancher\s*New alignment\s*Evil/
 	);
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(ask).toBeHidden();
 	await closeBin(page);
 	const sheet = await openSeat(page, 2);
-	await expect(sheet).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Snake Charmer/);
+	await expect(sheet).toContainText(/Citizen · Good · Seat 2[\s\S]*Rattlesnake Handler/);
 	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Vigormortis')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 2: no name, Snake Charmer, 1 reminder')).toBeAttached();
+	await expect(seatLabelled(page, 'Seat 1: no name, Bone Rancher')).toBeAttached();
+	await expect(
+		seatLabelled(page, 'Seat 2: no name, Rattlesnake Handler, 1 reminder')
+	).toBeAttached();
 });
 
-test('a Fang Gu that kills itself asks which Outsider becomes the evil Fang Gu', async ({
+test('a Body Hopper that kills itself asks which Outcast becomes the evil Body Hopper', async ({
 	page
 }) => {
 	await startGame(page);
-	await choose(page, 1, 'Fang Gu');
-	await choose(page, 2, 'Klutz');
-	// The jump: the Fang Gu dies by its own kill instead of the Klutz.
+	await choose(page, 1, 'Body Hopper');
+	await choose(page, 2, 'Bungler');
+	// The jump: the Body Hopper dies by its own kill instead of the Bungler.
 	const sheet = await openSeat(page, 1);
 	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
-	await page.getByRole('listbox').getByRole('option', { name: 'The Demon' }).tap();
-	const ask = page.getByRole('alertdialog', { name: 'Choose the new Fang Gu' });
+	await page.getByRole('listbox').getByRole('option', { name: 'The Beast' }).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Choose the new Body Hopper' });
 	await expect(ask.getByRole('radio', { name: /Seat 2/, includeHidden: true })).toBeChecked();
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(ask).toBeHidden();
 	await closeSheet(page);
-	await expect(seatLabelled(page, 'Seat 2: no name, Fang Gu')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 1: no name, Fang Gu')).toHaveAttribute(
+	await expect(seatLabelled(page, 'Seat 2: no name, Body Hopper')).toBeAttached();
+	await expect(seatLabelled(page, 'Seat 1: no name, Body Hopper')).toHaveAttribute(
 		'aria-label',
 		/dead/
 	);
 	const klutz = await openSeat(page, 2);
-	await expect(klutz).toContainText(/Demon · Evil · Seat 2[\s\S]*Fang Gu/);
+	await expect(klutz).toContainText(/Beast · Evil · Seat 2[\s\S]*Body Hopper/);
 	await closeSheet(page);
 	await expect(page.getByRole('alertdialog')).toHaveCount(0);
 });
 
-test('taking off the Mezepheles\'s "Turns Evil" offers to make that player evil', async ({
-	page
-}) => {
+test('taking off the Tempter\'s "Turns Evil" offers to make that player evil', async ({ page }) => {
 	await startGame(page);
-	await choose(page, 1, 'Mezepheles', true);
-	await choose(page, 2, 'Clockmaker');
+	await choose(page, 1, 'Tempter', true);
+	await choose(page, 2, 'Surveyor');
 	await putReminder(page, 'Turns Evil', 2);
 	// Saying the word marks them; they turn evil that night, as the token comes off.
 	await expect(page.getByRole('alertdialog', { name: 'Make this player evil?' })).toHaveCount(0);
@@ -113,26 +113,28 @@ test('taking off the Mezepheles\'s "Turns Evil" offers to make that player evil'
 	const stays = page.getByRole('alertdialog', { name: 'Confirm change?' });
 	if (await stays.isVisible()) await stays.getByRole('button', { name: 'Confirm' }).tap();
 	const ask = page.getByRole('alertdialog', { name: 'Make this player evil?' });
-	await expect(ask).toContainText(/Character\s*Clockmaker/);
+	await expect(ask).toContainText(/Character\s*Surveyor/);
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(ask).toBeHidden();
-	await expect(sheet).toContainText(/Townsfolk · Evil · Seat 2[\s\S]*Clockmaker/);
+	await expect(sheet).toContainText(/Citizen · Evil · Seat 2[\s\S]*Surveyor/);
 });
 
-// https://wiki.bloodontheclocktower.com/Goon: the first player each night to choose the Goon is
-// drunk, and the Goon becomes their alignment. Its Drunk on an evil player offers that change.
-test("the Goon's Drunk on an evil player offers to make the Goon evil", async ({ page }) => {
+// The first player each night to choose the Turncoat is
+// drunk, and the Turncoat becomes their alignment. Its Drunk on an evil player offers that change.
+test("the Turncoat's Drunk on an evil player offers to make the Turncoat evil", async ({
+	page
+}) => {
 	await startGame(page);
-	await choose(page, 1, 'Goon', true);
-	await choose(page, 2, 'Vigormortis');
-	// The Goon's Drunk, from the bank.
+	await choose(page, 1, 'Turncoat', true);
+	await choose(page, 2, 'Bone Rancher');
+	// The Turncoat's Drunk, from the bank.
 	await putReminder(page, 'Drunk', 2);
 	const ask = page.getByRole('alertdialog', { name: 'Make this player evil?' });
-	await expect(ask).toContainText(/Seat 1\s*Character\s*Goon/);
+	await expect(ask).toContainText(/Seat 1\s*Character\s*Turncoat/);
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(ask).toBeHidden();
 	await closeBin(page);
-	await expect(await openSeat(page, 1)).toContainText(/Outsider · Evil · Seat 1[\s\S]*Goon/);
+	await expect(await openSeat(page, 1)).toContainText(/Outcast · Evil · Seat 1[\s\S]*Turncoat/);
 });
 
 async function walkTo(page: Page, title: string) {
@@ -158,50 +160,52 @@ async function walkTo(page: Page, title: string) {
 	return strip;
 }
 
-// https://wiki.bloodontheclocktower.com/Snake_Charmer: the player it chooses, if the Demon,
+// The player it chooses, if the Beast,
 // swaps characters and alignments with it and is then poisoned; anyone else, nothing happens.
-test("the Snake Charmer's step swaps with the Demon it chooses and poisons the old Demon", async ({
+test("the Rattlesnake Handler's step swaps with the Beast it chooses and poisons the old Beast", async ({
 	page
 }) => {
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Snake Charmer');
-	await choose(page, 2, 'Vigormortis');
-	await choose(page, 3, 'Clockmaker');
-	await walkTo(page, 'Snake Charmer');
+	await choose(page, 1, 'Rattlesnake Handler');
+	await choose(page, 2, 'Bone Rancher');
+	await choose(page, 3, 'Surveyor');
+	await walkTo(page, 'Rattlesnake Handler');
 	await openWalkStep(page);
-	const step = nightStep(page, 'Snake Charmer');
+	const step = nightStep(page, 'Rattlesnake Handler');
 	await expect(step).toBeVisible();
 	const swap = step.getByTestId('charm-swap');
 	await expect(swap).toContainText('None');
-	// Not the Demon: nothing happens.
+	// Not the Beast: nothing happens.
 	await swap.getByRole('button', { name: 'Choose' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Chooses a player' })
 		.getByRole('button', { name: /Seat 3/ })
 		.tap();
 	await expect(swap).toContainText('None');
-	// The Demon: they swap, in one change.
+	// The Beast: they swap, in one change.
 	await swap.getByRole('button', { name: 'Choose' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Chooses a player' })
 		.getByRole('button', { name: /Seat 2/ })
 		.tap();
-	await expect(swap).toContainText('Vigormortis');
-	await expect(swap).toContainText('Snake Charmer');
+	await expect(swap).toContainText('Bone Rancher');
+	await expect(swap).toContainText('Rattlesnake Handler');
 	await expect(
 		page.getByRole('alertdialog', { name: 'Swap characters and alignments?' })
 	).toHaveCount(0);
-	// The new Demon is shown "You are" and the Demon (Trevor, 2026-11-02).
+	// The new Beast is shown "You are" and the Beast (Trevor, 2026-11-02).
 	await swap.getByRole('button', { name: 'Show to player' }).first().tap();
 	await expect(page.getByText('You are', { exact: false }).last()).toBeVisible();
-	await expect(page.getByText('Vigormortis').last()).toBeVisible();
+	await expect(page.getByText('Bone Rancher').last()).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(step).toBeVisible();
 	await closePane(page);
-	await expect(seatLabelled(page, 'Seat 1: no name, Vigormortis')).toBeAttached();
-	await expect(seatLabelled(page, 'Seat 2: no name, Snake Charmer, 1 reminder')).toBeAttached();
+	await expect(seatLabelled(page, 'Seat 1: no name, Bone Rancher')).toBeAttached();
+	await expect(
+		seatLabelled(page, 'Seat 2: no name, Rattlesnake Handler, 1 reminder')
+	).toBeAttached();
 	const sheet = await openSeat(page, 2);
-	await expect(sheet).toContainText(/Townsfolk · Good · Seat 2[\s\S]*Snake Charmer/);
+	await expect(sheet).toContainText(/Citizen · Good · Seat 2[\s\S]*Rattlesnake Handler/);
 	await expect(sheet).toContainText('Poisoned');
 });

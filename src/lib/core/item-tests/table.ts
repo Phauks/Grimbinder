@@ -4,7 +4,13 @@
  * answer on every device and in CI. Pure: the characters come from whoever runs the tests (the
  * app's loaded data in the Game designer, the committed data in Vitest).
  */
-import type { Alignment, CharacterId, ReminderLabel, Script } from '#lib/core/data/index.ts';
+import type {
+	Alignment,
+	Character,
+	CharacterId,
+	ReminderLabel,
+	Script
+} from '#lib/core/data/index.ts';
 import {
 	createGame,
 	dispatch,
@@ -14,7 +20,7 @@ import {
 	type EngineWarning,
 	type GameSession
 } from '#lib/core/engine/index.ts';
-import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import type { DeathCause, Game, SeatId } from '#lib/core/model/types.ts';
 
@@ -191,11 +197,16 @@ export class Scenario {
 		return pickHistory(this.session.log);
 	}
 
+	/** Every character here, the script's own before the ones that only come with the app. */
+	private scriptFirst(): Character[] {
+		const own = new Set(scriptCharacterIds(this.game.script));
+		const all = [...this.characters.values()];
+		return [...all.filter((c) => own.has(c.id)), ...all.filter((c) => !own.has(c.id))];
+	}
+
 	/** A Poisoned reminder on a seat, from the game's character that places one until dusk. */
 	poisoned(on: SeatRef): Scenario {
-		const poisons = [...this.characters.values()].find(
-			(c) => c.rules?.reminderEnds?.Poisoned === 'dusk'
-		);
+		const poisons = this.scriptFirst().find((c) => c.rules?.reminderEnds?.Poisoned === 'dusk');
 		if (!poisons) throw new Error('no character here places a Poisoned reminder until dusk');
 		return this.reminder(on, poisons.id, 'Poisoned');
 	}
@@ -205,7 +216,7 @@ export class Scenario {
 	 * character that is drunk all game (the Drunk's Is The Drunk).
 	 */
 	drunk(on: SeatRef): Scenario {
-		const isDrunk = [...this.characters.values()].find(
+		const isDrunk = this.scriptFirst().find(
 			({ rules }) => rules?.impairs?.self?.reason === 'drunk'
 		);
 		const label = isDrunk && [...isDrunk.reminders, ...isDrunk.remindersGlobal][0];

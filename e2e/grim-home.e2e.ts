@@ -14,21 +14,21 @@ import { openBoardTheme } from './theme.ts';
 
 async function newGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);
 	await toBoard(page);
 	await expect(page.getByTestId('cover-button')).toBeVisible();
 }
 
-/** An Imp in Seat 1, then Start game: the first night's walk-through starts at Dusk. */
+/** An Outlaw in Seat 1, then Start game: the first night's walk-through starts at Dusk. */
 async function firstNight(page: Page) {
 	const seatSheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await page.locator('[data-testid="seat"][aria-label^="Seat 1:"]').tap();
 	await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: /^Imp(, Recommended)?$/ })
+		.getByRole('button', { name: /^Outlaw(, Recommended)?$/ })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet).toBeHidden();
@@ -206,13 +206,13 @@ test("a day row lists its character's reminder tokens to place, move or drag, as
 	await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 2' })
-		.getByRole('button', { name: /^Virgin(, Recommended)?$/ })
+		.getByRole('button', { name: /^Newlywed(, Recommended)?$/ })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet).toBeHidden();
 
 	const pane = await openPane(page, 'Day');
-	const row = pane.locator('li[data-character="virgin"]').getByTestId('day-tokens');
+	const row = pane.locator('li[data-character="newlywed"]').getByTestId('day-tokens');
 	await expect(row).toContainText('Not placed');
 	const seat = (n: number) => page.locator(`[data-testid="seat"][aria-label^="Seat ${n}:"]`);
 	if (await paneIsSheet(page)) {
@@ -292,14 +292,14 @@ test('a pane reminder tapped again is put down', async ({ page }) => {
 	await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 2' })
-		.getByRole('button', { name: /^Virgin(, Recommended)?$/ })
+		.getByRole('button', { name: /^Newlywed(, Recommended)?$/ })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet).toBeHidden();
 
 	const inHand = page.getByTestId('reminder-in-hand');
 	const pane = await openPane(page, 'Day');
-	const row = pane.locator('li[data-character="virgin"]').getByTestId('day-tokens');
+	const row = pane.locator('li[data-character="newlywed"]').getByTestId('day-tokens');
 	const place = row.getByRole('button', { name: 'Place', exact: true });
 	await place.tap();
 	await expect(inHand).toBeVisible();

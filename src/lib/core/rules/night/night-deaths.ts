@@ -21,7 +21,6 @@
  */
 import type { DeathCheckKind } from '#lib/core/data/character-rules.ts';
 import type { CharacterId, ReminderLabel } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { getSeat, trueCharacter } from '#lib/core/model/selectors.ts';
 import type { AbnormalCause, Game, SeatId } from '#lib/core/model/types.ts';
@@ -33,8 +32,6 @@ import {
 import { registrations, registrationWorlds } from '#lib/core/rules/abilities/registration.ts';
 import { protection } from '#lib/core/rules/abilities/protection.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
-
-const W = 'https://wiki.bloodontheclocktower.com/';
 
 /**
  * Which rule decided a verdict:
@@ -114,7 +111,6 @@ export interface DeathCheck {
 	seatId: SeatId;
 	needs: DeathNeeds;
 	verdict?: DeathVerdict;
-	wiki: string;
 }
 
 export function causesOf(impairments: readonly Impairment[]): AbnormalCause[] {
@@ -294,14 +290,12 @@ export function deathCheck(
 	const rule = rulesFor(game, characterId, characters)?.deathCheck;
 	if (!rule) return undefined;
 	const needs = NEEDS[rule.kind];
-	const character = characters.get(characterId);
 	return {
 		characterId,
 		seatId,
 		needs,
 		...(needs === 'none'
 			? { verdict: deathVerdict(game, seatId, characterId, {}, characters) }
-			: {}),
-		wiki: (character && wikiUrl(character)) ?? `${W}Glossary`
+			: {})
 	};
 }

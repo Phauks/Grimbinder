@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { equal, matches, meets } from './compare.ts';
 import { playingGame, scriptContext, testsContext } from './context.ts';
 import { flowPartOf } from './flow-parts.ts';
@@ -97,7 +97,7 @@ describe('comparing answers', () => {
 });
 
 describe('running a test', () => {
-	const context = scriptContext(classicScript(WEREWOLF_FILE), committedGameData());
+	const context = scriptContext(classicScript(WEREWOLF_FILE), testGameData());
 	function run(raw: unknown) {
 		const { file, problems } = oneTest(raw);
 		expect(problems).toEqual([]);
@@ -123,7 +123,11 @@ describe('running a test', () => {
 
 	it('stops at a step the engine refuses, naming it', () => {
 		expect(
-			run({ name: 'x', cast: town, steps: [{ dies: 'mayor' }, { probe: 'game.ends', is: [] }] })
+			run({
+				name: 'x',
+				cast: town,
+				steps: [{ dies: 'saloonowner' }, { probe: 'game.ends', is: [] }]
+			})
 		).toEqual([expect.stringMatching(/^steps\[0\] dies: /)]);
 	});
 
@@ -135,7 +139,7 @@ describe('running a test', () => {
 });
 
 describe('running a whole tests file', () => {
-	const data = committedGameData();
+	const data = testGameData();
 	const empty = { meta: { name: 'Empty' }, entries: [] };
 	const contextOf = (script: unknown) =>
 		script === 'classic-werewolf'

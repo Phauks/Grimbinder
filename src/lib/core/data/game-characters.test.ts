@@ -1,3 +1,4 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import { testGameData } from '#lib/core/testing/game-data.ts';
 import { isCustomCharacter } from './character-type.ts';
@@ -14,7 +15,7 @@ addTestGames();
 
 // Trevor, 2026-12-18: the builders "choose the game it is built for".
 describe('the characters a game offers the builders', () => {
-	it("are TPI's for Blood on the Clocktower", () => {
+	it("are the app's own data for the main game while its file isn't in the Library", () => {
 		const data = testGameData();
 		expect(gameCharacters(DEFAULT_GAME, data)).toEqual(data.characters);
 		expect(gameCharacterEntries(DEFAULT_GAME).size).toBe(0);
@@ -31,12 +32,12 @@ describe('the characters a game offers the builders', () => {
 		expect(gameCharacters('chess', testGameData())).toEqual([]);
 	});
 
-	it('come from a known game, else Blood on the Clocktower', () => {
+	it('come from a known game, else the main game', () => {
 		expect(knownGame(BAR_THE_DOORS.id)).toBe(BAR_THE_DOORS.id);
 		expect(knownGame('chess')).toBeUndefined();
 		expect(knownGame(3)).toBeUndefined();
 		expect(builderRuleset(BAR_THE_DOORS.id).id).toBe(BAR_THE_DOORS.id);
-		expect(builderRuleset('chess').id).toBe('botc');
-		expect(builderRuleset(undefined).id).toBe('botc');
+		expect(builderRuleset('chess').id).toBe(MAIN_GAME.id);
+		expect(builderRuleset(undefined).id).toBe(MAIN_GAME.id);
 	});
 });

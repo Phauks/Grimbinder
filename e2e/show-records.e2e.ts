@@ -5,14 +5,14 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 
 /**
  * Show to player records what was shown and places its reminders (the night info framework's
- * "record on show", Trevor 2026-10-28). The Washerwoman learns that one of two players is a
- * given Townsfolk (https://wiki.bloodontheclocktower.com/Washerwoman); its Townsfolk
+ * "record on show", Trevor 2026-10-28). The Barkeep learns that one of two players is a
+ * given Citizens; its Citizen
  * reminder marks that player.
  */
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -70,23 +70,23 @@ async function openStep(page: Page, title: string) {
 	return dialog;
 }
 
-test('showing the Washerwoman a Townsfolk places its reminder', async ({ page }) => {
+test('showing the Barkeep a Citizen places its reminder', async ({ page }) => {
 	await startGame(page);
-	await choose(page, 1, 'Washerwoman');
-	await choose(page, 2, 'Chef');
-	await choose(page, 3, 'Imp');
-	await choose(page, 4, 'Poisoner');
+	await choose(page, 1, 'Barkeep');
+	await choose(page, 2, 'Card Counter');
+	await choose(page, 3, 'Outlaw');
+	await choose(page, 4, 'Apothecary');
 	const placed = page.locator(
-		'[data-testid="board-reminder"][aria-label="Townsfolk reminder"]:not([data-tray] *):not([data-testid="beside-pane"] *)'
+		'[data-testid="board-reminder"][aria-label="Citizen reminder"]:not([data-tray] *):not([data-testid="beside-pane"] *)'
 	);
 	await expect(placed).toHaveCount(0);
 
-	const step = await openStep(page, 'Washerwoman');
+	const step = await openStep(page, 'Barkeep');
 	const row = step
 		.getByTestId('learned-roles')
 		.getByRole('listitem')
 		.filter({
-			has: page.locator('[data-character-id="chef"]')
+			has: page.locator('[data-character-id="cardcounter"]')
 		});
 	await row.first().getByRole('button', { name: 'Show to player' }).tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');

@@ -13,7 +13,15 @@ import { openTab } from './tabs.ts';
 // "A: Middle of the board"). Who may be sent what, and which character a card may name, is unit
 // tested (core/sync/room-night-info.test.ts, info-source.test.ts); here it is on the screens.
 
-const CAST = ['Fortune Teller', 'Spy', 'Imp', 'Monk', 'Empath', 'Chef', 'Butler'];
+const CAST = [
+	'Card Reader',
+	'Peeping Tom',
+	'Outlaw',
+	'Deputy',
+	'Piano Player',
+	'Card Counter',
+	'Hired Hand'
+];
 
 /** The first night of an online game, with Ann and Ben, the first two seats, on their own phones. */
 async function onlineNight(
@@ -23,7 +31,7 @@ async function onlineNight(
 	cast: readonly string[] = CAST
 ) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', cast.length);
 	await toBoard(page);
@@ -88,7 +96,7 @@ test('a night step asks its player and answers on their own board', async ({
 	);
 	await ann.reload();
 	await openTab(ann, 'Grim');
-	const step = await open('Fortune Teller');
+	const step = await open('Card Reader');
 	const ask = step.getByTestId('ask-player');
 	const card = ann.getByTestId('night-info');
 
@@ -97,7 +105,7 @@ test('a night step asks its player and answers on their own board', async ({
 	await expect(ask).toHaveText(/Asked/);
 	await expect(ask).toBeDisabled();
 	await expect(card).toContainText('Choose 2 players');
-	await expect(card).toContainText('Fortune Teller');
+	await expect(card).toContainText('Card Reader');
 	const confirm = card.getByRole('button', { name: 'Confirm' });
 	await expect(confirm).toBeDisabled();
 	await ann.getByTestId('grim-seat').nth(2).tap();
@@ -116,7 +124,7 @@ test('a night step asks its player and answers on their own board', async ({
 	const before = await send.boundingBox();
 	await button.tap();
 	await expect(card).toContainText('Yes');
-	await expect(card).toContainText('Fortune Teller');
+	await expect(card).toContainText('Card Reader');
 	await expect(send.getByRole('status')).toHaveText('Seen');
 	await expect(button).toHaveAccessibleName('Take back');
 	// Nothing moved as it was sent and seen.
@@ -138,23 +146,23 @@ test('a night step asks its player and answers on their own board', async ({
 	await button.tap();
 	await expect(card).toContainText('Yes');
 	await expect(card).toContainText('Storyteller');
-	await expect(card).not.toContainText('Fortune Teller');
+	await expect(card).not.toContainText('Card Reader');
 	await expect(names.getByRole('checkbox')).toBeChecked();
 	await button.tap();
 	await expect(card).toHaveCount(0);
 });
 
-test('the Spy looks at the Grimoire in place of their town', async ({
+test('the Peeping Tom looks at the Grimoire in place of their town', async ({
 	page,
 	browser
 }, testInfo) => {
 	test.setTimeout(150_000);
 	const { ann, ben, open } = await onlineNight(page, browser, testInfo);
-	const step = await open('Spy');
+	const step = await open('Peeping Tom');
 	await step.getByTestId('send-to-player').getByRole('button').tap();
 	const grimoire = ben.getByTestId('night-grimoire');
-	await expect(grimoire.getByRole('heading', { name: 'Grimoire' })).toBeVisible();
-	await expect(grimoire.locator('[aria-label^="Seat 3:"]')).toHaveAttribute('aria-label', /Imp/);
+	await expect(grimoire.getByRole('heading', { name: 'Binder' })).toBeVisible();
+	await expect(grimoire.locator('[aria-label^="Seat 3:"]')).toHaveAttribute('aria-label', /Outlaw/);
 	await expect(ben.getByTestId('player-grim')).toHaveCount(0);
 	await expect(ann.getByTestId('night-grimoire')).toHaveCount(0);
 	await expect(step.getByTestId('send-to-player').getByRole('status')).toHaveText('Seen');
@@ -167,15 +175,23 @@ test('the Spy looks at the Grimoire in place of their town', async ({
 
 test('a player’s choice goes on the board with one tap', async ({ page, browser }, testInfo) => {
 	test.setTimeout(150_000);
-	const cast = ['Poisoner', 'Spy', 'Imp', 'Monk', 'Empath', 'Chef', 'Butler'];
+	const cast = [
+		'Apothecary',
+		'Peeping Tom',
+		'Outlaw',
+		'Deputy',
+		'Piano Player',
+		'Card Counter',
+		'Hired Hand'
+	];
 	const { ann, ben, open } = await onlineNight(page, browser, testInfo, cast);
-	const step = await open('Poisoner');
+	const step = await open('Apothecary');
 	const asks = step.getByTestId('ask-tokens');
 	await asks.getByTestId('ask-player').tap();
 	const row = await asks.boundingBox();
 	const card = ann.getByTestId('night-info');
 	await expect(card).toContainText('Choose 1 player');
-	await expect(card).toContainText('Poisoner');
+	await expect(card).toContainText('Apothecary');
 	await expect(card.getByRole('button', { name: 'No one' })).toHaveCount(0);
 	await expect(ben.getByTestId('night-info')).toHaveCount(0);
 	await ann.getByTestId('grim-seat').nth(1).tap();

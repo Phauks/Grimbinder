@@ -3,6 +3,7 @@
  * into a game as well, and other scripts"): its characters, scripts and info token cards are
  * checked with the file, and play as the game's own.
  */
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
@@ -19,6 +20,7 @@ import { gameFileRuleset } from './games.ts';
 import { checkSharedFile } from './shared-file.ts';
 import type { GameFile } from './types.ts';
 import { parseGame, parseModeOrRule } from './validate.ts';
+import type { Json } from '#lib/core/data/validate.ts';
 import { WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
@@ -324,11 +326,25 @@ describe('copying a character into a game', () => {
 	});
 
 	it('reads cleanly for every character of every game', () => {
-		for (const id of ['botc', BAR_THE_DOORS.id]) {
+		addTestGames(true);
+		for (const id of [MAIN_GAME.id, BAR_THE_DOORS.id]) {
 			const characters = gameSource(id, data).map((c) => copiedEntry(c, types));
 			expect(characters.length, id).toBeGreaterThan(2);
 			expect(issues({ ...header, characters }), id).toEqual([]);
 		}
+		addTestGames();
+	});
+
+	it('leaves behind a card of the game it comes from, unless this game has it', () => {
+		addTestGames(true);
+		const manager = gameSource(MAIN_GAME.id, data).find((s) => s.character.id === 'stagemanager')!;
+		const cards = (entry: Json) => Object.keys((entry.rules as Json).infoTokenCharacters as Json);
+		expect(cards(copiedEntry(manager, types))).toEqual(['selected-you']);
+		expect(cards(copiedEntry(manager, types, ['bluffing-as']))).toEqual([
+			'selected-you',
+			'game:bluffing-as'
+		]);
+		addTestGames();
 	});
 
 	it('reads a script, a collection, a list or one character', () => {

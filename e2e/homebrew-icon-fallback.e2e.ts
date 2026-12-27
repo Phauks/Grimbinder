@@ -12,22 +12,22 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name: 'Dead Link', author: 'Trevor' },
-				'chef',
+				'cardcounter',
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn something.',
-					image: 'https://images.example.test/lamplighter.png'
+					image: 'https://images.example.test/lampkeeper.png'
 				},
-				'imp'
+				'outlaw'
 			])
 		)
 	});
 	await expect(libraryItem(page, 'Dead Link')).toBeVisible();
 	await page.goto('/play');
-	const row = page.locator('[data-character="lamplighter"]');
-	await expect(row.getByRole('button', { name: /Lamplighter/ }).locator('img')).toHaveAttribute(
+	const row = page.locator('[data-character="lampkeeper"]');
+	await expect(row.getByRole('button', { name: /Lampkeeper/ }).locator('img')).toHaveAttribute(
 		'src',
 		/\/data\/icons\/generic\/character\.svg$/
 	);
@@ -63,7 +63,7 @@ test.describe('with no service worker', () => {
 			buffer: Buffer.from(
 				JSON.stringify([
 					{ id: '_meta', name: 'Hotlink Test', author: 'Trevor' },
-					'chef',
+					'cardcounter',
 					{
 						id: 'oldseadog',
 						name: 'Old Seadog',
@@ -71,7 +71,7 @@ test.describe('with no service worker', () => {
 						ability: 'Each night, learn something.',
 						image: ['https://botchomebrew.wiki/assets/art/old-seadog.png']
 					},
-					'imp'
+					'outlaw'
 				])
 			)
 		});

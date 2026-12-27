@@ -3,7 +3,7 @@ import { setPlayerName } from './player-name.ts';
 import { openSettingsDialog } from './shell.ts';
 import { paneButton } from './players.ts';
 
-const BASE_THREE = ['Trouble Brewing', 'Bad Moon Rising', 'Sects & Violets'];
+const BASE_THREE = ['First Round', 'Bad Blood', 'Loose Talk'];
 
 /** Picks `name` from a drop-down, unless it already shows it. */
 export async function pickOption(page: Page, trigger: Locator, name: string): Promise<void> {
@@ -23,7 +23,7 @@ export async function pickOption(page: Page, trigger: Locator, name: string): Pr
 /**
  * Chooses a script by its Collection drop-down, then its line in the Script list (New game,
  * Trevor 2026-12-17) or its Script drop-down (elsewhere, Trevor 2026-12-16): one of the base
- * three from Starter, or a script already listed in the chosen collection. `scope` is the
+ * three of Last Orders, or a script already listed in the chosen collection. `scope` is the
  * picker's dialog or panel when it is not New game's own.
  */
 export async function chooseScript(
@@ -32,8 +32,8 @@ export async function chooseScript(
 	scope: Page | Locator = page
 ): Promise<void> {
 	if (BASE_THREE.includes(name)) {
-		await chooseClocktower(scope);
-		await chooseCollection(page, 'Starter', scope);
+		await chooseMainGame(scope);
+		await chooseCollection(page, 'Last Orders', scope);
 	}
 	const list = scope.getByTestId('script-list').filter({ visible: true }).first();
 	if (await list.count()) {
@@ -68,17 +68,12 @@ export async function chooseGame(scope: Page | Locator, name: string): Promise<v
 	await expect(chosen).toHaveText(name);
 }
 
-/**
- * New game opens on Last Orders (Trevor, 2026-12-26), so a test that plays Blood on the
- * Clocktower's scripts picks it first. It is in the list New game opens on. Nothing to do where
- * no game is picked. `scope` is the window it is picked in, or another device's page.
- */
-export async function chooseClocktower(scope: Page | Locator): Promise<void> {
+/** Last Orders, where a game is picked; it is in the list New game opens on. */
+async function chooseMainGame(scope: Page | Locator): Promise<void> {
 	const chosen = scope.getByTestId('new-game-game');
 	const script = scope.getByTestId('script-collection').or(scope.getByTestId('script-list'));
 	await expect(chosen.or(script).first()).toBeVisible();
-	if ((await chosen.count()) === 0) return;
-	await chooseGame(scope, 'Blood on the Clocktower');
+	if (await chosen.count()) await chooseGame(scope, 'Last Orders');
 }
 
 /** Sets New game's Category drop-down, which loads the list of its games. */
@@ -206,7 +201,7 @@ export async function toBoard(page: Page): Promise<void> {
 	await expect(page).toHaveURL(/\/game\/[\w-]+$/);
 }
 
-/** Game info's name: "Game info: Trouble Brewing", the script its title. */
+/** Game info's name: "Game info: First Round", the script its title. */
 export const GAME_INFO = /^Game info/;
 
 /**

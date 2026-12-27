@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 
@@ -30,7 +31,7 @@ test('pages carry the Content Security Policy and nothing on them is blocked', a
 	expect(policy).toContain("object-src 'none'");
 	for (const path of [
 		'/new',
-		'/play#e=tb',
+		PLAY_FIRST_ROUND,
 		'/scripts',
 		'/character-analyzer',
 		'/library',
@@ -41,7 +42,7 @@ test('pages carry the Content Security Policy and nothing on them is blocked', a
 	}
 	// The board: character tokens, the reminder bank and the backdrop.
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	expect(blocked).toEqual([]);

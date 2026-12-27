@@ -9,7 +9,7 @@ import { pickScript, toBoard } from './new-game.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -17,7 +17,7 @@ async function startGame(page: Page) {
 
 async function openScript(page: Page) {
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const sheet = page.getByRole('dialog', { name: 'Trouble Brewing', exact: true });
+	const sheet = page.getByRole('dialog', { name: 'First Round', exact: true });
 	await expect(sheet).toBeVisible();
 	return sheet;
 }
@@ -37,7 +37,7 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	// Out of a room, Share is the script's link, as on /play.
 	await sheet.getByRole('button', { name: 'Share script' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share', exact: true });
-	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#e=tb$/);
+	await expect(share.getByTestId('share-url')).toHaveValue(/\/play#c=\d{6}$/);
 	await expect(share.getByTestId('share-code')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await page.keyboard.press('Escape');
@@ -48,17 +48,15 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	const room = page.getByRole('dialog', { name: 'Share' });
 	await expect(room.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await room.getByTestId('share-code').textContent())!.replace(/\D/g, '');
-	// The players' Share screen, header and all (Trevor, 2026-10-27): the script's logo and
-	// name under "Share", its byline, and the offline code.
-	await expect(room.getByRole('heading', { name: 'Trouble Brewing', level: 3 })).toBeVisible();
-	await expect(room.getByTestId('share-script').getByTestId('script-logo')).toHaveAttribute(
-		'data-logo',
-		'/data/logos/tb.webp'
-	);
-	await expect(room.getByTestId('script-byline')).toHaveText('by The Pandemonium Institute');
+	// The players' Share screen, header and all (Trevor, 2026-10-27): the script's name under
+	// "Share", its byline, and the offline code.
+	await expect(room.getByRole('heading', { name: 'First Round', level: 3 })).toBeVisible();
+	await expect(room.getByTestId('script-byline')).toHaveText('by Wildheart');
 	await room.getByText('Offline code', { exact: true }).tap();
-	await expect(room.getByRole('img', { name: 'Offline code for Trouble Brewing' })).toBeVisible();
-	await expect(room.getByTestId('share-url')).toHaveValue(new RegExp(`/play#e=tb&o=1&r=${code}$`));
+	await expect(room.getByRole('img', { name: 'Offline code for First Round' })).toBeVisible();
+	await expect(room.getByTestId('share-url')).toHaveValue(
+		new RegExp(`/play#s=1[^&]+&o=1&r=${code}$`)
+	);
 	await page.keyboard.press('Escape');
 	await expect(room).toBeHidden();
 	await (await openScript(page)).getByRole('button', { name: 'Share script' }).tap();
@@ -68,9 +66,11 @@ test("the board's Script sheet has the players' tabs, and its Share matches /pla
 	// The offline code is still the script's, made when it is asked for (it threw "Nothing to
 	// share" in a room, Trevor's report 2026-10-26).
 	await share.getByText('Offline code', { exact: true }).tap();
-	await expect(share.getByRole('img', { name: 'Offline code for Trouble Brewing' })).toBeVisible();
+	await expect(share.getByRole('img', { name: 'Offline code for First Round' })).toBeVisible();
 	// It names the room, so a phone that scans it offline can join once online (N4).
-	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/play#e=tb&o=1&r=${code}$`));
+	await expect(share.getByTestId('share-url')).toHaveValue(
+		new RegExp(`/play#s=1[^&]+&o=1&r=${code}$`)
+	);
 	await expect(share.getByText('Couldn’t make the link.')).toHaveCount(0);
 });
 
@@ -103,7 +103,7 @@ test("the players' Grim is drawn as the board: its seats where the board has the
 	);
 	expect(placed.y + placed.height / 2 - box.y).toBeLessThan(box.height * 0.45);
 	// The board's corner line for line (Trevor, 2026-10-24), and its vignette under the seats.
-	await expect(town.getByTestId('script-title')).toContainText('Trouble Brewing');
+	await expect(town.getByTestId('script-title')).toContainText('First Round');
 	// On a phone, the top right's buttons (Full screen among them, as on /play) leave the
 	// corner too narrow for the code's line, so the corner's fit drops it there.
 	if (testInfo.project.name === 'phone') {

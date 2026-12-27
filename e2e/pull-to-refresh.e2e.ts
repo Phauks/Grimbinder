@@ -15,7 +15,7 @@ test('pulling down refreshes ordinary pages but not a game in progress', async (
 	}
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect.poll(() => pullDown(page)).toBe('none');

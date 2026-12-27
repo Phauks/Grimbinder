@@ -4,13 +4,13 @@ import type { GameFile } from '#lib/core/modes/index.ts';
 import { createGame, dispatch, systemContext, type GameSession } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { DEMO_END, DEMO_SEATS, demoGameSteps, demoScript } from './demo-game.ts';
 
 // The Features page's demo game (plan M95) is played through the engine's own commands, so it
 // must run from start to finish with none refused.
 
-const data = committedGameData();
+const data = testGameData();
 const script = demoScript(lastOrders as unknown as GameFile, data);
 const characters = characterLookup(data, script);
 const ctx = systemContext(characters);

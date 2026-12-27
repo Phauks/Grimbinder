@@ -3,16 +3,16 @@ import { pickScript, toBoard } from './new-game.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
- * The Bounty Hunter's "[1 Townsfolk is evil]" (M22,
- * https://wiki.bloodontheclocktower.com/Bounty_Hunter): Start game warns while no Townsfolk
+ * The Pathfinder's "1 Citizen is evil" (M22,
+ *): Start game warns while no Citizen
  * is evil, and the first night opens with Starting alignment, which picks one and shows them
  * that they are evil (players know their own alignment,
- * https://wiki.bloodontheclocktower.com/Glossary). Warn, never lock.
+ *). Warn, never lock.
  */
 
 async function newBoard(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -30,22 +30,22 @@ async function choose(page: Page, number: number, name: string, offScript = fals
 	await expect(sheet).toBeHidden();
 }
 
-test('the Bounty Hunter asks for an evil Townsfolk and tells them', async ({ page }) => {
+test('the Pathfinder asks for an evil Citizen and tells them', async ({ page }) => {
 	test.slow();
 	await newBoard(page);
-	await choose(page, 1, 'Bounty Hunter', true);
-	await choose(page, 2, 'Chef');
-	await choose(page, 3, 'Imp');
-	await choose(page, 4, 'Poisoner');
+	await choose(page, 1, 'Pathfinder', true);
+	await choose(page, 2, 'Card Counter');
+	await choose(page, 3, 'Outlaw');
+	await choose(page, 4, 'Apothecary');
 
-	// Start game warns: no Townsfolk is evil yet. Confirm starts anyway.
+	// Start game warns: no Citizen is evil yet. Confirm starts anyway.
 	await page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')
 		.getByRole('button', { name: 'Start game' })
 		.tap();
 	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
-	await expect(ask.getByTestId('alignments-left')).toContainText('1 Townsfolk is evil');
+	await expect(ask.getByTestId('alignments-left')).toContainText('1 Citizen is evil');
 	await page.screenshot({
 		path: `test-results/bounty-hunter-start-${test.info().project.name}.png`
 	});
@@ -66,8 +66,11 @@ test('the Bounty Hunter asks for an evil Townsfolk and tells them', async ({ pag
 	await expect(tasks).toContainText('None');
 
 	await tasks.getByRole('button', { name: 'Choose', exact: true }).tap();
-	await page.getByRole('dialog', { name: 'Make evil' }).getByRole('button', { name: /Chef/ }).tap();
-	await expect(tasks.locator('[data-character-id="chef"]').first()).toBeVisible();
+	await page
+		.getByRole('dialog', { name: 'Make evil' })
+		.getByRole('button', { name: /Card Counter/ })
+		.tap();
+	await expect(tasks.locator('[data-character-id="cardcounter"]').first()).toBeVisible();
 	await expect(tasks).not.toContainText('None');
 	await page.screenshot({
 		path: `test-results/bounty-hunter-step-${test.info().project.name}.png`

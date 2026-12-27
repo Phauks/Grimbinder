@@ -8,7 +8,7 @@
 		RULE_GUIDE_SECTIONS
 	} from '#lib/core/modes/format-guide.ts';
 	import { GAME_MODE_FORMAT, GAME_MODE_REVISION } from '#lib/core/modes/index.ts';
-	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
+	import { ruleExample } from '#lib/core/modes/rule-example.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
@@ -58,13 +58,13 @@
 
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
 	const table = $derived(TABLE_GUIDES.find((g) => g.id === current));
-	// A Fabled as a rule file (M103): the Angel, built from the official character data.
-	let angel = $state<string>();
+	// A rule character as a rule file (M103), written from its own game's file.
+	let example = $state<string>();
 	$effect(() => {
-		if (current !== 'rule-token' || angel) return;
+		if (current !== 'rule-token' || example) return;
 		void loadOfficialData().then((data) => {
-			const file = officialRuleFiles(data).find((f) => f.id === 'angel');
-			if (file) angel = JSON.stringify(file, null, 2);
+			const file = ruleExample(data);
+			if (file) example = JSON.stringify(file, null, 2);
 		});
 	});
 </script>
@@ -114,11 +114,11 @@
 			{:else if current === 'rule-token'}
 				<h3>{t('modes.guide.ruleToken')}</h3>
 				<p>{t('modes.guide.ruleTokenAbout')}</p>
-				{#if angel}
+				{#if example}
 					<FileView
 						title={t('modes.guide.ruleToken')}
-						text={angel}
-						fileName="angel.json"
+						text={example}
+						fileName="lucky-horseshoe.json"
 						copyLabel={t('modes.copyFile')}
 						downloadLabel={t('modes.downloadFile')}
 					/>

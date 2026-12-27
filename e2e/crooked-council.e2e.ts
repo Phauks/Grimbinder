@@ -22,7 +22,7 @@ const saved = (page: Page): Promise<Saved> =>
 
 /**
  * The device goes to whoever must act, who says it is them; a player who acts again straight
- * away (a Mayor voting first) keeps it, with no gate. `then` is the control they use next.
+ * away (a Saloon Owner voting first) keeps it, with no gate. `then` is the control they use next.
  */
 async function takeTurn(page: Page, then: string): Promise<void> {
 	const ready = page.getByTestId('election-ready');
@@ -71,11 +71,11 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 			await expect(page.getByTestId('election-your-turn')).toContainText(PLAYERS[seat + 1]!);
 	}
 
-	// The Mayor nominates, behind the gate.
+	// The Saloon Owner nominates, behind the gate.
 	await expect(page.getByTestId('election-your-turn')).toContainText(`I'm ${PLAYERS[game.leader]}`);
 	await takeTurn(page, 'election-nominate');
 	const nominee = (game.leader + 1) % 5;
-	// The Mayor can't choose themselves: only the seats on offer take a tap.
+	// The Saloon Owner can't choose themselves: only the seats on offer take a tap.
 	await expect(page.getByTestId(`table-seat-${game.leader}`)).toBeDisabled();
 	await page.getByTestId(`table-seat-${nominee}`).tap();
 	await page.getByTestId('election-nominate').tap();
@@ -86,7 +86,7 @@ test('New game picks Crooked Council, then a council is elected and enacts a car
 		await page.getByTestId('election-yes').tap();
 	}
 
-	// The Mayor discards one of three, the Sheriff enacts one of two.
+	// The Saloon Owner discards one of three, the Sheriff enacts one of two.
 	await takeTurn(page, 'election-discard');
 	await expect(page.getByTestId('election-hand').getByRole('button')).toHaveCount(3);
 	await page.getByTestId('election-card-0').tap();
@@ -195,13 +195,13 @@ test('each player plays on their own phone: the room deals and runs a council', 
 	);
 	expect(roles.filter((r) => /You are\s*The Kingpin/.test(r))).toHaveLength(1);
 
-	// The Mayor nominates; everyone votes on their own phone; the vote shows when all are in.
+	// The Saloon Owner nominates; everyone votes on their own phone; the vote shows when all are in.
 	const nominee = (mayor + 1) % 5;
 	await leader.getByTestId(`table-seat-${nominee}`).tap();
 	await leader.getByTestId('election-nominate').tap();
 	for (const phone of phones) await phone.getByTestId('election-yes').tap();
 
-	// Only the Mayor holds three cards, then only the Sheriff two.
+	// Only the Saloon Owner holds three cards, then only the Sheriff two.
 	await expect(leader.getByTestId('election-hand').getByRole('button')).toHaveCount(3);
 	for (const [i, phone] of phones.entries())
 		if (i !== mayor) await expect(phone.getByTestId('election-hand')).toHaveCount(0);

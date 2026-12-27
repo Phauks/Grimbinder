@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { chooseScanGame, namedCast, scanFit, type ScanCandidate } from './scan-games.ts';
 import { photoScriptJson, readScriptLines, sheetWords } from './script-photo.ts';
 
 const lines = (...texts: string[]) => texts.map((text) => ({ text }));
-const bar = namedCast(['Barkeep', 'Card Counter', 'Piano Player', 'Bouncer', 'Gambler', 'Drifter']);
-const farm = namedCast(['Farmer', 'Miller', 'Shepherd', 'Blacksmith', 'Baker', 'Fisher']);
+const bar = namedCast([
+	'Barkeep',
+	'Card Counter',
+	'Piano Player',
+	'Bouncer',
+	'Card Sharp',
+	'Drifter'
+]);
+const farm = namedCast(['Homesteader', 'Miller', 'Shepherd', 'Blacksmith', 'Baker', 'Fisher']);
 
 /** A game that names its types its own way. */
 const tavern: Ruleset = {
-	...BOTC,
+	...MAIN_GAME,
 	id: 'tavern',
 	name: 'Tavern',
-	types: BOTC.types.map((type) =>
+	types: MAIN_GAME.types.map((type) =>
 		type.id === 'minion'
 			? { ...type, one: 'Henchman', many: 'Henchmen' }
 			: type.id === 'demon'
@@ -37,7 +44,7 @@ describe('how a cast fits a sheet', () => {
 	});
 
 	it('takes no name from the end of an ability or from the byline', () => {
-		expect(scanFit(lines('Gambler.', 'By: Drifter'), bar).names).toBe(0);
+		expect(scanFit(lines('Card Sharp.', 'By: Drifter'), bar).names).toBe(0);
 	});
 });
 
@@ -99,11 +106,11 @@ describe('a game’s own words on its sheet', () => {
 				'First Night',
 				'Beast info',
 				'Barkeep',
-				'Gambler',
+				'Card Sharp',
 				'Henchmen',
 				'Lamplighter Each night choose one player to see clearly'
 			),
-			namedCast(['Barkeep', 'Gambler']),
+			namedCast(['Barkeep', 'Card Sharp']),
 			undefined,
 			words
 		);

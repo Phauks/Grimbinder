@@ -4,8 +4,8 @@
 	"name": "The Warrens",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"sources": [
@@ -16,11 +16,11 @@
 	],
 	"setup": {
 		"text": [
-			"With 5 or more alive, an evil player who nominates another living one swaps characters with them. Not Travellers."
+			"With 5 or more alive, an evil player who nominates another living one swaps characters with them. Not Strangers."
 		],
 		"ruleChanges": [
 			{
-				"instructions": "With 5 or more alive, an evil player who nominates another living evil player swaps characters with them, except Travellers. Each learns theirs when they next wake."
+				"instructions": "With 5 or more alive, an evil player who nominates another living evil player swaps characters with them, except Strangers. Each learns theirs when they next wake."
 			}
 		]
 	},
