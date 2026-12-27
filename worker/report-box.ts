@@ -24,9 +24,9 @@ import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
+import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
-import * as adminLog from './admin-log.ts';
 import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
@@ -155,8 +155,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				created_at INTEGER NOT NULL
 			);
 		`);
-		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
-		this.sql.exec(adminLog.LOG_TABLE);
+		this.sql.exec(ADMIN_LOG_TABLE);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
@@ -553,12 +552,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {
-		adminLog.addLine(this.sql, line);
+		addLine(this.sql, line);
 	}
 
-	/** What admins did, newest first: all of it, or what was about one account. */
+	/** What admins and the app did, newest first: all of it, or what was about one account. */
 	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
-		return adminLog.readLines(this.sql, account);
+		return readLines(this.sql, account);
 	}
 
 	/** Counts one deletion by an admin before it is done, or says there have been too many. */
@@ -572,7 +571,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
-		adminLog.dropLines(this.sql, before);
+		dropLines(this.sql, before);
 	}
 
 	/** The requests only their writer and the admins read, the latest first. */
@@ -669,6 +668,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async pictureChecked(hash: string, state: 'fine' | 'held', now: number): Promise<PictureState> {
+		// Written down once, without whose it is: the check isn't told.
+		if (state === 'held' && !pictures.pictureState(this.sql, hash)) {
+			addLine(this.sql, { at: now, action: 'picture-held' });
+		}
 		return pictures.noteChecked(this.sql, hash, state, now);
 	}
 

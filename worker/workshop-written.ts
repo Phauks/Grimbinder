@@ -32,3 +32,19 @@ export function madeBy(sql: SqlStorage, accounts: readonly string[]): BlockedWor
 		reviews: ids('SELECT id FROM review WHERE account = ?')
 	};
 }
+
+export const itemIds = (sql: SqlStorage): string[] =>
+	sql
+		.exec<{ id: string }>('SELECT id FROM item')
+		.toArray()
+		.map(({ id }) => id);
+
+export type NamedItem = { id: string; name: string; author: string };
+
+export const namedItems = (sql: SqlStorage, ids: readonly string[]): NamedItem[] =>
+	sql
+		.exec<NamedItem>(
+			'SELECT id, name, author FROM item WHERE id IN (SELECT value FROM json_each(?))',
+			JSON.stringify(ids)
+		)
+		.toArray();

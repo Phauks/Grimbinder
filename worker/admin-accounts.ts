@@ -104,6 +104,12 @@ export async function handleAdminAccounts(
 	if (!profile) return text('Not found', 404);
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
+		await reportBox(env).addLog({
+			at: Date.now(),
+			admin: auth.userId,
+			action: 'signed-out',
+			account: target.id
+		});
 		// The quickest way to throw a thief out, and one a thief could use, so the admins hear.
 		if (await isAdminAccount(env, url, profile.email)) {
 			await emailAdmins(env, url, (to) =>

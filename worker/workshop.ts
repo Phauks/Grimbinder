@@ -38,7 +38,7 @@ import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.
 import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
 import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
 import { listedOutside, type OutsideRead } from './workshop-outside.ts';
-import { madeBy, writtenBy } from './workshop-written.ts';
+import { itemIds, madeBy, namedItems, type NamedItem, writtenBy } from './workshop-written.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { forgetFollows, isFollowing, newFromFollowed, setFollow } from './workshop-follows.ts';
 import {
@@ -773,10 +773,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	async itemIds(): Promise<string[]> {
-		return this.sql
-			.exec<{ id: string }>('SELECT id FROM item')
-			.toArray()
-			.map((row) => row.id);
+		return itemIds(this.sql);
+	}
+
+	async named(ids: string[]): Promise<NamedItem[]> {
+		return namedItems(this.sql, ids);
 	}
 
 	/** Writes the Workshop's part of a nightly copy, and says what is in it. */

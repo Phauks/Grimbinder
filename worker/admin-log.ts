@@ -1,18 +1,23 @@
 /**
- * What admins did, as lines the ReportBox keeps for a year (report-box.ts): ids, the rule and the
- * reason, never an email address.
+ * The admin log's rows, kept in the ReportBox: each a `StoredLogLine` as JSON (act-protocol.ts),
+ * deleted after a year (time-limits.ts). `scripts/admin-log.test.ts` fails on a new admin check
+ * nobody has said writes a line here.
  */
 import type { StoredLogLine } from '../src/lib/core/protocol/admin/act-protocol.ts';
 
-export const LOG_TABLE = `CREATE TABLE IF NOT EXISTS admin_log (
-	id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, line TEXT NOT NULL
-);`;
+export const ADMIN_LOG_TABLE = `
+	CREATE TABLE IF NOT EXISTS admin_log (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		at INTEGER NOT NULL,
+		line TEXT NOT NULL
+	);
+`;
 
 export function addLine(sql: SqlStorage, line: StoredLogLine): void {
 	sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
 }
 
-/** The lines, newest first: all of them, or those about one account. */
+/** Newest first: every line, or those about one account. */
 export function readLines(sql: SqlStorage, account?: string): (StoredLogLine & { id: number })[] {
 	return sql
 		.exec<{ id: number; line: string }>(
