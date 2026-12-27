@@ -91,7 +91,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 			questions: [
 				{
 					question: t('faq.install'),
-					answer: t('faq.install.answer', { install: t('settings.installApp') })
+					answer: t('faq.install.answer', { install: t('shell.installApp') })
 				},
 				{ question: t('faq.kept'), answer: t('faq.kept.answer') }
 			]

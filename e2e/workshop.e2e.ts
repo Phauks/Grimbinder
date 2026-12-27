@@ -16,12 +16,13 @@ import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
+import { fakeUpdates, type FakeWindow } from './fake-updates.ts';
 import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { goTo, mainGame, openSettingsDialog, partsOf } from './shell.ts';
+import { goTo, mainGame, menuButton, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer, sitesInWorkshop } from './script-sites.ts';
 
@@ -1579,6 +1580,7 @@ test('someone follows a creator, and downloads their new item from Updates', asy
 	await expect(items).toHaveCount(2);
 	const owl = items.filter({ hasText: name });
 	await expect(owl).toContainText(`Special rule · ${maker.username}`);
+	await expect(owl).toContainText('No talking at night.');
 	await owl.getByRole('button', { name: `Add ${name} to Library` }).tap();
 	// Its button is off while it downloads too, so wait for the message.
 	await expect(page.getByText('Added to your Library', { exact: true })).toBeVisible();
@@ -1861,6 +1863,54 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await page.goto(`/workshop/${ids[1]}`);
 	await expect(page.getByRole('button', { name: 'Update to version 2.0' })).toBeVisible();
+});
+
+// Trevor (2026-12-27): "Update on load should also reflect workshop items if those are separate,
+// since they are showing as a popup at the bottom." He picked one list on the update screen.
+test('the update screen lists the items that update as the app opens', async ({ browser }) => {
+	const author = await signedIn(browser, 'screenauthor');
+	const publish = (extra: object) =>
+		post(author.page, '/api/workshop/publish', {
+			...quietRule('screen-rule', 'Screen Rule', []),
+			...extra
+		});
+	const { id } = (await publish({})).body;
+	const { page: fan } = await signedIn(browser, 'screenfan');
+	await fan.goto(`/workshop/${id}`);
+	await fan.getByRole('button', { name: 'Add to Library' }).tap();
+	await expect(fan.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	/** The app opened afresh, in a tab of its own, with the faked update worker. */
+	const open = async (found: boolean) => {
+		const page = await fan.context().newPage();
+		await fakeUpdates(page, { found });
+		await page.goto('/');
+		return page;
+	};
+
+	// With a newer build: the items, then the app's changes.
+	await publish({ id, notes: 'Second.' });
+	let page = await open(true);
+	let screen = page.getByTestId('launch-update');
+	await expect(screen.getByRole('heading', { name: 'Workshop' })).toBeVisible();
+	await expect(screen.getByText('Version 1.0 to 2.0 · Second.')).toBeVisible();
+	await expect(screen.getByRole('heading', { name: 'App' })).toBeVisible();
+	await expect(screen.getByText('A newer change')).toBeAttached();
+	await page.evaluate(() => (window as unknown as FakeWindow).swInstalled());
+	await expect(screen.getByRole('button', { name: 'Update now' })).toBeVisible();
+	await expect(page.getByText('Updated a Workshop item')).toHaveCount(0);
+	await page.close();
+
+	// No newer build: the screen is the items' own, and no popup follows.
+	await publish({ id, notes: 'Third.' });
+	page = await open(false);
+	screen = page.getByTestId('launch-update');
+	await expect(screen.getByText('Version 2.0 to 3.0 · Third.')).toBeVisible();
+	await expect(screen.getByRole('heading', { name: 'App' })).toHaveCount(0);
+	await expect(screen.getByRole('status')).toHaveText('Updated');
+	await screen.getByRole('button', { name: 'Open now', exact: true }).tap();
+	await expect(screen).toHaveCount(0);
+	await expect(menuButton(page)).toBeVisible();
+	await expect(page.getByText('Updated a Workshop item')).toHaveCount(0);
 });
 
 /** A name of this run's own, for finding its items among other runs'. */

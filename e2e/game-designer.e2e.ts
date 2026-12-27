@@ -218,7 +218,7 @@ test('Request feature opens the Report form with the mode being built', async ({
 	const form = page.getByTestId('feedback-form');
 	await expect(form).toBeVisible();
 	await expect(form.getByRole('combobox', { name: 'Ask for' })).toContainText('A new feature');
-	await expect(form.getByRole('textbox', { name: /^Title/ })).toHaveValue('Game designer: ');
+	await expect(form.getByRole('textbox', { name: /^Title/ })).toHaveValue('Game Designer: ');
 	await form.getByRole('button', { name: 'See what’s sent' }).tap();
 	await expect(page.getByRole('dialog', { name: 'See what’s sent' })).toContainText('Moon Rules');
 });

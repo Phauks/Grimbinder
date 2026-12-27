@@ -1863,7 +1863,7 @@ test('the board can go full screen from the app menu, and back', async ({ page }
 	const drawer = page.getByRole('dialog', { name: APP_NAME });
 	const item = async () =>
 		((await drawer.isVisible()) ? drawer : await theMenu(page)).getByRole('button', {
-			name: 'Full screen',
+			name: 'Full Screen',
 			exact: true
 		});
 	const full = await item();
@@ -2417,7 +2417,7 @@ test('the game toolbar opens the app menu; leaving the game asks first and keeps
 	await leave.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(board);
 
-	await goTo(page, 'Play', 'Join game');
+	await goTo(page, 'Play', 'Join Game');
 	await leave.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(page.getByRole('link', { name: /First Round.*8 seats/ }).first()).toBeVisible();
