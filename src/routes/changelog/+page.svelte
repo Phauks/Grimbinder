@@ -76,7 +76,10 @@
 	});
 	/** A group per release (unreleased changes have no name), each with its days. */
 	const releases = $derived(
-		changelogReleases({ changes: matched, complete: changeHistory.complete }).map((release) => ({
+		changelogReleases(
+			{ changes: matched, complete: changeHistory.complete },
+			buildInfo.version
+		).map((release) => ({
 			version: release.version,
 			days: release.days.map(({ date, changes }): View => {
 				return {
