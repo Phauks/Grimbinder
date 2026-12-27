@@ -11,7 +11,7 @@
 	let { children }: { children: Snippet } = $props();
 </script>
 
-{#if account.moderator === 'step' || account.mustAgree}
+{#if account.waits}
 	<AdminsOnly text="" />
 {:else}
 	{@render children()}

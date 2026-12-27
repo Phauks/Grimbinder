@@ -107,6 +107,10 @@ export const account = {
 	get mustAgree(): boolean {
 		return agrees || moderator === 'agree';
 	},
+	/** Whether a moderator, or an admin chosen in the app, has a step left before any report. */
+	get waits(): boolean {
+		return agrees || moderator === 'agree' || moderator === 'step';
+	},
 	/** Whether it is an admin's, also before this device passed the second step. */
 	get adminAccount(): boolean {
 		return admin || (secondStep !== undefined && moderator === undefined);

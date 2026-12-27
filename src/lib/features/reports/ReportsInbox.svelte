@@ -290,10 +290,11 @@
 		downloadFile(reportsFileName(Date.now()), await exportShown(), 'text/markdown');
 	}
 
+	// Read again once a new admin or moderator has agreed to the rules, as no report came before; and
+	// only then, since a second answer could put back what was changed in the meantime.
+	const waits = $derived(account.waits);
 	$effect(() => {
-		// Again once a new admin or moderator has agreed to the rules: no report came before.
-		void [account.admin, account.moderator];
-		if (signedIn) untrack(() => void load().then(start));
+		if (signedIn && !waits) untrack(() => void load().then(start));
 	});
 
 	/** The link in an email opens its report. */
