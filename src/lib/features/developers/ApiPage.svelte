@@ -9,24 +9,36 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import BackButton from '#lib/ui/primitives/BackButton.svelte';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
-	import { apiGuideText } from './call-text.ts';
+	import { apiGuideText, callFiles, introFiles } from './call-text.ts';
 	import CallDetails from './CallDetails.svelte';
-	import CallExample from './CallExample.svelte';
 	import CallList from './CallList.svelte';
-	import StartHere from './StartHere.svelte';
+	import ExampleFiles from './ExampleFiles.svelte';
+	import { introPages } from './intro.ts';
+	import IntroDetails from './IntroDetails.svelte';
 
 	/**
 	 * The calls other people's apps, scripts and sites may make (Trevor, 2026-12-26, picked "A:
 	 * list of calls, one shown at a time"): the list, the chosen call and its example side by
-	 * side, and on a phone the list, then a page for each call.
+	 * side, and on a phone the list, then a page for each call. Introduction's pages come first, in
+	 * the same list (Trevor, 2026-12-27).
 	 */
 	interface Props {
-		/** The call in the address: an id, or `start`; the list alone on a phone when left out. */
+		/**
+		 * The id in the address, of a call or of a page of Introduction; the list alone on a phone
+		 * when left out.
+		 */
 		chosen?: string;
 	}
 	let { chosen }: Props = $props();
 
 	const call = $derived(chosen === undefined ? undefined : apiCall(chosen, account.admin));
+	const intro = $derived(introPages(account.admin));
+	const page = $derived(intro.find(({ id }) => id === chosen));
+	/** What is open beside the list, Introduction's first page to begin with. */
+	const open = $derived(
+		call ? { id: call.id, call } : { id: (page ?? intro[0]).id, page: page ?? intro[0] }
+	);
+	const files = $derived(open.call ? callFiles(open.call) : introFiles(open.page));
 
 	/**
 	 * By the page's own width, which the open sidebar takes from: the list stays beside the call
@@ -41,12 +53,12 @@
 	const template = $derived(
 		!wide
 			? '14rem minmax(0, 1fr)'
-			: call
+			: files
 				? '17rem minmax(0, 1fr) minmax(0, 1.1fr)'
 				: '17rem minmax(0, 1fr)'
 	);
 
-	/** Each call opens at its top, however far down the last one was read. */
+	/** Each opens at its top, however far down the last one was read. */
 	const fromTop = (el: HTMLElement) => el.parentElement?.scrollTo({ top: 0, behavior: 'instant' });
 </script>
 
@@ -61,25 +73,24 @@
 				{template}
 				on
 				start={list}
-				end={call && wide ? example : undefined}
+				end={files && wide ? example : undefined}
 				endLabel={t('workshop.guide.example')}
 			>
-				{#if call}
-					{#key call.id}
-						<div class="one" {@attach fromTop}>
-							<CallDetails {call} />
-							{#if !wide}{@render example()}{/if}
-						</div>
-					{/key}
-				{:else}<StartHere />{/if}
+				{#key open.id}
+					<div class="one" {@attach fromTop}>
+						{@render details()}
+						{#if !wide}{@render example()}{/if}
+					</div>
+				{/key}
 			</Columns>
-		{:else if call || chosen === 'start'}
+		{:else if call || page}
 			<div class="one">
 				<BackButton
 					label={t('developers.allCalls')}
 					onclick={() => void goto(resolve('/developers'))}
 				/>
-				{#if call}<CallDetails {call} />{@render example()}{:else}<StartHere />{/if}
+				{@render details()}
+				{@render example()}
 			</div>
 		{:else}
 			<CallList />
@@ -87,8 +98,11 @@
 	</div>
 </Page>
 
-{#snippet list()}<CallList current={call?.id ?? 'start'} />{/snippet}
-{#snippet example()}{#if call}<CallExample {call} />{/if}{/snippet}
+{#snippet list()}<CallList current={open.id} />{/snippet}
+{#snippet details()}
+	{#if open.call}<CallDetails call={open.call} />{:else}<IntroDetails page={open.page} />{/if}
+{/snippet}
+{#snippet example()}{#if files}<ExampleFiles {files} />{/if}{/snippet}
 
 <style>
 	.wrap {

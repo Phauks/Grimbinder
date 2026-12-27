@@ -103,6 +103,12 @@ export interface Preferences {
 	 * build downloads behind. Chosen on About (he picked it there). Kept per device.
 	 */
 	updateOrder: UpdateOrder;
+	/**
+	 * The update screen's "Open when ready" (Trevor, 2026-12-26: "Add option in updater to
+	 * auto-open when ready"): off, it waits for "Update now"; on, the app starts on the new
+	 * build by itself. He picked off meaning it always waits. Kept per device.
+	 */
+	openWhenReady: boolean;
 	/** Backgrounds draw the shaders people wrote for them (Trevor, 2026-12-25). */
 	shaders: boolean;
 	iconSet: IconSetId | null;
@@ -426,6 +432,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	readingSpeed: 1,
 	animations: 'device',
 	updateOrder: 'before',
+	openWhenReady: false,
 	shaders: true,
 	iconSet: null,
 	iconOverrides: {},
@@ -520,6 +527,7 @@ export function parsePreferences(raw: unknown): Preferences {
 		updateOrder: (UPDATE_ORDERS as readonly unknown[]).includes(input.updateOrder)
 			? (input.updateOrder as UpdateOrder)
 			: DEFAULT_PREFERENCES.updateOrder,
+		openWhenReady: input.openWhenReady === true,
 		shaders: typeof input.shaders === 'boolean' ? input.shaders : DEFAULT_PREFERENCES.shaders,
 		iconSet: isIconSetId(input.iconSet) ? input.iconSet : null,
 		iconOverrides,

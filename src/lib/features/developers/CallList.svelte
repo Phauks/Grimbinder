@@ -4,11 +4,15 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { introPages } from './intro.ts';
 	import MethodName from './MethodName.svelte';
 
-	/** Every call by group, each a link to its own page; an admin key's calls for admins alone. */
+	/**
+	 * The pages of Introduction, then every call by group, each a link to its own page; an admin
+	 * key's calls for admins alone.
+	 */
 	interface Props {
-		/** The one shown beside the list: a call's id, or `start`. */
+		/** The one shown beside the list: the id of a call or of a page of Introduction. */
 		current?: string;
 	}
 	let { current }: Props = $props();
@@ -23,10 +27,13 @@
 {/snippet}
 
 <nav class="list" aria-label={t('developers.calls')} data-testid="api-calls">
-	<a class="row" href={href('start')} aria-current={current === 'start' ? 'page' : undefined}>
-		<span class="name">{t('developers.start')}</span>
-		{@render chevron()}
-	</a>
+	<h2 class="first">{t('developers.intro')}</h2>
+	{#each introPages(account.admin) as { id, title } (id)}
+		<a class="row" href={href(id)} aria-current={current === id ? 'page' : undefined}>
+			<span class="name">{title}</span>
+			{@render chevron()}
+		</a>
+	{/each}
 	{#each apiCallsFor(account.admin) as group (group.id)}
 		<h2>
 			{#if group.id === 'admin'}<Icon name="protected" />{/if}
@@ -59,6 +66,9 @@
 		padding-inline: var(--space-2);
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
+	}
+	.first {
+		margin-top: 0;
 	}
 	.row {
 		display: flex;
