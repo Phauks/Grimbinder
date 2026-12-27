@@ -135,7 +135,7 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 	expect((await anns.boundingBox())!.height).toBe(height);
 	const close = await program(baseURL!, code, key);
 	await expect(server(anns, 'Your computer')).toBeVisible();
-	await expect(servers).toContainText('HD for up to');
+	await expect(servers).toContainText('Up to 720p with');
 
 	// The Storyteller is told what Ann could learn, then Ann is asked. A no changes nothing.
 	const pick = async () => {
@@ -219,7 +219,7 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	code = await roomWithVoice(page);
 	const servers = await serversOf(page);
 	await offers(page, servers);
-	await expect(servers).toContainText('HD for up to');
+	await expect(servers).toContainText('Up to 720p with');
 	expect(asked).toEqual(['carry_start']);
 	// Your own needs nobody else's yes.
 	await servers.getByText('Your computer').tap();

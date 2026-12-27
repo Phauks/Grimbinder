@@ -179,6 +179,6 @@ export function demoGameSteps(seats: readonly SeatId[], upTo: 'day2' | 'over'): 
 		{ type: 'AddReminder', seatId: at('cardreader'), reminder: reminder('outlaw', 'Dead') },
 		{ type: 'NewDay' },
 		{ type: 'UseAbility', seatId: at('gunfighter'), characterId: 'gunfighter', on: at('outlaw') },
-		{ type: 'SetDead', seatId: at('outlaw'), dead: true, cause: 'slayer', day: true }
+		{ type: 'SetDead', seatId: at('outlaw'), dead: true, cause: 'gunfighter', day: true }
 	];
 }

@@ -25,7 +25,6 @@
 		currentScript,
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
-	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import TakePhotoButton from '#lib/features/scripts/TakePhotoButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
@@ -182,7 +181,7 @@
 	// the Scripts page: the Script check opens when something was skipped or changed
 	// (08-script-loading.md §5.3, §5.5).
 	let checking = $state<ScriptLoadResult>();
-	let checkingSource: ScriptSource = { kind: 'share' };
+	let checkingSource = $state.raw<ScriptSource>({ kind: 'share' });
 	let checkOpen = $state(false);
 	/** The link being opened is an offline code's (`&o=1`), so the game shows as offline. */
 	let fromOffline = false;
@@ -745,13 +744,12 @@
 		onChange={(on) => (keepLocalSeats = on)}
 	/>
 </ConfirmDialog>
-<ScriptCheckDialog
+<LazyDialog
+	load={() => import('#lib/features/scripts/ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
 	result={checking}
-	onconfirm={() => {
-		const loaded = checking?.script;
-		if (loaded) void useScript(loaded, checkingSource);
-	}}
+	source={checkingSource}
+	onconfirm={(script, source) => void useScript(script, source)}
 />
 
 <style>

@@ -5,7 +5,7 @@
 	"id": "wildheart-under-your-hat",
 	"name": "Under Your Hat",
 	"sources": [],
-	"about": "Hold the device to your forehead so everyone but you sees the word. Your friends give clues, and you guess as many words as you can before time runs out. Everyone guesses once a round, and the most points leads.",
+	"about": "Hold the device to your forehead, and guess the word from your friends' clues before time runs out.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {
