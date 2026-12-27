@@ -131,16 +131,18 @@ test('dismissing the card keeps the page as it was', async ({ page }) => {
 	await expect(card).toBeHidden();
 });
 
-test('an unknown address shows the Rodeo Clown and ways out, without reporting an error', async ({
+test('an unknown address shows the logo and ways out, without reporting an error', async ({
 	page
 }) => {
 	await page.goto('/library');
 	await page.goto('/no-such-page');
 	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-	const main = page.locator('main.page');
-	const notFound = page.getByTestId('not-found');
-	await expect(notFound.getByRole('img', { name: 'Rodeo Clown' })).toBeVisible();
-	await expect(notFound).toContainText("The first time you visit this page, it doesn't exist.");
+	const main = page.getByTestId('not-found');
+	await expect(main).toContainText('Nothing behind these doors.');
+	// The logo, with no menu beside it.
+	await expect(main).toContainText(APP_NAME);
+	await expect(main.locator('svg[data-moons]')).toBeVisible();
+	await expect(page.getByRole('navigation')).toHaveCount(0);
 	await expect(page.getByTestId('error-notice')).toBeHidden();
 	for (const name of ['Library', 'Submit feedback', 'Home']) {
 		const box = await main
@@ -148,7 +150,7 @@ test('an unknown address shows the Rodeo Clown and ways out, without reporting a
 			.boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(44);
 	}
-	// Compact: the Rodeo Clown, the joke and the ways out fit on one screen, with no sideways scroll.
+	// The logo and the ways out fit on one screen, with no sideways scroll.
 	const homeBox = await main.getByRole('link', { name: 'Home' }).boundingBox();
 	expect(homeBox!.y + homeBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -216,7 +218,8 @@ test('if the app cannot start, a plain screen shows the error with Reload and Re
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');
 	await expect(screen).toBeVisible({ timeout: 40_000 });
-	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
+	await expect(screen.getByRole('heading')).toHaveText("Couldn't start");
+	await expect(screen.getByRole('img', { name: APP_NAME })).toBeVisible();
 	await expect(screen).toContainText(`v${shownVersion(packageJson.version)} · `);
 	// Counted by its kind only, so a build that can't start shows on the admins' Server page.
 	expect((await counted).postDataJSON()).toMatchObject({
@@ -248,7 +251,8 @@ test('a browser that blocks site storage gets a screen that says how to allow it
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');
 	await expect(screen).toBeVisible();
-	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
+	await expect(screen.getByRole('heading')).toHaveText("Couldn't start");
+	await expect(screen.getByRole('img', { name: APP_NAME })).toBeVisible();
 	await expect(screen).toContainText('This browser blocks site storage here');
 	const reload = screen.getByRole('button', { name: 'Reload' });
 	expect((await reload.boundingBox())!.height).toBeGreaterThanOrEqual(44);

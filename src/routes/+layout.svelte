@@ -316,9 +316,12 @@
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
-	// does a locked draw while the phone is passed round.
+	// does a locked draw while the phone is passed round. An error screen takes the whole
+	// window too (ErrorPage).
 	const shell = $derived(
-		showsAppShell(page.data) && !lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
+		!page.error &&
+			showsAppShell(page.data) &&
+			!lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
 
 	// The site is closed for maintenance: a message over every page of the menu's, never over a
