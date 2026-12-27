@@ -11,11 +11,20 @@ test('Credits sits beneath About and holds the credits About used to', async ({ 
 	await expect(main.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
 	await expect(main).toContainText('Character icons: Noto Emoji by Google');
 	await expect(main).toContainText('Phosphor Icons, MIT License');
+	// Our own code's licence, and on About the source of the build that is running.
+	await expect(main.getByRole('link', { name: 'Read the licence' })).toHaveAttribute(
+		'href',
+		/\/blob\/[0-9a-f]{40}\/NOTICE\.md$/
+	);
 	await expect(main.getByRole('heading', { name: 'Sound credits' })).toBeVisible();
 
 	// About no longer holds them.
 	await page.goto('/about');
 	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
+	await expect(page.getByRole('main').getByRole('link', { name: 'Source code' })).toHaveAttribute(
+		'href',
+		/\/tree\/[0-9a-f]{40}$/
+	);
 	await expect(page.getByRole('main')).not.toContainText('Noto Emoji');
 	await expect(page.getByRole('main').getByText('Sound credits')).toHaveCount(0);
 });

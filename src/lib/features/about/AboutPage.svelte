@@ -2,7 +2,7 @@
 	import { STATUS_URL } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import { buildInfo as info } from '#lib/build-info.ts';
-	import { REPOSITORY_URL, shortCommit } from '#lib/features/about/report-issue.ts';
+	import { REPOSITORY_URL, shortCommit, sourceUrl } from '#lib/features/about/report-issue.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import UpdateChanges from '#lib/features/about/UpdateChanges.svelte';
@@ -173,6 +173,11 @@
 			<PageSection title={t('about.more')} card>
 				<ul class="links">
 					<li class="link"><a href={resolve('/credits')}>{t('shell.credits')}</a></li>
+					<!-- The AGPL asks a site to offer its users the source of what it runs. -->
+					<li class="link">
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a href={sourceUrl(info)} target="_blank" rel="noopener">{t('about.source')}</a>
+					</li>
 					<li class="link"><a href={resolve('/privacy')}>{t('shell.privacy')}</a></li>
 					<li class="link"><a href={resolve('/terms')}>{t('shell.terms')}</a></li>
 					<li class="link"><a href={resolve('/security')}>{t('shell.security')}</a></li>

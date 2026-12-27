@@ -169,6 +169,12 @@ The main game is one file, `src/lib/core/data/games/last-orders.game.json`, in t
 
 Admins write the News page (`/news`) in the app, with no release: + on the page adds a post, which goes live now, on a date, or not yet. The posts are one file, `news/posts.json`, and their videos, captions and pictures sit under `news/file/`, all in the `grim-games-build-files` bucket (`worker/news/`). A scheduled post shows once its time has passed, checked as the page is read, so there is no timer. Replacing or removing a post's file deletes the old one; one that was sent and never saved in a post stays in the bucket. Previews have no bucket, so no news.
 
+## Licence
+
+The Midnight Saloon is free software under the [GNU Affero General Public License, version 3 only](LICENSE). If you run a changed version for other people, you must offer them its source (section 13).
+
+[NOTICE.md](NOTICE.md) lists what the licence doesn't cover: our name and logo, modes and rules other people invented, what people make with the app, and other people's work kept under its own licence. A new bundled asset or model gets a row there, a line on the Credits page and its licence text in `static/licences/`. [CONTRIBUTING.md](CONTRIBUTING.md) has the terms for contributions.
+
 ## Data and acknowledgements
 
 Character pictures come from [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The rules terms are the game's own `rulebook`, in our own words.
