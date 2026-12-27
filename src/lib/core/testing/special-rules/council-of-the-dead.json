@@ -16,11 +16,11 @@
 	],
 	"setup": {
 		"text": [
-			"At the start of night 4, the dead players wake together for 2 minutes, then secretly vote for a living player. If no player has a majority, the Storyteller chooses. The chosen player receives a boon."
+			"On night 4, the dead wake together, then secretly vote for a living player to receive a boon. Without a majority, the Storyteller chooses."
 		],
 		"ruleChanges": [
 			{
-				"instructions": "At the start of night 4, wake the dead together for 2 minutes. Then each secretly votes for a living player. If no player has a majority, you choose. Give the chosen player a helpful effect of your choice."
+				"instructions": "As night 4 starts, wake the dead together for 2 minutes. They secretly vote for a living player; without a majority, you choose. Give that player a helpful effect."
 			}
 		]
 	},

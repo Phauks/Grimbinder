@@ -5,7 +5,7 @@
 	"id": "wildheart-crossed-wires",
 	"name": "Crossed Wires",
 	"sources": [],
-	"about": "Everyone gets a word, but the Crossed Wires’ word is slightly different and nobody knows whose is whose. Each player says one clue, then the table votes a player out, until one side has won. The Dead Line has no word at all.",
+	"about": "Everyone gets the same word but the Crossed Wires. Give one clue each, then vote out whoever sounds wrong.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {

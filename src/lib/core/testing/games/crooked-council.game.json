@@ -5,7 +5,7 @@
 	"id": "wildheart-crooked-council",
 	"name": "Crooked Council",
 	"sources": [],
-	"about": "A frontier town elects a Mayor and a Sheriff each round, who pass laws in secret. The Settlers want fair laws and the Kingpin run out of town. The Outlaws know each other, and want crooked laws or the Kingpin made Sheriff.",
+	"about": "Each round, elect a Mayor and a Sheriff who pass laws in secret. Some of the council are Outlaws.",
 	"version": 2,
 	"categories": ["Election games"],
 	"game": {

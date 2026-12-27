@@ -48,7 +48,7 @@ export const showcase = {
 	'showcase.discordCall': 'Call on Discord',
 	'showcase.discordCallLine': 'Give everyone in the room a button that opens your Discord call.',
 	'showcase.ownCall': 'Call on your own computer',
-	'showcase.ownCallLine': 'Run the call from someone’s computer and get HD for free.',
+	'showcase.ownCallLine': 'Run the call from someone’s computer and get video up to 720p for free.',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character and reminders, and who has died.',
 	'showcase.stepTalk': 'Talk with who wakes',

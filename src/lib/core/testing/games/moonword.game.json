@@ -5,7 +5,7 @@
 	"id": "wildheart-moonword",
 	"name": "Moonword",
 	"sources": [],
-	"about": "The Mayor knows a secret word, and answers yes or no questions until someone finds it or time runs out. The Seer knows it too and helps without being noticed, because the Werewolves can still win by naming the Seer.",
+	"about": "Guess the Mayor's secret word with yes or no questions. The Seer helps, hiding from the Werewolves.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {
