@@ -34,7 +34,15 @@ describe('a stopped word', () => {
 		await refused(await ann.post(messageActionApi('start'), { ids: [], name: BAD }), 'chat name');
 		await refused(await ann.post(`${RULINGS_API}/ask`, { question: BAD, to: {} }), 'ruling');
 		await refused(await ann.post(`${RULINGS_API}/answer`, { id: 1, why: BAD }), 'ruling answer');
-		await refused(await ann.post(SCHEDULE_API, { draft: { title: BAD } }), 'scheduled game');
+		await refused(await ann.post(SCHEDULE_API, { draft: { name: BAD } }), 'scheduled game');
+		await refused(await ann.post(SCHEDULE_API, { draft: { about: BAD } }), 'about a game');
+		await refused(await ann.post(SCHEDULE_API, { draft: { place: BAD } }), 'place of a game');
+		// A card's name is written; the item's id is random letters.
+		const card = { kind: 'workshop', target: '7fag234567', title: BAD };
+		await refused(await ann.post(messageActionApi('send'), { chat: 'x', card }), 'card');
+		const named = { ...card, title: 'Friday Mix' };
+		const sent = await ann.post(messageActionApi('send'), { chat: 'x', card: named });
+		expect(sent.status, 'card with an id').not.toBe(422);
 		await refused(await ann.post('/api/friends/groups/create', { name: BAD }), 'group');
 		await refused(
 			await ann.post('/api/friends/groups/set-rules', { code, rules: { text: BAD } }),
