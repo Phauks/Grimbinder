@@ -32,12 +32,14 @@
 	const read = () => launchUpdate.read();
 </script>
 
-<!-- Over the whole page while a new build downloads at launch (launch-update.svelte.ts). -->
+<!-- Over the whole page while the app asks about, then downloads, a new build at launch
+     (launch-update.svelte.ts). -->
 {#if launchUpdate.showing}
 	<!-- `data-holds-update`: coming back to the app doesn't reload it either (auto-update). -->
 	<div
 		class="screen"
 		data-testid="launch-update"
+		data-checking={launchUpdate.checking ? '' : undefined}
 		data-holds-update={launchUpdate.held ? '' : undefined}
 	>
 		<div class="column">
@@ -56,7 +58,11 @@
 				</div>
 				<p class="line">
 					<span role="status"
-						>{launchUpdate.held ? t('shell.updateReady') : t('shell.updating')}</span
+						>{launchUpdate.checking
+							? t('shell.updateChecking')
+							: launchUpdate.held
+								? t('shell.updateReady')
+								: t('shell.updating')}</span
 					>
 					<span
 						>{bytes
@@ -179,6 +185,20 @@
 		overflow-y: auto;
 		padding-inline: var(--space-3);
 		font-size: 0.95rem;
+	}
+	/* While it asks: the logo alone, then "Checking…" if the answer is slow. All keep their
+	   place, so nothing moves when a build is found. */
+	.screen[data-checking] .news,
+	.screen[data-checking] .column > :global(button) {
+		visibility: hidden;
+	}
+	.screen[data-checking] .progress {
+		animation: shown 0s 0.6s both;
+	}
+	@keyframes shown {
+		from {
+			visibility: hidden;
+		}
 	}
 	.line {
 		display: flex;
