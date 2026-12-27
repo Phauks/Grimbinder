@@ -1,6 +1,11 @@
 /** The app's window while it carries a call on this computer (plan M197). */
 export const callHost = {
 	'call-host.name': '{app}: call',
+	'call-host.ask': 'Run a call on this computer?',
+	'call-host.ask.what':
+		'It’s for the room with join code {code}. Everyone there can see your internet address.',
+	'call-host.ask.instead': 'The call running here now moves to {app} servers.',
+	'call-host.ask.yes': 'Run it',
 	'call-host.now.idle': 'Ready',
 	'call-host.idle.what': 'Waiting for your game',
 	'call-host.now.connecting': 'Connecting to your game',

@@ -91,7 +91,7 @@ jobs:
         run: |
           ../call-host/engine.sh ${{ matrix.target }}
           (cd ../.. && npm ci && npm run call:window)
-      - run: cargo test -p saloon-app -p call-carrier
+      - run: cargo test -p saloon-app -p tauri-plugin-saloon -p call-carrier
       - name: Build the installers
         run: |
           # The cache can bring an older version's.
@@ -194,6 +194,9 @@ jobs:
           echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # With it, Gradle builds for all three processors at once, and each build of native/ writes over
+      # the others' copy of Tauri's Android code.
+      - run: mkdir -p ~/.gradle && echo 'org.gradle.configuration-cache=false' >> ~/.gradle/gradle.properties
       - run: npm ci && npx tauri android init --ci && npm run icons
       # A bundle for Google Play, and a file to install by hand. Both still need signing.
       - run: npx tauri android build --apk --aab --ci --target aarch64 armv7 x86_64

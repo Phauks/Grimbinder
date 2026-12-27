@@ -1,8 +1,15 @@
 {
 	"$schema": "../gen/schemas/desktop-schema.json",
 	"identifier": "call",
-	"description": "What the small window that shows a call carried here may ask of the app.",
+	"description": "What the small window that asks about a call and shows it may ask of the app.",
 	"windows": ["call"],
 	"platforms": ["windows", "macOS", "linux"],
-	"permissions": ["saloon:allow-carry-said", "saloon:allow-carry-stop", "saloon:allow-carry-awake"]
+	"permissions": [
+		"saloon:allow-carry-asks",
+		"saloon:allow-carry-yes",
+		"saloon:allow-carry-no",
+		"saloon:allow-carry-said",
+		"saloon:allow-carry-stop",
+		"saloon:allow-carry-awake"
+	]
 }

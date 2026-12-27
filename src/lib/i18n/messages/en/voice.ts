@@ -37,6 +37,8 @@ export const voice = {
 	'voice.servers.offer': 'Offer my computer',
 	'voice.servers.offerWhat': 'Others can see your internet address',
 	'voice.servers.opening': 'Connecting this computer',
+	'voice.servers.answer': 'Press “Run it” in {app}',
+	'voice.servers.noAnswer': 'No answer from {app}. Is it still installed?',
 	'voice.servers.cantOpen': 'Couldn’t use this computer. Try again.',
 	'voice.servers.newApp': 'Host is now part of {app}',
 	'voice.servers.add': 'Add your computer',

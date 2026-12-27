@@ -8,12 +8,17 @@ import { ownApp } from './own-app.ts';
 import { readStored, writeStored } from './stored.ts';
 
 const KEY = 'grim-games:own-app:v1';
+/** Kept apart, because copies downloaded before the app ran a browser's call would open a page instead. */
+const CALLS_KEY = 'grim-games:app-calls:v1';
 
 /** The app was downloaded in this browser. */
 export const appKept = (): boolean => readStored(KEY) === true;
-export const appDownloaded = (): void => void writeStored(KEY, true);
-/** It didn't open, so it may be gone from here. */
-export const appLost = (): void => void writeStored(KEY, undefined);
+export function appDownloaded(): void {
+	writeStored(KEY, true);
+	writeStored(CALLS_KEY, true);
+}
+/** The app downloaded in this browser can run the call of a game that's open here. */
+export const appRunsCalls = (): boolean => readStored(CALLS_KEY) === true;
 
 /** Whether to offer the app here: this browser downloaded it, and this isn't it. */
 export const offersApp = (): boolean => !ownApp() && appKept();

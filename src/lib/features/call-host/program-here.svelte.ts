@@ -4,7 +4,7 @@
  * one download"). No browser can tell what is installed, so this one remembers what it downloaded.
  */
 import { APP_SCHEME } from '#lib/core/protocol/app-files.ts';
-import { appDownloaded, appKept, appLost } from '#lib/ui/app-here.ts';
+import { appRunsCalls } from '#lib/ui/app-here.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { follow } from '#lib/ui/follow.ts';
 import { appCan, askApp } from '#lib/ui/own-app.ts';
@@ -17,18 +17,16 @@ const PROGRAM_KEY = 'grim-games:call-program:v1';
 /** The room this computer was last offered to, and the key it has there. */
 const OFFER_KEY = 'grim-games:call-offer:v1';
 
-const read = () => ({ app: appKept(), program: readStored(PROGRAM_KEY) === true });
+const read = () => ({ app: appRunsCalls(), program: readStored(PROGRAM_KEY) === true });
 let had = $state.raw(read());
 // The Downloads page opens in a tab of its own, and a download there counts here at once.
 globalThis.addEventListener?.('storage', () => (had = read()));
 
-/** What the last offer opened. */
-let tried: 'app' | 'program' | undefined;
+/** The last offer opened the program. */
+let tried = false;
 
-function keep(one: 'app' | 'program', on: boolean): void {
-	if (one === 'program') writeStored(PROGRAM_KEY, on || undefined);
-	else if (on) appDownloaded();
-	else appLost();
+function keepProgram(on: boolean): void {
+	writeStored(PROGRAM_KEY, on || undefined);
 	had = read();
 }
 
@@ -41,13 +39,17 @@ export const programHere = {
 	get had(): boolean {
 		return had.app || had.program;
 	},
-	/** It answered, after it was given up on perhaps. */
-	got(): void {
-		if (tried && !had[tried]) keep(tried, true);
+	/** Our app asks the person before it runs a call, so it answers when they do. */
+	get asks(): boolean {
+		return had.app && !appCarries();
 	},
-	/** It didn't open, so it may be gone from here. */
+	/** It answered, after the program was given up on perhaps. */
+	got(): void {
+		if (tried && !had.program) keepProgram(true);
+	},
+	/** It didn't answer. The program may be gone from here; a no in our app says nothing of the kind. */
 	lost(): void {
-		if (tried) keep(tried, false);
+		if (tried) keepProgram(false);
 	}
 };
 
@@ -75,8 +77,8 @@ export async function openProgram(code: string, own: string): Promise<boolean> {
 	const { key } = (await answer.json()) as { key: string };
 	writeStored(OFFER_KEY, { code, key });
 	if (appCarries()) return (await askApp('carry_start', { code, key })) === true;
-	tried = had.app ? 'app' : 'program';
-	follow(`${tried === 'app' ? APP_SCHEME : PROGRAM_SCHEME}://call/${code}#${key}`);
+	tried = !had.app;
+	follow(`${tried ? PROGRAM_SCHEME : APP_SCHEME}://call/${code}#${key}`);
 	return true;
 }
 

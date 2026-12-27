@@ -38,7 +38,7 @@ On a computer there is no such service to use, so the app holds a line of its ow
 On computers the app holds the engine that carries a call (`programs/call-host`), which runs only while a room uses it. Offering this computer in Servers asks for it:
 
 - **In the app**, the page asks (`carry_start`, `native/src/carry.rs`). Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`).
-- **In a browser**, the page opens `games.grim.saloon://call/<room code>#<key>`, and the app shows a small window with what runs here (`src/call_window.rs`, `programs/call-host/window`). Closing it moves the call to our servers. This is how people host on Linux, whose web engine has no calls.
+- **In a browser**, the page opens `games.grim.saloon://call/<room code>#<key>`, and the app shows a small window (`src/call_window.rs`, `programs/call-host/window`). It asks before a call runs here, once for each link, and nothing connects before a yes (`native/src/links.rs`). Then it shows what runs here. Closing it moves the call to our servers. This is how people host on Linux, whose web engine has no calls.
 
 The engine only ever connects to our own site. There used to be a program of its own for this, Midnight Saloon Host 0.1.0 (Trevor, 2026-12-27: "I only want one download"). It isn't built or offered any more, but copies people have still work: their browser opens `grim-games-host://`, and the room speaks the same format. The .deb `replaces` its package, because both hold a `/usr/bin/call-engine`.
 

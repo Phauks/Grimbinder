@@ -102,7 +102,7 @@
 		if (!on) return servers?.takeBack();
 		if (await servers?.offer()) return;
 		if (!appCarries()) programHere.lost();
-		toast(t('voice.servers.cantOpen'));
+		toast(programHere.asks ? t('voice.servers.noAnswer', app) : t('voice.servers.cantOpen'));
 	}
 
 	const route = $derived(call?.route);
@@ -175,9 +175,13 @@
 		{#if canOffer}
 			<Toggle
 				label={t('voice.servers.offer')}
-				description={t(servers?.offering ? 'voice.servers.opening' : 'voice.servers.offerWhat')}
+				description={!servers?.offering
+					? t('voice.servers.offerWhat')
+					: programHere.asks
+						? t('voice.servers.answer', app)
+						: t('voice.servers.opening')}
 				checked={!!now?.mine || !!servers?.offering}
-				disabled={!call || offline || !!servers?.offering}
+				disabled={!call || offline || (!!servers?.offering && !programHere.asks)}
 				fromRoom
 				onChange={(on) => void offer(on)}
 			/>

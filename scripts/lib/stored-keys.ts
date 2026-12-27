@@ -251,7 +251,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:own-app:v1': {
 		home: 'device',
-		why: 'that this computer downloaded our own app, so a room offers to open in it, or its call to run there'
+		why: 'that this computer downloaded our own app, so a room offers to open in it'
+	},
+	'grim-games:app-calls:v1': {
+		home: 'device',
+		why: 'that the app this computer downloaded can run the call of a game in this browser'
 	},
 	'grim-games:call-program:v1': {
 		home: 'device',

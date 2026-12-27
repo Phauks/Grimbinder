@@ -85,6 +85,9 @@ export function barHeight({ bars, have }: HostState, bar: number): number {
 	return Math.min(1, bar / top);
 }
 
+/** A join code as rooms show it. */
+export const spacedCode = (code: string): string => code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
+
 /** Mbps as shown: whole from 20 up, else with one decimal. */
 export const mbps = (up: number): string => (up >= 20 ? String(Math.round(up)) : up.toFixed(1));
 

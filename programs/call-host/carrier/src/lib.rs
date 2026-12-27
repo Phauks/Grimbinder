@@ -52,6 +52,10 @@ impl Engine {
             self.let_go();
         }
         let kind = event["type"].as_str().unwrap_or_default().to_string();
+        // A line on its way as the call ended would show people in it for good.
+        if kind == "figures" && self.call.is_none() {
+            return;
+        }
         self.said.insert(kind, line.to_string());
     }
 
@@ -72,6 +76,11 @@ impl Carrier {
     /// The engine's last word of each type (../engine/main.go).
     pub fn said(&self) -> Vec<String> {
         self.0.lock().unwrap().said.values().cloned().collect()
+    }
+
+    /// Whether this computer has a room's call to carry, or is on its way to one.
+    pub fn carrying(&self) -> bool {
+        self.0.lock().unwrap().call.is_some()
     }
 
     /// Whether the room's call runs here now.
@@ -207,5 +216,15 @@ mod tests {
             assert_eq!(engine.call, None);
             assert_eq!(engine.status().as_deref(), Some(last));
         }
+    }
+
+    #[test]
+    fn keeps_no_figures_of_a_call_that_ended() {
+        let mut engine = carrying();
+        engine.hear(r#"{"type":"figures","people":3}"#);
+        assert!(engine.said.contains_key("figures"));
+        engine.let_go();
+        engine.hear(r#"{"type":"figures","people":3}"#);
+        assert!(!engine.said.contains_key("figures"));
     }
 }

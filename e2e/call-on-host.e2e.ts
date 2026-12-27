@@ -69,7 +69,7 @@ async function offers(page: Page, servers: Locator): Promise<void> {
  * This computer downloaded our own app, or has only the program before it, and nothing on this
  * machine takes their links; the links that were followed.
  */
-async function hasDownloaded(page: Page, what: 'own-app' | 'call-program'): Promise<string[]> {
+async function hasDownloaded(page: Page, what: 'app-calls' | 'call-program'): Promise<string[]> {
 	const followed: string[] = [];
 	await page.exposeFunction('followed', (link: string) => void followed.push(link));
 	await page.addInitScript((what) => {
@@ -130,7 +130,7 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 		permissions: ['microphone', 'camera']
 	});
 	const ann = await theirs.newPage();
-	const followed = await hasDownloaded(ann, 'own-app');
+	const followed = await hasDownloaded(ann, 'app-calls');
 	await ann.goto(`/join/${code}`);
 	await openTab(ann, 'Grim');
 	await takeSeat(ann, 'Ann');
@@ -142,6 +142,9 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 	const { key } = (await (await made).json()) as { key: string };
 	expect((await anns.boundingBox())!.height).toBe(height);
 	expect(followed).toEqual([`games.grim.saloon://call/${code}#${key}`]);
+	// The app asks Ann before it runs anything, and Servers says so.
+	await expect(anns).toContainText('Press “Run it” in Midnight Saloon');
+	expect((await anns.boundingBox())!.height).toBe(height);
 	const close = await program(baseURL!, code, key);
 	await expect(server(anns, 'Your computer')).toBeVisible();
 	await expect(servers).toContainText('Up to 1080p with');
