@@ -1,6 +1,7 @@
 /** What an empty list, section or screen has none of (NoneState). */
 export const none = {
 	'none.about': 'No description',
+	'none.differences': 'No differences',
 	'none.dataPack': 'No words or questions',
 	'none.accolades': 'No accolades',
 	'none.accounts': 'No accounts',

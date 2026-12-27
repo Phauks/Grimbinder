@@ -109,6 +109,11 @@ export interface Preferences {
 	 * build by itself. He picked off meaning it always waits. Kept per device.
 	 */
 	openWhenReady: boolean;
+	/**
+	 * Two versions of a file compared in two columns, not one, where the screen is wide enough
+	 * (Trevor, 2026-12-27: "Allow A and B, dependent upon user preference").
+	 */
+	compareSideBySide: boolean;
 	/** Backgrounds draw the shaders people wrote for them (Trevor, 2026-12-25). */
 	shaders: boolean;
 	iconSet: IconSetId | null;
@@ -433,6 +438,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	animations: 'device',
 	updateOrder: 'before',
 	openWhenReady: false,
+	compareSideBySide: true,
 	shaders: true,
 	iconSet: null,
 	iconOverrides: {},
@@ -528,6 +534,7 @@ export function parsePreferences(raw: unknown): Preferences {
 			? (input.updateOrder as UpdateOrder)
 			: DEFAULT_PREFERENCES.updateOrder,
 		openWhenReady: input.openWhenReady === true,
+		compareSideBySide: input.compareSideBySide !== false,
 		shaders: typeof input.shaders === 'boolean' ? input.shaders : DEFAULT_PREFERENCES.shaders,
 		iconSet: isIconSetId(input.iconSet) ? input.iconSet : null,
 		iconOverrides,
