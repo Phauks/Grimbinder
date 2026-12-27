@@ -31,6 +31,8 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'payments/routes.ts': { reads: 1 },
 	// Opening a picture by its link, and deciding about one.
 	'pictures/routes.ts': { logs: 2 },
+	// Codes admins hand out.
+	'promo/admin.ts': { logs: 1 },
 	'reports.ts': { logs: 1 },
 	'team.ts': { logs: 1 },
 	// Opening one person's usage, and clearing a sign.

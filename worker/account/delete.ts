@@ -9,6 +9,7 @@ import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { forgetOwned } from '../record/space.ts';
 import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
+import { promoBook } from '../promo/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { forgetWritten } from '../room-chat-accounts.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
@@ -81,6 +82,8 @@ export async function deleteAccount(
 	const items = await workshop(env)?.itemsWithDrafts(userId);
 	await withDrafts(env, items?.own ?? [], async () => workshop(env)?.forget(userId));
 	await checkDrafts(env, items?.others ?? []);
+	// The codes it used, which still count as used.
+	await promoBook(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
 	await leaveRecordings(env, userId);

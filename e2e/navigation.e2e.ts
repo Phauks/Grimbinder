@@ -50,7 +50,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		Social: ['Messages', 'Friends', 'Groups', 'Rulings', 'Forum'],
 		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
 		// its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'History'],
+		You: ['Profile', 'Achievements', 'History', 'Use a Code'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
