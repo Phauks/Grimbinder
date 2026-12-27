@@ -42,17 +42,17 @@
 	}
 
 	async function answer(file: File): Promise<Said> {
-		const sums = known.filter(({ hash }) => hash);
-		if (!sums.length) return { kind: 'cant' };
 		// A file of a size we never made can't be ours, however large it is to read.
-		const sized = sums.filter(({ size }) => size === undefined || size === file.size);
-		if (!sized.length) return { kind: 'not', file: file.name };
+		const sized = known.filter(({ size }) => size === undefined || size === file.size);
+		// "Not ours" tells someone to delete it, so only when every file it could be was compared.
+		const not: Said = sized.every(({ hash }) => hash)
+			? { kind: 'not', file: file.name }
+			: { kind: 'cant' };
+		if (!sized.some(({ hash }) => hash)) return not;
 		try {
 			const hash = await sha256Hex(new Uint8Array(await file.arrayBuffer()));
 			const ours = sized.find((each) => each.hash === hash);
-			return ours
-				? { kind: 'ours', file: file.name, name: ours.name }
-				: { kind: 'not', file: file.name };
+			return ours ? { kind: 'ours', file: file.name, name: ours.name } : not;
 		} catch {
 			return { kind: 'cant' };
 		}
