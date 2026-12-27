@@ -13,6 +13,8 @@
 		 * https address, which opens in a new tab.
 		 */
 		href?: ResolvedPathname | `https://${string}` | `mailto:${string}`;
+		/** A page of ours in a new tab, where leaving this one would drop a game or a call. */
+		newTab?: boolean;
 		/**
 		 * `solid`, `accent` and `danger` are raised keys; `quiet` is an outline (Trevor, 2026-12-22).
 		 * `accent` is the one main action in a group (e.g. Refresh).
@@ -35,10 +37,19 @@
 		children: Snippet;
 	}
 
-	let { icon, href, variant = 'solid', align = 'center', children, ...rest }: Props = $props();
+	let {
+		icon,
+		href,
+		newTab = false,
+		variant = 'solid',
+		align = 'center',
+		children,
+		...rest
+	}: Props = $props();
 	const look = useLook();
 	/** The theme's button style; a field keeps the drop-downs' look. */
 	const style = $derived(variant === 'field' ? undefined : look.current.buttons);
+	const away = $derived(newTab || !!href?.startsWith('https://'));
 	// A link keeps only the data attributes (test ids, data-way-back) and its accessible name
 	// (aria-label): button attributes such as `disabled` mean nothing on it.
 	const linkData = $derived(
@@ -56,8 +67,8 @@
 		data-align={align}
 		data-style={style}
 		{href}
-		target={href.startsWith('https://') ? '_blank' : undefined}
-		rel={href.startsWith('https://') ? 'noopener noreferrer' : undefined}
+		target={away ? '_blank' : undefined}
+		rel={away ? 'noopener noreferrer' : undefined}
 		{...linkData}
 	>
 		{#if icon}<Icon name={icon} />{/if}

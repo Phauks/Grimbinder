@@ -18,7 +18,7 @@ export const faq = {
 		'Yes. Press {createRoom} and share its code, then talk by voice, video and chat. The room can open your Discord call instead.',
 	'faq.ownCall': 'Can I run the call from my own computer?',
 	'faq.ownCall.answer':
-		"Yes. In your room, open {change} and choose {mine}. It needs a fast upload. You and your players can see each other's internet addresses unless they hide theirs.",
+		'Yes. Get the program from {downloads}, then turn on {offer} under {servers}. It needs a fast upload, and everyone can see your internet address.',
 	'faq.otherSites': 'Can another site or app show your public games?',
 	'faq.otherSites.answer':
 		"Yes. {address} lists what anyone can see on {join}'s {public} tab, without players' names. It's a list of schema.org Events, updated every minute.",

@@ -32,7 +32,7 @@ No web engine an app can use has Web Push. On Android the app gets a Web Push ad
 
 ## Carrying a room's call
 
-On Windows and Mac the app holds the call host program's engine (`programs/call-host`), so a host installs one program. Change call's Start asks for it (`carry_start`, `native/src/carry.rs`), and it runs only while a room uses it. `programs/call-host/carrier` starts it for both programs. The site gives a room's code and its key, and the app only ever connects it to our own site. Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`). Linux has no calls in its web engine, so hosts there use a browser and the call host program.
+On Windows and Mac the app holds the call host program's engine (`programs/call-host`), so a host installs one program. Offering this computer in Servers asks for it (`carry_start`, `native/src/carry.rs`), and it runs only while a room uses it. `programs/call-host/carrier` starts it for both programs. The site gives a room's code and its key, and the app only ever connects it to our own site. Closing the window while the call runs here asks first (`saloon-close`, `ClosingDialog.svelte`). Linux has no calls in its web engine, so hosts there use a browser and the call host program.
 
 ## What each web engine can't do
 

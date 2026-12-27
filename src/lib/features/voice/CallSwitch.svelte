@@ -1,9 +1,8 @@
 <script lang="ts">
+	import { BRAND } from '#lib/core/brand.ts';
 	import { PRIVATE_WITH, type PrivateWith } from '#lib/core/data/ruleset/parts/communication.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -31,8 +30,8 @@
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
 	 * (`storytellerOnly`).
 	 *
-	 * Change call moves the room's talking to Discord and back (Trevor, 2026-12-22); while it is
-	 * there, Voice and Video are off here and stay in place, disabled.
+	 * While the room talks on Discord (Servers), Voice and Video are off here and stay in place,
+	 * disabled.
 	 */
 	interface Props {
 		/** None until the game has a room: the switches keep their place, off. */
@@ -53,7 +52,6 @@
 	const off = $derived(!call || offline || readOnly);
 	/** The game never has voice or cameras, as a slow game: they can be turned off, not on. */
 	const noCall = $derived(!!call?.view && !hasCall(call.view.communication));
-	let placing = $state(false);
 	/**
 	 * A slow game keeps its chat for weeks, and all of it goes when chat is turned off. The switch
 	 * shows off while it asks, and Cancel puts it back.
@@ -118,7 +116,7 @@
 		checked={!!call?.recording.on}
 		disabled={off || !call?.recording.available || (!call.pro && !call.recording.on)}
 		note={call?.route.onHost
-			? t('voice.record.onHost')
+			? t('voice.record.onHost', { app: BRAND.shortName })
 			: call?.recording.available && !call.pro && !call.recording.on
 				? t('voice.record.needsPro')
 				: undefined}
@@ -135,15 +133,6 @@
 			disabled={off}
 			onChange={(on) => call?.control({ type: 'stream-allow', on })}
 		/>{/if}
-	<span class="place"
-		><Button
-			variant="quiet"
-			icon="callOpen"
-			disabled={off}
-			onclick={() => (placing = true)}
-			data-testid="call-place-open">{t('voice.discord.change')}</Button
-		></span
-	>
 	{#if nominations !== undefined}<div class="talk">
 			<WhoCanTalk
 				talk={call?.moderation.talk}
@@ -170,7 +159,6 @@
 	description={t('voice.chat.off.text')}
 	onConfirm={() => chatSwitch(false)}
 />
-{#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 
 <style>
 	.switches {
@@ -181,7 +169,6 @@
 		color: var(--on-surface-muted);
 		font-size: 0.9rem;
 	}
-	.place,
 	.talk {
 		display: grid;
 		grid-column: 1 / -1;

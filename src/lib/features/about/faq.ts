@@ -42,8 +42,9 @@ export function faqGroups(): readonly QuestionGroup[] {
 				{
 					question: t('faq.ownCall'),
 					answer: t('faq.ownCall.answer', {
-						change: t('voice.discord.change'),
-						mine: t('voice.mine')
+						downloads: t('shell.navDownloads'),
+						servers: t('voice.servers.title'),
+						offer: t('voice.servers.offer')
 					})
 				},
 				{
