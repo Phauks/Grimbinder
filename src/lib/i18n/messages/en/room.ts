@@ -314,6 +314,7 @@ export const room = {
 	'room.moved.room': 'Room {code}',
 	'room.moved.you': 'You’re {name}',
 	'room.moved.runs': 'You run it',
+	'room.moved.unread': 'Couldn’t look up the game',
 	'room.moved.mic': 'In the call, your microphone will be on.',
 	'room.moved.camera': 'In the call, your camera will be on.',
 	'room.moved.micAndCamera': 'In the call, your microphone and camera will be on.',

@@ -154,7 +154,14 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await nameSeat(web, 1, 'Ada');
 
 	await sessionSection(web, 'Online room');
-	await follow(web, 'Open in app', app, 'Trouble Brewing', 'You run it', 'Setup');
+	await follow(
+		web,
+		'Open in app',
+		app,
+		'Trouble Brewing',
+		'Storyteller: Trevor · You run it',
+		'Setup'
+	);
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
 	await expect(moved(web)).toContainText('You’re playing in the app now');
@@ -209,6 +216,8 @@ test('a link from someone else’s room changes nothing until the answer', async
 	await expect(moved(page)).toContainText('Continue your game here?');
 	const shown = `${mine.code.slice(0, 3)} ${mine.code.slice(3)}`;
 	await expect(moved(page)).toContainText(`It takes the place of room ${shown}`);
+	// Whose room it really is.
+	await expect(moved(page)).toContainText('Storyteller: Trevor');
 	await moved(page).getByRole('button', { name: 'Not now' }).tap();
 	await expect(moved(page)).toHaveCount(0);
 	expect(asked).toEqual([]);
@@ -217,6 +226,13 @@ test('a link from someone else’s room changes nothing until the answer', async
 	await page.goto(`${mine.board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(shown);
 	await theirs.context().close();
+});
+
+test('a game that can’t be looked up says so', async ({ page }) => {
+	await page.route('**/api/room/123456/move', (route) => route.abort());
+	await page.goto(`/#move=123456.${'ab'.repeat(32)}`);
+	await expect(moved(page)).toContainText('Couldn’t look up the game');
+	await expect(moved(page)).toContainText('Room 123 456');
 });
 
 test('a link that was used says so, with a way home', async ({ page }) => {
