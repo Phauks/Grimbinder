@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
-import { menuButton, openSettingsDialog, theMenu, menuAt, goTo } from './shell.ts';
+import { menuButton, openSettingsDialog, theMenu, menuAt, goTo, noNews } from './shell.ts';
 
 test('home page renders on a touch device', async ({ page }) => {
 	await page.goto('/');
@@ -56,13 +56,14 @@ test('the Worker answers its health check and rejects bad room codes', async ({ 
 test('the menu holds Help, App with the build line, and Legal; there is no footer', async ({
 	page
 }) => {
+	await noNews(page);
 	await page.goto('/');
 	await expect(page.getByRole('contentinfo')).toHaveCount(0);
 	const places = {
 		// Status opens its own site, with a new-tab mark.
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules'],
-		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
+		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
 	} as const;
 	let menu;
 	for (const [section, names] of Object.entries(places)) {
