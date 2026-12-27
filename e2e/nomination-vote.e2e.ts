@@ -70,7 +70,11 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(clock.getByRole('button', { name: 'Start the count' })).toBeDisabled();
 	await expect(clock.getByTestId('vote-countdown')).toHaveCount(0);
 	await expect(clock.getByRole('button', { name: 'Start the count' })).toBeEnabled();
-	await expect(clock).toContainText('0 of 3');
+	// The votes, those needed, and how many of the town are alive (Trevor, 2026-12-27).
+	for (const board of [page, cat, eve]) {
+		await expect(board.getByTestId('vote-count')).toHaveText(/^0\s*votes$/);
+		await expect(board.getByTestId('vote-sign')).toHaveText(/^3 needed\s*6\/8 alive$/);
+	}
 	// The day can't go on to the execution with a vote open.
 	await expect(page.getByRole('button', { name: 'Execution', exact: true })).toBeDisabled();
 
@@ -90,7 +94,7 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 
 	// The count goes round by itself, and waits when it is paused; a counted hand stays.
 	await clock.getByRole('button', { name: 'Start the count' }).tap();
-	await expect(vote).toContainText('2 of 3', { timeout: 15_000 });
+	await expect(cat.getByTestId('vote-count')).toHaveText(/^2\s*votes$/, { timeout: 15_000 });
 	await expect.poll(() => eveHeard).toEqual(['hand-bell']);
 	expect(catHeard).toContain('hand-bell');
 	await clock.getByRole('button', { name: 'Pause the count' }).tap();
@@ -387,15 +391,16 @@ test('under the Bishop the Storyteller nominates, and a hand worth three counts 
 	const chooser = page.getByRole('dialog', { name: /^Who nominated Gus/ });
 	await chooser.getByTestId('choose-storyteller').tap();
 	const clock = page.getByTestId('nomination-vote');
-	await expect(clock).toContainText('0 of');
+	await expect(clock.getByTestId('vote-count')).toHaveText(/^0/);
 	await expect(page.getByText('Only the Storyteller may nominate now.')).toHaveCount(0);
 
 	// What Cat's hand is worth shows once it is counted, on every board.
 	await cat.getByRole('button', { name: 'Raise hand' }).tap();
 	const vote = cat.getByTestId('nomination-vote');
-	await expect(vote).toContainText('0 of');
+	await expect(vote.getByTestId('vote-count')).toHaveText(/^0/);
 	await clock.getByRole('button', { name: 'Start the count' }).tap();
-	for (const board of [clock, vote]) await expect(board).toContainText('3 of', { timeout: 15_000 });
+	for (const board of [clock, vote])
+		await expect(board.getByTestId('vote-count')).toHaveText(/^3/, { timeout: 15_000 });
 	for (const board of [page, cat]) await expect(board.getByTestId('vote-hand')).toHaveText('+3');
 	await cat.screenshot({ path: `test-results/worth-player-${info.project.name}.png` });
 	await page.screenshot({ path: `test-results/worth-${info.project.name}.png` });

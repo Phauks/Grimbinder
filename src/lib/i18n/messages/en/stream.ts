@@ -54,7 +54,10 @@ export const stream = {
 	'stream.page.asleep': 'The town is asleep',
 	'stream.page.nominates': '{name} nominates',
 	'stream.page.votes': '{count} votes',
-	'stream.page.votesOf': '{count} of {needed} votes',
+	'stream.page.votesOf': {
+		one: '{count} vote, {needed} needed',
+		other: '{count} votes, {needed} needed'
+	},
 	'stream.page.talking': 'Talking now',
 	'stream.page.sound': 'Turn on sound',
 	'stream.page.over': 'This stream is over',

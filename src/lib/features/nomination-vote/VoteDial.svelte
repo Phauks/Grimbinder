@@ -17,25 +17,33 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import TalkingNow from './TalkingNow.svelte';
+	import SaloonFace from './SaloonFace.svelte';
 	import { votesShown, type DialPress, type ShownVote } from './vote-clock.ts';
+	import { voteTally, type VoteBlock, type VoteSeat } from './vote-tally.ts';
+	import VoteRim from './VoteRim.svelte';
+	import VoteSign from './VoteSign.svelte';
 
 	/**
-	 * The clock face in the middle of a vote: the votes so far in large figures, those needed
-	 * under them, who nominated whom on its top, and round its edge a mark for every player where
-	 * they sit, which fills as the count passes them. In a call the Storyteller is the face of the
-	 * clock, with the count on its foot (Trevor, 2026-12-24: their video "should not disappear
-	 * during nomination"); a clock with a face of its own has them small on its edge. A nomination
-	 * starts with 3, 2, 1 on it. It turns gold once there are enough votes. A clock from the Workshop puts
-	 * its own face and colours under the same count and marks, with a gold glow for enough, or a
-	 * second face of its own; its name plate goes behind the name. A scene is a picture for each
-	 * stage of the vote in the clock's place, with the count on a pill at its foot.
+	 * The clock face in the middle of a vote: the votes so far in large figures, and round its edge
+	 * a mark for every player where they sit, which lights as the count passes them (VoteRim). Above
+	 * it is who nominated whom; a sign beside it says how many votes are needed and how many players
+	 * are alive (VoteSign), under it, or over it where this device's own `controls` are under it. In
+	 * a call the Storyteller is the face of the clock, with the count on its foot (Trevor,
+	 * 2026-12-24: their video "should not disappear during nomination"); a clock with a face of its
+	 * own has them small on its edge. A nomination starts with 3, 2, 1 on it. It glows, and the sign
+	 * turns gold, once there are enough votes. A clock from the Workshop puts its own face and
+	 * colours under the same count and marks, and may have a second face for enough; its name plate
+	 * goes behind the name. A scene is a picture for each stage of the vote in the clock's place,
+	 * with the count on a pill at its foot.
 	 */
 	interface Props {
 		vote: ShownVote;
-		seats: readonly { seatId: SeatId; name: string }[];
+		seats: readonly VoteSeat[];
+		/** Who is on the block, for how many votes it takes to beat them. */
+		block?: VoteBlock;
 		/** Each seat's direction from the middle, in degrees clockwise from straight right. */
 		angles: ReadonlyMap<SeatId, number>;
-		/** This device's own part in it, on the clock's foot. */
+		/** This device's own part in it, under the clock. */
 		controls?: Snippet;
 		/** Makes the clock a button, with what a tap does next at its foot. */
 		press?: DialPress;
@@ -45,14 +53,16 @@
 		clock?: ClockLook;
 		/** The 3, 2, 1 at the start of the nomination, then 0. */
 		countdown?: number;
-		/** The clock's width and its foot's size, in px, for what keeps clear of them. */
+		/** The clock's width and the size of what is over and under it, in px, for what keeps clear. */
 		width?: number;
-		foot?: { w: number; h: number };
+		over?: { w: number; h: number };
+		under?: { w: number; h: number };
 	}
 
 	let {
 		vote,
 		seats,
+		block,
 		angles,
 		controls,
 		press,
@@ -60,7 +70,8 @@
 		clock,
 		countdown = 0,
 		width = $bindable(0),
-		foot = $bindable({ w: 0, h: 0 })
+		over = $bindable({ w: 0, h: 0 }),
+		under = $bindable({ w: 0, h: 0 })
 	}: Props = $props();
 
 	const votes = $derived(votesShown(vote));
@@ -70,9 +81,9 @@
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const host = $derived(clockFace(call));
+	const own = $derived(!clock?.face && !clock?.scene);
 	/** The app's own clock has the Storyteller for its face. */
-	const faced = $derived(!!host && !clock?.face && !clock?.scene);
-	const passed = $derived(new Set(vote.order.slice(0, vote.counted)));
+	const faced = $derived(!!host && own);
 	const enough = $derived(!vote.hidden && vote.needed !== undefined && votes >= vote.needed);
 	const scene = $derived(
 		clock?.scene &&
@@ -84,18 +95,26 @@
 		vote.hidden
 			? t('nomination-vote.hidden')
 			: vote.needed === undefined
-				? t('nomination-vote.countOnly', { votes })
-				: t('nomination-vote.count', { votes, needed: vote.needed })
+				? t('nomination-vote.countOnly', { count: votes })
+				: t('nomination-vote.count', { count: votes, needed: vote.needed })
 	);
+	const tally = $derived(voteTally(vote, seats, block));
+	/** Over the clock, so Raise hand stays right under it. */
+	const signOver = $derived(!!controls && !vote.outcome);
+	/** On the clock's foot with the count, on the Storyteller's own face. */
+	const signOnFoot = $derived(faced && !signOver);
 </script>
 
-<!-- What a tap does next: at the clock's foot, or on a scene's pill beside the count. -->
+<!-- What a tap does next: at the clock's foot, or on a pill beside the count. -->
 {#snippet next({ icon }: DialPress)}
 	<span class="glyph"><Icon name={icon} weight={icon === 'check' ? 'bold' : 'fill'} /></span>
 {/snippet}
 
+{#snippet sign()}<VoteSign {tally} beats={tally.beats && nameOf(tally.beats)} {enough} />{/snippet}
+
 <div
 	class="dial"
+	class:own
 	class:pictured={!!clock?.face}
 	class:scene={!!clock?.scene}
 	class:faced
@@ -109,52 +128,49 @@
 	style:background-image={scene ? `url(${scene})` : undefined}
 	bind:clientWidth={width}
 >
+	{#if own}<SaloonFace plain={faced} />{/if}
 	{#if call && host}<span class="host" data-testid="vote-host"
 			><CallFaceView face={host} speaking={call.speaking.includes(STORYTELLER)} bare /></span
 		>{/if}
-	{#if !clock?.scene}<svg class="marks" viewBox="-50 -50 100 100" aria-hidden="true">
-			{#each vote.order as seatId (seatId)}
-				{@const angle = angles.get(seatId)}
-				{#if angle !== undefined}<line
-						x1="39"
-						x2="45"
-						transform="rotate({angle})"
-						data-passed={passed.has(seatId) || undefined}
-						data-hand={vote.hands.includes(seatId) || undefined}
-					/>{/if}
-			{/each}
-		</svg>{/if}
-	<div class="talk"><span class="leave"><TalkLeave /></span><TalkingNow {seats} /></div>
-	{#if nominee && !vote.outcome}<span
-			class="nominee"
-			class:pair={!!nominator && !clock?.plate}
-			class:plated={!!clock?.plate}
-			style={clock?.plate && plateStyle(clock.plate)}
-			>{#if nominator && !clock?.plate}<PlayerBadge name={nominator} /><svg
-					class="to"
-					viewBox="0 0 24 12"
-					role="img"
-					aria-label={t('nomination-vote.nominated')}><path d="M1 6H21M16 1l5.5 5-5.5 5" /></svg
-				>{/if}<PlayerBadge name={nominee} /></span
-		>{/if}
+	{#if !clock?.scene}<VoteRim {vote} {angles} style={own ? 'bulbs' : clock?.rim} />{/if}
+	<div class="over">
+		<div class="talk"><span class="leave"><TalkLeave /></span><TalkingNow {seats} /></div>
+		<div class="top" bind:clientWidth={over.w} bind:clientHeight={over.h}>
+			{#if nominee && !vote.outcome}<span
+					class="nominee"
+					class:pair={!!nominator && !clock?.plate}
+					class:plated={!!clock?.plate}
+					style={clock?.plate && plateStyle(clock.plate)}
+					>{#if nominator && !clock?.plate}<PlayerBadge name={nominator} /><svg
+							class="to"
+							viewBox="0 0 24 12"
+							role="img"
+							aria-label={t('nomination-vote.nominated')}><path d="M1 6H21M16 1l5.5 5-5.5 5" /></svg
+						>{/if}<PlayerBadge name={nominee} /></span
+				>{/if}
+			{#if signOver}<span class="board" data-enough={enough || undefined}>{@render sign()}</span
+				>{/if}
+		</div>
+	</div>
 	{#if countdown}<span class="countdown" role="timer" data-testid="vote-countdown"
 			>{intl.number(countdown)}</span
 		>{/if}
-	<span
+	<div
 		class="count"
-		data-press={!!press || undefined}
-		role="status"
-		aria-label={label}
-		data-testid="vote-count"
+		class:board={faced || !!clock?.scene}
+		class:card={signOnFoot}
+		data-enough={enough || undefined}
 	>
-		{#if vote.hidden}<span class="votes"><Icon name="vote" /></span>{:else}
-			<span class="votes">{votes}</span>
-			{#if vote.needed !== undefined}<span class="needed"
-					>{t('nomination-vote.needed', { needed: vote.needed })}</span
-				>{/if}
-		{/if}
-		{#if press && (clock?.scene || faced) && !vote.outcome}{@render next(press)}{/if}
-	</span>
+		<span class="tally" role="status" aria-label={label} data-testid="vote-count"
+			>{#if vote.hidden}<span class="votes"><Icon name="vote" /></span>{:else}<span class="votes"
+					>{votes}</span
+				><span class="word">{t('nomination-vote.log.votes', { count: votes })}</span
+				>{/if}{#if press && !vote.outcome && (faced || clock?.scene)}{@render next(
+					press
+				)}{/if}</span
+		>
+		{#if signOnFoot}{@render sign()}{/if}
+	</div>
 	{#if press}<button
 			type="button"
 			class="press"
@@ -168,9 +184,12 @@
 	{#if onCancel}<span class="cancel"
 			><IconButton icon="close" label={t('common.cancel')} onclick={onCancel} /></span
 		>{/if}
-	{#if controls}<div class="controls" bind:clientWidth={foot.w} bind:clientHeight={foot.h}>
-			{@render controls()}
-		</div>{/if}
+	<div class="under" bind:clientWidth={under.w} bind:clientHeight={under.h}>
+		{#if !signOver && !signOnFoot}<span class="board" data-enough={enough || undefined}
+				>{@render sign()}</span
+			>{/if}
+		{#if controls}<div class="controls">{@render controls()}</div>{/if}
+	</div>
 </div>
 
 <style>
@@ -179,26 +198,26 @@
 		display: grid;
 		place-items: center;
 		/* A token's worth on a phone, so it lies between the reminders; larger where there is room. */
-		--dial: max(calc(5.25 * var(--u)), calc(0.2 * var(--board)));
+		--dial: max(calc(5.5 * var(--u)), calc(0.25 * var(--board)));
+		--dial-text: max(0.85rem, calc(0.1 * var(--dial)));
 		inline-size: var(--dial);
 		block-size: var(--dial);
 		border-radius: 50%;
-		background: radial-gradient(circle at 50% 35%, var(--surface-raised), var(--surface));
+		box-shadow: var(--shadow);
+		transition: box-shadow var(--duration-slow);
+	}
+	.dial.own {
+		--marks: var(--heading);
+		color: var(--on-token);
+	}
+	.dial[data-enough]:not(.scene) {
 		box-shadow:
-			inset 0 0 0 calc(0.125 * var(--u)) var(--heading),
-			var(--shadow);
-		color: var(--on-surface);
-		transition:
-			background-color var(--duration-slow),
-			color var(--duration-slow);
+			0 0 0 calc(0.16 * var(--u)) var(--heading),
+			0 0 calc(1.2 * var(--u)) calc(0.3 * var(--u)) var(--heading);
 	}
-	.dial[data-enough] {
-		background: var(--heading);
-		color: var(--surface);
-	}
-	.marks {
-		position: absolute;
-		inset: 0;
+	/* The brass is its edge already. */
+	.dial.own[data-enough] {
+		box-shadow: 0 0 calc(1.2 * var(--u)) calc(0.3 * var(--u)) var(--heading);
 	}
 	/* The Storyteller, inside the marks, with the count and what a tap does next on the clock's foot. */
 	.host {
@@ -206,11 +225,12 @@
 		pointer-events: none;
 	}
 	.dial.faced {
-		--dial: max(calc(6 * var(--u)), calc(0.25 * var(--board)));
+		--dial: max(calc(6.5 * var(--u)), calc(0.28 * var(--board)));
+		--dial-text: max(0.85rem, calc(0.09 * var(--dial)));
 		place-items: end center;
 	}
 	.dial.faced .host {
-		inset: 14%;
+		inset: 16%;
 		transition: filter var(--duration-slow);
 	}
 	.dial.faced.starting .host {
@@ -235,136 +255,124 @@
 		font-variant-numeric: tabular-nums;
 		line-height: 1;
 	}
+	/* Over the Storyteller, darkened. */
+	.dial.faced .countdown {
+		color: var(--on-surface);
+	}
 	/* The 3, 2, 1 is in the count's place, unless that is on the clock's foot. */
 	.dial.starting:not(.faced, .scene) :is(.count, .glyph) {
 		visibility: hidden;
 	}
-	line {
-		stroke: currentcolor;
-		stroke-width: 3;
-		stroke-linecap: round;
-		opacity: 0.25;
-	}
-	line[data-hand] {
-		opacity: 0.6;
-	}
-	line[data-passed][data-hand] {
-		stroke: var(--heading);
-		stroke-width: 6;
-		opacity: 1;
-	}
-	.dial[data-enough] line[data-passed][data-hand] {
-		stroke: var(--surface);
-	}
 	/* A clock of someone's own: the app only writes on it, inside its rim. */
 	.dial.pictured {
 		background: var(--face) center / cover no-repeat;
-		box-shadow: var(--shadow);
 		color: var(--numbers);
-	}
-	.dial.pictured[data-enough] {
-		box-shadow:
-			0 0 0 calc(0.16 * var(--u)) var(--heading),
-			0 0 calc(1.2 * var(--u)) calc(0.3 * var(--u)) var(--heading);
 	}
 	/* Its own face says so. */
 	.dial.pictured.own-enough[data-enough] {
 		box-shadow: var(--shadow);
 	}
-	.dial.pictured svg {
-		color: var(--marks);
-	}
-	.dial.pictured line[data-passed][data-hand] {
-		stroke: var(--counted);
-	}
 	/* A scene in the clock's place, larger than one, with the count on a pill at its foot. */
 	.dial.scene {
+		--dial: max(calc(5.25 * var(--u)), calc(0.2 * var(--board)));
 		inline-size: calc(1.5 * var(--dial));
 		block-size: calc(1.5 * var(--dial));
 		place-items: end center;
 		border-radius: 0;
 		background: center / contain no-repeat;
 		box-shadow: none;
-		color: var(--on-surface);
 	}
-	.dial:is(.scene, .faced) .count {
-		display: flex;
-		align-items: baseline;
-		gap: 0.3em;
-		padding: 0.2em 0.7em;
+	/* Words on the board beside the clock, or on its foot. */
+	.board {
+		padding: 0.3em 0.8em;
 		border-radius: var(--radius-full);
 		background: var(--surface);
 		box-shadow:
-			inset 0 0 0 calc(0.125 * var(--u)) var(--heading),
+			inset 0 0 0 calc(0.09 * var(--u)) var(--heading),
 			var(--shadow);
+		color: var(--on-surface);
+		font-size: var(--dial-text);
+		transition:
+			background-color var(--duration-slow),
+			color var(--duration-slow);
+	}
+	.board[data-enough] {
+		background: var(--heading);
+		color: var(--surface);
+		--sign-line: currentcolor;
+	}
+	/* Over the clock's own picture, whatever came before it. */
+	.count {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		line-height: 1;
+	}
+	.count.board {
+		translate: 0 45%;
+	}
+	/* With the sign: most of it hangs under the clock, clear of the Storyteller's face. */
+	.count.card {
+		border-radius: var(--radius-md);
+		translate: 0 60%;
+	}
+	.dial.scene .count {
 		translate: 0 25%;
 	}
-	.dial.faced .controls {
-		inset-block-start: calc(100% + 0.7 * var(--u));
+	.tally {
+		display: grid;
+		justify-items: center;
 	}
-	.dial.faced .count {
-		position: relative;
-		padding: 0.15em 0.6em;
-		translate: 0 35%;
+	.count.board .tally {
+		display: flex;
+		align-items: baseline;
+		gap: 0.3em;
 	}
-	.dial.faced .votes {
+	.votes {
+		font-size: calc(0.31 * var(--dial));
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 0.95;
+		--icon-size: calc(0.31 * var(--dial));
+	}
+	.word {
+		font-size: max(0.75rem, calc(0.095 * var(--dial)));
+		font-weight: 700;
+	}
+	.count.board .votes {
 		font-size: calc(0.2 * var(--dial));
 		--icon-size: calc(0.2 * var(--dial));
 	}
-	.dial.faced .needed {
-		font-size: max(0.9rem, calc(0.12 * var(--dial)));
+	.count.board .word {
+		font-size: 1.1em;
 	}
-	.dial.faced .glyph {
-		align-self: center;
-		--icon-size: calc(0.15 * var(--dial));
-	}
-	.dial.scene .glyph {
-		align-self: center;
-		--icon-size: calc(0.2 * var(--dial));
-	}
-	.dial:is(.scene, .faced)[data-enough] .count {
-		background: var(--heading);
-		color: var(--surface);
-	}
-	.dial.scene .votes {
-		font-size: calc(0.24 * var(--dial));
-		--icon-size: calc(0.24 * var(--dial));
-	}
-	.dial.scene .needed {
-		font-size: max(0.95rem, calc(0.15 * var(--dial)));
-	}
-	/* The whole face is the button; its next step sits under the count, clear of the name. */
+	/* The whole face is the button; its next step sits under the count. */
 	.press {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: end center;
-		padding: 0 0 calc(0.09 * var(--dial));
+		padding: 0 0 calc(0.185 * var(--dial));
 		border: 0;
 		border-radius: 50%;
 		background: none;
-		color: var(--heading);
-		cursor: pointer;
-	}
-	.dial[data-enough] .press {
 		color: inherit;
+		cursor: pointer;
 	}
 	.press:disabled {
 		cursor: default;
 	}
 	.glyph {
 		display: grid;
-		--icon-size: calc(0.2 * var(--dial));
+		--icon-size: calc(0.13 * var(--dial));
 	}
-	.dial.pictured .press {
-		padding-block-end: calc(0.17 * var(--dial));
-		color: inherit;
-	}
-	.dial.pictured .glyph {
+	.count.board .glyph {
+		align-self: center;
 		--icon-size: calc(0.15 * var(--dial));
 	}
-	.count[data-press] {
-		translate: 0 calc(-0.06 * var(--dial));
+	/* Room for the next step under it. */
+	.dial:has(.press .glyph) .count {
+		translate: 0 calc(-0.075 * var(--dial));
 	}
 	/* On the clock's edge: its full tap target reaches outwards, so a tap on the face is never it. */
 	.cancel {
@@ -387,11 +395,31 @@
 		position: relative;
 		--icon-size: 0.9rem;
 	}
-	.nominee {
+	.over,
+	.top,
+	.under {
+		display: grid;
+		justify-items: center;
+	}
+	.over,
+	.under {
 		position: absolute;
-		inset-block-start: 0;
-		translate: 0 -50%;
-		font-size: 1rem;
+		inline-size: max-content;
+	}
+	.over {
+		inset-block-end: calc(100% + 0.25 * var(--u));
+		gap: calc(0.35 * var(--u));
+	}
+	.top {
+		gap: calc(0.2 * var(--u));
+	}
+	.under {
+		inset-block-start: calc(100% + 0.25 * var(--u));
+		gap: calc(0.25 * var(--u));
+	}
+	/* Clear of the count on the clock's foot. */
+	.dial:is(.faced, .scene) .under {
+		inset-block-start: calc(100% + 0.12 * var(--dial) + 0.3 * var(--u));
 	}
 	/* Who nominated whom, on one plate. */
 	.pair {
@@ -404,7 +432,6 @@
 		box-shadow: var(--shadow);
 		color: var(--on-surface);
 		white-space: nowrap;
-		translate: 0 -65%;
 	}
 	.to {
 		inline-size: 1.5em;
@@ -419,8 +446,6 @@
 	.nominee.plated {
 		display: grid;
 		align-items: center;
-		/* Taller than the pill, so it sits higher, clear of the count. */
-		translate: 0 -75%;
 		/* As wide as the name needs with the plate's ends beside it, wider than the clock if so. */
 		inline-size: max-content;
 		max-inline-size: calc(2 * var(--dial));
@@ -433,34 +458,8 @@
 		box-shadow: none;
 		color: var(--plate-text);
 	}
-	.count {
-		display: grid;
-		justify-items: center;
-		line-height: 1;
-	}
-	.votes {
-		font-size: calc(0.38 * var(--dial));
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		--icon-size: calc(0.38 * var(--dial));
-	}
-	.needed {
-		font-size: max(0.95rem, calc(0.15 * var(--dial)));
-		font-weight: 600;
-		opacity: 0.8;
-	}
-	.dial.pictured .votes {
-		font-size: calc(0.33 * var(--dial));
-	}
-	.dial.pictured .needed {
-		font-size: max(0.8rem, calc(0.115 * var(--dial)));
-		opacity: 1;
-	}
-	/* Above the name on the clock's top: who can talk, and out of a private talk, whose middle
-	   a vote takes. */
+	/* Who can talk, and out of a private talk, whose middle a vote takes. */
 	.talk {
-		position: absolute;
-		inset-block-end: calc(100% + 0.6 * var(--u));
 		display: grid;
 		justify-items: center;
 		gap: var(--space-2);
@@ -471,8 +470,6 @@
 		--button-radius: var(--radius-full);
 	}
 	.controls {
-		position: absolute;
-		inset-block-start: calc(100% - 0.75 * var(--u));
 		display: flex;
 		align-items: center;
 		white-space: nowrap;
