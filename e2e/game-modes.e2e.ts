@@ -2101,7 +2101,7 @@ test('How to win opens the Script preview: each team, the game mode and the scri
 	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
 	await expect(modeLines).toHaveCount(2);
 	await expect(modeLines.first()).toContainText('Two Towns and a Boomdandy');
-	await expect(modeLines.first()).toContainText('after day 5');
+	await expect(modeLines.first()).toContainText('After day 5');
 });
 
 test(
