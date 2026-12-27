@@ -88,7 +88,7 @@ export async function recordMessage(
 	message: RecordMessage
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
-	// Nothing hears the call while the Storyteller's own computer carries it.
+	// Nothing hears the call while someone's own computer carries it.
 	if (message.type === 'voice-record' && message.on && callHostId(ctx)) return false;
 	return oneAtATime(ctx, () => applyMessage(ctx, env, speaker, message));
 }
@@ -248,7 +248,7 @@ export async function tellRecording(
 	recorded: string[],
 	names: Record<string, string> | undefined
 ): Promise<void> {
-	// It waits while the Storyteller's own computer carries the call, and says so, cameras included.
+	// It waits while someone's own computer carries the call, and says so, cameras included.
 	const available = recordAvailable(env) && !callHostId(ctx);
 	if (available) await followSeats(ctx, env, sockets);
 	const state = await loadRecord(ctx);

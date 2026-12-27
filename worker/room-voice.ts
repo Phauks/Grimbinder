@@ -19,7 +19,7 @@ import {
 } from '../src/lib/core/sync/room-voice.ts';
 import { canReact } from '../src/lib/core/sync/room-reactions.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
-import { CAMERA, SPARE, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
+import { CAMERA, SPARE } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
 	storytellerOnly,
@@ -43,7 +43,15 @@ import {
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { forgetChat, settleChat, type ChatHost } from './room-kept-chat.ts';
 import { chatMessage, isChatMessage, sendKeptChat } from './room-voice-chat.ts';
-import { callHostId, callReady, callSfu, programAsked, tellCallHost } from './call-host.ts';
+import { callHostId, callSfu, type CallRoom } from './call-host.ts';
+import {
+	callReady,
+	computerMessage,
+	computersFollow,
+	isComputerMessage,
+	tellProgram,
+	tellServers
+} from './call-computers.ts';
 import { changed } from './room-voice-changes.ts';
 import { syncLocks } from './room-voice-locks.ts';
 import { isScreenMessage, screenChange, screenView } from './room-screens.ts';
@@ -57,12 +65,12 @@ import {
 	noteUnseen,
 	syncLarge,
 	syncOne,
+	switchTrack,
 	syncStarted,
 	type SfuState
 } from './room-voice-sync.ts';
 import {
 	followStream,
-	loadPages,
 	pageListeners,
 	syncStreamPages,
 	tellPages,
@@ -74,7 +82,7 @@ import { isSuspended, type AccountEnv } from './account/objects.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 import type { PushEnv } from './push.ts';
 import { socketAccount } from './room-accounts.ts';
-import { proPayer } from './room-pro.ts';
+import { proPayer, sendsHd } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import type { Attachment } from './room-sockets.ts';
 import {
@@ -114,6 +122,21 @@ export interface VoiceHost extends ChatHost {
 	env: VoiceEnv;
 	/** Chat was turned off: what the room itself keeps of it goes too (slow-chat.ts). */
 	chatOff?(): Promise<void>;
+	load?(): Promise<RoomState | undefined>;
+}
+
+/** The room as the programs that can carry its call need it. */
+export function callRoom(host: VoiceHost, room?: RoomState): CallRoom {
+	const load = async () => (await host.load?.()) ?? room;
+	const later = (step: (now: RoomState) => Promise<void>) =>
+		host.ctx.waitUntil(load().then((now) => now && step(now)));
+	const live: CallRoom = {
+		ctx: host.ctx,
+		load,
+		moved: () => later((now) => callMoved(host, now)),
+		changed: () => later(() => tellServers(live))
+	};
+	return live;
 }
 
 /**
@@ -132,10 +155,6 @@ export async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 	return { pubs: {}, pulls: {}, pending: {}, dirty: {}, ...(onHost && { onHost }) };
 }
 
-/** HD faces: with Pro, or on the Storyteller's own computer, where they cost us nothing. */
-const sendsHd = async (ctx: DurableObjectState) =>
-	callHostId(ctx) !== undefined || (await proPayer(ctx)) !== undefined;
-
 /** Tells every voice socket what it may know of the voice room. */
 async function tellViews(
 	ctx: DurableObjectState,
@@ -143,7 +162,7 @@ async function tellViews(
 	room: RoomState
 ): Promise<void> {
 	const onHost = callHostId(ctx) !== undefined;
-	const pro = await sendsHd(ctx);
+	const paid = (await proPayer(ctx)) !== undefined;
 	const mod = voice?.screens ? await loadModeration(ctx) : undefined;
 	const roster = rosterOf(room);
 	const shown = shownOf(room);
@@ -174,28 +193,14 @@ async function tellViews(
 			...(voice.noChat && { noChat: true as const }),
 			...(voice.discord && { discord: voice.discord }),
 			...(unsent.length > 0 && { cantSend: unsent }),
-			...(pro && { pro: true as const }),
+			...((onHost || paid) && { pro: true as const }),
+			...(paid && { paid: true as const }),
 			...(onHost && { onHost: true as const }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo }),
 			...(keeps && { keepsChat: true as const })
 		});
 	}
-}
-
-/**
- * A device turned its camera or microphone on or off: whether that changed anything. Back on,
- * its tracks of that kind may be asked for again at once.
- */
-function switchTrack(pub: Publication, type: 'voice-camera' | 'voice-mic', on: boolean): boolean {
-	const flag = type === 'voice-camera' ? 'cameraOff' : 'micOff';
-	if (!pub[flag] === on) return false;
-	if (on) {
-		delete pub[flag];
-		const kind = type === 'voice-camera' ? 'video' : 'audio';
-		for (const track of pub.tracks) if (track.kind === kind) delete pub.empty?.[track.name];
-	} else pub[flag] = true;
-	return true;
 }
 
 /** What a device in the call is told of the data limit: it opens or lets go of its camera. */
@@ -232,9 +237,8 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				)
 			)
 		);
-		// Every phone's session at once: the SFU lets different sessions change side by side, and
-		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
-		// held up every phone, and every message the room had queued, for the sum of them.
+		// Every device's session at once: the SFU lets them change side by side, and adding tracks to
+		// one can take seconds (measured Dec 17: 8 s), which would hold up everyone after it.
 		await Promise.all(
 			Object.keys(state.pubs).map(async (speaker) => {
 				try {
@@ -254,7 +258,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		pagesRetry = await syncStreamPages(host.ctx, sfu, state, { voice, roster, mod, level }, room);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
-	await tellCallHost(host.ctx, room, state.pubs, (await loadPages(host.ctx)).pubs);
+	await tellProgram(host.ctx, room, state.pubs);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
 	const retry = Math.min(nextRetry(state, Date.now()) ?? Infinity, pagesRetry ?? Infinity);
 	retryLater(host, room, Number.isFinite(retry) ? retry : undefined);
@@ -289,8 +293,7 @@ function retryLater(host: VoiceHost, room: RoomState, at: number | undefined): v
 
 /**
  * Starts and stops recording's streams to match the call as it is when the step runs
- * (room-transcribe.ts), on the streams' own queue. `off`: the call is ending, stop them all.
- * A call on the Storyteller's own computer has none: they come from our call service.
+ * (room-transcribe.ts), on their own queue: none on someone's own computer, or once it is `off`.
  */
 function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Promise<void> {
 	return serial(
@@ -399,8 +402,8 @@ export function voiceMessage(
 		if (message.type !== 'voice-record-me') return step(message);
 		return checkedChoice(host.ctx, host.env, ws, message).then(step);
 	}
-	if (message.type === 'voice-program')
-		return programAsked(host.ctx, message, () => host.ctx.waitUntil(callMoved(host, room)));
+	if (isComputerMessage(message))
+		return computerMessage(callRoom(host, room), room, speaker, message);
 	// In at once, so chat reaches this device while its call waits its turn behind the SFU's calls.
 	if (message.type === 'voice-ready') {
 		const now = (ws.deserializeAttachment() as Speaking | null) ?? who;
@@ -479,7 +482,8 @@ async function voiceStep(
 		const voice = await loadVoice(ctx);
 		try {
 			if (message.type === 'voice-ready') {
-				send(ws, await callReady(host, room));
+				send(ws, (await callReady(host, room))(speaker));
+				await tellServers(callRoom(host, room), ws);
 				const left = await welcomeToStream(host, ws, speaker, room);
 				await tellViews(ctx, voice, room);
 				await sendKeptChat(host, voice, room, { ws, speaker });
@@ -746,6 +750,7 @@ export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<vo
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
 		if (regame) await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+		await computersFollow(callRoom(host, room), room);
 	});
 }
 
@@ -770,7 +775,7 @@ export function voiceSocketGone(
 }
 
 /**
- * The call moved to the Storyteller's program (call-host.ts), or back to our servers: every
+ * The call moved to a program on someone's computer (call-host.ts), or back to our servers: every
  * device joins again, as it does when its room socket comes back.
  */
 export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
@@ -790,6 +795,6 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		// Recording waits while the program carries the call (room-record.ts), so its mark goes too.
 		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 		const ready = await callReady(host, room);
-		for (const { ws } of voiceSockets(host.ctx)) send(ws, ready);
+		for (const { ws, speaker } of voiceSockets(host.ctx)) send(ws, ready(speaker));
 	});
 }

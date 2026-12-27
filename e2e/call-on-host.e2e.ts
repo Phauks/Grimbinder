@@ -1,13 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
+import { BRAND } from '../src/lib/core/brand.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { openPane } from './players.ts';
+import { toCall } from './table-rooms.ts';
 import { openTab, playerFrame } from './tabs.ts';
 
-// A call that the Storyteller's own computer carries (plan M197): choosing it in Change call, and
-// what each player is asked before their device connects to that computer. The program is played by
-// this test, over the socket the real one opens; its own tests are in programs/call-host.
+// A call that someone's own computer carries (plan M197): offering it in Servers, the Storyteller's
+// pick, its owner's yes, and what each person is asked before their device connects to it. The
+// program is played by this test, over the socket the real one opens; its own tests are in
+// programs/call-host.
 test.use({
 	channel: 'chromium',
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
@@ -26,10 +29,8 @@ async function program(baseURL: string, code: string, key: string): Promise<() =
 		headers
 	});
 	const say = (message: object) => ws.send(JSON.stringify(message));
-	let up = 7;
 	ws.onmessage = ({ data }) => {
 		const asked = JSON.parse(String(data)) as { type: string; id: number };
-		if (asked.type === 'speed') say({ type: 'speed', up: (up = 22) });
 		if (asked.type === 'ask')
 			say({ type: 'answer', id: asked.id, status: 200, body: { sessionId: `s${asked.id}` } });
 	};
@@ -37,7 +38,7 @@ async function program(baseURL: string, code: string, key: string): Promise<() =
 		ws.onopen = open;
 		ws.onerror = () => failed(new Error('The room turned the program away'));
 	});
-	say({ type: 'speed', up });
+	say({ type: 'speed', up: 22 });
 	const beat = setInterval(() => say({ type: 'beat' }), 1000);
 	return () => {
 		clearInterval(beat);
@@ -45,17 +46,35 @@ async function program(baseURL: string, code: string, key: string): Promise<() =
 	};
 }
 
-/** Change call, from the pane's Call view. */
-async function changeCall(page: Page) {
-	const pane = await openPane(page, 'Call');
-	await pane.getByTestId('call-place-open').tap();
-	return page.getByRole('dialog', { name: 'Call', exact: true });
+const OURS = `${BRAND.shortName} servers`;
+
+/** Servers, in the pane's Call view. */
+async function serversOf(page: Page) {
+	return (await toCall(page)).getByTestId('call-servers');
 }
 
-async function pickPlace(page: Page, name: string): Promise<void> {
-	await page.getByTestId('call-where').tap();
-	await page.getByRole('option', { name }).tap();
+const server = (servers: Locator, name: string) =>
+	servers.getByRole('radio', { name: new RegExp(`^${name}`) });
+
+/** Everyone's switch, on: the first time, they say they are 18 or over. */
+async function offers(page: Page, servers: Locator): Promise<void> {
+	await servers.getByText('Offer my computer').tap();
+	const adult = page.getByRole('alertdialog');
+	await expect(adult).toContainText('Every player can see your computer’s internet address');
+	await adult.getByText('I’m 18 or over').tap();
+	await adult.getByRole('button', { name: 'Confirm' }).tap();
 }
+
+/** This computer has the program already, and nothing on this machine takes its link. */
+const hasProgram = (page: Page) =>
+	page.addInitScript(() => {
+		localStorage.setItem('grim-games:call-program:v1', 'true');
+		addEventListener('click', (event) => {
+			const link = event.target;
+			if (link instanceof HTMLAnchorElement && link.protocol === 'grim-games-host:')
+				event.preventDefault();
+		});
+	});
 
 /** Sits the player `name` in the first seat, where a retry's new game has them already. */
 async function takeSeat(player: Page, name: string): Promise<void> {
@@ -87,106 +106,93 @@ async function roomWithVoice(page: Page): Promise<string> {
 	return code;
 }
 
-/** Change call at Your computer, once the Storyteller has said they're 18 or over. */
-async function askForMine(page: Page) {
-	const call = await changeCall(page);
-	await pickPlace(page, 'Your computer');
-	const adult = page.getByRole('alertdialog');
-	await expect(adult).toContainText('Every player can see your computer’s internet address');
-	await adult.getByText('I’m 18 or over').tap();
-	await adult.getByRole('button', { name: 'Confirm' }).tap();
-	return call;
-}
-
-test('the Storyteller moves the call to their computer, and a player is asked first', async ({
+test('a player offers their computer, the Storyteller picks it, and everyone is asked first', async ({
+	page,
 	browser,
 	baseURL
 }, testInfo) => {
-	test.setTimeout(120_000);
-	const context = await browser.newContext({ ...testInfo.project.use, userAgent: COMPUTER });
-	const page = await context.newPage();
-	await page.addInitScript(() => {
-		// This computer has the program already.
-		localStorage.setItem('grim-games:call-program:v1', 'true');
-		// Nothing on this machine takes the link that opens it.
-		addEventListener('click', (event) => {
-			const link = event.target;
-			if (link instanceof HTMLAnchorElement && link.protocol === 'grim-games-host:')
-				event.preventDefault();
-		});
-	});
+	test.setTimeout(90_000);
 	const code = await roomWithVoice(page);
-	const call = await askForMine(page);
-	const mine = call.getByTestId('call-mine');
-	await expect(mine).toContainText('Not open');
-	await expect(mine).toContainText('Not tested yet');
-	await expect(mine).toContainText('Windows warns you the first time');
-	const save = call.getByRole('button', { name: 'Save' });
-	await expect(save).toBeDisabled();
-	const height = (await mine.boundingBox())!.height;
+	const servers = await serversOf(page);
+	await expect(server(servers, OURS)).toBeChecked();
 
-	const made = page.waitForResponse((answer) => answer.url().endsWith('/call-host'));
-	await mine.getByRole('button', { name: 'Open it' }).tap();
-	const { key } = (await (await made).json()) as { key: string };
-	const close = await program(baseURL!, code, key);
-	await expect(mine).toContainText('Open on this computer');
-	await expect(mine).toContainText('Upload 7.0 Mbps');
-	await expect(save).toBeEnabled();
-	await mine.getByRole('button', { name: 'Test again' }).tap();
-	await expect(mine).toContainText('Upload 22 Mbps');
-	await expect(mine).toContainText('in HD');
-	expect((await mine.boundingBox())!.height).toBe(height);
-
-	// Somebody in the room before the call moves.
 	const theirs = await browser.newContext({
 		...testInfo.project.use,
+		userAgent: COMPUTER,
 		permissions: ['microphone', 'camera']
 	});
-	const player = await theirs.newPage();
-	await player.goto(`/join/${code}`);
-	await openTab(player, 'Grim');
-	await takeSeat(player, 'Ann');
-	const asked = player.getByRole('dialog', {
-		name: 'This call runs on the Storyteller’s computer'
-	});
-	await expect(asked).toHaveCount(0);
+	const ann = await theirs.newPage();
+	await hasProgram(ann);
+	await ann.goto(`/join/${code}`);
+	await openTab(ann, 'Grim');
+	await takeSeat(ann, 'Ann');
+	const anns = await serversOf(ann);
+	await expect(server(anns, OURS)).toBeDisabled();
+	const height = (await anns.boundingBox())!.height;
+	const made = ann.waitForResponse((answer) => answer.url().endsWith('/call-host'));
+	await offers(ann, anns);
+	const { key } = (await (await made).json()) as { key: string };
+	expect((await anns.boundingBox())!.height).toBe(height);
+	const close = await program(baseURL!, code, key);
+	await expect(server(anns, 'Your computer')).toBeVisible();
+	await expect(servers).toContainText('HD for up to');
 
-	await save.tap();
-	await expect(call).toBeHidden();
-	await expect(asked).toBeVisible();
-	await expect(asked).toContainText('can see your internet address');
-	// This server has no relay to hide behind.
-	await expect(asked.getByRole('checkbox', { name: 'Hide my internet address' })).toBeDisabled();
-
-	// Staying out lasts until they press their microphone.
+	// The Storyteller is told what Ann could learn, then Ann is asked. A no changes nothing.
+	const pick = async () => {
+		await servers.getByText('Ann’s computer').tap();
+		const told = page.getByRole('alertdialog', { name: 'Move the call to Ann’s computer?' });
+		await expect(told).toContainText('could work out who talks in private');
+		await told.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(servers).toContainText('Waiting for Ann to agree');
+	};
+	const asked = ann.getByRole('dialog', { name: 'Run the call on your computer?' });
+	await pick();
+	await expect(server(servers, OURS)).toBeChecked();
 	await asked.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(servers).not.toContainText('Waiting for Ann to agree');
+	await expect(server(servers, OURS)).toBeChecked();
+	await pick();
+	await asked.getByRole('button', { name: 'Run it here' }).tap();
 	await expect(asked).toBeHidden();
-	await player.getByTestId('call-mic').tap();
-	await asked.getByRole('button', { name: 'Join the call' }).tap();
-	await expect(asked).toBeHidden();
-	await expect(player.getByRole('dialog', { name: 'Voice and video' })).toBeVisible();
+	// This server has no call service, so the call only starts now: the set-up asks Ann, but not
+	// about her own computer.
+	const setup = ann.getByRole('dialog', { name: 'Voice and video' });
+	await expect(setup).toBeVisible();
+	await ann.keyboard.press('Escape');
+	await expect(server(anns, 'Your computer')).toBeChecked();
 
-	// The Storyteller, whose own computer it is, only has the usual set-up. Then back to our servers.
-	await page
-		.getByRole('dialog', { name: 'Voice and video' })
-		.getByRole('button', { name: 'Join the call' })
-		.tap();
-	const again = await changeCall(page);
-	await expect(again.getByTestId('call-mine')).toBeVisible();
-	await pickPlace(page, 'Our servers');
-	await again.getByRole('button', { name: 'Save' }).tap();
-	const after = await changeCall(page);
-	await expect(after.getByTestId('call-where')).toContainText('Our servers');
+	// The Storyteller's device asks before it connects there. This server has no relay to hide behind.
+	const joins = page.getByRole('dialog', { name: 'This call runs on Ann’s computer' });
+	await expect(joins).toContainText('can see your internet address');
+	await expect(joins.getByRole('checkbox', { name: 'Hide my internet address' })).toBeDisabled();
+	// Staying out lasts until they press their microphone.
+	await joins.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(joins).toBeHidden();
+	await expect(server(servers, 'Ann’s computer')).toBeChecked();
+
+	// Taken back, the call is on our servers again.
+	await anns.getByText('Offer my computer').tap();
+	await expect(server(servers, OURS)).toBeChecked();
+	await expect(server(servers, 'Ann’s computer')).toHaveCount(0);
 	close();
-	await context.close();
 	await theirs.close();
+});
+
+test('a device that can’t host gets the way to Downloads, in a new tab', async ({ page }) => {
+	await roomWithVoice(page);
+	const servers = await serversOf(page);
+	await expect(servers.getByText('Offer my computer')).toHaveCount(0);
+	const opened = page.waitForEvent('popup');
+	await servers.getByTestId('call-downloads').tap();
+	await expect((await opened).getByTestId('downloads-programs')).toBeVisible();
+	await expect(servers).toBeVisible();
 });
 
 test('our own app carries the call itself, and asks before it closes', async ({
 	browser,
 	baseURL
 }, testInfo) => {
-	test.setTimeout(120_000);
+	test.setTimeout(90_000);
 	const context = await browser.newContext({ ...testInfo.project.use, userAgent: COMPUTER });
 	const page = await context.newPage();
 	let code = '';
@@ -209,24 +215,13 @@ test('our own app carries the call itself, and asks before it closes', async ({
 		});
 	});
 	code = await roomWithVoice(page);
-	const call = await askForMine(page);
-	const mine = call.getByTestId('call-mine');
-	await expect(mine).toContainText('Not started');
-	await expect(mine).not.toContainText('Windows warns you');
-	await expect(call.getByRole('button', { name: 'Download it again' })).toHaveCount(0);
-	const { height } = (await mine.boundingBox())!;
-
-	await mine.getByRole('button', { name: 'Start' }).tap();
-	await expect(mine).toContainText('Ready on this computer');
-	await expect(mine).toContainText('Upload 7.0 Mbps');
-	expect((await mine.boundingBox())!.height).toBe(height);
-	await mine.getByRole('button', { name: 'Stop' }).tap();
-	await expect(mine).toContainText('Not started');
-	expect(asked).toEqual(['carry_start', 'carry_stop']);
-
-	await mine.getByRole('button', { name: 'Start' }).tap();
-	await call.getByRole('button', { name: 'Save' }).tap();
-	await expect(call).toBeHidden();
+	const servers = await serversOf(page);
+	await offers(page, servers);
+	await expect(servers).toContainText('HD for up to');
+	expect(asked).toEqual(['carry_start']);
+	// Your own needs nobody else's yes.
+	await servers.getByText('Your computer').tap();
+	await expect(server(servers, 'Your computer')).toBeChecked();
 	await page
 		.getByRole('dialog', { name: 'Voice and video' })
 		.getByRole('button', { name: 'Join the call' })
@@ -244,10 +239,9 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	await closing.getByRole('button', { name: 'Confirm' }).tap();
 	await expect.poll(() => asked).toContain('close_app');
 
-	// Back on our servers, the app has nothing left to carry.
-	await changeCall(page);
-	await pickPlace(page, 'Our servers');
-	await call.getByRole('button', { name: 'Save' }).tap();
+	// Taken back, the app has nothing left to carry.
+	await (await serversOf(page)).getByText('Offer my computer').tap();
 	await expect.poll(() => asked.at(-1)).toBe('carry_stop');
+	await expect(server(servers, OURS)).toBeChecked();
 	await context.close();
 });

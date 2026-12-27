@@ -107,8 +107,12 @@
 				(localStorage).
 			</li>
 			<li>
-				The last room where you agreed to a call on the host's computer, and whether you hid your
-				address (localStorage).
+				The last room where you agreed to a call on someone's computer, whose it was, and whether
+				you hid your address (localStorage).
+			</li>
+			<li>
+				If you offered your computer for a call, the room and a key for the program there
+				(localStorage).
 			</li>
 			<li>
 				For a recorded game you were in, a key for playing back what you heard, for 30 days
@@ -345,22 +349,30 @@
 			instead, using a password the room makes for your device that stops working after six hours.
 		</p>
 		<p>
-			Whoever runs the room can have the call go through a program on their own computer instead of
-			Cloudflare's call service. Your device asks you before it connects, and you can say no and
-			still play. Your voice, camera and shared screen are locked before they leave your device, and
-			our server gives the keys only to the devices allowed to hear or see you, and to the page of a
-			stream you said yes to. The program never gets them, so it can't hear or see the call.
+			The call can go through a program on someone's own computer instead of Cloudflare's call
+			service. Anyone in the room who is {AGES['call-host']} or over can offer theirs, whoever runs the
+			room picks one, and its owner has to agree each time. Your device asks you before it connects to
+			each person's computer, and you can say no and still play. Your voice, camera and shared screen
+			are locked before they leave your device, and our server gives the keys only to the devices allowed
+			to hear or see you, and to the page of a stream you said yes to. The program never gets them, so
+			it can't hear or see the call.
 		</p>
 		<p>
 			That computer does see your IP address, which shows roughly where you are, and you can see its
 			address. If you choose Hide my internet address, your call goes through Cloudflare's relay
 			(TURN), and the computer sees only the relay's address. That is off unless you turn it on,
-			also in public games, where you may not know the host. We can't control what someone else's
-			computer does with an address it sees. The program is also told the join code, the game's name
-			and the names of the people in the call, to show in its window. If the game is streamed, it
-			also passes the locked voices and cameras of those who said yes to the stream's page, so it
-			can tell who they are. It records and stores nothing. When it stops, the call goes back to
-			Cloudflare.
+			also in public games, where you may not know the others. You can change it at any time, but an
+			address that computer has already seen can't be taken back. We can't control what someone
+			else's computer does with it. The program is also told the join code and the game's name, to
+			show in its window, and on the computer of whoever runs the room, the names of the people in
+			the call. It has to know whose voice and camera go to whom, so its owner could work out who is
+			in a private talk and who said yes to a stream, but not what is said. It records and stores
+			nothing. When it stops, the call goes back to Cloudflare.
+		</p>
+		<p>
+			If you offer your computer, everyone in the room sees your name and how many people it can
+			carry, worked out from your upload speed. Only you see the speed. The room forgets your offer
+			when you take it back or leave.
 		</p>
 		<p>
 			Room chat goes through the room to the same people who would hear you speak at that moment.

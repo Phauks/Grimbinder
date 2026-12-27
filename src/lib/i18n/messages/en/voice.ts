@@ -7,65 +7,66 @@ export const voice = {
 	// The call bar and camera tiles in a game (Trevor, 2026-12-17: "i meant actual in-game";
 	// the tiles beside the board as mocked, picked "Build as mocked").
 	'voice.discord.open': 'Discord call',
-	'voice.discord.change': 'Change call',
-	'voice.discord.where': 'Where',
+	'voice.discord.title': 'Call on Discord',
 	'voice.discord.here': 'In app',
-	'voice.discord.ours': 'Our servers',
 	'voice.discord.there': 'Discord',
 	'voice.discord.link': 'Discord invite or channel link',
 	'voice.discord.bad': 'That isn’t a Discord invite or channel link.',
 	'voice.discord.note':
 		'Your group talks on Discord, so there’s no video, private talks or captions here. Chat still works.',
-	// A call on the Storyteller's own computer (Trevor, 2026-12-25, as pictured): what they choose
-	// it with in Change call, and what each player is asked first.
-	'voice.mine': 'Your computer',
-	'voice.mine.systems': 'Windows, Mac and Linux',
-	'voice.mine.closed': 'Not open',
-	'voice.mine.open': 'Open on this computer',
-	'voice.mine.openThere': 'Open on your computer',
-	'voice.mine.cantOpen': 'Couldn’t open it. Try again.',
-	'voice.mine.cantGet': 'There’s no download for this computer yet',
-	'voice.mine.download': 'Download',
-	'voice.mine.openIt': 'Open it',
-	'voice.mine.show': 'Show it',
-	'voice.mine.again': 'Download it again',
-	// In our own app, which carries the call itself.
-	'voice.mine.notStarted': 'Not started',
-	'voice.mine.starting': 'Starting',
-	'voice.mine.ready': 'Ready on this computer',
-	'voice.mine.start': 'Start',
-	'voice.mine.stop': 'Stop',
-	'voice.mine.cantStart': 'Couldn’t start it. Try again.',
-	'voice.mine.cantStop': 'Couldn’t stop it. Try again.',
-	'voice.closing.title': 'Close the app?',
-	'voice.closing.what':
-		'This computer carries your call. If you close the app, the call pauses while it moves to our servers.',
-	'voice.mine.uploadName': 'Upload',
-	'voice.mine.upload': 'Upload {up} Mbps',
-	'voice.mine.untested': 'Not tested yet',
-	'voice.mine.testing': 'Testing',
-	'voice.mine.testFailed': 'The test didn’t work',
-	'voice.mine.enoughHd': 'Fine for {count} people in HD',
-	'voice.mine.enough': 'Fine for {count} people',
-	'voice.mine.notEnough': 'Fine for {count}, not {people}',
-	'voice.mine.test': 'Test again',
-	// Until the installers are signed: what each system does the first time.
+	// Where the call runs (Trevor, 2026-12-26, picked as pictured): the list in the Call view, and
+	// what each person decides for their own computer and address.
+	'voice.servers.title': 'Servers',
+	'voice.servers.what':
+		'Only voice and video go through here. The game always runs on {app} servers.',
+	'voice.servers.ours': '{app} servers',
+	'voice.servers.sd': 'SD',
+	'voice.servers.hdOnly': 'HD',
+	'voice.servers.hdWith': 'SD, HD with',
+	'voice.servers.mine': 'Your computer',
+	'voice.servers.theirs': '{name}’s computer',
+	'voice.servers.someone': 'Someone',
+	'voice.servers.hd': 'HD for up to {count} people',
+	'voice.servers.fine': 'Fine for up to {count} people',
+	'voice.servers.slow': 'Too slow for {count} people',
+	'voice.servers.testing': 'Testing its speed',
+	'voice.servers.testFailed': 'The speed test didn’t work',
+	'voice.servers.away': 'Not connected',
+	'voice.servers.waiting': 'Waiting for {name} to agree',
+	'voice.servers.waitingYou': 'Waiting for you to agree',
+	'voice.servers.outside': 'Outside the app',
+	'voice.servers.offer': 'Offer my computer',
+	'voice.servers.offerWhat': 'Others can see your internet address',
+	'voice.servers.opening': 'Opening the program',
+	'voice.servers.cantOpen': 'Couldn’t open the program on this computer. Try again.',
+	'voice.servers.add': 'Add your computer',
+	'voice.servers.addWhat': 'Free app for computers',
+	'voice.servers.hideWhat': 'From whoever’s computer it is',
+	'voice.servers.seen': 'Hidden from now on. They may have seen it already.',
+	'voice.servers.moveTitle': 'Move the call to {name}’s computer?',
+	'voice.servers.moveWhat':
+		'{name}’s computer can’t hear the call, but {name} could work out who talks in private.',
+	'voice.servers.runTitle': 'Run the call on your computer?',
+	'voice.servers.runWhat':
+		'The {Host} wants to move it here for HD. Everyone in the call can see your internet address.',
+	'voice.servers.runHere': 'Run it here',
+	// Until the installers are signed: what each system does the first time (Downloads).
 	'voice.mine.first.windows':
 		'Windows warns you the first time. Choose More info, then Run anyway.',
 	'voice.mine.first.mac':
 		'Your Mac blocks it at first. In System Settings, open Privacy & Security and choose Open Anyway.',
-	'voice.mine.first.linux': 'It’s a .deb file, for Ubuntu, Debian, Mint and others like them.',
-	'voice.mine.hd': 'You get HD for free, and players install nothing.',
-	'voice.mine.address':
-		'You and your players can see each other’s internet address, so use it with people you know.',
-	'voice.mine.awake':
-		'Keep this computer plugged in and awake. If it stops, the call moves to our servers.',
+	'voice.closing.title': 'Close the app?',
+	'voice.closing.what':
+		'This computer carries your call. If you close the app, the call moves to {app} servers.',
+	// What each person is asked before their device connects to someone's own computer.
 	'voice.host.title': 'This call runs on the {Host}’s computer',
 	'voice.host.what':
 		'The {Host} can see your internet address, which shows roughly where you are. You can hide it below.',
-	'voice.host.lentTitle': 'This call runs on the last {Host}’s computer',
-	'voice.host.lentWhat':
-		'They can see your internet address, which shows roughly where you are. They can’t hear or see the call.',
+	'voice.host.theirTitle': 'This call runs on {name}’s computer',
+	'voice.host.theirWhat':
+		'{name} can see your internet address, which shows roughly where you are. Nobody else in the call can.',
+	'voice.host.theirTalks':
+		'They can’t hear or see the call, but could work out who talks in private.',
 	'voice.host.hide': 'Hide my internet address',
 	'voice.host.hideHint': 'Can add a short delay.',
 	'voice.host.cantHide': 'This isn’t available right now.',
@@ -77,7 +78,7 @@ export const voice = {
 	// pro"; words from the privacy review, consent-wording.md).
 	'voice.record.switch': 'Record',
 	'voice.record.needsPro': 'Needs Pro in this game',
-	'voice.record.onHost': 'Only when the call is on our servers',
+	'voice.record.onHost': 'Only when the call is on {app} servers',
 	'voice.record.mark': 'Recording',
 	'voice.record.full':
 		'The Pro member has used all {limit}. They need to delete a recording first.',

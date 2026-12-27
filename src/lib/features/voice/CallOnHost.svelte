@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -7,19 +8,24 @@
 	import { setupClosed } from './setup-closed.svelte.ts';
 
 	/**
-	 * Before a player's device joins a call on the Storyteller's own computer (Trevor, 2026-12-25,
-	 * picked as pictured): what that computer sees of them, and a way to hide it. Closed without
+	 * Before a device joins a call on another person's own computer (Trevor, 2026-12-25, picked as
+	 * pictured): what that person can learn, and a way to hide the address. Closed without
 	 * joining, this device stays out until they press their microphone or camera, as with the
 	 * voice and video set-up. `CallSetup` mounts it.
 	 */
 	interface Props {
 		route: CallRoute;
+		/** Whose computer it is; none for someone who isn't in the room now. */
+		name: string | undefined;
 		code: string | undefined;
 		/** Joining goes on to the voice and video set-up, when this device still needs it. */
 		onJoin: () => void;
 		open?: boolean;
 	}
-	let { route, code, onJoin, open = $bindable(false) }: Props = $props();
+	let { route, name, code, onJoin, open = $bindable(false) }: Props = $props();
+	/** Whoever runs the room knows who talks in private anyway. */
+	const runsRoom = $derived(route.computer?.by === STORYTELLER);
+	const who = $derived({ name: name ?? t('voice.servers.someone') });
 	let hide = $state(false);
 	$effect(() => {
 		if (open) hide = route.hides;
@@ -37,13 +43,14 @@
 
 <Dialog
 	bind:open={() => open, (now) => (now ? (open = true) : stayOut())}
-	title={t(route.lent ? 'voice.host.lentTitle' : 'voice.host.title')}
+	title={runsRoom ? t('voice.host.title') : t('voice.host.theirTitle', who)}
 >
 	<div class="ask" data-testid="call-on-host">
-		<p>{t(route.lent ? 'voice.host.lentWhat' : 'voice.host.what')}</p>
+		<p>{runsRoom ? t('voice.host.what') : t('voice.host.theirWhat', who)}</p>
+		{#if !runsRoom}<p>{t('voice.host.theirTalks')}</p>{/if}
 		<Toggle
 			label={t('voice.host.hide')}
-			description={t(route.canHide ? 'voice.host.hideHint' : 'voice.host.cantHide')}
+			description={route.canHide ? t('voice.host.hideHint') : t('voice.host.cantHide')}
 			checked={hide && route.canHide}
 			disabled={!route.canHide}
 			onChange={(on) => (hide = on)}

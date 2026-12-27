@@ -5,14 +5,14 @@ export const callHost = {
 	'call-host.idle.what': 'Waiting for your game',
 	'call-host.now.connecting': 'Connecting to your game',
 	'call-host.now.connected': 'Connected to your game',
-	'call-host.connected.what': 'Choose Save there to move the call here',
+	'call-host.connected.what': 'Your computer is on the list of servers there',
 	'call-host.now.hosting': 'Your call is running here',
 	'call-host.hosting.what': 'Join code {code}',
 	'call-host.hosting.game': '{game}, join code {code}',
 	'call-host.low': 'Upload is running low',
 	'call-host.low.what': 'Voices or faces may freeze',
-	'call-host.now.ended': 'The call has moved to our servers',
-	'call-host.ended.what': 'You can start it here again from your game',
+	'call-host.now.ended': 'The call has moved to {app} servers',
+	'call-host.ended.what': 'You can offer this computer again in your game',
 	'call-host.now.outdated': 'This program is too old',
 	'call-host.outdated.what': 'Download the new one from your game',
 	'call-host.people': 'People',
@@ -24,5 +24,5 @@ export const callHost = {
 	'call-host.relay': 'Through our relay',
 	'call-host.awake': 'Keep this computer awake',
 	'call-host.awake.lid': 'Closing the lid still puts it to sleep.',
-	'call-host.move': 'Move to our servers'
+	'call-host.move': 'Move to {app} servers'
 } as const;
