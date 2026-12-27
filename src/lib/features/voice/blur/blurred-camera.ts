@@ -125,6 +125,7 @@ function standIn(
 				return { ...settings(), width, height, frameRate, deviceId, facingMode };
 			}
 		},
+		getCapabilities: { value: () => camera.getCapabilities?.() ?? {} },
 		applyConstraints: {
 			value: (constraints?: MediaTrackConstraints) => camera.applyConstraints(constraints)
 		},

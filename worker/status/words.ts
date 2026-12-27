@@ -41,11 +41,12 @@ export const DAY_WORDS: Record<DayState, string> = {
 	some: 'Under an hour down',
 	bad: 'Over an hour down',
 	planned: 'Maintenance',
-	none: 'Not checked'
+	none: 'No data'
 };
 
 export const PLANNED = 'Planned maintenance';
-export const SILENCE = "Our checks didn't run";
+/** A stretch without checks. */
+export const SILENCE = 'No data';
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 

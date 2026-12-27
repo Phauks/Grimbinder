@@ -48,6 +48,10 @@ export function faqGroups(): readonly QuestionGroup[] {
 					})
 				},
 				{
+					question: t('faq.sharpVideo'),
+					answer: t('faq.sharpVideo.answer', { quality: t('voice.quality.title') })
+				},
+				{
 					question: t('faq.otherSites'),
 					answer: t('faq.otherSites.answer', {
 						address: `${SITE_URL}${versioned(OPEN_GAMES_API)}`,
