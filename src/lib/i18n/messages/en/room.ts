@@ -297,7 +297,7 @@ export const room = {
 	'room.closedByStoryteller': 'The {Host} closed this room.',
 	'room.refreshText': 'Everyone leaves the room, and the old code stops working.',
 	// Players' join pages
-	'room.joinTitle': 'Join game',
+	'room.joinTitle': 'Join Game',
 	// Join game's tabs, in New game's Visibility words (Trevor, 2026-12-18).
 	'room.tabPrivate': 'Private',
 	'room.tabPublic': 'Public',
@@ -582,7 +582,7 @@ export const room = {
 	'room.town.qr': 'Public Town link',
 	'room.town.shareText': 'Open this on the screen everyone can see. Room code: {code}',
 	// Live games: admins watch any open room (plan J31, Trevor 2026-10-26)
-	'room.liveGames.title': 'Live games',
+	'room.liveGames.title': 'Live Games',
 	'room.liveGames.boardProblem': "The {Host}'s {board} can't be shown",
 	'room.liveGames.code': 'Code',
 	'room.liveGames.script': 'Script',
@@ -608,7 +608,7 @@ export const room = {
 	'room.liveGames.loadFailed': 'Couldn’t load the live games',
 	'room.liveGames.adminsOnly': 'Only admins can see live games.',
 	// Game history: games played in live rooms on every site, for admins (Trevor, 2026-11-12, B)
-	'room.gameHistory.title': 'Game history',
+	'room.gameHistory.title': 'Game History',
 	'room.gameHistory.period': 'Period',
 	'room.gameHistory.days7': 'Last 7 days',
 	'room.gameHistory.days30': 'Last 30 days',
