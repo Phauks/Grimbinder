@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { LENGTH_UNITS, type LengthUnit, type RewardLength } from '#lib/core/promo/rewards.ts';
+	import { monthsAfter } from '#lib/core/payments/refunds.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import DateField from '#lib/ui/primitives/DateField.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -19,9 +20,7 @@
 	function setUnit(next: LengthUnit | 'until' | 'good'): void {
 		if (next === 'good') onChange(null);
 		else if (next === 'until') {
-			const month = new Date();
-			month.setMonth(month.getMonth() + 1);
-			onChange({ until: endOfDay(dayOf(month.getTime())) });
+			onChange({ until: endOfDay(dayOf(monthsAfter(Date.now(), 1))) });
 		} else onChange({ n, unit: next });
 	}
 </script>

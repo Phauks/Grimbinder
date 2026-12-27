@@ -695,18 +695,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Whether it ever had Pro, as far as what is kept with it says. */
 	async hadPro(): Promise<boolean> {
-		const user = this.user();
-		if (!user || user.given) return !!user;
-		const started = ({ until }: { until: number | null }) => until !== null;
-		return (
-			subscriptions.readSubscriptions(this.sql).length > 0 ||
-			subscriptions.readTrialYes(this.sql) !== undefined ||
-			gifts.giftsReceived(this.sql).some(started) ||
-			promo.promoGiftsKept(this.sql).pro.some(({ startedAt }) => startedAt !== null)
-		);
+		return promo.hadPro(this.sql, this.user());
 	}
 
-	/** The bytes codes added to its space for files. */
 	async promoSpace(now: number): Promise<number> {
 		return promo.promoSpace(this.sql, now);
 	}

@@ -34,7 +34,6 @@
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import DateField from '#lib/ui/primitives/DateField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -134,7 +133,7 @@
 				editing ? { ask: 'change', id: editing, settings } : { ask: 'make', settings }
 			);
 			toast(t(editing ? 'codes.saved' : 'codes.made'));
-			await goto(resolve('/codes') + `#${editing ?? answer.made}`);
+			await goto(resolve(`/codes#${editing ?? answer.made}`));
 		} catch (e) {
 			const why = refusalOf<PromoMakeRefusal>(e);
 			if (why) tab = why === 'taken' ? 'code' : 'gives';
@@ -222,9 +221,8 @@
 {#snippet panel(shownTab: EditorTab)}
 	<div class="panel">
 		{#if shownTab === 'gives'}
-			<ChoiceGroup
+			<Select
 				label={t('codes.theyGet')}
-				layout="joined"
 				value={s.choose ? 'one' : 'all'}
 				options={[
 					{ value: 'all', label: t('codes.all') },
@@ -256,9 +254,8 @@
 		{:else if shownTab === 'code'}
 			<TextField label={t('codes.nameHidden')} bind:value={s.name} maxlength={60} />
 			<!-- They may be printed already, so what makes the codes stays as it was. -->
-			<ChoiceGroup
+			<Select
 				label={t('codes.kind')}
-				layout="joined"
 				value={s.make.kind}
 				options={[
 					{ value: 'separate', label: t('codes.separate') },

@@ -113,13 +113,10 @@
 						>{t('codes.list')}</Button
 					>
 				{/if}
-				<Button icon="edit" href={`${resolve('/codes/new')}#edit=${promo.id}` as '/codes/new'}
+				<Button icon="edit" href={resolve(`/codes/new#edit=${promo.id}`)}
 					>{t('codes.change')}</Button
 				>
-				<Button
-					variant="quiet"
-					icon="copy"
-					href={`${resolve('/codes/new')}#like=${promo.id}` as '/codes/new'}
+				<Button variant="quiet" icon="copy" href={resolve(`/codes/new#like=${promo.id}`)}
 					>{t('codes.like')}</Button
 				>
 				<dl>
@@ -149,7 +146,7 @@
 						<li>
 							<div class="use">
 								{#if use.account}
-									<a href={`${resolve('/accounts')}#${use.account.id}`}>{nameOf(use)}</a>
+									<a href={resolve(`/accounts#${use.account.id}`)}>{nameOf(use)}</a>
 								{:else}<span class="muted">{nameOf(use)}</span>{/if}
 								<span class="muted">{intl.date(use.at)}</span>
 							</div>

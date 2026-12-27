@@ -58,7 +58,7 @@
 		{#if result}
 			<span class="muted">
 				{#if result.state === 'rules'}
-					<a href={resolve('/groups') + `#group=${result.code}`}>{resultWords(reward, result)}</a>
+					<a href={resolve(`/groups#group=${result.code}`)}>{resultWords(reward, result)}</a>
 				{:else}{resultWords(reward, result)}{/if}
 			</span>
 		{/if}

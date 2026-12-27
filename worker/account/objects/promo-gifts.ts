@@ -10,6 +10,8 @@ import {
 	type WaitingPromo
 } from '../../../src/lib/core/promo/rewards.ts';
 import type { NewNotice } from '../../../src/lib/core/protocol/account/notices.ts';
+import { giftsReceived } from './gifts.ts';
+import { readSubscriptions, readTrialYes } from './subscriptions.ts';
 
 export const PROMO_GIFT_TABLES = `
 	CREATE TABLE IF NOT EXISTS promo_pro (
@@ -85,6 +87,17 @@ export function promoProOf(
 export function promoProEnds(sql: SqlStorage, id: string): number | null | undefined {
 	const [row] = proRows(sql, 'id = ?', id);
 	return row && row.started_at !== null ? row.until : undefined;
+}
+
+/** Whether the account ever had Pro, as far as what is kept with it says. */
+export function hadPro(sql: SqlStorage, user: { given?: unknown } | undefined): boolean {
+	if (!user || user.given) return !!user;
+	return (
+		readSubscriptions(sql).length > 0 ||
+		readTrialYes(sql) !== undefined ||
+		giftsReceived(sql).some(({ until }) => until !== null) ||
+		proRows(sql, 'started_at IS NOT NULL').length > 0
+	);
 }
 
 /** The space for files that codes added, in bytes. */

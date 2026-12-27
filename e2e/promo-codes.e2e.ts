@@ -46,7 +46,8 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	await admin.getByRole('button', { name: 'Make 50 codes' }).tap();
 	await expect(admin.getByText('Give it a name.')).toBeVisible();
 	await admin.getByLabel('Name (only admins see this)').fill(`Board game expo ${word}`);
-	await admin.getByText('One code to share', { exact: true }).tap();
+	await admin.getByRole('combobox', { name: 'Kind' }).tap();
+	await admin.getByRole('option', { name: 'One code to share' }).tap();
 	await admin.getByRole('textbox', { name: /^Code/ }).fill(word.toLowerCase());
 	await openTab(admin, 'Words');
 	await admin.getByLabel('Heading').first().fill('Thanks for playing');
