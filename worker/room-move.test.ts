@@ -72,6 +72,25 @@ describe('going on in our app', () => {
 		expect(app.closed).toBeUndefined();
 	});
 
+	it('says which game a link is for before anyone goes on, and leaves the link as it was', async () => {
+		const { code } = await openRoom();
+		const browser = await named(code, newKey());
+		const ticket = await ticketOf(SECRET);
+		const look = (by: string) => new Device().post(movePath(code), { ticket: by, look: true });
+		browser.send({ type: 'move-offer', ticket });
+		browser.send({ type: 'request', name: 'Bea' });
+		await browser.until(() => view(browser)?.me.name === 'Bea', 'the new name');
+		for (let twice = 0; twice < 2; twice++) {
+			const about = await look(ticket);
+			expect(about.headers.get('Cache-Control')).toBe('no-store');
+			expect(await about.json()).toEqual({ you: 'Bea' });
+		}
+		expect(browser.last('move-asked')).toBeUndefined();
+		expect((await look('ef'.repeat(24))).status).toBe(404);
+		expect((await toApp(code, browser)).status).toBe(200);
+		expect((await look(ticket)).status).toBe(404);
+	});
+
 	it('takes the Storyteller, and the seat they play in on the same device', async () => {
 		const { code, host } = await openRoom();
 		const key = newKey();

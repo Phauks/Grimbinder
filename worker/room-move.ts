@@ -8,12 +8,17 @@ import {
 	MAX_BOX_BYTES,
 	OFFER_MS,
 	parseMovePath,
-	type MoveClaim
+	type MoveAbout,
+	type MoveClaim,
+	type MoveLook
 } from '../src/lib/core/sync/room-move.ts';
-import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { parsePlayersPhase } from '../src/lib/core/rules/game-phase.ts';
+import { roomPreview } from '../src/lib/core/sync/room-preview.ts';
+import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 import type { RoomEnv } from './room-env.ts';
+import { linkGame } from './room-preview.ts';
 import { refuseMoved, send, type Attachment } from './room-sockets.ts';
 
 /** Where each person who moved is now, by `personOf`. Nobody who never moved is in it. */
@@ -86,18 +91,50 @@ export function takeBox(ctx: DurableObjectState, id: string, box: ArrayBuffer): 
 	return !!asked;
 }
 
-/** Who `claim` speaks for, and the devices they are on now. */
-async function claimed(ctx: DurableObjectState, room: RoomState, claim: MoveClaim) {
-	const sockets = ctx.getWebSockets().flatMap((ws) => {
+/** Everyone's open sockets, as people. */
+const peopleHere = (ctx: DurableObjectState, room: RoomState) =>
+	ctx.getWebSockets().flatMap((ws) => {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		if (who?.role !== 'host' && who?.role !== 'player') return [];
 		const person = personOn(room, who)!;
 		return ws.readyState === WebSocket.OPEN ? [{ ws, who, person }] : [];
 	});
+
+/** The sockets of whoever offered `ticket`, while it lasts. */
+const offeredWith = (ctx: DurableObjectState, room: RoomState, ticket: string) =>
+	peopleHere(ctx, room).filter(
+		({ who }) => who.move?.ticket === ticket && who.move.until > Date.now()
+	);
+
+/** What a link's question says of the game (`MoveAbout`); undefined with no such ticket. */
+export async function aboutMove(
+	ctx: DurableObjectState,
+	room: RoomState | undefined,
+	ticket: string
+): Promise<MoveAbout | undefined> {
+	const people = room && offeredWith(ctx, room, ticket).map(({ person }) => person);
+	if (!people?.length) return undefined;
+	const script = (await ctx.storage.get<ScriptView>('script'))?.script;
+	const { storyteller, seats, seated, script: shown } = roomPreview(room, script);
+	const game = (await linkGame(ctx.storage, room))?.name;
+	const phase = parsePlayersPhase(room.public?.now);
+	const now = phase?.kind === 'town' ? { ...phase, kind: 'day' as const } : phase;
+	const you = room.members.find(({ memberId }) => people.includes(memberId))?.name;
+	return {
+		...(game && { game }),
+		...(shown?.name && { script: shown.name }),
+		...(storyteller && { storyteller }),
+		...(seats !== undefined && { seats, seated }),
+		...(now && { now }),
+		...(you && { you }),
+		...(people.includes(personOf(room.hostKeyHash)) && { runs: true })
+	};
+}
+
+/** Who `claim` speaks for, and the devices they are on now. */
+async function claimed(ctx: DurableObjectState, room: RoomState, claim: MoveClaim) {
 	if (claim.ticket) {
-		const offered = sockets.filter(({ who }) => {
-			return who.move?.ticket === claim.ticket && who.move!.until > Date.now();
-		});
+		const offered = offeredWith(ctx, room, claim.ticket);
 		// Used once, whatever comes of it.
 		for (const { ws, who } of offered) {
 			who.move = undefined;
@@ -109,7 +146,8 @@ async function claimed(ctx: DurableObjectState, room: RoomState, claim: MoveClai
 	const people = hashes
 		.filter((hash) => hash === room.hostKeyHash || isMember(room, personOf(hash)))
 		.map(personOf);
-	return { people, sockets: sockets.filter(({ person }) => people.includes(person)) };
+	const sockets = peopleHere(ctx, room).filter(({ person }) => people.includes(person));
+	return { people, sockets };
 }
 
 export type Moved =
@@ -144,6 +182,11 @@ export async function claimMove(
 	return box ? { box } : {};
 }
 
+function parseLook(raw: unknown): MoveLook | undefined {
+	const { look, ticket } = (raw ?? {}) as Partial<Record<keyof MoveLook, unknown>>;
+	return look === true && isMoveId(ticket) ? { look, ticket } : undefined;
+}
+
 function parseClaim(raw: unknown): MoveClaim | undefined {
 	const { place, ticket, keys, nonce, anyway } = (raw ?? {}) as Partial<
 		Record<keyof MoveClaim, unknown>
@@ -156,7 +199,8 @@ function parseClaim(raw: unknown): MoveClaim | undefined {
 }
 
 /**
- * `POST /api/room/<code>/move` claims someone's place in the room and answers with their box;
+ * `POST /api/room/<code>/move` claims someone's place in the room and answers with their box, or
+ * with `look` only says which game it is;
  * `PUT /api/room/<code>/move/<id>` is the box, from the side being left. Undefined for other paths.
  */
 export async function handleMove(
@@ -178,7 +222,13 @@ export async function handleMove(
 		const taken = await room.moveBox(path.id, box.slice().buffer as ArrayBuffer);
 		return taken ? new Response(null, { status: 204 }) : text('Not asked for', 404);
 	}
-	const claim = parseClaim(await readCappedJson(request, 2000));
+	const body = await readCappedJson(request, 2000);
+	const look = parseLook(body);
+	if (look) {
+		const about = await room.aboutMove(look.ticket);
+		return about ? Response.json(about, { headers: noStore }) : text('Nobody to move', 404);
+	}
+	const claim = parseClaim(body);
 	if (!claim) return text('Bad request', 400);
 	const moved = await room.move(claim);
 	if (moved === 'gone') return text('Nobody to move', 404);

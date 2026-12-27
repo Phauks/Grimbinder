@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
@@ -27,6 +29,26 @@
 		return t(app ? 'room.moved.browser' : 'room.moved.app');
 	});
 	const busy = $derived(moving.stage === 'taking');
+	const about = $derived(moving.asked?.about);
+	/** The game, so they know it is theirs: where it is up to, who is who, and the room. */
+	const lines = $derived.by(() => {
+		if (!moving.asked) return [];
+		const { game, script, storyteller, seats, seated = 0, now, you, runs } = about ?? {};
+		const people = [
+			storyteller && t('room.storytellerLine', { name: storyteller }),
+			you && t('room.moved.you', { name: you })
+		];
+		return [
+			[now && phaseText(now), seats !== undefined && t('room.tableSize', { seats, seated })],
+			runs ? [t('room.moved.runs')] : people,
+			[
+				t('room.moved.room', { code: formatRoomCode(moving.asked.code) }),
+				script && game !== script && game
+			]
+		]
+			.map((line) => line.filter(Boolean).join(' · '))
+			.filter(Boolean);
+	});
 	/** What saying yes does that they might not expect. */
 	const notes = $derived.by(() => {
 		const { bringing: { mic, camera } = {}, replaces } = moving.asked ?? {};
@@ -43,11 +65,27 @@
 		<AppName />
 		<div class="says" aria-live="polite">
 			<h1 id="moved">{words}</h1>
+			{#if moving.stage === 'asks'}
+				<!-- As tall before the room answers, so the answer moves nothing. -->
+				<div class="game" data-testid="moved-game">
+					{#if about !== undefined}
+						<ScriptName
+							name={about?.script ?? about?.game}
+							size="title"
+							as="p"
+							empty={about ? t('room.noGameYet') : ''}
+						/>
+						{#each lines as line, i (i)}<p>{line}</p>{/each}
+					{/if}
+				</div>
+			{/if}
 			{#each notes as note (note)}<p>{note}</p>{/each}
 		</div>
 		<div class="ways">
 			{#if moving.stage === 'asks'}
-				<Button variant="accent" onclick={() => void moving.yes()}>{t('room.moved.here')}</Button>
+				<Button variant="accent" disabled={about === undefined} onclick={() => void moving.yes()}
+					>{t('room.moved.here')}</Button
+				>
 				<Button variant="quiet" data-way-back onclick={() => moving.notNow()}
 					>{t('room.moved.notNow')}</Button
 				>
@@ -88,10 +126,28 @@
 		/* Room for the longest of them, so nothing under it moves. */
 		display: grid;
 		align-content: center;
-		gap: var(--space-2);
+		justify-items: center;
+		gap: var(--space-3);
 		min-block-size: 7rem;
 		max-inline-size: 36rem;
 		text-wrap: balance;
+	}
+	.game {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: var(--space-1);
+		box-sizing: border-box;
+		inline-size: min(100%, calc(30 * var(--u)));
+		min-block-size: 10rem;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+	}
+	.game p:last-child {
+		color: var(--on-surface-muted);
+		font-size: 1rem;
 	}
 	h1,
 	p {

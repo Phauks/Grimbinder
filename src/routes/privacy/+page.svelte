@@ -16,6 +16,7 @@
 	import MessagesSection from './MessagesSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
+	import RoomNotifications from './RoomNotifications.svelte';
 	import RulingsSection from './RulingsSection.svelte';
 	import SlowGamesSection from './SlowGamesSection.svelte';
 </script>
@@ -285,27 +286,7 @@
 			names, characters, notes, accounts or anything else from the grimoire, and stays for two
 			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
-		<p>
-			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
-			in their device's push address, which their browser or our app gets from a push service:
-			Google, Apple, Mozilla or Microsoft, depending on the browser. Our Android app uses Google's.
-			When the Storyteller calls Back to town, the room sends that address a message, encrypted so
-			only the device can read it, and the device shows it. The push service sees only that a
-			message was sent. Our app for computers uses no push service: it stays connected to our server
-			while it runs, on Windows and Mac also with its window closed, and gets the message from
-			there. Turning the alert off stops the address working, and the room deletes it with the room.
-		</p>
-		<p>
-			A slow game can tell you when a new day starts, a vote is about to end or something is waiting
-			for you, if you turn that on. It works the same way, with your device's push address, and you
-			don't need an account. A notification can say who wrote to you, never what they wrote.
-		</p>
-		<p>
-			While our app for computers isn't running, our server keeps up to 20 notifications for it,
-			with their words, until the app shows them or they are out of date, a week at most. It also
-			keeps when the app was last connected. All of it goes when you turn notifications off in the
-			app, or after 30 days without the app.
-		</p>
+		<RoomNotifications />
 		<ul>
 			<li>
 				Devices join with a name, and only the Storyteller sees it until they seat that device.

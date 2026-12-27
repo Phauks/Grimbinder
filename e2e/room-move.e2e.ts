@@ -55,11 +55,11 @@ async function moveHash(from: Page, button: string): Promise<string> {
 	return `#${(await opened(from)).split('#')[1]}`;
 }
 
-/** Presses `button`, and says yes to the question on the other side, which says `note`. */
-async function follow(from: Page, button: string, to: Page, note = ''): Promise<void> {
+/** Presses `button`, and says yes to the question on the other side, which says all of `notes`. */
+async function follow(from: Page, button: string, to: Page, ...notes: string[]): Promise<void> {
 	await to.goto(`/${await moveHash(from, button)}`);
-	await expect(moved(to)).toContainText('Go on with your game here?');
-	await expect(moved(to)).toContainText(note);
+	await expect(moved(to)).toContainText('Continue your game here?');
+	for (const note of notes) await expect(moved(to)).toContainText(note);
 	await playHere(to).tap();
 }
 
@@ -87,6 +87,10 @@ async function nameSeat(page: Page, seat: number, name: string): Promise<void> {
 const seatOf = (page: Page, seat: number, name: string) =>
 	page.locator(`[data-testid="seat"][aria-label^="Seat ${seat}: ${name}"]`);
 
+/** In their seat, once the page has loaded twice: with the question, and afresh with their game. */
+const expectSeat = (page: Page) =>
+	expect(page.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible({ timeout: 25_000 });
+
 test('a guest goes on in the app with their seat, name and notes, and comes back', async ({
 	page,
 	browser
@@ -110,9 +114,10 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 	await addNote(web, web, { title: 'Quiet all day' });
 
 	await openTab(web, 'Session');
-	await follow(web, 'Open in app', app);
+	const which = ['Trouble Brewing', 'Trevor', '8 seats', 'You’re Ada'];
+	await follow(web, 'Open in app', app, ...which);
 	// No name asked: into the game, in the same seat.
-	await expect(app.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await expectSeat(app);
 	await expect(app).toHaveURL(new RegExp(`/join/${code}|/play`));
 	await expect(app.getByTestId('first-open')).toHaveCount(0);
 	await openNotes(app);
@@ -123,7 +128,7 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 
 	// Back, with what was written there.
 	await moved(web).getByRole('button', { name: 'Play here instead' }).tap();
-	await expect(web.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await expectSeat(web);
 	await openNotes(web);
 	await expect(web.locator('[data-note]')).toHaveCount(2);
 	await expect(moved(app)).toContainText('You’re playing in your browser now');
@@ -134,7 +139,7 @@ test('a guest goes on in the app with their seat, name and notes, and comes back
 	await expect(moved(web)).toBeVisible();
 	await openTab(app, 'Session');
 	await follow(app, 'Open in browser', web);
-	await expect(web.getByRole('button', { name: 'Seat 1: Ada, you' })).toBeVisible();
+	await expectSeat(web);
 	await expect(moved(app)).toBeVisible();
 	await web.context().close();
 	await app.context().close();
@@ -149,7 +154,7 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await nameSeat(web, 1, 'Ada');
 
 	await sessionSection(web, 'Online room');
-	await follow(web, 'Open in app', app);
+	await follow(web, 'Open in app', app, 'Trouble Brewing', 'You run it', 'Setup');
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 1, 'Ada')).toBeVisible();
 	await expect(moved(web)).toContainText('You’re playing in the app now');
@@ -170,7 +175,7 @@ test('a Storyteller’s whole game moves, both ways', async ({ browser }, testIn
 	await web.context().close();
 	await moved(app).getByRole('button', { name: 'Play here instead' }).tap();
 	await expect(moved(app)).toContainText('Your browser isn’t open.');
-	await moved(app).getByRole('button', { name: 'Go on here' }).tap();
+	await moved(app).getByRole('button', { name: 'Continue here' }).tap();
 	await expect(app).toHaveURL(new RegExp(`${board}$`));
 	await expect(seatOf(app, 2, 'Bea')).toBeVisible();
 	await expect(seatOf(app, 3, 'Cy')).toHaveCount(0);
@@ -197,10 +202,11 @@ test('a link from someone else’s room changes nothing until the answer', async
 	const before = await kept(page);
 	const asked: string[] = [];
 	page.on('request', (request) => {
-		if (/\/move$/.test(new URL(request.url()).pathname)) asked.push(request.url());
+		const looks = !!request.postData()?.includes('"look":true');
+		if (/\/move$/.test(new URL(request.url()).pathname) && !looks) asked.push(request.url());
 	});
 	await page.goto(`/${hash}`);
-	await expect(moved(page)).toContainText('Go on with your game here?');
+	await expect(moved(page)).toContainText('Continue your game here?');
 	const shown = `${mine.code.slice(0, 3)} ${mine.code.slice(3)}`;
 	await expect(moved(page)).toContainText(`It takes the place of room ${shown}`);
 	await moved(page).getByRole('button', { name: 'Not now' }).tap();
@@ -215,7 +221,6 @@ test('a link from someone else’s room changes nothing until the answer', async
 
 test('a link that was used says so, with a way home', async ({ page }) => {
 	await page.goto(`/#move=123456.${'ab'.repeat(32)}`);
-	await playHere(page).tap();
 	await expect(moved(page)).toContainText('That link has run out.');
 	await expect(moved(page).getByRole('button', { name: 'Play here instead' })).toBeDisabled();
 	await moved(page).getByRole('button', { name: 'Home' }).tap();

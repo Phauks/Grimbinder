@@ -47,7 +47,7 @@ import {
 } from './room-accounts.ts';
 import { tellDiscord } from './discord/group-posts.ts';
 import { claimGone, claimMessage, dropOldCopy } from './room-transfer.ts';
-import { claimMove, offerMove, takeBox, type Moved } from './room-move.ts';
+import { aboutMove, claimMove, offerMove, takeBox, type Moved } from './room-move.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { giveNightInfo } from './room-night-grimoire.ts';
 import { callHostGone, callHostSays } from './call-host.ts';
@@ -305,6 +305,11 @@ export class Room extends DurableObject<RoomEnv> {
 	/** Someone goes on from their browser in our app, or back (room-move.ts). */
 	async move(claim: MoveClaim): Promise<Moved> {
 		return claimMove(this.ctx, await this.load(), claim);
+	}
+
+	/** The game a link to go on with is for, before anyone says yes to it. */
+	async aboutMove(ticket: string) {
+		return aboutMove(this.ctx, await this.load(), ticket);
 	}
 
 	async moveBox(id: string, box: ArrayBuffer): Promise<boolean> {

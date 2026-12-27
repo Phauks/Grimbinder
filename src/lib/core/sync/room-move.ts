@@ -13,6 +13,7 @@
  * and the one that wants the seat back shows its own keys.
  */
 import { sha256Hex } from '../codes/hash.ts';
+import type { GamePhase } from '../rules/game-phase.ts';
 
 /** How long a link opens the other side: the browser asks first whether it may. */
 export const OFFER_MS = 2 * 60_000;
@@ -36,6 +37,31 @@ export interface MoveClaim {
 	nonce?: string;
 	/** Coming back though the other side doesn't answer, to the game as it was left here. */
 	anyway?: true;
+}
+
+/** Asked with a link's ticket before its question is answered, which leaves the ticket as it was. */
+export interface MoveLook {
+	ticket: string;
+	look: true;
+}
+
+/**
+ * The game a link is for, so its person knows it before saying yes (Trevor, 2026-12-27: "Show
+ * details relating to the game that you are going to continue"). The room says it, never the
+ * link, whose words anyone could write; only what they already see there, and no secret.
+ */
+export interface MoveAbout {
+	/** The game's own name, and its script's. */
+	game?: string;
+	script?: string;
+	storyteller?: string;
+	seats?: number;
+	seated?: number;
+	now?: GamePhase;
+	/** The name they play under. */
+	you?: string;
+	/** They run the room. */
+	runs?: true;
 }
 
 /** To the side being left: lock the box, and put it at `movePath(code, id)`. */

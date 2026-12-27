@@ -15,8 +15,10 @@ import {
 	parseMovedHash,
 	parseMoveHash,
 	ticketOf,
+	type MoveAbout,
 	type MoveAsked,
 	type MoveClaim,
+	type MoveLook,
 	type MoveOffered
 } from '#lib/core/sync/room-move.ts';
 import type { ClientMessage, ServerMessage } from '#lib/core/sync/room-protocol.ts';
@@ -44,7 +46,13 @@ export type MoveStage = 'away' | 'closed' | 'asks' | 'taking' | 'expired' | 'fai
 let stage = $state<MoveStage>();
 let room = $state<string>();
 /** The link that asks, and what the question says of it. */
-let asked = $state.raw<MoveOffered & { replaces?: string }>();
+interface Asked extends MoveOffered {
+	/** The room this device runs, which theirs takes the place of. */
+	replaces?: string;
+	/** The game, once the room has said; null when there was no answer. */
+	about?: MoveAbout | null;
+}
+let asked = $state.raw<Asked>();
 /** What the question came over. */
 let before: { stage?: MoveStage; room?: string } = {};
 /** The link this page just opened. */
@@ -120,8 +128,8 @@ function openThere(path: string): void {
 	else openInApp(path);
 }
 
-/** Asks the room for their place: the answer, or undefined without a connection. */
-const ask = (code: string, claim: MoveClaim): Promise<Response | undefined> =>
+/** Asks the room for their place, or of it: the answer, or undefined without a connection. */
+const ask = (code: string, claim: MoveClaim | MoveLook): Promise<Response | undefined> =>
 	fetchWithTimeout(movePath(code), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -206,7 +214,7 @@ export const moving = {
 	},
 
 	/** What the question asks about, while it shows. */
-	get asked(): (MoveOffered & { replaces?: string }) | undefined {
+	get asked(): Asked | undefined {
 		return stage === 'asks' ? asked : undefined;
 	},
 
@@ -221,8 +229,20 @@ export const moving = {
 		if (location.hash === url.hash) history.replaceState(history.state, '', '/');
 		const { otherRoomHere } = await import('./move-box.ts');
 		if (stage !== 'asks') before = { stage, room };
-		asked = { ...link, ...(link.bringing.runs && { replaces: otherRoomHere(link.code) }) };
+		const question = {
+			...link,
+			...(link.bringing.runs && { replaces: otherRoomHere(link.code) })
+		};
+		asked = question;
 		stage = 'asks';
+		const answer = await ask(link.code, { ticket: await ticketOf(link.secret), look: true });
+		const about = answer?.ok ? ((await answer.json()) as MoveAbout) : null;
+		// Answered already, or another link asks now.
+		if (stage !== 'asks' || asked !== question) return;
+		if (answer?.status === 404) {
+			room = undefined;
+			stage = 'expired';
+		} else asked = { ...question, about };
 	},
 
 	/** "Not now": everything here is as it was, and their game goes on where it is. */
