@@ -119,7 +119,9 @@ describe('an act that can’t be taken back', () => {
 		expect((await admin.post(ADMIN_ACT_API, close)).status).toBe(200);
 		expect(emailed('was restored').to).toEqual(everyAdmin);
 		expect(emailed('a group was deleted').to).toEqual(everyAdmin);
-		expect(emailed('a group was deleted').text).toContain('Rude Circle');
+		// Which one by its code, so no mailbox keeps its name.
+		expect(emailed('a group was deleted').text).toContain(group);
+		expect(emailed('a group was deleted').text).not.toContain('Rude Circle');
 	});
 
 	it('is replacing the second step too, which also confirms it’s them and is emailed', async () => {
@@ -152,7 +154,8 @@ describe('deletions by one admin', () => {
 			const target = await signedIn(`many-${i}@example.com`, i ? undefined : 'ManyOne');
 			expect((await admin.post(ADMIN_ACT_API, deletion(target.id))).status).toBe(200);
 		}
-		expect(emailed('an account was deleted').text).toContain('@ManyOne');
+		expect(emailed('an account was deleted').text).toContain('Any admin can keep the account');
+		expect(emailed('an account was deleted').text).not.toContain('ManyOne');
 		const spared = await signedIn('spared@example.com');
 		for (let i = 0; i < 2; i++) {
 			expect((await admin.post(ADMIN_ACT_API, deletion(spared.id))).status).toBe(429);

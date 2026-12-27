@@ -4,13 +4,15 @@
  * year after they closed, requests two years after they came, what admins did after a year, the admins' game history after two
  * years, forum posts two years after their last reply, ratings of a Storyteller after two years,
  * and accounts nobody used for two years, after an email. An account with items in the Workshop
- * stays, because other people use them, and so does one that is paid for. It also reminds people
- * whose free trial is about to be paid for (payments/trials.ts).
+ * stays, because other people use them, and so does one that is paid for. It also erases what an
+ * admin deleted a week ago (account/closed.ts), and reminds people whose free trial is about to be
+ * paid for (payments/trials.ts).
  */
 import { SITE_URL } from '../src/lib/core/brand.ts';
 import { sweptTonight, unusedStep } from '../src/lib/core/protocol/account/unused-accounts.ts';
 import { unusedAccountEmail, emailSender } from './account/email.ts';
 import { directoryStub, userStub } from './account/objects.ts';
+import { eraseClosed } from './account/closed.ts';
 import { deleteAccount } from './account/delete.ts';
 import type { Env } from './account/routes.ts';
 import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
@@ -38,7 +40,8 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		// A year from reporting it to the authorities, which may be some days after locking it.
 		['pictures locked', reportBox(env).dropLockedPictures(now - YEAR_MS - MONTH_MS)],
 		['gifts left behind', reportBox(env).dropLeftGifts(now - MONTH_MS)],
-		['accounts', endUnusedAccounts(env, now)]
+		['accounts', endUnusedAccounts(env, now)],
+		['closed', eraseClosed(env, now)]
 	];
 	const done = await Promise.allSettled(jobs.map(([, job]) => job));
 	done.forEach((job, i) => {

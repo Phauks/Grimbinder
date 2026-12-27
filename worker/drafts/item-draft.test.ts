@@ -15,11 +15,14 @@ import {
 	WORKSHOP_ANSWER_API,
 	WORKSHOP_TEAM_API
 } from '../../src/lib/core/workshop/workshop-people.ts';
+import { erasedAt } from '../../src/lib/core/protocol/account/closing.ts';
+import { ADMIN_ACT_API, type ActRequest } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { reportDraftPath } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { FIRST_VERSION } from '../../src/lib/core/workshop/workshop-version.ts';
 import { ADMIN_EMAIL, type Device, signedIn, SITE, testEnv } from '../testing/client.ts';
 import { published } from '../testing/publish.ts';
 import { deleteAccount } from '../account/delete.ts';
+import { endOldData } from '../time-limits.ts';
 import { ItemDraft } from './item-draft.ts';
 import { handleDrafts } from './routes.ts';
 
@@ -118,7 +121,12 @@ async function pair() {
 	const { id } = await game(author);
 	await author.post(itemPath(id, 'people'), { action: 'invite', name: `helper${n}` });
 	await helper.post(WORKSHOP_ANSWER_API, { item: id, accept: true });
-	return { author, helper, id, names: [`author${n}`, `helper${n}`] as const };
+	return {
+		author: Object.assign(author, { name: `author${n}` }),
+		helper,
+		id,
+		names: [`author${n}`, `helper${n}`] as const
+	};
 }
 const draftObject = (id: string) => testEnv.ITEM_DRAFTS.get(testEnv.ITEM_DRAFTS.idFromName(id));
 
@@ -366,6 +374,71 @@ describe('what is kept', () => {
 		expect((await open(helper, id)).file.name).toBe('Ours');
 		await down(author, id);
 		expect((await open(helper, id)).closed).toBe(DRAFT_CLOSED.out);
+		expect(await draftObject(id).contents()).toBeUndefined();
+	});
+
+	/** An admin closes the account, for a rule it broke. */
+	const close = async (account: string, rule: 'spam' | 'minors') => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const act = (request: ActRequest) => admin.post(ADMIN_ACT_API, request);
+		const closing = { action: 'delete-account', account, rule, reason: 'No.' } as const;
+		return { act, close: () => act(closing) };
+	};
+
+	it('waits with its author’s closed account, and is there again when it is kept', async () => {
+		const { author, helper, id } = await pair();
+		const other = await pair();
+		await other.author.post(itemPath(other.id, 'people'), { action: 'invite', name: author.name });
+		await author.post(WORKSHOP_ANSWER_API, { item: other.id, accept: true });
+		const mine = await open(author, id);
+		const theirs = await open(helper, id);
+		const onOthers = await open(author, other.id);
+		const stays = await open(other.author, other.id);
+		mine.edit((file) => ({ ...file, name: 'Ours' }));
+		await settled();
+		const { act, close: closeIt } = await close(author.id, 'spam');
+		// The first try breaks off at the drafts, and the admin presses Delete again.
+		vi.spyOn(ItemDraft.prototype, 'check').mockRejectedValueOnce(new Error('Away'));
+		await Promise.resolve(closeIt()).catch(() => {});
+		expect((await closeIt()).status).toBe(200);
+		await settled();
+		const { out } = DRAFT_CLOSED;
+		expect([mine, theirs, onOthers, stays].map((one) => one.closed)).toEqual([
+			...[out, out, out],
+			undefined
+		]);
+		expect((await open(helper, id)).closed).toBe(out);
+
+		await act({ action: 'keep-account', account: author.id });
+		expect((await open(helper, id)).file.name).toBe('Ours');
+	});
+
+	it('is erased with its author’s closed account', async () => {
+		const { author, helper, id } = await pair();
+		const mine = await open(author, id);
+		mine.edit((file) => ({ ...file, name: 'Ours' }));
+		await settled();
+		await (await close(author.id, 'spam')).close();
+		expect(await draftObject(id).contents()).toBeDefined();
+		await endOldData(testEnv, erasedAt(Date.now()));
+		expect(await draftObject(id).contents()).toBeUndefined();
+		expect((await open(helper, id)).closed).toBe(DRAFT_CLOSED.out);
+	});
+
+	it('is gone at once with an item removed for the worst rules', async () => {
+		const { author, helper, id } = await pair();
+		const mine = await open(author, id);
+		mine.edit((file) => ({ ...file, name: 'Ours' }));
+		await settled();
+		await helper.post('/api/reports', {
+			...{ kind: 'removal', title: 'A draft', body: 'Look at it.' },
+			about: { kind: 'item', id, draft: true }
+		});
+		const { act, close: closeIt } = await close(author.id, 'minors');
+		await closeIt();
+		await settled();
+		expect(mine.closed).toBe(DRAFT_CLOSED.gone);
+		await act({ action: 'keep-account', account: author.id });
 		expect(await draftObject(id).contents()).toBeUndefined();
 	});
 

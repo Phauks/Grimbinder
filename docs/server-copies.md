@@ -22,6 +22,7 @@ Friends, groups, messages, rulings, the forum, scheduled games, who follows whic
 It only adds. It deletes nothing, so anything made since the copy stays.
 
 - **A deleted account** comes back with its documents, email and username. Nobody is signed in to it; its owner signs in with an emailed code. It stays away when another account uses its email now, and comes back without its username when someone else has that. Put one back only when its owner asks: people who deleted their account meant to.
+- **An account an admin deleted less than 7 days ago** isn't put back, nor are its Workshop items: it is still kept whole, and Accounts can bring it back with everything a copy leaves out.
 - **An account that is still here** gets back the documents it no longer has. With `replace`, for a release that broke documents, every document that was in the copy goes back to how it was.
 - **A Workshop item** comes back when its author has an account, with the versions, favourites, reviews, issues and collaborators it had. A team account invites its members again. One an admin took down for a reason should stay down.
 - **Reports and games** come back where they are gone.

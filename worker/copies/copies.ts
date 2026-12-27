@@ -198,7 +198,7 @@ export async function compareCopy(env: CopiesEnv, id: string): Promise<CopyConte
 		accounts: await Promise.all(
 			index.accounts.map(async (account) => ({
 				...account,
-				state: state(!!(await localAccounts(env).user(account.id).profile()))
+				state: state((await localAccounts(env).user(account.id).standing()).state !== 'gone')
 			}))
 		),
 		items: index.items.map(({ account: _account, ...item }) => {
@@ -239,10 +239,15 @@ export async function restoreCopy(
 	// After the accounts, so an item can come back with its author.
 	const authors = new Map(index.items.map((item) => [item.id, item.account]));
 	const accountsNow = await directoryOf(env).ids();
+	// What it wrote is set aside whole (worker/set-aside.ts), so a second one would be in its way.
+	const closed = new Set((await directoryOf(env).closing()).map((each) => each.id));
 	const items = asked.items.filter((item) => {
 		const author = authors.get(item);
-		if (author && accountsNow.includes(author)) return true;
-		result.problems.push({ id: item, problem: author ? 'no-author' : 'not-in-copy' });
+		if (author && accountsNow.includes(author) && !closed.has(author)) return true;
+		result.problems.push({
+			id: item,
+			problem: author ? (closed.has(author) ? 'closed' : 'no-author') : 'not-in-copy'
+		});
 		return false;
 	});
 	if (items.length) {
@@ -278,7 +283,9 @@ async function restoreAccount(
 	if (!saved) return void problem('not-in-copy');
 	const accounts = localAccounts(env);
 	const user = accounts.user(id);
-	const gone = !(await user.profile());
+	const { state } = await user.standing();
+	if (state === 'closed') return void problem('closed');
+	const gone = state === 'gone';
 	const address = accounts.address(normaliseEmail(saved.email) ?? saved.email);
 	if (gone && !(await address.putBack(id))) return void problem('email-taken');
 	const docs = await user.putBack(accountFolder(copy, id), replace);

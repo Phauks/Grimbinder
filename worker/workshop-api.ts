@@ -77,6 +77,12 @@ export interface WorksOn {
 	manages: boolean;
 }
 
+/** The items whose drafts an account's closing or deletion touches (workshop-closed.ts). */
+export interface ItemsWithDrafts {
+	own: string[];
+	others: string[];
+}
+
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
@@ -207,5 +213,9 @@ export interface WorkshopApi {
 		now: number
 	): Promise<PeopleResult>;
 	answer(account: string, answer: InvitationAnswer | CreditAnswer): Promise<boolean>;
+	/** Missing from an older data Worker. */
+	itemsWithDrafts(account: string): Promise<ItemsWithDrafts>;
+	/** Takes what a closed account did here away, or brings it back (workshop-closed.ts). */
+	show(account: string, on: boolean): Promise<void>;
 	forget(account: string): Promise<void>;
 }
