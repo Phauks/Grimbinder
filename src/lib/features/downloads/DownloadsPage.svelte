@@ -133,6 +133,7 @@
 	type AppRow = keyof typeof APP_ROWS;
 	const appRow = (id: AppRow, version?: string): Kept => ({
 		path: appFilePath(id, version),
+		system: id === 'mac' ? 'mac' : 'windows',
 		name: words(APP_ROWS[id].name),
 		short: APP_ROWS[id].short,
 		file: APP_ROWS[id].file,
@@ -148,6 +149,7 @@
 	const appFiles = APP_ORDER.map((id) => appRow(id));
 	const programs = systems.map((each): Kept => ({
 		path: programPath(each),
+		system: each,
 		name: words(PROGRAMS[each].name),
 		short: PROGRAMS[each].short,
 		file: PROGRAMS[each].file,

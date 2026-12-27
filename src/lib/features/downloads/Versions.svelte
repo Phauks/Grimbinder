@@ -81,7 +81,7 @@
 						{#each files as file (file.path)}
 							<Button
 								variant="quiet"
-								icon="download"
+								icon={file.system}
 								aria-label={t('downloads.get', { file: file.name })}
 								onclick={() => void download(file)}
 								><span class="file"
@@ -107,7 +107,7 @@
 		{#each products as { title, files } (title)}
 			{#each files as file (file.path)}
 				<ItemRow
-					icon="download"
+					icon={file.system}
 					name="{title} · {file.name}"
 					line={about[file.path]?.hash ?? t('downloads.checksumNone')}
 				>

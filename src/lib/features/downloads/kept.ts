@@ -1,8 +1,11 @@
+import type { ProgramSystem } from '#lib/core/sync/call-host.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 
 /** A file on the Downloads page. */
 export interface Kept {
 	path: string;
+	/** Whose it is, for its icon. */
+	system: ProgramSystem;
 	name: string;
 	/** Its name on a button beside the version's other files. */
 	short: MessageKey;
