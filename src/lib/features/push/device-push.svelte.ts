@@ -90,8 +90,10 @@ class DevicePush {
 		try {
 			this.#permission = await way.ask();
 			if (this.#permission !== 'granted') return undefined;
-			const address = (await way.current()) ?? (await way.subscribe(await serverKey()));
+			const had = await way.current();
+			const address = had ?? (await way.subscribe(await serverKey()));
 			if (!address) return undefined;
+			if (!had) way.turnedOn?.();
 			const added = !this.has(use);
 			if (added) this.#setUses([...this.#uses, use]);
 			this.#set(address, added);

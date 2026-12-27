@@ -1,6 +1,8 @@
 //! The app for Android, iPhone, Windows, Mac and Linux: our site in a window of its own, in each
 //! system's own web engine, with what a web page can't do by itself in `../native`.
 
+#[cfg(any(windows, target_os = "macos"))]
+mod background;
 #[cfg(any(windows, test))]
 mod swap;
 #[cfg(any(windows, target_os = "macos"))]
@@ -28,10 +30,10 @@ const SCHEME: &str = "games.grim.saloon";
 const CAN: &[&str] = if cfg!(target_os = "android") {
     &["call", "save", "share", "push"]
 } else if cfg!(any(windows, target_os = "macos")) {
-    &["carry"]
+    &["carry", "push"]
 } else {
     // Linux has no calls in its web engine, so nobody hosts one from here.
-    &[]
+    &["push"]
 };
 
 /// What runs in the page before its own code: it says which system this is, and tells `../native`
@@ -110,6 +112,32 @@ fn open_links(app: &AppHandle, links: &[Url]) {
     }
 }
 
+/// Follows one of our own links, pressed in a notification.
+fn open_link(app: &AppHandle, link: &str) {
+    if let Ok(link) = link.parse() {
+        open_links(app, &[link]);
+        #[cfg(desktop)]
+        show(app);
+    }
+}
+
+/// Brings the window to the front, or opens it again.
+#[cfg(desktop)]
+fn show(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        return;
+    }
+    // Windows can't open one on the thread that all of these are called on.
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = open_window(&app) {
+            eprintln!("the window didn't open: {e}");
+        }
+    });
+}
+
 /// What the site may use without the web engine asking in its own words first. The system still asks.
 fn allowed(kind: &PermissionKind) -> PermissionResponse {
     match kind {
@@ -131,6 +159,14 @@ fn portable() -> Option<std::path::PathBuf> {
         .then(|| folder.to_owned())
 }
 
+/// Where this app keeps its data, when that isn't where the system wants it.
+fn data_folder() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    return portable().map(|folder| folder.join("data"));
+    #[cfg(not(windows))]
+    None
+}
+
 fn bridge(version: &str) -> String {
     let system = serde_json::json!({
         "system": std::env::consts::OS,
@@ -148,6 +184,14 @@ fn bridge(version: &str) -> String {
     }
 }
 
+/// Where the news comes from: our site, or what the workflow stands in its place (news-probe.ts).
+fn news_site() -> &'static str {
+    match std::env::var("PROBE_NEWS") {
+        Ok(site) if cfg!(feature = "probe") => site.leak(),
+        _ => SITE,
+    }
+}
+
 /// What `probe.js` found, for the workflow to read.
 fn is_probe(url: &Url) -> bool {
     let probe = cfg!(feature = "probe") && url.scheme() == "saloon-probe";
@@ -162,15 +206,80 @@ fn is_probe(url: &Url) -> bool {
     probe
 }
 
+fn open_window(app: &AppHandle) -> tauri::Result<()> {
+    if app.get_webview_window("main").is_some() {
+        return Ok(());
+    }
+    let outside = {
+        let app = app.clone();
+        move |url: &Url| {
+            if matches!(url.scheme(), "https" | "http" | "mailto")
+                && let Err(e) = app.opener().open_url(url.as_str(), None::<&str>)
+            {
+                eprintln!("the link didn't open: {e}");
+            }
+        }
+    };
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        .initialization_script(bridge(&app.package_info().version.to_string()))
+        .on_permission_request(|_, kind| allowed(&kind))
+        .on_page_load(|window, load| {
+            let app = window.app_handle();
+            let open = load.event() == PageLoadEvent::Finished && on_site(load.url());
+            app.state::<SiteOpen>().0.store(open, Ordering::SeqCst);
+            if open {
+                follow(app);
+            }
+        })
+        .on_navigation({
+            let outside = outside.clone();
+            move |url| {
+                let stay = stays(url);
+                if !stay && !is_probe(url) {
+                    outside(url);
+                }
+                stay
+            }
+        })
+        .on_new_window(move |url, _| {
+            outside(&url);
+            NewWindowResponse::Deny
+        });
+    #[cfg(desktop)]
+    let window = window
+        .title(NAME)
+        .inner_size(1280.0, 832.0)
+        .min_inner_size(380.0, 560.0)
+        .background_color(tauri::window::Color(20, 11, 11, 255))
+        // Into the Downloads folder, under the name the site gives.
+        .on_download(|_, _| true)
+        // The site has its own places to drop a file on.
+        .disable_drag_drop_handler();
+    #[cfg(windows)]
+    let window = match data_folder() {
+        Some(folder) => window.data_directory(folder),
+        None => window,
+    };
+    // Apple's engine sleeps in a hidden window, and a call would sleep with it.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    let window =
+        window.background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
+    // iPhones keep the site for when there's no internet only for the app's own sites
+    // (Info.ios.plist lists them).
+    #[cfg(target_os = "ios")]
+    let window = window.limit_navigations_to_app_bound_domains(true);
+    window.build()?;
+    #[cfg(any(windows, target_os = "macos"))]
+    background::over(app);
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
+        show(app);
     }));
     // Starts the call engine; the page itself may not use it.
     #[cfg(desktop)]
@@ -181,78 +290,28 @@ pub fn run() {
         .manage(update::Waiting::default());
     builder
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_saloon::init(SITE))
+        .plugin(tauri_plugin_saloon::init(
+            SITE,
+            news_site(),
+            data_folder(),
+            open_link,
+        ))
         .plugin(tauri_plugin_deep_link::init())
         .manage(Wanted::default())
         .manage(SiteOpen::default())
         .setup(|app| {
             app.deep_link().on_open_url({
                 let app = app.handle().clone();
-                move |event| open_links(&app, &event.urls())
+                move |event| {
+                    open_links(&app, &event.urls());
+                    #[cfg(desktop)]
+                    show(&app);
+                }
             });
             if let Ok(Some(links)) = app.deep_link().get_current() {
                 open_links(app.handle(), &links);
             }
-            let outside = {
-                let app = app.handle().clone();
-                move |url: &Url| {
-                    if matches!(url.scheme(), "https" | "http" | "mailto")
-                        && let Err(e) = app.opener().open_url(url.as_str(), None::<&str>)
-                    {
-                        eprintln!("the link didn't open: {e}");
-                    }
-                }
-            };
-            let window =
-                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .initialization_script(bridge(&app.package_info().version.to_string()))
-                    .on_permission_request(|_, kind| allowed(&kind))
-                    .on_page_load(|window, load| {
-                        let app = window.app_handle();
-                        let open = load.event() == PageLoadEvent::Finished && on_site(load.url());
-                        app.state::<SiteOpen>().0.store(open, Ordering::SeqCst);
-                        if open {
-                            follow(app);
-                        }
-                    })
-                    .on_navigation({
-                        let outside = outside.clone();
-                        move |url| {
-                            let stay = stays(url);
-                            if !stay && !is_probe(url) {
-                                outside(url);
-                            }
-                            stay
-                        }
-                    })
-                    .on_new_window(move |url, _| {
-                        outside(&url);
-                        NewWindowResponse::Deny
-                    });
-            #[cfg(desktop)]
-            let window = window
-                .title(NAME)
-                .inner_size(1280.0, 832.0)
-                .min_inner_size(380.0, 560.0)
-                .background_color(tauri::window::Color(20, 11, 11, 255))
-                // Into the Downloads folder, under the name the site gives.
-                .on_download(|_, _| true)
-                // The site has its own places to drop a file on.
-                .disable_drag_drop_handler();
-            #[cfg(windows)]
-            let window = match portable() {
-                Some(folder) => window.data_directory(folder.join("data")),
-                None => window,
-            };
-            // Apple's engine sleeps in a hidden window, and a call would sleep with it.
-            #[cfg(any(target_os = "macos", target_os = "ios"))]
-            let window = window
-                .background_throttling(tauri::utils::config::BackgroundThrottlingPolicy::Disabled);
-            // iPhones keep the site for when there's no internet only for the app's own sites
-            // (Info.ios.plist lists them).
-            #[cfg(target_os = "ios")]
-            let window = window.limit_navigations_to_app_bound_domains(true);
-            window.build()?;
+            open_window(app.handle())?;
             #[cfg(any(windows, target_os = "macos"))]
             update::fetch(app.handle());
             Ok(())
@@ -261,7 +320,10 @@ pub fn run() {
         .expect("the window didn't open")
         .run(|_app, _event| {
             #[cfg(any(windows, target_os = "macos"))]
-            update::on_event(_app, &_event);
+            {
+                update::on_event(_app, &_event);
+                background::on_event(_app, &_event);
+            }
         });
 }
 
