@@ -236,19 +236,6 @@
 		if (!untrack(hasWorkshopDownloads)) return;
 		return whenIdle(() => void startItems.start(), { within: 8000, fallback: 5000 });
 	});
-	// A popup only for what the update screen never listed (Trevor, 2026-12-27).
-	$effect(() => {
-		const updated = startItems.untold;
-		if (!updated || launchUpdate.showing) return;
-		untrack(() => {
-			startItems.untold = 0;
-			toast(
-				updated === 1
-					? t('workshop.updates.autoOne')
-					: t('workshop.updates.autoMany', { count: updated })
-			);
-		});
-	});
 
 	// The Profile dialog loads the first time it opens (Trevor, 2026-11-15: its own dialog).
 	let ProfileDialog = $state<Component>();

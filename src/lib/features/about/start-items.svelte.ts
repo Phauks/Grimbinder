@@ -25,9 +25,8 @@ class StartItems {
 	List = $state.raw<Component<{ items: readonly StartItem[]; app: boolean }>>();
 	/** `items` is what there is to update. */
 	checked = $state(false);
-	/** How many updated that the person wasn't shown, for the popup to tell and clear. */
-	untold = $state(0);
-	#listed = false;
+	/** The update screen listed them, so no popup tells of them again. */
+	seen = false;
 	#run: StartRun | undefined;
 	#code: (() => Promise<typeof StartUpdate>) | undefined;
 
@@ -39,19 +38,12 @@ class StartItems {
 		this.#code = code;
 	}
 
-	/** The update screen shows the items. */
-	list(): void {
-		this.#listed = true;
-		this.untold = 0;
-	}
-
 	start(): StartRun {
 		if (this.#run) return this.#run;
 		let known = () => {};
 		const found = new Promise<void>((resolve) => (known = resolve));
 		const done = this.#update(() => known()).finally(() => {
 			this.checked = true;
-			if (!this.#listed) this.untold = this.items.filter((item) => item.state === 'done').length;
 			known();
 		});
 		return (this.#run = { found, done });

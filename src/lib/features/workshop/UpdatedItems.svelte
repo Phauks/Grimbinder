@@ -11,7 +11,7 @@
 	let { items, app }: { items: readonly StartItem[]; app: boolean } = $props();
 
 	// Seen here, so no popup tells of them again.
-	onMount(() => startItems.list());
+	onMount(() => void (startItems.seen = true));
 
 	const line = (item: StartItem) => {
 		const versions = t('workshop.updates.line', {
@@ -32,7 +32,7 @@
 		</ItemRow>
 	{/each}
 </ul>
-{#if app}<h3>{t('shell.updateGroupApp')}</h3>{/if}
+{#if app}<h3>{t('workshop.updates.app')}</h3>{/if}
 
 <style>
 	h3 {
