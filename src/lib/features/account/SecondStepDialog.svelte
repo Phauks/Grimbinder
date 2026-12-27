@@ -8,10 +8,12 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { accountApi } from './account-api.ts';
+	import { accountApi, AccountApiError } from './account-api.ts';
 	import { account } from './account.svelte.ts';
+	import { adminCode } from './admin-code.svelte.ts';
 	import {
 		CODE_LENGTH,
+		isCodeRequired,
 		normaliseCode,
 		type SecondStepKey
 	} from '#lib/core/protocol/account/account-protocol.ts';
@@ -19,7 +21,8 @@
 
 	/**
 	 * An admin's second step (worker/account/objects/second-step.ts): entering a code after
-	 * signing in, or setting up an authenticator app, which ends with its backup codes. Mounted
+	 * signing in, or setting up an authenticator app, which ends with its backup codes; replacing
+	 * one asks for a code of the app in use first, unless one was typed lately. Mounted
 	 * once by the layout; `identity.svelte.ts` opens it.
 	 */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -44,7 +47,7 @@
 		backup = false;
 		key = undefined;
 		codes = [];
-		step = account.secondStep === 'enter' ? 'enter' : 'scan';
+		step = account.secondStep === 'enter' || adminCode.needed() ? 'enter' : 'scan';
 		if (open && step === 'scan') void start();
 	});
 
@@ -62,7 +65,13 @@
 
 	const start = () =>
 		run(async () => {
-			key = await withIdentity(accountApi.startSecondStep);
+			try {
+				key = await withIdentity(accountApi.startSecondStep);
+				step = 'scan';
+			} catch (e) {
+				if (!(e instanceof AccountApiError) || !isCodeRequired(e.body)) throw e;
+				step = 'enter';
+			}
 		});
 
 	const confirm = () =>
@@ -71,10 +80,19 @@
 			if (step === 'scan') {
 				codes = (await withIdentity(() => accountApi.finishSecondStep(typed))).codes;
 				step = 'codes';
+				adminCode.taken();
 				await account.refresh();
 				return;
 			}
+			const replacing = account.secondStep === 'done';
 			await accountApi.enterSecondStep(typed);
+			adminCode.taken();
+			if (replacing) {
+				code = '';
+				backup = false;
+				await start();
+				return;
+			}
 			await account.refresh();
 			secondStep.answer(true);
 		});

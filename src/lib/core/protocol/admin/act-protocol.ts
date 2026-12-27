@@ -3,7 +3,8 @@
  * for them (the Dec 22 admin review: "suspend, giving a reason, and an admin log"). Every route
  * answers 404 unless an admin account asks.
  *
- *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words
+ *   POST /api/admin/act  ActRequest or SiteActRequest -> ActDone, or what went wrong in words;
+ *                        a deletion also takes a `code` of the second step, or answers CodeRequired
  *   POST /api/admin/log  {}         -> AdminLog
  */
 import { GIVEN_DAYS, MAX_GROUP_LICENSES, type GivenDays } from '#lib/core/payments/given-plan.ts';
@@ -53,11 +54,53 @@ export interface SiteActRequest {
  */
 export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status';
 
+/** What the server did to keep an admin account in check (worker/admin-act.ts, account/confirm-routes.ts). */
+export type GuardAction = 'delete-stopped' | 'step-replaced';
+
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
+
+/**
+ * What was done to a Workshop item (worker/workshop-log.ts), or to what someone else wrote on it.
+ * Whoever works on an item does some of these too; only an admin's are written down.
+ */
+export type WorkshopAction =
+	| 'item-removed'
+	| 'item-hidden'
+	| 'item-shown'
+	| 'item-picked'
+	| 'item-unpicked'
+	| 'item-ai'
+	| 'item-credit'
+	| 'review-deleted'
+	| 'issue-closed'
+	| 'issue-opened'
+	| 'issue-deleted';
+
+/** What was done in the forum or to a request there (worker/forum/). */
+export type ForumLogAction =
+	| 'post-pinned'
+	| 'post-unpinned'
+	| 'post-closed'
+	| 'post-opened'
+	| 'post-news'
+	| 'request-answered'
+	| 'request-reply-deleted';
+
+/** What else an admin does while signed in: with reports, accounts and backups. */
+export type OtherAction =
+	| 'report-status'
+	| 'report-deleted'
+	| 'picture-opened'
+	| 'signed-out'
+	| 'backup-made'
+	| 'backup-restored';
+
+/** What the app does by itself, with no admin on its line. */
+export type AppAction = 'post-hidden' | 'picture-held';
 
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
@@ -87,6 +130,13 @@ export const needsNoReason = (action: AdminAction): boolean =>
 /** What a person may also ask an admin to do for them, with no rule broken. */
 export const maybeAsked = (action: AdminAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
+
+/** What deletes someone else's things for good, so it asks for a code and is limited. */
+export const isDeletion = (action: AdminAction): boolean =>
+	action === 'delete-account' || action === 'delete-group';
+/** The most accounts and groups one admin may delete (Trevor, 2026-12-27). */
+export const DELETIONS_PER_HOUR = 5;
+export const DELETIONS_PER_DAY = 10;
 
 /** The rule broken, or `asked`: the person asked for it themselves (`maybeAsked`). */
 export type ActReason = ReportRule | 'asked';
@@ -124,34 +174,65 @@ export interface ActDone {
 	emailed: boolean;
 }
 
+/** How much a restore put back. */
+export type Restored = Record<'accounts' | 'items' | 'reports' | 'games', number>;
+
 /** One line of the admin log: ids, the rule and the reason, never an email or a message. */
 export interface StoredLogLine {
 	at: number;
-	/** The admin's account. */
-	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | 'status-page';
+	/** The admin's account; none on an `AppAction`. */
+	admin?: string;
+	action:
+		| AdminAction
+		| SiteAction
+		| KeyAction
+		| GuardAction
+		| PictureAction
+		| NewsAction
+		| WorkshopAction
+		| ForumLogAction
+		| OtherAction
+		| AppAction
+		| 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
 	group?: string;
+	/** A Workshop item, and a forum post, by its number. */
+	item?: string;
+	post?: number;
 	count?: number;
 	report?: number;
 	rule?: ActReason;
 	reason?: string;
 	days?: SuspendDays | GivenDays;
-	/** With a `KeyAction`: the key's name, what it may do now, and the status it set. */
+	/** With `backup-restored`: when the backup was made, and what came back from it. */
+	backup?: number;
+	restored?: Restored;
+	/** With a `KeyAction`: the key's name, and what it may do now. */
 	key?: string;
 	scopes?: KeyScope[];
+	/** With `key-status` and `report-status`. */
 	status?: ReportStatus;
 }
+
+/** Where an action came from: an admin signed in, an admin's API key, or the app by itself. */
+export type LogSource = 'person' | 'key' | 'app';
+export const sourceOf = ({ admin, action }: Pick<StoredLogLine, 'admin' | 'action'>): LogSource =>
+	admin === undefined ? 'app' : action === 'key-status' ? 'key' : 'person';
+
 /** With the usernames of today; `null` for an account that is gone. */
 export interface LogLine extends StoredLogLine {
 	id: number;
-	adminName: string | null;
+	/** Undefined when the app did it. */
+	adminName?: string | null;
 	/** Undefined when the line is about no account. */
 	accountName?: string | null;
 	/** The group's name now; `null` once it is gone. */
 	groupName?: string | null;
+	/** What the item or the post is called now; `null` once it is gone. */
+	itemName?: string | null;
+	postTitle?: string | null;
 }
 export interface AdminLog {
 	lines: LogLine[];

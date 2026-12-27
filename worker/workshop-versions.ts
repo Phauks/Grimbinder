@@ -1,6 +1,44 @@
 /** An item's versions, as its page lists them (worker/workshop.ts). */
-import type { WorkshopPublishRequest, WorkshopVersion } from '../src/lib/core/workshop/workshop.ts';
+import type {
+	WorkshopKind,
+	WorkshopPublishRequest,
+	WorkshopVersion
+} from '../src/lib/core/workshop/workshop.ts';
+import type { WorkshopAccess } from '../src/lib/core/workshop/workshop-share.ts';
+import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
+import { accessColumns } from './workshop-item.ts';
 import type { Details } from './workshop-share.ts';
+
+/** Keeps an item published for the first time, as its first version. */
+export function insertItem(
+	sql: SqlStorage,
+	id: string,
+	kind: WorkshopKind,
+	details: Details,
+	by: { author: string; name: string },
+	access: WorkshopAccess,
+	now: number
+): void {
+	sql.exec(
+		`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
+			languages, pictures, credits, author_name, listed, people_only, author, version, published,
+			updated)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id,
+		kind,
+		...details,
+		by.name,
+		...accessColumns(access),
+		by.author,
+		FIRST_VERSION,
+		now,
+		now
+	);
+}
+
+/** The number of an item's newest version, a beta or not. */
+export const newestOf = (sql: SqlStorage, item: string): number =>
+	sql.exec<{ n: number }>('SELECT MAX(version) AS n FROM version WHERE item = ?', item).one().n;
 
 /** Keeps a version just published; a beta holds its `details` until it is released. */
 export function addVersion(
@@ -23,6 +61,26 @@ export function addVersion(
 		details ? 1 : 0,
 		details ? JSON.stringify(details) : null
 	);
+}
+
+/**
+ * The item's newest version and who published it, when it isn't `over`, the one a new version is
+ * to take the place of (Trevor, 2026-12-27): publishing would hide someone's changes. A device
+ * that doesn't know which one it started from (0) is told of other people's alone.
+ */
+export function newerThan(
+	sql: SqlStorage,
+	item: string,
+	over: number,
+	author: string
+): { newest: number; by: string } | undefined {
+	const [last] = sql.exec<{ version: number; by_name: string }>(
+		'SELECT version, by_name FROM version WHERE item = ? ORDER BY version DESC LIMIT 1',
+		item
+	);
+	if (!last || last.version === over) return undefined;
+	if (over === 0 && last.by_name === author) return undefined;
+	return { newest: last.version, by: last.by_name };
 }
 
 /** The newest first; its beta versions too for whoever tests them. */

@@ -146,6 +146,33 @@ describe('publishing', () => {
 		expect(await published(author, { id })).toEqual({ ok: true, id, version: V(2) });
 	});
 
+	it('says when someone published after the version a new one started from', async () => {
+		const author = await signedIn('newer-author@example.com', 'NewerAuthor');
+		const helper = await signedIn('newer-helper@example.com', 'NewerHelper');
+		const { id } = await published(author);
+		const people = itemPath(id, 'people');
+		await author.post(people, { action: 'invite', name: 'NewerHelper', role: 'collaborator' });
+		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
+		await published(helper, { id, over: V(1) });
+
+		const newer = { ok: false, reason: 'newer', newest: V(2), by: 'NewerHelper' };
+		expect(await (await publish(author, { id, over: V(1) })).json()).toEqual(newer);
+		// A device that doesn't know what it started from is told of other people's.
+		expect(await (await publish(author, { id, over: 0 })).json()).toEqual(newer);
+		expect((await page(author, id)).item.version).toBe(V(2));
+		// Told of it, they may still publish over it.
+		expect(await published(author, { id, over: V(2) })).toMatchObject({ version: V(3) });
+	});
+
+	it('takes one of two versions published at once', async () => {
+		const author = await signedIn('at-once@example.com', 'AtOnce');
+		const { id } = await published(author);
+		const answers = await Promise.all([1, 2].map(() => publish(author, { id, over: V(1) })));
+		const results = (await Promise.all(answers.map((a) => a.json()))) as { ok: boolean }[];
+		expect(results.filter((result) => result.ok)).toHaveLength(1);
+		expect(results.find((result) => !result.ok)).toMatchObject({ reason: 'newer', newest: V(2) });
+	});
+
 	it('numbers a new version by who needs it', async () => {
 		const author = await signedIn('numbers@example.com', 'Numbers');
 		const { id } = await published(author);
@@ -469,7 +496,9 @@ describe('private sharing and beta versions', () => {
 		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
 		expect((await helper.post(itemPath(id, 'share'), { access: 'everyone' })).status).toBe(404);
 		// A collaborator's version leaves who can see it as it was.
-		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({ version: V(2) });
+		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({
+			version: V(2)
+		});
 		expect((await page(author, id)).item.access).toBe('link');
 		expect((await page(helper, id)).betaCode).toBeUndefined();
 	});

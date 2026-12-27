@@ -24,8 +24,10 @@ import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
+import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
 	PictureVerdict
@@ -153,14 +155,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				created_at INTEGER NOT NULL
 			);
 		`);
-		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS admin_log (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				at INTEGER NOT NULL,
-				line TEXT NOT NULL
-			);
-		`);
+		this.sql.exec(ADMIN_LOG_TABLE);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
@@ -207,6 +202,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			'CREATE UNIQUE INDEX IF NOT EXISTS reports_send_id ON reports (send_id) WHERE send_id IS NOT NULL'
 		);
 		requests.requestTables(this.sql);
+		turns.turnTables(this.sql);
 	}
 
 	async add(
@@ -556,24 +552,26 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {
-		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
+		addLine(this.sql, line);
 	}
 
-	/** What admins did, newest first: all of it, or what was about one account. */
+	/** What admins and the app did, newest first: all of it, or what was about one account. */
 	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
-		return this.sql
-			.exec<{ id: number; line: string }>(
-				`SELECT id, line FROM admin_log
-				 WHERE ?1 IS NULL OR json_extract(line, '$.account') = ?1 ORDER BY id DESC`,
-				account ?? null
-			)
-			.toArray()
-			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+		return readLines(this.sql, account);
+	}
+
+	/** Counts one deletion by an admin before it is done, or says there have been too many. */
+	async takeDeletion(admin: string, now: number): Promise<turns.DeletionTurn> {
+		return turns.takeDeletion(this.sql, admin, now);
+	}
+
+	async returnDeletion(id: number): Promise<void> {
+		turns.returnDeletion(this.sql, id);
 	}
 
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
-		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+		dropLines(this.sql, before);
 	}
 
 	/** The requests only their writer and the admins read, the latest first. */
@@ -670,6 +668,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async pictureChecked(hash: string, state: 'fine' | 'held', now: number): Promise<PictureState> {
+		// Written down once, without whose it is: the check isn't told.
+		if (state === 'held' && !pictures.pictureState(this.sql, hash)) {
+			addLine(this.sql, { at: now, action: 'picture-held' });
+		}
 		return pictures.noteChecked(this.sql, hash, state, now);
 	}
 

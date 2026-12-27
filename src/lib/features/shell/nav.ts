@@ -265,6 +265,7 @@ export interface MoreNavItem extends Omit<NavItem, 'path'> {
 		| '/developers'
 		| '/diagnostics'
 		| '/server'
+		| '/admin-log'
 		| '/plans'
 		| '/sponsor'
 		| '/forum'
@@ -333,6 +334,14 @@ export const SERVER_ITEM: MoreNavItem = {
 	path: '/server',
 	label: 'shell.navServer',
 	icon: 'data'
+};
+
+/** What admins, their API keys and the app did, in the Admin group, for admins only. */
+const ADMIN_LOG_ITEM: MoreNavItem = {
+	id: 'admin-log',
+	path: '/admin-log',
+	label: 'shell.navAdminLog',
+	icon: 'history'
 };
 
 /** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
@@ -446,6 +455,7 @@ export function menuGroups(
 								GAME_HISTORY_ITEM,
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
+								ADMIN_LOG_ITEM,
 								...(open.plans ? [] : [PLANS_ITEM]),
 								...(open.support ? [] : [SUPPORT_ITEM]),
 								...(open.forum ? [] : [FORUM_ITEM]),

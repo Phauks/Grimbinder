@@ -30,11 +30,15 @@ Changing the email or password, making or changing an API key and deleting the a
 - **Admin keys.** An admin key is the one way past that. It can only be made or changed in such a session, and reaches only what `worker/admin-keys.ts` lists: it reads the server's numbers, the lists of games without room codes or names, and feedback without who sent it, how to reach them or what they sent with it. It can change a piece of feedback's status and nothing else. Reports of harm are out of its reach.
 - An admin key ends at most 90 days after it was made or last changed, and answers 60 requests a minute. Every request checks that its account is still an admin's. Revoking it, signing out the account's other devices, a new password and a new second step each end it at once.
 - Every admin is emailed when an admin key is made or changed. The admin log keeps each key made, changed or revoked, and each status a key changed.
+- **Admin log.** Whatever an admin changes for someone else or the whole site writes a line in the ReportBox (`addLog`), with ids, the rule and the reason, never an email or someone's words, and is kept a year. It says whether an admin did it signed in, with an API key, or the app did it by itself. Reading isn't logged, watching a live game included. `scripts/admin-log.test.ts` fails on a new admin check until it is counted there. An account's own lines are in its Download my data, so a line about a report they mustn't learn of names the report alone. What is changed in Cloudflare's dashboard is in Cloudflare's own audit log.
 - Feedback holds what people wrote, so no outside AI service reads it through a key until the privacy policy names that service. Its text may also try to give orders to an AI that reads it.
 - **Second step.** A code from an authenticator app (RFC 6238: 6 digits, a new one every 30 seconds, each good once), entered once for each sign-in. Setting it up is itself a change that needs "Confirm it's you". After 10 wrong codes in a day the app's codes stop working until the day is over.
 - **Backup codes.** Setting it up shows 10, each good once, for when the app is lost. They still work on a day when the app's codes have stopped.
 - With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
 - Once it is set up, the changes under "Confirm it's you" also need it passed in that session.
+- **Asked again.** Deleting someone's account or a group, restoring a backup and replacing the second step need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too.
+- **Limits.** One admin deletes at most 5 accounts and groups an hour, and 10 a day (`worker/admin-turns.ts`).
+- **Emails.** Every admin is emailed when one of them deletes an account or a group, reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere (`worker/admin-emails.ts`).
 
 ## Who may do what
 
@@ -52,6 +56,7 @@ Changing the email or password, making or changing an API key and deleting the a
 | Messages from one device in a room        | `worker/message-limit.ts`: 300 at once, 30 a second   |
 | Size of a request                         | each route, read with `readCappedText` and its family |
 | Codes and wrong passwords                 | `account-protocol.ts`, above                          |
+| Accounts and groups one admin deletes     | `act-protocol.ts`: 5 an hour, 10 a day                |
 | Calls, cameras and call data              | `src/lib/core/sync/voice-limits.ts`                   |
 
 A new route that takes a body reads it with `readCappedBytes`, `readCappedText` or `readCappedJson` (`src/lib/core/sync/request-body.ts`), never `request.json()`. One that anyone can call without an account has a limit per address.

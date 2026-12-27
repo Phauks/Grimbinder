@@ -44,6 +44,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -61,11 +62,16 @@
 	import PublishPictures from './PublishPictures.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
-	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
+	import {
+		publishedFromHere,
+		versionStartedFrom,
+		workshopItemAt
+	} from './workshop-library.svelte.ts';
 	import {
 		creditedAccounts,
 		loadMine,
 		myItems,
+		NewerVersion,
 		publishedItem,
 		publishItem
 	} from './workshop-publish.svelte.ts';
@@ -142,6 +148,9 @@
 	);
 	const update = $derived(picked === 'storyteller' && noStoryteller ? 'everyone' : picked);
 	let busy = $state(false);
+	/** Someone's newer version, which publishing would replace: asked about first. */
+	let newer = $state.raw<NewerVersion>();
+	let asksNewer = $state(false);
 	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
 	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
 	let reading = $state(false);
@@ -276,7 +285,7 @@
 		return { ...file, name: title.trim(), author };
 	}
 
-	async function publish() {
+	async function publish(over = earlier && (versionStartedFrom(earlier.id, itemKey) ?? 0)) {
 		if (!ok || !ai) return;
 		busy = true;
 		try {
@@ -293,6 +302,7 @@
 					notes: notes.trim(),
 					access,
 					...(earlier && beta ? { beta } : {}),
+					...(over === undefined ? {} : { over }),
 					update,
 					needs,
 					file: signedFile(file),
@@ -317,7 +327,10 @@
 			toast(t('workshop.publish.done'));
 			await goto(resolve('/workshop/[id]', { id }));
 		} catch (e) {
-			toast(t('workshop.publish.failed'), errorMessage(e));
+			if (e instanceof NewerVersion) {
+				newer = e;
+				asksNewer = true;
+			} else toast(t('workshop.publish.failed'), errorMessage(e));
 		} finally {
 			busy = false;
 		}
@@ -481,6 +494,15 @@
 		/>
 	{/snippet}
 </Dialog>
+
+{#if newer}
+	<ConfirmDialog
+		bind:open={asksNewer}
+		title={newer.message}
+		description={t('workshop.publish.newer.body')}
+		onConfirm={() => void publish(newer?.newest)}
+	/>
+{/if}
 
 <style>
 	.form {
