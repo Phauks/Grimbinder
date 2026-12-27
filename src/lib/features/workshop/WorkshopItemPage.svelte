@@ -51,6 +51,7 @@
 	import ReviewDialog from './ReviewDialog.svelte';
 	import ShareDialog from './ShareDialog.svelte';
 	import VersionList from './VersionList.svelte';
+	import CompareDialog from './CompareDialog.svelte';
 	import VersionSelect from './VersionSelect.svelte';
 	import { codeInHash, itemLink } from './beta-link.ts';
 	import PictureHosts from './PictureHosts.svelte';
@@ -135,6 +136,8 @@
 	let collecting = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
+	/** The files compared, from there. */
+	let seeingChanges = $state(false);
 	/** Takes it out of the Library again, asking first when something else there needs it. */
 	let library = $state<LibrarySwitch>();
 
@@ -374,6 +377,7 @@
 				versions={shown.versions}
 				testid="workshop-versions"
 				latest={shown.item.version}
+				compare={id}
 				onRelease={shown.role
 					? (version) => {
 							releasing = version;
@@ -593,7 +597,18 @@
 	onConfirm={() => void download()}
 >
 	<VersionList versions={newer} testid="workshop-whats-new" />
+	<!-- Off when the Library's version has no file left to compare with. -->
+	<Button
+		variant="quiet"
+		icon="changes"
+		disabled={!page?.versions.some((v) => v.version === have && v.kept)}
+		onclick={() => (seeingChanges = true)}>{t('workshop.compare.seeChanges')}</Button
+	>
 </ConfirmDialog>
+
+{#if page && seeingChanges && have !== undefined}
+	<CompareDialog bind:open={seeingChanges} {id} versions={page.versions} from={have} to={wanted} />
+{/if}
 
 {#if page && reviewing}
 	{@const shown = page}

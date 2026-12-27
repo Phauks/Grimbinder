@@ -57,7 +57,7 @@
 			"minSdkVersion": 26
 		},
 		"iOS": {
-			"minimumSystemVersion": "16.4"
+			"minimumSystemVersion": "18.0"
 		},
 		"category": "Game"
 	}

@@ -122,6 +122,7 @@ describe('parsePreferences', () => {
 			streamerMode: true,
 			updateOrder: 'after',
 			openWhenReady: true,
+			compareSideBySide: false,
 			qrCentre: 'picture',
 			qrPictureWhole: true,
 			qrPictureZoom: 1.5,
