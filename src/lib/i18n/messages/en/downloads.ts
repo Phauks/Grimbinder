@@ -16,7 +16,7 @@ export const downloads = {
 	'downloads.browserLine': 'Install it from your browser',
 	'downloads.host': '{program}, for calls',
 	'downloads.hostWhat':
-		'Only the host needs this. Your computer carries the call, you get HD for free, and players install nothing.',
+		'Your computer carries the call, so everyone gets HD for free. Nobody else has to install anything.',
 	'downloads.onlyComputer': 'Open this page on a computer to download it.',
 	'downloads.windows': 'Windows',
 	'downloads.macName': 'Mac',
@@ -28,6 +28,6 @@ export const downloads = {
 	'downloads.download': 'Download',
 	'downloads.cantGet': 'Couldn’t download it. Try again in a moment.',
 	'downloads.then':
-		'Then in your room, choose Change call and Your computer. You need to be 18 or over to host.',
+		'Then turn on Offer my computer in your room’s Call view. You need to be 18 or over.',
 	'downloads.version': 'Version {version}. Windows and Linux need an Intel or AMD processor.'
 } as const;

@@ -19,6 +19,7 @@
 		type WorkshopKind,
 		type WorkshopTag
 	} from '#lib/core/workshop/workshop.ts';
+	import { accountOf, type CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import type { PartCredits } from '#lib/core/workshop/item-credits.ts';
 	import { aiUse, answeredParts, type AiPart, type AiUse } from '#lib/core/workshop/workshop-ai.ts';
 	import {
@@ -30,7 +31,12 @@
 	import { itemTexts } from '#lib/core/workshop/languages/item-texts.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { creditRows, creditsOf, type CreditRow } from '#lib/features/credits/credit-rows.ts';
+	import {
+		creditRows,
+		creditsOf,
+		peopleOn,
+		type CreditRow
+	} from '#lib/features/credits/credit-rows.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { languageName } from '#lib/i18n/language-name.ts';
@@ -55,7 +61,13 @@
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
-	import { loadMine, myItems, publishedItem, publishItem } from './workshop-publish.svelte.ts';
+	import {
+		creditedAccounts,
+		loadMine,
+		myItems,
+		publishedItem,
+		publishItem
+	} from './workshop-publish.svelte.ts';
 
 	/**
 	 * Publishes a Library item to the Workshop for anyone to find and add (Trevor, 2026-12-17),
@@ -129,6 +141,8 @@
 	let reading = $state(false);
 	/** Who is credited on each part, as last published until changed here (plan M210). */
 	let credits = $state.raw<PartCredits[]>([]);
+	/** Whose account each credited name is. */
+	let accounts = $state.raw<readonly CreditedAccount[]>([]);
 	let officialName = $state.raw<(id: string) => string | undefined>(() => undefined);
 	const credited = $derived(
 		creditRows({ kind, file, name: title.trim() || name, pictures: chosen }, credits, officialName)
@@ -182,6 +196,7 @@
 				if (!made.includes('words')) made = [...made, 'words'];
 			}
 			if (last?.credits) credits = last.credits;
+			if (last) accounts = creditedAccounts(last.id);
 			if (last?.pictures) chosen = picturesOf(last);
 			else if (kind === 'script') void bringLogo();
 			ready = true;
@@ -281,7 +296,12 @@
 						...(chosen.logo ? { logo: chosen.logo.sent } : {}),
 						pictures: chosen.pictures.map((picture) => picture.sent)
 					},
-					credits: creditsOf(credited)
+					credits: creditsOf(credited),
+					// A part taken out since may have been someone's last credit.
+					accounts: peopleOn(credited).flatMap(({ name }) => {
+						const account = accountOf(accounts, name);
+						return account ? [{ name, user: account.user }] : [];
+					})
 				},
 				earlier ? undefined : as
 			);
@@ -341,8 +361,12 @@
 		<PublishPictures bind:chosen bind:reading />
 		<PublishCredits
 			rows={credited}
+			{accounts}
 			disabled={!ready || reading}
-			onChange={(rows) => (credits = everyPart(rows))}
+			onChange={(rows, whose) => {
+				credits = everyPart(rows);
+				accounts = whose;
+			}}
 		/>
 		<fieldset class="tags">
 			<legend>{t('workshop.fact.tags')}</legend>

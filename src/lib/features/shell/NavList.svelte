@@ -129,21 +129,21 @@
 									{#if here && here.count > 0}<CountBadge {...here} />{/if}
 								</a>
 							</li>
+							{#if item.id === 'faq'}
+								<!-- Its own site (worker/status/), so it opens beside the app. -->
+								<li>
+									<a
+										href={STATUS_URL}
+										target="_blank"
+										rel="external noopener"
+										onclick={() => onChoose?.()}
+									>
+										<span>{t('shell.status')}</span>
+										<span class="away"><Icon name="openInNewTab" label={t('shell.newTab')} /></span>
+									</a>
+								</li>
+							{/if}
 						{/each}
-						{#if id === 'app'}
-							<!-- Its own site (worker/status/), so it opens beside the app. -->
-							<li>
-								<a
-									href={STATUS_URL}
-									target="_blank"
-									rel="external noopener"
-									onclick={() => onChoose?.()}
-								>
-									<span>{t('shell.status')}</span>
-									<span class="away"><Icon name="openInNewTab" label={t('shell.newTab')} /></span>
-								</a>
-							</li>
-						{/if}
 					</ul>
 					{#if id === 'app'}
 						<div class="app-end">

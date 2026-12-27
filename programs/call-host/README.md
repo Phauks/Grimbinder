@@ -1,7 +1,7 @@
 # The call host program
 
-A program for Windows, Mac and Linux that carries a room's voices and pictures on the
-Storyteller's own computer, in place of our call service (plan M197). The room, the game, chat and
+A program for Windows, Mac and Linux that carries a room's voices and pictures on someone's
+own computer, in place of our call service (plan M197). Anyone in the room can offer theirs. The room, the game, chat and
 votes stay on our server. Players install nothing.
 
 - `engine/` (Go, on [Pion](https://github.com/pion/webrtc)): connects out to the room, answers what
@@ -9,23 +9,30 @@ votes stay on our server. Players install nothing.
   says what the two say to each other; `worker/call-host.ts` is the room's side.
 - `window/` (Svelte, from the app's own components): the page in its window.
 - `app/` (Rust, on [Tauri](https://v2.tauri.app)): the window itself. It opens from the link
-  `grim-games-host://call/<room code>#<key>`, only for our own site, and runs the engine.
+  `grim-games-host://call/<room code>#<key>`, only for our own site.
+- `carrier/` (Rust): starts the engine and starts it again if it stops, for this program and for our
+  own app (`programs/app`), which hosts on Windows and Mac without this one.
 
 What it passes on is locked by each device with keys the room gives out and the program never sees
 (`src/lib/core/sync/call-locks.ts`). When it stops, falls silent for 6 seconds or loses its
 connection, the room moves the call to our servers.
 
+It sees which connection gets whose voice, so its owner could work out who talks in private. The
+room gives names by connection only to the Storyteller's own computer, and people are told.
+
 ## How a call gets there
 
-1. In Change call the Storyteller chooses Your computer (`src/lib/features/voice/HostHere.svelte`),
-   on a computer. Download gives them the installer from
-   `/api/call-host/program/{windows,mac,linux}`, which reads `call-host/{exe,dmg,deb}` in the
-   `BUILD_FILES` bucket.
-2. Open it makes a key and follows the link above. The program connects and tests its upload. The
-   call hasn't moved yet. `grim-games-host://show` brings an open window to the front.
-3. Save sends the room `voice-program`, and the call moves. Each player is asked first whether the
-   computer may see their internet address (`CallOnHost.svelte`); hiding it goes through our relay,
-   whose data counts in the monthly limit.
+1. Servers in the Call view (`src/lib/features/voice/Servers.svelte`) sends people to the Downloads
+   page, which gives the installers from `/api/call-host/program/{windows,mac,linux}`. That reads
+   `call-host/{exe,dmg,deb}` in the `BUILD_FILES` bucket.
+2. Offer my computer makes a key and follows the link above. The program connects and tests its
+   upload, and the computer is on everyone's list (`worker/call-computers.ts`). The call hasn't
+   moved yet.
+3. The Storyteller picks a computer (`voice-server`). Its owner is asked each time
+   (`RunHere.svelte`), and the call moves once they agree. The others are asked before their device
+   connects to that person's computer (`CallOnHost.svelte`). Hiding the address goes through our
+   relay, whose data counts in the monthly limit.
+4. A computer that carried a call and doesn't any more hears `idle`, and stays on the list.
 
 ## Running it
 
@@ -36,9 +43,9 @@ cd programs/call-host/app
 cargo run -- 'grim-games-host://call/<room code>?site=http://localhost:8787#<key>'
 ```
 
-A developer's build takes `site`; a released one only knows ours. Open it gets the key with
-`POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` in
-`app/`, and `host-state.test.ts` for the page.
+A developer's build takes `site`; a released one only knows ours. Offer my computer gets the key with
+`POST /api/room/<code>/call-host`. The tests are `go test ./...` in `engine/`, `cargo test` and
+`cargo test -p call-carrier` in `app/`, and `host-state.test.ts` for the page.
 
 ## The installers
 

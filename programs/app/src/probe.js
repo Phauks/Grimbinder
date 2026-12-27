@@ -30,6 +30,14 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 			if (said.news.address) break;
 			await new Promise((done) => setTimeout(done, 10_000));
 		}
+		if (window.saloonApp.can.includes('carry')) {
+			// No such room, so the call engine should start, ask our site and hear no.
+			const from = Date.now();
+			const reached = await window.__TAURI_INTERNALS__
+				.invoke('plugin:saloon|carry_start', { code: '000000', key: 'probe' })
+				.catch(String);
+			said.carry = reached === false && Date.now() - from < 10_000 ? 'answered' : `${reached}`;
+		}
 		console.info('probe', JSON.stringify(said));
 		// GitHub's Android emulator has no real ones, and closed when this first opened them.
 		const kinds = said.system === 'android' ? [] : ['audio', 'video'];

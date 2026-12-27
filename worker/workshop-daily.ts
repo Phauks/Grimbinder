@@ -52,9 +52,23 @@ export function countDownload(sql: SqlStorage, item: string, version: number, he
 }
 
 /** A favourite added, or with -1 taken away; it is the item's, so of no version. */
-export function countFavourite(sql: SqlStorage, item: string, by: 1 | -1 = 1): void {
+function countFavourite(sql: SqlStorage, item: string, by: 1 | -1 = 1): void {
 	sql.exec('UPDATE item SET favourites = favourites + ? WHERE id = ?', by, item);
 	addToday(sql, item, 0, 'favourites', by);
+}
+
+/** Adds or takes away an account's favourite, counted once. */
+export function setFavourite(sql: SqlStorage, account: string, item: string, on: boolean): void {
+	const had =
+		sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, item).toArray()
+			.length > 0;
+	if (on && !had) {
+		sql.exec('INSERT INTO favourite (account, item) VALUES (?, ?)', account, item);
+		countFavourite(sql, item);
+	} else if (!on && had) {
+		sql.exec('DELETE FROM favourite WHERE account = ? AND item = ?', account, item);
+		countFavourite(sql, item, -1);
+	}
 }
 
 /** A deleted account's favourites go, and stop counting. */

@@ -417,9 +417,15 @@
 				{:else}
 					<NoneState icon="info" text={t('none.about')} />
 				{/if}
-				<ItemPictures item={shown.item} />
+				<ItemPictures item={shown.item} accounts={shown.credited} />
 			</PageSection>
-			<ItemCredits item={shown.item} hidden={shown.hidden} />
+			<ItemCredits
+				item={shown.item}
+				hidden={shown.hidden}
+				accounts={shown.credited}
+				you={shown.creditsYou === true}
+				onChanged={load}
+			/>
 
 			{#if kindPage?.below}
 				<kindPage.below {...section} />

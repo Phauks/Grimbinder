@@ -26,7 +26,9 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Create',
 		'Social',
 		'You',
-		'App'
+		'Help',
+		'App',
+		'Legal'
 	]);
 	// Home is in Play, so the menu opens there.
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
@@ -47,15 +49,21 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		Social: ['Messages', 'Friends', 'Groups', 'Rulings', 'Forum'],
 		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
 		// its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'History']
+		You: ['Profile', 'Achievements', 'History'],
+		// Apart from App, which was getting long (Trevor, 2026-12-26).
+		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
+		App: ['About', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
+		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules']
 	};
 	for (const [section, names] of Object.entries(places)) {
 		await drawer.getByRole('tab', { name: section }).tap();
 		await expect(
 			drawer.getByRole('list', { name: section, exact: true }).getByRole('link')
 		).toHaveText(names);
-		// Only the chosen section's places show.
-		await expect(drawer.getByRole('link').filter({ visible: true })).toHaveCount(names.length);
+		// Only the chosen section's places show, and under App the build line's commit link.
+		await expect(drawer.getByRole('link').filter({ visible: true })).toHaveCount(
+			names.length + (section === 'App' ? 1 : 0)
+		);
 	}
 	await drawer.getByRole('tab', { name: 'Workshop' }).tap();
 	await drawer.getByRole('link', { name: 'Search' }).tap();
@@ -188,8 +196,8 @@ test.describe('on a short screen', () => {
 		await expect(drawer.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport({
 			ratio: 1
 		});
-		await drawer.getByRole('tab', { name: 'App' }).tap();
-		const last = drawer.getByRole('link', { name: 'Status' });
+		await drawer.getByRole('tab', { name: 'Legal' }).tap();
+		const last = drawer.getByRole('link', { name: 'Security and rules' });
 		await last.scrollIntoViewIfNeeded();
 		await expect(last).toBeInViewport({ ratio: 1 });
 		await drawer.getByRole('tab', { name: 'Play' }).tap();

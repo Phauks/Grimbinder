@@ -7,11 +7,12 @@ import {
 	startStream
 } from '../src/lib/core/stream/stream-rules.ts';
 import { parseStreamMessage } from '../src/lib/core/stream/stream-protocol.ts';
+import { hasRelay } from '../src/lib/core/sync/call-host.ts';
 import { parseVoiceMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { hasMedia, STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { callHostId } from './call-host.ts';
-import { iceServers, sfuOf } from './realtime-sfu.ts';
+import { callHostId, callSfu } from './call-host.ts';
+import { iceServers } from './realtime-sfu.ts';
 import { checkedChoice } from './room-record.ts';
 import type { Attachment } from './room-sockets.ts';
 import {
@@ -108,23 +109,35 @@ export async function pageMessage(
 	room: RoomState
 ): Promise<void> {
 	const message = parseVoiceMessage(raw);
-	const sfu = sfuOf(host.env);
 	if (!message) return;
-	if (!sfu) return tellPage(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 	const { ctx } = host;
 	let changed = false;
 	await serial(ctx, async () => {
 		try {
+			const sfu = callSfu(host);
+			if (!sfu) return tellPage(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			const pages = await loadPages(ctx);
 			const pub = pages.pubs[page];
 			if (message.type === 'voice-join' && !message.sdp) {
-				if (!hasMedia(await loadVoice(ctx)) || callHostId(ctx))
+				if (!hasMedia(await loadVoice(ctx)))
 					return tellPage(ws, { type: 'voice-unavailable', reason: 'off' });
+				const onHost = callHostId(ctx) !== undefined;
+				if (onHost && !message.locked)
+					return tellPage(ws, { type: 'voice-unavailable', reason: 'no-lock' });
 				if ((await voiceBudget(host.env)).level === 'stop')
 					return tellPage(ws, { type: 'voice-unavailable', reason: 'budget' });
-				tellPage(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
+				const servers = await iceServers(host.env);
+				// Whoever streams wasn't asked to show that computer their address: only through ours.
+				if (onHost && !hasRelay(servers))
+					return tellPage(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
+				tellPage(ws, {
+					type: 'voice-ice',
+					iceServers: servers,
+					...(onHost && { locked: true as const })
+				});
 				putAside(pages, page);
-				pages.pubs[page] = { sessionId: await sfu.newSession(), tracks: [] };
+				const sessionId = await sfu.newSession();
+				pages.pubs[page] = { sessionId, tracks: [], ...(onHost && { hidden: true as const }) };
 				pages.pulls[page] = [];
 				tellPage(ws, { type: 'voice-joined' });
 			} else if (message.type === 'voice-connected' && pub && !pub.connected) {

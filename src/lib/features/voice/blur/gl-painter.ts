@@ -5,6 +5,7 @@
  * Leaving them out of the blur is what stops their colours glowing round their outline.
  * Without a mask the whole picture comes out blurred.
  */
+import { chipContext } from './graphics-chip.ts';
 import { EDGE, SHRINK } from './pace.ts';
 import type { Painter } from './painter.ts';
 
@@ -113,13 +114,7 @@ export class GlPainter implements Painter {
 	/** A painter, if this device has a graphics chip that can run it. */
 	static create(): GlPainter | undefined {
 		const canvas = document.createElement('canvas');
-		const gl = canvas.getContext('webgl2', {
-			// A graphics chip drawn in software is slower than the 2D canvas.
-			failIfMajorPerformanceCaveat: true,
-			alpha: false,
-			antialias: false,
-			depth: false
-		});
+		const gl = chipContext(canvas, { alpha: false, antialias: false, depth: false });
 		if (!gl) return;
 		try {
 			return new GlPainter(canvas, gl);

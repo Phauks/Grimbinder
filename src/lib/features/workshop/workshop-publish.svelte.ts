@@ -21,6 +21,7 @@ import {
 	type WorkshopPublishResult,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import type { CreditedAccount, CreditRequest } from '#lib/core/workshop/credited-accounts.ts';
 import { withoutCredits } from '#lib/core/workshop/item-credits.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -39,7 +40,7 @@ class MineLoad {
 		[...(mine?.published ?? []), ...(mine?.shared ?? [])].sort((a, b) => b.updated - a.updated)
 	);
 	/** The invitations it hasn't answered. */
-	get invitations(): readonly WorkshopInvitation[] {
+	get invitations(): readonly (WorkshopInvitation | CreditRequest)[] {
 		return mine?.invitations ?? [];
 	}
 	/** The teams it may publish as. */
@@ -92,6 +93,10 @@ export function publishedItem(itemKey: string, from?: string): WorkshopItem | un
 	return find(published.get(itemKey)) ?? find(from);
 }
 
+/** The accounts on the credits of an item this account works on, asked ones too. */
+export const creditedAccounts = (id: string): readonly CreditedAccount[] =>
+	mine?.credited[id] ?? [];
+
 /**
  * The file as it is published: read by the same checks a download gets (`checkSharedFile`),
  * and a game, mode or rule stamped with the revision it is written for, so later builds read it.
@@ -120,7 +125,7 @@ async function sharedFile(item: WorkshopPublish): Promise<unknown> {
  */
 export async function publishItem(
 	itemKey: string,
-	item: WorkshopPublish,
+	item: WorkshopPublish & Pick<WorkshopPublishRequest, 'accounts'>,
 	as?: string
 ): Promise<{ id: string; version: number }> {
 	// Its credits go beside the file, where a name can still be taken off every version.
@@ -134,6 +139,9 @@ export async function publishItem(
 		{},
 		SLOW_FETCH_TIMEOUT_MS
 	);
+	if (!result.ok && result.reason === 'who') {
+		throw new Error(t('workshop.publish.refused.who', { name: result.who }));
+	}
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
 	published.set(itemKey, result.id);
 	await loadMine();

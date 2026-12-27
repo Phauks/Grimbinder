@@ -72,7 +72,7 @@ jobs:
         run: npm run host:window && programs/call-host/engine.sh ${{ matrix.target }}
       - name: Test the window
         working-directory: programs/call-host/app
-        run: cargo test
+        run: cargo test && cargo test -p call-carrier
       - name: Build the installers
         working-directory: programs/call-host/app
         run: npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
