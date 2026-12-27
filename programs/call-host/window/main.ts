@@ -1,4 +1,4 @@
 import { mount } from 'svelte';
-import Host from './Host.svelte';
+import CallHere from './CallHere.svelte';
 
-mount(Host, { target: document.getElementById('app')! });
+mount(CallHere, { target: document.getElementById('app')! });

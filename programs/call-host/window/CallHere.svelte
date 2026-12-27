@@ -5,7 +5,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
-	import { engineLines, tellEngine } from './engine.ts';
+	import { engineLines, keepAwake, stopCall } from './engine.ts';
 
 	const AWAKE_KEY = 'grim-games:call-host-awake:v1';
 
@@ -13,21 +13,21 @@
 	let awake = $state(readStoredText(AWAKE_KEY) !== 'off');
 
 	applyAppearance(preferences.theme, preferences.current);
-	void engineLines((line) => {
+	engineLines((line) => {
 		const event = parseEngineLine(line);
 		if (event) host = hears(host, event);
 	});
 	// The engine starts with it on.
-	if (readStoredText(AWAKE_KEY) === 'off') tellEngine('awake', false);
+	if (readStoredText(AWAKE_KEY) === 'off') void keepAwake(false);
 
-	function keepAwake(on: boolean): void {
+	function onAwake(on: boolean): void {
 		awake = on;
 		writeStoredText(AWAKE_KEY, on ? undefined : 'off');
-		tellEngine('awake', on);
+		void keepAwake(on);
 	}
 </script>
 
-<HostWindow {host} {awake} onAwake={keepAwake} onMove={() => tellEngine('stop')} />
+<HostWindow {host} {awake} {onAwake} onMove={() => void stopCall()} />
 
 <style>
 	/* The window is its own size: no room kept for a scrollbar that never comes. */

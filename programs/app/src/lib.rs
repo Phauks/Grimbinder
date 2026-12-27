@@ -3,6 +3,8 @@
 
 #[cfg(any(windows, target_os = "macos"))]
 mod background;
+#[cfg(desktop)]
+mod call_window;
 #[cfg(any(windows, test))]
 mod swap;
 #[cfg(any(windows, target_os = "macos"))]
@@ -22,6 +24,9 @@ use tauri_plugin_opener::OpenerExt;
 const SITE: &str = "https://themidnightsaloon.com"; // brand: site
 #[cfg(desktop)]
 const NAME: &str = "Midnight Saloon"; // brand: name
+/// Shown until a window's page is there.
+#[cfg(desktop)]
+const BACKGROUND: tauri::window::Color = tauri::window::Color(20, 11, 11, 255);
 
 /// Links that open this app from anywhere on a computer: `games.grim.saloon://open/join/670214`.
 const SCHEME: &str = "games.grim.saloon";
@@ -32,7 +37,7 @@ const CAN: &[&str] = if cfg!(target_os = "android") {
 } else if cfg!(any(windows, target_os = "macos")) {
     &["carry", "push"]
 } else {
-    // Linux has no calls in its web engine, so nobody hosts one from here.
+    // Linux has no calls in its web engine, so it carries only a browser's (call_window.rs).
     &["push"]
 };
 
@@ -105,17 +110,24 @@ fn follow(app: &AppHandle) {
     ));
 }
 
-fn open_links(app: &AppHandle, links: &[Url]) {
+/// Whether the window should show: a call for a game in a browser has a small one of its own.
+fn open_links(app: &AppHandle, links: &[Url]) -> bool {
+    #[cfg(desktop)]
+    if call_window::follow(app, links) {
+        return false;
+    }
     if let Some(page) = links.iter().find_map(page_of) {
         *app.state::<Wanted>().0.lock().unwrap() = Some(page);
         follow(app);
     }
+    true
 }
 
 /// Follows one of our own links, pressed in a notification.
 fn open_link(app: &AppHandle, link: &str) {
-    if let Ok(link) = link.parse() {
-        open_links(app, &[link]);
+    if let Ok(link) = link.parse()
+        && open_links(app, &[link])
+    {
         #[cfg(desktop)]
         show(app);
     }
@@ -250,7 +262,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
         .title(NAME)
         .inner_size(1280.0, 832.0)
         .min_inner_size(380.0, 560.0)
-        .background_color(tauri::window::Color(20, 11, 11, 255))
+        .background_color(BACKGROUND)
         // Into the Downloads folder, under the name the site gives.
         .on_download(|_, _| true)
         // The site has its own places to drop a file on.
@@ -278,8 +290,11 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
 pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        show(app);
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+        // A link is followed as one, below.
+        if !args.iter().any(|arg| arg.starts_with(SCHEME)) {
+            show(app);
+        }
     }));
     // Starts the call engine; the page itself may not use it.
     #[cfg(desktop)]
@@ -303,15 +318,16 @@ pub fn run() {
             app.deep_link().on_open_url({
                 let app = app.handle().clone();
                 move |event| {
-                    open_links(&app, &event.urls());
-                    #[cfg(desktop)]
-                    show(&app);
+                    if open_links(&app, &event.urls()) {
+                        #[cfg(desktop)]
+                        show(&app);
+                    }
                 }
             });
-            if let Ok(Some(links)) = app.deep_link().get_current() {
-                open_links(app.handle(), &links);
+            let links = app.deep_link().get_current().ok().flatten();
+            if open_links(app.handle(), &links.unwrap_or_default()) {
+                open_window(app.handle())?;
             }
-            open_window(app.handle())?;
             #[cfg(any(windows, target_os = "macos"))]
             update::fetch(app.handle());
             Ok(())
