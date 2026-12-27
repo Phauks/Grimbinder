@@ -114,7 +114,8 @@ export async function handleMessages(
 		if (sending && !(await mayInvite(env, auth.userId, body.card))) {
 			return fail(409, 'Your game doesn’t have an open room.');
 		}
-		const refused = refuseWords(body.text, body.name, body.card);
+		// Of a card, its name alone: a room's code is random letters.
+		const refused = refuseWords(body.text, body.name, readCard(body.card)?.title);
 		if (refused) return refused;
 		const answer = await env.DATA.runMessages(auth.userId, action, body);
 		if (!answer.ok) return fail(answer.status, answer.error);

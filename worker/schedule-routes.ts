@@ -5,6 +5,7 @@
  * members. Group codes travel in request bodies only, never a URL (groups.ts).
  */
 import {
+	draftWords,
 	MAX_POSTED_GAMES,
 	parseDraft,
 	parseSchedulePath,
@@ -495,7 +496,7 @@ export async function handleSchedule(
 		}
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		const body = await readBody(request, 8192);
-		const refused = refuseWords(body?.draft);
+		const refused = refuseWords(...draftWords(body?.draft));
 		if (refused) return refused;
 		return json(await create(env, viewer, body?.draft));
 	}
@@ -507,7 +508,7 @@ export async function handleSchedule(
 		return json({ games: await readList(env, groupList(code), viewer) } satisfies ScheduleListBody);
 	}
 	if (!target?.action) return fail(404, 'Not found');
-	const refused = refuseWords(body?.draft);
+	const refused = refuseWords(...draftWords(body?.draft));
 	if (refused) return refused;
 	return act(env, viewer, target.id, target.action, body, waitUntil);
 }
