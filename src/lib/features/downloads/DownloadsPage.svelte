@@ -24,7 +24,7 @@
 	import OpenIt from './OpenIt.svelte';
 	import { newestFiles, readOlder, thisSystem } from './ours.ts';
 	import Versions from './Versions.svelte';
-	import WorksOn from './WorksOn.svelte';
+	import SupportedSystems from './SupportedSystems.svelte';
 
 	/**
 	 * Downloads: the web app and the desktop app side by side, what differs first (Trevor,
@@ -182,7 +182,7 @@
 			>
 		{/each}
 	</div>
-	<WorksOn />
+	<SupportedSystems />
 	{#if computer}
 		<Versions {appFiles} {past} {about} {download} />
 	{/if}

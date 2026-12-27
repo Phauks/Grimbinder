@@ -28,7 +28,7 @@ test.describe('on an iPhone', () => {
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 			'Web app',
 			'Desktop app',
-			'Works on'
+			'Supported systems'
 		]);
 		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText([
 			'Included',
@@ -40,7 +40,7 @@ test.describe('on an iPhone', () => {
 		await expect(main.getByText('On a computer')).toBeVisible();
 		await expect(main.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
 
-		const works = main.getByTestId('downloads-works-on');
+		const works = main.getByTestId('downloads-systems');
 		await expect(works.getByRole('heading')).toHaveText(['Web app', 'Desktop app']);
 		await expect(works).toContainText('iOS 18 or newer');
 		await expect(works).toContainText('10 or newer');
@@ -105,7 +105,7 @@ test.describe('on a computer', () => {
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 			'Web app',
 			'Desktop app',
-			'Works on',
+			'Supported systems',
 			'All files',
 			'Checksums'
 		]);

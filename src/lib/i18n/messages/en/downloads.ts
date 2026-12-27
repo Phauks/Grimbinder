@@ -45,7 +45,7 @@ export const downloads = {
 	'downloads.openFile': 'Open the file you downloaded.',
 	'downloads.then': 'In your room’s Call view, turn on Offer my computer.',
 	// The oldest of each (features/downloads/oldest.ts).
-	'downloads.worksOn': 'Works on',
+	'downloads.systems': 'Supported systems',
 	'downloads.orNewer': '{version} or newer',
 	'downloads.forCalls': '{version} for calls',
 	'downloads.chromeEdge': 'Chrome and Edge',

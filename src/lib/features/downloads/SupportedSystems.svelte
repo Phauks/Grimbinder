@@ -32,8 +32,8 @@
 	];
 </script>
 
-<PageSection title={t('downloads.worksOn')}>
-	<div class="sides" data-testid="downloads-works-on">
+<PageSection title={t('downloads.systems')}>
+	<div class="sides" data-testid="downloads-systems">
 		<div>
 			<h3>{t('downloads.web')}</h3>
 			<dl>
