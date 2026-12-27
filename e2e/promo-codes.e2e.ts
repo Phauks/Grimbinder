@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
+import { randomLetters } from './random-name.ts';
 import { goTo } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { openTab } from './tabs.ts';
@@ -9,7 +10,7 @@ import { openTab } from './tabs.ts';
 // uses it until they press the button. What each reward and limit does is in
 // worker/promo/promo.test.ts.
 
-const id = () => crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
+const id = () => randomLetters().toUpperCase();
 
 async function adminPage(browser: Browser, testInfo: TestInfo, n: number): Promise<Page> {
 	const admin = await (await browser.newContext({ ...testInfo.project.use })).newPage();
