@@ -158,6 +158,7 @@ export const account = {
 	'account.adult.publicRulings': "You'll be asking and answering people you don't know.",
 	'account.adult.helper': "The companies behind the Helper's AI ask for this.",
 	'account.adult.pro': 'Paying for Pro is a contract.',
+	'account.adult.code': 'This code is for adults only.',
 	'account.adult.accountKeeps': "We'll only ask once, and save your answer to your account.",
 	'account.adult.deviceKeeps': "We'll only ask once, and save your answer on this device.",
 	'account.adult.confirm': 'I’m {age} or over',
@@ -428,6 +429,7 @@ export const account = {
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
 		'Everyone in your games gets video up to 720p, and you have {size} for your files. There’s nothing to pay.',
+	'account.notice.give-proCode': 'Your code’s Pro has started',
 	'account.notice.give-proGroup': 'You have Pro from {group}',
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',

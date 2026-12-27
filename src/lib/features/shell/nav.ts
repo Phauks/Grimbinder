@@ -254,7 +254,7 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The News, Downloads, Diagnostics, Server, Team, Plans, Support, Forum, Achievements or Discord bot page's place in the menu. Their own
+ * The News, Downloads, Diagnostics, Server, Team, Plans, Support, Forum, Achievements, Codes or Discord bot page's place in the menu. Their own
  * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
  * limit.
  */
@@ -271,6 +271,8 @@ export interface MoreNavItem extends Omit<NavItem, 'path'> {
 		| '/sponsor'
 		| '/forum'
 		| '/achievements'
+		| '/code'
+		| '/codes'
 		| '/discord';
 }
 
@@ -316,6 +318,22 @@ export const ACHIEVEMENTS_ITEM: MoreNavItem = {
 	path: '/achievements',
 	label: 'achievements.title',
 	icon: 'achievement'
+};
+
+/** Where anyone types a code from a card or an event (plan M216; Trevor, 2026-12-27); last under You. */
+export const USE_CODE_ITEM: MoreNavItem = {
+	id: 'use-code',
+	path: '/code',
+	label: 'codes.use',
+	icon: 'gift'
+};
+
+/** The codes admins hand out (plan M216); in the Admin group, for admins only. */
+export const CODES_ITEM: MoreNavItem = {
+	id: 'codes',
+	path: '/codes',
+	label: 'codes.title',
+	icon: 'gift'
 };
 
 /**
@@ -436,7 +454,7 @@ export function menuGroups(
 				id: 'you',
 				label: 'shell.navSectionYou',
 				icon: 'profile',
-				items: [PROFILE_ITEM, ACHIEVEMENTS_ITEM, HISTORY_ITEM]
+				items: [PROFILE_ITEM, ACHIEVEMENTS_ITEM, HISTORY_ITEM, USE_CODE_ITEM]
 			},
 			{ id: 'help', label: 'shell.navSectionHelp', icon: 'faq', items: HELP_ITEMS },
 			{
@@ -463,6 +481,7 @@ export function menuGroups(
 								LIVE_GAMES_ITEM,
 								GAME_HISTORY_ITEM,
 								ACCOUNTS_ITEM,
+								CODES_ITEM,
 								SERVER_ITEM,
 								TEAM_ITEM,
 								ADMIN_LOG_ITEM,

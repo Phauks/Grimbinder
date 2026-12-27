@@ -74,6 +74,16 @@ export type UsageAction = 'usage-seen' | 'usage-cleared';
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
 
+/** What was done to a code an admin hands out (worker/promo/admin.ts), with its name as the reason. */
+export type PromoAction =
+	| 'code-made'
+	| 'code-changed'
+	| 'code-on'
+	| 'code-off'
+	/** Someone got what an admin hands over themselves, or didn't after all. */
+	| 'code-given'
+	| 'code-not-given';
+
 /**
  * What was done to a Workshop item (worker/workshop-log.ts), or to what someone else wrote on it.
  * Whoever works on an item does some of these too; only an admin's are written down.
@@ -205,6 +215,7 @@ export interface StoredLogLine {
 		| TeamAction
 		| PictureAction
 		| NewsAction
+		| PromoAction
 		| UsageAction
 		| WorkshopAction
 		| ForumLogAction

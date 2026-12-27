@@ -69,6 +69,11 @@
 			age: AGES.streaming,
 			name: 'Live streams',
 			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
+		},
+		{
+			age: AGES.code,
+			name: 'Codes for adults',
+			text: 'A code we handed out for adults only. Other codes work at any age.'
 		}
 	];
 </script>

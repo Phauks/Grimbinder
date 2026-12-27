@@ -3,6 +3,7 @@ import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-pr
 import type { StartResponse } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { openPlace } from './group-page.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
+import { randomLetters } from './random-name.ts';
 import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
@@ -16,7 +17,7 @@ import { openTab } from './tabs.ts';
 
 /** Someone's account with a username, on `page`. */
 async function someone(page: Page, testInfo: TestInfo) {
-	const id = crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+	const id = randomLetters();
 	const [email, name] = [`${testInfo.project.name}-accounts-${id}@example.com`, `acc${id}`];
 	await signIn(page, email, name);
 	return { email, name };
@@ -264,7 +265,7 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	page,
 	browser
 }, testInfo) => {
-	const other = `oth${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`;
+	const other = `oth${randomLetters()}`;
 	await page.goto('/account');
 	await accountMade(page, `${testInfo.project.name}-${other}@example.com`, other);
 	const { name } = await someone(page, testInfo);

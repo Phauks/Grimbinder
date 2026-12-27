@@ -21,6 +21,8 @@ export interface GivenPlan {
 	support?: true;
 	/** It is theirs while they are on `from`'s plan (shared-plan.ts), rather than a gift. */
 	shared?: true;
+	/** It came from a code (core/promo): `reason` is the code's name, sent only to admins. */
+	fromCode?: true;
 }
 
 /** A friend's gift that starts once the account has no other Pro (gifts.ts). */

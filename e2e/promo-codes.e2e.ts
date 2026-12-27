@@ -1,0 +1,139 @@
+import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { listedAdmin, signIn } from './admin.ts';
+import { randomLetters } from './random-name.ts';
+import { goTo } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
+import { openTab } from './tabs.ts';
+
+// Codes admins hand out (plan M216; Trevor, 2026-12-27): an admin makes one, and someone types it
+// on Use a Code or opens its link, which fills it in and is kept through signing in, but never
+// uses it until they press the button. What each reward and limit does is in
+// worker/promo/promo.test.ts.
+
+const id = () => randomLetters().toUpperCase();
+
+async function adminPage(browser: Browser, testInfo: TestInfo, n: number): Promise<Page> {
+	const admin = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	await signIn(admin, listedAdmin(testInfo, n));
+	return admin;
+}
+
+/** Adds something to what the code gives; its dialog is left open. */
+async function add(admin: Page, kind: string) {
+	await admin.getByRole('button', { name: 'Add something' }).tap();
+	await admin.getByRole('menuitem', { name: kind }).tap();
+	return admin.getByRole('dialog', { name: kind });
+}
+
+test('an admin makes a code to share, and its link gives it to someone who signs up', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const admin = await adminPage(browser, testInfo, 30);
+	const word = `EXPO${id()}`;
+	await goTo(admin, 'Admin', 'Codes');
+	await admin.getByRole('main').getByRole('link', { name: 'New Code' }).tap();
+	await expect(admin.getByRole('heading', { level: 1, name: 'New Code' })).toBeVisible();
+
+	// A month of Pro is there from the start; a pin is added in the admin's own words.
+	await expect(admin.getByTestId('code-gives')).toContainText('1 month, from the day Pro opens');
+	const pin = await add(admin, 'Something else');
+	await pin.getByLabel('What they get').fill('A free pin');
+	await pin.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(admin.getByTestId('code-gives')).toContainText('A free pin');
+
+	// Nothing is made without a name: it says so, on the tab the name is on.
+	await admin.getByRole('button', { name: 'Make 50 codes' }).tap();
+	await expect(admin.getByText('Give it a name.')).toBeVisible();
+	await admin.getByLabel('Name (only admins see this)').fill(`Board game expo ${word}`);
+	await admin.getByRole('combobox', { name: 'Kind' }).tap();
+	await admin.getByRole('option', { name: 'One code to share' }).tap();
+	await admin.getByRole('textbox', { name: /^Code/ }).fill(word.toLowerCase());
+	await openTab(admin, 'Words');
+	await admin.getByLabel('Heading').first().fill('Thanks for playing');
+	await admin.getByRole('button', { name: 'Make code' }).tap();
+	const details = admin.getByRole('dialog', { name: `Board game expo ${word}` });
+	await expect(details).toContainText(word);
+	await expect(details).toContainText('Nobody yet');
+
+	// The link fills the code in and shows the gift, and signing up comes back to it.
+	await page.goto(`/code#${word}`);
+	await expect(page.getByRole('textbox', { name: /^Code/ })).toHaveValue(word);
+	const gift = page.getByTestId('gift');
+	await expect(gift).toContainText('Thanks for playing');
+	await expect(gift).toContainText('1 month of Pro');
+	await page.getByRole('button', { name: 'Sign in to use it' }).tap();
+	const email = `${testInfo.project.name}-code-${id().toLowerCase()}@example.com`;
+	await signInWithCode(page, email, page.getByTestId('sign-in'));
+	await expect(page).toHaveURL(new RegExp(`/code#${word}$`));
+	const use = page.getByRole('button', { name: 'Get my gift' });
+	await expect(use).toBeEnabled();
+	await expect(gift).toContainText('Thanks for playing');
+
+	await use.tap();
+	await expect(gift).toContainText('Enjoy!');
+	await expect(gift).toContainText('Starts the day Pro opens');
+	await expect(gift).toContainText('Show this screen to collect it');
+
+	// It is still theirs to show later, and they can't use it twice.
+	await page.reload();
+	await expect(gift).toContainText('Enjoy!');
+	await expect(use).toBeHidden();
+
+	// The admin sees who used it, ticks the pin off, and switches the code off.
+	await admin.reload();
+	await expect(details).toContainText('A free pin');
+	await details.getByRole('checkbox', { name: 'Given: A free pin' }).tap();
+	await expect(details.getByRole('checkbox', { name: 'Given: A free pin' })).toBeChecked();
+	await details.getByText('Working', { exact: true }).tap();
+	await expect(details.getByRole('checkbox', { name: 'Working' })).not.toBeChecked();
+	await admin.context().close();
+});
+
+test('someone types a code from a card, which works once', async ({ page, browser }, testInfo) => {
+	test.slow();
+	const admin = await adminPage(browser, testInfo, 17);
+	await admin.goto('/codes/new');
+	await openTab(admin, 'Code');
+	const name = `Cards ${id()}`;
+	await admin.getByLabel('Name (only admins see this)').fill(name);
+	await admin.getByLabel('Starts with').fill('expo');
+	await admin.getByLabel('How many codes').fill('2');
+	await admin.getByRole('button', { name: 'Make 2 codes' }).tap();
+	const details = admin.getByRole('dialog', { name });
+	const download = admin.waitForEvent('download');
+	await details.getByRole('button', { name: 'Download list' }).tap();
+	const file = await (await download).createReadStream();
+	const lines = (await file.setEncoding('utf8').toArray()).join('').trim().split('\r\n');
+	expect(lines).toHaveLength(3);
+	const [code, link] = lines[1].split(',');
+	expect(code).toMatch(/^EXPO( [A-Z2-9]{4}){3}$/);
+	expect(new URL(link).hash).toBe(`#${code.replaceAll(' ', '')}`);
+	await admin.context().close();
+
+	await signIn(page, `${testInfo.project.name}-card-${id().toLowerCase()}@example.com`);
+	await goTo(page, 'You', 'Use a Code');
+	const field = page.getByRole('textbox', { name: /^Code/ });
+	await field.fill('EXPO WRNG WRNG WRNG');
+	await page.getByRole('button', { name: 'See what it gives' }).tap();
+	await expect(page.getByText('We don’t know this code. Check it and try again.')).toBeVisible();
+	// Typed as people do, in small letters.
+	await field.fill(code.toLowerCase());
+	await page.getByRole('button', { name: 'See what it gives' }).tap();
+	await page.getByRole('button', { name: 'Get my gift' }).tap();
+	await expect(page.getByTestId('gift')).toContainText('Enjoy!');
+
+	const other = await (await browser.newContext({ ...testInfo.project.use })).newPage();
+	await other.goto(link.replace(/^https?:\/\/[^/]+/, ''));
+	await expect(other.getByText('This code is used up.')).toBeVisible();
+	await other.context().close();
+});
+
+test('account settings lead to Use a Code', async ({ page }, testInfo) => {
+	await signIn(page, `${testInfo.project.name}-row-${id().toLowerCase()}@example.com`);
+	await page.getByTestId('account-settings').getByRole('link', { name: 'Open' }).tap();
+	await expect(page.getByRole('heading', { level: 1, name: 'Use a Code' })).toBeVisible();
+	await expect(page.getByText('Type a code to see what it gives')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'See what it gives' })).toBeDisabled();
+});

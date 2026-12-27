@@ -674,8 +674,8 @@
 		<ul>
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version, any
-				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
-				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
+				suspension, any Pro or storage we gave it and synced data, but not its pictures and sounds.
+				It never holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
 			<li>
 				The copies hold nothing you wrote in the forum, and no unpublished drafts except reported

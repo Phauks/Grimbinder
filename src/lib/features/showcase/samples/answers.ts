@@ -5,6 +5,7 @@
  * tried on the page reaches the server or the account signed in on this device.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { PROMO_LOOK_API, PROMO_USE_API } from '#lib/core/promo/promo.ts';
 import { FORUM_LIST_API, FORUM_POSTS_API, FORUM_RULES_API } from '#lib/core/forum/forum.ts';
 import {
 	SCHEDULE_API,
@@ -55,6 +56,7 @@ import {
 	sampleGroups,
 	samplePolls
 } from './sample-groups.ts';
+import { SAMPLE_PROMO, SAMPLE_PROMO_USED } from './sample-codes.ts';
 import { actOnMessages, sampleChats } from './sample-messages.ts';
 import { SAMPLE_ACCOUNTS, SAMPLE_USER } from './sample-people.ts';
 
@@ -100,6 +102,8 @@ const ANSWERS: Record<string, (body: Body) => unknown> = {
 	[`POST ${GROUP_POLLS_API}`]: samplePolls,
 	[`POST ${GROUP_POLL_PICK_API}`]: ({ answer, on }) => pickSample(Number(answer), !!on),
 	[`GET ${MESSAGES_API}`]: sampleChats,
+	[`POST ${PROMO_LOOK_API}`]: () => SAMPLE_PROMO,
+	[`POST ${PROMO_USE_API}`]: () => SAMPLE_PROMO_USED,
 	[`POST ${FORUM_LIST_API}`]: sampleForumList,
 	[`POST ${FORUM_RULES_API}`]: acceptSampleRules,
 	[`POST ${FORUM_POSTS_API}`]: startSamplePost

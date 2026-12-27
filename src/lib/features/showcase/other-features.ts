@@ -551,6 +551,13 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
 				target: { page: '/achievements' }
+			},
+			{
+				id: 'use-code',
+				icon: 'gift',
+				title: 'showcase.useCode',
+				line: 'showcase.useCodeLine',
+				target: { page: '/code' }
 			}
 		]
 	},
