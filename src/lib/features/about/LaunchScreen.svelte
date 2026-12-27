@@ -10,6 +10,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { launchUpdate } from './launch-update.svelte.ts';
+	import { startItems } from './start-items.svelte.ts';
 	import { updateCheck } from './update-check.svelte.ts';
 	import UpdateChanges from './UpdateChanges.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
@@ -26,11 +27,21 @@
 	onMount(() => launchUpdate.start({ gamePage: () => gamePage, signingIn: () => signingIn }));
 	$effect(() => launchUpdate.follow(updateCheck.result, updateCheck.ready));
 
+	const only = $derived(launchUpdate.only);
+	const items = $derived(launchUpdate.withItems ? startItems.items : []);
 	const percent = $derived(
-		launchUpdate.taking || launchUpdate.held ? 100 : (updateCheck.percent ?? 0)
+		launchUpdate.taking || launchUpdate.held || updateCheck.ready ? 100 : (updateCheck.percent ?? 0)
 	);
 	const bytes = $derived(updateCheck.bytes);
 	const news = $derived(launchUpdate.news);
+	// The list comes whole, so no row is pushed down by one that arrives later.
+	const listed = $derived(
+		(only || news !== undefined) && (!launchUpdate.withItems || startItems.checked)
+	);
+	// No build is downloading where the items are alone, so `news` and `bytes` are empty.
+	const count = $derived(
+		only || news?.complete ? items.length + (news?.commits.length ?? 0) : undefined
+	);
 </script>
 
 <!-- Over the whole page while the app asks about, then downloads, a new build at launch
@@ -62,7 +73,9 @@
 						>{launchUpdate.checking
 							? t('shell.updateChecking')
 							: launchUpdate.held
-								? t('shell.updateReady')
+								? only
+									? t('shell.updateDone')
+									: t('shell.updateReady')
 								: t('shell.updating')}</span
 					>
 					<span
@@ -79,14 +92,19 @@
 			<section class="news" aria-labelledby="launch-news">
 				<h2 id="launch-news">
 					{t('shell.updateNews')}
-					{#if news?.complete}<CountBadge count={news.commits.length} />{/if}
+					{#if count !== undefined}<CountBadge {count} />{/if}
 				</h2>
 				<div class="scroll">
 					<div class="list" {@attach moreGlow}>
-						{#if news}
-							<UpdateChanges changes={news} />
-						{:else if news === null}
-							<NoneState icon="changes" text={t('shell.updateNewsFailed')} />
+						{#if listed}
+							{#if items.length > 0 && startItems.List}
+								<startItems.List {items} app={!only} />
+							{/if}
+							{#if news}
+								<UpdateChanges changes={news} />
+							{:else if !only}
+								<NoneState icon="changes" text={t('shell.updateNewsFailed')} />
+							{/if}
 						{/if}
 					</div>
 				</div>
@@ -101,14 +119,15 @@
 			</div>
 			{#if launchUpdate.held}
 				<Button variant="accent" data-way-back onclick={() => launchUpdate.update()}
-					>{t('shell.updateNow')}</Button
+					>{t(only ? 'shell.updateOpenEarly' : 'shell.updateNow')}</Button
 				>
 			{:else}
 				<Button
 					variant="quiet"
 					data-way-back
 					disabled={launchUpdate.taking}
-					onclick={() => launchUpdate.open()}>{t('shell.updateOpenNow')}</Button
+					onclick={() => launchUpdate.open()}
+					>{t(only ? 'shell.updateOpenEarly' : 'shell.updateOpenNow')}</Button
 				>
 			{/if}
 		</div>

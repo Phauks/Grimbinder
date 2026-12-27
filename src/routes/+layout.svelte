@@ -8,6 +8,7 @@
 	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
+	import { startItems } from '#lib/features/about/start-items.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
 	import { recordBuild } from '#lib/features/about/seen-builds.ts';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -54,7 +55,7 @@
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { locale } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
@@ -68,7 +69,6 @@
 	import { atSignIn, signInCovers } from '#lib/features/account/sign-in-page.ts';
 	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
@@ -226,22 +226,14 @@
 		return whenIdle(warm, { within: 5000, fallback: 3000 });
 	});
 
-	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
-	// at the start: an item set to Latest on Updates waits for its Update button.
+	// Before the update screen, which is a child and asks as it mounts.
+	startItems.from(() => import('#lib/features/workshop/start-update.ts'));
+	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19), or
+	// sooner under the update screen (start-items.svelte.ts). Asked once, at the start: an item
+	// set to Latest on Updates waits for its Update button.
 	$effect(() => {
 		if (!untrack(hasWorkshopDownloads)) return;
-		const run = () =>
-			void import('#lib/features/workshop/workshop-updates.svelte.ts')
-				.then(async ({ updateLatest }) => {
-					const updated = await updateLatest();
-					if (updated === 1) toast(t('workshop.updates.autoOne'));
-					else if (updated > 1) toast(t('workshop.updates.autoMany', { count: updated }));
-				})
-				.catch(() => {
-					// Offline, or the Workshop is away: Updates checks again when opened.
-				});
-		return whenIdle(run, { within: 8000, fallback: 5000 });
+		return whenIdle(() => void startItems.start(), { within: 8000, fallback: 5000 });
 	});
 
 	// The Profile dialog loads the first time it opens (Trevor, 2026-11-15: its own dialog).
