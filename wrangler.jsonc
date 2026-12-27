@@ -109,8 +109,9 @@
 		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
-	// (worker/call-days.ts). Previews run no schedule.
-	"triggers": { "crons": ["17 4 * * *"] },
+	// (worker/call-days.ts). Every five minutes: whether the server keeps up
+	// (worker/load-check.ts, `LOAD_CRON`). Previews run no schedule.
+	"triggers": { "crons": ["17 4 * * *", "*/5 * * * *"] },
 	// Script share codes (worker/share.ts): per-address limits so codes can't be guessed by
 	// trying many. namespace_id is our own number; nothing to create in the dashboard
 	// (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).

@@ -4,6 +4,12 @@ import {
 	ADMIN_COPIES_TAKE,
 	type ServerCopy
 } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
+import {
+	ADMIN_LOAD_API,
+	type LoadFigures,
+	type LoadPeriod,
+	type LoadReport
+} from '../src/lib/core/protocol/admin/load-protocol.ts';
 import { STATUS_URL } from '../src/lib/core/brand.ts';
 import {
 	SITE_STATUS_API,
@@ -46,6 +52,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await signIn(admin, listedAdmin(testInfo, 8));
 	await goTo(admin, 'Admin', 'Server');
 	await expect(admin).toHaveURL(/\/server$/);
+	await openTab(admin, 'Usage');
 	await expect(admin.getByTestId('call-usage').getByRole('meter')).toBeVisible();
 	// Looking back (Trevor, 2026-12-23: "access for historic data"): by month, day and period.
 	const month = new Date().toLocaleDateString('en', {
@@ -152,4 +159,101 @@ test('an admin writes on the status page, which the menu links to', async ({ pag
 	await expect(dialog).toContainText('We undid an update.');
 	await dialog.getByRole('button', { name: /^Remove the update/ }).tap();
 	await expect(dialog).not.toContainText('We undid an update.');
+});
+
+/** A busy evening, in as many bars as `period` has. */
+function busyFigures(period: LoadPeriod): LoadFigures {
+	const count = { hour: 12, day: 24, week: 7, month: 30 }[period];
+	const day = 24 * 60 * 60_000;
+	const size = { hour: 5 * 60_000, day: day / 24, week: day, month: day }[period];
+	const start = Date.UTC(2026, 11, 26, 21);
+	return {
+		bars: Array.from({ length: count }, (_, i) => {
+			const at = new Date(start + i * size).toISOString();
+			return {
+				at: size === day ? at.slice(0, 10) : at,
+				requests: 100 * (i + 1),
+				failed: i,
+				refused: 2,
+				slowMs: 480
+			};
+		}),
+		slowMs: 480,
+		parts: [
+			{ part: 'games', requests: 4800, failed: 351, usualMs: 600, slowMs: 3400 },
+			{ part: 'accounts', requests: 3000, failed: 0, usualMs: 70, slowMs: 190 },
+			{ part: 'workshop', requests: 2800, failed: 0, usualMs: 140, slowMs: 400 },
+			{ part: 'status', requests: 1500, failed: 0, usualMs: 90, slowMs: 250 },
+			{ part: 'other', requests: 0, failed: 0 }
+		],
+		busiest: { part: 'games', perSecond: 640 },
+		memory: { part: 'workshop', mb: 28 },
+		month: {
+			requests: { all: 7_700_000, app: 58_000 },
+			writes: { all: 153_000_000, app: 16_000 }
+		}
+	};
+}
+
+test('an admin sees how busy the server is, and chooses when to be emailed', async ({
+	page
+}, testInfo) => {
+	// Cloudflare's figures aren't here, so they are pretend ones; the settings are the server's own.
+	await page.route(`**${ADMIN_LOAD_API}`, async (route) => {
+		const { period } = route.request().postDataJSON() as { period: LoadPeriod };
+		const response = await route.fetch();
+		const report = (await response.json()) as LoadReport;
+		const json: LoadReport = {
+			...report,
+			figures: busyFigures(period),
+			warnings: [{ kind: 'slow', part: 'games', slowMs: 3400, since: Date.now() }],
+			checkedAt: Date.now()
+		};
+		await route.fulfill({ response, json });
+	});
+	await signIn(page, listedAdmin(testInfo, 33));
+	await page.goto('/server');
+
+	await expect(page.getByTestId('load-health')).toContainText('Online games are slow');
+	await expect(page.getByTestId('load-health')).toContainText('1 in 20 answers takes over 3.4 s.');
+	const requests = page.getByRole('figure', { name: 'Requests' });
+	await expect(requests.getByRole('listitem')).toHaveCount(24);
+	const games = page.getByTestId('load-parts').getByRole('listitem').first();
+	await expect(games).toContainText('Online games');
+	await expect(games).toContainText('Usually 0.6 s, 351 failed');
+	const limits = page.getByTestId('load-limits');
+	await expect(limits).toContainText('640 of 1,000');
+	await expect(limits).toContainText('28 of 128 MB');
+	await expect(limits).toContainText('153 of 50 million');
+	await expect(limits).toContainText('16,000 by this app');
+	for (const [period, bars] of [
+		['Last 7 days', 7],
+		['Last hour', 12]
+	] as const) {
+		await page.getByRole('combobox', { name: 'Period' }).tap();
+		await page.getByRole('option', { name: period }).tap();
+		await expect(requests.getByRole('listitem')).toHaveCount(bars);
+	}
+
+	// What was chosen and not saved is gone; what was saved is there for the next admin.
+	await page.getByRole('button', { name: 'Warning emails' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Warning emails' });
+	const slowest = dialog.getByRole('combobox', { name: 'Slowest 1 in 20 answers take' });
+	const choose = async (option: string) => {
+		await slowest.tap();
+		await page.getByRole('option', { name: option }).tap();
+		await expect(slowest).toContainText(option);
+	};
+	await choose('Over 1 second');
+	await dialog.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Warning emails' }).tap();
+	await expect(slowest).not.toContainText('Over 1 second');
+	await choose('Over 5 seconds');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('button', { name: 'Warning emails' }).tap();
+	await expect(slowest).toContainText('Over 5 seconds');
+	await dialog.getByText('Email admins').tap();
+	await expect(slowest).toBeDisabled();
 });
