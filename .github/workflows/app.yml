@@ -90,7 +90,10 @@ jobs:
         run: ../call-host/engine.sh ${{ matrix.target }}
       - run: cargo test
       - name: Build the installers
-        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
+        run: |
+          # The cache can bring an older version's.
+          rm -rf target/${{ matrix.target }}/release/bundle
+          npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
       # The same app to unzip and run. portable.txt is how it knows (src/lib.rs).
       - name: Pack the zip for Windows, and run it
         if: runner.os == 'Windows'
@@ -116,6 +119,29 @@ jobs:
           cd "target/${{ matrix.target }}/release/bundle/macos"
           app=$(ls -d *.app)
           tar -czf "$app.tar.gz" "$app"
+      # The bundle folder is moved, as an older version built after it takes the same names.
+      - name: Update an older one
+        if: runner.os != 'Linux'
+        run: |
+          built="target/${{ matrix.target }}/release/bundle"
+          mkdir -p "$RUNNER_TEMP/new" && cp -R "$built/." "$RUNNER_TEMP/new"
+          node update-try.ts config > "$RUNNER_TEMP/old.json"
+          npx tauri build --target ${{ matrix.target }} --bundles ${{ runner.os == 'macOS' && 'app' || 'nsis' }} --config "$RUNNER_TEMP/old.json"
+          if [ "$RUNNER_OS" = macOS ]; then
+            old=$(ls -d "$built"/macos/*.app) new=$(ls "$RUNNER_TEMP"/new/macos/*.app.tar.gz)
+          else
+            old=$(cygpath -w "$(ls "$built"/nsis/*_0.0.1_*-setup.exe)") new=$(ls "$RUNNER_TEMP"/new/nsis/*-setup.exe)
+          fi
+          node update-try.ts try "$old" "$new" "$APP_VERSION"
+          if [ "$RUNNER_OS" = Windows ]; then
+            folder="$RUNNER_TEMP/old copy"
+            mkdir -p "$folder"
+            copy="$folder/$(node -p "require('./tauri.conf.json').productName").exe"
+            cp target/${{ matrix.target }}/release/saloon-app.exe "$copy"
+            cp target/${{ matrix.target }}/release/call-engine.exe portable.txt "$folder"
+            node update-try.ts try "$(cygpath -w "$copy")" "$(ls "$RUNNER_TEMP"/new/zip/*.zip)" "$APP_VERSION"
+          fi
+          rm -rf "$built" && cp -R "$RUNNER_TEMP/new" "$built"
       - name: Open it
         run: |
           cargo build --features tauri/custom-protocol,probe
