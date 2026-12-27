@@ -57,8 +57,7 @@
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { locale } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
