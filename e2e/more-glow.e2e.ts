@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { glowOf } from './glow.ts';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openPane } from './players.ts';
+import { openPane, paneButton } from './players.ts';
 import { menuAt, openSettingsDialog } from './shell.ts';
 
 // Trevor (2026-12-23): "We should add visual cues when something is above or below and you can't
@@ -61,4 +61,61 @@ test("the sidebar's places glow, and a bar pinned to the foot hides none of them
 	const dock = (await page.locator('.pinned-bottom').boundingBox())!;
 	const box = (await places.boundingBox())!;
 	expect(box.y + box.height).toBeLessThanOrEqual(dock.y + 1);
+});
+
+// Trevor (2026-12-27): "in the history tab, we have the glow that shows more is beneath too high
+// inside of the box, it shows under every line, even single lines". A name badge's tap area is
+// taller than its line, and counted as more to scroll to.
+test("an ended game's History glows only for words that are past an edge", async ({ page }) => {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	// Named, so the change is short enough for a phone's two lines.
+	await page.getByRole('button', { name: 'Edit player name' }).tap();
+	await page.getByRole('textbox', { name: 'Player name' }).fill('Ana');
+	await page.getByRole('textbox', { name: 'Player name' }).press('Enter');
+	await page.getByRole('button', { name: 'Choose' }).first().tap();
+	await page
+		.getByRole('dialog', { name: /^Character for/ })
+		.getByRole('button', { name: 'Scarlet Woman', exact: true })
+		.tap();
+	await page.keyboard.press('Escape');
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+
+	// One change with a badge in it: nothing to scroll to, and no line.
+	const strip = page.getByTestId('history-strip');
+	const line = strip.locator('.line');
+	await expect(line).toContainText('Scarlet Woman');
+	await expect.poll(() => glowOf(line)).toEqual({ above: false, below: false });
+
+	const history = (await openPane(page, 'History')).getByTestId('history').locator('.history');
+	await expect(history).toContainText('Scarlet Woman');
+	await expect.poll(() => glowOf(history)).toEqual({ above: false, below: false });
+});
+
+test("History's line under the board glows at the strip's foot when a change is too long", async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	const strip = page.getByTestId('history-strip');
+	const line = strip.locator('.line');
+	await expect(line).toContainText('8 seats');
+	// No change is this long in a test's game, so its words are made longer by hand.
+	await line.locator('p').evaluate((p) => p.append(' and so on'.repeat(60)));
+	await expect.poll(() => glowOf(line)).toEqual({ above: false, below: true });
+	const foot = async (box: Locator) => {
+		const at = (await box.boundingBox())!;
+		return at.y + at.height;
+	};
+	expect((await foot(strip)) - (await foot(line))).toBeLessThan(12);
 });
