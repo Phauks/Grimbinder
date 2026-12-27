@@ -26,7 +26,12 @@ import type { EmailDelivery } from '../../src/lib/core/protocol/account/account-
 import { apiKeys } from '../../src/lib/i18n/messages/en/api-keys.ts';
 import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
-import type { ActReason } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import {
+	DELETIONS_PER_DAY,
+	DELETIONS_PER_HOUR,
+	type ActReason
+} from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import type { RestoreResult } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import {
@@ -209,6 +214,119 @@ export function adminKeyEmail(
 				text: `If no admin ${isNew ? 'made' : 'changed'} this key, revoke it and sign out every device.`
 			}
 		]
+	});
+}
+
+const byline = (username: string | null) => (username ? `@${username}` : 'An admin');
+/** What to do about an act nobody meant, at the end of each email about one. */
+const notThem = (username: string | null): EmailBlock => ({
+	text: `If ${username ? `@${username}` : 'they'} didn’t do this, someone else has their account. Choose Sign out everywhere on it in Accounts.`
+});
+const openAccounts: EmailBlock = {
+	button: 'Open Accounts',
+	url: `${SITE_URL}/accounts`,
+	lead: 'Open Accounts:'
+};
+
+/** To every admin: one of them deleted an account or a group. */
+export function adminDeletedEmail(
+	to: string,
+	{ kind, name }: { kind: 'account' | 'group'; name: string | null },
+	by: string | null,
+	rule: ActReason | undefined
+): Email {
+	const what = kind === 'account' ? 'An account' : 'A group';
+	return designed(to, {
+		subject: `${APP_NAME}: ${what.toLowerCase()} was deleted`,
+		preview: `By ${byline(by)}.`,
+		heading: `${what} was deleted`,
+		blocks: [
+			{
+				facts: [
+					kind === 'account'
+						? ['Account', name ? `@${name}` : 'No username']
+						: ['Group', name ?? 'None'],
+					['Deleted by', byline(by)],
+					['Rule broken', rule && rule !== 'asked' ? ruleText(rule) : 'None, they asked for it']
+				]
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them reached the most an admin may delete (worker/admin-turns.ts). */
+export function adminStoppedEmail(to: string, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin was stopped from deleting more`,
+		preview: `${byline(by)} deleted ${DELETIONS_PER_HOUR} in an hour, or ${DELETIONS_PER_DAY} in a day.`,
+		heading: 'An admin was stopped from deleting more',
+		blocks: [
+			{ facts: [['Admin', byline(by)]] },
+			{
+				text: `An admin can delete ${DELETIONS_PER_HOUR} accounts and groups an hour, and ${DELETIONS_PER_DAY} a day.`
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them put something back from a backup (worker/admin-copies.ts). */
+export function backupRestoredEmail(
+	to: string,
+	at: number,
+	{ accounts, items, reports: count, games }: RestoreResult,
+	by: string | null
+): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: a backup was restored`,
+		preview: `By ${byline(by)}.`,
+		heading: 'A backup was restored',
+		blocks: [
+			{
+				facts: [
+					['Backup from', new Date(at).toUTCString()],
+					['Restored by', byline(by)],
+					['Accounts', String(accounts.length)],
+					['Workshop items', String(items.length)],
+					['Reports', String(count)],
+					['Games', String(games)]
+				]
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them signed another out of every device, to stop a thief or as one. */
+export function adminSignedOutEmail(to: string, who: string | null, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin was signed out everywhere`,
+		preview: `By ${byline(by)}.`,
+		heading: 'An admin was signed out everywhere',
+		blocks: [
+			{
+				facts: [
+					['Admin', byline(who)],
+					['Signed out by', byline(by)]
+				]
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them moved their second step to another authenticator app. */
+export function stepReplacedEmail(to: string, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin has a new second step`,
+		preview: `${byline(by)} replaced it.`,
+		heading: 'An admin has a new second step',
+		blocks: [{ facts: [['Admin', byline(by)]] }, openAccounts, notThem(by)]
 	});
 }
 

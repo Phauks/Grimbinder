@@ -4,6 +4,7 @@
  */
 import {
 	normaliseCode,
+	type CodeRequired,
 	type ConfirmRequired,
 	type SecondStepKey,
 	type SecondStepRequired,
@@ -11,11 +12,13 @@ import {
 	type StartResponse
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { APP_NAME } from '../../src/lib/core/brand.ts';
+import { emailAdmins } from '../admin-emails.ts';
 import { isAdminAccount } from '../admins.ts';
 import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';
+import { reportBox } from '../report-box.ts';
 import { logSecurity } from '../security-log.ts';
-import { confirmCode, emailSender } from './email.ts';
+import { confirmCode, emailSender, stepReplacedEmail } from './email.ts';
 import { emailStub, userStub, type Authenticated, type CodeRefusal } from './objects.ts';
 import { readBody, type Env } from './routes.ts';
 
@@ -133,7 +136,8 @@ async function confirm(
 /**
  * `/api/account/second-step/*`, for admins' accounts: `start` a new authenticator app, `finish` with
  * a code from it, and `enter` one after signing in. A set-up step is replaced only by a
- * session that passed it (`needsConfirm`).
+ * session that passed it (`needsConfirm`) in the last STEP_FRESH_MS, so an open laptop isn't
+ * enough, and every admin hears of it.
  */
 async function secondStep(
 	request: Request,
@@ -146,6 +150,12 @@ async function secondStep(
 	const user = userStub(env, auth.userId);
 	const now = Date.now();
 	if (action === 'start') {
+		if (auth.secondStep === 'passed' && !auth.stepFresh) {
+			return json(
+				{ error: 'Enter a code from the app you have now.', code: true } satisfies CodeRequired,
+				403
+			);
+		}
 		const key = await user.startSecondStep(now);
 		const name = encodeURIComponent(`${APP_NAME}:${auth.user.email}`);
 		const link = `otpauth://totp/${name}?secret=${key}&issuer=${encodeURIComponent(APP_NAME)}`;
@@ -158,6 +168,10 @@ async function secondStep(
 		const codes = code && (await user.finishSecondStep(code, auth.sessionId, now));
 		if (!codes) return fail(400, 'That code isn’t right. Check the app, or scan again.');
 		logSecurity('second-step-set-up', { account: auth.userId });
+		if (auth.secondStep === 'passed') {
+			await reportBox(env).addLog({ at: now, admin: auth.userId, action: 'step-replaced' });
+			await emailAdmins(env, url, (to) => stepReplacedEmail(to, auth.user.username));
+		}
 		return json({ codes } satisfies SecondStepSetUp);
 	}
 	const result = await user.enterSecondStep(typed, auth.sessionId, now);

@@ -1,6 +1,7 @@
 import {
 	ADMIN_ACT_API,
 	ADMIN_LOG_API,
+	isDeletion,
 	parseAct,
 	parseSiteAct,
 	type ActDone,
@@ -22,9 +23,18 @@ import { type NewNotice, type ToldAction } from '../src/lib/core/protocol/accoun
 import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
 import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { deleteAccount } from './account/delete.ts';
-import { deletedEmail, emailSender, suspendedEmail, type Email } from './account/email.ts';
+import {
+	adminDeletedEmail,
+	adminStoppedEmail,
+	deletedEmail,
+	emailSender,
+	suspendedEmail,
+	type Email
+} from './account/email.ts';
 import { directoryStub, nameStub, userStub } from './account/objects.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
+import { askForCode, type AdminSession } from './admin-code.ts';
+import { emailAdmins } from './admin-emails.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
 import { forum } from './forum/api.ts';
@@ -326,10 +336,13 @@ async function answerReports(
 }
 
 /** Does it, writes it down, then tells everyone who should hear. */
-async function perform(acting: Acting, admin: string): Promise<ActDone> {
+async function perform(acting: Acting, { userId: admin, user }: AdminSession): Promise<ActDone> {
 	const { env, url, now, act } = acting;
 	const profile = act.account ? await userStub(env, act.account).profile() : undefined;
 	if (act.account && !profile) throw new Refused(GONE, 404);
+	// Read now, because a deleted group has no name.
+	const group =
+		act.action === 'delete-group' ? await friendGroup(env, act.group!).info() : undefined;
 	const account = await PERFORM[act.action](acting);
 
 	const line = { at: now, admin, ...(account && { account }), report: act.report, rule: act.rule };
@@ -376,8 +389,43 @@ async function perform(acting: Acting, admin: string): Promise<ActDone> {
 				console.error('Admin act: not emailed', String(error));
 			});
 	}
+	if (isDeletion(act.action)) {
+		const what = group
+			? ({ kind: 'group', name: group.name } as const)
+			: ({ kind: 'account', name: profile?.username ?? null } as const);
+		await emailAdmins(env, url, (to) => adminDeletedEmail(to, what, user.username, act.rule));
+	}
 	await answerReports(acting, account);
 	return { emailed };
+}
+
+/**
+ * Runs a deletion, which counts towards the admin's hour and day (admin-turns.ts). One too many
+ * is refused, written down, and the other admins hear of it.
+ */
+async function inTurn<T>(
+	env: ActEnv,
+	url: URL,
+	{ userId: admin, user }: AdminSession,
+	now: number,
+	work: () => Promise<T>
+): Promise<T> {
+	const box = reportBox(env);
+	const turn = await box.takeDeletion(admin, now);
+	if (!turn.ok) {
+		if (turn.tell) {
+			await box.addLog({ at: now, admin, action: 'delete-stopped' });
+			await emailAdmins(env, url, (to) => adminStoppedEmail(to, user.username));
+		}
+		throw new Refused('You’ve deleted as many as you can for now. Try again later.', 429);
+	}
+	try {
+		return await work();
+	} catch (error) {
+		// Refused is before anything went; a deletion that broke off halfway still counts.
+		if (error instanceof Refused) await box.returnDeletion(turn.id);
+		throw error;
+	}
 }
 
 /** Closes the site or opens it again. The answer says how it now is, as others will a little later. */
@@ -469,9 +517,14 @@ export async function handleAdminAct(
 	if (site) return onSite(env, site, auth.userId);
 	const act = parseAct(raw);
 	if (!act) return text('Bad request', 400);
+	const now = Date.now();
+	if (isDeletion(act.action)) {
+		const first = await askForCode(env, auth, (raw as { code?: unknown }).code, now);
+		if (first) return first;
+	}
 	try {
-		const about = await answers(env, act);
-		const done = await perform({ env, url, now: Date.now(), act, ...about }, auth.userId);
+		const work = async () => perform({ env, url, now, act, ...(await answers(env, act)) }, auth);
+		const done = await (isDeletion(act.action) ? inTurn(env, url, auth, now, work) : work());
 		return Response.json(done, { headers: noStore });
 	} catch (error) {
 		if (error instanceof Refused) return text(error.message, error.status);

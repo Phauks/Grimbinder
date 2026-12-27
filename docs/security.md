@@ -36,6 +36,9 @@ Changing the email or password, making or changing an API key and deleting the a
 - **Backup codes.** Setting it up shows 10, each good once, for when the app is lost. They still work on a day when the app's codes have stopped.
 - With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
 - Once it is set up, the changes under "Confirm it's you" also need it passed in that session.
+- **Asked again.** Deleting someone's account or a group, restoring a backup and replacing the second step need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too.
+- **Limits.** One admin deletes at most 5 accounts and groups an hour, and 10 a day (`worker/admin-turns.ts`).
+- **Emails.** Every admin is emailed when one of them deletes an account or a group, reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere (`worker/admin-emails.ts`).
 
 ## Who may do what
 
@@ -53,6 +56,7 @@ Changing the email or password, making or changing an API key and deleting the a
 | Messages from one device in a room        | `worker/message-limit.ts`: 300 at once, 30 a second   |
 | Size of a request                         | each route, read with `readCappedText` and its family |
 | Codes and wrong passwords                 | `account-protocol.ts`, above                          |
+| Accounts and groups one admin deletes     | `act-protocol.ts`: 5 an hour, 10 a day                |
 | Calls, cameras and call data              | `src/lib/core/sync/voice-limits.ts`                   |
 
 A new route that takes a body reads it with `readCappedBytes`, `readCappedText` or `readCappedJson` (`src/lib/core/sync/request-body.ts`), never `request.json()`. One that anyone can call without an account has a limit per address.

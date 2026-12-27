@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { CODE_LENGTH } from '#lib/core/protocol/account/account-protocol.ts';
+	import { adminCode, CodeRefused } from '#lib/features/account/admin-code.svelte.ts';
+	import AdminCode from '#lib/features/account/AdminCode.svelte';
 	import {
 		compareCopy,
 		listCopies,
@@ -40,6 +43,9 @@
 	let busy = $state(true);
 	let confirmOpen = $state(false);
 	let replace = $state(false);
+	/** Whether putting back asks for a code of the second step, and the one typed. */
+	let codeAsked = $state(false);
+	let code = $state('');
 	let result = $state.raw<RestoreResult>();
 	let resultOpen = $state(false);
 
@@ -124,8 +130,9 @@
 		busy = true;
 		try {
 			await work();
-		} catch {
-			toast(t(`server.copies.${failed}`), t('reports.sendFailedDetail'));
+		} catch (error) {
+			const why = error instanceof CodeRefused ? error.message : t('reports.sendFailedDetail');
+			toast(t(`server.copies.${failed}`), why);
 		} finally {
 			busy = false;
 		}
@@ -144,7 +151,8 @@
 	const putBack = () =>
 		run('failed', async () => {
 			if (!chosen) return;
-			result = await restoreCopy(chosen, restoreRequest(picked, canReplace && replace));
+			const asked = restoreRequest(picked, canReplace && replace);
+			result = await restoreCopy(chosen, asked, codeAsked ? code : undefined);
 			resultOpen = result.problems.length > 0 || result.withoutUsername.length > 0;
 			if (!resultOpen) toast(t('server.copies.done'));
 			copies = await listCopies();
@@ -177,6 +185,8 @@
 		disabled={busy || picked.length === 0}
 		onclick={() => {
 			replace = false;
+			code = '';
+			codeAsked = adminCode.needed();
 			confirmOpen = true;
 		}}>{t('server.copies.putBack')}</Button
 	>
@@ -214,7 +224,7 @@
 	bind:open={confirmOpen}
 	title={t('server.copies.confirmTitle')}
 	description={t('server.copies.confirmText', { date: shown ? time.format(shown.at) : '' })}
-	disabled={busy}
+	disabled={busy || (codeAsked && code.length < CODE_LENGTH)}
 	onConfirm={() => void putBack()}
 >
 	<ul class="names" {@attach moreGlow}>
@@ -227,6 +237,7 @@
 		disabled={!canReplace}
 		onChange={(on) => (replace = on)}
 	/>
+	{#if codeAsked}<AdminCode bind:value={code} />{/if}
 </ConfirmDialog>
 
 <Dialog bind:open={resultOpen} title={t('server.copies.notBack')}>
