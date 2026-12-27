@@ -10,6 +10,7 @@
 import {
 	usageMonth,
 	usageMonths,
+	type AccountSign,
 	type CountedUse,
 	type StoredUse,
 	type UsageKind,
@@ -70,6 +71,22 @@ export function setStored(
 	for (const [account, bytes] of held) {
 		sql.exec('INSERT OR REPLACE INTO usage VALUES (?, ?, ?, ?)', month, account, kind, bytes);
 	}
+}
+
+/** A sign looked fine to an admin when there was this much of it. */
+export function clearSign(
+	sql: SqlStorage,
+	month: string,
+	account: string,
+	{ sign, amount }: AccountSign
+): void {
+	sql.exec(
+		'INSERT OR REPLACE INTO usage VALUES (?, ?, ?, ?)',
+		month,
+		account,
+		`cleared-${sign}`,
+		amount
+	);
 }
 
 /** Five days, so a night that fails never makes it more than a week. */

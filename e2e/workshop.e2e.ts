@@ -384,6 +384,11 @@ test('publishing over a version newer than the one you started from asks first',
 	const asks = page.getByRole('alertdialog', {
 		name: `${username} published 2.0 after you started`
 	});
+	await asks.getByRole('button', { name: 'See changes' }).tap();
+	const compare = page.getByRole('dialog', { name: 'Compare versions' });
+	await expect(compare).toContainText('Version 2.0');
+	await expect(compare).toContainText('Your file');
+	await compare.getByRole('button', { name: 'Close' }).tap();
 	await asks.getByRole('button', { name: 'Cancel' }).tap();
 	// Nothing went up, and what was typed is still there.
 	await expect(publish.getByLabel('Updates', { exact: true })).toHaveValue('Mine.');

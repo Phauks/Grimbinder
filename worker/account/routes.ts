@@ -38,6 +38,7 @@ import {
 	type UserResponse,
 	usernameKey
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { ItemDraftEnv } from '../drafts/item-draft.ts';
 import { BRAND } from '../../src/lib/core/brand.ts';
 import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
 import {
@@ -47,7 +48,7 @@ import {
 	type KeyScope
 } from '../../src/lib/core/protocol/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
-import { countUsage } from '../usage/count.ts';
+import { countCodeRefused, countUsage } from '../usage/count.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
@@ -98,6 +99,7 @@ export type Env = AccountEnv &
 	AdminsEnv &
 	PaymentEnv &
 	LimitsEnv &
+	ItemDraftEnv &
 	FriendsEnv & {
 		AUTH_STARTS?: RateLimit;
 		AUTH_PASSWORDS?: RateLimit;
@@ -418,6 +420,7 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	// Per network address, on top of the per-email limit in AccountEmail.
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
+		countCodeRefused(env);
 		return fail(429, 'Too many sign-in attempts. Wait a minute, then try again.');
 	}
 	const body = await readBody(request);

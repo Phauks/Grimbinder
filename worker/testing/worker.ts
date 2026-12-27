@@ -10,6 +10,7 @@ export {
 	AppLine,
 	DiscordGroup,
 	DiscordServerGroups,
+	ItemDraft,
 	LiveGameIndex,
 	PushKeyStore,
 	Room,

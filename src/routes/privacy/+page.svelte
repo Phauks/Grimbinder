@@ -669,8 +669,8 @@
 			<li>You can turn this off in Settings, Data.</li>
 			<li>
 				Only the site's admins see the numbers. Which error it was and which version of the app it
-				happened in is deleted after 90 days. How many games were started, devices joined and errors
-				met each day is kept for good, with nothing about who.
+				happened in is deleted after 90 days. How many games were started, devices joined, errors
+				met and sign-in codes refused each day is kept for good, with nothing about who.
 			</li>
 		</ul>
 	</PageSection>
@@ -686,7 +686,10 @@
 				suspension, any Pro we gave it and synced data, but not its pictures and sounds. It never
 				holds passwords, sign-in sessions, API keys, friends, groups, messages or rulings.
 			</li>
-			<li>The copies hold nothing you wrote in the forum.</li>
+			<li>
+				The copies hold nothing you wrote in the forum, and no unpublished drafts except reported
+				ones.
+			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
 				leaves the app straight away and leaves the copies within 30 days. We put a deleted account

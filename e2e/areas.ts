@@ -446,7 +446,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'workshop-loading.e2e.ts',
 			'workshop-numbers.e2e.ts',
 			'workshop-credits.e2e.ts',
-			'workshop-pictures.e2e.ts'
+			'workshop-pictures.e2e.ts',
+			'edit-together.e2e.ts'
 		],
 		features: [
 			'scripts',
@@ -464,6 +465,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-designer',
 			'reference',
 			'glossary',
+			'drafts',
 			'workshop'
 		]
 	}

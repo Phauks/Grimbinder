@@ -45,6 +45,7 @@ import { isAdmin, isAdminAccount } from './admins.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
 import { forum } from './forum/api.ts';
 import { tellDiscord } from './discord/group-posts.ts';
+import { withDrafts } from './drafts/routes.ts';
 import { closeGroup, friendGroup, reopenGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
@@ -212,7 +213,9 @@ async function closeOne(acting: Acting): Done {
 	const store = workshop(env);
 	for (const item of store ? items : []) {
 		await asAdmin(env, store!, admin, item, worst ? 'item-removed' : 'item-hidden', () =>
-			worst ? store!.remove(admin, item, true) : store!.hide(item, true)
+			worst
+				? withDrafts(env, [item], () => store!.remove(admin, item, true))
+				: store!.hide(item, true)
 		);
 	}
 	if (worst) {

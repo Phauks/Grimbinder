@@ -30,6 +30,7 @@ const KEPT = {
 		DISCORD_GROUPS: 'DiscordGroup',
 		DISCORD_SERVERS: 'DiscordServerGroups',
 		APP_LINES: 'AppLine',
+		ITEM_DRAFTS: 'ItemDraft',
 		VOICE_CHANNELS: 'VoiceChannel'
 	} as Record<string, string>,
 	migrationTags: [
@@ -51,7 +52,8 @@ const KEPT = {
 		'v16',
 		'v17',
 		'v18',
-		'v19'
+		'v19',
+		'v20'
 	],
 	// The only classes ever deleted, each on Trevor's word: ScriptMirror, 2026-12-25.
 	deleted: { v17: ['ScriptMirror'] }

@@ -6,6 +6,7 @@
  */
 import { SITE_URL } from '../../src/lib/core/brand.ts';
 import type { Closing } from '../../src/lib/core/protocol/account/closing.ts';
+import { checkDrafts } from '../drafts/routes.ts';
 import { forum } from '../forum/api.ts';
 import { eraseGroup, friendGroup } from '../friends/groups.ts';
 import { friendBook } from '../friends/routes.ts';
@@ -28,6 +29,9 @@ export async function closeAccount(env: Env, id: string, closing: Closing): Prom
 	await directory.close('account', id, closing.until);
 	await env.DATA?.showMessages(id, false);
 	await workshop(env)?.show(id, false);
+	// Nobody has its items' drafts open any more, or it others'; they wait with the items.
+	const items = await workshop(env)?.itemsWithDrafts(id);
+	await checkDrafts(env, [...(items?.own ?? []), ...(items?.others ?? [])]);
 	await forum(env)?.show(id, false);
 	await env.DATA?.forgetRulings(id);
 	await friendBook(env, id).clearPush();

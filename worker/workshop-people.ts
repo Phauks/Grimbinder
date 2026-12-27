@@ -5,12 +5,17 @@
  */
 import {
 	type InvitationAnswer,
+	managesItem,
 	MAX_PEOPLE,
 	type PeopleChange,
 	type PeopleRefusal,
 	type PeopleResult,
-	type WorkshopPerson
+	type WorkshopPerson,
+	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { WorkshopKind } from '../src/lib/core/workshop/workshop.ts';
+import type { WorksOn } from './workshop-api.ts';
+import { newestOf } from './workshop-versions.ts';
 import type { ShareRole } from '../src/lib/core/workshop/workshop-share.ts';
 
 /** Its table, made with the object's others. `from_name` is who invited them. */
@@ -78,6 +83,38 @@ export function peopleAt(sql: SqlStorage, place: Place, all: boolean): WorkshopP
 		)
 		.toArray()
 		.map(({ name, accepted, role }) => ({ name, accepted: accepted === 1, role }));
+}
+
+/** What `account` is to an item; undefined for anyone who doesn't work on it. */
+export function roleOf(
+	sql: SqlStorage,
+	{ id, author }: { id: string; author: string },
+	account: string | undefined
+): WorkshopRole | undefined {
+	if (account === undefined) return undefined;
+	if (author === account) return 'owner';
+	if (worksAt(sql, teamPlace(author), account)) return 'member';
+	return worksAt(sql, itemPlace(id), account) ? 'collaborator' : undefined;
+}
+
+/** Whether more people than its author work on an item. */
+export const isShared = (sql: SqlStorage, { id, author }: { id: string; author: string }) =>
+	[itemPlace(id), teamPlace(author)].some((place) => peopleAt(sql, place, false).length > 0);
+
+/** What someone who works on an item needs to know to edit it with others. */
+export function worksOnItem(
+	sql: SqlStorage,
+	row: { id: string; author: string; kind: string },
+	account: string
+): WorksOn | undefined {
+	const role = roleOf(sql, row, account);
+	if (!role) return undefined;
+	return {
+		kind: row.kind as WorkshopKind,
+		newest: newestOf(sql, row.id),
+		others: isShared(sql, row),
+		manages: managesItem(role)
+	};
 }
 
 /** The account that accepted working at `place` under `name`. */

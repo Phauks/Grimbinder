@@ -218,6 +218,9 @@ export const showcase = {
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share an item with chosen people, and let testers try the next version first.',
+	'showcase.editTogether': 'Edit together',
+	'showcase.editTogetherLine':
+		'Work on a game, game mode or special rule with others, and see their changes live.',
 	'showcase.collaborators': 'Collaborators and teams',
 	'showcase.collaboratorsLine':
 		'Invite people to work on an item, or to publish as a shared account.',

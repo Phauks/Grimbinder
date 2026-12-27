@@ -20,8 +20,10 @@
 		/** Every problem in the file, and where they are listed. */
 		problems: number;
 		onProblems: () => void;
+		/** The others who edit it now, each on the section they are in. */
+		people?: readonly { id: string; name: string; colour: string; section?: string }[];
 	}
-	let { groups, current, onGo, problems, onProblems }: Props = $props();
+	let { groups, current, onGo, problems, onProblems, people = [] }: Props = $props();
 
 	const options = $derived(
 		groups.flatMap((g) =>
@@ -42,7 +44,16 @@
 					aria-current={current === section.id ? 'location' : undefined}
 					onclick={() => onGo(section.id)}
 				>
-					<Icon name={section.icon} />
+					<span class="at"
+						><Icon name={section.icon} />
+						{#each people.filter((person) => person.section === section.id) as person (person.id)}
+							<span
+								class="who person-colour"
+								style:--name-colour={person.colour}
+								title={person.name}>{person.name[0]}</span
+							>
+						{/each}</span
+					>
 					<span class="label">{section.label}</span>
 					{#if section.problems > 0}
 						<CountBadge count={section.problems} warn />
@@ -128,6 +139,27 @@
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.at {
+		position: relative;
+		display: grid;
+	}
+	/* Over the icon's corner, so a section is as tall with someone in it as without. */
+	.who {
+		position: absolute;
+		inset-inline-start: 0.65rem;
+		inset-block-end: -0.45rem;
+		display: grid;
+		place-items: center;
+		inline-size: 1.1rem;
+		block-size: 1.1rem;
+		border-radius: 50%;
+		box-shadow: 0 0 0 0.12rem var(--surface);
+		background: var(--person-colour);
+		color: var(--on-person-colour);
+		font-size: 0.7rem;
+		font-weight: 700;
+		text-transform: uppercase;
 	}
 	.mark {
 		color: var(--accent);

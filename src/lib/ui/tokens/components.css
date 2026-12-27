@@ -416,3 +416,10 @@
 [data-color-scheme='light'] .name-ink {
 	color: oklch(from var(--name-colour) min(l, 0.48) c h);
 }
+
+/* The same colour behind a person's name or initial, always light enough for dark letters:
+   who is where in a draft edited with others. */
+.person-colour {
+	--person-colour: oklch(from var(--name-colour) max(l, 0.76) c h);
+	--on-person-colour: rgb(29 18 14); /* colour-ok: dark on any of them */
+}

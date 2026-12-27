@@ -9,7 +9,29 @@ import { forgetCredited } from './workshop-credited.ts';
 import { forgetFavourites } from './workshop-daily.ts';
 import { forgetFollows } from './workshop-follows.ts';
 import { forgetIssues } from './workshop-issues.ts';
+import type { ItemsWithDrafts } from './workshop-api.ts';
 import { forgetPerson, teamPlace } from './workshop-people.ts';
+
+/**
+ * The items it published, and those of others it is on, by id: also those set aside, so that a
+ * closing or a deletion that broke off still finds their drafts (worker/drafts/routes.ts).
+ */
+export function itemsWithDrafts(sql: SqlStorage, account: string): ItemsWithDrafts {
+	const ids = (query: string) =>
+		sql
+			.exec<{ id: string }>(query, account)
+			.toArray()
+			.map(({ id }) => id);
+	return {
+		own: ids(`SELECT id FROM item WHERE author = ?1 UNION
+			SELECT json_extract(held, '$.id') FROM set_aside WHERE account = ?1 AND place = 'item'`),
+		others: ids(`WITH at AS (SELECT place FROM person WHERE account = ?1 UNION
+				SELECT json_extract(held, '$.place') FROM set_aside
+					WHERE account = ?1 AND place = 'person')
+			SELECT id FROM item WHERE author <> ?1
+				AND ('item:' || id IN (SELECT place FROM at) OR 'team:' || author IN (SELECT place FROM at))`)
+	};
+}
 
 /** Its items, reviews, issues, replies, credits, teams and follows go, until they are brought back. */
 export function setWorkAside(sql: SqlStorage, account: string): void {

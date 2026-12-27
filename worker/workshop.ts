@@ -7,11 +7,13 @@
  * last published for Search to show.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { editsTogether } from '../src/lib/core/drafts/draft-protocol.ts';
 import {
 	allNeeds,
 	MAX_ITEMS_PER_AUTHOR,
 	type WorkshopDownload,
 	type WorkshopItem,
+	type WorkshopKind,
 	type WorkshopMine,
 	type WorkshopPage,
 	type WorkshopPublishRequest,
@@ -31,11 +33,10 @@ import {
 	type PeopleChange,
 	type PeopleRefusal,
 	type PeopleResult,
-	type WorkshopPerson,
-	type WorkshopRole
+	type WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
-import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
+import type { ItemsWithDrafts, WorkshopApi, WorkshopWritten, WorksOn } from './workshop-api.ts';
 import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
 import { listedOutside, type OutsideRead } from './workshop-outside.ts';
 import { itemIds, madeBy, namedItems, type NamedItem, writtenBy } from './workshop-written.ts';
@@ -68,6 +69,7 @@ import {
 import {
 	betaCodeOf,
 	detailsOf,
+	enterCode,
 	needsPrivate,
 	opened,
 	type Opened,
@@ -103,16 +105,18 @@ import {
 	answerInvitation,
 	changePlace,
 	clearPlace,
+	isShared,
 	itemPlace,
 	type Named,
 	peopleAt,
+	roleOf,
 	personAt,
 	place,
 	removeNamed,
 	renamePerson,
 	teamPlace,
 	teamsOf,
-	worksAt
+	worksOnItem
 } from './workshop-people.ts';
 import * as space from './workshop-room.ts';
 import { countDownload, numbersOf, setFavourite, withLately } from './workshop-daily.ts';
@@ -133,7 +137,7 @@ import type {
 	Counted,
 	CountRequest
 } from '../src/lib/core/workshop/workshop-achievements.ts';
-import { bringWorkBack, forgetWork, setWorkAside } from './workshop-closed.ts';
+import { bringWorkBack, forgetWork, itemsWithDrafts, setWorkAside } from './workshop-closed.ts';
 import { deleteReview, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
@@ -170,12 +174,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** What `account` is to an item; undefined for anyone who doesn't work on it. */
-	private role(row: ItemRow, account: string | undefined): WorkshopRole | undefined {
-		if (account === undefined) return undefined;
-		if (row.author === account) return 'owner';
-		if (worksAt(this.sql, teamPlace(row.author), account)) return 'member';
-		return worksAt(this.sql, itemPlace(row.id), account) ? 'collaborator' : undefined;
-	}
+	private role = (row: ItemRow, account: string | undefined) => roleOf(this.sql, row, account);
 
 	/** Both read once per version while the object is awake. */
 	private readonly namesRead: NamesRead = new Map();
@@ -204,6 +203,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** Whether `reader` may open the item: asked before they favourite, review or write on it. */
 	async opens(id: string, reader: Reader): Promise<boolean> {
 		return this.open(this.row(id), reader) !== undefined;
+	}
+
+	async worksOn(account: string, id: string): Promise<WorksOn | undefined> {
+		const row = this.row(id);
+		return row && worksOnItem(this.sql, row, account);
 	}
 
 	/** A hidden item's page is only for who works on it and admins. */
@@ -241,6 +245,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				? { creditsYou: true as const }
 				: {}),
 			tester,
+			...(role && editsTogether(row.kind as WorkshopKind) && isShared(this.sql, row)
+				? { together: true as const }
+				: {}),
 			...(row.beta_code === null ? {} : { takesCode: true as const }),
 			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
 			reviews: reviewsOf(this.sql, id, account),
@@ -481,13 +488,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** Someone entered an item's beta code; false when it isn't the one. */
 	async enterCode(id: string, code: string): Promise<boolean> {
-		return (
-			this.sql.exec(
-				'UPDATE item SET code_uses = code_uses + 1 WHERE id = ? AND beta_code = ? AND hidden = 0',
-				id,
-				code
-			).rowsWritten > 0
-		);
+		return enterCode(this.sql, id, code);
 	}
 
 	/** Adds or takes away one favourite; the item's new count, or undefined when it is gone. */
@@ -732,6 +733,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			return row !== undefined && (await answerCredit(this.sql, row, account, answer));
 		}
 		return answerInvitation(this.sql, account, answer);
+	}
+
+	async itemsWithDrafts(account: string): Promise<ItemsWithDrafts> {
+		return itemsWithDrafts(this.sql, account);
 	}
 
 	/** A deleted account: its items, team, favourites, counted achievements, follows, reviews and issues go, and it works on nothing. */

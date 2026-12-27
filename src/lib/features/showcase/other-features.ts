@@ -123,6 +123,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// The Game designer with an item's shared draft open (plan M214, Trevor, 2026-12-27).
+				id: 'edit-together',
+				icon: 'edit',
+				title: 'showcase.editTogether',
+				line: 'showcase.editTogetherLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// The Share window on an item's page (Trevor, 2026-12-22, mockups-13).
 				id: 'private-sharing',
 				icon: 'share',

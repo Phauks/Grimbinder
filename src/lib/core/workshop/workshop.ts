@@ -307,6 +307,11 @@ export interface WorkshopPage {
 	tester: boolean;
 	/** It has a beta code, so whoever was given one can enter it here. */
 	takesCode?: true;
+	/**
+	 * Whoever works on it can edit its draft with the others who do (core/drafts/): there are
+	 * some, and it is a kind that several people can edit at once.
+	 */
+	together?: true;
 	/** Its beta code, for whoever manages it. */
 	betaCode?: BetaCode;
 	reviews: WorkshopReviews;
