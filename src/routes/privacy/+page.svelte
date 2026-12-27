@@ -6,6 +6,7 @@
 	// notice to say is in RightsSection (Trevor, 2026-12-22).
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import PageDate from '#lib/ui/layout/PageDate.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import PicturesSection from './PicturesSection.svelte';
@@ -27,7 +28,6 @@
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
 <Page title="Privacy policy" legal>
-	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -772,6 +772,7 @@
 			to <SupportEmail /> or through Submit feedback.
 		</p>
 	</PageSection>
+	<PageDate>Last updated {lastUpdated('privacy')}</PageDate>
 </Page>
 
 <style>

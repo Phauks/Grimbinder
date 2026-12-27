@@ -52,11 +52,13 @@
 		disabled={previous === undefined}
 		onclick={() => previous !== undefined && open.goTo(previous)}
 	/>
-	<p class="line" {@attach moreGlow} aria-live="polite">
-		{#if stage}<strong class="stage">{phaseText(stage.phase)}</strong>{/if}
-		<span class="count"><CountBadge count={position} total={stops.length} /></span>
-		{#if item}<HistoryLine parts={item.parts} characters={open.characters} />{/if}
-	</p>
+	<div class="line" {@attach moreGlow}>
+		<p aria-live="polite">
+			{#if stage}<strong class="stage">{phaseText(stage.phase)}</strong>{/if}
+			<span class="count"><CountBadge count={position} total={stops.length} /></span>
+			{#if item}<HistoryLine parts={item.parts} characters={open.characters} />{/if}
+		</p>
+	</div>
 	<IconButton
 		icon="forward"
 		label="Next change"
@@ -88,15 +90,22 @@
 		border-radius: var(--radius-md);
 		background: var(--board-bar-background);
 	}
-	/* Fixed height: a long change scrolls inside, so stepping never moves anything. */
+	/* Fixed height: a long change scrolls inside, so stepping never moves anything. The box that
+	   scrolls is the strip's own height, so its glow is at the foot of the strip and a badge's
+	   tap area fits in it; a short change sits in its middle. */
 	.line {
 		flex: 1;
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		justify-content: safe center;
 		min-width: 0;
-		max-height: 100%;
-		margin: 0;
 		overflow-y: auto;
-		line-height: calc(1.6 * var(--line-spacing));
 		scrollbar-width: none;
+	}
+	p {
+		margin: 0;
+		line-height: calc(1.6 * var(--line-spacing));
 	}
 	.line::-webkit-scrollbar {
 		display: none;
