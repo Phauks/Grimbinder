@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   obs:
-    name: OBS ${{ matrix.obs }} on ${{ matrix.os }}
+    name: ${{ matrix.viewer }} ${{ matrix.obs }} on ${{ matrix.os }}
     if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -15,9 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, obs: 33.0.3 }
-          - { os: windows-latest, obs: 32.2.0 }
-          - { os: macos-latest, obs: 33.0.3 }
+          - { os: ubuntu-latest, viewer: chromium }
+          - { os: windows-latest, viewer: chromium }
+          - { os: macos-latest, viewer: chromium }
+          - { os: macos-latest, viewer: obs, obs: 33.0.3 }
     defaults:
       run:
         shell: bash
@@ -30,7 +31,9 @@ jobs:
           go-version-file: programs/call-host/engine/go.mod
           cache-dependency-path: programs/call-host/engine/go.sum
       - run: npm ci
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
+      - name: The call program as it is on main now
+        run: git fetch --depth 1 origin main && git checkout FETCH_HEAD -- programs/call-host
       - name: Build the engine
         working-directory: programs/call-host/engine
         run: go build -o ../../../engine.exe .
@@ -54,12 +57,42 @@ jobs:
           END_OF_FILE
           cat > spike/obs.spike.ts <<'END_OF_FILE'
           import { spawn, type ChildProcess } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { createSocket } from 'node:dgram';
+          import { lookup } from 'node:dns/promises';
           import { mkdirSync, writeFileSync } from 'node:fs';
-          import { expect, test, type Page } from '@playwright/test';
+          import { expect, test, type Browser, type Page } from '@playwright/test';
           import { chooseScript, toBoard } from '../e2e/new-game.ts';
           import { closePane, openPane } from '../e2e/players.ts';
 
           const OUT = 'obs-out';
+          /** These logs are public: an address is told apart by a short hash, private ones named so. */
+          const mask = (text: string) =>
+          	text
+          		.replace(/\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b/g, (ip, a, b) =>
+          			ip === '0.0.0.0' ? ip : /^(10|127)$/.test(a) || (a === '192' && b === '168') || (a === '172' && +b > 15 && +b < 32) ? `private-${a}` : `ip-${createHash('sha256').update(ip).digest('hex').slice(0, 5)}`)
+          		.replace(/\b[0-9a-f]{1,4}(:[0-9a-f]{0,4}){3,7}\b/gi, 'ip6');
+          /** What the outside sees one socket as, from several servers: one address and port, or not. */
+          async function outside() {
+          	const socket = createSocket('udp4');
+          	await new Promise<void>((done) => socket.bind(0, done));
+          	for (const [host, port] of [['stun.cloudflare.com', 3478], ['stun.l.google.com', 19302], ['turn.cloudflare.com', 3478]] as const) {
+          		const { address } = await lookup(host, 4);
+          		const seen = await new Promise<string>((done) => {
+          			const ask = Buffer.concat([Buffer.from('000100002112a442', 'hex'), Buffer.from(crypto.getRandomValues(new Uint8Array(12)))]);
+          			const timer = setTimeout(() => done('no answer'), 4000);
+          			socket.once('message', (m) => {
+          				clearTimeout(timer);
+          				for (let at = 20; at < m.length; at += 4 + ((m.readUInt16BE(at + 2) + 3) & ~3))
+          					if (m.readUInt16BE(at) === 0x20) return done(`${[0, 1, 2, 3].map((i) => m[at + 8 + i] ^ [0x21, 0x12, 0xa4, 0x42][i]).join('.')} port ${m.readUInt16BE(at + 6) ^ 0x2112}`);
+          				done('odd answer');
+          			});
+          			socket.send(ask, port, address);
+          		});
+          		console.log(`outside, as ${host} sees it: ${mask(seen)}`);
+          	}
+          	socket.close();
+          }
           mkdirSync(OUT, { recursive: true });
 
           /** OBS itself, through the remote control it comes with (obs-websocket 5). */
@@ -107,7 +140,7 @@ jobs:
           		(window as any).RTCPeerConnection = class extends Pc { constructor(c?: RTCConfiguration) { super(c); w.pcs.push(this); w.conf = c; } };
           		const Ws = window.WebSocket;
           		(window as any).WebSocket = class extends Ws {
-          			constructor(u: string | URL, p?: string | string[]) { super(u, p); w.socks.push(this); this.addEventListener('message', (e) => w.said.push(String(e.data).slice(0, 300))); }
+          			constructor(u: string | URL, p?: string | string[]) { super(u, p); w.socks.push(this); this.addEventListener('message', (e) => { const m = String(e.data); w.said.push(m.slice(0, 300)); if (m.includes('"voice-servers"')) w.servers = JSON.parse(m); if (m.includes('"voice-ice"')) w.locked = !!JSON.parse(m).locked; }); }
           			send(d: any) { if (typeof d === 'string' && d.includes('"hello"')) { const s = JSON.parse(d); if (s.role === 'host') { w.key = s.key; w.host = this; } } super.send(d); }
           		};
           	});
@@ -134,13 +167,73 @@ jobs:
           	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
           }
 
+          /** The stream's page in a plain Chromium, which can say what its connection does. */
+          async function viewerPage(browser: Browser) {
+          	const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });
+          	const view = await context.newPage();
+          	view.on('console', (m) => console.log('viewer:', mask(m.text()).slice(0, 400)));
+          	await watched(view);
+          	await view.addInitScript(() => {
+          		const Pc = window.RTCPeerConnection;
+          		let n = 0;
+          		(window as any).RTCPeerConnection = class extends Pc {
+          			constructor(c?: RTCConfiguration) {
+          				super(c);
+          				const id = ++n;
+          				const say = (what: string) => console.log(`pc${id} ${what}`);
+          				say(`policy ${c?.iceTransportPolicy ?? 'all'}, servers ${c?.iceServers?.flatMap((s) => s.urls).join(' ')}`);
+          				this.addEventListener('icecandidate', ({ candidate: x }) => x?.candidate && say(`own ${x.candidate.split(' ').slice(2, 8).join(' ')}`));
+          				this.addEventListener('icecandidateerror', (e) => say(`gathering error ${(e as any).errorCode} ${(e as any).errorText} ${(e as any).url}`));
+          				this.addEventListener('iceconnectionstatechange', () => say(`ice ${this.iceConnectionState}`));
+          				this.addEventListener('connectionstatechange', () => say(`connection ${this.connectionState}`));
+          			}
+          			setRemoteDescription(d: any) {
+          				for (const line of String(d.sdp).split('\r\n').filter((l) => l.startsWith('a=candidate')).slice(0, 8)) console.log('theirs', line.split(' ').slice(2, 8).join(' '));
+          				return super.setRemoteDescription(d);
+          			}
+          		};
+          	});
+          	const gets = async () => {
+          		const read = () => view.evaluate(async () => {
+          			const pc = (window as any).pcs.findLast((p: RTCPeerConnection) => p.connectionState === 'connected');
+          			let frames = 0, loud = 0;
+          			if (pc) (await pc.getStats()).forEach((x: any) => { if (x.type === 'inbound-rtp') x.kind === 'video' ? (frames += x.framesDecoded ?? 0) : (loud += x.totalAudioEnergy ?? 0); });
+          			return { frames, loud };
+          		});
+          		const a = await read();
+          		await view.waitForTimeout(1000);
+          		const b = await read();
+          		return { moves: b.frames > a.frames, loud: +Math.max(0, b.loud - a.loud).toFixed(4), shot: `,${(await view.screenshot()).toString('base64')}` };
+          	};
+          	/** Every pair it tried, with how often each side asked and answered. */
+          	const pairs = async () => {
+          		for (const line of await view.evaluate(async () => {
+          			const out: string[] = [];
+          			for (const pc of (window as any).pcs.slice(-2)) {
+          				if (pc.connectionState === 'closed') continue;
+          				const all = await pc.getStats();
+          				all.forEach((x: any) => {
+          					if (x.type !== 'candidate-pair') return;
+          					const [l, r] = [all.get(x.localCandidateId), all.get(x.remoteCandidateId)];
+          					out.push(`${x.state} ${l?.candidateType}/${l?.relayProtocol} ${l?.address}:${l?.port} to ${r?.candidateType} ${r?.address}:${r?.port} asked ${x.requestsSent} answered ${x.responsesReceived} was asked ${x.requestsReceived}`);
+          				});
+          			}
+          			return out;
+          		})) console.log('pair', mask(line));
+          		console.log('room said', await view.evaluate(() => (window as any).said.slice(-8).map((m: string) => m.slice(0, 60)).join(' / ')));
+          	};
+          	return { gets, pairs, open: (url: string) => view.goto(url) };
+          }
           let program: ChildProcess | undefined;
           test.afterAll(() => program?.kill('SIGKILL'));
 
-          test('real OBS on this machine, on the live site', async ({ page, baseURL }) => {
-          	const obs = await obsRemote();
-          	const about = await obs.ask('GetVersion');
-          	console.log(`OBS ${about.obsVersion} on ${about.platformDescription}`);
+          test('real OBS on this machine, on the live site', async ({ page, baseURL, browser }) => {
+          	await outside();
+          	const plain = process.env.VIEWER === 'chromium' ? await viewerPage(browser) : undefined;
+          	const obs = plain ? undefined : await obsRemote();
+          	const about = await obs?.ask('GetVersion');
+          	if (about) console.log(`OBS ${about.obsVersion} on ${about.platformDescription}`);
+          	const gets = plain?.gets ?? obs!.gets;
           	await watched(page);
           	await page.goto('/new');
           	await chooseScript(page, 'Trouble Brewing');
@@ -168,16 +261,18 @@ jobs:
           	await host({ type: 'stream-allow', on: true });
           	await host({ type: 'stream-start', hash, agreed: true, adult: true, layout: 'table' });
 
-          	const scene = (await obs.ask('GetSceneList')).currentProgramSceneName;
-          	await obs.ask('CreateInput', { sceneName: scene, inputName: 'Stream', inputKind: 'browser_source', inputSettings: { url: `${baseURL}/stream#${code}.${secret}`, width: 1920, height: 1080, reroute_audio: true } });
+          	await plain?.open(`${baseURL}/stream#${code}.${secret}`);
+          	const scene = (await obs?.ask('GetSceneList'))?.currentProgramSceneName;
+          	await obs?.ask('CreateInput', { sceneName: scene, inputName: 'Stream', inputKind: 'browser_source', inputSettings: { url: `${baseURL}/stream#${code}.${secret}`, width: 1920, height: 1080, reroute_audio: true } });
           	let step = 0;
           	const until = async (ok: (g: any) => boolean, what: string) => {
           		const from = Date.now();
           		let last: any;
           		let good = false;
-          		while (!good && Date.now() - from < 40_000) good = ok((last = await obs.gets()));
+          		while (!good && Date.now() - from < 40_000) good = ok((last = await gets()));
           		writeFileSync(`${OUT}/${++step}-${what.replace(/\W+/g, '-')}.png`, Buffer.from(last.shot.split(',')[1], 'base64'));
           		console.log(`${good ? 'ok' : 'FAILED'} ${what}: ${((Date.now() - from) / 1000).toFixed(1)} s, moves ${last.moves}, loud ${last.loud}`);
+          		if (!good) await plain?.pairs();
           		expect.soft(good, what).toBe(true);
           	};
           	const plays = (g: any) => g.moves && g.loud > 0.001;
@@ -197,10 +292,16 @@ jobs:
           	program.stdin!.write(JSON.stringify({ do: 'host', site: baseURL, code, key }) + '\n');
           	await page.waitForTimeout(3000);
           	const from = await page.evaluate(() => (window as any).said.length);
+          	// Either way of choosing it: the site may be a build before or after Servers.
           	await host({ type: 'voice-program', on: true });
+          	const mine = await page.evaluate(() => (window as any).servers?.mine?.id);
+          	console.log('servers named this computer:', !!mine);
+          	if (mine) await host({ type: 'voice-server', computer: mine });
           	await page.waitForTimeout(8000);
-          	console.log('the call went to the program:', (await page.evaluate((n) => (window as any).said.slice(n), from)).some((m: string) => m.includes('"voice-ice"') && m.includes('locked')));
+          	console.log('the call went to the program:', await page.evaluate(() => (window as any).locked));
           	await until(plays, 'on the program');
+          	await plain?.pairs();
+          	console.log('program log:\n' + mask(lines.join('').split('\n').filter((l) => !l.includes('"figures"')).slice(-40).join('\n')).replaceAll(key, 'KEY').replaceAll(code, 'CODE'));
           	// Figures say who the program sends to, and whether through the relay; no address is printed.
           	console.log(lines.join('').split('\n').filter((l) => l.includes('"figures"')).at(-1));
           	}
@@ -235,8 +336,8 @@ jobs:
           fi
           mkdir -p "$C/plugin_config/obs-websocket" "$C/basic/profiles/T" "$C/basic/scenes"
           echo '{"server_enabled":true,"server_port":4455,"auth_required":false,"first_load":false,"alerts_enabled":false}' > "$C/plugin_config/obs-websocket/config.json"
-          printf '[General]\nFirstRun=true\nPre31Migrated=true\nMacOSPermissionsDialogLastShown=1\n' > "$C/global.ini"
-          printf '[General]\nFirstRun=true\nConfirmOnExit=false\n[Basic]\nProfile=T\nProfileDir=T\nSceneCollection=T\nSceneCollectionFile=T\nConfigOnNewProfile=false\n' > "$C/user.ini"
+          printf '[General]\nFirstRun=true\nBrowserHWAccel=false\nPre31Migrated=true\nMacOSPermissionsDialogLastShown=1\n' > "$C/global.ini"
+          printf '[General]\nFirstRun=true\nBrowserHWAccel=false\nConfirmOnExit=false\n[Basic]\nProfile=T\nProfileDir=T\nSceneCollection=T\nSceneCollectionFile=T\nConfigOnNewProfile=false\n' > "$C/user.ini"
           printf '[General]\nName=T\n[Video]\nBaseCX=1920\nBaseCY=1080\nOutputCX=1280\nOutputCY=720\nFPSCommon=30\n[Audio]\nSampleRate=48000\n' > "$C/basic/profiles/T/basic.ini"
           echo '{"name":"T","current_scene":"Scene","current_program_scene":"Scene","scene_order":[{"name":"Scene"}],"sources":[{"name":"Scene","id":"scene","versioned_id":"scene","settings":{"id_counter":0,"custom_size":false,"items":[]}}]}' > "$C/basic/scenes/T.json"
           FLAGS="--multi --disable-updater --disable-missing-files-check --disable-shutdown-check --profile T --collection T --scene Scene"
@@ -249,11 +350,13 @@ jobs:
           echo "OBS never came up"; exit 1
           END_OF_FILE
       - name: OBS
+        if: matrix.viewer == 'obs'
         run: bash spike/obs.sh ${{ matrix.obs }}
       - name: Try it
         env:
           ENGINE: ${{ github.workspace }}/engine.exe
           ON_HOST: 'yes'
+          VIEWER: ${{ matrix.viewer }}
         run: |
           SITE=$(node --input-type=module -e "import { SITE_URL } from './src/lib/core/brand.ts'; console.log(SITE_URL)")
           SITE=$SITE npx playwright test -c spike/pw.config.ts
@@ -266,6 +369,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: obs-${{ matrix.os }}-${{ matrix.obs }}
+          name: ${{ matrix.viewer }}-${{ matrix.os }}
           path: obs-out
           retention-days: 7
