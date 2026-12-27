@@ -168,11 +168,15 @@
 			those who accepted. The people you credit on an item, and any links you add for them, are
 			public too. Credits on a character or a sound are also in the file people download. If someone
 			credited you and you want your name taken off, report the item or write to <SupportEmail />,
-			with or without an account. Your favourites are kept on your account and only their count is
-			shown. The creators you follow are kept too, and nobody else sees them, the creators included.
-			A review, issue or reply you write there is public too, with your username and its date; you
-			can delete what you wrote at any time. Taking an item down, or deleting your account, removes
-			it and every version of it from the Workshop straight away, and its files within 30 days.
+			with or without an account. If someone credits your username, the item keeps your account with
+			the credit. Your name shows and links to your profile only after you accept, and you can
+			remove the link or your name at any time. If you do, the item keeps a code made from your
+			account, or your name on a list nobody is shown, only so that it can't be added again. Your
+			favourites are kept on your account and only their count is shown. The creators you follow are
+			kept too, and nobody else sees them, the creators included. A review, issue or reply you write
+			there is public too, with your username and its date; you can delete what you wrote at any
+			time. Taking an item down, or deleting your account, removes it and every version of it from
+			the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
 			If you turn on Count my achievements, when you did and which achievements you have in each

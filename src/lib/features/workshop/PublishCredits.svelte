@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import CreditsDialog from '#lib/features/credits/CreditsDialog.svelte';
 	import { peopleOn, type CreditRow } from '#lib/features/credits/credit-rows.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -9,9 +10,10 @@
 	interface Props {
 		rows: readonly CreditRow[];
 		disabled: boolean;
-		onChange: (rows: CreditRow[]) => void;
+		accounts: readonly CreditedAccount[];
+		onChange: (rows: CreditRow[], accounts: CreditedAccount[]) => void;
 	}
-	let { rows, disabled, onChange }: Props = $props();
+	let { rows, accounts, disabled, onChange }: Props = $props();
 
 	const SHOWN = 3;
 	const names = $derived(peopleOn(rows).map(({ name }) => name));
@@ -35,7 +37,7 @@
 	>
 </div>
 
-{#if open}<CreditsDialog bind:open {rows} onConfirm={onChange} />{/if}
+{#if open}<CreditsDialog bind:open {rows} {accounts} onConfirm={onChange} />{/if}
 
 <style>
 	.row {

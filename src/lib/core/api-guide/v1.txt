@@ -59,6 +59,8 @@ GET /api/v1/workshop/items/<id> · The answer · needs: list of items, required
 GET /api/v1/workshop/items/<id> · The answer · favourite: true or false, required
 GET /api/v1/workshop/items/<id> · The answer · role: text
 GET /api/v1/workshop/items/<id> · The answer · people: list, required
+GET /api/v1/workshop/items/<id> · The answer · credited: list, required
+GET /api/v1/workshop/items/<id> · The answer · creditsYou: true
 GET /api/v1/workshop/items/<id> · The answer · tester: true or false, required
 GET /api/v1/workshop/items/<id> · The answer · takesCode: true
 GET /api/v1/workshop/items/<id> · The answer · betaCode: object
@@ -286,6 +288,7 @@ GET /api/v1/workshop/mine · The answer · teams: list of text, required
 GET /api/v1/workshop/mine · The answer · invitations: list, required
 GET /api/v1/workshop/mine · The answer · betas: versions by item ID, required
 GET /api/v1/workshop/mine · The answer · collaborators: object, required
+GET /api/v1/workshop/mine · The answer · credited: object, required
 GET /api/v1/workshop/mine · Each item · id: item ID, required
 GET /api/v1/workshop/mine · Each item · kind: text, required
 GET /api/v1/workshop/mine · Each item · name: text, required

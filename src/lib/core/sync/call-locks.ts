@@ -41,13 +41,15 @@ const same = (a: readonly string[], b: readonly string[]) =>
 
 /**
  * The locks for the call as it is now: `sessions` are the connections by speaker, `may` says
- * whether `listener` may hear or see `speaker`. `changed` are the devices to tell their keys.
+ * whether `listener` may hear or see `speaker`. `pages` only receive, as a stream's page does.
+ * `changed` are the devices, and pages, to tell their keys.
  */
 export function nextLocks(
 	locks: CallLocks,
 	sessions: Readonly<Record<string, string>>,
 	may: (listener: string, speaker: string, kind: LockKind) => boolean,
-	newKey: () => string
+	newKey: () => string,
+	pages: readonly string[] = []
 ): { locks: CallLocks; changed: Set<string> } {
 	const speakers = Object.keys(sessions);
 	const next: CallLocks = {};
@@ -55,7 +57,9 @@ export function nextLocks(
 	for (const speaker of speakers) {
 		const session = sessions[speaker];
 		const lockFor = (kind: LockKind): CallLock => {
-			const listeners = speakers.filter((id) => id !== speaker && may(id, speaker, kind)).sort();
+			const listeners = [...speakers, ...pages]
+				.filter((id) => id !== speaker && may(id, speaker, kind))
+				.sort();
 			const before = locks[speaker]?.[kind];
 			if (before?.session === session && same(before.for, listeners)) return before;
 			for (const id of [speaker, ...listeners, ...(before?.for ?? [])]) changed.add(id);

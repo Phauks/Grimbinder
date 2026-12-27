@@ -2,7 +2,8 @@
  * Streaming a game (plan M175; rules in src/lib/core/stream): the room keeps who allowed it, who
  * streams it and who said yes, and tells everyone. The page a streamer opens in OBS joins with
  * the link's secret, gets the view stream-view.ts builds for it, and is sent sound and pictures
- * on a call session of its own, kept apart from the call's people so nobody there sees it.
+ * on a call session of its own, kept apart from the call's people so nobody there sees it. On the
+ * Storyteller's own computer (call-host.ts) those are locked, and it gets the keys to no others.
  * Off without STREAM_VIEW (wrangler.jsonc), so a server can go without streaming.
  */
 import {
@@ -23,7 +24,12 @@ import {
 	unclosedAgain
 } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
-import { hasMedia, STORYTELLER, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
+import {
+	hasMedia,
+	STORYTELLER,
+	type MediaKind,
+	type VoiceState
+} from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import { callHostId } from './call-host.ts';
 import type { Sfu } from './realtime-sfu.ts';
@@ -255,15 +261,17 @@ function closePages(ctx: DurableObjectState): void {
 /** What each page was last told, so it hears only of changes; forgotten when the room sleeps. */
 const told = new WeakMap<WebSocket, string>();
 
-/** Tells the pages what the game shows now. */
+/**
+ * Tells the pages what the game shows now. Without `call` they leave it: it is off, or moves to
+ * another computer or our servers, where they connect again once they are told of it.
+ */
 export async function tellPages(
 	ctx: DurableObjectState,
 	room: RoomState,
-	voice: VoiceState | undefined
+	voice: VoiceState | undefined,
+	call = hasMedia(voice)
 ): Promise<void> {
-	// Its phones have left a call that is off, and a new one sends everything afresh. A call that
-	// the Storyteller's program carries is none to the pages: it goes no further than the game.
-	const call = hasMedia(voice) && !callHostId(ctx);
+	// Its phones have left a call that is off, and a new one sends everything afresh.
 	if (!call) await ctx.storage.delete(PAGES_KEY);
 	const pages = pageSockets(ctx);
 	const state = pages.length ? await loadStream(ctx.storage, room) : undefined;
@@ -302,12 +310,14 @@ export async function pageJoins(
 	return true;
 }
 
-type Pages = Pick<SfuState, 'pubs' | 'pulls' | 'pending' | 'dirty' | 'unclosed'>;
+type Pages = Pick<SfuState, 'pubs' | 'pulls' | 'pending' | 'dirty' | 'unclosed' | 'onHost'>;
 
+/** The pages' connections on what carries the call now, as `loadSfu` has everyone else's. */
 export async function loadPages(ctx: DurableObjectState): Promise<Pages> {
-	return (
-		(await ctx.storage.get<Pages>(PAGES_KEY)) ?? { pubs: {}, pulls: {}, pending: {}, dirty: {} }
-	);
+	const onHost = callHostId(ctx);
+	const kept = await ctx.storage.get<Pages>(PAGES_KEY);
+	if (kept && kept.onHost === onHost) return kept;
+	return { pubs: {}, pulls: {}, pending: {}, dirty: {}, ...(onHost && { onHost }) };
 }
 
 export const savePages = (ctx: DurableObjectState, pages: Pages): Promise<void> =>
@@ -332,25 +342,55 @@ function forgetPage(pages: Pages, page: string): void {
 		delete part?.[page];
 }
 
+type Streams = (speaker: string, kind: MediaKind) => boolean;
+
 /**
- * What a page may be sent now: only those who said yes, by day, in the open. It is night when
- * the call or the Storyteller's board says so, whichever the room hears first. Of a picture, only
- * the camera they said yes to: nothing else they send, such as a shared screen, is ever streamed.
+ * Whose voice and camera the pages may have now: only those who said yes, by day, in the open.
+ * It is night when the call or the Storyteller's board says so, whichever the room hears first.
  */
-function streamed(
+function mayStream(
 	saved: StreamState | undefined,
 	room: RoomState,
-	{ voice, roster }: Pick<SyncFor, 'voice' | 'roster'>,
-	pubs: SfuState['pubs']
-): NonNullable<SyncFor['only']> {
+	{ voice, roster }: Pick<SyncFor, 'voice' | 'roster'>
+): Streams {
 	const state = townAsleep(room, voice) ? undefined : saved;
-	const voices = new Set(state ? streamedSpeakers(state, voice, roster, 'audio') : []);
-	const cameras = new Set(state ? streamedSpeakers(state, voice, roster, 'video') : []);
+	const yes = {
+		audio: new Set(state ? streamedSpeakers(state, voice, roster, 'audio') : []),
+		video: new Set(state ? streamedSpeakers(state, voice, roster, 'video') : [])
+	};
+	return (speaker, kind) => yes[kind].has(speaker);
+}
+
+/**
+ * What a page may be sent now. Of a picture, only the camera they said yes to: nothing else they
+ * send, such as a shared screen, is ever streamed.
+ */
+function streamed(may: Streams, pubs: SfuState['pubs']): NonNullable<SyncFor['only']> {
 	return ({ speaker, track }) => {
 		const kind = pubs[speaker]?.tracks.find((t) => t.name === track)?.kind;
-		if (kind === 'audio') return voices.has(speaker);
-		return kind === 'video' && isCamera(track) && cameras.has(speaker);
+		if (kind === 'audio') return may(speaker, kind);
+		return kind === 'video' && isCamera(track) && may(speaker, kind);
 	};
+}
+
+/** An open page, as one who only listens: by its connection, so each new one gets new keys. */
+export interface PageListener {
+	id: string;
+	hears: Streams;
+	tell: (message: VoiceServerMessage) => void;
+}
+
+/** The pages that get keys to a locked call (room-voice-locks.ts). */
+export async function pageListeners(
+	ctx: DurableObjectState,
+	room: RoomState,
+	rules: Pick<SyncFor, 'voice' | 'roster'>
+): Promise<PageListener[]> {
+	const { pubs } = await loadPages(ctx);
+	const hears = mayStream(await loadStream(ctx.storage, room), room, rules);
+	return pageSockets(ctx).flatMap(({ ws, page }) =>
+		pubs[page] ? [{ id: pubs[page].sessionId, hears, tell: (m) => tellPage(ws, m) }] : []
+	);
 }
 
 /**
@@ -368,7 +408,8 @@ export async function syncStreamPages(
 ): Promise<number | undefined> {
 	const pages = await loadPages(ctx);
 	if (!Object.keys(pages.pubs).length) return undefined;
-	const only = streamed(await loadStream(ctx.storage, room), room, rules, call.pubs);
+	const may = mayStream(await loadStream(ctx.storage, room), room, rules);
+	const only = streamed(may, call.pubs);
 	const open = new Map(pageSockets(ctx).map(({ page, ws }) => [page, ws]));
 	const state: SfuState = { ...pages, pubs: { ...call.pubs, ...pages.pubs } };
 	await Promise.all(
@@ -390,11 +431,18 @@ export async function syncStreamPages(
 			}
 		})
 	);
-	const { pulls, pending, dirty, unclosed } = state;
+	const { pulls, pending, dirty, unclosed, onHost } = state;
 	const pubs = Object.fromEntries(
 		Object.entries(pages.pubs).filter(([page]) => page in state.pubs)
 	);
-	await savePages(ctx, { pubs, pulls, pending, dirty, ...(unclosed && { unclosed }) });
+	await savePages(ctx, {
+		pubs,
+		pulls,
+		pending,
+		dirty,
+		...(unclosed && { unclosed }),
+		...(onHost && { onHost })
+	});
 	return nextUnclosedRetry(unclosed ?? {}, Date.now());
 }
 
@@ -429,7 +477,7 @@ export async function offerHolds(
 	rules: Pick<SyncFor, 'voice' | 'roster'>,
 	page: string
 ): Promise<boolean> {
-	const only = streamed(await loadStream(ctx.storage, room), room, rules, call);
+	const only = streamed(mayStream(await loadStream(ctx.storage, room), room, rules), call);
 	const offered = (await loadPages(ctx)).pending[page] ?? [];
 	return offered.every((pull) => only({ ...pull, sessionId: '' }));
 }

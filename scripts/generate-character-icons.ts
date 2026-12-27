@@ -72,10 +72,6 @@ export function generatedIcons(): Map<string, string> {
 		if (!name) throw new Error(`No emoji for ${character.id} in character-emoji.json`);
 		if (file) files.set(file, emojiSvg(set, name));
 	}
-	// The roles of our games on the Workshop, keyed `game/role`: their files name these pictures
-	// (Trevor, 2026-12-23: "All games are workshop items"), so the app keeps them.
-	for (const [role, name] of Object.entries(emoji))
-		if (role.includes('/')) files.set(`${role}.svg`, emojiSvg(set, name));
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	for (const name of Object.values(ICON_EMOJI).flat())
 		files.set(emojiIcon(name).slice(ICONS_PATH.length + 1), emojiSvg(set, name, true));

@@ -6,7 +6,6 @@ export const bluffs = {
 	'bluffs.noneWith': 'None with {character}',
 	'bluffs.noneUnder': 'None under {count} players',
 	'bluffs.takeOut': 'Remove {name}',
-	'bluffs.random': 'Random bluffs',
 	'bluffs.editSet': 'Name or delete this set',
 	'bluffs.pickTitle': '{set} · {count}/{max}',
 	'bluffs.set.demon': '{demon_one}',

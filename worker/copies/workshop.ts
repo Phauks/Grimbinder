@@ -5,6 +5,7 @@
  */
 import { COPY_KEPT_MS } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { ItemPictures } from '../../src/lib/core/workshop/workshop-pictures.ts';
+import { forgetCredited } from '../workshop-credited.ts';
 import { itemPlace } from '../workshop-people.ts';
 import { addRows, rowsOf, type Row } from './rows.ts';
 import { readFile, writeFile } from './files.ts';
@@ -14,7 +15,12 @@ const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
 
 /** A copy made before a table was added has no rows for it. */
 type WorkshopCopy = Record<'item' | 'version', Row[]> &
-	Partial<Record<(typeof DONE_TABLES)[number] | 'person' | 'picture' | 'daily', Row[]>>;
+	Partial<
+		Record<
+			(typeof DONE_TABLES)[number] | 'person' | 'credited' | 'credit_refused' | 'picture' | 'daily',
+			Row[]
+		>
+	>;
 
 export interface ItemSummary {
 	id: string;
@@ -110,7 +116,14 @@ export async function saveWorkshop(
 		item: rowsOf(sql, 'item'),
 		version: rowsOf(sql, 'version')
 	};
-	for (const table of [...DONE_TABLES, 'person', 'picture', 'daily'] as const)
+	for (const table of [
+		...DONE_TABLES,
+		'person',
+		'credited',
+		'credit_refused',
+		'picture',
+		'daily'
+	] as const)
 		copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
@@ -120,6 +133,9 @@ export async function saveWorkshop(
 		account: String(row.author)
 	}));
 }
+
+/** The rows of a table that are about one item. */
+const ofItem = (rows: Row[] = [], id: string): Row[] => rows.filter((row) => row.item === id);
 
 /** An item's `pictures` column with only those whose files are still kept. */
 function stillThere(names: SqlStorageValue, kept: ReadonlySet<SqlStorageValue>): SqlStorageValue {
@@ -200,6 +216,17 @@ export async function putBackItems(
 				(row) => row.place === itemPlace(id) && accounts.includes(String(row.account))
 			)
 		);
+		// Each account is asked again: it may have said no since the copy was made.
+		addRows(
+			sql,
+			'credited',
+			ofItem(copy.credited, id).map((row) => ({ ...row, accepted: 0 }))
+		);
+		addRows(sql, 'credit_refused', ofItem(copy.credit_refused, id));
+		// An account deleted since is on no credit, as when it was deleted.
+		for (const { account } of ofItem(copy.credited, id)) {
+			if (!accounts.includes(String(account))) forgetCredited(sql, String(account));
+		}
 		for (const key of [
 			...versions.map(({ version }) => fileKey(id, Number(version))),
 			...pictures.map(({ hash }) => pictureKey(id, String(hash)))

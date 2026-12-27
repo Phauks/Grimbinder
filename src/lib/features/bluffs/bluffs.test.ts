@@ -10,6 +10,7 @@ import {
 	lunaticInPlay,
 	randomBelieverBluffs,
 	randomBluffs,
+	aroundLocked,
 	setBluffs,
 	showableBluffSets,
 	toggleBluff
@@ -119,6 +120,21 @@ describe('random Demon bluffs', () => {
 		const choices = ['chef', 'empath', 'soldier', 'mayor'];
 		expect(randomBluffs(choices, new Set(), 3, () => 0)).toEqual(['chef', 'empath', 'soldier']);
 		expect(randomBluffs(choices, new Set(), 3, () => 0.99)).toEqual(['mayor', 'soldier', 'empath']);
+	});
+});
+
+describe('aroundLocked', () => {
+	it('keeps locked bluffs in their places and fills the rest in turn', () => {
+		expect(
+			aroundLocked(['chef', 'monk', 'mayor'], new Set(['monk']), ['empath', 'soldier'])
+		).toEqual(['empath', 'monk', 'soldier']);
+		expect(aroundLocked(['monk'], new Set(['monk']), ['empath', 'soldier'])).toEqual([
+			'monk',
+			'empath',
+			'soldier'
+		]);
+		// Fewer to pick than places to fill: the unfilled ones empty.
+		expect(aroundLocked(['chef', 'monk'], new Set(['monk']), [])).toEqual(['monk']);
 	});
 });
 

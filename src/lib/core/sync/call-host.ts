@@ -73,6 +73,10 @@ export const ANSWER_MS = 8000;
 /** The largest answer the program gives holds one device's whole call description. */
 export const MAX_SAYS = 256 * 1024;
 
+/** Whether `servers` have a relay of ours, which hides a device's address from that computer. */
+export const hasRelay = (servers: readonly { urls: string | string[] }[]): boolean =>
+	servers.some(({ urls }) => [urls].flat().some((url) => /^turns?:/.test(url)));
+
 /** A message from the program, checked; `null` when it isn't one. */
 export function parseCallHostSays(raw: string): CallHostSays | null {
 	if (raw.length > MAX_SAYS) return null;
