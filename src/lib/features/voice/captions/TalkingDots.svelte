@@ -28,9 +28,7 @@
 			opacity: 0.3;
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		i {
-			animation: none;
-		}
+	:global(:root[data-motion-off]) i {
+		animation: none;
 	}
 </style>
