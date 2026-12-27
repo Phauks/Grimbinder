@@ -13,13 +13,12 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { callSettings } from './call-settings.svelte.ts';
+	import CaptionSettings from './captions/CaptionSettings.svelte';
 	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { captionsModel } from './captions/captions-model.svelte.ts';
-	import { MODEL } from './captions/model-files.ts';
-	import WhoCaptioned from './captions/WhoCaptioned.svelte';
+	import TalkingDots from './captions/TalkingDots.svelte';
 	import { chatTime } from './chat/conversations.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { heardLines } from './heard-lines.svelte.ts';
@@ -28,8 +27,8 @@
 	 * What was said in the call, by whom and when, in every game's pane after Chat (Trevor,
 	 * 2026-12-23, "A: its own Transcript tab"): the captioned lines this device heard while its
 	 * switch was on (heard-lines.svelte.ts), by night and day, the newest at the foot. The switch
-	 * is this person's own, apart from Show captions (CallSetup), so the list needs no strip over
-	 * the board. Nothing here copies or saves a line.
+	 * is in Caption settings, apart from Show captions, so the list needs no strip over the board.
+	 * Nothing here copies or saves a line.
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -40,6 +39,17 @@
 	const nameOf = (line: HeardLine) => call?.names[line.speaker] ?? line.name;
 	const lines = $derived(call ? heardLines.lines : []);
 	const parts = $derived(transcriptParts(searchLines(lines, search, nameOf)));
+	/** Whose next line is on its way, where this list will get it. */
+	const talking = $derived(
+		callSettings.current.transcript && !call?.waitingRoom && !search
+			? (call?.captions.talking ?? [])
+			: []
+	);
+	const none = $derived.by(() => {
+		if (!can) return t('voice.transcript.noCall');
+		if (!callSettings.current.transcript && !lines.length) return t('voice.transcript.off');
+		return t('none.captions');
+	});
 
 	let box = $state<HTMLElement>();
 	/** Scrolled back to read: new lines wait below rather than pull it down. */
@@ -48,7 +58,8 @@
 		if (box) back = box.scrollHeight - box.scrollTop - box.clientHeight > box.clientHeight / 4;
 	}
 	$effect(() => {
-		if (lines.length && !search && box && !back) box.scrollTop = box.scrollHeight;
+		if ((lines.length || talking.length) && !search && box && !back)
+			box.scrollTop = box.scrollHeight;
 	});
 </script>
 
@@ -71,14 +82,6 @@
 
 <div class="transcript" data-testid="transcript">
 	<div class="top">
-		<Toggle
-			label={t('voice.transcript.title')}
-			description={t('voice.transcript.hint')}
-			note={can ? undefined : t('voice.transcript.noCall')}
-			checked={callSettings.current.transcript}
-			disabled={!can}
-			onChange={(transcript) => callSettings.update({ transcript })}
-		/>
 		<SearchField
 			label={t('voice.transcript.search')}
 			placeholder={t('voice.transcript.search')}
@@ -109,14 +112,24 @@
 				</Collapsible>
 			{:else}{@render said(part)}{/if}
 		{:else}
-			{#if can && captionsModel.state !== 'ready'}<CaptionsDownload turnsOn="transcript" />{/if}
-			<NoneState as="div" icon="transcript" text={t('none.captions')} fill />
+			{#if !talking.length}
+				{#if can && captionsModel.state !== 'ready'}<CaptionsDownload turnsOn="transcript" />{/if}
+				<NoneState as="div" icon="transcript" text={none} fill />
+			{/if}
+		{/each}
+		<!-- Hidden from screen readers, which read the line itself when it comes. -->
+		{#each talking as speaker (speaker)}
+			<p class="talking" aria-hidden="true" data-testid="talking">
+				<PlayerBadge
+					name={(call?.names[speaker] ?? '') as PlayerName}
+					colour={call?.colours[speaker]}
+				/>
+				<TalkingDots />
+			</p>
 		{/each}
 	</div>
 	<div class="foot">
-		<WhoCaptioned call={can ? call : undefined} />
-		<p>{t('voice.transcript.note')}</p>
-		<p>{t('voice.transcript.model', { name: MODEL.name, version: MODEL.version })}</p>
+		<CaptionSettings call={can ? call : undefined} turnsOn="transcript" />
 	</div>
 </div>
 
@@ -182,10 +195,15 @@
 	p + p {
 		margin-block-start: 0.2rem;
 	}
+	.talking {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding-block-end: var(--space-2);
+		color: var(--on-surface-muted);
+	}
 	.foot {
 		padding: var(--space-2) var(--pane-gutter, 0rem);
 		border-block-start: 1px solid var(--border); /* px-ok: a hairline */
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
 	}
 </style>

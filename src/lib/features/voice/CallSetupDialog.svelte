@@ -10,8 +10,7 @@
 	import TalkChoice from './TalkChoice.svelte';
 	import VolumeList from './VolumeList.svelte';
 	import { blur } from './blur/blur-state.svelte.ts';
-	import CaptionMyVoice from './captions/CaptionMyVoice.svelte';
-	import CaptionsDownload from './captions/CaptionsDownload.svelte';
+	import CaptionSettings from './captions/CaptionSettings.svelte';
 	import { callAge } from './call-age.svelte.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import { setupClosed } from './setup-closed.svelte.ts';
@@ -29,8 +28,7 @@
 	 * mounts it, so its code downloads the first time it opens.
 	 *
 	 * Signing and captions are each person's own choice too (Trevor, 2026-12-22: "enabled per
-	 * user"): I sign, reading captions, and letting your own voice be captioned. Reading them takes
-	 * a download, as each device writes its own.
+	 * user"): I sign, and Caption settings, where every caption choice is.
 	 */
 	interface Props {
 		gameCall: GameCall;
@@ -93,18 +91,7 @@
 					/>
 				{/snippet}
 			</CallHealth>
-			{#if gameCall.captionable}
-				<div class="own">
-					<Toggle
-						label={t('voice.setup.captions')}
-						description={t('voice.setup.captionsHint')}
-						checked={callSettings.current.captions}
-						onChange={(captions) => callSettings.update({ captions })}
-					/>
-					<CaptionsDownload turnsOn="captions" />
-					<CaptionMyVoice kept={call.captions.state.kept} />
-				</div>
-			{/if}
+			{#if gameCall.captionable}<CaptionSettings {call} turnsOn="captions" />{/if}
 			{#if call.status === 'in' && gameCall.volumes}
 				<VolumeList {call} volumes={gameCall.volumes} />
 			{/if}
@@ -135,10 +122,6 @@
 		gap: var(--space-2);
 	}
 	.age {
-		display: grid;
-	}
-	/* Each switch has its own padding; more between them pushed the last off a phone. */
-	.own {
 		display: grid;
 	}
 </style>

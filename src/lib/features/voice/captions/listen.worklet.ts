@@ -1,7 +1,7 @@
 /**
  * Hears one voice of the call on the audio thread and cuts it into lines for captions
- * (core/transcribe/line-cutter.ts), so nothing reaches the page but each line's sound, and it
- * keeps time while the page is hidden or busy.
+ * (core/transcribe/line-cutter.ts), so nothing reaches the page but when a line starts and its
+ * sound once it ends, and it keeps time while the page is hidden or busy.
  */
 import { LineCutter } from '#lib/core/transcribe/line-cutter.ts';
 import type { GateEvent } from '#lib/core/transcribe/speech-gate.ts';
@@ -32,9 +32,9 @@ registerProcessor(
 		}
 
 		#say(events: GateEvent[]): void {
+			// A cough's clip is empty; it is sent too, as the page heard that line start.
 			for (const event of events)
-				if (event.kind === 'clip' && event.pcm.length)
-					this.port.postMessage(event.pcm, [event.pcm.buffer]);
+				this.port.postMessage(event, event.kind === 'clip' ? [event.pcm.buffer] : []);
 		}
 	}
 );
