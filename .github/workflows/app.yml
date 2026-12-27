@@ -90,7 +90,10 @@ jobs:
         run: ../call-host/engine.sh ${{ matrix.target }}
       - run: cargo test
       - name: Build the installers
-        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
+        run: |
+          # The cache can bring an older version's.
+          rm -rf target/${{ matrix.target }}/release/bundle
+          npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "{\"version\":\"$APP_VERSION\"}"
       # The same app to unzip and run. portable.txt is how it knows (src/lib.rs).
       - name: Pack the zip for Windows, and run it
         if: runner.os == 'Windows'
