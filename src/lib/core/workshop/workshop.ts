@@ -213,7 +213,8 @@ export interface WorkshopPublishRequest extends WorkshopPublish {
 	checksum: string;
 	/**
 	 * The version of the item this one takes the place of: the one the author started from, or a
-	 * newer one they were told of. Left out when their device doesn't know.
+	 * newer one they were told of. 0 when their device doesn't know, which other people's versions
+	 * alone stop. Left out, as an API key may, nothing is checked.
 	 */
 	over?: number;
 	/** Whose account each credited name is; left out, they stay as they were. */
@@ -680,7 +681,10 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	// Only a new item chooses whose it is; a new version stays its owner's.
 	if (body.as !== undefined && (!as || body.id !== undefined)) return undefined;
 	const over = body.over;
-	if (over !== undefined && (!Number.isSafeInteger(over) || body.id === undefined))
+	if (
+		over !== undefined &&
+		(!Number.isSafeInteger(over) || (over as number) < 0 || body.id === undefined)
+	)
 		return undefined;
 
 	return {

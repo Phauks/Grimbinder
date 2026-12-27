@@ -338,6 +338,7 @@ POST /api/v1/workshop/publish · What to send · ai: list of text, required
 POST /api/v1/workshop/publish · What to send · notes: text, required
 POST /api/v1/workshop/publish · What to send · access: text, required
 POST /api/v1/workshop/publish · What to send · update: text, required
+POST /api/v1/workshop/publish · What to send · over: version
 POST /api/v1/workshop/publish · What to send · needs: list of item IDs, required
 POST /api/v1/workshop/publish · What to send · file: the file, required
 POST /api/v1/workshop/publish · What to send · tests: tests file
@@ -368,6 +369,7 @@ POST /api/v1/workshop/publish · Reasons · needs-missing: reason
 POST /api/v1/workshop/publish · Reasons · needs-private: reason
 POST /api/v1/workshop/publish · Reasons · picture: reason
 POST /api/v1/workshop/publish · Reasons · taken-off: reason
+POST /api/v1/workshop/publish · Reasons · newer: reason
 POST /api/v1/workshop/publish needs workshop.versions:write
 POST /api/v1/workshop/publish · What to send · id: item ID, required
 POST /api/v1/workshop/publish · What to send · beta: true or false

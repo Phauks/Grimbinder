@@ -150,6 +150,7 @@
 	let busy = $state(false);
 	/** Someone's newer version, which publishing would replace: asked about first. */
 	let newer = $state.raw<NewerVersion>();
+	let asksNewer = $state(false);
 	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
 	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
 	let reading = $state(false);
@@ -284,7 +285,7 @@
 		return { ...file, name: title.trim(), author };
 	}
 
-	async function publish(over = earlier && versionStartedFrom(earlier.id, itemKey)) {
+	async function publish(over = earlier && (versionStartedFrom(earlier.id, itemKey) ?? 0)) {
 		if (!ok || !ai) return;
 		busy = true;
 		try {
@@ -326,8 +327,10 @@
 			toast(t('workshop.publish.done'));
 			await goto(resolve('/workshop/[id]', { id }));
 		} catch (e) {
-			if (e instanceof NewerVersion) newer = e;
-			else toast(t('workshop.publish.failed'), errorMessage(e));
+			if (e instanceof NewerVersion) {
+				newer = e;
+				asksNewer = true;
+			} else toast(t('workshop.publish.failed'), errorMessage(e));
 		} finally {
 			busy = false;
 		}
@@ -493,12 +496,11 @@
 </Dialog>
 
 {#if newer}
-	{@const { newest, message } = newer}
 	<ConfirmDialog
-		bind:open={() => true, () => (newer = undefined)}
-		title={message}
+		bind:open={asksNewer}
+		title={newer.message}
 		description={t('workshop.publish.newer.body')}
-		onConfirm={() => void publish(newest)}
+		onConfirm={() => void publish(newer?.newest)}
 	/>
 {/if}
 

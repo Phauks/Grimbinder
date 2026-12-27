@@ -419,7 +419,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (row && creditsTakenOff(row, item.credits)) return { ok: false, reason: 'taken-off' };
 		const refused = row && (await whoRefused(this.sql, row.id, found));
 		if (refused) return { ok: false, reason: 'who', who: refused };
-		const newer = row && newerThan(this.sql, row.id, item.over, authorName);
+		const newer =
+			row && item.over !== undefined && newerThan(this.sql, row.id, item.over, authorName);
 		if (newer) return { ok: false, reason: 'newer', ...newer };
 		const details = detailsOf(
 			item,

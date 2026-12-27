@@ -448,6 +448,12 @@ const PUBLISH_FIELDS: CallFields = {
 				'Who needs the new version. From 2.4, everyone makes it 3.0, storyteller 2.5 and fix 2.4.1.',
 			values: VERSION_UPDATES
 		},
+		over: {
+			type: 'version',
+			optional: true,
+			about:
+				'For a new version: the one it takes the place of, so you never replace someone’s changes.'
+		},
 		needs: {
 			type: 'list of item IDs',
 			about: `Workshop items it needs, which download with it. Up to ${MAX_NEEDS}.`
@@ -503,6 +509,7 @@ const REASONS: Record<
 	'no-room': 'There’s no space left for its file.',
 	'needs-missing': 'An item it needs isn’t in the Workshop.',
 	'needs-private': 'It needs an item that fewer people can see than this one.',
+	newer: 'Someone published a newer version. To replace it, send its number (newest) as over.',
 	picture: 'A picture couldn’t be read, or the item no longer has it.',
 	'taken-off': 'It credits someone who was taken off the item because they asked.'
 };

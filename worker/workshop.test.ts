@@ -158,7 +158,7 @@ describe('publishing', () => {
 		const newer = { ok: false, reason: 'newer', newest: V(2), by: 'NewerHelper' };
 		expect(await (await publish(author, { id, over: V(1) })).json()).toEqual(newer);
 		// A device that doesn't know what it started from is told of other people's.
-		expect(await (await publish(author, { id })).json()).toEqual(newer);
+		expect(await (await publish(author, { id, over: 0 })).json()).toEqual(newer);
 		expect((await page(author, id)).item.version).toBe(V(2));
 		// Told of it, they may still publish over it.
 		expect(await published(author, { id, over: V(2) })).toMatchObject({ version: V(3) });
@@ -496,7 +496,7 @@ describe('private sharing and beta versions', () => {
 		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
 		expect((await helper.post(itemPath(id, 'share'), { access: 'everyone' })).status).toBe(404);
 		// A collaborator's version leaves who can see it as it was.
-		expect(await published(helper, { id, access: 'everyone', over: V(1) })).toMatchObject({
+		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({
 			version: V(2)
 		});
 		expect((await page(author, id)).item.access).toBe('link');
