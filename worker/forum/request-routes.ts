@@ -191,15 +191,23 @@ export async function onRequest(
 	const reply = readReplyId(body.reply);
 	if (body.reply != null && !reply) return fail(400, 'Bad request.');
 	const now = Date.now();
+	// What an admin does to someone else's request; its writer does some of the same to their own.
+	const theirs = !thread.words.mine;
+	const line = { at: now, admin: reader.account, report: id };
 
 	let done: boolean;
 	if (action === 'remove') {
+		const own = reply ? thread.replies.some((each) => each.id === reply && each.mine) : !theirs;
 		done = await box.removeRequest(id, reply, reader.admin ? undefined : reader.account);
+		if (done && !own) {
+			await box.addLog({ ...line, action: reply ? 'request-reply-deleted' : 'report-deleted' });
+		}
 	} else if (action === 'status') {
 		const status = readStatus(body.status);
 		if (!reader.admin) return fail(403, 'Only an admin can do this.');
 		if (!status) return fail(400, 'Bad request.');
 		done = await box.setStatus(id, status);
+		if (done) await box.addLog({ ...line, action: 'report-status', status });
 	} else {
 		const text = readPostText(body);
 		if (!text) return fail(400, 'This can’t be sent.');
@@ -208,6 +216,7 @@ export async function onRequest(
 		}
 		if (action === 'reply') {
 			done = await box.replyToRequest(id, { ...me, account: reader.account }, text, now);
+			if (done && theirs) await box.addLog({ ...line, action: 'request-answered' });
 		} else if (action === 'edit' && reply) {
 			done = await box.editRequest(id, reader.account, { reply, text }, now);
 		} else {

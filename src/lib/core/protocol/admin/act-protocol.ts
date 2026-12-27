@@ -69,6 +69,45 @@ export type PromoAction =
 	| 'code-given'
 	| 'code-not-given';
 
+/**
+ * What was done to a Workshop item (worker/workshop-log.ts), or to what someone else wrote on it.
+ * Whoever works on an item does some of these too; only an admin's are written down.
+ */
+export type WorkshopAction =
+	| 'item-removed'
+	| 'item-hidden'
+	| 'item-shown'
+	| 'item-picked'
+	| 'item-unpicked'
+	| 'item-ai'
+	| 'item-credit'
+	| 'review-deleted'
+	| 'issue-closed'
+	| 'issue-opened'
+	| 'issue-deleted';
+
+/** What was done in the forum or to a request there (worker/forum/). */
+export type ForumLogAction =
+	| 'post-pinned'
+	| 'post-unpinned'
+	| 'post-closed'
+	| 'post-opened'
+	| 'post-news'
+	| 'request-answered'
+	| 'request-reply-deleted';
+
+/** What else an admin does while signed in: with reports, accounts and backups. */
+export type OtherAction =
+	| 'report-status'
+	| 'report-deleted'
+	| 'picture-opened'
+	| 'signed-out'
+	| 'backup-made'
+	| 'backup-restored';
+
+/** What the app does by itself, with no admin on its line. */
+export type AppAction = 'post-hidden' | 'picture-held';
+
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
@@ -134,35 +173,65 @@ export interface ActDone {
 	emailed: boolean;
 }
 
+/** How much a restore put back. */
+export type Restored = Record<'accounts' | 'items' | 'reports' | 'games', number>;
+
 /** One line of the admin log: ids, the rule and the reason, never an email or a message. */
 export interface StoredLogLine {
 	at: number;
-	/** The admin's account. */
-	admin: string;
+	/** The admin's account; none on an `AppAction`. */
+	admin?: string;
 	action:
-		AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | PromoAction | 'status-page';
+		| AdminAction
+		| SiteAction
+		| KeyAction
+		| PictureAction
+		| NewsAction
+		| PromoAction
+		| WorkshopAction
+		| ForumLogAction
+		| OtherAction
+		| AppAction
+		| 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;
 	group?: string;
+	/** A Workshop item, and a forum post, by its number. */
+	item?: string;
+	post?: number;
 	count?: number;
 	report?: number;
 	rule?: ActReason;
 	reason?: string;
 	days?: SuspendDays | GivenDays;
-	/** With a `KeyAction`: the key's name, what it may do now, and the status it set. */
+	/** With `backup-restored`: when the backup was made, and what came back from it. */
+	backup?: number;
+	restored?: Restored;
+	/** With a `KeyAction`: the key's name, and what it may do now. */
 	key?: string;
 	scopes?: KeyScope[];
+	/** With `key-status` and `report-status`. */
 	status?: ReportStatus;
 }
+
+/** Where an action came from: an admin signed in, an admin's API key, or the app by itself. */
+export type LogSource = 'person' | 'key' | 'app';
+export const sourceOf = ({ admin, action }: Pick<StoredLogLine, 'admin' | 'action'>): LogSource =>
+	admin === undefined ? 'app' : action === 'key-status' ? 'key' : 'person';
+
 /** With the usernames of today; `null` for an account that is gone. */
 export interface LogLine extends StoredLogLine {
 	id: number;
-	adminName: string | null;
+	/** Undefined when the app did it. */
+	adminName?: string | null;
 	/** Undefined when the line is about no account. */
 	accountName?: string | null;
 	/** The group's name now; `null` once it is gone. */
 	groupName?: string | null;
+	/** What the item or the post is called now; `null` once it is gone. */
+	itemName?: string | null;
+	postTitle?: string | null;
 }
 export interface AdminLog {
 	lines: LogLine[];

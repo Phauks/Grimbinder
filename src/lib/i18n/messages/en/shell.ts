@@ -78,6 +78,7 @@ export const shell = {
 	'shell.navReports': 'Reports',
 	'shell.navLiveGames': 'Live Games',
 	'shell.navGameHistory': 'Game History',
+	'shell.navAdminLog': 'Admin Log',
 	'shell.navAccounts': 'Accounts',
 	'shell.navServer': 'Server',
 	'shell.changelog': 'Changelog',

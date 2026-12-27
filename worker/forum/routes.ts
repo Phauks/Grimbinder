@@ -39,6 +39,7 @@ import {
 	type RequestsEnv
 } from './request-routes.ts';
 import { refuseWords } from '../stopped-words.ts';
+import type { StoredLogLine } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 
 export type ForumRoutesEnv = FriendsEnv &
 	AdminsEnv &
@@ -169,6 +170,14 @@ export async function handleForum(
 		const now = Date.now();
 		const started = await store.start(by, asked, now);
 		if (typeof started !== 'number') return refuse(started);
+		if (asked.board === 'news') {
+			await reportBox(env).addLog({
+				at: now,
+				admin: by.account,
+				action: 'post-news',
+				post: started
+			});
+		}
 		// Posted all the same when this can't be kept.
 		await keepSent(env, started, by.account, asked, body.sent, now).catch((error: unknown) =>
 			console.error('Request: sent without its details', String(error))
@@ -200,6 +209,11 @@ async function act(
 	// A reply that can't be read must not turn into the post it is in.
 	if (body.reply != null && !reply) return fail(400, 'Bad request.');
 	const done = (ok: boolean) => (ok ? undefined : fail(404, GONE));
+	/** The answer to what only an admin does, written in the admin log when it was done. */
+	const logged = async (ok: boolean, line: Pick<StoredLogLine, 'action' | 'status'>) => {
+		if (ok) await reportBox(env).addLog({ at: Date.now(), admin: me, post: n, ...line });
+		return done(ok);
+	};
 
 	switch (action) {
 		case 'reply': {
@@ -218,11 +232,9 @@ async function act(
 			if (post?.board === 'news' && !reader.admin) return fail(403, NEWS);
 			const by = await writing(env, auth);
 			if (by instanceof Response) return by;
-			return done(
-				post
-					? await store.editPost(by, n, post, Date.now())
-					: await store.editReply(by, n, reply!, text, Date.now())
-			);
+			if (!post) return done(await store.editReply(by, n, reply!, text, Date.now()));
+			const edited = await store.editPost(by, n, post, Date.now());
+			return post.board === 'news' ? logged(edited, { action: 'post-news' }) : done(edited);
 		}
 		case 'remove': {
 			const removed = await store.remove(n, reply, me);
@@ -236,7 +248,7 @@ async function act(
 			const marked = await store.mark(n, status);
 			const sent = marked && (await reportBox(env).sentWith({ post: n }));
 			if (sent) await reportBox(env).setStatus(sent.id, status);
-			return done(marked);
+			return logged(marked, { action: 'report-status', status });
 		}
 		case 'settle':
 			return done(await store.settle(me, n, reply));
@@ -252,7 +264,14 @@ async function act(
 		case 'close': {
 			if (typeof body.on !== 'boolean') return fail(400, 'Bad request.');
 			if (!reader.admin) return fail(403, 'Only an admin can do this.');
-			return done(await store[action](n, body.on));
+			return logged(await store[action](n, body.on), {
+				action: (
+					{
+						pin: ['post-unpinned', 'post-pinned'],
+						close: ['post-opened', 'post-closed']
+					} as const
+				)[action][body.on ? 1 : 0]
+			});
 		}
 	}
 }

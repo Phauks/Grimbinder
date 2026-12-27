@@ -97,11 +97,12 @@
 			your data and delete the account.
 		</li>
 		<li>
-			We keep a log of what admins did: the id of the account, the room's code or the report's
-			number, the action, the rule, the reason, the date and which admin it was. It holds no email
-			address and no messages. Only admins see it, and each line is deleted after a year, also when
-			the account is deleted sooner, so that we can answer a complaint and see when something keeps
-			happening. Download my data has the lines about you.
+			We keep a log of what admins did, and of what the app hid by itself: the id of the account,
+			the room's code, or the number of the report, Workshop item or forum post, the action, the
+			rule, the reason, the date and which admin it was. It holds no email address and no messages.
+			Only admins see it, and each line is deleted after a year, also when the account is deleted
+			sooner, so that we can answer a complaint and see when something keeps happening. Download my
+			data has the lines about you.
 		</li>
 		<li>
 			If you sent the report while signed in, the app tells you whether we acted on it, never what
