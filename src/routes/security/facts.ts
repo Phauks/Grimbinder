@@ -34,7 +34,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'mic',
 		name: 'Calls and chat',
-		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. If the call runs on someone's own computer, your device locks it first and our server gives the keys only to the people allowed to hear or see you, or to a stream you said yes to, so that computer can't. It does see your internet address unless you hide it, and who is talking with whom. We record a person's voice or camera only if they turn it on for that game. Of room chat we keep only Town's, until the game ends, so people who lose their connection can catch up. A slow game keeps all its chat, private messages too, until a week after it ends. A person's voice or camera goes on a live stream only if they turn it on for that game. Captions are off until you choose them: the devices of people who hear you then write what you say as text, which never reaches us. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
+		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your call. That isn't end-to-end encryption. If the call runs on someone's own computer, your device locks it first and our server gives the keys only to the people allowed to hear or see you, or to a stream you said yes to, so that computer can't. It does see your internet address unless you hide it, and who is talking with whom. We record a person's voice or camera only if they turn it on for that game. Of room chat we keep only Town's, until the game ends, so people who lose their connection can catch up. A slow game keeps all its chat, private messages too, until a week after it ends. A person's voice or camera goes on a live stream only if they turn it on for that game. Captions are off until you choose them: the devices of people who hear you then write what you say as text, which never reaches us. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
 	},
 	{
 		icon: 'check',
@@ -65,7 +65,7 @@ export const RULES: readonly Fact[] = [
 	{
 		icon: 'players',
 		name: 'Young people',
-		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, ${AGES['public-rulings']} or over to ask the general public about a ruling or answer them, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
+		text: `You must be ${AGES.account} or over to make an account or join a call, ${AGES['public-games']} or over to list or join a public game, ${AGES['channel-camera']} or over to turn on a camera or share your screen in a group's voice channel, ${AGES['public-rulings']} or over to ask the general public about a ruling or answer them, and ${AGES.forum} or over to use the forum, because you may not know the others there.`,
 		link: { text: 'Age requirements', href: resolve('/ages') }
 	},
 	{
