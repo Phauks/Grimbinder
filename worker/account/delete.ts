@@ -1,4 +1,5 @@
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { checkDrafts, withDrafts } from '../drafts/routes.ts';
 import { forgetFriends } from '../friends/routes.ts';
 import { forgetShared } from '../friends/shared-plan.ts';
 import { endSubscriptions } from '../payments/providers.ts';
@@ -77,7 +78,10 @@ export async function deleteAccount(
 	// The public games it wanted to hear about.
 	await liveGameIndex(env).setAlert(userId, null);
 	// What it published in the Workshop goes too, and its favourites stop counting.
-	await workshop(env)?.forget(userId);
+	// With the drafts of those items; it is out of the drafts of others' at once.
+	const items = await workshop(env)?.itemsWithDrafts(userId);
+	await withDrafts(env, items?.own ?? [], async () => workshop(env)?.forget(userId));
+	await checkDrafts(env, items?.others ?? []);
 	// The codes it used, which still count as used.
 	await promoBook(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.

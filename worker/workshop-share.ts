@@ -220,3 +220,11 @@ export function betasOf(sql: SqlStorage, account: string): Record<string, number
 			.map(({ id, version }) => [id, version])
 	);
 }
+
+/** Someone entered an item's beta code; false when it isn't the one. */
+export const enterCode = (sql: SqlStorage, id: string, code: string): boolean =>
+	sql.exec(
+		'UPDATE item SET code_uses = code_uses + 1 WHERE id = ? AND beta_code = ? AND hidden = 0',
+		id,
+		code
+	).rowsWritten > 0;

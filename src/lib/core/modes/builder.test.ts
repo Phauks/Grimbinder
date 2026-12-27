@@ -12,6 +12,7 @@ import {
 	knownType,
 	newPartValue,
 	partFields,
+	pathParts,
 	pathText,
 	setAt,
 	topFields
@@ -106,6 +107,7 @@ describe('editing the file', () => {
 
 	it('finds the problems at a field, as the checker writes their paths', () => {
 		expect(pathText(['setup', 'nightSteps', 0, 'when'])).toBe('setup.nightSteps[0].when');
+		expect(pathParts('setup.nightSteps[0].when')).toEqual(['setup', 'nightSteps', 0, 'when']);
 		const issues = [
 			'setup.nightSteps[0].when: must be one of x',
 			'sources[1].url: must be an https link',

@@ -38,8 +38,10 @@
 		/** Puts a draft in the form, and says what the form then holds. */
 		onUse: (draft: Record<string, unknown>) => Form;
 		onUndo: (before: Form) => void;
+		/** What else to know before asking, such as whose words are sent. */
+		note?: string;
 	}
-	let { talk, form, sending, game, row, lines, onUse, onUndo }: Props = $props();
+	let { talk, form, sending, game, row, lines, onUse, onUndo, note }: Props = $props();
 
 	$effect(() => {
 		void account.user?.id;
@@ -192,6 +194,7 @@
 						: t('helper.most', { most: HELPER_ASKS })}</span
 				>
 			</div>
+			{#if note}<p class="note muted">{note}</p>{/if}
 			<p class="note muted">{t('helper.check')}</p>
 		</div>
 	{/if}

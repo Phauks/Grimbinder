@@ -38,8 +38,8 @@ it('counts games and errors by version, for admins only', async () => {
 
 	const day = (at: number) => new Date(at).toISOString().slice(0, 10);
 	const totals = [
-		{ day: day(start), started: 3, joined: 0, errors: 1 },
-		{ day: day(start + DAY), started: 0, joined: 1, errors: 2 }
+		{ day: day(start), started: 3, joined: 0, errors: 1, refused: 0 },
+		{ day: day(start + DAY), started: 0, joined: 1, errors: 2, refused: 0 }
 	];
 	expect(await read()).toEqual({
 		days: totals,

@@ -30,7 +30,7 @@ import {
 	type WorkshopOutside
 } from '../src/lib/core/workshop/workshop-outside.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
-import { readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
+import { type CreditAnswer, readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
 import { foldName, readUncredit } from '../src/lib/core/workshop/item-credits.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
@@ -41,6 +41,7 @@ import {
 	readReply
 } from '../src/lib/core/workshop/workshop-issues.ts';
 import {
+	type InvitationAnswer,
 	readAnswer,
 	readPeopleChange,
 	WORKSHOP_ANSWER_API,
@@ -63,6 +64,8 @@ import {
 import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
+import type { ItemDraftEnv } from './drafts/item-draft.ts';
+import { checkDrafts, withDrafts, teamItems } from './drafts/routes.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { PaymentEnv } from './payments/providers.ts';
@@ -90,6 +93,7 @@ import { tellOwner } from './pictures/tell-owner.ts';
 import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
+	ItemDraftEnv &
 	AdminsEnv &
 	PaymentEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
@@ -390,6 +394,9 @@ export async function handleWorkshop(
 			target === undefined
 				? await store.changeTeam(by, change, invitee, Date.now())
 				: await store.changePeople(by, target.id, change, invitee, Date.now(), room);
+		if (changed !== 'gone' && changed.ok && change.action !== 'invite') {
+			await checkDrafts(env, target ? [target.id] : await teamItems(env, accountId));
+		}
 		return changed === 'gone' ? fail(404, 'This is no longer in the Workshop.') : json(changed);
 	}
 
@@ -398,9 +405,11 @@ export async function handleWorkshop(
 		const body = await readBody(request);
 		const answer = readCreditAnswer(body) ?? readAnswer(body);
 		if (!answer) return fail(400, 'Bad request.');
-		return (await store.answer(accountId, answer))
-			? json({ ok: true })
-			: fail(404, 'This invitation no longer exists.');
+		if (!(await store.answer(accountId, answer))) {
+			return fail(404, 'This invitation no longer exists.');
+		}
+		if (!answer.accept) await checkDrafts(env, await itemsLeft(env, answer));
+		return json({ ok: true });
 	}
 
 	if (target && isItemChange(target.action) && method === 'POST') {
@@ -446,12 +455,16 @@ export async function handleWorkshop(
 
 	if (target?.action === 'remove' && method === 'POST') {
 		// Its owner or their team takes it down; an admin may take down any item (Trevor, 2026-12-18).
+		const manages = (await store.worksOn(accountId, target.id))?.manages;
 		const removed =
-			(await store.remove(accountId, target.id)) ||
-			((await isAdmin(env, url, auth)) &&
-				(await asAdmin(env, store, accountId, target.id, 'item-removed', () =>
-					store.remove(accountId, target.id, true)
-				)));
+			(manages || (await isAdmin(env, url, auth))) &&
+			(await withDrafts(env, [target.id], async () =>
+				manages
+					? store.remove(accountId, target.id)
+					: asAdmin(env, store, accountId, target.id, 'item-removed', () =>
+							store.remove(accountId, target.id, true)
+						)
+			));
 		return removed ? json({ ok: true }) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -636,6 +649,18 @@ async function findInvitee(
 	if (!account || !(await friendBook(env, account).mayBeAskedBy(by))) return undefined;
 	const user = await userStub(env, account).profile();
 	return user?.username ? { account, name: user.username } : undefined;
+}
+
+/** The items someone no longer works on after this answer: one, or all of a team's. */
+async function itemsLeft(
+	env: WorkshopRoutesEnv,
+	answer: InvitationAnswer | CreditAnswer
+): Promise<string[]> {
+	if ('team' in answer) {
+		const team = await nameStub(env, usernameKey(answer.team)).holder();
+		return team ? teamItems(env, team) : [];
+	}
+	return 'item' in answer ? [answer.item] : [];
 }
 
 /**

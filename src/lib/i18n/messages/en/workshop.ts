@@ -287,6 +287,7 @@ export const workshop = {
 	'workshop.compare.words': 'Translations',
 	'workshop.compare.tests': 'Tests',
 	'workshop.compare.yours': 'Your file',
+	'workshop.compare.failed': 'Couldn’t load the versions',
 	'workshop.versionName': 'Version {version}',
 	'workshop.latest': 'Latest',
 	'workshop.downloaded': 'Added to your Library',

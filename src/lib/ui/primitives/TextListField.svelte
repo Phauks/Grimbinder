@@ -21,6 +21,8 @@
 		testid?: string;
 		/** The list's name is a heading above it already (a page section's title). */
 		hideLabel?: boolean;
+		/** Where the list is in the builder's file: each row says it is the entry `path[i]`. */
+		path?: string;
 	}
 
 	let {
@@ -33,7 +35,8 @@
 		maxlength,
 		max = Infinity,
 		testid,
-		hideLabel = false
+		hideLabel = false,
+		path
 	}: Props = $props();
 
 	const set = (i: number, value: string) => onChange(values.map((v, j) => (j === i ? value : v)));
@@ -42,7 +45,7 @@
 <fieldset class="text-list" data-testid={testid}>
 	<legend class:visually-hidden={hideLabel}>{label}</legend>
 	{#each values as value, i (i)}
-		<div class="row">
+		<div class="row" data-path={path === undefined ? undefined : `${path}[${i}]`}>
 			<TextField label={rowLabel(i + 1)} hideLabel {value} {maxlength} oninput={(v) => set(i, v)} />
 			<DeleteButton
 				label={removeLabel(i + 1)}

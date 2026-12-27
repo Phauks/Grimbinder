@@ -80,7 +80,9 @@
 			// The groups connected to each Discord server (worker/discord/server-groups.ts).
 			{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" },
 			// Each computer our own app runs on, for its notifications (worker/app-line.ts).
-			{ "name": "APP_LINES", "class_name": "AppLine" }
+			{ "name": "APP_LINES", "class_name": "AppLine" },
+			// Each Workshop item's draft that several people edit at once (worker/drafts/item-draft.ts).
+			{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" }
 		]
 	},
 	"migrations": [
@@ -103,7 +105,8 @@
 		// Our copies of other sites' script lists, unused since those sites became Workshop
 		// connectors and collections (Trevor, 2026-12-25: "Delete them").
 		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] },
-		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] }
+		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] },
+		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
 	// (worker/call-days.ts). Previews run no schedule.
@@ -235,7 +238,8 @@
 				{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" },
 				// The groups connected to each Discord server (worker/discord/server-groups.ts).
 				{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" },
-				{ "name": "APP_LINES", "class_name": "AppLine" }
+				{ "name": "APP_LINES", "class_name": "AppLine" },
+				{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" }
 			]
 		},
 		"ratelimits": [

@@ -187,6 +187,15 @@
 			the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
+			When people work on a Workshop item together, its unpublished draft is kept on our server.
+			Everyone who works on the item, its author's team included, sees the draft and each other's
+			changes as they are typed. While you have it open, they also see your username, your name's
+			colour, your picture and which part you are in. That is gone when you leave. The draft doesn't
+			keep who wrote what. Our admins see a draft only when someone reports it. It is deleted with
+			the item, or with its author's account. If you stop working on the item, you can't open the
+			draft any more, and what you wrote in it stays.
+		</li>
+		<li>
 			If you turn on Count my achievements, when you did and which achievements you have in each
 			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
 			people share theirs. Turning it off deletes it.
@@ -238,9 +247,9 @@
 		a limit stopped you. They don't say what you did, who was with you or where you were. To work
 		out the call data, we keep the ids of the call connections in your rooms for a week at most.
 		Admins see the numbers with a rough cost, and a mark if a number is unusual or people reported
-		you. We note which marks an admin has checked. A person decides what happens then, never the app
-		alone. Each month's numbers are deleted after six months, or with your account. "Download my
-		data" holds them.
+		you. We note which marks an admin has checked, and how much there was then. A person decides
+		what happens then, never the app alone. Each month's numbers are deleted after six months, or
+		with your account. "Download my data" holds them.
 	</p>
 	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent

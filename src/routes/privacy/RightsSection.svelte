@@ -11,7 +11,7 @@
 		<li>
 			<strong>To give you what you asked for</strong> (a contract with you): your account and what it
 			syncs, live rooms, calls and chat, friends, messages, rulings, the forum, groups, scheduled and
-			public games, and what you publish or share.
+			public games, and what you publish, share or work on together.
 		</li>
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions

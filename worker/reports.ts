@@ -3,6 +3,7 @@ import {
 	MAX_REPORT_BYTES,
 	isReportStatus,
 	parseReportDraft,
+	parseReportDraftPath,
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
@@ -27,7 +28,7 @@ import { mayReadForum } from './forum/routes.ts';
 import type { MessagesRoutesEnv } from './messages/routes.ts';
 import { reportedStream } from './stream-report.ts';
 import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
-import { reportAbout, type AboutEnv } from './report-about.ts';
+import { reportAbout, reportedDraft, type AboutEnv } from './report-about.ts';
 import {
 	reportBox,
 	type ReportBox,
@@ -188,9 +189,19 @@ export async function handleReports(
 			if (words === null) return text('Not available yet', 503);
 			if (words !== undefined) message = { chat, line, text: words };
 		}
-		const about = await reportAbout(env, draft.about, message, sender?.userId);
+		const itemDraft = await reportedDraft(env, draft.about, sender?.userId);
+		const about =
+			itemDraft?.about ?? (await reportAbout(env, draft.about, message, sender?.userId));
 		const now = Date.now();
-		const id = await box.add(draft, now, sender?.userId, message, about);
+		const id = await box.add(
+			draft,
+			now,
+			sender?.userId,
+			message,
+			about,
+			undefined,
+			itemDraft?.copy
+		);
 		if (id === undefined) return text('Full', 503);
 		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) {
 			later(tellAdmins(env, url, box, id, now));
@@ -243,6 +254,13 @@ export async function handleReports(
 		});
 	}
 	if (!admin) return text('Not found', 404);
+	const draftId = parseReportDraftPath(url.pathname);
+	if (draftId !== undefined && request.method === 'GET') {
+		const found = await box.itemDraft(draftId);
+		return found
+			? new Response(found, { headers: { ...noStore, 'Content-Type': 'application/json' } })
+			: text('Not found', 404);
+	}
 	if (request.method !== 'GET' && !fromApp(request, url)) {
 		return text('This request must come from the app', 403);
 	}
