@@ -78,6 +78,20 @@ import {
 	share,
 	stateAi
 } from './workshop-share.ts';
+import type { CreditAnswer, CreditedAccount } from '../src/lib/core/workshop/credited-accounts.ts';
+import {
+	answerCredit,
+	clearCredited,
+	creditedOn,
+	forgetCredited,
+	forgetName,
+	isCredited,
+	keepCredited,
+	pruneCredited,
+	renameCredited,
+	whoRefused,
+	type FoundAccount
+} from './workshop-credited.ts';
 import { creditsAt, creditsTakenOff, takeOff } from './workshop-credits.ts';
 import { fileKey } from './workshop-tables.ts';
 import { FIRST_VERSION, nextVersion } from '../src/lib/core/workshop/workshop-version.ts';
@@ -88,10 +102,10 @@ import {
 } from '../src/lib/core/workshop/languages/item-languages.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
-	answerAt,
+	answerInvitation,
+	changePlace,
 	clearPlace,
 	forgetPerson,
-	invite,
 	itemPlace,
 	type Named,
 	peopleAt,
@@ -106,9 +120,9 @@ import {
 import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
 import {
 	countDownload,
-	countFavourite,
 	forgetFavourites,
 	numbersOf,
+	setFavourite,
 	withLately
 } from './workshop-daily.ts';
 import { mineOf, worksOn } from './workshop-mine.ts';
@@ -120,7 +134,7 @@ import {
 	statsOf,
 	stopCounting
 } from './workshop-achievements.ts';
-import { keptVersion, versionsOf } from './workshop-versions.ts';
+import { addVersion, keptVersion, versionsOf } from './workshop-versions.ts';
 import type {
 	AchievementStats,
 	Counted,
@@ -222,6 +236,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			favourite,
 			...(role ? { role } : {}),
 			people: peopleAt(this.sql, itemPlace(id), managesItem(role)),
+			credited: creditedOn(this.sql, id, role !== undefined),
+			...(account !== undefined && isCredited(this.sql, id, account)
+				? { creditsYou: true as const }
+				: {}),
 			tester,
 			...(row.beta_code === null ? {} : { takesCode: true as const }),
 			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
@@ -337,7 +355,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		authorName: string,
 		item: WorkshopPublishRequest,
 		now: number,
-		room: number
+		room: number,
+		found: readonly FoundAccount[] = []
 	): Promise<WorkshopPublishResult> {
 		const sent = await readSent(item.pictures);
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
@@ -371,6 +390,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			return { ok: false, reason: 'no-room' };
 		}
 		if (row && creditsTakenOff(row, item.credits)) return { ok: false, reason: 'taken-off' };
+		const refused = row && (await whoRefused(this.sql, row.id, found));
+		if (refused) return { ok: false, reason: 'who', who: refused };
 		const details = detailsOf(
 			item,
 			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null),
@@ -413,22 +434,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		dropPrivateCounts(this.sql, id);
 		await this.files.put(fileKey(id, version), body);
 		await keepPictures(this.stores, id, sent);
-		this.sql.exec(
-			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name, beta, details)
-				VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
-			id,
-			version,
-			now,
-			item.notes,
-			item.checksum,
-			body.length,
-			authorName,
-			beta ? 1 : 0,
-			beta ? JSON.stringify(details) : null
-		);
+		const made = { version, at: now, bytes: body.length, by: authorName };
+		addVersion(this.sql, id, item, made, beta ? details : undefined);
+		if (item.credits && item.accounts) {
+			keepCredited(this.sql, id, item.credits, item.accounts, found, author, now);
+		}
 		const kept = this.row(id);
 		await retireOldVersions(this.stores, id, owner, kept?.version ?? version, now);
 		if (kept) await retirePictures(this.stores, kept, now);
+		if (kept) pruneCredited(this.sql, kept);
 		return { ok: true, id, version };
 	}
 
@@ -444,7 +458,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row || !this.role(row, account)) return false;
 		if (!release(this.sql, row, (other) => this.row(other), version, now)) return false;
-		await retirePictures(this.stores, this.row(id) as ItemRow, now);
+		const released = this.row(id) as ItemRow;
+		await retirePictures(this.stores, released, now);
+		pruneCredited(this.sql, released);
 		return true;
 	}
 
@@ -467,7 +483,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** An admin takes everyone called `name` off an item's credits; false when nobody is. */
 	async uncredit(id: string, name: string): Promise<boolean> {
 		const row = this.row(id);
-		return row !== undefined && takeOff(this.sql, row, name);
+		if (!row || !takeOff(this.sql, id, name, true)) return false;
+		forgetName(this.sql, id, name);
+		return true;
 	}
 
 	/** Someone entered an item's beta code; false when it isn't the one. */
@@ -484,16 +502,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	/** Adds or takes away one favourite; the item's new count, or undefined when it is gone. */
 	async favourite(account: string, id: string, on: boolean): Promise<number | undefined> {
 		if (!this.row(id)) return undefined;
-		const had =
-			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
-				.length > 0;
-		if (on && !had) {
-			this.sql.exec('INSERT INTO favourite (account, item) VALUES (?, ?)', account, id);
-			countFavourite(this.sql, id);
-		} else if (!on && had) {
-			this.sql.exec('DELETE FROM favourite WHERE account = ? AND item = ?', account, id);
-			countFavourite(this.sql, id, -1);
-		}
+		setFavourite(this.sql, account, id, on);
 		return this.row(id)?.favourites;
 	}
 
@@ -625,8 +634,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** `name` is the account's username now, which its places take on. */
 	async mine(account: string, name: string | null): Promise<WorkshopMine> {
-		if (name !== null) renamePerson(this.sql, { account, name });
+		if (name !== null) await this.renamed(account, name);
 		return mineOf(this.sql, account);
+	}
+
+	async renamed(account: string, name: string): Promise<void> {
+		renamePerson(this.sql, { account, name });
+		renameCredited(this.sql, { account, name });
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {
@@ -672,7 +686,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (change.action === 'invite' && invitee && managesItem(this.role(row, invitee.account))) {
 			return { ok: false, reason: 'already' };
 		}
-		return this.change(itemPlace(id), by, change, invitee, now);
+		return changePlace(this.sql, itemPlace(id), by, change, invitee, now);
 	}
 
 	/** Gives an item to one of its collaborators; its owner stays on as a collaborator. */
@@ -700,26 +714,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return undefined;
 	}
 
-	private change(
-		at: ReturnType<typeof itemPlace>,
-		by: Named,
-		{ action, name, role = 'collaborator' }: PeopleChange,
-		invitee: Named | undefined,
-		now: number
-	): PeopleResult {
-		const refused =
-			action === 'remove'
-				? removeNamed(this.sql, at, name)
-					? undefined
-					: 'not-found'
-				: invitee
-					? invite(this.sql, at, invitee, role, by.name, now)
-					: 'not-found';
-		return refused
-			? { ok: false, reason: refused }
-			: { ok: true, people: peopleAt(this.sql, at, true) };
-	}
-
 	/** Who is on the account's own team, invited ones too. */
 	async team(account: string): Promise<WorkshopPerson[]> {
 		return peopleAt(this.sql, teamPlace(account), true);
@@ -733,18 +727,25 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	): Promise<PeopleResult> {
 		renamePerson(this.sql, by);
 		if (invitee?.account === by.account) return { ok: false, reason: 'already' };
-		return this.change(teamPlace(by.account), by, change, invitee, now);
+		return changePlace(this.sql, teamPlace(by.account), by, change, invitee, now);
+	}
+
+	/**
+	 * The accounts on an item's credits, asked ones too, for a publish by `account` to know who is
+	 * new. None unless it works on the item, or its answers would tell a stranger who was asked.
+	 */
+	async credited(id: string, account: string): Promise<CreditedAccount[]> {
+		const row = this.row(id);
+		return row && this.role(row, account) ? creditedOn(this.sql, id, true) : [];
 	}
 
 	/** Accepts, declines or leaves an item or a team; false when the account wasn't asked. */
-	async answer(account: string, answer: InvitationAnswer): Promise<boolean> {
-		if ('item' in answer) {
-			return answerAt(this.sql, itemPlace(answer.item), account, answer.accept);
+	async answer(account: string, answer: InvitationAnswer | CreditAnswer): Promise<boolean> {
+		if ('credit' in answer) {
+			const row = this.row(answer.credit);
+			return row !== undefined && (await answerCredit(this.sql, row, account, answer));
 		}
-		const team = [...teamsOf(this.sql, account, false), ...teamsOf(this.sql, account)].find(
-			({ name }) => name === answer.team
-		);
-		return team ? answerAt(this.sql, teamPlace(team.account), account, answer.accept) : false;
+		return answerInvitation(this.sql, account, answer);
 	}
 
 	/** A deleted account: its items, team, favourites, counted achievements, follows, reviews and issues go, and it works on nothing. */
@@ -759,6 +760,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		forgetFollows(this.sql, account);
 		stopCounting(this.sql, account);
 		forgetPerson(this.sql, account);
+		forgetCredited(this.sql, account);
 	}
 
 	/** Files no item has used for 30 days go (worker/copies/workshop.ts). */
@@ -788,5 +790,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		dropCounts(this.sql, id);
 		dropIssues(this.sql, id);
 		clearPlace(this.sql, itemPlace(id));
+		clearCredited(this.sql, id);
 	}
 }

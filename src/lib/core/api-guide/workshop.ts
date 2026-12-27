@@ -152,7 +152,8 @@ const mineAnswer: WorkshopMine = {
 	teams: [],
 	invitations: [],
 	betas: { [ITEM]: NEXT },
-	collaborators: {}
+	collaborators: {},
+	credited: {}
 };
 
 const HASH = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
@@ -183,6 +184,7 @@ const pageAnswer: WorkshopPage = {
 	needs: [],
 	favourite: false,
 	people: [],
+	credited: [],
 	tester: false,
 	reviews: { count: 0, recommended: 0, list: [] },
 	issues: { open: 0, list: [] },
@@ -219,6 +221,8 @@ export const ITEM_CALL: ApiCall = {
 					values: ['owner', 'member', 'collaborator']
 				},
 				people: { type: 'list', about: 'Who works on it with its author.' },
+				credited: { type: 'list', about: 'The usernames of credited people who accepted.' },
+				creditsYou: { type: 'true', optional: true, about: 'It credits you, and you accepted.' },
 				tester: { type: 'true or false', about: 'Whether you get its betas.' },
 				takesCode: { type: 'true', optional: true, about: 'It has a beta code.' },
 				betaCode: { type: 'object', optional: true, about: 'Its beta code, if you manage it.' },
@@ -339,7 +343,8 @@ export const MINE_CALL: ApiCall = {
 					type: 'versions by item ID',
 					about: 'The newest beta of each item that has one you haven’t released.'
 				},
-				collaborators: { type: 'object', about: 'Always empty with a key.' }
+				collaborators: { type: 'object', about: 'Always empty with a key.' },
+				credited: { type: 'object', about: 'Always empty with a key.' }
 			})
 		},
 		ITEM_FIELDS
@@ -409,7 +414,7 @@ export const NUMBERS_CALL: ApiCall = {
 
 const PUBLISH_FIELDS: CallFields = {
 	title: 'What to send',
-	fields: rows<Omit<WorkshopPublishRequest, 'as' | 'id' | 'beta'>>({
+	fields: rows<Omit<WorkshopPublishRequest, 'as' | 'id' | 'beta' | 'accounts'>>({
 		kind: { type: 'text', about: 'What it is.', values: WORKSHOP_KINDS },
 		name: { type: 'text', about: `Its name, up to ${MAX_NAME} characters.` },
 		about: {
@@ -486,7 +491,11 @@ const TAG_FIELDS: CallFields = {
 	}))
 };
 
-const REASONS: Record<Extract<WorkshopPublishResult, { ok: false }>['reason'], string> = {
+/** Why a publish didn't happen; only a session names accounts, so a key never gets `who`. */
+const REASONS: Record<
+	Exclude<Extract<WorkshopPublishResult, { ok: false }>['reason'], 'who'>,
+	string
+> = {
 	'not-found': 'There’s no item with that ID.',
 	'not-yours': 'The item belongs to someone else.',
 	'kind-changed': 'A new version has to be the same kind as the item.',

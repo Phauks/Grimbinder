@@ -5,6 +5,7 @@
  * words are our own.
  */
 import { quickRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	category,
@@ -26,7 +27,7 @@ import { OWN_WORDS } from './table.ts';
 
 const QUICK = quickRules();
 
-const setup: QuickSetup = { players: ['Alex', 'Bea'], seconds: 60, list: 'movies' };
+const setup: QuickSetup = { players: ['Alex', 'Bea'], seconds: 60, ...listed('movies') };
 const own = (...ownWords: string[]) => ({ ...setup, list: OWN_WORDS, ownWords });
 const first = () => 0;
 /** Plays the turn up: marks each word in order, then time runs out. */
@@ -39,7 +40,7 @@ describe('a quick guessing game', () => {
 		expect(quickProblem(QUICK, { ...setup, players: ['Alex'] })).toBe('players');
 		expect(quickProblem(QUICK, { ...setup, players: ['Alex', 'alex'] })).toBe('names');
 		expect(quickProblem(QUICK, { ...setup, seconds: 0 })).toBe('clock');
-		expect(quickProblem(QUICK, { ...setup, list: 'nope' })).toBe('list');
+		expect(quickProblem(QUICK, { ...setup, list: 'nope', pack: undefined })).toBe('list');
 		expect(quickProblem(QUICK, own(' '))).toBe('words');
 		expect(() => startQuick(QUICK, { ...setup, seconds: 0 })).toThrow('clock');
 		expect(category(startQuick(QUICK, setup))).toBe('Movies');

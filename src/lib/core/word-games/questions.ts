@@ -1,10 +1,8 @@
 /**
- * The questions Fool's Gold asks: each has one true answer that few people know, and links to
- * where it comes from (Trevor, 2026-12-17).
- * Built from Wikidata (CC0) by `npm run questions:generate`, by the recipe in
- * `scripts/questions/recipe.json`.
+ * The questions Fool's Gold asks: each has one true answer that few people know, and may link to
+ * where it comes from (Trevor, 2026-12-17). The app has none of its own: they come from data
+ * packs (`data-pack.ts`).
  */
-import data from './questions.json' with { type: 'json' };
 
 export interface Question {
 	question: string;
@@ -21,7 +19,6 @@ export interface QuestionKind {
 	questions: readonly Question[];
 }
 
-export const QUESTION_KINDS: readonly QuestionKind[] = data;
 /** Every kind together, New game's first choice. */
 export const ALL_KINDS = 'all';
 

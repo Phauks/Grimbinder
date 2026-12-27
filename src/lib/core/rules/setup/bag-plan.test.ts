@@ -751,6 +751,43 @@ describe('validRandomSelection', () => {
 		if (!result.ok) expect(result.problems.length).toBeGreaterThan(0);
 	});
 
+	// Trevor, 2026-12-26: "Random in build the bag should only randomize that portion", so the
+	// Demon's bluffs stay as they are, and good.
+	it('leaves the kept-out characters out, so the Demon’s bluffs stay good', () => {
+		const keepOut = new Set(['barkeep', 'sheriff', 'deputy']);
+		const input = { players: 8, scriptCharacters: TB, lookup, selection: {}, keepOut };
+		const random = seeded(12);
+		for (let i = 0; i < 60; i++) {
+			const result = validRandomSelection({ ...input, scriptOrder: [], random });
+			expect(result.ok).toBe(true);
+			if (result.ok) for (const id of keepOut) expect(result.selection[id]).toBeUndefined();
+		}
+	});
+
+	it('takes a kept-out character when nothing fits without it', () => {
+		// Seven players take five Citizens, and this script has just five.
+		const ids = [
+			'barkeep',
+			'bookkeeper',
+			'privateeye',
+			'cardcounter',
+			'pianoplayer',
+			'outlaw',
+			'righthand'
+		];
+		const result = validRandomSelection({
+			players: 7,
+			selection: {},
+			scriptCharacters: script(ids),
+			scriptOrder: ids,
+			lookup,
+			random: seeded(3),
+			keepOut: new Set(['barkeep'])
+		});
+		expect(result.ok).toBe(true);
+		if (result.ok) expect(result.selection.barkeep).toBe(1);
+	});
+
 	// Trevor, 2026-10-19: locked characters stay in play through every Random.
 	it('keeps locked characters and stays valid around them', () => {
 		const characters = [...data.byId.values()].filter(

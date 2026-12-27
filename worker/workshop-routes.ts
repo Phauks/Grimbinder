@@ -17,6 +17,8 @@ import {
 	WORKSHOP_PUBLISH_API,
 	type WorkshopList,
 	type WorkshopMine,
+	type WorkshopPublishRequest,
+	type WorkshopPublishResult,
 	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
 import {
@@ -24,7 +26,8 @@ import {
 	type WorkshopGameNamesList
 } from '../src/lib/core/workshop/workshop-game-names.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
-import { readUncredit } from '../src/lib/core/workshop/item-credits.ts';
+import { readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
+import { foldName, readUncredit } from '../src/lib/core/workshop/item-credits.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
 import {
@@ -69,6 +72,7 @@ import {
 	readBetaCode,
 	readShareChange
 } from '../src/lib/core/workshop/workshop-share.ts';
+import type { FoundAccount } from './workshop-credited.ts';
 import type { Named } from './workshop-people.ts';
 import { WORKSHOP_NUMBERS_API } from '../src/lib/core/workshop/workshop-numbers.ts';
 import { connectorScripts } from './workshop-connector.ts';
@@ -272,7 +276,8 @@ export async function handleWorkshop(
 			betas: Object.fromEntries(
 				Object.entries(mine.betas).filter(([id]) => requesterMayItem(reader, id))
 			),
-			collaborators: keyed ? {} : mine.collaborators
+			collaborators: keyed ? {} : mine.collaborators,
+			credited: keyed ? {} : mine.credited
 		} satisfies WorkshopMine);
 	}
 
@@ -288,8 +293,8 @@ export async function handleWorkshop(
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
 		const item = readPublish(await readBody(request, maxPublish()));
 		if (!item) return fail(400, 'This can’t be published.');
-		// Publishing as a team is a person's choice on the Publish dialog, never a key's.
-		if (keyed && item.as !== undefined) return noAccess();
+		// Publishing as a team and asking who is credited are a person's choices, never a key's.
+		if (keyed && (item.as !== undefined || item.accounts)) return noAccess();
 		const mayPublish =
 			item.id === undefined
 				? requesterMay(auth, 'workshop.items:write') && auth.workshopItems === null
@@ -309,7 +314,10 @@ export async function handleWorkshop(
 		if (words) return words;
 		const { id, as } = item;
 		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
-		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
+		const by = { account: accountId, name: auth.user.username };
+		const found = await findCredited(env, store, by, item);
+		if (found instanceof Response) return found;
+		return json(await store.publish(accountId, by.name, item, Date.now(), room, found));
 	}
 
 	// A key releases a beta with Versions write, and changes an item's sharing and AI statement
@@ -376,7 +384,8 @@ export async function handleWorkshop(
 
 	if (path === WORKSHOP_ANSWER_API && method === 'POST') {
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
-		const answer = readAnswer(await readBody(request));
+		const body = await readBody(request);
+		const answer = readCreditAnswer(body) ?? readAnswer(body);
 		if (!answer) return fail(400, 'Bad request.');
 		return (await store.answer(accountId, answer))
 			? json({ ok: true })
@@ -477,8 +486,8 @@ async function readerAccount(
 
 /**
  * An item's page for an API key: as anyone sees it, or as its account does with Item pages, Read.
- * Betas also need Versions, Read, and the favourite Favourites, Read. Who was invited or added
- * stays with a signed-in session.
+ * Betas also need Versions, Read, and the favourite Favourites, Read. Who was invited, added or
+ * asked about a credit stays with a signed-in session.
  */
 async function keyedPage(
 	request: Request,
@@ -496,7 +505,8 @@ async function keyedPage(
 		...page,
 		versions: versions ? page.versions : page.versions.filter(({ beta }) => !beta),
 		favourite: favourites !== undefined && page.favourite,
-		people: page.people.filter(({ accepted, role }) => accepted && role === 'collaborator')
+		people: page.people.filter(({ accepted, role }) => accepted && role === 'collaborator'),
+		credited: page.credited.filter(({ accepted }) => accepted)
 	};
 }
 
@@ -599,6 +609,36 @@ async function findInvitee(
 	if (!account || !(await friendBook(env, account).mayBeAskedBy(by))) return undefined;
 	const user = await userStub(env, account).profile();
 	return user?.username ? { account, name: user.username } : undefined;
+}
+
+/**
+ * The accounts a publish adds to its credits, looked up as an invitation's is, with the same limit
+ * on each: one of its author's own needs no asking. A response when one can't be.
+ */
+async function findCredited(
+	env: WorkshopRoutesEnv,
+	store: WorkshopApi,
+	by: Named,
+	{ id, accounts = [] }: WorkshopPublishRequest
+): Promise<FoundAccount[] | Response> {
+	const there = id === undefined || !accounts.length ? [] : await store.credited(id, by.account);
+	const same = (a: string, b: string) => foldName(a) === foldName(b);
+	const found: FoundAccount[] = [];
+	for (const { name, user } of accounts) {
+		if (there.some((other) => same(other.name, name) && same(other.user, user))) continue;
+		if (same(user, by.name)) {
+			found.push({ name, user: by.name, account: by.account });
+			continue;
+		}
+		if (env.FRIEND_LOOKUPS && !(await env.FRIEND_LOOKUPS.limit({ key: by.account })).success) {
+			return fail(429, TOO_MANY);
+		}
+		const asked = await findInvitee(env, by.account, user);
+		if (!asked)
+			return json({ ok: false, reason: 'who', who: user } satisfies WorkshopPublishResult);
+		found.push({ name, user: asked.name, account: asked.account });
+	}
+	return found;
 }
 
 /**

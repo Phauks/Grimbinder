@@ -7,7 +7,9 @@ import {
 	FORUM_ITEM,
 	FRIENDS_ITEM,
 	GROUPS_ITEM,
+	HELP_ITEMS,
 	HISTORY_ITEM,
+	LEGAL_ITEMS,
 	MESSAGES_ITEM,
 	NAV_SECTIONS,
 	navHref,
@@ -100,7 +102,9 @@ const PAGES: ReadonlySet<string> = new Set(
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
 		HISTORY_ITEM,
-		...APP_ITEMS
+		...APP_ITEMS,
+		...HELP_ITEMS,
+		...LEGAL_ITEMS
 	].map((item) => item.path as string)
 ).union(new Set(SUB_PAGES));
 

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { MAX_CREDITS, sameCredit, type Credit } from '#lib/core/data/credits.ts';
+	import { accountOf, type CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -17,13 +19,16 @@
 	interface Props {
 		open: boolean;
 		rows: readonly CreditRow[];
-		onConfirm: (rows: CreditRow[]) => void;
+		/** Whose account each name is (Trevor, 2026-12-26, "They accept first, as drawn"). */
+		accounts: readonly CreditedAccount[];
+		onConfirm: (rows: CreditRow[], accounts: CreditedAccount[]) => void;
 	}
-	let { open = $bindable(), rows, onConfirm }: Props = $props();
+	let { open = $bindable(), rows, accounts, onConfirm }: Props = $props();
 
 	// The window edits a copy until Confirm.
 	let now = $state.raw<CreditRow[]>(untrack(() => [...rows]));
 
+	let accountsNow = $state.raw<readonly CreditedAccount[]>(untrack(() => accounts));
 	let adding = $state.raw<CreditRow>();
 	let addOpen = $state(false);
 	const people = $derived(peopleOn(now));
@@ -32,7 +37,15 @@
 		now = now.map((other) => (other.place === row.place ? { ...other, people } : other));
 	}
 
-	function add(row: CreditRow, added: Credit[]) {
+	function add(row: CreditRow, added: Credit[], user: string) {
+		const [{ name }] = added;
+		const before = accountOf(accountsNow, name);
+		if ((before?.user ?? '') !== user) {
+			const others = accountsNow.filter((other) => other !== before);
+			// The one it had before the window opened may have accepted.
+			const known = accounts.find((other) => other.name === name && other.user === user);
+			accountsNow = user ? [...others, known ?? { name, user, accepted: false }] : others;
+		}
 		const there = now.find(({ place }) => place === row.place)?.people ?? [];
 		const fresh = added.filter((credit) => !there.some((other) => sameCredit(other, credit)));
 		change(row, [...there, ...fresh].slice(0, MAX_CREDITS));
@@ -57,9 +70,19 @@
 						<span class="people">
 							{#each row.people as credit (`${credit.name}|${credit.work}|${credit.detail}`)}
 								{@const work = creditText(credit, row.place)}
+								{@const account = accountOf(accountsNow, credit.name)}
 								<span class="credit" data-testid="credit">
-									<span class="who"><span>{credit.name}</span><span class="work">{work}</span></span
-									>
+									<span class="who">
+										<span
+											>{#if account}<Icon name="profile" />
+											{/if}{credit.name}</span
+										>
+										<span class="work"
+											>{account && !account.accepted
+												? `${work} · ${t('credits.asked')}`
+												: work}</span
+										>
+									</span>
 									<IconButton
 										icon="close"
 										label={t('credits.remove', { name: credit.name, work })}
@@ -92,7 +115,10 @@
 		<ModalActions
 			onCancel={() => (open = false)}
 			onConfirm={() => {
-				onConfirm(now);
+				onConfirm(
+					now,
+					accountsNow.filter((account) => people.some(({ name }) => accountOf([account], name)))
+				);
 				open = false;
 			}}
 		/>
@@ -106,7 +132,8 @@
 		place={row.place}
 		part={row.name}
 		{people}
-		onAdd={(credits) => add(row, credits)}
+		accounts={accountsNow}
+		onAdd={(credits, user) => add(row, credits, user)}
 	/>
 {/if}
 

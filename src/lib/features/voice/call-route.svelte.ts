@@ -3,6 +3,7 @@
  * There, that computer sees each device's internet address, so a player's device connects only
  * once they said yes in that room (CallOnHost), and hides the address if they want that.
  */
+import { hasRelay } from '#lib/core/sync/call-host.ts';
 import type { CallComputer, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { CallLock } from './call-lock.ts';
@@ -52,7 +53,7 @@ export class CallRoute {
 
 	/** There is a relay of ours to hide the address behind. */
 	get canHide(): boolean {
-		return this.#servers.some(({ urls }) => [urls].flat().some((url) => /^turns?:/.test(url)));
+		return hasRelay(this.#servers);
 	}
 
 	/** It is the computer of someone who ran the room before, and no longer does. */

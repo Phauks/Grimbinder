@@ -38,8 +38,8 @@ function media() {
 }
 
 /** Two devices, as in a call: `from` sends its voice and camera, locked, and `to` gets them. */
-async function call(from: CallLock, to: CallLock | undefined) {
-	const [a, b] = [new RTCPeerConnection(), new RTCPeerConnection()];
+async function call(from: CallLock, to: CallLock | undefined, receives?: RTCConfiguration) {
+	const [a, b] = [new RTCPeerConnection(), new RTCPeerConnection(receives)];
 	ends.push(() => (a.close(), b.close()));
 	a.onicecandidate = ({ candidate }) => void b.addIceCandidate(candidate ?? undefined);
 	b.onicecandidate = ({ candidate }) => void a.addIceCandidate(candidate ?? undefined);
@@ -95,6 +95,33 @@ it('carries a voice and a camera to who has their keys', async () => {
 	await expect
 		.poll(async () => (await got()).pictures, { timeout: 10_000 })
 		.toBeGreaterThan(before.pictures + 5);
+});
+
+it('is opened by a browser with only the older way, as OBS had before version 33', async () => {
+	const now = globalThis.RTCRtpScriptTransform;
+	Reflect.deleteProperty(globalThis, 'RTCRtpScriptTransform');
+	// A copy of its own, which looks at the browser as it is now.
+	const copy = './call-lock.ts?older';
+	const { CallLock: Older } = (await import(
+		/* @vite-ignore */ copy
+	)) as typeof import('./call-lock.ts');
+	globalThis.RTCRtpScriptTransform = now;
+	expect([Older.here, Older.opens]).toEqual([false, true]);
+	const [from, to] = [lock(), new Older()];
+	ends.push(() => to.stop());
+	to.keys({ from: { ann: { audio: key('0a'), video: key('0b') } } });
+	from.keys(speaking('0a', '0b'));
+	const got = await call(from, to, Older.connection);
+	await expect.poll(async () => (await got()).pictures, { timeout: 10_000 }).toBeGreaterThan(5);
+	await expect.poll(async () => (await got()).sound, { timeout: 10_000 }).toBeGreaterThan(0);
+
+	// Taken back: what still comes can't be opened.
+	to.keys({ from: {} });
+	from.keys(speaking('0c', '0d', 1));
+	await new Promise((resolve) => setTimeout(resolve, 600));
+	const { arrived, pictures } = await got();
+	await expect.poll(async () => (await got()).arrived).toBeGreaterThan(arrived + 20);
+	expect((await got()).pictures).toBe(pictures);
 });
 
 it('is noise to who has another key, or none, and to what carries it', async () => {

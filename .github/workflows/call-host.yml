@@ -111,9 +111,13 @@ jobs:
           $app = Get-ChildItem "$env:LOCALAPPDATA/*/call-host.exe"
           $app.FullName
           $opened = Start-Process -PassThru -FilePath $app.FullName
+          # A slow machine takes a while to open its first window, which the engine starts after.
+          for ($i = 0; $i -lt 90 -and -not ($engine = Get-Process call-engine -ErrorAction Ignore); $i++) { Start-Sleep 1 }
+          "The engine started after $i s"
           Start-Sleep 15
           if ($opened.HasExited) { throw "It closed by itself with code $($opened.ExitCode)" }
-          Get-Process call-engine
+          # The same one: an engine that keeps stopping is started again.
+          Get-Process -Id $engine.Id
       - uses: actions/upload-artifact@v6
         with:
           name: call-host-${{ matrix.name }}

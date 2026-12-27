@@ -3,8 +3,10 @@ import {
 	PROFILE_ITEM,
 	APP_ITEMS,
 	FRIENDS_ITEM,
+	HELP_ITEMS,
 	HISTORY_ITEM,
 	isCurrent,
+	LEGAL_ITEMS,
 	menuGroups,
 	NAV_SECTIONS,
 	REPORTS_ITEM,
@@ -38,6 +40,8 @@ describe('navigation', () => {
 			HISTORY_ITEM,
 			REPORTS_ITEM,
 			...APP_ITEMS,
+			...HELP_ITEMS,
+			...LEGAL_ITEMS,
 			{ icon: 'settings' }
 		].map((item) => item.icon);
 		expect(new Set(icons).size).toBe(icons.length);
@@ -67,7 +71,9 @@ describe('navigation', () => {
 		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
 		expect(sectionOf(groups, '/messages/abc')).toBe('social');
 		expect(sectionOf(groups, '/history')).toBe('you');
-		expect(sectionOf(groups, '/privacy')).toBe('app');
+		expect(sectionOf(groups, '/about')).toBe('app');
+		expect(sectionOf(groups, '/faq')).toBe('help');
+		expect(sectionOf(groups, '/privacy')).toBe('legal');
 		expect(sectionOf(groups, '/import-table')).toBe('build');
 		// Pages the menu doesn't list open it on Play.
 		expect(sectionOf(groups, '/sheet/tb/chef')).toBe('games');
@@ -82,13 +88,13 @@ describe('navigation', () => {
 			);
 		expect(rail(true)).toEqual([
 			['games', 'workshop', 'build'],
-			['social', 'you', 'app'],
+			['social', 'you', 'help', 'app', 'legal'],
 			['admin']
 		]);
 		// No line left hanging for everyone else.
 		expect(rail(false)).toEqual([
 			['games', 'workshop', 'build'],
-			['social', 'you', 'app']
+			['social', 'you', 'help', 'app', 'legal']
 		]);
 	});
 

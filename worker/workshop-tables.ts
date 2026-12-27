@@ -5,6 +5,7 @@
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { RETIRED_TABLE } from './copies/workshop.ts';
 import { COUNT_TABLES } from './workshop-achievements.ts';
+import { CREDITED_TABLES } from './workshop-credited.ts';
 import { FOLLOW_TABLE } from './workshop-follows.ts';
 import { ISSUE_TABLES } from './workshop-issues.ts';
 import { DAILY_TABLE } from './workshop-daily.ts';
@@ -120,6 +121,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 		${REVIEW_TABLE}
 		${ISSUE_TABLES}
 		${PEOPLE_TABLE}
+		${CREDITED_TABLES}
 	`);
 	const columnsOf = (table: string) =>
 		sql

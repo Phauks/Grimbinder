@@ -62,7 +62,7 @@ export function navHref(path: MenuItem['path']): ResolvedPathname {
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'workshop' | 'build' | 'social' | 'you' | 'app' | 'admin';
+	id: 'games' | 'workshop' | 'build' | 'social' | 'you' | 'help' | 'app' | 'legal' | 'admin';
 	label: MessageKey;
 	/** Its icon on the menu's rail. */
 	icon: IconSlot;
@@ -335,28 +335,39 @@ export const SERVER_ITEM: MoreNavItem = {
 };
 
 /**
- * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
+ * The app's own pages, under "App" after Help: what the footer held before it went (2026-10-23).
  * Install app and the build line follow them (NavList).
  */
 export const APP_ITEMS: readonly MenuItem[] = [
-	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
-	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },
 	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
 	// page for it here as well").
 	{ id: 'developers', path: '/developers', label: 'developers.title', icon: 'api' },
-	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
-	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
-	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
-	// The details for a problem report, their own page out of About (Trevor, 2026-12-26: "under app
-	// as a new page").
-	{ id: 'diagnostics', path: '/diagnostics', label: 'errors.diag.title', icon: 'diagnostics' },
-	// Its own page, out of About (Trevor, 2026-10-28).
-	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
+	// Its own page, out of About (Trevor, 2026-10-28).
+	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' }
+];
+
+/**
+ * Finding your way round and reporting a problem, under "Help" (Trevor, 2026-12-26: "App section
+ * is getting long"; he picked "B: Help and Legal tiles").
+ */
+export const HELP_ITEMS: readonly MenuItem[] = [
+	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
+	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
+	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
+	// The details for a problem report, their own page out of About (Trevor, 2026-12-26: "under app
+	// as a new page").
+	{ id: 'diagnostics', path: '/diagnostics', label: 'errors.diag.title', icon: 'diagnostics' }
+];
+
+/** The terms, the rules and what's kept, under "Legal" at the end of the rail (the same pick). */
+export const LEGAL_ITEMS: readonly MenuItem[] = [
 	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
 	{ id: 'terms', path: '/terms', label: 'shell.terms', icon: 'glossary' },
 	// Every age rule in one place (Trevor, 2026-12-22: its own page, option A).
@@ -367,7 +378,7 @@ export const APP_ITEMS: readonly MenuItem[] = [
 
 /**
  * The menu's rail, a line between its groups: where you play and make things, then other
- * people, you and the app, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not
+ * people, you, help, the app and the legal pages, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not
  * `open` to everyone yet is under Admin: once it opens, Plans and Support move to App, and Discord
  * bot (after Groups) and Forum to Social.
  */
@@ -399,6 +410,7 @@ export function menuGroups(
 				icon: 'profile',
 				items: [PROFILE_ITEM, ACHIEVEMENTS_ITEM, HISTORY_ITEM]
 			},
+			{ id: 'help', label: 'shell.navSectionHelp', icon: 'faq', items: HELP_ITEMS },
 			{
 				id: 'app',
 				label: 'shell.navSectionApp',
@@ -408,7 +420,8 @@ export function menuGroups(
 					...(open.support ? [SUPPORT_ITEM] : []),
 					...APP_ITEMS
 				]
-			}
+			},
+			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'lock', items: LEGAL_ITEMS }
 		],
 		...(admin
 			? [

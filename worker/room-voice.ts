@@ -62,6 +62,8 @@ import {
 } from './room-voice-sync.ts';
 import {
 	followStream,
+	loadPages,
+	pageListeners,
 	syncStreamPages,
 	tellPages,
 	welcomeToStream,
@@ -220,7 +222,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[levelFor(state, speaker, level)]);
 		}
 		// Before anyone is sent more: what they get can be opened as it comes.
-		syncLocks(state, { voice, roster, mod }, (to, message) => toSpeaker(host.ctx, to, message));
+		const pages = state.onHost ? await pageListeners(host.ctx, room, { voice, roster }) : [];
+		const tell = (to: string, message: VoiceServerMessage) => toSpeaker(host.ctx, to, message);
+		syncLocks(state, { voice, roster, mod }, tell, pages);
 		await Promise.all(
 			Object.entries(state.pubs).map(([speaker, pub]) =>
 				syncStarted(sfu, pub).catch((error: unknown) =>
@@ -247,12 +251,10 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		const big = facesShownBig(state, { voice, roster, mod, level });
 		const pro = await sendsHd(host.ctx);
 		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
-		// A page a stream comes from gets no voices from the Storyteller's program (room-stream.ts).
-		if (!callHostId(host.ctx))
-			pagesRetry = await syncStreamPages(host.ctx, sfu, state, { voice, roster, mod, level }, room);
+		pagesRetry = await syncStreamPages(host.ctx, sfu, state, { voice, roster, mod, level }, room);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
-	await tellCallHost(host.ctx, room, state.pubs);
+	await tellCallHost(host.ctx, room, state.pubs, (await loadPages(host.ctx)).pubs);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
 	const retry = Math.min(nextRetry(state, Date.now()) ?? Infinity, pagesRetry ?? Infinity);
 	retryLater(host, room, Number.isFinite(retry) ? retry : undefined);
@@ -754,6 +756,8 @@ export function voiceSocketGone(
 	room: RoomState | undefined
 ): Promise<void> {
 	const who = ws.deserializeAttachment() as Attachment | null;
+	// A stream's page has gone: what it was sent stops, and it can open nothing said after.
+	if (room && who?.role === 'stream') return syncCall(host, room);
 	if (!room || !who || (who.role !== 'host' && who.role !== 'player') || !who.voice)
 		return Promise.resolve();
 	const speaker = speakerOf(who);
@@ -780,6 +784,8 @@ export function callMoved(host: VoiceHost, room: RoomState): Promise<void> {
 		const before = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		const voice = before?.screen ? stopScreen(before, before.screen) : before;
 		if (voice && voice !== before) await host.ctx.storage.put(VOICE_KEY, voice);
+		// A stream's pages leave where the call was; the views tell them that it is on again.
+		await tellPages(host.ctx, room, voice, false);
 		await tellViews(host.ctx, voice, room);
 		// Recording waits while the program carries the call (room-record.ts), so its mark goes too.
 		await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));

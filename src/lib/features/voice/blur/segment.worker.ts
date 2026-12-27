@@ -9,6 +9,7 @@
 import { ImageSegmenter } from '@mediapipe/tasks-vision';
 import loaderUrl from '../../../../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url';
 import wasmUrl from '../../../../../node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url';
+import { chipContext } from './graphics-chip.ts';
 import { alphaFor } from './pace.ts';
 
 /** Sent once, then a picture each time the last one is answered. */
@@ -22,11 +23,6 @@ export type SegmentAnswer = { mask: ImageData; cost: number; chip: boolean } | {
 
 type Loaded = { segmenter: ImageSegmenter; chip: boolean };
 let loading: Promise<Loaded> | undefined;
-
-/** A real graphics chip: a drawn-in-software one is slower than the processor's own path. */
-function graphicsChip(): boolean {
-	return !!new OffscreenCanvas(1, 1).getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-}
 
 function create(model: string, delegate: 'GPU' | 'CPU'): Promise<ImageSegmenter> {
 	return ImageSegmenter.createFromOptions(
@@ -43,7 +39,7 @@ function create(model: string, delegate: 'GPU' | 'CPU'): Promise<ImageSegmenter>
 
 async function load(model: string): Promise<Loaded> {
 	const onProcessor = async () => ({ segmenter: await create(model, 'CPU'), chip: false });
-	if (!graphicsChip()) return onProcessor();
+	if (!chipContext(new OffscreenCanvas(1, 1))) return onProcessor();
 	return create(model, 'GPU').then((segmenter) => ({ segmenter, chip: true }), onProcessor);
 }
 
