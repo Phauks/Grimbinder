@@ -124,20 +124,21 @@ describe('what each device hears', () => {
 
 	it('tells its upload only to its owner', () => {
 		const connected = new Map([
-			['ana-pc', 22],
-			['ben-pc', undefined]
+			['ana-pc', { up: 22, near: 2 }],
+			['ben-pc', {}]
 		]);
 		const theirs = serversFor(two, connected, 'ana-pc', { owner: 'cy', speakerOf });
 		expect(theirs).toEqual({
 			at: 'ana-pc',
 			computers: [
-				{ id: 'ana-pc', by: 'ana', fits: { hd: expect.any(Number), plain: expect.any(Number) } },
+				{ id: 'ana-pc', by: 'ana', fits: { 480: 19, 720: 16, 1080: 12 } },
 				{ id: 'ben-pc' }
 			]
 		});
 		expect(serversFor(two, connected, 'ana-pc', { owner: 'ana', speakerOf }).mine).toEqual({
 			id: 'ana-pc',
-			up: 22
+			up: 22,
+			near: 2
 		});
 	});
 

@@ -39,7 +39,7 @@ import {
 	letGo,
 	programsIn,
 	tellCallHost,
-	uploadsIn,
+	reachesIn,
 	type CallRoom
 } from './call-host.ts';
 import { loadPages } from './room-stream.ts';
@@ -96,11 +96,11 @@ export async function tellServers(room: CallRoom, only?: WebSocket): Promise<voi
 	const state = await room.load();
 	if (!state) return;
 	const all = await load(room.ctx);
-	const [uploads, at] = [uploadsIn(room.ctx), callComputer(room.ctx)];
+	const [reaches, at] = [reachesIn(room.ctx), callComputer(room.ctx)];
 	for (const { ws, speaker } of voiceSockets(room.ctx)) {
 		if (only && ws !== only) continue;
 		const to = { owner: ownerOf(state, speaker), speakerOf: speakerIn(state) };
-		send(ws, { type: 'voice-servers', ...serversFor(all, uploads, at, to) });
+		send(ws, { type: 'voice-servers', ...serversFor(all, reaches, at, to) });
 	}
 }
 

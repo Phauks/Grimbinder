@@ -77,9 +77,9 @@
 		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
 		: PROGRAM_SYSTEMS;
 
-	/** The call HD's need is given for: a big game with its Storyteller. */
+	/** The call 1080p's need is given for: a big game with its Storyteller. */
 	const PEOPLE = 13;
-	const upload = Math.ceil(uploadFor(PEOPLE, true) / UPLOAD_SHARE);
+	const upload = Math.ceil(uploadFor(PEOPLE, 1080) / UPLOAD_SHARE);
 	/** Linux's program only carries calls, so the rest is the web app's there. */
 	const onlyCalls = system === 'linux' && computer;
 	const hd: ComparisonRow = [t('downloads.has.hd'), false, { when: t('downloads.has.hdIf') }];

@@ -19,7 +19,7 @@ const looks = (n: number) => vi.advanceTimersByTimeAsync(n * STRAIN_MS);
 it('says a device is strained once it stays so, not for one busy moment', async () => {
 	let share = 0.9;
 	const strained = vi.fn();
-	const watch = new HdWatch(strained);
+	const watch = new HdWatch({ strained, easy: () => {} });
 	watch.follow(busy(() => share));
 	await looks(3);
 	share = 0.2;
@@ -32,9 +32,36 @@ it('says a device is strained once it stays so, not for one busy moment', async 
 	watch.follow(undefined);
 });
 
+it('says once that a device has room for more, and starts over at the next size', async () => {
+	const easy = vi.fn();
+	const watch = new HdWatch({ strained: () => {}, easy });
+	const sender = busy(() => 0.1);
+	watch.follow(sender, 720);
+	await looks(6);
+	expect(easy).toHaveBeenCalledOnce();
+	watch.follow(sender, 1080);
+	await looks(2);
+	expect(easy).toHaveBeenCalledOnce();
+	watch.follow(undefined);
+});
+
+it('gives up 1080 lines on a connection that stays too slow for them, never 720', async () => {
+	const report = [{ type: 'outbound-rtp', qualityLimitationReason: 'bandwidth' }];
+	const sender = { getStats: async () => new Map([['out', report[0]]]) as never };
+	const strained = vi.fn();
+	const watch = new HdWatch({ strained, easy: () => {} });
+	watch.follow(sender, 720);
+	await looks(10);
+	expect(strained).not.toHaveBeenCalled();
+	watch.follow(sender, 1080);
+	await looks(6);
+	expect(strained).toHaveBeenCalledOnce();
+	watch.follow(undefined);
+});
+
 it('looks no more once nothing is sent in HD', async () => {
 	const sender = busy(() => 0.9);
-	const watch = new HdWatch(() => {});
+	const watch = new HdWatch({ strained: () => {}, easy: () => {} });
 	watch.follow(sender);
 	await looks(1);
 	watch.follow(undefined);

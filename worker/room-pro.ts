@@ -3,11 +3,12 @@
  * and what happens when the game gains or loses it. The account whose plan it is stays here: no
  * message carries it, as with every account in a room (room-accounts.ts).
  */
+import { linesFor, type Lines } from '../src/lib/core/sync/call-upload.ts';
 import { followPaying, hasPro, type RoomPro } from '../src/lib/core/sync/room-pro.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { hasPlan, type PaymentEnv } from './payments/providers.ts';
-import { callHostId } from './call-host.ts';
+import { callReach } from './call-host.ts';
 import { socketAccount } from './room-accounts.ts';
 import type { Attachment } from './room-sockets.ts';
 import { rosterOf } from './room-voice-roster.ts';
@@ -36,9 +37,15 @@ export async function proPayer(ctx: DurableObjectState): Promise<string | undefi
 	return hasPro(pro, Date.now()) ? pro?.payer : undefined;
 }
 
-/** HD faces: with Pro, or on someone's own computer, where they cost us nothing. */
-export const sendsHd = async (ctx: DurableObjectState): Promise<boolean> =>
-	callHostId(ctx) !== undefined || (await proPayer(ctx)) !== undefined;
+/**
+ * The most lines a face shown big has in a call of `people`: 720 with Pro. On someone's own
+ * computer, where it costs us nothing, what its upload carries, or 720 when that isn't known.
+ */
+export async function largestPicture(ctx: DurableObjectState, people: number): Promise<Lines> {
+	const computer = callReach(ctx);
+	if (!computer) return (await proPayer(ctx)) !== undefined ? 720 : 480;
+	return computer.up ? linesFor(computer.up, people, computer.near) : 720;
+}
 
 /**
  * The accounts playing now, the Storyteller's first: a phone that is connected, and tells the

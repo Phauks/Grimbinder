@@ -164,6 +164,23 @@ func (c *call) open() (*session, error) {
 
 // How this person and this computer reach each other: directly, or their end through our relay.
 func (x *session) route() (we, they webrtc.ICECandidateType) {
+	if p := x.pair(); p != nil {
+		return p.Local.Typ, p.Remote.Typ
+	}
+	return
+}
+
+// Whether this person is on this computer or its own network, so what they get takes no internet.
+func (x *session) near() bool {
+	p := x.pair()
+	if p == nil || p.Remote.Typ == webrtc.ICECandidateTypeRelay {
+		return false
+	}
+	at := net.ParseIP(p.Remote.Address)
+	return at != nil && (at.IsPrivate() || at.IsLoopback() || at.IsLinkLocalUnicast())
+}
+
+func (x *session) pair() *webrtc.ICECandidatePair {
 	for _, tr := range x.pc.GetTransceivers() {
 		var d *webrtc.DTLSTransport
 		if tr.Receiver() != nil && tr.Receiver().Transport() != nil {
@@ -175,10 +192,10 @@ func (x *session) route() (we, they webrtc.ICECandidateType) {
 			continue
 		}
 		if p, err := d.ICETransport().GetSelectedCandidatePair(); err == nil && p != nil {
-			return p.Local.Typ, p.Remote.Typ
+			return p
 		}
 	}
-	return
+	return nil
 }
 
 func (x *session) receive(t *webrtc.TrackRemote, r *webrtc.RTPReceiver) {
@@ -406,6 +423,22 @@ func (c *call) people(names map[string]string) []person {
 		}
 	}
 	return out
+}
+
+// How many people connected now are near.
+func (c *call) near() (count int) {
+	c.mu.Lock()
+	all := make([]*session, 0, len(c.all))
+	for _, x := range c.all {
+		all = append(all, x)
+	}
+	c.mu.Unlock()
+	for _, x := range all {
+		if x.pc.ConnectionState() == webrtc.PeerConnectionStateConnected && x.near() {
+			count++
+		}
+	}
+	return
 }
 
 // Hangs up on everyone: the call has moved to our servers.

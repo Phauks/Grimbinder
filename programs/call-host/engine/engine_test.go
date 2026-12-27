@@ -282,6 +282,26 @@ func TestPassesOnAVoiceThatWasSilentAtFirst(t *testing.T) {
 	}
 }
 
+func TestSaysHowManyAreNear(t *testing.T) {
+	r, p := newRoom(t), newProgram(t)
+	c := p.hosts(r)
+	joins(r, c)
+	joins(r, c)
+	go p.host.figures(50 * time.Millisecond)
+	soon, stop := context.WithTimeout(context.Background(), 8*time.Second)
+	defer stop()
+	for {
+		_, raw, err := c.Read(soon)
+		if err != nil {
+			t.Fatalf("never said that both are on this computer: %v", err)
+		}
+		var said near
+		if json.Unmarshal(raw, &said) == nil && said.Type == "near" && said.Count == 2 {
+			return
+		}
+	}
+}
+
 func TestAnswersForWhatIsNotThere(t *testing.T) {
 	r, p := newRoom(t), newProgram(t)
 	c := p.hosts(r)

@@ -189,6 +189,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'flags.e2e.ts',
 			'call-controls.e2e.ts',
 			'call-on-host.e2e.ts',
+			'call-quality.e2e.ts',
 			'stream-page.e2e.ts',
 			'streaming.e2e.ts',
 			'call-float.e2e.ts',

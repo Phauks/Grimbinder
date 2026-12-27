@@ -518,7 +518,7 @@ describe('a call on the Storyteller’s own computer', () => {
 		moves();
 		await expect.poll(joins).toBe(2);
 		await expect.poll(() => grow.mock.calls.length).toBe(1);
-		const { width, height } = cameraSize(true);
+		const { width, height } = cameraSize(720);
 		expect(grow.mock.calls[0][0]).toMatchObject({
 			width: { ideal: width },
 			height: { ideal: height }
