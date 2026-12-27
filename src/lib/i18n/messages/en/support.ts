@@ -1,6 +1,6 @@
 /** The Support page (features/support/). */
 export const support = {
-	'support.title': 'Support us',
+	'support.title': 'Support Us',
 	'support.intro':
 		'The app is free, and stays free. Giving helps pay for calls, storage and new games.',
 	'support.give': 'Become a Supporter',

@@ -29,6 +29,12 @@
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
 	/* The line of code that has a mistake (CodeArea). */
 	--code-wrong-line: color-mix(in srgb, var(--danger) 30%, transparent);
+	/* Lines taken out and put in, and the changed words in them (FileCompare). */
+	--diff-removed: color-mix(in srgb, var(--danger) 30%, transparent);
+	--diff-removed-word: color-mix(in srgb, var(--danger) 70%, transparent);
+	--diff-added: color-mix(in srgb, var(--code-string) 18%, transparent);
+	--diff-added-word: color-mix(in srgb, var(--code-string) 34%, transparent);
+	--diff-empty: color-mix(in srgb, var(--on-surface) 5%, transparent);
 
 	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
 	--glow-line: var(--heading);

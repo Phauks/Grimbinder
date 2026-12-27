@@ -306,7 +306,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 }) => {
 	const { page } = await signedIn(browser, 'aged');
 	await page.goto('/');
-	await goTo(page, 'Legal', 'Age requirements');
+	await goTo(page, 'Legal', 'Age Requirements');
 	await expect(page).toHaveURL(/\/ages$/);
 	const rules = page.getByRole('listitem');
 	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
