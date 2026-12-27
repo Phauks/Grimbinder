@@ -212,10 +212,8 @@
 <ScriptCheckDialog
 	bind:open={checkOpen}
 	result={checking?.result}
-	onconfirm={() => {
-		const loaded = checking?.result.script;
-		if (loaded && checking) void save(loaded, checking.source);
-	}}
+	source={checking?.source}
+	onconfirm={(script, source) => void save(script, source)}
 />
 
 <style>

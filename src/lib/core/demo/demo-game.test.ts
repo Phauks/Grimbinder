@@ -58,4 +58,9 @@ describe('the demo game', () => {
 		expect(seatOf({ game } as GameSession, 'Gus').dead).toBe(true);
 		expect(gameEnds(game, characters).map((e) => e.winner)).toContain(DEMO_END.winner);
 	});
+
+	it('says a character of its own game killed the Outlaw', () => {
+		const cast: readonly string[] = DEMO_SEATS.map((s) => s.characterId);
+		expect(cast).toContain(seatOf(play('over'), 'Gus').deathCause);
+	});
 });

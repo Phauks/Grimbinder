@@ -37,6 +37,7 @@
 		describeSource,
 		reloadSavedScript,
 		sourcePage,
+		wholeScript,
 		type ScriptSource
 	} from './saved-scripts.ts';
 	import ScriptChecks from './ScriptChecks.svelte';
@@ -178,12 +179,12 @@
 			case 'saved':
 				return reloadSavedScript(target.saved, data);
 			case 'json':
-				return loadScript(target.json, data).script;
+				return wholeScript(loadScript(target.json, data));
 			case 'connector':
 			case 'workshop':
 			case 'linked': {
 				const fetched = remotePreviews.get(target);
-				return fetched && loadScriptText(fetched.text, data).script;
+				return fetched && wholeScript(loadScriptText(fetched.text, data));
 			}
 		}
 	});
