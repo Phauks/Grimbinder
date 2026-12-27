@@ -10,10 +10,10 @@ import { openBand, openBoardTheme, openTheme } from './theme.ts';
 const rootStyle = (page: Page, name: string) =>
 	page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
 
-/** A Trouble Brewing game with these characters in seats 1, 2 and on. */
+/** A First Round game with these characters in seats 1, 2 and on. */
 async function boardWith(page: Page, characters: string[]) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -52,7 +52,7 @@ test('token sizes are for the board: tokens elsewhere keep their size, and the s
 }) => {
 	// Trevor (2026-10-19) picked "Board only": a large Character token size broke sheets and
 	// dialogs, so it sizes the grimoire board's seats (tested below) and nothing else.
-	await page.goto('/character-analyzer#poisoner');
+	await page.goto('/character-analyzer#apothecary');
 	const token = page.getByTestId('character-table').locator('[data-field="token"] .token').first();
 	const reminder = page.getByTestId('reminder-token').first();
 	await expect(token).toBeVisible();
@@ -73,7 +73,7 @@ test('token sizes are for the board: tokens elsewhere keep their size, and the s
 	await expect.poll(() => rootStyle(page, '--reminder-scale')).toBe('1.5');
 	await expect.poll(() => rootStyle(page, '--inline-reminder-scale')).toBe('1.5');
 
-	await page.goto('/character-analyzer#poisoner');
+	await page.goto('/character-analyzer#apothecary');
 	await expect(token).toBeVisible();
 	expect(await rootStyle(page, '--token-scale')).toBe('1.5');
 	expect((await token.boundingBox())!.width).toBeCloseTo(before, 0);
@@ -83,7 +83,7 @@ test('token sizes are for the board: tokens elsewhere keep their size, and the s
 test('the board grows its tokens and reminders as their sizes change', async ({ page }) => {
 	// Trevor (2026-10-17): the preview size didn't match the size in play; the board itself
 	// shows the change now (Trevor, 2026-11-18).
-	await boardWith(page, ['Fortune Teller']);
+	await boardWith(page, ['Card Reader']);
 	const onBoard = seat(page, 1).locator('.token');
 	const reminder = bankReminder(page, 'Red Herring reminder');
 	const width = async (l: Locator) => (await l.boundingBox())!.width;
@@ -128,8 +128,8 @@ test('a token colour can be changed, warns when hard to read, and resets', async
 test('border, reminder text and reminder text band are colours of their own', async ({ page }) => {
 	// Trevor (2026-10-18): the border is separate from the fill, reminder text from token
 	// text, and the band behind a reminder's words from its face.
-	// The Poisoner's reminder moves, so its band is the band colour, not its team's.
-	await boardWith(page, ['Poisoner']);
+	// The Apothecary's reminder moves, so its band is the band colour, not its team's.
+	await boardWith(page, ['Apothecary']);
 	const label = bankReminder(page, 'Poisoned reminder').locator('.label');
 	const face = await label.evaluate((el) => getComputedStyle(el).backgroundColor);
 	await inTheme(page, 'Character tokens', async (theme) => {
@@ -155,14 +155,14 @@ test('a token has only its night order numbers: no reminder count, leaves or set
 	// Trevor (2026-12-23): "Number of reminder token count isn't as important anymore, so we
 	// should remove. Can tap character to see all tokens." Trevor (2026-12-17): "remove leaves,
 	// just turn to numbers. remove setup flower".
-	await boardWith(page, ['Poisoner', 'Baron']);
+	await boardWith(page, ['Apothecary', 'Railroad Tycoon']);
 	const theme = await openBoardTheme(page, 'Character tokens');
-	// The Poisoner has one reminder token (Poisoned) and wakes on both kinds of night.
+	// The Apothecary has one reminder token (Poisoned) and wakes on both kinds of night.
 	await expect(seat(page, 1).getByTestId('night-badge')).toHaveCount(2);
 	await expect(seat(page, 1).locator('g.badge')).toHaveCount(2);
 	await expect(seat(page, 1).locator('.leaf')).toHaveCount(0);
 	await expect(theme.getByText('Reminder count', { exact: true })).toHaveCount(0);
-	// The Baron changes setup, and nothing on its token says so for now.
+	// The Railroad Tycoon changes setup, and nothing on its token says so for now.
 	await expect(seat(page, 2).locator('g.badge, [data-kind="setup"]')).toHaveCount(0);
 	await expect(theme.getByText('Setup notation', { exact: false })).toHaveCount(0);
 });
@@ -198,7 +198,7 @@ test('names and reminders in text each have their own text, icon and badge sizes
 test('character names are always on grimoire tokens', async ({ page }) => {
 	// Trevor (2026-12-17): "characters on the grim need to have the name of the character on
 	// the token, not just the icon". No setting turns them off.
-	await boardWith(page, ['Fortune Teller']);
+	await boardWith(page, ['Card Reader']);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	const token = seat(page, 1).locator('.token');
 	await expect(token).toBeVisible();
@@ -211,7 +211,7 @@ test('character names are always on grimoire tokens', async ({ page }) => {
 
 	// Curved along the edge, inside the token.
 	const name = seat(page, 1).getByTestId('token-name');
-	await expect(name).toHaveText('Fortune Teller');
+	await expect(name).toHaveText('Card Reader');
 	const box = (await token.boundingBox())!;
 	const text = (await name.boundingBox())!;
 	expect(text.x).toBeGreaterThanOrEqual(box.x);
@@ -224,7 +224,7 @@ test('character names are always on grimoire tokens', async ({ page }) => {
 	await expect(sheet.getByTestId('token-name')).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Show to player' }).tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByTestId('token-name')).toHaveText('Fortune Teller');
+	await expect(shown.getByTestId('token-name')).toHaveText('Card Reader');
 	await page.keyboard.press('Escape');
 	await expect(shown).toBeHidden();
 	await page.keyboard.press('Escape');
@@ -240,7 +240,7 @@ test('character names are always on grimoire tokens', async ({ page }) => {
 
 test("reminders in text have their own size and always show the owner's icon", async ({ page }) => {
 	// Trevor (2026-10-18): "add the settings for in-line reminder tokens".
-	await page.goto('/character-analyzer#poisoner');
+	await page.goto('/character-analyzer#apothecary');
 	const chip = page.getByTestId('reminder-token').first();
 	const owner = chip.locator('img.owner');
 	await expect(owner).toBeVisible();
@@ -250,7 +250,7 @@ test("reminders in text have their own size and always show the owner's icon", a
 	// The board's Reminder token size leaves it as it is.
 	await openBand(theme, 'Reminder tokens');
 	await theme.getByRole('slider', { name: 'Reminder token size' }).fill('2');
-	await page.goto('/character-analyzer#poisoner');
+	await page.goto('/character-analyzer#apothecary');
 	await expect(owner).toBeVisible();
 	expect((await chip.boundingBox())!.height).toBeGreaterThan(before * 1.3);
 	expect((await chip.boundingBox())!.height).toBeLessThan(before * 1.7);
@@ -259,11 +259,11 @@ test("reminders in text have their own size and always show the owner's icon", a
 test('night order badges sit on the sides, counting this game’s characters', async ({ page }) => {
 	// Trevor (2026-10-17): night order numbers, characters only (no Dusk, Dawn or info).
 	// Trevor (2026-12-17): they replace the night leaves, so they show by default.
-	await boardWith(page, ['Empath', 'Washerwoman', 'Poisoner']);
+	await boardWith(page, ['Piano Player', 'Barkeep', 'Apothecary']);
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await openBoardTheme(page, 'Character tokens');
 
-	// First night: Poisoner, Washerwoman, then Empath; other nights: Poisoner, then Empath.
+	// First night: Apothecary, Barkeep, then Piano Player; other nights: Apothecary, then Piano Player.
 	const badge = (n: number, night: string) =>
 		seat(page, n).locator(`[data-testid="night-badge"][data-night="${night}"]`);
 	await expect(badge(3, 'first')).toHaveText('1');
@@ -288,7 +288,7 @@ test('night order badges sit on the sides, counting this game’s characters', a
 
 test('reminder words can run wider or wrap instead of ending in "…"', async ({ page }) => {
 	// Trevor (2026-10-17): "red he..." on the Red Herring reminder.
-	await boardWith(page, ['Fortune Teller']);
+	await boardWith(page, ['Card Reader']);
 	const reminder = bankReminder(page, 'Red Herring reminder');
 	const label = reminder.locator('.label');
 	await expect(label).toHaveText(/Red Herring/i);
@@ -325,7 +325,7 @@ test('reminder words can run wider or wrap instead of ending in "…"', async ({
 test('the player name badge is set with the character tokens', async ({ page }) => {
 	// Trevor (2026-10-20): "player name badges should have settings in tokens under character
 	// tokens. This should include the font, size, how far from the token".
-	await boardWith(page, ['Fortune Teller']);
+	await boardWith(page, ['Card Reader']);
 	const name = seat(page, 1).getByTestId('token-player-name');
 	const box = async () => (await name.boundingBox())!;
 	const before = await box();
@@ -392,7 +392,7 @@ test('character icon size is set for character tokens and reminder tokens apart'
 }) => {
 	// Trevor (2026-10-23): "character icon size should be a setting on character tokens and
 	// reminder tokens".
-	await boardWith(page, ['Fortune Teller']);
+	await boardWith(page, ['Card Reader']);
 	const tokenIcon = seat(page, 1).locator('.token img').first();
 	const reminderIcon = bankReminder(page, 'Red Herring reminder').locator('img').first();
 	const width = async (icon: Locator) => (await icon.boundingBox())!.width;
@@ -417,7 +417,7 @@ test('character icon size is set for character tokens and reminder tokens apart'
 
 test('night order numbers replace the night leaves and can be switched off', async ({ page }) => {
 	// Trevor (2026-12-17): "night leaves, remove leaves, just turn to numbers".
-	await boardWith(page, ['Poisoner']);
+	await boardWith(page, ['Apothecary']);
 	const badges = seat(page, 1).getByTestId('night-badge');
 	const theme = await openBoardTheme(page, 'Character tokens');
 	const badgeSize = theme.getByRole('slider', { name: 'Number badge size' });

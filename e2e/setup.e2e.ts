@@ -22,7 +22,7 @@ import { addSpecialRules } from './special-rules.ts';
 // Character selection, the bag and the draw (ROADMAP Phase 2 Setup).
 
 /** Starts a game of `script` with `players` seats and opens its character selection. */
-async function selectionFor(page: Page, players: number, script = 'Trouble Brewing') {
+async function selectionFor(page: Page, players: number, script = 'First Round') {
 	await page.goto('/new');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -55,16 +55,12 @@ test('the setup table is shown and follows the player count', async ({ page }) =
 	);
 });
 
-test("character selection names the script with its logo, as every script's name", async ({
-	page
-}) => {
+test("character selection names the script, as every script's name", async ({ page }) => {
 	// Trevor, 2026-10-31: "in character selector, you should be able to see the script logo".
 	await selectionFor(page, 6);
 	await openStep(page, 'Players');
 	const name = page.getByTestId('setup-script-name');
-	await expect(name).toHaveText('Trouble Brewing');
-	await expect(name.getByTestId('script-logo')).toHaveAttribute('data-logo', /tb/);
-	await expect(name.locator('img')).toBeVisible();
+	await expect(name).toHaveText('First Round');
 	// The game, its script and its settings are one Game card, so one cog; the header is one
 	// row of icons (Trevor, 2026-12-18: settings go in their section).
 	const card = page.getByRole('region', { name: 'Game', exact: true });
@@ -101,11 +97,11 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await expect(bar.getByRole('button', { name: 'Build bag' })).toBeVisible();
 	const onCharacters = await barButtons();
 
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 	await expect(bar.getByRole('link', { name: 'Characters' })).toBeVisible();
-	await expect(bar.getByRole('link', { name: 'Grimoire' })).toBeVisible();
+	await expect(bar.getByRole('link', { name: 'Binder' })).toBeVisible();
 	// Same place on both steps.
 	const onDraw = await barButtons();
 	expect(Math.abs(onDraw.back!.y - onCharacters.back!.y)).toBeLessThan(2);
@@ -147,7 +143,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await bar.getByRole('link', { name: 'Characters' }).tap();
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	// Other characters make a new bag: it asks first, and the old draw leaves the grimoire.
-	await select(page, 'Monk', 'Chef');
+	await select(page, 'Deputy', 'Card Counter');
 	await bar.getByRole('button', { name: 'Build bag' }).tap();
 	const replace = page.getByRole('alertdialog', { name: 'Replace the bag?' });
 	await expect(replace).toContainText('1 of 5 tiles has been drawn.');
@@ -162,7 +158,7 @@ test('setup is one flow of two steps with the same bar on each', async ({ page }
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	// Finishing goes to the board, which opens its setup reminders.
-	await bar.getByRole('link', { name: 'Grimoire' }).tap();
+	await bar.getByRole('link', { name: 'Binder' }).tap();
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(new RegExp(`${board}(#setup-reminders)?$`));
 });
@@ -176,7 +172,7 @@ const names = (reveal: Locator) =>
 const choice = (page: Page, name: string) =>
 	page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'));
 
-/** One of the Bluffs step's sets: the Demon's first. */
+/** One of the Bluffs step's sets: the Beast's first. */
 const bluffSet = (page: Page, set: number) =>
 	page.locator(`[data-testid="setup-bluff-set"][data-set="${set}"]`);
 
@@ -216,23 +212,23 @@ test('tapping a type count shows the setup sheet count and every change to it', 
 }) => {
 	// Trevor (2026-10-20): a small info popup, like definitions, with the base and each modifier.
 	await selectionFor(page, 8);
-	await select(page, 'Baron');
+	await select(page, 'Railroad Tycoon');
 	const before = await page.getByTestId('setup-counts').boundingBox();
 	await page.getByTestId('count-info-outsider').tap();
 	const info = page.getByTestId('count-info');
 	await expect(info).toBeVisible();
 	await expect(info).toContainText('Setup sheet, 8 players1');
-	await expect(info).toContainText(/Baron\s*: \+2 Outsiders/);
+	await expect(info).toContainText(/Railroad Tycoon\s*: \+2 Outcasts/);
 	await expect(info).toContainText('Expected3');
 	await expect(info).toContainText('Chosen0');
 	// An overlay: the counts don't move.
 	expect(await page.getByTestId('setup-counts').boundingBox()).toEqual(before);
 	await page.keyboard.press('Escape');
 	await expect(info).toBeHidden();
-	// Townsfolk make room for the Outsiders, so the Baron explains them too.
+	// Citizens make room for the Outcasts, so the Railroad Tycoon explains them too.
 	await page.getByTestId('count-info-townsfolk').tap();
 	await expect(info).toContainText('Setup sheet, 8 players5');
-	await expect(info).toContainText(/Baron\s*: \+2 Outsiders/);
+	await expect(info).toContainText(/Railroad Tycoon\s*: \+2 Outcasts/);
 	await expect(info).toContainText('Expected3');
 	// Tapping the open count again closes it (Trevor, 2026-10-28).
 	await page.getByTestId('count-info-townsfolk').tap();
@@ -240,37 +236,37 @@ test('tapping a type count shows the setup sheet count and every change to it', 
 });
 
 test(
-	'selection counts against the setup sheet and explains the Drunk',
+	'selection counts against the setup sheet and explains the Impostor',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await selectionFor(page, 6);
-		await select(page, 'Washerwoman', 'Empath', 'Monk', 'Drunk', 'Poisoner', 'Imp');
-		// Adding the Drunk asks nothing (Trevor, 2026-10-16): the Drunk has no token in the bag,
-		// so the check asks for one more Townsfolk, and who is the Drunk is decided after the draw.
+		await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Impostor', 'Apothecary', 'Outlaw');
+		// Adding the Impostor asks nothing (Trevor, 2026-10-16): the Impostor has no token in the bag,
+		// so the check asks for one more Citizen, and who is the Impostor is decided after the draw.
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		const check = page.getByTestId('setup-check');
 		await expect(page.getByTestId('warning-count')).not.toHaveText('0');
-		await expect(check).toContainText(/Drunk\s*: \+1 Townsfolk in the bag/);
-		await select(page, 'Chef');
-		await expect(choice(page, 'Drunk')).toHaveAttribute('aria-pressed', 'true');
+		await expect(check).toContainText(/Impostor\s*: \+1 Citizen in the bag/);
+		await select(page, 'Card Counter');
+		await expect(choice(page, 'Impostor')).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.getByTestId('count-townsfolk')).toHaveText('4');
 		await expect(page.getByTestId('count-outsider')).toHaveText('1');
 		await expect(page.getByTestId('warning-count')).toHaveText('0');
 		await noSidewaysScroll(page);
 
-		// A Baron needs two more Outsiders: the counts and the check say so, but nothing blocks.
-		await select(page, 'Baron');
+		// A Railroad Tycoon needs two more Outcasts: the counts and the check say so, but nothing blocks.
+		await select(page, 'Railroad Tycoon');
 		await expect(page.getByTestId('warning-count')).not.toHaveText('0');
 		await openStep(page, 'Players');
 		// The check is on the Players step, not behind a button.
 		await expect(page.getByRole('button', { name: /Check/ })).toHaveCount(0);
 		await expect(check).toBeVisible();
-		await expect(check).toContainText(/Baron\s*: \+2 Outsiders/);
-		await select(page, 'Baron');
+		await expect(check).toContainText(/Railroad Tycoon\s*: \+2 Outcasts/);
+		await select(page, 'Railroad Tycoon');
 
 		// The selection is kept on the device.
 		await page.reload();
-		await expect(choice(page, 'Drunk')).toHaveAttribute('aria-pressed', 'true');
+		await expect(choice(page, 'Impostor')).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.getByTestId('warning-count')).toHaveText('0');
 
 		// Clear is an icon by the search and says what it discards before clearing.
@@ -288,14 +284,14 @@ test('characters can be searched by name or ability', async ({ page }) => {
 	await selectionFor(page, 5);
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
 	await search.fill('pairs of EVIL');
-	await expect(choice(page, 'Chef')).toBeVisible();
-	await expect(choice(page, 'Imp')).toHaveCount(0);
+	await expect(choice(page, 'Card Counter')).toBeVisible();
+	await expect(choice(page, 'Outlaw')).toHaveCount(0);
 	await search.press('Enter');
 	await expect(search).not.toBeFocused();
-	await choice(page, 'Chef').tap();
+	await choice(page, 'Card Counter').tap();
 	await page.getByRole('button', { name: 'Clear search' }).tap();
-	await expect(choice(page, 'Imp')).toBeVisible();
-	await expect(choice(page, 'Chef')).toHaveAttribute('aria-pressed', 'true');
+	await expect(choice(page, 'Outlaw')).toBeVisible();
+	await expect(choice(page, 'Card Counter')).toHaveAttribute('aria-pressed', 'true');
 	await search.fill('zzzz');
 	await expect(page.getByTestId('character-picker')).toHaveText('No matches');
 });
@@ -303,12 +299,12 @@ test('characters can be searched by name or ability', async ({ page }) => {
 // Trevor, 2026-10-19: with Stowed Away, "the 0-2 travelers should show themselves in the
 // calculation". Rule: https://beardytas.com/garden-of-djinn/stowed-away/
 test(
-	'Stowed Away: up to 2 Travellers count in the bag, the rest for fewer players',
+	'Stowed Away: up to 2 Strangers count in the bag, the rest for fewer players',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
 		await page.goto('/new');
-		await pickScript(page, 'Trouble Brewing');
+		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Stowed Away');
 		await expect(page).toHaveURL(/\/game\/[\w-]+/);
@@ -316,59 +312,60 @@ test(
 		await page.goto(`/game/${gameId}/setup`);
 		await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
 
-		// The rule's Travellers are part of setup, so their section starts open.
+		// The rule's Strangers are part of setup, so their section starts open.
 		await openStep(page, 'Characters');
-		const header = page.getByRole('button', { name: 'Travellers', exact: true });
+		const header = page.getByRole('button', { name: 'Strangers', exact: true });
 		await expect(header).toHaveAttribute('aria-expanded', 'true');
 		const travellers = page.locator('[data-testid="setup-counts"] [data-type="traveller"]');
 		await expect(travellers).toContainText('0/ 0–2');
 		await expect(travellers).toHaveAttribute('data-ok', '');
 
-		// Two Travellers: the other counts are for 6 players (https://wiki.bloodontheclocktower.com/Setup).
-		await select(page, 'Scapegoat', 'Gunslinger');
+		// Two Strangers: the other counts are for 6 players.
+		await select(page, 'Fall Guy', 'Quick Draw');
 		await expect(travellers).toContainText('2/ 0–2');
 		await expect(travellers).toHaveAttribute('data-ok', '');
 		await expect(
 			page.locator('[data-testid="setup-counts"] [data-type="townsfolk"]')
 		).toContainText('/ 3');
 		// A third is more than the rule allows.
-		await select(page, 'Beggar');
+		await select(page, 'Panhandler');
 		await expect(travellers).not.toHaveAttribute('data-ok', '');
 		await noSidewaysScroll(page);
 	}
 );
 
-// Trevor, 2026-10-18: Travellers in the bag, the recommended ones listed first and every
+// Trevor, 2026-10-18: Strangers in the bag, the recommended ones listed first and every
 // other one found through a searchable dialog.
-test("Travellers can join the bag: the edition's are listed, the rest are a search away", async ({
+test("Strangers can join the bag: the edition's are listed, the rest are a search away", async ({
 	page
 }) => {
 	await selectionFor(page, 8);
 	// Rarely in play, so the section starts closed (Trevor, 2026-10-18); its header opens it.
-	const header = page.getByRole('button', { name: 'Travellers', exact: true });
+	const header = page.getByRole('button', { name: 'Strangers', exact: true });
 	await expect(header).toHaveAttribute('aria-expanded', 'false');
 	await header.tap();
-	// Trouble Brewing's own Travellers are listed without being on its sheet.
-	await expect(choice(page, 'Scapegoat')).toBeVisible();
-	await expect(choice(page, 'Harlot')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Add a Traveller' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'All Travellers' });
-	await dialog.getByRole('searchbox').fill('Harlot');
-	await dialog.getByRole('button', { name: /^Harlot/ }).tap();
-	await expect(dialog.getByRole('button', { name: /^Harlot/ })).toHaveAttribute(
+	// First Round's own Strangers are listed without being on its sheet.
+	await expect(choice(page, 'Fall Guy')).toBeVisible();
+	await expect(choice(page, 'Late Caller')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add a Stranger' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'All Strangers' });
+	await dialog.getByRole('searchbox').fill('Late Caller');
+	await dialog.getByRole('button', { name: /^Late Caller/ }).tap();
+	await expect(dialog.getByRole('button', { name: /^Late Caller/ })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
-	await expect(choice(page, 'Harlot')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('li', { has: choice(page, 'Harlot') })).toContainText('Not on script');
-	await expect(page.locator('li', { has: choice(page, 'Scapegoat') })).not.toContainText(
+	await expect(choice(page, 'Late Caller')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('li', { has: choice(page, 'Late Caller') })).toContainText(
+		'Not on script'
+	);
+	await expect(page.locator('li', { has: choice(page, 'Fall Guy') })).not.toContainText(
 		'Not on script'
 	);
 	await expect(page.getByTestId('count-traveller')).toHaveText('1');
-	// A Traveller is one more player, leaving the other counts for 8 (Trevor, 2026-10-24;
-	// https://wiki.bloodontheclocktower.com/Travellers).
+	// A Stranger is one more player, leaving the other counts for 8 (Trevor, 2026-10-24;
 	for (const [type, expected] of [
 		['townsfolk', '/ 5'],
 		['outsider', '/ 1'],
@@ -376,51 +373,51 @@ test("Travellers can join the bag: the edition's are listed, the rest are a sear
 		['demon', '/ 1']
 	])
 		await expect(page.getByTestId(`count-info-${type}`)).toContainText(expected);
-	// Taken out, a Traveller not recommended leaves the list for its Add dialog again, while
+	// Taken out, a Stranger not recommended leaves the list for its Add dialog again, while
 	// a recommended one stays listed (Trevor, 2026-10-31).
-	await choice(page, 'Harlot').tap();
-	await expect(choice(page, 'Harlot')).toHaveCount(0);
-	await choice(page, 'Scapegoat').tap();
-	await choice(page, 'Scapegoat').tap();
-	await expect(choice(page, 'Scapegoat')).toHaveAttribute('aria-pressed', 'false');
+	await choice(page, 'Late Caller').tap();
+	await expect(choice(page, 'Late Caller')).toHaveCount(0);
+	await choice(page, 'Fall Guy').tap();
+	await choice(page, 'Fall Guy').tap();
+	await expect(choice(page, 'Fall Guy')).toHaveAttribute('aria-pressed', 'false');
 	await noSidewaysScroll(page);
 });
 
-// Trevor, 2026-10-18: Fabled and Loric on the Characters screen, closed at first; they join
+// Trevor, 2026-10-18: Omens and Edicts on the Characters screen, closed at first; they join
 // the game as rule characters, never the bag.
-test('Fabled and Loric are added from their own closed sections, not to the bag', async ({
+test('Omens and Edicts are added from their own closed sections, not to the bag', async ({
 	page
 }) => {
 	await selectionFor(page, 8);
-	for (const name of ['Fabled', 'Loric'])
+	for (const name of ['Omens', 'Edicts'])
 		await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
 			'aria-expanded',
 			'false'
 		);
-	await page.getByRole('button', { name: 'Add a Fabled' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'All Fabled' });
-	await dialog.getByRole('searchbox').fill('Sentinel');
-	await dialog.getByRole('button', { name: /^Sentinel/ }).tap();
+	await page.getByRole('button', { name: 'Add an Omen' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'All Omens' });
+	await dialog.getByRole('searchbox').fill('Loose Headcount');
+	await dialog.getByRole('button', { name: /^Loose Headcount/ }).tap();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	// Its section opens to show it.
-	await expect(page.getByRole('button', { name: 'Fabled', exact: true })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Omens', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'true'
 	);
-	await expect(choice(page, 'Sentinel')).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('li', { has: choice(page, 'Sentinel') })).toContainText(
+	await expect(choice(page, 'Loose Headcount')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('li', { has: choice(page, 'Loose Headcount') })).toContainText(
 		'Not on script'
 	);
 	// In play as a rule character, so the bag's counts don't change.
 	for (const type of ['townsfolk', 'outsider', 'minion', 'demon', 'traveller'])
 		await expect(page.getByTestId(`count-${type}`)).toHaveText('0');
 	// A tap takes it out again, and it goes back to its Add dialog (Trevor, 2026-10-31).
-	await choice(page, 'Sentinel').tap();
-	await expect(choice(page, 'Sentinel')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Add a Fabled' }).tap();
-	await dialog.getByRole('searchbox').fill('Sentinel');
-	await expect(dialog.getByRole('button', { name: /^Sentinel/ })).toHaveAttribute(
+	await choice(page, 'Loose Headcount').tap();
+	await expect(choice(page, 'Loose Headcount')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add an Omen' }).tap();
+	await dialog.getByRole('searchbox').fill('Loose Headcount');
+	await expect(dialog.getByRole('button', { name: /^Loose Headcount/ })).toHaveAttribute(
 		'aria-pressed',
 		'false'
 	);
@@ -434,12 +431,12 @@ test('character selection takes more than 20 players, and New game has no count'
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();
 	await expect(page.getByTestId('player-count')).toHaveCount(0);
 
 	await selectionFor(page, 20);
-	// Beyond 15 the sheet's 15+ column applies (https://wiki.bloodontheclocktower.com/Setup).
+	// Beyond 15 the sheet's 15+ column applies.
 	await expect(page.getByTestId('setup-table').locator('thead [data-current]')).toHaveText('15+');
 	await setPlayers(page, 21);
 	await expect(page.getByTestId('player-count')).toHaveText('21');
@@ -457,7 +454,7 @@ test('lowering the player count in character selection takes the extra seats awa
 		.getByRole('button', { name: '5 players', exact: true })
 		.tap();
 	await expect(page.getByTestId('player-count')).toHaveText('5');
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	await expect(page.getByRole('button', { name: /^Tile \d+$/ })).toHaveCount(5);
@@ -465,8 +462,8 @@ test('lowering the player count in character selection takes the extra seats awa
 	await expect(page.getByTestId('seat')).toHaveCount(5);
 });
 
-// Trevor, 2026-10-18: with every Trouble Brewing character chosen for 20 players the bag
-// holds 21 tiles (the Drunk shares a Townsfolk's); confirmed anyway, the last tile is drawn
+// Trevor, 2026-10-18: with every First Round character chosen for 20 players the bag
+// holds 21 tiles (the Impostor shares a Citizen's); confirmed anyway, the last tile is drawn
 // to a new seat rather than left in the bag.
 test(
 	'a bag with more tiles than seats draws the extra tiles to new seats',
@@ -504,20 +501,20 @@ test(
 // Trevor, 2026-10-18: a button to list only the chosen characters, together with the search.
 test('Show only selected lists just the chosen characters and still searches', async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Chef', 'Empath', 'Imp');
+	await select(page, 'Card Counter', 'Piano Player', 'Outlaw');
 	const only = page.getByRole('button', { name: 'Show only selected' });
 	await only.tap();
 	await expect(only).toHaveAttribute('aria-pressed', 'true');
-	await expect(choice(page, 'Washerwoman')).toHaveCount(0);
-	await expect(choice(page, 'Chef')).toBeVisible();
+	await expect(choice(page, 'Barkeep')).toHaveCount(0);
+	await expect(choice(page, 'Card Counter')).toBeVisible();
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
 	await search.fill('pairs of EVIL');
-	await expect(choice(page, 'Chef')).toBeVisible();
-	await expect(choice(page, 'Empath')).toHaveCount(0);
+	await expect(choice(page, 'Card Counter')).toBeVisible();
+	await expect(choice(page, 'Piano Player')).toHaveCount(0);
 	await search.fill('');
 	await only.tap();
 	await expect(only).toHaveAttribute('aria-pressed', 'false');
-	await expect(choice(page, 'Washerwoman')).toBeVisible();
+	await expect(choice(page, 'Barkeep')).toBeVisible();
 	await noSidewaysScroll(page);
 });
 
@@ -525,7 +522,7 @@ test('Random label order mixes the bag tile labels, so colours are not always a 
 	page
 }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const bag = page.getByRole('list', { name: 'Bag' }).getByRole('button');
@@ -566,7 +563,7 @@ test('Random label order mixes the bag tile labels, so colours are not always a 
 
 test('bag tiles can show kanji numerals or Norse runes', async ({ page }, info) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const settings = page.getByTestId('bag-settings');
@@ -595,7 +592,7 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	page
 }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const tile = page.getByRole('button', { name: 'Tile 1', exact: true });
@@ -610,7 +607,7 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await (await pageAction(page, 'Bag draw')).tap();
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
-	await page.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
+	await page.getByRole('button', { name: 'Last Orders', exact: true }).tap();
 	await page.getByRole('combobox', { name: 'Bag tile labels' }).tap();
 	await page.getByRole('option', { name: 'Letters' }).tap();
 	await page.keyboard.press('Escape');
@@ -666,7 +663,7 @@ test('bag tiles show numbers, letters, symbols, colours, emoji or a random mix, 
 
 test('with Require a name, the token stays hidden until a name is given', async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	// One cog: Bag draw, with All settings inside (Trevor, 2026-10-24).
 	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await openStep(page, 'Players');
@@ -674,7 +671,7 @@ test('with Require a name, the token stays hidden until a name is given', async 
 	await page.getByTestId('bag-settings').getByRole('button', { name: 'All settings' }).tap();
 	// Bag draw's own copy of the switch is still on the page while that dialog closes.
 	const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
-	await settings.getByRole('button', { name: 'Blood on the Clocktower', exact: true }).tap();
+	await settings.getByRole('button', { name: 'Last Orders', exact: true }).tap();
 	await settings.getByText('Require a name before drawing', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await buildBag(page);
@@ -704,7 +701,7 @@ test('with no room, the draw offers no names, even ones kept by earlier builds',
 	await page.evaluate(() =>
 		localStorage.setItem('grim-games:player-names:v1', JSON.stringify(['Ana', 'Alex']))
 	);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	// Nothing to pick and no name needed: the token shows straight away.
@@ -734,7 +731,7 @@ test("the player picks their name from the room's phones", async ({ page, browse
 	await expect(page.getByRole('list', { name: 'Spectators' })).toContainText('Alex');
 
 	await page.goto(setup);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
@@ -781,7 +778,7 @@ test('the draw starts with no name and offers the open seats and phones', async 
 	await expect(page.getByRole('list', { name: 'Spectators' })).toContainText('Alex');
 
 	await page.goto(setup);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
@@ -844,7 +841,7 @@ test('the names come before the token, marking shared names and phones with no n
 	await join();
 
 	await page.goto(setup);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	const reveal = page.getByTestId('reveal');
@@ -914,7 +911,7 @@ test('a player whose phone sleeps stays in the names list', async ({ page, brows
 	await expect(players).toContainText('Alex');
 
 	await page.goto(setup);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByRole('button', { name: 'Tile 1', exact: true }).tap();
 	await expect.poll(() => names(page.getByTestId('reveal'))).toEqual(['Alex', 'Ben']);
@@ -925,11 +922,11 @@ test('type groups and the setup sheet close from their header and stay closed', 
 	page
 }) => {
 	await selectionFor(page, 5);
-	const townsfolk = page.getByRole('button', { name: 'Townsfolk', exact: true });
+	const townsfolk = page.getByRole('button', { name: 'Citizens', exact: true });
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'true');
 	await townsfolk.tap();
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'false');
-	await expect(choice(page, 'Chef')).toBeHidden();
+	await expect(choice(page, 'Card Counter')).toBeHidden();
 	await openStep(page, 'Players');
 	await page.getByRole('button', { name: 'Setup sheet', exact: true }).tap();
 	await expect(page.getByTestId('setup-table')).toBeHidden();
@@ -940,11 +937,11 @@ test('type groups and the setup sheet close from their header and stay closed', 
 		'false'
 	);
 	await openStep(page, 'Characters');
-	await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Citizens', exact: true })).toHaveAttribute(
 		'aria-expanded',
 		'false'
 	);
-	await expect(choice(page, 'Imp')).toBeVisible();
+	await expect(choice(page, 'Outlaw')).toBeVisible();
 });
 
 test('a character picked by Random looks the same as one picked by hand', async ({ page }) => {
@@ -976,8 +973,8 @@ test('a character picked by Random looks the same as one picked by hand', async 
 
 test('building a bag with errors asks the Storyteller to confirm them', async ({ page }) => {
 	await selectionFor(page, 5);
-	// No Demon, and one character short.
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner');
+	// No Beast, and one character short.
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary');
 	await buildBag(page);
 	const errors = page.getByTestId('build-errors');
 	await expect(errors).toBeVisible();
@@ -993,7 +990,7 @@ test('building a bag with errors asks the Storyteller to confirm them', async ({
 
 test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	await expect(page.getByRole('list', { name: 'Bag' }).getByRole('listitem')).toHaveCount(5);
@@ -1044,7 +1041,7 @@ test('the draw reveals tiles, keeps a held tile and lands on seats', async ({ pa
 	// The last step is the board's setup reminders tray, not a list in the draw.
 	await page
 		.getByRole('navigation', { name: 'Setup', exact: true })
-		.getByRole('link', { name: 'Grimoire' })
+		.getByRole('link', { name: 'Binder' })
 		.tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+(#setup-reminders)?$/);
 	await expect(page.getByRole('button', { name: /^Seat 1: Ana, / })).toBeVisible();
@@ -1067,7 +1064,7 @@ test.describe('in a computer window', () => {
 		page
 	}) => {
 		await page.goto('/new');
-		await chooseScript(page, 'Trouble Brewing');
+		await chooseScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await page.getByRole('combobox', { name: 'Players', exact: true }).click();
@@ -1087,13 +1084,13 @@ test.describe('in a computer window', () => {
 		const search = page.getByRole('searchbox', { name: 'Search characters' });
 		await page.keyboard.press('/');
 		await expect(search).toBeFocused();
-		await page.keyboard.type('imp');
-		await expect(choice(page, 'Chef')).toHaveCount(0);
+		await page.keyboard.type('outlaw');
+		await expect(choice(page, 'Card Counter')).toHaveCount(0);
 		await page.keyboard.press('Escape');
 		await expect(search).toHaveValue('');
-		await expect(choice(page, 'Chef')).toBeVisible();
+		await expect(choice(page, 'Card Counter')).toBeVisible();
 
-		for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+		for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 			await choice(page, name).click();
 		await page.getByRole('button', { name: 'Build bag' }).click();
 		await expect(page).toHaveURL(/\/draw$/);
@@ -1115,44 +1112,52 @@ test.describe('in a computer window', () => {
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Drunk: the Drunk has no token in the bag; one more
-// Townsfolk goes in, and the Storyteller marks who is the Drunk once the tokens come back
+// The Impostor has no token in the bag; one more
+// Citizen goes in, and the Storyteller marks who is the Impostor once the tokens come back
 // (Trevor, 2026-10-16).
 test(
-	'a Drunk game draws only Townsfolk tokens and offers Is The Drunk on the board',
+	'an Impostor game draws only Citizen tokens and offers Is The Impostor on the board',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await selectionFor(page, 6);
-		await select(page, 'Washerwoman', 'Empath', 'Monk', 'Chef', 'Drunk', 'Poisoner', 'Imp');
+		await select(
+			page,
+			'Barkeep',
+			'Piano Player',
+			'Deputy',
+			'Card Counter',
+			'Impostor',
+			'Apothecary',
+			'Outlaw'
+		);
 		await expect(page.getByTestId('warning-count')).toHaveText('0');
 		await buildBag(page);
 		await expect(page.getByRole('button', { name: /^Tile \d$/ })).toHaveCount(6);
 		for (let n = 1; n <= 6; n++) {
 			await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
-			await expect(page.getByTestId('reveal')).not.toContainText('Drunk');
+			await expect(page.getByTestId('reveal')).not.toContainText('Impostor');
 			await page.getByRole('button', { name: 'Confirm' }).tap();
 		}
 		await page
 			.getByRole('navigation', { name: 'Setup', exact: true })
-			.getByRole('link', { name: 'Grimoire' })
+			.getByRole('link', { name: 'Binder' })
 			.tap();
-		await expect(page.getByText('Is The Drunk')).toBeVisible();
-		// It comes first in the bank's setup reminders, before the Washerwoman's, as too important to
+		await expect(page.getByText('Is The Impostor')).toBeVisible();
+		// It comes first in the bank's setup reminders, before the Barkeep's, as too important to
 		// miss (Trevor, 2026-10-27).
 		const bank = page.getByRole('list', { name: 'Reminder bank' });
 		await expect(bank.getByRole('button', { name: 'Wrong reminder' })).toHaveCount(1);
-		await expect(bank.getByRole('listitem').first()).toContainText('Is The Drunk');
+		await expect(bank.getByRole('listitem').first()).toContainText('Is The Impostor');
 	}
 );
 
-// The No Dashii's Townsfolk neighbours are poisoned from setup (Trevor, 2026-10-17;
-// https://wiki.bloodontheclocktower.com/No_Dashii): the board offers both tokens after the draw.
+// The Plague Rider's Citizen neighbours are poisoned from setup (Trevor, 2026-10-17): the board offers both tokens after the draw.
 test(
-	'a No Dashii game offers its two Poisoned tokens on the board after the draw',
+	'a Plague Rider game offers its two Poisoned tokens on the board after the draw',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await selectionFor(page, 5, 'Sects & Violets');
-		await select(page, 'Clockmaker', 'Dreamer', 'Mathematician', 'Witch', 'No Dashii');
+		await selectionFor(page, 5, 'Loose Talk');
+		await select(page, 'Surveyor', 'Hypnotist', 'Auditor', 'Hexer', 'Plague Rider');
 		await buildBag(page);
 		for (let n = 1; n <= 5; n++) {
 			await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
@@ -1160,7 +1165,7 @@ test(
 		}
 		await page
 			.getByRole('navigation', { name: 'Setup', exact: true })
-			.getByRole('link', { name: 'Grimoire' })
+			.getByRole('link', { name: 'Binder' })
 			.tap();
 		await expect(
 			page
@@ -1180,8 +1185,8 @@ test("setup opens the players' join code and QR", async ({ page }) => {
 });
 
 // Factual script checks from the Ravenswood Studio review (Trevor, 2026-10-16): jinxed pairs
-// in play, and a Choirboy whose King isn't on the script can't be fixed by a swap
-// (https://wiki.bloodontheclocktower.com/Choirboy). Warnings only.
+// in play, and a Bell Ringer whose Cattle Baron isn't on the script can't be fixed by a swap
+//. Warnings only.
 test(
 	'the setup check lists jinxed pairs in play and says when a required character is off the script',
 	{ tag: '@rule-check' },
@@ -1193,20 +1198,20 @@ test(
 			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
-					{ id: '_meta', name: 'Jinx Check' },
-					'choirboy',
-					'chef',
-					'empath',
-					'magician',
-					'spy',
-					'imp'
+					{ id: '_meta', name: 'Clash Check' },
+					'bellringer',
+					'cardcounter',
+					'pianoplayer',
+					'illusionist',
+					'peepingtom',
+					'outlaw'
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(libraryItem(page, 'Jinx Check')).toBeVisible();
+		await expect(libraryItem(page, 'Clash Check')).toBeVisible();
 
 		await page.goto('/new');
-		await pickScript(page, 'Jinx Check');
+		await pickScript(page, 'Clash Check');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		await setPlayers(page, 5);
@@ -1215,27 +1220,29 @@ test(
 
 		const check = page.getByTestId('setup-check');
 		await openStep(page, 'Characters');
-		for (const name of ['Choirboy', 'Magician', 'Spy', 'Imp'])
+		for (const name of ['Bell Ringer', 'Illusionist', 'Peeping Tom', 'Outlaw'])
 			await page.getByRole('button', { name, exact: true }).tap();
-		await expect(check).toContainText(/Magician\s*and\s*Spy/);
+		await expect(check).toContainText(/Illusionist\s*and\s*Peeping Tom/);
 		// Each jinxed character shows its partner's icon where a star used to be (Trevor, 2026-10-19).
 		const partners = (id: string) =>
 			page.locator(`.ring-row:has([data-character-id="${id}"]) [data-testid="jinx-partners"]`);
-		await expect(partners('magician').locator('[data-partner]')).toHaveAttribute(
+		await expect(partners('illusionist').locator('[data-partner]')).toHaveAttribute(
 			'data-partner',
-			'spy'
+			'peepingtom'
 		);
-		await expect(partners('magician')).toHaveAttribute('title', 'Jinx with Spy');
-		await expect(partners('spy').locator('[data-partner]')).toHaveAttribute(
+		await expect(partners('illusionist')).toHaveAttribute('title', 'Clash with Peeping Tom');
+		await expect(partners('peepingtom').locator('[data-partner]')).toHaveAttribute(
 			'data-partner',
-			'magician'
+			'illusionist'
 		);
-		await expect(partners('choirboy').locator('[data-partner]')).toHaveCount(0);
-		// No Djinn line: jinxes are enough (Trevor, 2026-10-17).
-		await expect(check).not.toContainText('Djinn');
-		await expect(check).toContainText('Choirboy needs the King in play. It isn’t on the script.');
-		// The Warnings list says it once, without the swap advice it gives when the King is there.
-		await expect(check.locator('.warn li').filter({ hasText: 'swap a Townsfolk' })).toHaveCount(0);
+		await expect(partners('bellringer').locator('[data-partner]')).toHaveCount(0);
+		// No House Exceptions line: jinxes are enough (Trevor, 2026-10-17).
+		await expect(check).not.toContainText('House Exceptions');
+		await expect(check).toContainText(
+			'Bell Ringer needs the Cattle Baron in play. It isn’t on the script.'
+		);
+		// The Warnings list says it once, without the swap advice it gives when the Cattle Baron is there.
+		await expect(check.locator('.warn li').filter({ hasText: 'swap a Citizen' })).toHaveCount(0);
 	}
 );
 
@@ -1253,17 +1260,17 @@ test(
 			JSON.stringify([
 				{ id: '_meta', name: 'Custom Check' },
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
-					ability: 'Each night*, choose a player: they are safe from the Demon tonight.',
+					ability: 'Each night*, choose a player: they are safe from the Beast tonight.',
 					reminders: ['Lit'],
-					otherNightReminder: 'The Lamplighter chooses a player.'
+					otherNightReminder: 'The Lampkeeper chooses a player.'
 				},
-				'chef',
-				'empath',
-				'spy',
-				'imp'
+				'cardcounter',
+				'pianoplayer',
+				'peepingtom',
+				'outlaw'
 			])
 		);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
@@ -1279,13 +1286,13 @@ test(
 		const unchecked = check.getByTestId('custom-unchecked');
 		await expect(unchecked).toHaveCount(0);
 		await openStep(page, 'Characters');
-		await page.getByRole('button', { name: 'Lamplighter', exact: true }).tap();
+		await page.getByRole('button', { name: 'Lampkeeper', exact: true }).tap();
 		await openStep(page, 'Players');
-		await expect(unchecked).toContainText('Lamplighter');
-		const row = check.getByTestId('own-character-lamplighter');
+		await expect(unchecked).toContainText('Lampkeeper');
+		const row = check.getByTestId('own-character-lampkeeper');
 		await expect(row).toContainText('Not checked');
 
-		await row.getByRole('button', { name: 'Check the Lamplighter' }).tap();
+		await row.getByRole('button', { name: 'Check the Lampkeeper' }).tap();
 		const sheet = page.getByTestId('own-check');
 		await expect(sheet.getByTestId('own-check-first-night')).toContainText('None');
 		const other = sheet.getByTestId('own-check-other-nights');
@@ -1302,9 +1309,9 @@ test(
 		);
 		await builder
 			.getByTestId('night-place-other')
-			.getByRole('button', { name: /^Minions/ })
+			.getByRole('button', { name: /^Henchmen/ })
 			.tap();
-		const stage = page.getByRole('dialog', { name: 'Minions' });
+		const stage = page.getByRole('dialog', { name: 'Henchmen' });
 		await stage.getByRole('button', { name: 'Start of the stage' }).tap();
 		await expect(stage).toBeHidden();
 		await page
@@ -1322,7 +1329,7 @@ test(
 
 		// The check is kept on this device.
 		await page.reload();
-		await expect(page.getByTestId('own-character-lamplighter')).toContainText('Checked');
+		await expect(page.getByTestId('own-character-lampkeeper')).toContainText('Checked');
 	}
 );
 
@@ -1332,12 +1339,12 @@ test('empty setup check sections are closed and open when something appears', as
 	await selectionFor(page, 8);
 	const check = page.getByTestId('setup-check');
 	await openStep(page, 'Players');
-	const jinxes = check.getByRole('button', { name: 'Jinxes' });
+	const jinxes = check.getByRole('button', { name: 'Clashes' });
 	await expect(jinxes).toHaveAttribute('aria-expanded', 'false');
 	const warnings = check.getByRole('button', { name: 'Warnings' });
 	await expect(warnings).toHaveAttribute('aria-expanded', 'false');
 	await openStep(page, 'Characters');
-	await page.getByRole('button', { name: 'Imp', exact: true }).tap();
+	await page.getByRole('button', { name: 'Outlaw', exact: true }).tap();
 	await openStep(page, 'Players');
 	await expect(warnings).toHaveAttribute('aria-expanded', 'true');
 	await expect(check.locator('.warn li').first()).toBeVisible();
@@ -1347,72 +1354,72 @@ test('empty setup check sections are closed and open when something appears', as
 // 2026-10-18).
 test("tapping a character's icon opens its page without choosing it", async ({ page }) => {
 	await selectionFor(page, 8);
-	await page.getByRole('button', { name: 'About the Imp' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Imp' });
+	await page.getByRole('button', { name: 'About the Outlaw' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Outlaw' });
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Imp', exact: true })).toHaveAttribute(
+	await expect(page.getByRole('button', { name: 'Outlaw', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'false'
 	);
-	await page.getByRole('button', { name: 'Imp', exact: true }).tap();
-	await expect(page.getByRole('button', { name: 'Imp', exact: true })).toHaveAttribute(
+	await page.getByRole('button', { name: 'Outlaw', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Outlaw', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
 });
 
-test('the Bluffs step fills the Demon’s set from the good characters not in play', async ({
+test('the Bluffs step fills the Beast’s set from the good characters not in play', async ({
 	page
 }) => {
-	// Trevor, 2026-12-22: "Steps". A Demon bluff is a good character not in play
-	// (https://wiki.bloodontheclocktower.com/Demon).
+	// Trevor, 2026-12-22: "Steps". A Beast bluff is a good character not in play
+	//.
 	await selectionFor(page, 8);
 	const tab = page.getByRole('tab', { name: /^Bluffs/ });
 	await expect(tab).toHaveText('Bluffs 0/3');
-	await select(page, 'Empath', 'Imp');
+	await select(page, 'Piano Player', 'Outlaw');
 	// The main button names the step after this one until the bluffs are chosen.
 	await expect(page.getByTestId('setup-next')).toHaveText('Bluffs');
 	await page.getByTestId('setup-next').tap();
 	await expect(tab).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByTestId('setup-next')).toHaveText('Build bag');
 	const demon = bluffSet(page, 0);
-	await expect(demon.getByRole('heading')).toHaveText(/Bluffs for\s*Imp/);
+	await expect(demon.getByRole('heading')).toHaveText(/Bluffs for\s*Outlaw/);
 	const picker = page.getByTestId('character-picker').filter({ visible: true });
-	await expect(picker.getByRole('button', { name: 'Chef', exact: true })).toBeVisible();
-	for (const name of ['Empath', 'Imp', 'Poisoner'])
+	await expect(picker.getByRole('button', { name: 'Card Counter', exact: true })).toBeVisible();
+	for (const name of ['Piano Player', 'Outlaw', 'Apothecary'])
 		await expect(picker.getByRole('button', { name, exact: true })).toHaveCount(0);
 	// Three places wait at the top, so choosing never pushes the list.
 	const height = async () => (await demon.boundingBox())!.height;
 	const before = await height();
-	for (const name of ['Chef', 'Soldier', 'Saint']) {
+	for (const name of ['Card Counter', 'Sheriff', 'Folk Hero']) {
 		await choice(page, name).tap();
 		await expect(demon).toContainText(name);
 	}
 	expect(await height()).toBeCloseTo(before, 0);
 	await expect(tab).toHaveText('Bluffs 3/3');
 	// A fourth is refused; one of the three can come out, from its place or the list.
-	await choice(page, 'Monk').tap();
-	await expect(choice(page, 'Monk')).toHaveAttribute('aria-pressed', 'false');
-	await demon.getByRole('button', { name: 'Remove Soldier' }).tap();
-	await expect(choice(page, 'Soldier')).toHaveAttribute('aria-pressed', 'false');
-	await choice(page, 'Soldier').tap();
+	await choice(page, 'Deputy').tap();
+	await expect(choice(page, 'Deputy')).toHaveAttribute('aria-pressed', 'false');
+	await demon.getByRole('button', { name: 'Remove Sheriff' }).tap();
+	await expect(choice(page, 'Sheriff')).toHaveAttribute('aria-pressed', 'false');
+	await choice(page, 'Sheriff').tap();
 	await noSidewaysScroll(page);
 	// Each is tagged on the Characters step, and stays out of the bag. Chosen for the bag too, it
 	// is flagged, not dropped (warn, don't lock).
 	await openStep(page, 'Characters');
 	await expect(page.getByTestId('bluff-tag').filter({ visible: true })).toHaveCount(3);
-	await expect(choice(page, 'Soldier')).toHaveAccessibleDescription('Demon bluff');
-	await expect(choice(page, 'Soldier')).toHaveAttribute('aria-pressed', 'false');
+	await expect(choice(page, 'Sheriff')).toHaveAccessibleDescription('Beast bluff');
+	await expect(choice(page, 'Sheriff')).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByTestId('setup-next')).toHaveText('Build bag');
-	await choice(page, 'Soldier').tap();
-	await expect(choice(page, 'Soldier')).toHaveAccessibleDescription('Demon bluff, in play');
+	await choice(page, 'Sheriff').tap();
+	await expect(choice(page, 'Sheriff')).toHaveAccessibleDescription('Beast bluff, in play');
 	await expect(page.getByTestId('setup-check')).toContainText(
-		/Soldier\s*is a Demon bluff and in play/
+		/Sheriff\s*is a Beast bluff and in play/
 	);
 	await openStep(page, 'Bluffs');
-	await expect(demon.locator('[data-in-play]')).toContainText('Soldier');
+	await expect(demon.locator('[data-in-play]')).toContainText('Sheriff');
 	// The Draw screen has none.
 	await buildBag(page);
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
@@ -1420,21 +1427,22 @@ test('the Bluffs step fills the Demon’s set from the good characters not in pl
 	await expect(page.getByTestId('setup-bluffs')).toHaveCount(0);
 });
 
-test('the Lunatic has their own bluff set, and more can be added, named and deleted', async ({
+test('the Pretender has their own bluff set, and more can be added, named and deleted', async ({
 	page
 }) => {
-	// Trevor, 2026-11-03 and 2026-12-22 ("what about alternate bluff sets?"). The Lunatic's "can
-	// even be characters that are in play" (https://wiki.bloodontheclocktower.com/Lunatic).
-	await selectionFor(page, 8, 'Bad Moon Rising');
-	await select(page, 'Sailor', 'Lunatic', 'Zombuul');
+	// Trevor, 2026-11-03 and 2026-12-22 ("what about alternate bluff sets?"). The Pretender's "can
+	// even be characters that are in play".
+	await selectionFor(page, 8, 'Bad Blood');
+	await select(page, 'Riverboat Captain', 'Pretender', 'Revenant');
 	await openStep(page, 'Bluffs');
 	const tab = page.getByRole('tab', { name: /^Bluffs/ });
 	await expect(tab).toHaveText('Bluffs 0/6');
 	await bluffSet(page, 1).tap();
-	await expect(bluffSet(page, 1).getByRole('heading')).toHaveText(/Bluffs for\s*Lunatic/);
-	await expect(choice(page, 'Lunatic')).toHaveCount(0);
-	for (const name of ['Sailor, In play', 'Professor', 'Goon']) await choice(page, name).tap();
-	// In play is no warning in the Lunatic's set.
+	await expect(bluffSet(page, 1).getByRole('heading')).toHaveText(/Bluffs for\s*Pretender/);
+	await expect(choice(page, 'Pretender')).toHaveCount(0);
+	for (const name of ['Riverboat Captain, In play', 'Doctor', 'Turncoat'])
+		await choice(page, name).tap();
+	// In play is no warning in the Pretender's set.
 	await expect(bluffSet(page, 1).locator('[data-in-play]')).toHaveCount(0);
 	await expect(tab).toHaveText('Bluffs 3/6');
 
@@ -1445,17 +1453,17 @@ test('the Lunatic has their own bluff set, and more can be added, named and dele
 	await dialog.getByRole('textbox', { name: 'Set name' }).fill('Backup');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bluffSet(page, 2).getByRole('heading')).toHaveText('Backup');
-	await choice(page, 'Fool').tap();
-	await expect(bluffSet(page, 2)).toContainText('Fool');
+	await choice(page, 'Rodeo Clown').tap();
+	await expect(bluffSet(page, 2)).toContainText('Rodeo Clown');
 	await noSidewaysScroll(page);
 	await bluffSet(page, 2).getByRole('button', { name: 'Name or delete this set' }).tap();
 	await dialog.getByRole('button', { name: 'Delete the Backup bluffs' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bluffSet(page, 2)).toHaveCount(0);
 
-	// Taking the Lunatic out takes their set along.
+	// Taking the Pretender out takes their set along.
 	await openStep(page, 'Characters');
-	await choice(page, 'Lunatic').tap();
+	await choice(page, 'Pretender').tap();
 	await openStep(page, 'Bluffs');
 	await expect(page.getByTestId('setup-bluff-set')).toHaveCount(1);
 	await expect(tab).toHaveText('Bluffs 0/3');
@@ -1464,7 +1472,7 @@ test('the Lunatic has their own bluff set, and more can be added, named and dele
 test('In play lines up at the end of every bluff row’s band', async ({ page }) => {
 	// Trevor, 2026-12-23: "In play placed weird": it sat midway between each name and the end.
 	await selectionFor(page, 8);
-	const inPlay = ['Chef', 'Investigator', 'Washerwoman', 'Librarian'];
+	const inPlay = ['Card Counter', 'Private Eye', 'Barkeep', 'Bookkeeper'];
 	await select(page, ...inPlay);
 	await openStep(page, 'Bluffs');
 	await page.getByRole('button', { name: 'Add a set' }).tap();
@@ -1493,9 +1501,9 @@ test('Characters and Bluffs have the same buttons, each changing only its own li
 }) => {
 	// Trevor, 2026-12-26: "Random in build the bag should only randomize that portion", and
 	// "Characters and bluffs should have identical button controls".
-	await selectionFor(page, 8, 'Bad Moon Rising');
-	await select(page, 'Lunatic');
-	await page.getByRole('button', { name: 'Lock Lunatic' }).tap();
+	await selectionFor(page, 8, 'Bad Blood');
+	await select(page, 'Pretender');
+	await page.getByRole('button', { name: 'Lock Pretender' }).tap();
 	const tab = page.getByRole('tab', { name: /^Bluffs/ });
 	const random = page.getByRole('button', { name: 'Random selection' });
 	const onlySelected = page.getByRole('button', { name: 'Show only selected' });
@@ -1547,24 +1555,24 @@ test('Characters and Bluffs have the same buttons, each changing only its own li
 	await expect(page.locator('.ring-row:visible')).toHaveCount(1);
 	await onlySelected.tap();
 
-	// The Lunatic's set: never their own token.
+	// The Pretender's set: never their own token.
 	await bluffSet(page, 1).tap();
 	await random.tap();
 	await expect(bluffSet(page, 1).locator('button[data-character-id]')).toHaveCount(3);
-	await expect(bluffSet(page, 1).locator('[data-character-id="lunatic"].place')).toHaveCount(0);
+	await expect(bluffSet(page, 1).locator('[data-character-id="pretender"].place')).toHaveCount(0);
 
 	// The characters are as they were, and another Random leaves every bluff where it was,
-	// never putting a Demon bluff in the bag.
+	// never putting a Beast bluff in the bag.
 	await openStep(page, 'Characters');
 	expect(await inBag()).toEqual(characters);
 	await openStep(page, 'Bluffs');
-	// The Lunatic's set is still the open one.
+	// The Pretender's set is still the open one.
 	const lunatics = await held(1);
 	expect(lunatics).toHaveLength(3);
 	await openStep(page, 'Characters');
 	for (let i = 0; i < 3; i++) {
 		await random.tap();
-		await expect(page.getByTestId('setup-check')).not.toContainText('is a Demon bluff');
+		await expect(page.getByTestId('setup-check')).not.toContainText('is a Beast bluff');
 	}
 	await openStep(page, 'Bluffs');
 	expect(await held(1)).toEqual(lunatics);
@@ -1577,9 +1585,9 @@ test(
 	'the Bluffs step says why nobody is shown any, and the main button skips it',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		// Demon Info needs 7 or more players (https://wiki.bloodontheclocktower.com/Glossary).
+		// Beast Info needs 7 or more players.
 		await selectionFor(page, 6);
-		await select(page, 'Imp');
+		await select(page, 'Outlaw');
 		await expect(page.getByTestId('setup-next')).toHaveText('Build bag');
 		await openStep(page, 'Bluffs');
 		await expect(page.getByTestId('bluffs-none')).toHaveText('None under 7 players');
@@ -1595,12 +1603,12 @@ test('Show only selected leaves the bluffs to their own step', async ({ page }) 
 	// Trevor, 2026-10-29.
 	await selectionFor(page, 8);
 	await openStep(page, 'Bluffs');
-	await choice(page, 'Soldier').tap();
+	await choice(page, 'Sheriff').tap();
 	await openStep(page, 'Characters');
-	await expect(choice(page, 'Soldier')).toHaveCount(1);
+	await expect(choice(page, 'Sheriff')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Show only selected' }).tap();
-	await expect(choice(page, 'Soldier')).toHaveCount(0);
-	await expect(choice(page, 'Washerwoman')).toHaveCount(0);
+	await expect(choice(page, 'Sheriff')).toHaveCount(0);
+	await expect(choice(page, 'Barkeep')).toHaveCount(0);
 });
 
 test('the keyboard focus ring on a character token is round, around the token', async ({
@@ -1608,10 +1616,10 @@ test('the keyboard focus ring on a character token is round, around the token', 
 }) => {
 	// Trevor (2026-10-23): it was a square around the token's button.
 	await selectionFor(page, 5);
-	const info = page.getByRole('button', { name: 'About the Chef' });
+	const info = page.getByRole('button', { name: 'About the Card Counter' });
 	await info.tap();
 	// The character's page downloads the first time one opens; Escape closes it once it shows.
-	await expect(page.getByRole('dialog', { name: 'Chef' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Card Counter' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(info).toBeFocused();
 	// The token is the script's ring (Trevor, 2026-10-28): the button is the round ring itself.
@@ -1625,7 +1633,7 @@ test('the keyboard focus ring on a character token is round, around the token', 
 // Trevor, 2026-10-19: the bag's cog and Share sit on the Draw heading's line, at the right.
 test('Draw keeps its buttons on the heading line', async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	const heading = page.getByRole('heading', { name: 'Pick a tile', level: 1 });
 	await expect(heading).toBeVisible();
@@ -1644,7 +1652,7 @@ test('Draw keeps its buttons on the heading line', async ({ page }) => {
 	await noSidewaysScroll(page);
 });
 
-// Teensyville scripts are for 5 or 6 players (https://wiki.bloodontheclocktower.com/Teensyville):
+// Teensyville scripts are for 5 or 6 players:
 // larger counts are greyed out on New game and setup but stay pickable (Trevor, 2026-10-19).
 test('a Teensyville script greys out player counts above 6 but still allows them', async ({
 	page
@@ -1657,8 +1665,8 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 		.fill(
 			JSON.stringify([
 				{ id: '_meta', name: 'Tiny Town' },
-				...['washerwoman', 'chef', 'empath', 'monk', 'soldier', 'mayor'],
-				...['drunk', 'saint', 'poisoner', 'spy', 'imp', 'nodashii']
+				...['barkeep', 'cardcounter', 'pianoplayer', 'deputy', 'sheriff', 'saloonowner'],
+				...['impostor', 'folkhero', 'apothecary', 'peepingtom', 'outlaw', 'plaguerider']
 			])
 		);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
@@ -1696,7 +1704,7 @@ async function lockDraw(page: Page, pin = '2468') {
 
 async function lockedDraw(page: Page) {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	await lockDraw(page);
@@ -1706,7 +1714,7 @@ async function lockedDraw(page: Page) {
 // Confirm. Typed with the keyboard alone: the 4th digit moves on, the 8th locks.
 test('the PIN sheet is typed with the keyboard alone and stays above it', async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await page.getByTestId('draw-lock').tap();
 	const dialog = page.getByRole('dialog', { name: 'Lock the draw' });
@@ -1741,7 +1749,7 @@ test('the PIN sheet is typed with the keyboard alone and stays above it', async 
 // Trevor (2026-10-20, Pixel): the page's end was cut off under the Draw page's bottom bar.
 test("the page's end clears the bottom bar on the setup steps", async ({ page }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -1792,7 +1800,7 @@ test('the locked draw goes into history only after the PIN sheet has gone', asyn
 		};
 	});
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	await expect(page.getByRole('heading', { name: 'Pick a tile', level: 1 })).toBeVisible();
 	// Cancelled, Lock the draw leaves no entry of its own behind.
@@ -1847,10 +1855,9 @@ test('a locked draw asks for the PIN to unlock and shows tokens only while held'
 }) => {
 	await lockedDraw(page);
 	await expect(page.getByRole('button', { name: 'Bag draw' })).toHaveCount(0);
-	// Locked: the script's logo and name in place of "Draw", and no Characters or Grimoire.
+	// Locked: the script's name in place of "Draw", and no Characters or Grimoire.
 	const title = page.getByRole('heading', { level: 1 });
-	await expect(title).toHaveText('Trouble Brewing');
-	await expect(title.getByTestId('script-logo')).toHaveCount(1);
+	await expect(title).toHaveText('First Round');
 	await expect(page.locator('.setup-nav')).toHaveCount(0);
 	// No menu to leave by while the phone is passed round.
 	await expect(menuButton(page)).toHaveCount(0);
@@ -1929,33 +1936,34 @@ test(
 		const row = (id: string) => page.locator('.ring-row', { has: choice(id) });
 		const lock = (id: string) => row(id).getByTestId('lock-character');
 		// Unselected: the lock is in place, unlocked (tapping it chooses the character too).
-		await expect(lock('baron')).toHaveAttribute('aria-pressed', 'false');
-		for (const id of ['baron', 'drunk']) {
+		await expect(lock('railroadtycoon')).toHaveAttribute('aria-pressed', 'false');
+		for (const id of ['railroadtycoon', 'impostor']) {
 			await choice(id).tap();
 			await lock(id).tap();
 			await expect(lock(id)).toHaveAttribute('aria-pressed', 'true');
 		}
 		for (let i = 0; i < 5; i++) {
 			await page.getByRole('button', { name: 'Random selection' }).tap();
-			for (const id of ['baron', 'drunk']) {
+			for (const id of ['railroadtycoon', 'impostor']) {
 				await expect(row(id)).toHaveAttribute('data-chosen', '');
 				await expect(lock(id)).toHaveAttribute('aria-pressed', 'true');
 			}
 		}
 		await page.reload();
-		await expect(lock('drunk')).toHaveAttribute('aria-pressed', 'true');
+		await expect(lock('impostor')).toHaveAttribute('aria-pressed', 'true');
 		// A lock holds against taps and Clear too (Trevor, 2026-10-22); unlocking lets it go.
-		await choice('baron').tap();
-		await expect(choice('baron')).toHaveAttribute('aria-pressed', 'true');
+		await choice('railroadtycoon').tap();
+		await expect(choice('railroadtycoon')).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.getByText('Unlock this character to remove it.')).toBeVisible();
 		await page.getByRole('button', { name: 'Clear selection' }).tap();
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-		for (const id of ['baron', 'drunk']) await expect(row(id)).toHaveAttribute('data-chosen', '');
+		for (const id of ['railroadtycoon', 'impostor'])
+			await expect(row(id)).toHaveAttribute('data-chosen', '');
 		await expect(page.getByTestId('count-townsfolk')).toHaveText('0');
-		await lock('baron').tap();
-		await expect(lock('baron')).toHaveAttribute('aria-pressed', 'false');
-		await choice('baron').tap();
-		await expect(choice('baron')).toHaveAttribute('aria-pressed', 'false');
+		await lock('railroadtycoon').tap();
+		await expect(lock('railroadtycoon')).toHaveAttribute('aria-pressed', 'false');
+		await choice('railroadtycoon').tap();
+		await expect(choice('railroadtycoon')).toHaveAttribute('aria-pressed', 'false');
 	}
 );
 
@@ -1967,7 +1975,7 @@ for (const width of [undefined, 1400]) {
 		if (width) await page.setViewportSize({ width, height: 900 });
 		await selectionFor(page, 8);
 		const band = page.getByTestId('selection-band');
-		const heading = page.locator('.collapsible > .head', { hasText: 'Townsfolk' });
+		const heading = page.locator('.collapsible > .head', { hasText: 'Citizens' });
 		// Scroll the heading's group past the band's bottom edge.
 		await heading.evaluate((h) => window.scrollBy(0, h.getBoundingClientRect().top + 200));
 		await page.evaluate(() => new Promise(requestAnimationFrame));
@@ -1982,7 +1990,7 @@ for (const width of [undefined, 1400]) {
 		expect(b!.x + b!.width).toBeGreaterThanOrEqual(h!.x + h!.width - 0.5);
 		// Search and its tools sit over the characters, not in the side column.
 		const search = await page.getByRole('searchbox').boundingBox();
-		const list = await page.locator('.main[data-character-id="imp"]').boundingBox();
+		const list = await page.locator('.main[data-character-id="outlaw"]').boundingBox();
 		expect(search!.x + search!.width).toBeGreaterThan(list!.x);
 	});
 }
@@ -2007,8 +2015,8 @@ test('the board stays locked while the draw is, until the Storyteller PIN', asyn
 });
 
 // Trevor, 2026-10-19: the setup check folds into one Verification section, and a chosen
-// character whose token stays out of the bag (the Drunk) is tagged by its check.
-test('Verification folds the setup check away, and the Drunk is tagged not in bag', async ({
+// character whose token stays out of the bag (the Impostor) is tagged by its check.
+test('Verification folds the setup check away, and the Impostor is tagged not in bag', async ({
 	page
 }) => {
 	await selectionFor(page, 7);
@@ -2019,29 +2027,29 @@ test('Verification folds the setup check away, and the Drunk is tagged not in ba
 	await verification.tap();
 	await expect(check.getByRole('button', { name: 'Warnings' })).toBeHidden();
 	await verification.tap();
-	await expect(check.getByRole('button', { name: 'Jinxes' })).toBeVisible();
+	await expect(check.getByRole('button', { name: 'Clashes' })).toBeVisible();
 
 	const row = (id: string) =>
 		page.locator('.ring-row', { has: page.locator(`.main[data-character-id="${id}"]`) });
 	await openStep(page, 'Characters');
-	await page.locator('.main[data-character-id="drunk"]').tap();
-	await page.locator('.main[data-character-id="empath"]').tap();
-	await expect(row('drunk').getByTestId('not-in-bag')).toHaveText('Not in bag');
-	await expect(row('empath').getByTestId('not-in-bag')).toHaveCount(0);
+	await page.locator('.main[data-character-id="impostor"]').tap();
+	await page.locator('.main[data-character-id="pianoplayer"]').tap();
+	await expect(row('impostor').getByTestId('not-in-bag')).toHaveText('Not in bag');
+	await expect(row('pianoplayer').getByTestId('not-in-bag')).toHaveCount(0);
 	// Every part has its count, and Verification's is their total (Trevor, 2026-10-20).
 	const parts = ['warning-count', 'shown-instead-count', 'setup-change-count', 'jinx-count'];
 	let sum = 0;
 	for (const id of parts) sum += Number(await check.getByTestId(id).textContent());
 	await expect(check.getByTestId('verification-count')).toHaveText(String(sum));
-	await page.locator('.main[data-character-id="drunk"]').tap();
-	await expect(row('drunk').getByTestId('not-in-bag')).toHaveCount(0);
+	await page.locator('.main[data-character-id="impostor"]').tap();
+	await expect(row('impostor').getByTestId('not-in-bag')).toHaveCount(0);
 });
 
 test('Hold to see character, a Bag draw setting, shows the token only while held', async ({
 	page
 }) => {
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	// Character selection has its own Bag draw button: wait for the draw's ⋯ before opening it.
 	await expect(page).toHaveURL(/\/draw$/);
@@ -2096,7 +2104,7 @@ test("Slot machine reveal, a Bag draw setting, spins the token before it stops o
 	await withMotion(page);
 	// Trevor (2026-10-22): a Bag draw setting, off by default.
 	await selectionFor(page, 5);
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw');
 	await buildBag(page);
 	// Character selection has its own Bag draw button: wait for the draw's ⋯ before opening it.
 	await expect(page).toHaveURL(/\/draw$/);
@@ -2129,7 +2137,7 @@ test('selecting a character moves nothing, and its lock picks it when not yet ch
 	await selectionFor(page, 8);
 	const main = (id: string) => page.locator(`.main[data-character-id="${id}"]`);
 	const row = (id: string) => page.locator('.ring-row', { has: main(id) });
-	for (const id of ['washerwoman', 'drunk', 'imp']) {
+	for (const id of ['barkeep', 'impostor', 'outlaw']) {
 		// Measured within the row: the page above may grow as the selection changes.
 		const place = () =>
 			row(id).evaluate((r) => {
@@ -2142,16 +2150,16 @@ test('selecting a character moves nothing, and its lock picks it when not yet ch
 		await expect(main(id)).toHaveAttribute('aria-pressed', 'true');
 		expect(await place()).toEqual(before);
 	}
-	const lock = row('baron').getByTestId('lock-character');
-	await expect(main('baron')).toHaveAttribute('aria-pressed', 'false');
+	const lock = row('railroadtycoon').getByTestId('lock-character');
+	await expect(main('railroadtycoon')).toHaveAttribute('aria-pressed', 'false');
 	await lock.tap();
-	await expect(main('baron')).toHaveAttribute('aria-pressed', 'true');
+	await expect(main('railroadtycoon')).toHaveAttribute('aria-pressed', 'true');
 	await expect(lock).toHaveAttribute('aria-pressed', 'true');
 });
 
 // Trevor, backlog L25: a custom script can leave out how its own characters go in the bag
 // (Blood on Hope's Peak's Ultimate Imposter thinks it is another character, like the
-// Drunk). The ⋯ on Characters sets it for the game.
+// Impostor). The ⋯ on Characters sets it for the game.
 test('Bag draw sets how a custom script’s own character goes in the bag', async ({ page }) => {
 	await page.addInitScript(() => {
 		localStorage.setItem(
@@ -2162,10 +2170,10 @@ test('Bag draw sets how a custom script’s own character goes in the bag', asyn
 				name: 'Imposter Test',
 				json: [
 					{ id: '_meta', name: 'Imposter Test' },
-					'washerwoman',
-					'empath',
-					'monk',
-					'chef',
+					'barkeep',
+					'pianoplayer',
+					'deputy',
+					'cardcounter',
 					{
 						id: 'imposter',
 						name: 'Imposter',
@@ -2174,8 +2182,8 @@ test('Bag draw sets how a custom script’s own character goes in the bag', asyn
 						setup: true,
 						remindersGlobal: ['Is Imposter']
 					},
-					'poisoner',
-					'imp'
+					'apothecary',
+					'outlaw'
 				],
 				source: { kind: 'paste' },
 				addedAt: 1,
@@ -2185,9 +2193,9 @@ test('Bag draw sets how a custom script’s own character goes in the bag', asyn
 		);
 	});
 	await selectionFor(page, 6, 'Imposter Test');
-	await select(page, 'Washerwoman', 'Empath', 'Monk', 'Imposter', 'Poisoner', 'Imp');
+	await select(page, 'Barkeep', 'Piano Player', 'Deputy', 'Imposter', 'Apothecary', 'Outlaw');
 	const check = page.getByTestId('setup-check');
-	await expect(check).not.toContainText(/Imposter\s*: \+1 Townsfolk in the bag/);
+	await expect(check).not.toContainText(/Imposter\s*: \+1 Citizen in the bag/);
 
 	// In the Bag draw sheet, not a ⋯ on the title row (Trevor, 2026-10-26).
 	await expect(page.getByRole('button', { name: 'Script characters in the bag' })).toHaveCount(0);
@@ -2206,8 +2214,8 @@ test('Bag draw sets how a custom script’s own character goes in the bag', asyn
 	await expect(role).toHaveText('Thinks they are another character');
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
-	// Now it is handled like the Drunk: one more Townsfolk in the bag instead of its own token.
-	await expect(check).toContainText(/Imposter\s*: \+1 Townsfolk in the bag/);
+	// Now it is handled like the Impostor: one more Citizen in the bag instead of its own token.
+	await expect(check).toContainText(/Imposter\s*: \+1 Citizen in the bag/);
 });
 
 test('tiles side by side are the same height, their lock buttons too', async ({ page }) => {
@@ -2235,21 +2243,20 @@ test('tiles side by side are the same height, their lock buttons too', async ({ 
 	).toBe(true);
 });
 
-// Trevor, 2026-10-31: past 15 players the extra players are Travellers
-// (https://wiki.bloodontheclocktower.com/Setup), so the section opens by itself, and a script
-// listing none still offers every Traveller (the wiki never limits them to the script,
-// https://wiki.bloodontheclocktower.com/Travellers). Random fills them too.
+// Trevor, 2026-10-31: past 15 players the extra players are Strangers
+//, so the section opens by itself, and a script
+// listing none still offers every Stranger (the wiki never limits them to the script). Random fills them too.
 test(
-	'past 15 players the Travellers open, and a script without any still offers them',
+	'past 15 players the Strangers open, and a script without any still offers them',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await selectionFor(page, 15);
-		const header = page.getByRole('button', { name: 'Travellers', exact: true });
+		const header = page.getByRole('button', { name: 'Strangers', exact: true });
 		await expect(header).toHaveAttribute('aria-expanded', 'false');
 		await setPlayers(page, 16);
 		await expect(header).toHaveAttribute('aria-expanded', 'true');
-		await expect(choice(page, 'Scapegoat')).toBeVisible();
-		await expect(choice(page, 'Harlot')).toHaveCount(0);
+		await expect(choice(page, 'Fall Guy')).toBeVisible();
+		await expect(choice(page, 'Late Caller')).toHaveCount(0);
 
 		await page.goto('/library');
 		await openImport(page);
@@ -2258,17 +2265,25 @@ test(
 			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
-					{ id: '_meta', name: 'No Travellers' },
-					...['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'],
-					...['undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor'],
-					...['butler', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'imp']
+					{ id: '_meta', name: 'No Strangers' },
+					...['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'],
+					...[
+						'coroner',
+						'deputy',
+						'telegraphoperator',
+						'newlywed',
+						'gunfighter',
+						'sheriff',
+						'saloonowner'
+					],
+					...['hiredhand', 'loner', 'folkhero', 'apothecary', 'peepingtom', 'righthand', 'outlaw']
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(libraryItem(page, 'No Travellers')).toBeVisible();
-		await selectionFor(page, 16, 'No Travellers');
+		await expect(libraryItem(page, 'No Strangers')).toBeVisible();
+		await selectionFor(page, 16, 'No Strangers');
 		await expect(header).toHaveAttribute('aria-expanded', 'true');
-		await expect(page.locator('li', { has: choice(page, 'Harlot') })).toContainText(
+		await expect(page.locator('li', { has: choice(page, 'Late Caller') })).toContainText(
 			'Not on script'
 		);
 		await page.getByRole('button', { name: 'Random selection', exact: true }).tap();
@@ -2335,7 +2350,7 @@ test('building the bag opens on Players, and each step says how much of it is do
 }) => {
 	// Trevor, 2026-12-22: "Steps"; a computer window has the players beside the rest.
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	const tabs = page.getByRole('tablist', { name: 'Setup steps' }).getByRole('tab');
 	await expect(tabs).toHaveText(['Players 8', 'Characters 0/8', 'Bluffs 0/3']);
@@ -2344,7 +2359,7 @@ test('building the bag opens on Players, and each step says how much of it is do
 	await page.getByTestId('setup-next').tap();
 	await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByTestId('setup-table')).toBeHidden();
-	await select(page, 'Imp', 'Chef');
+	await select(page, 'Outlaw', 'Card Counter');
 	await expect(tabs.nth(1)).toHaveText('Characters 2/8');
 	await noSidewaysScroll(page);
 	// Coming back to a bag being chosen opens on its characters.

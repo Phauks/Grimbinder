@@ -4,12 +4,12 @@ import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type:
 import type { GameFile } from '#lib/core/modes/index.ts';
 import { DEMO_SEATS, demoGameSteps, demoScript } from '#lib/core/demo/demo-game.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import type { StageStarts } from '#lib/features/board/device-notes.ts';
 import type { HistoryItem } from './history.ts';
 import { gameStory, hasStory, type StoryStage } from './story.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const script = demoScript(lastOrders as unknown as GameFile, data);
 const characters = characterLookup(data, script);
 

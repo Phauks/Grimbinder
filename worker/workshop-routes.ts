@@ -307,7 +307,7 @@ export async function handleWorkshop(
 			return fail(400, 'The upload didn’t finish. Try again.');
 		}
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
-		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
+		const problem = await fileProblem(item.kind, item.file);
 		if (problem) return fail(400, `This can’t be published: ${problem}`);
 		const { name, about, notes, file, languages, credits } = item;
 		const words = refuseWords(name, about, notes, file, languages, credits);

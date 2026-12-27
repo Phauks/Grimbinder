@@ -11,7 +11,6 @@ import { ruleCharacterIds, typeJoins } from '#lib/core/model/selectors.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
 import {
-	findEdition,
 	type Alignment,
 	type Character,
 	type CharacterId,
@@ -86,20 +85,10 @@ export function pickerGroups(
 		.filter((group) => group.characters.length > 0);
 }
 
-/**
- * The Travellers a script recommends: those on the script itself, and for an official
- * edition the edition's own Travellers (https://wiki.bloodontheclocktower.com/Travellers).
- */
+/** The characters on a script that join the game beyond its table. */
 export function recommendedTravellers(script: Script, characters: CharacterLookup): CharacterId[] {
-	const joins = (type: string | undefined) => joinsGame(rulesetOf(script), type);
-	const out = scriptCharacterIds(script).filter((id) => joins(characters.get(id)?.type));
-	const edition = findEdition(script.meta?.name ?? '')?.id;
-	if (edition) {
-		for (const c of characters.values()) {
-			if (joins(c.type) && c.edition === edition && !out.includes(c.id)) out.push(c.id);
-		}
-	}
-	return out;
+	const ruleset = rulesetOf(script);
+	return scriptCharacterIds(script).filter((id) => joinsGame(ruleset, characters.get(id)?.type));
 }
 
 /**

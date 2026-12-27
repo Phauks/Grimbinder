@@ -6,19 +6,19 @@ import { choose, openStep, poison, startGame, toNightTwo } from './night-two.ts'
  * A night step shows where its token was last night, small, above tonight's row, with a small
  * button that puts it there again; nothing is placed by itself (M89, Trevor 2026-11-19).
  */
-test("the Poisoner's step shows last night's pick and places it again on a tap", async ({
+test("the Apothecary's step shows last night's pick and places it again on a tap", async ({
 	page
 }) => {
 	await startGame(page);
-	await choose(page, 1, 'Fortune Teller');
-	await choose(page, 2, 'Poisoner');
-	await choose(page, 3, 'Imp');
-	await choose(page, 4, 'Chef');
-	await choose(page, 5, 'Empath');
+	await choose(page, 1, 'Card Reader');
+	await choose(page, 2, 'Apothecary');
+	await choose(page, 3, 'Outlaw');
+	await choose(page, 4, 'Card Counter');
+	await choose(page, 5, 'Piano Player');
 	await poison(page, 5);
 	await toNightTwo(page, 'Seat 4');
-	let step = await openStep(page, 'Poisoner');
-	const lastLine = () => nightStep(page, 'Poisoner').getByTestId('last-placed');
+	let step = await openStep(page, 'Apothecary');
+	const lastLine = () => nightStep(page, 'Apothecary').getByTestId('last-placed');
 	await expect(lastLine()).toContainText('Seat 5');
 	// Named by the night it was placed, not an icon (Trevor, 2026-11-19).
 	await expect(lastLine()).toContainText('Night 1');
@@ -41,7 +41,7 @@ test("the Poisoner's step shows last night's pick and places it again on a tap",
 		if (await ask.isVisible({ timeout: 1000 }).catch(() => false))
 			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	}
-	if (!(await nightStep(page, 'Poisoner').isVisible())) step = await openStep(page, 'Poisoner');
+	if (!(await nightStep(page, 'Apothecary').isVisible())) step = await openStep(page, 'Apothecary');
 	// Never filled in by itself.
 	await expect(step.getByRole('button', { name: 'Place', exact: true })).toHaveText('Not placed');
 	const again = step.getByRole('button', { name: 'Place Poisoned on Seat 5 again' });
@@ -52,7 +52,7 @@ test("the Poisoner's step shows last night's pick and places it again on a tap",
 	expect((await again.boundingBox())!.height).toBeLessThan(rowBox.height);
 	await page.screenshot({ path: `test-results/last-night-pick-${test.info().project.name}.png` });
 	await again.tap();
-	if (!(await nightStep(page, 'Poisoner').isVisible())) step = await openStep(page, 'Poisoner');
+	if (!(await nightStep(page, 'Apothecary').isVisible())) step = await openStep(page, 'Apothecary');
 	await expect(step.getByRole('button', { name: 'Move', exact: true })).toContainText('Seat 5');
 	// Already there: nothing more to do.
 	await expect(again).toBeDisabled();

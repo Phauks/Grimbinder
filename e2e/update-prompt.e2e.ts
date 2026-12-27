@@ -609,7 +609,7 @@ test('a Settings file gone from the running build reloads the page instead of fa
 /** A game on its board, opened before any update waits. */
 async function gameOnBoard(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }

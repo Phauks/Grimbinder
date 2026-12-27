@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
 import { dayName, nightName, startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { gameNightNumber, opensWithDay } from './game-phase.ts';
 import { tonight } from './night/board-steps.ts';
 import { counterDay } from './reminders/counters.ts';
@@ -40,7 +40,7 @@ function opening() {
 describe('rounds that open with a day', () => {
 	it('is read from the game file, and Clocktower opens with a night', () => {
 		expect(startsWithDay(dayFirst)).toBe(true);
-		expect(startsWithDay(BOTC)).toBe(false);
+		expect(startsWithDay(MAIN_GAME)).toBe(false);
 		expect(opensWithDay(opening().game)).toBe(true);
 	});
 

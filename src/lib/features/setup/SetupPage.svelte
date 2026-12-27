@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { withArticle } from '#lib/core/data/ruleset/type-text.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import { isRuleType, joinsGame, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
@@ -104,29 +105,11 @@
 		script?.characters.filter((c) => !isRuleCharacter(c.type, ruleset)) ?? []
 	);
 	const scriptOrder = $derived(choices.map((c) => c.id));
-	/**
-	 * Travellers listed first (Trevor, 2026-10-18): the script's own, then, on an official
-	 * edition, that edition's, which aren't on its sheet but go with it.
-	 */
-	const editionTravellers = $derived(
-		script?.edition && data
-			? data.characters.filter(
-					(c) =>
-						joinsGame(ruleset, c.type) &&
-						c.edition === script.edition &&
-						!scriptOrder.includes(c.id)
-				)
-			: []
-	);
 	// Travellers past the game's table, with every other Traveller listed when too few (core).
 	const travellersNeeded = $derived(travellerRange(s.players, 0, rulesetOf(game?.script)).min);
-	const otherTravellers = $derived(
-		data ? moreTravellers([...choices, ...editionTravellers], data.characters, ruleset) : []
-	);
+	const otherTravellers = $derived(data ? moreTravellers(choices, data.characters, ruleset) : []);
 	const otherTravellersListed = $derived(
-		listMoreTravellers([...choices, ...editionTravellers], travellersNeeded, ruleset)
-			? otherTravellers
-			: []
+		listMoreTravellers(choices, travellersNeeded, ruleset) ? otherTravellers : []
 	);
 	/**
 	 * The script's own Fabled and Loric, then any other the game has in play (Trevor,
@@ -144,11 +127,9 @@
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined);
 	});
-	/** Every character of a type there is, the script's (and edition's) first, for its Add dialog. */
+	/** Every character of a type there is, the script's first, for its Add dialog. */
 	function allOf(type: CharacterType): Character[] {
-		const recommended = [...(script?.characters ?? []), ...editionTravellers].filter(
-			(c) => c.type === type
-		);
+		const recommended = (script?.characters ?? []).filter((c) => c.type === type);
 		const seen = new Set(recommended.map((c) => c.id));
 		return [
 			...recommended,
@@ -171,7 +152,7 @@
 	 */
 	let offScriptSeen = $state.raw<CharacterId[]>([]);
 	$effect(() => {
-		const onScript = new Set([...scriptOrder, ...editionTravellers.map((c) => c.id)]);
+		const onScript = new Set(scriptOrder);
 		const kept = offScriptSeen.filter((id) => ruleAllowed.has(id) || (s.selection[id] ?? 0) > 0);
 		const added = Object.keys(s.selection).filter(
 			(id) => (s.selection[id] ?? 0) > 0 && !onScript.has(id) && !kept.includes(id)
@@ -191,7 +172,6 @@
 	const listed = $derived(
 		[
 			...choices,
-			...editionTravellers,
 			...otherTravellersListed,
 			...offScript.filter((c) => !otherTravellersListed.includes(c)),
 			...scriptRules,
@@ -216,9 +196,7 @@
 	);
 	/** The Demon's bluffs, chosen below the list, are tagged in it (Trevor, 2026-10-18). */
 	const bluffIds = $derived(new Set(game?.bluffs[DEMON_SET] ?? []));
-	const listedIds = $derived(
-		new Set([...scriptOrder, ...[...editionTravellers, ...scriptRules].map((c) => c.id)])
-	);
+	const listedIds = $derived(new Set([...scriptOrder, ...scriptRules.map((c) => c.id)]));
 	/** The game's character types first, in its order (the script sheet's). */
 	const TYPES = $derived(typeOrder(ruleset));
 
@@ -509,11 +487,11 @@
 				...setupSelection.lockedSelection()
 			},
 			ruleCharacters: game ? ruleCharacterIds(game) : undefined,
-			// A rule's Travellers come from the recommended ones: the script's and its edition's.
-			scriptCharacters: travellersInBag ? [...choices, ...editionTravellers] : choices,
-			// Players beyond 15 still need Travellers when the script lists too few: its
-			// edition's next, then any other (Trevor, 2026-10-31).
-			fallbackTravellers: [travellersInBag ? [] : editionTravellers, otherTravellers],
+			// A rule's Travellers come from the recommended ones: the script's.
+			scriptCharacters: choices,
+			// Players beyond 15 still need Travellers when the script lists too few:
+			// any other (Trevor, 2026-10-31).
+			fallbackTravellers: [otherTravellers],
 			scriptOrder,
 			lookup,
 			findByName,
@@ -646,7 +624,7 @@
 					{#if outside.includes(type)}
 						<IconButton
 							icon="add"
-							label={t('setup.addOfType', { type: typeLabel(type) })}
+							label={t('setup.addOfType', { type: withArticle(typeLabel(type)) })}
 							disabled={!ready}
 							onclick={() => (adding = type)}
 						/>

@@ -8,18 +8,18 @@
  * Rules: Bad Moon Rising and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { nightKill } from '#lib/core/rules/night/night-kill.ts';
 import { survivesFirstDeath } from '#lib/core/rules/abilities/first-death.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('bmr', data)!);
+const script = toScript(testGameScript('bad-blood'));
 
 const cast = [
 	'godparent',

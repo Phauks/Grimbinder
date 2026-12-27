@@ -7,12 +7,12 @@ import { helperInstructions } from './instructions.ts';
 import { readAnswer } from './read-answer.ts';
 import { builderRuleset } from '#lib/core/data/game-characters.ts';
 import { aboutOf } from '#lib/core/data/guide-texts.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
 import { COUNT_RULE } from '#lib/core/data/ruleset/parts/setup.ts';
 import { parseGame } from '#lib/core/modes/validate.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
-import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { addTestGames, BAR_THE_DOORS, WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
 
@@ -62,7 +62,7 @@ const asking = (text: string) => ({
 
 describe('what the model is told', () => {
 	it('holds every rule part and game part the app has, and nothing that changes between asks', () => {
-		for (const ruleset of ALL_RULESETS) {
+		for (const ruleset of [MAIN_GAME, WEREWOLF]) {
 			const text = helperInstructions('character', ruleset);
 			for (const rule of helperRules(ruleset)) expect(text).toContain(`\n${rule.key}: `);
 			for (const type of ruleset.types) expect(text).toContain(`"${type.id}" (`);

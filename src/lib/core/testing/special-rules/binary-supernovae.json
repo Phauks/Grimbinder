@@ -4,8 +4,8 @@
 	"name": "Binary Supernovae",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"sources": [
@@ -16,16 +16,16 @@
 	],
 	"setup": {
 		"text": [
-			"If a Demon dies by execution, good wins. The Summoner removes only 1 Demon. [+1 Demon]"
+			"If a Beast dies by execution, good wins. The Rainmaker removes only 1 Beast. [+1 Beast]"
 		],
 		"winConditions": {
 			"kind": "demon-executed",
-			"instructions": "Good wins as soon as any Demon dies by execution, unless an ability such as the Mastermind’s keeps the game going. A Demon killed by an ability doesn’t end it."
+			"instructions": "Good wins as soon as any Beast dies by execution, unless an ability like the Silent Partner’s keeps the game going. A Beast killed by an ability doesn’t end it."
 		},
 		"ruleChanges": [
 			{
-				"characters": ["summoner"],
-				"instructions": "The Summoner removes only 1 Demon at setup, so 1 Demon starts in play. Before the game, say whether the Summoner may make a second copy of that Demon."
+				"characters": ["rainmaker"],
+				"instructions": "The Rainmaker removes only 1 Beast at setup, so 1 Beast starts in play. Before the game, say whether the Rainmaker may make a second copy of that Beast."
 			}
 		]
 	}

@@ -306,7 +306,7 @@ test('a friend code opened with no account signs in on Friends, then fills in Ad
 
 /** Names a seat on the board, which seats the phone with that name. */
 async function nameSeat(page: Page, number: number, name: string) {
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await page.getByRole('button', { name: new RegExp(`^Seat ${number}:`) }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('button', { name: 'Edit player name' }).tap();
@@ -393,7 +393,7 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	// From the grim's top right: a phone's corner often has no room for the script's name.
 	await bob.page.getByTestId('grim-game-info').tap();
 	const info = bob.page.getByRole('dialog', { name: GAME_INFO });
-	await expect(info).toContainText('Trouble Brewing');
+	await expect(info).toContainText('First Round');
 	await info.getByTestId('info-storyteller').tap();
 	await expect(info).toBeHidden();
 	const profile = bob.page.getByRole('dialog', { name: 'Ann the Storyteller', exact: true });
@@ -574,11 +574,11 @@ test('the Storyteller invites a friend, who joins from Friends', async ({ browse
 	await bob.page.goto('/friends');
 	const invite = waiting(bob.page);
 	await expect(invite).toContainText(ann.username);
-	await expect(invite).toContainText('Invites you to Trouble Brewing');
+	await expect(invite).toContainText('Invites you to First Round');
 	await expect(bob.page.getByTestId('friend-waiting-count')).toHaveText('1');
 	await invite.getByRole('link', { name: 'Join' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
-	await expect(bob.page.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await expect(bob.page.getByTestId('room-preview')).toContainText('First Round');
 	await bob.page.getByRole('button', { name: 'Join as player' }).tap();
 	await openProfile(bob.page);
 	await setPlayerName(bob.page, 'Bob');
@@ -637,7 +637,7 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 	}).toPass();
 	await annRow.getByRole('link', { name: 'Join' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
-	await expect(bob.page.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await expect(bob.page.getByTestId('room-preview')).toContainText('First Round');
 
 	// Ann hides her presence: Bob sees none of it.
 	await ann.page.goto('/friends');
@@ -670,14 +670,14 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	await expect(bob.page.getByTestId('pronouns-text')).toHaveText('they/them');
 	await bob.page.getByRole('button', { name: 'Edit tag-line' }).tap();
 	const tagline = bob.page.getByRole('dialog', { name: 'Tag-line', exact: true });
-	await tagline.getByRole('textbox').fill('Never the Demon.');
+	await tagline.getByRole('textbox').fill('Never the Beast.');
 	await tagline.getByRole('button', { name: 'Save' }).tap();
 
 	// Ann, a friend, sees the tag-line on his page, and no pronouns.
 	const look = ann.page.getByTestId('profile-look');
 	await expect(async () => {
 		await ann.page.goto(`/u/${bob.username}`);
-		await expect(look).toContainText('Never the Demon.', { timeout: 3000 });
+		await expect(look).toContainText('Never the Beast.', { timeout: 3000 });
 	}).toPass();
 	await expect(ann.page.getByTestId('profile-games')).not.toContainText('they/them');
 
@@ -700,7 +700,7 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	await bob.page.getByText('Show my profile to everyone', { exact: true }).tap();
 	await expect(async () => {
 		await stranger.reload();
-		await expect(stranger.getByTestId('profile-look')).toContainText('Never the Demon.', {
+		await expect(stranger.getByTestId('profile-look')).toContainText('Never the Beast.', {
 			timeout: 3000
 		});
 	}).toPass();
@@ -789,7 +789,12 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	const bob = await signedIn(browser, 'bob');
 	await befriend(ann, bob);
 
-	const script = [{ id: '_meta', name: 'Friend Night', author: 'Ann' }, 'chef', 'empath', 'imp'];
+	const script = [
+		{ id: '_meta', name: 'Friend Night', author: 'Ann' },
+		'cardcounter',
+		'pianoplayer',
+		'outlaw'
+	];
 	await ann.page.goto(`/play#s=${await encodeSharedScript(script)}`);
 	await expect(ann.page.getByRole('heading', { name: 'Friend Night', level: 1 })).toBeVisible();
 	await ann.page.getByRole('button', { name: 'Share script' }).tap();

@@ -108,7 +108,6 @@ jobs:
           path: node_modules/.cache/lint
           key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-${{ github.sha }}
       - run: npm run test:unit -- --run
-      - run: npm run check:parity
       - run: npm run build
       # What each screen downloads before it opens (under a second, from the build above).
       - run: npm run check:load-size

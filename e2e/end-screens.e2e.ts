@@ -4,14 +4,14 @@ import { pickScript, toBoard } from './new-game.ts';
 
 /**
  * The screens Trevor picked on 2026-11-03 for the bigger How to Run mechanics (M32): the
- * Fiddler's contest in its own dialog (https://wiki.bloodontheclocktower.com/Fiddler), the
- * Politician as a Winner of its own (https://wiki.bloodontheclocktower.com/Politician) and the
- * Beggar's vote tokens added on the Beggar's sheet (https://wiki.bloodontheclocktower.com/Beggar).
+ * Devil's Duel's contest in its own dialog, the
+ * Carpetbagger as a Winner of its own and the
+ * Panhandler's vote tokens added on the Panhandler's sheet.
  */
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -58,20 +58,20 @@ test('the fiddle contest runs in its own dialog and opens End game with its resu
 }) => {
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Chef');
-	await choose(page, 2, 'Imp');
+	await choose(page, 1, 'Card Counter');
+	await choose(page, 2, 'Outlaw');
 	await menu(page, 'Add rule');
 	const adding = page.getByRole('dialog', { name: 'Add rule' });
-	await adding.getByRole('button', { name: 'Fiddler', exact: true }).tap();
+	await adding.getByRole('button', { name: "Devil's Duel", exact: true }).tap();
 	await expect(adding).toBeHidden();
 
 	await paneDay(page);
 	const day = page.getByTestId('pane-day');
-	await day.locator('li[data-character="fiddler"]').getByTestId('day-contest').tap();
-	const contest = page.getByRole('alertdialog', { name: /Fiddler\s+contest/ });
+	await day.locator('li[data-character="devilsduel"]').getByTestId('day-contest').tap();
+	const contest = page.getByRole('alertdialog', { name: /Devil's Duel\s+contest/ });
 	await expect(contest).toBeVisible();
-	// The Demon chooses: the only one is already picked.
-	await expect(contest.getByRole('combobox', { name: 'Demon', exact: true })).toContainText(
+	// The Beast chooses: the only one is already picked.
+	await expect(contest.getByRole('combobox', { name: 'Beast', exact: true })).toContainText(
 		'Seat 2'
 	);
 	await expect(contest.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
@@ -87,30 +87,30 @@ test('the fiddle contest runs in its own dialog and opens End game with its resu
 	await contest.screenshot({ path: `test-results/fiddle-contest-${test.info().project.name}.png` });
 	await contest.getByRole('button', { name: 'Confirm', exact: true }).tap();
 
-	// End game opens over the board with the contest's winner and the Fiddler as how it ended.
+	// End game opens over the board with the contest's winner and the Devil's Duel as how it ended.
 	const end = page.getByRole('alertdialog', { name: 'End game?' });
 	await expect(end).toBeVisible();
 	await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Good');
-	await expect(end.getByRole('combobox', { name: 'How it ended' })).toContainText('Fiddler');
+	await expect(end.getByRole('combobox', { name: 'How it ended' })).toContainText("Devil's Duel");
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toBeVisible();
 });
 
 test(
-	'a Politician is a Winner of its own beside evil',
+	'a Carpetbagger is a Winner of its own beside evil',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await startGame(page);
-		await choose(page, 1, 'Politician', true);
-		await choose(page, 2, 'Imp');
+		await choose(page, 1, 'Carpetbagger', true);
+		await choose(page, 2, 'Outlaw');
 		await menu(page, 'End game');
 		const end = page.getByRole('alertdialog', { name: 'End game?' });
 		await end.getByRole('combobox', { name: 'Winner' }).tap();
-		// Good, Evil, Evil and the Politician, Not recorded: the Politician always wins with good.
+		// Good, Evil, Evil and the Carpetbagger, Not recorded: the Carpetbagger always wins with good.
 		await expect(page.getByRole('option')).toHaveCount(4);
 		await page.getByRole('option', { name: /^Evil\s*and/ }).tap();
 		await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText(/Evil\s*and/);
-		await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Politician');
+		await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Carpetbagger');
 		await end.screenshot({ path: `test-results/politician-wins-${test.info().project.name}.png` });
 		await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 		await expect(page.getByTestId('game-over')).toBeVisible();
@@ -118,18 +118,18 @@ test(
 );
 
 test(
-	"a dead player's vote token is added on the Beggar's sheet",
+	"a dead player's vote token is added on the Panhandler's sheet",
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		test.slow();
 		await startGame(page);
-		await choose(page, 2, 'Recluse');
+		await choose(page, 2, 'Loner');
 		await markDead(page, 2);
 		let seat = await openSeat(page, 1);
 		await seat.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
 			.getByRole('dialog', { name: 'Character for Seat 1' })
-			.getByRole('button', { name: /^Beggar/ })
+			.getByRole('button', { name: /^Panhandler/ })
 			.first()
 			.tap();
 		await page
@@ -139,7 +139,7 @@ test(
 		await expect(seat.getByTestId('vote-token-count')).toHaveText('0');
 		await seat.getByTestId('vote-token-add').tap();
 		const add = page.getByRole('alertdialog', { name: 'Add vote token' });
-		// The only dead player gives it; a Recluse may register as evil, so either may be told.
+		// The only dead player gives it; a Loner may register as evil, so either may be told.
 		await expect(add.getByRole('combobox', { name: 'From' })).toContainText('Seat 2');
 		await expect(add.getByTestId('vote-token-tell')).toHaveText(/Good\s*or\s*Evil/);
 		await add.screenshot({ path: `test-results/beggar-token-${test.info().project.name}.png` });

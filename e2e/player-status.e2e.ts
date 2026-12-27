@@ -11,14 +11,14 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
@@ -38,7 +38,7 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	await expect(game).toBeVisible();
 	// Measured once the script has opened: until then the page has Join game's shorter header,
 	// and the box moves when the script's title and byline come.
-	await expect(phone.getByRole('heading', { level: 1, name: 'Trouble Brewing' })).toBeVisible();
+	await expect(phone.getByRole('heading', { level: 1, name: 'First Round' })).toBeVisible();
 	// The script's screen draws the row anew, so it may be gone for the moment it is measured.
 	await expect.poll(() => row.boundingBox()).not.toBeNull();
 	const before = (await row.boundingBox())!;

@@ -36,7 +36,7 @@ test('the call goes on in a small window, with your microphone and camera in it'
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

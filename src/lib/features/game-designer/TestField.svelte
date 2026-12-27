@@ -20,7 +20,7 @@
 	import CardsField from './table/CardsField.svelte';
 	import RoleBadge from './table/RoleBadge.svelte';
 	import JsonField from './JsonField.svelte';
-	import { causeName, isClocktower, playersOf } from './test-lines.ts';
+	import { causeName, hasRole, playersOf } from './test-lines.ts';
 	import { roundKey } from './rounds/round-lines.ts';
 	import type { TestTable } from './test-table.ts';
 
@@ -131,7 +131,7 @@
 	});
 	const causes = $derived([
 		{ value: '', label: t('common.none') },
-		...GENERAL_DEATH_CAUSES.filter((c) => c !== 'exile' || isClocktower(table)).map((c) => ({
+		...GENERAL_DEATH_CAUSES.filter((c) => c !== 'exile' || hasRole(table, 'joins')).map((c) => ({
 			value: c as string,
 			label: causeName(c, table)
 		})),

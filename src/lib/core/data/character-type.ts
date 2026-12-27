@@ -83,6 +83,6 @@ export function defaultAlignment(
  * A custom character: one in neither an official edition nor a game's bundled set (Trevor,
  * 2026-12-17: "custom characters are simply those who are not bundled with the base game").
  */
-export function isCustomCharacter(character: Pick<Character, 'edition' | 'game'>): boolean {
-	return character.edition === undefined && character.game === undefined;
+export function isCustomCharacter(character: Pick<Character, 'game'>): boolean {
+	return character.game === undefined;
 }

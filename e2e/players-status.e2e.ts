@@ -26,7 +26,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	// project the whole walk takes about 28 s of its 30 s (run 50129341733 timed out on both tries).
 	test.slow();
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -34,7 +34,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
@@ -83,7 +83,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	await seat.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seat).toBeHidden();
@@ -213,14 +213,14 @@ test('the candles beside Setup open who is connected, on phones and in character
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	// count() doesn't wait, so the board's seats must be drawn first.
 	await expect(page.getByRole('button', { name: /^Seat 1:/ })).toBeVisible();
 	const seatCount = await page.getByRole('button', { name: /^Seat \d+:/ }).count();

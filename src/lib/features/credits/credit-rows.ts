@@ -2,7 +2,6 @@
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import type { Credit } from '#lib/core/data/credits.ts';
 import { Issues } from '#lib/core/data/validate.ts';
-import { omit } from '#lib/core/engine/reduce/shared.ts';
 import {
 	creditableParts,
 	groupOf,
@@ -60,12 +59,9 @@ const CLOCK_PARTS: Readonly<Record<string, PlainMessageKey>> = {
 /** A part's picture as it shows: what the file holds, or the character's icon. */
 export function partPicture({ picture, character }: CreditablePart): string | undefined {
 	if (picture || !character) return picture;
-	// An `edition` would make it an official character, whose icon is the app's own.
-	const entry = omit(character, 'edition');
-	const read = parseCharacter(entry, '', new Issues(), {
-		strict: false,
+	const read = parseCharacter(character, '', new Issues(), {
 		scriptFields: true,
-		types: typeof entry.team === 'string' ? [entry.team] : undefined
+		types: typeof character.team === 'string' ? [character.team] : undefined
 	});
 	// eslint-disable-next-line grim/character-display -- a file's own drawing beside its artist, not the character
 	return (read && iconUrl(read)) ?? FALLBACK_ICON_URL;

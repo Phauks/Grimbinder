@@ -43,7 +43,7 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description?: str
 	},
 	nightAnswers: {
 		label: 'Work out night answers',
-		description: 'For the Undertaker, Oracle and others.'
+		description: 'For characters who learn something each night.'
 	},
 	infoSuggestions: {
 		label: 'Suggest information',
@@ -51,7 +51,7 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description?: str
 	},
 	preDayReminders: {
 		label: 'Morning reminders',
-		description: 'What to watch for today, like an unused Slayer shot.'
+		description: 'What to watch for today.'
 	},
 	deathCause: {
 		label: 'Ask how players died'
@@ -67,20 +67,19 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description?: str
 		label: "Ask before a dead character's reminder"
 	},
 	flowReminderAsk: {
-		label: 'Ask to take the earlier token off',
-		description: 'Like the Pixie’s Mad, once they have the ability.'
+		label: 'Ask to take the earlier token off'
 	},
 	demonVotedButton: {
-		label: 'Demon voted and Minion nominated buttons',
-		description: 'For the Flowergirl and Town Crier.'
+		label: 'Vote and nomination token buttons',
+		description: 'For characters who learn who voted or nominated.'
 	},
 	savantInfo: {
-		label: 'Suggest Savant information',
+		label: 'Suggest two statements',
 		description: 'One true and one false, before each dawn.'
 	},
 	playerClaims: {
 		label: 'Log player claims',
-		description: 'For the Juggler, Gossip and Amnesiac.'
+		description: 'For guesses and statements made by day.'
 	},
 	trackNominations: {
 		label: 'Track nominations'
@@ -108,16 +107,16 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description?: str
 };
 
 /**
- * Help that works from these characters only, as its description says: a game's Settings tab
- * shows it when the game has one of them (Trevor, 2026-12-18), so Werewolf has no Savant switch.
+ * Help that works only from characters with this rule: a game's Settings tab shows it when one of
+ * its characters has it (Trevor, 2026-12-18), so Werewolf has no switch for two statements.
  */
-export const ASSIST_CHARACTERS: Partial<Record<AssistKey, readonly string[]>> = {
-	nightAnswers: ['towncrier', 'flowergirl', 'undertaker', 'juggler', 'gossip', 'oracle'],
-	infoSuggestions: ['washerwoman', 'librarian', 'investigator'],
-	demonVotedButton: ['flowergirl', 'towncrier'],
-	savantInfo: ['savant'],
-	playerClaims: ['juggler', 'gossip', 'amnesiac']
-};
+export const ASSIST_RULES = {
+	nightAnswers: 'answers',
+	infoSuggestions: 'learns',
+	demonVotedButton: 'dayMark',
+	savantInfo: 'dayClaim',
+	playerClaims: 'dayClaim'
+} as const satisfies Partial<Record<AssistKey, string>>;
 
 /**
  * New Storytellers get every kind of help; each switch turns one off. Stacking reminders is

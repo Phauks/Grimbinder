@@ -7,14 +7,21 @@ test("a character's setup note sits on its own line, without brackets", async ({
 	// Enough characters that the script check stays closed.
 	const shared = [
 		{ id: '_meta', name: 'Setup Notes' },
-		...['washerwoman', 'balloonist', 'huntsman', 'villageidiot', 'godfather', 'baron'],
-		...['marionette', 'fanggu', 'lordoftyphon']
+		...['barkeep', 'censustaker', 'ponyexpressrider', 'tumbleweed', 'cattlerustler'],
+		// Its setup change in brackets, as homebrew characters are often written.
+		{
+			id: 'landbaron',
+			name: 'Land Baron',
+			team: 'minion',
+			ability: 'There are extra Outcasts in play. [+2 Outcasts]'
+		},
+		...['bodyhopper', 'wagonmaster']
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 
-	const baron = page.locator('.ring-row[data-character-id="baron"]');
+	const baron = page.locator('.ring-row[data-character-id="landbaron"]');
 	const note = baron.getByTestId('setup-note');
-	await expect(note).toHaveText('+2 Outsiders');
+	await expect(note).toHaveText('+2 Outcasts');
 	await expect(baron.locator('.ring-ability')).not.toContainText('[');
 
 	// Under the ability's first line, in italics, with a bar on its start side.
@@ -27,6 +34,6 @@ test("a character's setup note sits on its own line, without brackets", async ({
 
 	// A character without a note has no setup line.
 	await expect(
-		page.locator('.ring-row[data-character-id="washerwoman"]').getByTestId('setup-note')
+		page.locator('.ring-row[data-character-id="barkeep"]').getByTestId('setup-note')
 	).toHaveCount(0);
 });

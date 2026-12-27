@@ -20,8 +20,8 @@ const strip = (page: Page) => page.getByTestId('count-rule-strip').locator('dd')
 // Trevor, 2026-12-23: "better design how team counts are calculated and quantified"; he picked a
 // rule for each type, with the table they work out to and How it plays saying where each comes from.
 test('how many of a type are dealt is a rule, changed in a dialog', async ({ page }) => {
-	await designMode(page, /^Blood on the Clocktower/);
-	const minions = rules(page).getByRole('button', { name: /^How many Minions/ });
+	await designMode(page, /^Last Orders/);
+	const minions = rules(page).getByRole('button', { name: /^How many Henchmen/ });
 	await expect(minions).toContainText('1, then 1 more at 10 players and every 3 after');
 	await minions.tap();
 	await expect(strip(page)).toHaveText(['1', '1', '1', '1', '1', '2', '2', '2', '3', '3', '3']);
@@ -38,20 +38,20 @@ test('how many of a type are dealt is a rule, changed in a dialog', async ({ pag
 
 	// A type made everyone else: the one that was keeps what it dealt.
 	await rules(page)
-		.getByRole('button', { name: /^How many Outsiders/ })
+		.getByRole('button', { name: /^How many Outcasts/ })
 		.tap();
 	await dialog(page).getByText('Everyone else', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Done' }).tap();
-	await expect(rules(page).getByRole('button', { name: /^How many Townsfolk/ })).not.toContainText(
+	await expect(rules(page).getByRole('button', { name: /^How many Citizens/ })).not.toContainText(
 		'Everyone else'
 	);
 	await expect(page.getByTestId('deal-sum')).toHaveText('Every player gets a character');
 });
 
 test('rules that can’t deal every table say at which one', async ({ page }) => {
-	await designMode(page, /^Blood on the Clocktower/);
+	await designMode(page, /^Last Orders/);
 	await rules(page)
-		.getByRole('button', { name: /^How many Demons/ })
+		.getByRole('button', { name: /^How many Beasts/ })
 		.tap();
 	await pickNumber(dialog(page), 'How many', '7');
 	await page.getByRole('button', { name: 'Done' }).tap();
@@ -59,7 +59,7 @@ test('rules that can’t deal every table say at which one', async ({ page }) =>
 });
 
 test('How it plays adds up each team and says where its counts come from', async ({ page }) => {
-	const builder = await designMode(page, /^Blood on the Clocktower/);
+	const builder = await designMode(page, /^Last Orders/);
 	// A player count tapped in the table is the one How it plays shows.
 	const table = builder.getByTestId('setup-table').filter({ visible: true });
 	await table.getByRole('button', { name: '9 players', exact: true }).tap();
@@ -73,7 +73,7 @@ test('How it plays adds up each team and says where its counts come from', async
 	const changes = flow.getByTestId('flow-changes');
 	await expect(changes).toContainText(/\d+ characters change these/);
 	await changes.tap();
-	await expect(page.getByTestId('count-changers')).toContainText('+2 Outsiders');
+	await expect(page.getByTestId('count-changers')).toContainText('+2 Outcasts');
 });
 
 test('a game of elections is dealt by the same rules', async ({ page }) => {

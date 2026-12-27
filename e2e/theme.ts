@@ -13,7 +13,7 @@ export async function openTheme(page: Page, band: string) {
 		await page.goto('/play');
 		// No script yet: the base three are offered; the first load fetches the character
 		// data, slow on a busy machine.
-		const script = page.getByRole('button', { name: 'Trouble Brewing' });
+		const script = page.getByRole('button', { name: 'First Round' });
 		await expect(script.or(cog).first()).toBeVisible({ timeout: 15_000 });
 		if (!(await cog.isVisible())) await script.tap();
 	}

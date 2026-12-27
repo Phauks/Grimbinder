@@ -97,7 +97,7 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 
 	const script = { id: '_meta', name: 'From an agent' };
 	const put = await agent.put('/api/account/docs/script/agent-1', {
-		data: { baseRev: 0, body: [script, 'chef', 'imp'] }
+		data: { baseRev: 0, body: [script, 'cardcounter', 'outlaw'] }
 	});
 	expect(put.ok()).toBe(true);
 	const docs = (await (await session.get('/api/account/docs/script')).json()) as {

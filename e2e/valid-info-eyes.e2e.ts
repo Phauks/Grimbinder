@@ -6,7 +6,7 @@ import { putReminder } from './reminder-bank.ts';
 
 // Trevor (2026-11-19): the Valid Information eyes in a night step were not at its right edge.
 // Every row's Show to player eye ends where the step's lines end: a marked row (the
-// Washerwoman's, its reminders on the board) and the Fortune Teller's Yes or No too.
+// Barkeep's, its reminders on the board) and the Card Reader's Yes or No too.
 
 async function setCharacter(page: Page, seat: number, name: string) {
 	await page.getByRole('button', { name: new RegExp(`^Seat ${seat}:`) }).tap();
@@ -55,13 +55,13 @@ async function edges(step: ReturnType<typeof nightStep>) {
 
 test('every Valid Information eye is at the night step’s right edge', async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	const cast = ['Washerwoman', 'Imp', 'Chef', 'Empath', 'Fortune Teller'];
+	const cast = ['Barkeep', 'Outlaw', 'Card Counter', 'Piano Player', 'Card Reader'];
 	for (const [i, name] of cast.entries()) await setCharacter(page, i + 1, name);
-	// The Washerwoman's reminders mark one row, drawn with the marked edge.
-	await putReminder(page, 'Townsfolk', 3);
+	// The Barkeep's reminders mark one row, drawn with the marked edge.
+	await putReminder(page, 'Citizen', 3);
 	await putReminder(page, 'Wrong', 4);
 
 	const strip = walkThrough(page);
@@ -77,14 +77,14 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 
-	for (const title of ['Washerwoman', 'Fortune Teller']) {
+	for (const title of ['Barkeep', 'Card Reader']) {
 		for (let i = 0; i < 30 && (await name.textContent()) !== title; i++) await next.tap();
 		await expect(name).toHaveText(title);
 		await openWalkStep(page);
 		const step = nightStep(page, title);
 		await expect(step).toBeVisible();
-		if (title === 'Washerwoman') await expect(step.locator('li[data-marked]')).toHaveCount(1);
-		if (title === 'Fortune Teller') {
+		if (title === 'Barkeep') await expect(step.locator('li[data-marked]')).toHaveCount(1);
+		if (title === 'Card Reader') {
 			const section = step.getByTestId('night-yes-no');
 			await pickPlayer(page, section, 'First player chosen', 'Seat 2');
 			await pickPlayer(page, section, 'Second player chosen', 'Seat 3');
@@ -106,12 +106,12 @@ test('the night strip shows its character, seat and Valid Information names whol
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	// Beside the board the pane shows the step instead of the strip.
 	test.skip(test.info().project.name !== 'phone', 'the strip is the phone’s');
-	const cast = ['Washerwoman', 'Investigator', 'Ravenkeeper', 'Scarlet Woman', 'Poisoner'];
+	const cast = ['Barkeep', 'Private Eye', 'Telegraph Operator', 'Right Hand', 'Apothecary'];
 	for (const [i, name] of cast.entries()) await setCharacter(page, i + 1, name);
 
 	const strip = page.getByTestId('night-strip');
@@ -126,7 +126,7 @@ test('the night strip shows its character, seat and Valid Information names whol
 	await expect(strip).toBeVisible();
 
 	const name = strip.locator('[data-walk-name]');
-	for (const title of ['Washerwoman', 'Investigator']) {
+	for (const title of ['Barkeep', 'Private Eye']) {
 		for (let i = 0; i < 30 && (await name.textContent()) !== title; i++)
 			await strip.getByRole('button', { name: 'Next step' }).tap();
 		await expect(name).toHaveText(title);

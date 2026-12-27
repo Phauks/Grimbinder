@@ -22,7 +22,7 @@ async function pretendGroup(page: Page) {
 	};
 	const channels = [
 		{ id: '1', name: 'game-night' },
-		{ id: '2', name: 'general' }
+		{ id: '2', name: 'oddsmaker' }
 	];
 	await page.route('**/api/friends/groups**', async (route) => {
 		const path = new URL(route.request().url()).pathname.replace('/api/friends/groups', '');
@@ -101,7 +101,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 
 	// New game says where showing it in the group also puts it.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await expect(page.getByText('Also posted on Discord, where anyone can join')).toBeVisible();
 
 	await page.goto(`/groups/${CODE}`);

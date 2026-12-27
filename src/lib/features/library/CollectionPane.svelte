@@ -2,6 +2,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId, GameData } from '#lib/core/data/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { fieldsFromEntry, previewCharacter } from '#lib/core/rules/character-builder.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -129,7 +130,7 @@
 		itemKey={collectionKey(collection.id)}
 		file={publishedFile}
 		name={collection.name}
-		game="botc"
+		game={MAIN_GAME.id}
 	/>
 {/if}
 

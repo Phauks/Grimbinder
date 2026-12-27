@@ -9,7 +9,6 @@ import {
 	type GameData,
 	type LoadedScript
 } from '#lib/core/data/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { libraryGames, type LibraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -23,8 +22,8 @@ export interface DeviceGame {
 	ruleset: Ruleset;
 	/** Every character a line of its sheet may name, saved scripts' custom ones included. */
 	characters: Character[];
-	/** A Library game, whose scripts carry it; unset for the app's own. */
-	library?: LibraryGame;
+	/** The game's file, which its scripts carry. */
+	library: LibraryGame;
 }
 
 /** Each Library game's characters as loaded, worked out once. */
@@ -40,19 +39,16 @@ function castOf(game: LibraryGame, data: GameData): Character[] {
 }
 
 /**
- * This device's games with characters to scan for, the app's own first. `own` are the saved
+ * This device's games with characters to scan for. `own` are the saved
  * scripts, whose custom characters count for their game.
  */
 export function deviceGames(data: GameData, own: readonly LoadedScript[]): DeviceGame[] {
-	const games: DeviceGame[] = [
-		{ id: BOTC.id, ruleset: BOTC, characters: data.characters.filter((c) => c.edition) },
-		...libraryGames().map((library) => ({
-			id: library.ruleset.id,
-			ruleset: library.ruleset,
-			characters: castOf(library, data),
-			library
-		}))
-	];
+	const games: DeviceGame[] = libraryGames().map((library) => ({
+		id: library.ruleset.id,
+		ruleset: library.ruleset,
+		characters: castOf(library, data),
+		library
+	}));
 	return games
 		.map((game) => {
 			const all = [

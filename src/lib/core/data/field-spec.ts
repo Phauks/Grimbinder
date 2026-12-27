@@ -519,30 +519,36 @@ export function uncovered(spec: FieldSpec, value: unknown, path = ''): string[] 
 /**
  * A value on one line, for a rule's row: settings by name, lists by commas. With its `spec`,
  * settings and choices read in their plain words (M81), and a picked character as a jinx's
- * partner reads (M84).
+ * partner reads (M84): by the name `nameOf` knows for its id, else words made from the id.
  */
-export function summaryOf(value: unknown, spec?: FieldSpec): string {
+export function summaryOf(
+	value: unknown,
+	spec?: FieldSpec,
+	nameOf: (id: string) => string | undefined = () => undefined
+): string {
 	if (spec?.kind === 'variants') {
 		const i = variantOf(spec, value);
-		return summaryOf(value, i < 0 ? undefined : spec.variants[i]!.spec);
+		return summaryOf(value, i < 0 ? undefined : spec.variants[i]!.spec, nameOf);
 	}
 	if (value === true) return 'On';
 	if (value === false) return 'Off';
 	if (typeof value === 'string')
-		return spec?.kind === 'character' ? fieldLabel(value) : optionLabel(value, spec?.names);
+		return spec?.kind === 'character'
+			? (nameOf(value) ?? fieldLabel(value))
+			: optionLabel(value, spec?.names);
 	if (typeof value === 'number') return String(value);
 	if (Array.isArray(value)) {
 		const of = spec?.kind === 'list' ? spec.of : spec?.kind === 'enums' ? spec : undefined;
-		return value.map((v) => summaryOf(v, of)).join(', ');
+		return value.map((v) => summaryOf(v, of, nameOf)).join(', ');
 	}
 	if (isRecord(value)) {
 		const of = spec && 'of' in spec ? spec.of : undefined;
 		return Object.entries(value)
 			.map(([k, v]) => {
 				const field = spec?.kind === 'object' ? spec.fields.find((f) => f.key === k) : undefined;
-				const name = field ? settingLabel(field) : fieldLabel(k);
+				const name = field ? settingLabel(field) : (nameOf(k) ?? fieldLabel(k));
 				const sub = field?.spec ?? of;
-				return v === true ? name : `${name} ${summaryOf(v, sub)}`;
+				return v === true ? name : `${name} ${summaryOf(v, sub, nameOf)}`;
 			})
 			.join(' · ');
 	}

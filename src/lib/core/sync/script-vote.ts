@@ -10,7 +10,7 @@
 
 /** How players vote: one script, any number of them, or all of them in order. */
 import type { PlayerName } from '#lib/core/data/index.ts';
-import { authorLogo, editionLogo, LOGO_EDITIONS } from '#lib/core/data/script-logo.ts';
+import { authorLogo } from '#lib/core/data/script-logo.ts';
 
 export type ScriptVoteKind = 'single' | 'multiple' | 'ranked';
 
@@ -32,7 +32,7 @@ export interface ScriptVoteOption {
 	author?: string;
 	/**
 	 * The script's logo, shown beside its name on the ballot (Trevor, 2026-10-24: players see
-	 * the logo next to the script's name): TPI's edition logo or the author's https link.
+	 * the logo next to the script's name): the author's https link.
 	 */
 	logo?: string;
 	/**
@@ -42,7 +42,7 @@ export interface ScriptVoteOption {
 	 */
 	characters?: ScriptVoteCharacter[];
 	/**
-	 * The script's share link hash (`#e=`, `#bs=`, `#c=` or a short `#s=`), so a player can
+	 * The script's share link hash (`#bs=`, `#c=` or a short `#s=`), so a player can
 	 * share a script on the ballot (Trevor, 2026-12-03: "There is no share script button when
 	 * voting on a script"). Absent when the Storyteller's device could make none.
 	 */
@@ -122,7 +122,7 @@ export interface ScriptVoteTally {
 const MAX_LOGO = 500;
 /** The longest share hash a ballot carries: a longer script goes by its share code. */
 export const MAX_VOTE_SHARE = 2000;
-const SHARE_HASH = /^#(?:e|bs|c|s)=[\w./-]+$/;
+const SHARE_HASH = /^#(?:bs|c|s)=[\w./-]+$/;
 
 /** A share link's hash as share.ts makes one, or undefined for anything else. */
 function shareOf(value: unknown): string | undefined {
@@ -130,10 +130,9 @@ function shareOf(value: unknown): string | undefined {
 	return SHARE_HASH.test(value) ? value : undefined;
 }
 
-/** A logo as script-logo.ts gives one: a synced edition logo, or an author's https link. */
+/** A logo as script-logo.ts gives one: an author's https link. */
 function logoOf(value: unknown): string | undefined {
 	if (typeof value !== 'string' || value.length > MAX_LOGO) return undefined;
-	if (LOGO_EDITIONS.some((edition) => editionLogo(edition) === value)) return value;
 	return authorLogo(value);
 }
 

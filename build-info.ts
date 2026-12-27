@@ -32,13 +32,6 @@ function git(args: string, timeout?: number, cwd?: string): string {
 const REPOSITORY_GIT = `${REPOSITORY_URL}.git`;
 
 /**
- * package.json's version as people read it: a release candidate is `1.0.0-rc1` to npm
- * (semver.org) and `1.0.0.RC1` on screen (Trevor, 2026-12-26). It stays the same until the
- * release itself, so nothing may tell one build from another by it.
- */
-export const shownVersion = (version: string): string => version.replace(/-rc\.?(\d+)$/, '.RC$1');
-
-/**
  * Reads build metadata at build time. Workers Builds sets WORKERS_CI_COMMIT_SHA and
  * WORKERS_CI_BRANCH (developers.cloudflare.com/workers/ci-cd/builds/configuration);
  * GitHub Actions sets GITHUB_SHA and GITHUB_HEAD_REF/GITHUB_REF_NAME; otherwise ask git.
@@ -53,13 +46,7 @@ export function readBuildInfo(env: NodeJS.ProcessEnv = process.env): BuildInfo {
 		git('rev-parse --abbrev-ref HEAD') ||
 		'unknown';
 	const channel = env.WORKERS_CI ? (branch === 'main' ? 'production' : 'preview') : 'local';
-	return {
-		version: shownVersion(pkg.version),
-		commit,
-		branch,
-		builtAt: new Date().toISOString(),
-		channel
-	};
+	return { version: pkg.version, commit, branch, builtAt: new Date().toISOString(), channel };
 }
 
 /** How many recent commits each build lists in `/build-notes.json` for the update prompt. */

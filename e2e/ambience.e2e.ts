@@ -17,14 +17,14 @@ import { openCogSettings } from './player-name.ts';
 // playing one recording a moment apart smear it into an echo, so with the Town Square in Play
 // on, only the town plays it. Players in a call are apart, as online, so theirs play it then too.
 
-/** Gives Seat 1 the Imp, so the bank offers Start game, and starts the first night. */
+/** Gives Seat 1 the Outlaw, so the bank offers Start game, and starts the first night. */
 async function startNight(page: Page): Promise<void> {
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -49,7 +49,7 @@ test('day and night sound plays on phones in the room once the night begins, nev
 		if (path.startsWith('/sounds/ambience/')) onBoard.push(path);
 	});
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -129,7 +129,7 @@ test(
 	{ tag: '@data-check' },
 	async ({ page, browser }, testInfo) => {
 		await page.goto('/new');
-		await pickScript(page, 'Trouble Brewing');
+		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
 		const board = new URL(page.url()).pathname;

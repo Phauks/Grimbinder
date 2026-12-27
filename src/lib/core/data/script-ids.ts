@@ -2,7 +2,8 @@
  * Characters a script names by id alone, as TPI's format has them: the script says who is on it
  * and leaves what they do to the game. The game is the one the script names, or, when it names
  * none, the one on this device that knows the most of its characters. Their entries are written
- * out from the game's file, so from there on the script is like any other of that game.
+ * out from the game's file, so from there on the script is like any other of that game. Those of
+ * the game that comes with the app stay ids: every device has it.
  */
 import { libraryGame, libraryGames, type LibraryGame } from './ruleset/moved-games.ts';
 import { normaliseCharacterId } from './parse.ts';
@@ -56,22 +57,20 @@ function filled(entry: unknown, whole: Json): Json {
 
 /**
  * `list` with the characters it only names written out from its game, and the game it was found
- * to play. The same list when it names none, or no game here has any of them. `known`: whether
- * an id needs no game, for a script that names none.
+ * to play. The same list when it names none, plays the app's own game, or no game here has any of
+ * them.
  */
-export function withNamedCharacters(
-	list: readonly unknown[],
-	known: (id: string) => boolean
-): readonly unknown[] {
+export function withNamedCharacters(list: readonly unknown[]): readonly unknown[] {
 	const ids = list.flatMap((entry) => {
 		const id = namedId(entry);
 		return id === undefined ? [] : [normaliseCharacterId(id)];
 	});
 	if (!ids.length) return list;
 	const says = scriptGame(list);
-	if (says === undefined && ids.some(known)) return list;
 	const game = says === undefined ? gameKnowing(ids) : libraryGame(says);
-	if (!game) return list;
+	// Every device has the app's own game, so its characters stay ids: the script stays short
+	// enough for one QR code and reads the same each time it is saved.
+	if (!game || game.comesWithApp) return list;
 	const entries = entriesOf(game);
 	const written = list.map((entry) => {
 		const id = namedId(entry);

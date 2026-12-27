@@ -9,7 +9,7 @@ const line = (page: Page) => page.getByTestId('script-title');
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(line(page)).toBeVisible();
@@ -46,8 +46,8 @@ test('the game info is one line under the reminder bank, its join code whole', a
 	// What doesn't fit is left out whole, the game's name first and the Storyteller last.
 	const words = {
 		storyteller: 'Storyteller: Sam',
-		author: 'by The Pandemonium Institute',
-		game: 'Blood on the Clocktower'
+		author: 'by Wildheart',
+		game: 'Last Orders'
 	};
 	const order = Object.keys(words);
 	const fits = await shown(page, words);
@@ -69,8 +69,8 @@ test('on a laptop the line shows everything', async ({ page }, testInfo) => {
 	expect(
 		await shown(page, {
 			storyteller: 'Storyteller: Sam',
-			author: 'by The Pandemonium Institute',
-			game: 'Blood on the Clocktower'
+			author: 'by Wildheart',
+			game: 'Last Orders'
 		})
 	).toEqual(['storyteller', 'author', 'game']);
 });

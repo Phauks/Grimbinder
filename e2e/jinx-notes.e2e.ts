@@ -1,24 +1,12 @@
+import { clashText } from './main-game.ts';
 import { libraryItem, openImport } from './library-actions.ts';
 import { paneDay, closeStep } from './players.ts';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 // Every jinx shown where it matters (L107): when both characters of a jinx are in play, its own
 // text shows on each one's night step and as a mark on each one's row in the day view.
-// https://wiki.bloodontheclocktower.com/Djinn
-
-/** TPI's text for the jinx between `a` and `b` (listed under `a`), word for word. */
-function tpiJinx(a: string, b: string): string {
-	const data = JSON.parse(readFileSync('static/data/jinxes.json', 'utf8')) as {
-		id: string;
-		jinx: { id: string; reason: string }[];
-	}[];
-	const reason = data.find((e) => e.id === a)?.jinx.find((j) => j.id === b)?.reason;
-	if (!reason) throw new Error(`No ${a} and ${b} jinx in jinxes.json`);
-	return reason;
-}
 
 const seatSheet = (page: Page) => page.locator('[data-scope="drawer"][data-part="content"]');
 
@@ -53,7 +41,7 @@ async function startGame(page: Page, name: string, ids: string[], seats: string[
 	for (const [i, character] of seats.entries()) await setCharacter(page, i + 1, character);
 }
 
-const SPY_POPPY = ['chef', 'empath', 'poppygrower', 'spy', 'imp'];
+const SPY_POPPY = ['cardcounter', 'pianoplayer', 'fogbank', 'peepingtom', 'outlaw'];
 
 /** Opens a night step from the walk-through under the board. */
 async function openStep(page: Page, title: string) {
@@ -89,22 +77,22 @@ async function openStep(page: Page, title: string) {
 test("a jinx's text shows on both characters' night steps once both are in play", async ({
 	page
 }) => {
-	const reason = tpiJinx('spy', 'poppygrower');
-	await startGame(page, 'Jinx Steps', SPY_POPPY, ['Spy', 'Poppy Grower']);
+	const reason = clashText('peepingtom', 'fogbank');
+	await startGame(page, 'Clash Steps', SPY_POPPY, ['Peeping Tom', 'Fog Bank']);
 
-	for (const title of ['Poppy Grower', 'Spy']) {
+	for (const title of ['Fog Bank', 'Peeping Tom']) {
 		const step = await openStep(page, title);
 		const notes = step.getByTestId('step-jinxes');
-		await expect(step.getByRole('heading', { name: 'Jinxes', level: 3 })).toBeVisible();
+		await expect(step.getByRole('heading', { name: 'Clashes', level: 3 })).toBeVisible();
 		const note = notes.getByTestId('jinx-note');
 		await expect(note).toHaveCount(1);
 		// Both characters as one split badge (Trevor, 2026-11-02), each half its own button, then
-		// TPI's text as it is.
-		await expect(note.locator('.pair .badge[data-character-id="spy"]')).toHaveAttribute(
+		// the game's text as it is.
+		await expect(note.locator('.pair .badge[data-character-id="peepingtom"]')).toHaveAttribute(
 			'data-joined',
 			'start'
 		);
-		await expect(note.locator('.pair .badge[data-character-id="poppygrower"]')).toHaveAttribute(
+		await expect(note.locator('.pair .badge[data-character-id="fogbank"]')).toHaveAttribute(
 			'data-joined',
 			'end'
 		);
@@ -117,39 +105,39 @@ test("a jinx's text shows on both characters' night steps once both are in play"
 });
 
 test('a night step shows no jinx while only one of the pair is in play', async ({ page }) => {
-	// The Poppy Grower is on the script but not in play.
-	await startGame(page, 'Jinx Steps', SPY_POPPY, ['Spy']);
-	const step = await openStep(page, 'Spy');
+	// The Fog Bank is on the script but not in play.
+	await startGame(page, 'Clash Steps', SPY_POPPY, ['Peeping Tom']);
+	const step = await openStep(page, 'Peeping Tom');
 	await expect(step.getByTestId('step-ability')).toBeVisible();
 	await expect(step.getByTestId('step-jinxes')).toHaveCount(0);
 });
 
-// The day lists characters with something to do by day: the Slayer's shot, here jinxed with the
-// Lleech (https://wiki.bloodontheclocktower.com/Lleech#Related_Jinxes).
+// The day lists characters with something to do by day: the Gunfighter's shot, here jinxed with the
+// Blood Brother.
 test("the day view marks a jinxed character's row, and the mark opens the jinx", async ({
 	page
 }) => {
-	const reason = tpiJinx('lleech', 'slayer');
+	const reason = clashText('bloodbrother', 'gunfighter');
 	await startGame(
 		page,
-		'Jinx Day',
-		['chef', 'empath', 'slayer', 'spy', 'lleech'],
-		['Slayer', 'Lleech']
+		'Clash Day',
+		['cardcounter', 'pianoplayer', 'gunfighter', 'peepingtom', 'bloodbrother'],
+		['Gunfighter', 'Blood Brother']
 	);
 	await paneDay(page);
 	const day = page.getByTestId('pane-day');
 	await expect(day).toBeVisible();
 
-	const row = day.locator('li[data-character="slayer"]').first();
+	const row = day.locator('li[data-character="gunfighter"]').first();
 	const mark = row.getByTestId('jinx-mark');
-	await expect(mark).toHaveAccessibleName('Jinx with Lleech');
+	await expect(mark).toHaveAccessibleName('Clash with Blood Brother');
 	await page.screenshot({ path: `test-results/jinx-day-row-${test.info().project.name}.png` });
 	const before = await row.boundingBox();
 	await mark.tap();
-	const jinxes = page.getByRole('dialog', { name: 'Jinxes' });
+	const jinxes = page.getByRole('dialog', { name: 'Clashes' });
 	const note = jinxes.getByTestId('jinx-note');
-	await expect(note.locator('.pair .badge[data-character-id="lleech"]')).toBeVisible();
-	await expect(note.locator('.pair .badge[data-character-id="slayer"]')).toBeVisible();
+	await expect(note.locator('.pair .badge[data-character-id="bloodbrother"]')).toBeVisible();
+	await expect(note.locator('.pair .badge[data-character-id="gunfighter"]')).toBeVisible();
 	await expect(note.locator('.jinx-text')).toHaveText(reason);
 	await page.screenshot({ path: `test-results/jinx-day-${test.info().project.name}.png` });
 	await jinxes.getByRole('button', { name: 'Close' }).tap();
@@ -160,17 +148,17 @@ test("the day view marks a jinxed character's row, and the mark opens the jinx",
 
 // A jinx that says only one can be in play shows the other as impossible when changing a seat's
 // character (L100; Trevor: "show it as impossible if they try to click it in the selector"): the
-// Pit-Hag cannot create a Heretic (https://wiki.bloodontheclocktower.com/Djinn). The Storyteller
+// Taxidermist cannot create a Jinxed Coin. The Storyteller
 // may still go ahead after a confirm (warn, never lock).
 test('the character picker fades a character a jinx forbids, and asks before using it', async ({
 	page
 }) => {
-	const reason = tpiJinx('heretic', 'pithag');
+	const reason = clashText('jinxedcoin', 'taxidermist');
 	await startGame(
 		page,
-		'Jinx Pick',
-		['chef', 'empath', 'heretic', 'pithag', 'imp'],
-		['Pit-Hag', 'Chef']
+		'Clash Pick',
+		['cardcounter', 'pianoplayer', 'jinxedcoin', 'taxidermist', 'outlaw'],
+		['Taxidermist', 'Card Counter']
 	);
 	const open = async () => {
 		await page.getByRole('button', { name: /^Seat 2:/ }).tap();
@@ -181,57 +169,53 @@ test('the character picker fades a character a jinx forbids, and asks before usi
 		return picker;
 	};
 	let picker = await open();
-	const heretic = picker.getByRole('button', { name: 'Heretic, Jinxed', exact: true });
+	const heretic = picker.getByRole('button', { name: 'Jinxed Coin, Jinxed', exact: true });
 	await expect(heretic).toBeEnabled();
 	await expect(picker.locator('.ring-row[data-type="outsider"][data-disabled]')).toHaveCount(1);
-	await expect(picker.getByRole('button', { name: 'Empath', exact: true })).toBeVisible();
+	await expect(picker.getByRole('button', { name: 'Piano Player', exact: true })).toBeVisible();
 	await page.screenshot({ path: `test-results/jinx-pick-${test.info().project.name}.png` });
 
-	// Tapped: the jinx, word for word, and Cancel keeps the Chef.
+	// Tapped: the jinx, word for word, and Cancel keeps the Card Counter.
 	await heretic.tap();
-	const ask = page.getByRole('alertdialog', { name: 'Jinx' });
+	const ask = page.getByRole('alertdialog', { name: 'Clash' });
 	await expect(ask.getByTestId('jinx-note').locator('.jinx-text')).toHaveText(reason);
 	await page.screenshot({ path: `test-results/jinx-pick-ask-${test.info().project.name}.png` });
 	await ask.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(ask).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet(page)).toBeHidden();
-	await expect(page.getByRole('button', { name: /^Seat 2:.*Chef/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Seat 2:.*Card Counter/ })).toBeVisible();
 
 	// Confirmed: the change goes ahead as usual.
 	picker = await open();
-	await picker.getByRole('button', { name: 'Heretic, Jinxed', exact: true }).tap();
+	await picker.getByRole('button', { name: 'Jinxed Coin, Jinxed', exact: true }).tap();
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	const change = page.getByRole('alertdialog', { name: 'Change character?' });
 	await change.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(change).toBeHidden();
 	await page.keyboard.press('Escape');
 	await expect(seatSheet(page)).toBeHidden();
-	await expect(page.getByRole('button', { name: /^Seat 2:.*Heretic/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Seat 2:.*Jinxed Coin/ })).toBeVisible();
 });
 
 // Players see every jinx on the script, whatever is in play: the Storyteller's player view
-// (the board's Script button, the same component as /play) keeps Jinxes open with no jinxed
+// (the board's Script button, the same component as /play) keeps Clashes open with no jinxed
 // character in play, so whether it opens says nothing about which characters are in play.
-// https://wiki.bloodontheclocktower.com/Djinn
 test("the players' script shows its jinxes open with no jinxed character in play", async ({
 	page
 }) => {
-	// Wiki: "If there are jinxed characters on the character sheet, even if there are no jinxed characters in play, the Storyteller tells all players what the Djinn's special rule is at the start of the game."
-	await startGame(page, 'Jinx Sheet', SPY_POPPY, ['Chef', 'Empath']);
+	await startGame(page, 'Clash Sheet', SPY_POPPY, ['Card Counter', 'Piano Player']);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const sheet = page.getByRole('dialog', { name: 'Jinx Sheet' });
-	const jinxes = sheet.getByRole('button', { name: 'Jinxes' });
+	const sheet = page.getByRole('dialog', { name: 'Clash Sheet' });
+	const jinxes = sheet.getByRole('button', { name: 'Clashes' });
 	await expect(jinxes).toHaveAttribute('aria-expanded', 'true');
-	await expect(sheet.locator('.jinx')).toContainText(tpiJinx('spy', 'poppygrower'));
+	await expect(sheet.locator('.jinx')).toContainText(clashText('peepingtom', 'fogbank'));
 });
 
 // Show to player from a seat lists the character's jinxes in effect in this game, both
 // characters in play (Trevor, 2026-11-04), under its ability; none while only one is.
-// https://wiki.bloodontheclocktower.com/Djinn
 test('Show to player lists the jinx in effect on the character card', async ({ page }) => {
-	// Wiki: "The Djinn special rule allows Jinxed characters to both be on the same script, and even both in play at the same time."
-	await startGame(page, 'Jinx Card', SPY_POPPY, ['Spy']);
+	await startGame(page, 'Clash Card', SPY_POPPY, ['Peeping Tom']);
 	const showSeat = async (seat: number) => {
 		await page.getByRole('button', { name: new RegExp(`^Seat ${seat}:`) }).tap();
 		await seatSheet(page).getByRole('button', { name: 'Show to player' }).tap();
@@ -246,9 +230,9 @@ test('Show to player lists the jinx in effect on the character card', async ({ p
 	await page.keyboard.press('Escape');
 	await expect(seatSheet(page)).toBeHidden();
 
-	await setCharacter(page, 2, 'Poppy Grower');
+	await setCharacter(page, 2, 'Fog Bank');
 	shown = await showSeat(1);
 	const jinxes = shown.getByTestId('shown-jinxes');
 	await expect(jinxes.getByTestId('jinx-note')).toHaveCount(1);
-	await expect(jinxes).toContainText(tpiJinx('spy', 'poppygrower'));
+	await expect(jinxes).toContainText(clashText('peepingtom', 'fogbank'));
 });

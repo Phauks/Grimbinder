@@ -1,3 +1,4 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import type { PlayerName, Script } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
@@ -136,7 +137,7 @@ describe('publicGame', () => {
 			script: 'Trouble Brewing',
 			host: 'mira',
 			country: 'US',
-			game: { id: 'botc', host: 'Storyteller' }
+			game: { id: MAIN_GAME.id, host: 'Storyteller' }
 		});
 		expect(game.seats).toEqual(['Ana', 'Ben', null, null, null]);
 		expect(seatedCount(game)).toBe(2);
@@ -207,7 +208,7 @@ describe('filter and sort', () => {
 		({
 			code,
 			listing: { ...listing, tags: [], players: 'everyone', ...l },
-			game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
+			game: { id: MAIN_GAME.id, name: MAIN_GAME.name, host: 'Storyteller' },
 			seats: ['Ana', null],
 			...over
 		}) as PublicGame;

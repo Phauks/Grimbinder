@@ -254,7 +254,7 @@ export async function storytellerSetting(page: Page, label: string) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Blood on the Clocktower' })
+		.getByRole('button', { name: 'Last Orders' })
 		.tap();
 	await settings.getByText(label, { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();

@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -36,7 +37,7 @@ async function scrollOpenClose(page: Page) {
 test("a player's ∞ caption stays over its tokens after the tray is pulled up and down", async ({
 	page
 }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	await scrollOpenClose(page);
 });
@@ -45,7 +46,7 @@ test("the Storyteller's ∞ caption stays over its tokens after the bank is pull
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await scrollOpenClose(page);

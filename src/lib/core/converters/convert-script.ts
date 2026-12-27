@@ -2,7 +2,7 @@
  * A script turned into the same script of another game, by a converter's pairs
  * (`converter-file.ts`). Each paired character becomes its partner. A character of the script's
  * own (homebrew) has no partner and stays as it is, since the script itself says what it does.
- * One that is only a name, with no partner, can't be played in the other game: it is left out,
+ * One that is only a name no game here knows, with no partner, can't be played: it is left out,
  * and the result says so, so nothing goes missing quietly.
  */
 import { normaliseCharacterId } from '#lib/core/data/parse.ts';
@@ -106,11 +106,15 @@ export const targetOfFile = (game: GameFile): TargetGame => ({
 	types: game.game.types
 });
 
-/** `json` as a script of `game`, the game the converter names. */
+/**
+ * `json` as a script of `game`, the game the converter names. `known` has what the characters of
+ * the script's own game do, for those the script only names.
+ */
 export function convertScript(
 	json: readonly unknown[],
 	{ from, pairs }: ConverterWay,
-	game: TargetGame
+	game: TargetGame,
+	known: ReadonlyMap<string, Readonly<Json>> = new Map()
 ): ConvertedScript {
 	const partner = (id: string | undefined) =>
 		id !== undefined && Object.hasOwn(pairs, id) ? pairs[id] : undefined;
@@ -125,16 +129,17 @@ export function convertScript(
 		if (id === undefined || isMeta(entry)) continue;
 		const to = partner(id);
 		const becomes = to === undefined ? undefined : own.get(to);
+		const whole = isWhole(entry) ? entry : known.get(id);
 		if (to !== undefined && becomes) {
 			if (entries.has(to)) continue;
 			entries.set(to, becomes);
 			result.changed.push({ from: id, to });
-		} else if (isWhole(entry)) {
+		} else if (isWhole(whole)) {
 			const free = own.has(id) ? freeId(id, own.keys()) : id;
 			renamed.set(id, free);
-			const team = typeInGame(entry.team as string, undefined, game.types);
-			entries.set(free, { ...entry, id: free, team });
-			result.kept.push(entry);
+			const team = typeInGame(whole.team as string, undefined, game.types);
+			entries.set(free, { ...whole, id: free, team });
+			result.kept.push(whole);
 		} else {
 			const name = isObject(entry) ? entry.name : undefined;
 			result.leftOut.push({ id, name: typeof name === 'string' ? name : id });

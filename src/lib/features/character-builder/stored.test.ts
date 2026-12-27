@@ -69,7 +69,6 @@ describe("a character's game", () => {
 	it('starts a new character for the game, and reads it back', () => {
 		const draft = emptyCharacterDraft([], BAR_THE_DOORS.id);
 		expect(draft.game).toBe(BAR_THE_DOORS.id);
-		expect(emptyCharacterDraft([], 'botc')).not.toHaveProperty('game');
 		expect(parseCharacterDraft({ ...draft }).game).toBe(BAR_THE_DOORS.id);
 		expect(parseCharacterDraft({ ...draft, game: 'chess' })).not.toHaveProperty('game');
 	});

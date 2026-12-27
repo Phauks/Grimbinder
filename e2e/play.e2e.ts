@@ -1,3 +1,4 @@
+import { PLAY_BAD_BLOOD, PLAY_FIRST_ROUND } from './main-game.ts';
 import { libraryItem } from './library-actions.ts';
 import { expectInRoom } from './player-status.ts';
 import { notesToggle, openNotes, tabNames, openTab, expectOnGrim, playerFrame } from './tabs.ts';
@@ -46,8 +47,8 @@ test.beforeEach(async ({ page }) => {
 	// No script yet: the base three are offered here, since /scripts no longer lists them.
 	// The first load fetches the character data, slow on a busy machine.
 	await expect(page.getByRole('button', { name: 'Custom' })).toBeVisible({ timeout: 15_000 });
-	await page.getByRole('button', { name: 'Trouble Brewing' }).tap();
-	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: 'First Round' }).tap();
+	await expect(page.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
 });
 
 test('the player view is a reading page, with no Storyteller controls', async ({ page }) => {
@@ -130,11 +131,11 @@ test("the script's name never breaks inside a word, beside its logo and buttons"
 	page
 }) => {
 	// It broke as "Troub / le Brewi / ng" on a phone (2026-10-23); it shrinks to fit instead.
-	const title = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+	const title = page.getByRole('heading', { name: 'First Round', level: 1 });
 	const broken = await title.evaluate((el) => {
 		const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
 		let text: Node | null;
-		while ((text = walk.nextNode()) && !text.textContent?.includes('Trouble'));
+		while ((text = walk.nextNode()) && !text.textContent?.includes('First'));
 		const words = [...(text?.textContent ?? '').matchAll(/\S+/g)];
 		return words.filter((word) => {
 			const range = document.createRange();
@@ -255,8 +256,8 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 		'aria-selected',
 		'true'
 	);
-	await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
-	await addNote(page, notes, { title: 'Day 1', text: 'Seat 3 claims Chef' });
+	await expect(page.getByRole('button', { name: 'Citizens', exact: true })).toBeVisible();
+	await addNote(page, notes, { title: 'Day 1', text: 'Seat 3 claims Card Counter' });
 	const panel = page.getByRole('tabpanel', { name: 'Script' });
 	const under = async () => {
 		// The tab scrolls in its own box above them.
@@ -275,7 +276,7 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	// Beside the Grim too, the same notes, still written in.
 	await openTab(page, 'Grim');
 	await expect(page.getByTestId('grim-seat').first()).toBeVisible();
-	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
+	await expectNotes(notes, ['Day 1: Seat 3 claims Card Counter']);
 
 	// On a wide screen they move to the right of the tab, and end above the bar there too.
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -301,7 +302,7 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 			Math.abs(el.getBoundingClientRect().right - document.documentElement.clientWidth)
 		)
 	).toBeLessThan(1);
-	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
+	await expectNotes(notes, ['Day 1: Seat 3 claims Card Counter']);
 
 	// Off again, and remembered: a reload keeps the choice.
 	await toggle.tap();
@@ -311,13 +312,13 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	await toggle.tap();
 	await page.reload();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expectNotes(notes, ['Day 1: Seat 3 claims Chef']);
+	await expectNotes(notes, ['Day 1: Seat 3 claims Card Counter']);
 });
 
 test("the player view's menu is the app's, and leaving it asks first", async ({ page }) => {
 	// The app pages' hamburger, as no sidebar shows on a phone or tablet (Trevor, 2026-10-24).
 	const menu = page.getByRole('button', { name: 'Menu', exact: true });
-	const title = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+	const title = page.getByRole('heading', { name: 'First Round', level: 1 });
 	const [m, h] = [(await menu.boundingBox())!, (await title.boundingBox())!];
 	// Level with the header's buttons; the title under them on a phone, beside them on a
 	// tablet (Trevor, 2026-10-26 and 2026-10-31).
@@ -369,10 +370,10 @@ test('a notebook saved in an older format starts fresh', async ({ page }) => {
 					tx.objectStore('notebooks').put({
 						schemaVersion: 4,
 						scriptKey: 'edition:tb',
-						notes: [{ noteId: 'n1', title: 'Mine', text: 'Chef 0' }],
+						notes: [{ noteId: 'n1', title: 'Mine', text: 'Card Counter 0' }],
 						seats: [
 							{ seatId: 's1', name: '', note: '' },
-							{ seatId: 's2', name: 'Sam', note: 'Claimed Chef' }
+							{ seatId: 's2', name: 'Sam', note: 'Claimed Card Counter' }
 						],
 						updatedAt: 1
 					});
@@ -392,36 +393,36 @@ test('a notebook saved in an older format starts fresh', async ({ page }) => {
 });
 
 test('the script tab lists characters by type with their abilities', async ({ page }) => {
-	await expect(page.getByRole('heading', { name: 'Townsfolk' })).toBeVisible();
-	// 22 on the character sheet plus its 5 recommended Travellers (wiki: Trouble Brewing).
+	await expect(page.getByRole('heading', { name: 'Citizens' })).toBeVisible();
+	// 22 on the character sheet plus its 5 recommended Strangers (wiki: First Round).
 	await expect(page.locator('[data-character]')).toHaveCount(27);
-	// Outside a game the Travellers are the recommended ones, each marked so (Trevor, 2026-11-02).
-	await expect(page.getByRole('heading', { name: 'Travellers', exact: true })).toBeVisible();
-	await expect(page.locator('[data-character="scapegoat"]')).toContainText('Recommended');
-	const empath = page.locator('[data-character="empath"]');
-	await expect(empath).toContainText('Each night, you learn how many of your 2 alive neighbors');
-	await empath.getByRole('button', { name: /Empath/ }).tap();
-	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeVisible();
+	// Outside a game the Strangers are the recommended ones, each marked so (Trevor, 2026-11-02).
+	await expect(page.getByRole('heading', { name: 'Strangers', exact: true })).toBeVisible();
+	await expect(page.locator('[data-character="fallguy"]')).toContainText('Recommended');
+	const empath = page.locator('[data-character="pianoplayer"]');
+	await expect(empath).toContainText('Learn a number: how many of your two nearest living');
+	await empath.getByRole('button', { name: /Piano Player/ }).tap();
+	await expect(page.getByRole('dialog', { name: 'Piano Player' })).toBeVisible();
 	await page.keyboard.press('Escape');
-	// Wait for the dialog to go: its contents list has a Jinxes button too.
-	await expect(page.getByRole('dialog', { name: 'Empath' })).toBeHidden();
-	// No jinxes on the script, no Jinxes section, as with Fabled and Loric (Trevor, 2026-11-03).
+	// Wait for the dialog to go: its contents list has a Clashes button too.
+	await expect(page.getByRole('dialog', { name: 'Piano Player' })).toBeHidden();
+	// No jinxes on the script, no Clashes section, as with Omens and Edicts (Trevor, 2026-11-03).
 	const panel = page.getByRole('tabpanel', { name: 'Script' });
-	await expect(panel.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
+	await expect(panel.getByRole('button', { name: 'Clashes' })).toHaveCount(0);
 
 	// Sections close from their header and stay closed after a reload (Trevor, 2026-10-16).
 	// No "* Not the first night" footnote (Trevor, 2026-10-18).
 	await expect(page.getByText('Not the first night')).toHaveCount(0);
-	await panel.getByRole('button', { name: 'Townsfolk', exact: true }).tap();
+	await panel.getByRole('button', { name: 'Citizens', exact: true }).tap();
 	await expect(empath).toBeHidden();
 	await page.reload();
 	await expect(
 		page
 			.getByRole('tabpanel', { name: 'Script' })
-			.getByRole('button', { name: 'Townsfolk', exact: true })
+			.getByRole('button', { name: 'Citizens', exact: true })
 	).toHaveAttribute('aria-expanded', 'false');
 	await expect(empath).toBeHidden();
-	await page.getByRole('button', { name: 'Townsfolk', exact: true }).tap();
+	await page.getByRole('button', { name: 'Citizens', exact: true }).tap();
 	await expect(empath).toBeVisible();
 
 	const overflow = await page.evaluate(
@@ -436,7 +437,7 @@ test('tapping a player count highlights its column, and it is remembered', async
 	await expect(seven).toHaveAttribute('aria-pressed', 'false');
 	await seven.tap();
 	await expect(seven).toHaveAttribute('aria-pressed', 'true');
-	// 7 players: 5 Townsfolk, 0 Outsiders, 1 Minion, 1 Demon (wiki: Setup).
+	// 7 players: 5 Citizens, 0 Outcasts, 1 Henchman, 1 Beast (wiki: Setup).
 	await expect(panel.locator('td[data-current]')).toHaveText(['5', '0', '1', '1']);
 	// The chosen total is gold, its counts below on the chosen fill, and lines part the counts
 	// (Trevor, 2026-10-18; no red since 2026-12-22, when it came to mean evil or danger only).
@@ -489,8 +490,10 @@ test('First night and Other nights each close from their header, remembered', as
 	await first.tap();
 	await expect(first).toHaveAttribute('aria-expanded', 'false');
 	await expect(first.getByTestId('section-count')).toHaveText(String(waking));
-	await expect(page.locator('section[data-night="first"] li[data-step="poisoner"]')).toBeHidden();
-	await expect(page.locator('section[data-night="other"] li[data-step="poisoner"]')).toBeVisible();
+	await expect(page.locator('section[data-night="first"] li[data-step="apothecary"]')).toBeHidden();
+	await expect(
+		page.locator('section[data-night="other"] li[data-step="apothecary"]')
+	).toBeVisible();
 	await page.reload();
 	await openTab(page, 'Night');
 	await expect(first).toHaveAttribute('aria-expanded', 'false');
@@ -529,40 +532,40 @@ test('each heading stays pinned at the top while its section scrolls, then hands
 	expect(await top(other)).toBeGreaterThanOrEqual(0);
 });
 
-test("the night order shows who wakes, with TPI's night text", async ({ page }) => {
+test("the night order shows who wakes, with the game's night text", async ({ page }) => {
 	await openTab(page, 'Night');
 	const first = page.locator('section[data-night="first"]');
 	// Every step is the character row, Dusk, Dawn and the info steps with their own picture
-	// in the ring (Trevor, 2026-11-05); Minion info and Demon info are a red M and D (Trevor,
+	// in the ring (Trevor, 2026-11-05); Henchman info and Beast info are a red H and B (Trevor,
 	// 2026-10-28).
 	const minionInfo = first.locator('li[data-step="minioninfo"]');
-	await expect(minionInfo.locator('.band')).toContainText('Minion info');
-	await expect(minionInfo.locator('.ring .token[data-marker="minioninfo"] text')).toHaveText('M');
-	await expect(first.locator('.ring .token[data-marker="demoninfo"] text')).toHaveText('D');
+	await expect(minionInfo.locator('.band')).toContainText('Henchman info');
+	await expect(minionInfo.locator('.ring .token[data-marker="minioninfo"] text')).toHaveText('H');
+	await expect(first.locator('.ring .token[data-marker="demoninfo"] text')).toHaveText('B');
 	// Each says what happens there, where a character's ability goes (Trevor, 2026-10-28;
 	// 2026-11-05).
-	await expect(minionInfo.locator('.ring-ability')).toContainText('Wake the Minions');
+	await expect(minionInfo.locator('.ring-ability')).toContainText('Wake the Henchmen');
 	await expect(first.locator('li[data-step="demoninfo"] .ring-ability')).toContainText(
-		'Wake the Demon'
+		'Wake the Beast'
 	);
 	// No numbers (Trevor, 2026-11-05: "just don't include numbers"), and Dawn is last.
 	await expect(first.locator('.num')).toHaveCount(0);
 	await expect(first.locator('li').last()).toHaveAttribute('data-step', 'dawn');
-	const poisoner = first.locator('li[data-step="poisoner"]');
-	await expect(poisoner.locator('.band')).toContainText('Poisoner');
+	const poisoner = first.locator('li[data-step="apothecary"]');
+	await expect(poisoner.locator('.band')).toContainText('Apothecary');
 	// A line runs between steps (Trevor, 2026-10-19).
 	expect(await poisoner.evaluate((li) => getComputedStyle(li).borderTopStyle)).toBe('solid');
 	// The ring shows the character's page.
-	await poisoner.getByRole('button', { name: 'About the Poisoner' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Poisoner' });
+	await poisoner.getByRole('button', { name: 'About the Apothecary' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Apothecary' });
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
-	// TPI's text, with its :reminder: drawn as the Poisoner's token.
-	await expect(poisoner).toContainText('chooses a player');
+	// The game's text, with its :reminder: drawn as the Apothecary's token.
+	await expect(poisoner).toContainText('pick a player');
 	await expect(poisoner).not.toContainText(':reminder:');
 	const other = page.locator('section[data-night="other"]');
-	await expect(other.locator('li[data-step="imp"]')).toContainText('chooses a player');
+	await expect(other.locator('li[data-step="outlaw"]')).toContainText('pick a player');
 });
 
 test('titled notes are kept after a reload, and deleting asks first', async ({ page }) => {
@@ -579,7 +582,7 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 	await expect(fresh).toHaveCount(0);
 	await expect(noteRows(page)).toHaveCount(0);
 	// Written where it sits (Trevor, 2026-11-02), and kept as it is left.
-	await addNote(page, page, { title: 'What I really know', text: 'Sam is the Imp' });
+	await addNote(page, page, { title: 'What I really know', text: 'Sam is the Outlaw' });
 
 	// New ones start from a dashed "+ New note" above the list, the newest first (Trevor,
 	// 2026-12-23), not a header button (Trevor, 2026-10-24).
@@ -589,7 +592,7 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 	await expect(page.getByTestId('new-pad')).toHaveCSS('border-style', 'dashed');
 	await expect(page.getByRole('button', { name: 'New note' })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'New pad' })).toHaveCount(1);
-	await addNote(page, page, { title: 'My bluff', text: 'Chef: 0' });
+	await addNote(page, page, { title: 'My bluff', text: 'Card Counter: 0' });
 	await expect(noteRows(page)).toHaveCount(2);
 
 	await expect
@@ -597,11 +600,11 @@ test('titled notes are kept after a reload, and deleting asks first', async ({ p
 		.toEqual(['What I really know', 'My bluff']);
 	await page.reload();
 	await openNotes(page);
-	await expectNotes(page, ['My bluff: Chef: 0', 'What I really know: Sam is the Imp']);
+	await expectNotes(page, ['My bluff: Card Counter: 0', 'What I really know: Sam is the Outlaw']);
 
 	// An edit in place is kept too.
-	await rewriteNote(page, noteRows(page).first(), 'Chef: 1');
-	await expectNotes(page, ['My bluff: Chef: 1', 'What I really know: Sam is the Imp']);
+	await rewriteNote(page, noteRows(page).first(), 'Card Counter: 1');
+	await expectNotes(page, ['My bluff: Card Counter: 1', 'What I really know: Sam is the Outlaw']);
 
 	// Every delete is the red trash can alone, no text (Trevor, 2026-10-17), at the end of the
 	// note's title line.
@@ -630,7 +633,7 @@ test('a note is written in its row, its formatting tools over its buttons', asyn
 	// Trevor (2026-11-02): notes edited in-line instead of opened; the row keeps its height,
 	// the tools taking the place of the eye and trash while the text is written.
 	await openNotes(page);
-	await addNote(page, page, { title: 'Night 1', text: 'Chef: 0' });
+	await addNote(page, page, { title: 'Night 1', text: 'Card Counter: 0' });
 	const row = noteRows(page).first();
 	const hide = row.getByRole('button', { name: 'Hide contents' });
 	const bold = row.getByRole('button', { name: 'Bold' });
@@ -659,12 +662,12 @@ test('each script keeps its own notebook', async ({ page }) => {
 
 	// Players have no Change script button (Trevor): the script comes from /scripts or a link.
 	await expect(page.getByRole('link', { name: 'Change script' })).toHaveCount(0);
-	await page.goto(`/play#e=bmr`);
-	await expect(page.getByRole('heading', { name: 'Bad Moon Rising', level: 1 })).toBeVisible();
-	// A new script starts its own notebook, with no notes; Trouble Brewing's is kept.
+	await page.goto(PLAY_BAD_BLOOD);
+	await expect(page.getByRole('heading', { name: 'Bad Blood', level: 1 })).toBeVisible();
+	// A new script starts its own notebook, with no notes; First Round's is kept.
 	await expect(page.getByRole('button', { name: 'New note' })).toBeVisible();
 	await expect(noteRows(page)).toHaveCount(0);
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openNotes(page);
 	await expectNotes(page, ['TB']);
 });
@@ -679,14 +682,14 @@ test('a homebrew character from a loaded script shows as a badge with its abilit
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-				'chef',
+				'cardcounter',
 				{
 					id: 'stormwarden',
 					name: 'Storm Warden',
 					team: 'townsfolk',
-					ability: 'Each night, choose a player: they are safe from the Demon tonight.'
+					ability: 'Each night, choose a player: they are safe from the Beast tonight.'
 				},
-				'imp'
+				'outlaw'
 			])
 		)
 	});
@@ -695,15 +698,15 @@ test('a homebrew character from a loaded script shows as a badge with its abilit
 	await expect(page.getByRole('heading', { name: 'Storm Front', level: 1 })).toBeVisible();
 	const row = page.locator('[data-character="stormwarden"]');
 	await expect(row.getByRole('button', { name: /Storm Warden/ })).toBeVisible();
-	await expect(row).toContainText('safe from the Demon tonight');
+	await expect(row).toContainText('safe from the Beast tonight');
 });
 
 test('a shared /play link opens its script, and the script can be shared on', async ({ page }) => {
 	const shared = [
 		{ id: '_meta', name: 'Pass The Phone', author: 'Trevor' },
-		'chef',
-		'empath',
-		'imp'
+		'cardcounter',
+		'pianoplayer',
+		'outlaw'
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	await expect(page.getByRole('heading', { name: 'Pass The Phone', level: 1 })).toBeVisible();
@@ -714,7 +717,7 @@ test('a shared /play link opens its script, and the script can be shared on', as
 	await expect(page.getByRole('button', { name: 'Share script' })).toBeEnabled();
 
 	// Opened fresh from another page, as from a QR code.
-	const other = [{ id: '_meta', name: 'Second Script' }, 'washerwoman', 'imp'];
+	const other = [{ id: '_meta', name: 'Second Script' }, 'barkeep', 'outlaw'];
 	await page.goto('/');
 	await page.goto(`/play#s=${await encodeSharedScript(other)}`);
 	await expect(page.getByRole('heading', { name: 'Second Script', level: 1 })).toBeVisible();
@@ -725,7 +728,7 @@ test('a short script name shares the buttons\u2019 row, a long one goes under th
 }) => {
 	// Trevor, 2026-11-01: "if there is space in the front row where there would not be reflow,
 	// we do that, otherwise, put it beneath".
-	const short = [{ id: '_meta', name: 'TB' }, 'chef', 'empath', 'imp'];
+	const short = [{ id: '_meta', name: 'TB' }, 'cardcounter', 'pianoplayer', 'outlaw'];
 	await page.goto(`/play#s=${await encodeSharedScript(short)}`);
 	const header = page.locator('header');
 	const cog = page.getByTestId('you-button');
@@ -741,7 +744,7 @@ test('a short script name shares the buttons\u2019 row, a long one goes under th
 	expect(words.x + words.width).toBeLessThanOrEqual(first.x - first.width);
 
 	const name = 'The Long and Winding Road of Grimbinder Night';
-	const long = [{ id: '_meta', name }, 'chef', 'empath', 'imp'];
+	const long = [{ id: '_meta', name }, 'cardcounter', 'pianoplayer', 'outlaw'];
 	await page.goto('/');
 	await page.goto(`/play#s=${await encodeSharedScript(long)}`);
 	title = page.getByRole('heading', { name, level: 1 });
@@ -755,7 +758,7 @@ test('a short script name shares the buttons\u2019 row, a long one goes under th
 test('a title that only seemed to fit beside the buttons goes under them, never squeezed', async ({
 	page
 }) => {
-	// Trevor, 2026-11-16: a phone measured "Trouble Brewing" as fitting beside five buttons and
+	// Trevor, 2026-11-16: a phone measured a script name as fitting beside five buttons and
 	// broke it two letters a line. Here every measure says the words are tiny, as that phone's did.
 	await page.addInitScript(() => {
 		const rect = Element.prototype.getBoundingClientRect;
@@ -768,8 +771,8 @@ test('a title that only seemed to fit beside the buttons goes under them, never 
 			return measuring ? new DOMRect(box.x, box.y, 1, box.height) : box;
 		};
 	});
-	await page.goto('/play#e=tb');
-	const title = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+	await page.goto(PLAY_FIRST_ROUND);
+	const title = page.getByRole('heading', { name: 'First Round', level: 1 });
 	await expect(title).toBeVisible();
 	// The words on one line at their full size, wherever the title ends up.
 	await expect
@@ -796,7 +799,7 @@ test("the Grim tab's board and its reminder tray fit above the tab bar, with no 
 	// Trevor's phone's screen; a shorter one keeps 60dvh of ring and scrolls rather than crowd
 	// the seats under a token in hand.
 	if (test.info().project.name === 'phone') await page.setViewportSize({ width: 448, height: 997 });
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const town = page.getByTestId('player-grim');
 	const bar = page.locator('[data-bottom-bar]');
@@ -810,7 +813,7 @@ test("the Grim tab's board and its reminder tray fit above the tab bar, with no 
 });
 
 test('the header shares the script from an icon and has no Code button', async ({ page }) => {
-	const shared = [{ id: '_meta', name: 'Code Night' }, 'chef', 'empath', 'imp'];
+	const shared = [{ id: '_meta', name: 'Code Night' }, 'cardcounter', 'pianoplayer', 'outlaw'];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	await expect(page.getByRole('heading', { name: 'Code Night', level: 1 })).toBeVisible();
 	// No author in the script: the byline is left out, not "None" (Trevor, 2026-10-17).
@@ -834,8 +837,8 @@ test('the header shares the script from an icon and has no Code button', async (
 test('the share screen names the script, its author and its version', async ({ page }) => {
 	const shared = [
 		{ id: '_meta', name: 'Signed Night', author: 'Trevor', version: '1.2' },
-		'chef',
-		'imp'
+		'cardcounter',
+		'outlaw'
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	await page.getByRole('button', { name: 'Share script' }).tap();
@@ -848,11 +851,11 @@ test('the share screen names the script, its author and its version', async ({ p
 });
 
 test('a shared link with problems opens the Script check first', async ({ page }) => {
-	const shared = [{ id: '_meta', name: 'Typo Script' }, 'chef', 'fortune_teler', 'imp'];
+	const shared = [{ id: '_meta', name: 'Typo Script' }, 'cardcounter', 'card_reder', 'outlaw'];
 	await page.goto('/');
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	const check = page.getByRole('dialog', { name: 'Script check' });
-	await expect(check).toContainText('Did you mean Fortune Teller');
+	await expect(check).toContainText('Did you mean Card Reader');
 	await check.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('heading', { name: 'Typo Script', level: 1 })).toBeVisible();
 	await expect(page.locator('[data-character]')).toHaveCount(2);
@@ -860,9 +863,9 @@ test('a shared link with problems opens the Script check first', async ({ page }
 
 test('each note can hide its contents', async ({ page }) => {
 	await openNotes(page);
-	await addNote(page, page, { title: 'Evil team', text: 'Sam is the Imp' });
+	await addNote(page, page, { title: 'Evil team', text: 'Sam is the Outlaw' });
 	const row = noteRows(page);
-	await expectNotes(page, ['Evil team: Sam is the Imp']);
+	await expectNotes(page, ['Evil team: Sam is the Outlaw']);
 
 	// Each note has its own switch (Trevor, 2026-10-17), not a setting, and it is the same
 	// one as a scratch pad's, beside the title (Trevor, 2026-10-18).
@@ -873,7 +876,7 @@ test('each note can hide its contents', async ({ page }) => {
 
 	// The title stays so notes can be found; the text is hidden (Trevor, 2026-10-16).
 	await expectNotes(page, ['Evil team: Hidden']);
-	await expect(row).not.toContainText('Sam is the Imp');
+	await expect(row).not.toContainText('Sam is the Outlaw');
 	// Kept after a reload.
 	await expect.poll(() => storedNotes(page)).toEqual([{ title: 'Evil team', hidden: true }]);
 	await page.reload();
@@ -881,7 +884,7 @@ test('each note can hide its contents', async ({ page }) => {
 	await expectNotes(page, ['Evil team: Hidden']);
 	// The eye shows it again.
 	await hide.tap();
-	await expectNotes(page, ['Evil team: Sam is the Imp']);
+	await expectNotes(page, ['Evil team: Sam is the Outlaw']);
 	// The old Settings switch is gone.
 	await openSettings(page);
 	const settings = page.getByRole('dialog', { name: 'Settings' });
@@ -915,10 +918,10 @@ test('a script character is its icon in a ring, with its name on a band out of t
 }) => {
 	// Trevor, 2026-10-28: the icons were "kind of hidden"; a ring of the alignment's colour, a
 	// band of it across the row with the name, the ability under the band.
-	const chef = page.locator('[data-character="chef"]');
+	const chef = page.locator('[data-character="cardcounter"]');
 	const ring = chef.locator('.ring');
 	const band = chef.locator('.band');
-	await expect(band).toContainText('Chef');
+	await expect(band).toContainText('Card Counter');
 	await expect(ring.locator('img')).toBeVisible();
 	const [r, b] = [(await ring.boundingBox())!, (await band.boundingBox())!];
 	expect(r.height).toBeGreaterThanOrEqual(44);
@@ -930,26 +933,34 @@ test('a script character is its icon in a ring, with its name on a band out of t
 	});
 	const good = await colours(chef);
 	expect(good.ring).toBe(good.band);
-	const evil = await colours(page.locator('[data-character="imp"]'));
+	const evil = await colours(page.locator('[data-character="outlaw"]'));
 	expect(evil.ring).toBe(evil.band);
 	expect(evil.ring).not.toBe(good.ring);
 	await ring.tap();
-	await expect(page.getByRole('dialog', { name: 'Chef' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Card Counter' })).toBeVisible();
 });
 
 test('a jinxed character shows its partners beside its name, and tapping shows the jinx', async ({
 	page
 }) => {
-	const shared = [{ id: '_meta', name: 'Jinx Night' }, 'alchemist', 'chef', 'marionette', 'imp'];
+	const shared = [
+		{ id: '_meta', name: 'Clash Night' },
+		'assayer',
+		'cardcounter',
+		'patsy',
+		'outlaw'
+	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
-	await expect(page.getByRole('heading', { name: 'Jinx Night', level: 1 })).toBeVisible();
-	// TPI jinx: Alchemist and Marionette (wiki: Djinn's Jinxes list).
-	const mark = page.locator('[data-character="alchemist"] [data-testid="jinx-mark"]');
-	await expect(mark).toHaveAccessibleName('Jinx with Marionette');
-	await expect(page.locator('[data-character="chef"] [data-testid="jinx-mark"]')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Clash Night', level: 1 })).toBeVisible();
+	// Clash: Assayer and Patsy.
+	const mark = page.locator('[data-character="assayer"] [data-testid="jinx-mark"]');
+	await expect(mark).toHaveAccessibleName('Clash with Patsy');
+	await expect(
+		page.locator('[data-character="cardcounter"] [data-testid="jinx-mark"]')
+	).toHaveCount(0);
 	await mark.tap();
-	const dialog = page.getByRole('dialog', { name: 'Jinxes' });
-	await expect(dialog).toContainText('Marionette ability');
+	const dialog = page.getByRole('dialog', { name: 'Clashes' });
+	await expect(dialog).toContainText('Patsy ability');
 	// A faint line under each jinx (Trevor, 2026-10-18).
 	const line = await dialog
 		.locator('li')
@@ -958,33 +969,35 @@ test('a jinxed character shows its partners beside its name, and tapping shows t
 	expect(line).toBe('solid');
 });
 
-// Trevor, 2026-11-16: the Djinn's rule is the Jinxes section, so the sheet leaves it out of
-// Fabled, as the printed sheet does, until Settings > Player shows it.
-// https://wiki.bloodontheclocktower.com/Djinn
-// Wiki: "The Djinn’s special rule is described by the Script Tool online, and is printed out automatically when you create a script with a character combination that is jinxed."
-test('the script sheet leaves out the Djinn until Settings shows it', async ({ page }) => {
+// Trevor, 2026-11-16: the House Exceptions's rule is the Clashes section, so the sheet leaves it out of
+// Omens, as the printed sheet does, until Settings > Player shows it.
+test('the script sheet leaves out the House Exceptions until Settings shows it', async ({
+	page
+}) => {
 	const shared = [
-		{ id: '_meta', name: 'Djinn Sheet' },
-		'spy',
-		'magician',
-		'imp',
-		'djinn',
-		'sentinel'
+		{ id: '_meta', name: 'House Exceptions Sheet' },
+		'peepingtom',
+		'illusionist',
+		'outlaw',
+		'houseexceptions',
+		'looseheadcount'
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
-	await expect(page.getByRole('heading', { name: 'Djinn Sheet', level: 1 })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: 'House Exceptions Sheet', level: 1 })
+	).toBeVisible();
 	const copy = page.getByTestId('script-copy');
-	await expect(copy.locator('[data-character="sentinel"]')).toHaveCount(1);
-	await expect(copy.locator('[data-character="djinn"]')).toHaveCount(0);
-	await expect(copy.getByRole('button', { name: /^Jinxes/ })).toBeVisible();
+	await expect(copy.locator('[data-character="looseheadcount"]')).toHaveCount(1);
+	await expect(copy.locator('[data-character="houseexceptions"]')).toHaveCount(0);
+	await expect(copy.getByRole('button', { name: /^Clashes/ })).toBeVisible();
 
 	const settings = await openCogSettings(page);
 	const sections = settings.getByRole('navigation', { name: 'Settings sections' });
 	await sections.getByRole('button', { name: 'Player', exact: true }).tap();
-	await settings.getByText('Djinn on script sheets', { exact: true }).tap();
+	await settings.getByText('House Exceptions on script sheets', { exact: true }).tap();
 	await page.keyboard.press('Escape');
 	await expect(settings).toBeHidden();
-	await expect(copy.locator('[data-character="djinn"]')).toHaveCount(1);
+	await expect(copy.locator('[data-character="houseexceptions"]')).toHaveCount(1);
 });
 
 test('the title line’s sheet background, Print, Share and settings cog are one kind of button', async ({
@@ -1061,7 +1074,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	// The Storyteller opens a room on another device.
 	const st = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await st.goto('/new');
-	await chooseScript(page, 'Trouble Brewing', st);
+	await chooseScript(page, 'First Round', st);
 	await st.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(st);
 	await st.goto(`${new URL(st.url()).pathname}/room`);
@@ -1101,11 +1114,9 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	await page.getByRole('button', { name: 'Share script' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share', exact: true });
 	await expect(share.getByTestId('share-code')).toHaveText(shown);
-	// The logo in the QR code's middle, and beside the name under the title (Trevor, 2026-10-27).
-	await expect(share.getByTestId('script-logo')).toHaveCount(2);
-	for (const logo of await share.getByTestId('script-logo').all())
-		await expect(logo).toHaveAttribute('data-logo', '/data/logos/tb.webp');
-	await expect(share.getByTestId('share-script')).toContainText('Trouble Brewing');
+	// The script's name in the QR code's middle, and under the title (Trevor, 2026-10-27).
+	await expect(share.getByTestId('qr-name')).toHaveText('First Round');
+	await expect(share.getByTestId('share-script')).toContainText('First Round');
 	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await share.getByRole('button', { name: 'Close' }).tap();
 

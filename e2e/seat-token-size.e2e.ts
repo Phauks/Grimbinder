@@ -18,7 +18,7 @@ const SHOTS = process.env.SHOTS;
 
 async function startRoom(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 8);
@@ -75,7 +75,7 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 	await expect(page.getByTestId('status-players')).toHaveText('1 player');
 
 	// Seat 3 is the phone's player, with their avatar and laurel; seat 4 has neither.
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await inSeatSheet(page, 3, async (sheet) => {
 		await sheet.getByRole('button', { name: 'Edit player name' }).tap();
 		await sheet.getByRole('textbox', { name: 'Player name' }).fill('Alex Kim');
@@ -88,8 +88,8 @@ test('a laurel and an avatar never make a seat token smaller, on the board or a 
 
 	// Before characters, the avatar is the face; after, the character token is.
 	expect.soft(await faceWidth(framed)).toBeCloseTo(await faceWidth(plain), 0);
-	await giveCharacter(page, 3, 'Alex Kim', 'Empath');
-	await giveCharacter(page, 4, 'Seat 4', 'Chef');
+	await giveCharacter(page, 3, 'Alex Kim', 'Piano Player');
+	await giveCharacter(page, 4, 'Seat 4', 'Card Counter');
 	await expect(framed.getByTestId('avatar-mark')).toBeVisible();
 	expect.soft(await faceWidth(framed)).toBeCloseTo(await faceWidth(plain), 0);
 	if (SHOTS) {

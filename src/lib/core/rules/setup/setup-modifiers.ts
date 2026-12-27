@@ -8,6 +8,7 @@
  * Characters without one fall back to reading the bracket text, flagged as auto-detected.
  * The reminder text is our own words.
  */
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type {
 	AlignmentOp,
@@ -15,7 +16,6 @@ import type {
 	SetupModifierRules
 } from '#lib/core/data/parts/setup-modifier.ts';
 import type { Alignment, Character, CharacterId } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 
 export interface SetupModifier {
@@ -43,8 +43,6 @@ export interface SetupModifier {
 	duplicates?: readonly Alignment[];
 	/** Extra Storyteller notes for setup (bag contents, seating), in our words. */
 	notes: readonly string[];
-	/** Wiki page this entry encodes; none for homebrew characters. */
-	wiki?: string;
 	/** `table` for a rules block's entry; `ability-text` when read from the [bracketed] text. */
 	source: 'table' | 'ability-text';
 }
@@ -72,7 +70,6 @@ export function setupModifierFor(
 }
 
 function fromRules(character: Character, entry: SetupModifierRules): SetupModifier {
-	const wiki = wikiUrl(character);
 	return {
 		id: character.id,
 		summary: entry.summary,
@@ -83,7 +80,6 @@ function fromRules(character: Character, entry: SetupModifierRules): SetupModifi
 		...(entry.perCopy ? { perCopy: entry.perCopy } : {}),
 		...(entry.duplicates ? { duplicates: entry.duplicates } : {}),
 		notes: entry.notes ?? [],
-		...(wiki ? { wiki } : {}),
 		source: 'table'
 	};
 }
@@ -112,14 +108,20 @@ export function bracketText(ability: string): string | undefined {
 	return parts.length > 0 ? parts.join('. ') : undefined;
 }
 
-const TYPE_WORDS: Record<string, SeatedType> = {
+/** Type names a bracket may use: each type's id, and the main game's own words. */
+export const TYPE_WORDS: Record<string, SeatedType> = {
 	townsfolk: 'townsfolk',
 	outsider: 'outsider',
 	outsiders: 'outsider',
 	minion: 'minion',
 	minions: 'minion',
 	demon: 'demon',
-	demons: 'demon'
+	demons: 'demon',
+	...Object.fromEntries(
+		MAIN_GAME.types
+			.filter((type) => (type.role ?? 'dealt') === 'dealt')
+			.flatMap(({ id, one, many }) => [one, many].map((word) => [word.toLowerCase(), id]))
+	)
 };
 
 /**
@@ -232,7 +234,6 @@ export function modifierFromText(
 		...(alignments.length > 0 ? { alignments } : {}),
 		...(copies ? { copies } : {}),
 		notes,
-		...(wikiUrl(character) ? { wiki: wikiUrl(character) } : {}),
 		source: 'ability-text'
 	};
 }

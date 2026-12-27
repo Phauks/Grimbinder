@@ -20,14 +20,14 @@ import { lab } from './lab-store.svelte.ts';
 import { loadLabGame } from './load-lab-game.ts';
 
 export class LabSession {
-	/** TPI's characters, once loaded. */
+	/** The main game's characters, once loaded. */
 	official = $state.raw<GameData>();
 	loading = $state(false);
 	/** Bumped on each load, so a frame opens the new game even at the same address. */
 	loads = $state(0);
 
 	readonly setup = $derived(lab.current);
-	/** The game the lab tests in (Trevor, 2026-12-18), Blood on the Clocktower by default. */
+	/** The game the lab tests in (Trevor, 2026-12-18), the main one by default. */
 	readonly game: string = $derived(this.setup.game ?? DEFAULT_GAME);
 	readonly ruleset: Ruleset = $derived(builderRuleset(this.game));
 	/** The game's characters and this device's custom ones for it, once loaded. */
@@ -58,10 +58,9 @@ export class LabSession {
 			: this.setup.playerCount;
 		lab.update({
 			playerCount,
-			game: game === DEFAULT_GAME ? undefined : game,
+			game,
 			core: undefined,
-			index: 0,
-			filler: 'all'
+			index: 0
 		});
 	}
 
@@ -96,7 +95,6 @@ export class LabSession {
 					// The opponent always plays (Trevor, 2026-11-04: "jinx partner is is a weird
 					// setting").
 					place: 'in-play',
-					filler: this.setup.filler,
 					setupTokens: this.setup.setupTokens,
 					ruleset: this.ruleset
 				},
@@ -113,7 +111,7 @@ export class LabSession {
 	}
 
 	/**
-	 * Swaps the core character for the one before or after it in `roles.json` with a jinx, and
+	 * Swaps the core character for the one before or after it in the game's order with a jinx, and
 	 * loads that game (Trevor, 2026-11-03: "so that you don't have to go into the character
 	 * selector each time").
 	 */

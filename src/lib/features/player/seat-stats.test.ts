@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerStat } from '#lib/core/model/player-stats.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 import { townStats } from './seat-stats.ts';
 
@@ -11,7 +11,7 @@ const stat = (id: string, seen: PlayerStat['seen']): PlayerStat => ({
 const script = {
 	meta: {
 		id: '_meta',
-		game: { ...BOTC, playerStats: [stat('lives', 'everyone'), stat('money', 'player')] }
+		game: { ...MAIN_GAME, playerStats: [stat('lives', 'everyone'), stat('money', 'player')] }
 	}
 } as unknown as Parameters<typeof townStats>[1]['script'];
 const seats = [

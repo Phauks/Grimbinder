@@ -191,9 +191,6 @@ function ocrFiles(): Plugin {
 	};
 }
 
-// The characters' and games' own tests files (`*.tests.json`, M100) run from here.
-const rulesTests = ['src/lib/core/testing/item-tests/bundled.test.ts'];
-
 // The lint rules' tests (scripts/lint): each lints with the whole type-aware ESLint.
 const lintTests = 'scripts/lint/*.test.ts';
 
@@ -306,19 +303,7 @@ export default defineConfig({
 					environment: 'node',
 					env: { FENGARICONF: luaNumbers },
 					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests, lintTests]
-				}
-			},
-
-			{
-				// The characters' and games' tests files (M100): pure core tests, run in node without
-				// per-file isolation. They must not use vi.mock or leave module state.
-				extends: './vite.config.ts',
-				test: {
-					name: 'rules',
-					environment: 'node',
-					include: rulesTests,
-					isolate: false
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', lintTests]
 				}
 			},
 

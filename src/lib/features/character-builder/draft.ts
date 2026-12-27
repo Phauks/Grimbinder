@@ -9,7 +9,7 @@ import { Issues } from '#lib/core/data/validate.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
-import { builderRuleset, DEFAULT_GAME, knownGame } from '#lib/core/data/game-characters.ts';
+import { builderRuleset, knownGame } from '#lib/core/data/game-characters.ts';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 
 export const CHARACTER_DRAFT_VERSION = 1;
@@ -18,7 +18,7 @@ export interface CharacterDraft {
 	version: typeof CHARACTER_DRAFT_VERSION;
 	/**
 	 * The game the character is built for (Trevor, 2026-12-18), as a ruleset id; its type is one
-	 * of that game's. Absent: Blood on the Clocktower.
+	 * of that game's. Absent: the main game.
 	 */
 	game?: string;
 	fields: CharacterFields;
@@ -32,7 +32,7 @@ export interface CharacterDraft {
  */
 export function emptyCharacterDraft(taken: Iterable<string> = [], game?: string): CharacterDraft {
 	const fields = { ...emptyCharacterFields(), name: randomCharacterName(taken) };
-	if (!game || game === DEFAULT_GAME) return { version: CHARACTER_DRAFT_VERSION, fields };
+	if (!game) return { version: CHARACTER_DRAFT_VERSION, fields };
 	return { version: CHARACTER_DRAFT_VERSION, game, fields: withGameType(fields, game) };
 }
 

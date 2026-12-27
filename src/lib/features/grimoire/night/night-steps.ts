@@ -96,11 +96,12 @@ export const doneKey = (day: number, night: Night, step: { id: string }): string
 
 /**
  * Whether a step gives its player a number, so the walk-through offers the "Your number is"
- * info token (Trevor, 2026-10-18): TPI's night text for the step says to give a finger
- * signal (the Chef, Empath, Clockmaker, Chambermaid, Mathematician, Oracle, Juggler, Barista
- * and Duchess in TPI's data).
+ * info token (Trevor, 2026-10-18): the step's night text says to hold up fingers (the Card
+ * Counter, Piano Player and Tipster in Last Orders) or to give a finger signal. A player who
+ * holds them up is giving the number, not getting it.
  */
-export const givesNumber = (step: NightStep): boolean => /finger signal/i.test(step.reminder ?? '');
+export const givesNumber = (step: NightStep): boolean =>
+	/finger signal|(^|[^y] )hold up fingers/i.test(step.reminder ?? '');
 
 /** A suggested answer in words, for one that is not drawn as badges. */
 export function answerValueText(v: AnswerValue): string {

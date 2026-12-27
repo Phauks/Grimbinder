@@ -28,24 +28,24 @@ test('the icon swaps tonight for the whole script with its night text, and back'
 	expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(43.5);
 	const tonight = await rows.count();
 	const count = list.getByTestId('step-count');
-	await list.getByRole('checkbox', { name: 'Poisoner done' }).tap();
+	await list.getByRole('checkbox', { name: 'Apothecary done' }).tap();
 	await expect(count).toHaveText(`1 of ${tonight}`);
 
 	await icon.tap();
 	await expect(icon).toHaveAccessibleName('Showing the whole script');
-	const spy = checklistRow(page, 'Spy');
+	const spy = checklistRow(page, 'Peeping Tom');
 	await expect(spy).toContainText('Not in play');
 	await expect(spy.getByRole('checkbox')).toHaveCount(0);
 	// The night's own steps, ticks and count are as they were, and the icon hasn't moved.
-	await expect(list.getByRole('checkbox', { name: 'Poisoner done' })).toBeChecked();
+	await expect(list.getByRole('checkbox', { name: 'Apothecary done' })).toBeChecked();
 	await expect(list.getByRole('checkbox')).toHaveCount(tonight);
 	await expect(count).toHaveText(`1 of ${tonight}`);
 	expect(await icon.boundingBox()).toEqual(size);
-	// The Chef comes before the Empath on the sheet.
+	// The Card Counter comes before the Piano Player on the sheet.
 	const names = await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-step-row')));
-	expect(names.indexOf('Chef')).toBeGreaterThan(names.indexOf('Poisoner'));
-	expect(names.indexOf('Chef')).toBeLessThan(names.indexOf('Empath'));
-	await expect(checklistRow(page, 'Poisoner')).toContainText('chooses a player');
+	expect(names.indexOf('Card Counter')).toBeGreaterThan(names.indexOf('Apothecary'));
+	expect(names.indexOf('Card Counter')).toBeLessThan(names.indexOf('Piano Player'));
+	await expect(checklistRow(page, 'Apothecary')).toContainText('pick a player');
 	// The list shown is kept on the device; a phone's sheet closes on a reload.
 	await page.reload();
 	await openPane(page, 'Night');
@@ -62,16 +62,16 @@ test('a scrolled list stays where it was as the lists change', async ({ page }) 
 	await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
 	await firstNight(page);
 	await endNight(page);
-	const row = page.locator('[data-place="other:monk"]');
+	const row = page.locator('[data-place="other:deputy"]');
 	const place = async () => (await row.boundingBox())!.y;
 	await row.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 	const before = await place();
 	expect(before).toBeLessThan((await button(page).boundingBox())!.y + 100);
 	await button(page).tap();
-	await expect(page.locator('[data-place="other:spy"]')).toHaveCount(1);
+	await expect(page.locator('[data-place="other:peepingtom"]')).toHaveCount(1);
 	expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
 	await button(page).tap();
-	await expect(page.locator('[data-place="other:spy"]')).toHaveCount(0);
+	await expect(page.locator('[data-place="other:peepingtom"]')).toHaveCount(0);
 	expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
 });
 
@@ -79,14 +79,14 @@ test('between nights the icon lists the whole script too', async ({ page }) => {
 	await firstNight(page);
 	await endNight(page);
 	await expect(button(page)).toHaveAccessibleName('Showing who wakes');
-	const spy = page.locator('[data-place="other:spy"]');
-	const monk = page.locator('[data-place="other:monk"]');
-	await expect(monk).toContainText('chooses a player');
+	const spy = page.locator('[data-place="other:peepingtom"]');
+	const deputy = page.locator('[data-place="other:deputy"]');
+	await expect(deputy).toContainText('pick a player');
 	await expect(spy).toHaveCount(0);
 	await button(page).tap();
 	await expect(spy).toContainText('Not in play');
-	await expect(monk).toContainText('chooses a player');
-	await expect(monk).not.toContainText('Not in play');
+	await expect(deputy).toContainText('pick a player');
+	await expect(deputy).not.toContainText('Not in play');
 	await button(page).tap();
 	await expect(spy).toHaveCount(0);
 });

@@ -7,9 +7,9 @@ import { pickNumber } from './number-select.ts';
 import { boardSeat, inHand, putReminder } from './reminder-bank.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
-// The controls for wiki examples the engine now runs (M17a-g): the Wizard's wish, the
-// Yaggababble's phrase count, the Angel's Something Bad, the Ojo's named character, the
-// Al-Hadikhia's live or die, and the Knaves' two Storytellers.
+// The controls for wiki examples the engine now runs (M17a-g): the Wish Seller's wish, the
+// Whispering Canyon's phrase count, the Lucky Horseshoe's Something Bad, the Wanted Poster's named character, the
+// Deal Maker's live or die, and the Two Bartenders' two Storytellers.
 
 /** Adds a script from its JSON in the Library, then starts a five-player game of it. */
 async function newGame(page: Page, name: string, ids: string[]) {
@@ -44,7 +44,7 @@ async function cast(page: Page, names: string[]) {
 	}
 }
 
-/** A Fabled or Loric put in play from the board's ⋯. */
+/** An Omen or Edicts put in play from the board's ⋯. */
 async function addRuleCharacter(page: Page, name: string) {
 	await paneButton(page, 'Session', 'Add rule');
 	await page
@@ -108,11 +108,19 @@ async function openStep(page: Page, title: string) {
 	return dialog;
 }
 
-// https://wiki.bloodontheclocktower.com/Wizard: once per game, the Wizard may make a wish.
-test('the Wizard’s wish is recorded from its day row, and its reminder goes', async ({ page }) => {
+// Once per game, the Wish Seller may make a wish.
+test('the Wish Seller’s wish is recorded from its day row, and its reminder goes', async ({
+	page
+}) => {
 	test.setTimeout(90_000);
-	await newGame(page, 'Wish Check', ['wizard', 'chef', 'empath', 'spy', 'imp']);
-	await cast(page, ['Wizard', 'Chef', 'Empath', 'Spy', 'Imp']);
+	await newGame(page, 'Wish Check', [
+		'wishseller',
+		'cardcounter',
+		'pianoplayer',
+		'peepingtom',
+		'outlaw'
+	]);
+	await cast(page, ['Wish Seller', 'Card Counter', 'Piano Player', 'Peeping Tom', 'Outlaw']);
 	await paneDay(page);
 	await expect(page.getByText('may make a wish')).toHaveCount(1);
 
@@ -120,7 +128,7 @@ test('the Wizard’s wish is recorded from its day row, and its reminder goes', 
 	await expect(chip).toHaveCount(1);
 	await chip.tap();
 	const dialog = page.getByRole('dialog', { name: 'Wish' });
-	await dialog.getByRole('textbox', { name: 'What they wished for' }).fill('Know the Demon');
+	await dialog.getByRole('textbox', { name: 'What they wished for' }).fill('Know the Beast');
 	await dialog.getByRole('textbox', { name: 'Price' }).fill('Seat 2 is mad');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	await expect(dialog).toBeHidden();
@@ -131,16 +139,30 @@ test('the Wizard’s wish is recorded from its day row, and its reminder goes', 
 	// Reopened, it holds the same wish.
 	await chip.tap();
 	await expect(dialog.getByRole('textbox', { name: 'What they wished for' })).toHaveValue(
-		'Know the Demon'
+		'Know the Beast'
 	);
 });
 
-// https://wiki.bloodontheclocktower.com/Yaggababble: each time its phrase is said today, one
+// Each time its phrase is said today, one
 // player may die by its ability.
-test('the Yaggababble’s phrase count on its day row shows on its night step', async ({ page }) => {
+test('the Whispering Canyon’s phrase count on its day row shows on its night step', async ({
+	page
+}) => {
 	test.setTimeout(120_000);
-	await newGame(page, 'Phrase Check', ['chef', 'empath', 'investigator', 'spy', 'yaggababble']);
-	await cast(page, ['Chef', 'Empath', 'Investigator', 'Spy', 'Yaggababble']);
+	await newGame(page, 'Phrase Check', [
+		'cardcounter',
+		'pianoplayer',
+		'privateeye',
+		'peepingtom',
+		'whisperingcanyon'
+	]);
+	await cast(page, [
+		'Card Counter',
+		'Piano Player',
+		'Private Eye',
+		'Peeping Tom',
+		'Whispering Canyon'
+	]);
 	await toDay1(page);
 	const tally = page.getByRole('combobox', { name: 'Phrase said today', exact: true });
 	await expect(tally).toHaveCount(1);
@@ -148,16 +170,22 @@ test('the Yaggababble’s phrase count on its day row shows on its night step', 
 	await expect(tally).toContainText('2 times');
 
 	await endDay(page);
-	const step = await openStep(page, 'Yaggababble');
+	const step = await openStep(page, 'Whispering Canyon');
 	await expect(step.getByTestId('tally-kills')).toHaveText('Phrase said today: 2, may kill 2');
 });
 
-// https://wiki.bloodontheclocktower.com/Angel: something bad happens to whoever is most
+// something bad happens to whoever is most
 // responsible for a protected player's death; the Storyteller picks what.
-test('the Angel’s Something Bad reminder says what happens', async ({ page }) => {
+test('the Lucky Horseshoe’s Something Bad reminder says what happens', async ({ page }) => {
 	test.setTimeout(90_000);
-	await newGame(page, 'Angel Check', ['chef', 'empath', 'investigator', 'spy', 'imp']);
-	await addRuleCharacter(page, 'Angel');
+	await newGame(page, 'Lucky Horseshoe Check', [
+		'cardcounter',
+		'pianoplayer',
+		'privateeye',
+		'peepingtom',
+		'outlaw'
+	]);
+	await addRuleCharacter(page, 'Lucky Horseshoe');
 	await putReminder(page, 'Something Bad', 2);
 	await expect(boardSeat(page, 2)).toHaveAttribute('aria-label', /1 reminder/);
 
@@ -192,21 +220,27 @@ test('the Angel’s Something Bad reminder says what happens', async ({ page }) 
 	);
 });
 
-// https://wiki.bloodontheclocktower.com/Ojo: the Ojo chooses a character; its player dies.
-test('the Ojo’s step names a character and marks its player dead', async ({ page }) => {
+// The Wanted Poster chooses a character; its player dies.
+test('the Wanted Poster’s step names a character and marks its player dead', async ({ page }) => {
 	test.setTimeout(120_000);
-	await newGame(page, 'Ojo Check', ['chef', 'empath', 'investigator', 'spy', 'ojo']);
-	await cast(page, ['Chef', 'Empath', 'Investigator', 'Spy', 'Ojo']);
+	await newGame(page, 'Wanted Poster Check', [
+		'cardcounter',
+		'pianoplayer',
+		'privateeye',
+		'peepingtom',
+		'wantedposter'
+	]);
+	await cast(page, ['Card Counter', 'Piano Player', 'Private Eye', 'Peeping Tom', 'Wanted Poster']);
 	await toDay1(page);
 	await endDay(page);
-	const step = await openStep(page, 'Ojo');
+	const step = await openStep(page, 'Wanted Poster');
 	const named = step.getByTestId('named-kill');
 	await expect(named).toContainText('None');
 	await named.getByRole('button', { name: 'Choose' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Named character' });
-	await picker.getByRole('button', { name: 'Empath', exact: true }).tap();
+	await picker.getByRole('button', { name: 'Piano Player', exact: true }).tap();
 	await expect(picker).toBeHidden();
-	await expect(named).toContainText('Empath');
+	await expect(named).toContainText('Piano Player');
 	const mark = step.getByRole('button', { name: 'Mark dead' });
 	await expect(mark).toHaveCount(1);
 	await mark.tap();
@@ -214,17 +248,23 @@ test('the Ojo’s step names a character and marks its player dead', async ({ pa
 	await expect(boardSeat(page, 2)).toHaveAttribute('aria-label', /dead/i);
 });
 
-// https://wiki.bloodontheclocktower.com/Al-Hadikhia: each chosen player chooses to live or
+// Each chosen player chooses to live or
 // die; if all live, all die.
-test('the Al-Hadikhia’s step asks each chosen player live or die', async ({ page }) => {
+test('the Deal Maker’s step asks each chosen player live or die', async ({ page }) => {
 	test.setTimeout(120_000);
-	await newGame(page, 'Hadikhia Check', ['chef', 'empath', 'investigator', 'spy', 'alhadikhia']);
-	await cast(page, ['Chef', 'Empath', 'Investigator', 'Spy', 'Al-Hadikhia']);
+	await newGame(page, 'Hadikhia Check', [
+		'cardcounter',
+		'pianoplayer',
+		'privateeye',
+		'peepingtom',
+		'dealmaker'
+	]);
+	await cast(page, ['Card Counter', 'Piano Player', 'Private Eye', 'Peeping Tom', 'Deal Maker']);
 	await toDay1(page);
 	await endDay(page);
 	await putReminder(page, '1', 1);
 	await putReminder(page, '2', 2);
-	const step = await openStep(page, 'Al-Hadikhia');
+	const step = await openStep(page, 'Deal Maker');
 	const rows = step.getByTestId('live-or-die').getByRole('listitem');
 	await expect(rows).toHaveCount(2);
 	const apply = step.getByRole('button', { name: 'Apply' });
@@ -241,20 +281,26 @@ test('the Al-Hadikhia’s step asks each chosen player live or die', async ({ pa
 	await expect(boardSeat(page, 2)).toHaveAttribute('aria-label', /dead/i);
 });
 
-// https://wiki.bloodontheclocktower.com/Knaves: two Storytellers, one of whom lies.
-test('with the Knaves, an info step asks which Storyteller the player went to', async ({
+// two Storytellers, one of whom lies.
+test('with the Two Bartenders, an info step asks which Storyteller the player went to', async ({
 	page
 }) => {
 	test.setTimeout(120_000);
-	await newGame(page, 'Knaves Check', ['chef', 'empath', 'investigator', 'spy', 'imp']);
-	await cast(page, ['Chef', 'Empath', 'Investigator', 'Spy', 'Imp']);
-	await addRuleCharacter(page, 'Knaves');
+	await newGame(page, 'Two Bartenders Check', [
+		'cardcounter',
+		'pianoplayer',
+		'privateeye',
+		'peepingtom',
+		'outlaw'
+	]);
+	await cast(page, ['Card Counter', 'Piano Player', 'Private Eye', 'Peeping Tom', 'Outlaw']);
+	await addRuleCharacter(page, 'Two Bartenders');
 	await bank(page).getByRole('button', { name: 'Start game', exact: true }).tap();
 	const start = page.getByRole('alertdialog', { name: 'Start the game?' });
 	const strip = walkThrough(page);
 	await expect(strip.or(start)).toBeVisible();
 	if (await start.isVisible()) await start.getByRole('button', { name: 'Confirm' }).tap();
-	const step = await openStep(page, 'Chef');
+	const step = await openStep(page, 'Card Counter');
 
 	// Names and who lies, from the gear.
 	const group = step.getByRole('group', { name: /^Which Storyteller .* went to$/ });

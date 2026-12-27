@@ -218,14 +218,19 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	const host = await signedIn(browser, 'brewer');
 	await adult(host.page);
 	const scriptName = `Brew ${Date.now() % 100000}`;
-	const file = [{ id: '_meta', name: scriptName, author: 'brewer' }, 'washerwoman', 'chef', 'imp'];
+	const file = [
+		{ id: '_meta', name: scriptName, author: 'brewer' },
+		'barkeep',
+		'cardcounter',
+		'outlaw'
+	];
 	const publish = await host.page.request.post('/api/workshop/publish', {
 		headers: { Origin: new URL(host.page.url()).origin },
 		data: {
 			kind: 'script',
 			name: scriptName,
 			about: '',
-			game: 'botc',
+			game: 'wildheart-last-orders',
 			tags: [],
 			ai: [],
 			notes: 'First version.',
@@ -465,7 +470,7 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await host.page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await host.page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

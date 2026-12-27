@@ -3,7 +3,7 @@ import { itemAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { recording } from './recordings.ts';
-import { BOTC_VERSION } from './shell.ts';
+import { GAME_VERSION } from './shell.ts';
 import { openBoardTheme } from './theme.ts';
 
 // Everything the Workshop puts in the Library is listed there (Trevor, 2026-12-23: "Take a look
@@ -15,7 +15,7 @@ const shortNights = {
 	format: 2,
 	id: 'short-nights',
 	name: 'Short Nights',
-	games: [{ id: 'botc', version: BOTC_VERSION }],
+	games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 	sources: [{ title: 'Our group', url: 'https://example.com/nights' }],
 	setup: { text: ['Nights last two minutes.'] }
 };
@@ -109,7 +109,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 
 	// Kept on this device, offered with a picture of itself, and on the board.
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('board-background')).toHaveAttribute('data-layers', '2');

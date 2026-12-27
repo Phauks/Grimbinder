@@ -1,8 +1,5 @@
-import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
-
-test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 // Trevor (2026-12-22): creators choose fonts for what they make (he picked a style that fills
 // each part, then any part changed), and a player's own font always wins.
@@ -19,15 +16,16 @@ const FONTED = [
 		name: 'Haunted House',
 		fonts: { heading: 'creepster', character: 'creepster', ability: 'lexend' }
 	},
-	'chef',
-	'imp'
+	'cardcounter',
+	'outlaw'
 ];
 
 test('a script gets a style in the Script builder, and any part can change', async ({ page }) => {
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Haunted House');
 	const picker = page.getByTestId('character-picker');
-	for (const name of ['Chef', 'Imp']) await picker.getByRole('button', { name, exact: true }).tap();
+	for (const name of ['Card Counter', 'Outlaw'])
+		await picker.getByRole('button', { name, exact: true }).tap();
 	const row = page.getByTestId('builder-fonts');
 	await expect(row).toHaveText("Reader's own font");
 	await row.tap();

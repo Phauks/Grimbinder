@@ -15,7 +15,7 @@ import { escapeFrom } from './overlays.ts';
 
 async function hostRoom(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -275,8 +275,8 @@ test('someone you block in a game is covered, and pressing Show message reads it
 			await ann.getByRole('menuitem', { name, exact: true }).tap();
 		} else await ann.getByRole('button', { name, exact: true }).tap();
 	};
-	await says('I am the Chef');
-	await expect(lineOf(ann, 'I am the Chef')).toBeVisible();
+	await says('I am the Card Counter');
+	await expect(lineOf(ann, 'I am the Card Counter')).toBeVisible();
 	await choose('Block');
 	const asked = ann.getByRole('alertdialog', { name: 'Block Ben?' });
 	await asked.getByRole('button', { name: 'Confirm' }).tap();
