@@ -45,11 +45,6 @@ export const downloads = {
 	'downloads.then': 'In your room’s Call view, turn on Offer my computer.',
 	'downloads.versions': 'Versions',
 	'downloads.newest': 'Newest',
-	'downloads.browserLine': 'Install it from your browser',
-	'downloads.host': '{program}, for calls',
-	'downloads.hostWhat':
-		'Your computer carries the call, so everyone gets video up to 720p for free. Nobody else has to install anything.',
-	'downloads.onlyComputer': 'Open this page on a computer to download it.',
 	'downloads.windows': 'Windows',
 	'downloads.macName': 'Mac',
 	'downloads.linuxShort': 'Linux',
