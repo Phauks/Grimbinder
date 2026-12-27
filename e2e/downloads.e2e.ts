@@ -98,7 +98,7 @@ test.describe('on a computer', () => {
 			'Versions',
 			'Checksums'
 		]);
-		await expect(row(page, 'Free HD in calls you host').getByRole('cell')).toHaveText([
+		await expect(row(page, 'Free 720p video in calls you host').getByRole('cell')).toHaveText([
 			'No',
 			/With fast internet/
 		]);
