@@ -19,6 +19,7 @@ type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 /** A room with a call; what this device sends is kept. */
 function room() {
 	const sent: { type: string; on?: boolean }[] = [];
+	const speakers = ['ann', 'bob'];
 	let listener: Listener | undefined;
 	const socket = {
 		listenForVoice(given: Listener) {
@@ -29,6 +30,15 @@ function room() {
 			sent.push(message);
 			// Nobody to send sound to: joining is the room's word alone.
 			if (message.type === 'voice-join') receive({ type: 'voice-joined' });
+			// The room takes this person's own choice and tells everyone.
+			const { type, on } = message as { type: string; on?: boolean };
+			if (type === 'voice-transcribe-me' && on)
+				receive({
+					type: 'voice-transcribing',
+					kept: false,
+					me: true,
+					speakers: [...speakers, 'me']
+				});
 		}
 	} as unknown as VoiceSocket;
 	const receive = (message: object) => listener?.receive(message as never);
@@ -47,12 +57,7 @@ function room() {
 		start() {
 			receive({ type: 'voice-ice', iceServers: [] });
 			view();
-			receive({
-				type: 'voice-transcribing',
-				kept: false,
-				me: false,
-				speakers: ['ann', 'bob']
-			});
+			receive({ type: 'voice-transcribing', kept: false, me: false, speakers });
 		}
 	};
 }
@@ -134,12 +139,14 @@ describe('the Transcript', () => {
 
 	it('lists who is captioned by name, with this person’s own switch', async () => {
 		await opened();
-		await page.getByRole('button', { name: 'Who’s captioned · 2 of 2' }).click();
+		await page.getByRole('button', { name: 'Who’s captioned · 2 of 3' }).click();
 		const who = page.getByTestId('who-captioned');
 		await expect.element(who).toHaveTextContent(/Captioned · 2\s*Ann\s*Bob/);
-		await expect.element(who).toHaveTextContent(/Not captioned · 0\s*Nobody/);
+		await expect.element(who).toHaveTextContent(/Not captioned · 1\s*Dana/);
 		await who.getByText('Caption my voice').click();
-		expect(callSettings.current.captionMe).toBe(true);
+		// Their own switch moves the count and their name.
+		await expect.element(who).toHaveTextContent(/Captioned · 3\s*Dana\s*Ann\s*Bob/);
+		await expect.element(who).toHaveTextContent(/Not captioned · 0\s*Nobody/);
 	});
 
 	it('finds lines by a name or a word', async () => {

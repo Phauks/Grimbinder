@@ -297,9 +297,9 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await expect(list).toContainText('No captions');
 	player.agreed('Storyteller', 'Ann');
 	// Who's captioned, by name, in a list with this person's own switch.
-	await theirs.getByRole('button', { name: 'Who’s captioned · 1 of 1' }).tap();
+	await theirs.getByRole('button', { name: 'Who’s captioned · 2 of 2' }).tap();
 	const who = phone.getByRole('dialog', { name: 'Captions in this call' });
-	await expect(who).toContainText('Captioned · 1');
+	await expect(who).toContainText('Captioned · 2');
 	await expect(who.getByText('Storyteller')).toBeVisible();
 	await expect(who.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
 	await expect(who.getByTestId('captions-download')).toBeInViewport({ ratio: 1 });

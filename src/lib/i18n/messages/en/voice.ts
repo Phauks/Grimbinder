@@ -251,7 +251,7 @@ export const voice = {
 	'voice.transcript.model': 'Captions are written by {name}, version {version}.',
 	// The list of who is captioned, opened from the Transcript (WhoCaptioned; Trevor, 2026-12-25).
 	'voice.who.button': 'Who’s captioned',
-	'voice.who.count': 'Who’s captioned · {on} of {others}',
+	'voice.who.count': 'Who’s captioned · {on} of {all}',
 	'voice.who.title': 'Captions in this call',
 	'voice.who.micOn': 'Your microphone is on.',
 	'voice.who.micOff': 'Your microphone is off, so there are no captions.',

@@ -11,7 +11,7 @@
 	/**
 	 * Whose voices can be captioned, in a list the Transcript opens (Trevor, 2026-12-25: "be more
 	 * clear about who has and has not installed or activated", then "A: A list you open"): this
-	 * person's own switch, microphone and download first, then everyone else by name. Who has the
+	 * person's own switch, microphone and download first, then everyone by name. Who has the
 	 * download or reads captions is never shown: it can tell of someone's hearing, and the room
 	 * isn't told it (the privacy page).
 	 */
@@ -23,9 +23,10 @@
 
 	let open = $state(false);
 
-	const others = $derived(Object.keys(call?.names ?? {}).filter((id) => id !== call?.you));
-	const on = $derived(others.filter((id) => call?.captions.state.speakers.includes(id)));
-	const off = $derived(others.filter((id) => !call?.captions.state.speakers.includes(id)));
+	// With this person too: their own switch is in the list, so the count must move with it.
+	const all = $derived(Object.keys(call?.names ?? {}));
+	const on = $derived(all.filter((id) => call?.captions.state.speakers.includes(id)));
+	const off = $derived(all.filter((id) => !call?.captions.state.speakers.includes(id)));
 </script>
 
 {#snippet people(title: string, ids: string[])}
@@ -41,9 +42,7 @@
 
 <div class="open">
 	<Button disabled={!call} onclick={() => (open = true)}>
-		{others.length
-			? t('voice.who.count', { on: on.length, others: others.length })
-			: t('voice.who.button')}
+		{all.length ? t('voice.who.count', { on: on.length, all: all.length }) : t('voice.who.button')}
 	</Button>
 </div>
 
@@ -53,7 +52,7 @@
 			<CaptionMyVoice kept={call.captions.state.kept} />
 			<p class="quiet">{t(call.muted.audio ? 'voice.who.micOff' : 'voice.who.micOn')}</p>
 			<CaptionsDownload turnsOn="transcript" />
-			{#if others.length}
+			{#if all.length > 1}
 				{@render people(t('voice.who.on', { count: on.length }), on)}
 				{@render people(t('voice.who.off', { count: off.length }), off)}
 			{:else}
