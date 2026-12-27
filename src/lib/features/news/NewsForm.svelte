@@ -27,7 +27,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { news } from './news.svelte.ts';
 	import { readPicture, readVideo, uploadFile } from './news-files.ts';
-	import { dayText, lengthText, sizeText } from './news-text.ts';
+	import { dayText, lengthText, sizeText, tomorrowMorning } from './news-text.ts';
 
 	/**
 	 * Writes a news post or changes one (`start`), for admins: its words, when it goes live, and
@@ -83,10 +83,7 @@
 			title = from?.title ?? '';
 			text = from?.text ?? '';
 			when = !from || live ? 'now' : from.at === null ? 'draft' : 'date';
-			const tomorrow = new Date(now);
-			tomorrow.setDate(tomorrow.getDate() + 1);
-			const at = when === 'date' && from?.at ? from.at : tomorrow.setHours(9, 0, 0, 0);
-			({ day, minutes } = partsOf(at));
+			({ day, minutes } = partsOf(when === 'date' && from?.at ? from.at : tomorrowMorning(now)));
 			seconds = from?.video?.seconds ?? 0;
 			parts = {
 				video: kept(from?.video?.file),
@@ -382,7 +379,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
-		background: #000;
+		background: var(--artwork-ground);
 	}
 	ul {
 		margin: 0;

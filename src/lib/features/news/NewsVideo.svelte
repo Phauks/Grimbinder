@@ -66,7 +66,8 @@
 
 <div class="frame" class:fill data-testid="news-video">
 	{#if playing}
-		<!-- svelte-ignore a11y_media_has_caption -- its captions are there when the post has them -->
+		<!-- Its captions are there when the post has them. -->
+		<!-- svelte-ignore a11y_media_has_caption -->
 		<video
 			bind:this={player}
 			src={source}
@@ -100,7 +101,7 @@
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		overflow: hidden;
-		background: #000;
+		background: var(--artwork-ground);
 	}
 	/* The whole video in view under the page's title, black beside it on a wide window. */
 	.fill {
@@ -145,8 +146,8 @@
 		bottom: var(--space-3);
 		padding: 0.1em 0.5em;
 		border-radius: var(--radius-sm);
-		background: rgb(0 0 0 / 75%);
-		color: #fff;
+		background: var(--artwork-ground);
+		color: var(--on-artwork-ground);
 		font-size: 0.9rem;
 		font-variant-numeric: tabular-nums;
 	}
