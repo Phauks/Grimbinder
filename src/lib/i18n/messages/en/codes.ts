@@ -92,7 +92,7 @@ export const codes = {
 	'codes.like': 'Make another like it',
 	'codes.change': 'Change',
 	'codes.nobody': 'Nobody yet',
-	'codes.gone': 'Deleted account',
+	'codes.gone': 'No longer kept',
 	'codes.given': 'Given: {what}',
 	'codes.newest': 'The newest {count}',
 	'codes.changeFailed': 'Couldn’t change the code',

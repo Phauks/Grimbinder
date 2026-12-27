@@ -34,7 +34,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['admin log', reportBox(env).dropLog(now - YEAR_MS)],
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
-		['codes', promoBook(env)?.dropBefore(now - YEAR_MS)],
+		['codes', promoBook(env)?.dropBefore(now - YEAR_MS, now)],
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
 		['pictures checked', reportBox(env).dropCheckedPictures(now - YEAR_MS)],

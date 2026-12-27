@@ -97,7 +97,7 @@ export class PromoBook extends DurableObject {
 				code TEXT NOT NULL,
 				-- Their mailbox, scrambled with this object's secret and the promo; only to count people.
 				person TEXT NOT NULL,
-				-- NULL once the account is deleted.
+				-- NULL once the account is deleted, or a year later.
 				account TEXT,
 				at INTEGER NOT NULL,
 				-- The rewards as they were then, and a RewardResult or null for each, as JSON.
@@ -401,8 +401,16 @@ export class PromoBook extends DurableObject {
 		}
 	}
 
-	/** Forgets codes nobody could use since `before`, and who used them. */
-	async dropBefore(before: number): Promise<void> {
+	/**
+	 * Forgets wrong tries before today, who used a code before `before` and what they got, and all of a code nobody could use
+	 * since. Until then the scrambled mailbox stays, as the code's limits count people by it.
+	 */
+	async dropBefore(before: number, now: number): Promise<void> {
+		this.sql.exec('DELETE FROM miss WHERE day < ?', Math.floor(now / DAY_MS));
+		this.sql.exec(
+			`UPDATE used SET account = NULL, gives = '[]', results = '[]', given = '[]' WHERE at < ?`,
+			before
+		);
 		for (const row of this.#rows()) {
 			const { settings, on, used, people } = this.#summary(row);
 			const { last } = this.sql

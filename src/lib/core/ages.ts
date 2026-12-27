@@ -32,7 +32,9 @@ export const AGES = {
 	/** Asking the AI Helper: the makers of its models want extra safeguards for anyone younger. */
 	helper: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
-	pro: 18
+	pro: 18,
+	/** Using a code its maker kept to adults (core/promo). */
+	code: 18
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
@@ -48,7 +50,6 @@ export type AdultFeature =
 	| 'public-rulings'
 	| 'helper'
 	| 'pro'
-	/** Using a code its maker kept to adults (core/promo). */
 	| 'code';
 
 /** The age that yes is about. */

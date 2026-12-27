@@ -61,6 +61,14 @@
 			within {SWEEP_DAYS} days after it ends. The log of what admins did has it too, for a year.
 		</li>
 		<li>
+			Codes you use, such as one on a card we handed out: which code, when, what it gave you, and
+			whether an admin has handed over anything you had to collect. Admins see your username beside
+			it. So that nobody uses a code twice, we also keep a scrambled form of your email address that
+			works for that code alone. We delete who used a code a year after they used it, and the
+			scrambled address a year after the code stops working. Deleting your account removes both. Pro
+			or storage a code gave you stays listed in your account, also after it ends.
+		</li>
+		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign
 			in on a device, the scripts already in its Recent list. Every device you sign in on keeps them
 			in step; you can remove them on the Account page, or stop a device syncing them in Settings,
@@ -203,13 +211,14 @@
 		you sign in or use your account; it is not used for tracking. Sign-in codes are kept as hashes
 		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
-		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
-		your account holds, or delete the account. Deleting it also removes your friends, messages, what you
-		wrote in slow games, rulings, forum posts, group memberships, scheduled games, Workshop items, the
-		reports you sent, the recordings made with your Pro plan, and what was recorded of you while you were
-		signed in. All of it is gone from the app immediately and from our copies within 30 days (below).
-		A report about a Workshop item or harmful content stays until we have dealt with it, with nothing
-		left in it that says who sent it.
+		address. Checking a code is limited in the same way. The <a href={resolve('/account')}
+			>Account</a
+		> page lets you download a copy of everything your account holds, or delete the account. Deleting
+		it also removes your friends, messages, what you wrote in slow games, rulings, forum posts, group
+		memberships, scheduled games, Workshop items, the reports you sent, the recordings made with your
+		Pro plan, and what was recorded of you while you were signed in. All of it is gone from the app immediately
+		and from our copies within 30 days (below). A report about a Workshop item or harmful content stays
+		until we have dealt with it, with nothing left in it that says who sent it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
@@ -227,8 +236,8 @@
 		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
 		email address or confirm a big change to your account, a notice when your address changes, a warning
 		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
-		Admins also get an email when a private report arrives, or when an admin key is made or changed. We
-		send no other email.
+		Admins also get an email when a private report arrives, when an admin key is made or changed, or when
+		a code they hand out is used up. We send no other email.
 	</p>
 </PageSection>
 

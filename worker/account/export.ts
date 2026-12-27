@@ -16,6 +16,7 @@ import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { promoBook } from '../promo/api.ts';
+import type { StoredLogLine } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { workshop } from '../workshop-api.ts';
 import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
@@ -132,6 +133,9 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
  * that was reported as child abuse reads as any other removal, as in the notice they were given
  * (worker/pictures/routes.ts): they must not learn from us that it was reported.
  */
+/** A code's name, which only admins see, is the reason on its lines in the log. */
+const PRIVATE_REASON: readonly StoredLogLine['action'][] = ['code-given', 'code-not-given'];
+
 async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
 	const box = reportBox(env);
 	const [log, locked] = await Promise.all([box.log(userId), box.lockedAndTold(userId)]);
@@ -143,7 +147,7 @@ async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
 			item,
 			post,
 			rule,
-			reason,
+			reason: PRIVATE_REASON.includes(action) ? undefined : reason,
 			days
 		})),
 		...removed

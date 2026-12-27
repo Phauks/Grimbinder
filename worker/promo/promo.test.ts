@@ -238,6 +238,10 @@ describe('what codes give', () => {
 			account: who.id,
 			reason: 'Expo cards'
 		});
+		// Their own download has the line, without the name only admins see.
+		const mine = JSON.stringify(await accountExport(testEnv, who.id));
+		expect(mine).toContain('code-given');
+		expect(mine).not.toContain('Expo cards');
 	});
 
 	it('one of them, when people choose', async () => {
@@ -320,14 +324,34 @@ describe('who used a code', () => {
 		expect(await use(await person(), codes[0].code)).toEqual({ refusal: 'used-up' });
 	});
 
+	it('goes a year after they used it, while the limits still count them', async () => {
+		const shared = word();
+		const { id } = await make({ make: shared, uses: null });
+		const who = await person();
+		const book = promoBook(testEnv)!;
+		await use(who, shared.word);
+		await book.look('WRONG', Date.now(), { account: who.id, mailbox: 'someone' });
+		await book.dropBefore(Date.now() - DAY, Date.now());
+		expect((await details(id)).uses[0].account?.id).toBe(who.id);
+
+		await book.dropBefore(Date.now() + DAY, Date.now() + DAY);
+		const after = await details(id);
+		expect(after).toMatchObject({ used: 1, people: 1, uses: [{ account: null, collect: [] }] });
+		expect(await book.usedBy(who.id)).toEqual([]);
+		expect(await use(who, shared.word)).toEqual({ refusal: 'yours' });
+		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
+			expect(state.storage.sql.exec('SELECT 1 FROM miss').toArray()).toEqual([]);
+		});
+	});
+
 	it('goes a year after the code stopped working', async () => {
 		const until = Date.now() - 10 * DAY;
 		const { id } = await make({ until });
 		const running = await make();
 		const book = promoBook(testEnv)!;
-		await book.dropBefore(until - 1);
+		await book.dropBefore(until - 1, Date.now());
 		expect((await book.details(id))?.id).toBe(id);
-		await book.dropBefore(until);
+		await book.dropBefore(until, Date.now());
 		expect(await book.details(id)).toBeUndefined();
 		expect((await book.details(running.id))?.codes).toHaveLength(3);
 		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
