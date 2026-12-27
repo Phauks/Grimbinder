@@ -455,7 +455,9 @@ export const account = {
 	'account.notice.rename-group': 'We renamed your group',
 	'account.notice.rename-groupText': 'Everyone in it will see the new name.',
 	'account.notice.delete-group': 'We deleted your group',
-	'account.notice.delete-groupText': 'Its chat and polls were deleted.',
+	'account.notice.delete-groupText': 'Its chat and polls went with it.',
+	'account.notice.keep-group': 'Your group is back',
+	'account.notice.keep-groupText': 'We looked again and kept it, with its chat and polls.',
 	'account.notice.pictureHeld': 'Other people can’t see a picture of yours',
 	'account.notice.pictureHeldText':
 		'Our automatic check thinks your profile picture might be sexual, but it can be wrong. Open your profile to remove it or ask an admin.',

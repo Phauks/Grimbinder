@@ -300,6 +300,15 @@ describe('what is worth a look', () => {
 		expect(await signs(maker.id)).toMatchObject([{ sign: 'taken-down', amount: 2 }]);
 	});
 
+	it('leaves out an account an admin closed, until it is opened again', async () => {
+		const person = await signedIn('used-closed@example.com', 'UsedClosed');
+		await directory.addUsage(person.id, 'limited', 21, Date.now());
+		await directory.close('account', person.id, Date.now() + DAY);
+		expect(await signs(person.id)).toEqual([]);
+		await directory.endClosing('account', person.id);
+		expect(await signs(person.id)).toMatchObject([{ sign: 'limited', amount: 21 }]);
+	});
+
 	it('is never about hosts with no account, together', async () => {
 		await directory.addUsage(NO_ACCOUNT, 'limited', 500, Date.now());
 		expect(await signs(NO_ACCOUNT)).toEqual([]);

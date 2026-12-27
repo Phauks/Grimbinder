@@ -103,7 +103,8 @@ test('a player’s phone is sent and shown its own character only', async ({
 	await page.keyboard.press('Escape');
 
 	// What the room sent the phone: one role, its own seat's, and no other character anywhere.
-	const ownId = own.toLowerCase();
+	// An id is the name in lower case with no spaces ("Piano Player" is pianoplayer).
+	const ownId = own.toLowerCase().replace(/\s/g, '');
 	const ids = received.flatMap((m) => characterIds(m));
 	expect(ids.length).toBeGreaterThan(0);
 	for (const { path, id } of ids) {

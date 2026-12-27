@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import type { AdminStatus } from '../src/lib/core/protocol/admin/admin-status-protocol.ts';
+import type { StartResponse } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { openPlace } from './group-page.ts';
 import { listedAdmin, sayWhy, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
@@ -61,7 +62,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);
 
-	const { list, details, row } = await openAccount(admin, { email, name });
+	const { details, row } = await openAccount(admin, { email, name });
 	await expect(details).toContainText('On 1 device now');
 
 	// Sign out everywhere: the person's device is signed out.
@@ -81,19 +82,70 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	await sayWhy(admin, `Remove the username ${name}?`, 'Remove', 'None, they asked for it');
 	await expect(details.getByTestId('admin-account-username')).toHaveText('None');
 
-	// Delete it: it leaves the list.
+	// Delete it: it says when it will be erased and who did that, and nothing else can be done.
 	await row(/^Delete the account/).tap();
 	await sayWhy(admin, `Delete ${email}'s account?`, 'Delete');
-	await expect(details).toBeHidden();
-	await expect(list.getByRole('rowheader')).toHaveCount(0);
-	await expect(list.getByRole('cell', { name: 'No accounts' })).toBeVisible();
-	await admin.reload();
-	await expect(
-		admin.getByTestId('admin-accounts').getByRole('button', { name: adminEmail })
-	).toBeVisible();
-	await expect(admin.getByRole('button', { name: email })).toHaveCount(0);
+	const closing = details.getByTestId('admin-account-closing');
+	await expect(closing).toContainText('Will be deleted on');
+	await expect(closing).toContainText('Spam, or attacks on the app');
+	await expect(row(/^(Suspend|Delete the account|Give Pro)/)).toHaveCount(0);
+	const headers = { Origin: new URL(page.url()).origin };
+	const sent = await page.request.post('/api/auth/start', { data: { email }, headers });
+	const { preview } = (await sent.json()) as StartResponse;
+	const data = { email, code: preview?.code };
+	const signingIn = await page.request.post('/api/auth/verify', { data, headers });
+	expect(signingIn.status()).toBe(403);
+
+	// Keep it: it is back as it was.
+	await closing.getByRole('button', { name: 'Keep the account' }).tap();
+	await admin
+		.getByRole('alertdialog', { name: `Keep ${email}'s account?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(closing).toHaveCount(0);
+	await expect(row(/^Delete the account/)).toBeVisible();
 
 	await admin.context().close();
+});
+
+test('an admin deletes a reported group, and keeps it again from its report', async ({
+	page,
+	browser
+}, testInfo) => {
+	await someone(page, testInfo);
+	const headers = { Origin: new URL(page.url()).origin };
+	const send = async (path: string, data: object) =>
+		(await page.request.post(path, { data, headers })).json() as Promise<{
+			code: string;
+			id: number;
+		}>;
+	const { code } = await send('/api/friends/groups/create', { name: 'Rude Circle' });
+	const about = { kind: 'group', id: code };
+	const words = { kind: 'removal', rule: 'spam', title: 'Adverts', body: 'All day' };
+	const { id } = await send('/api/reports', { ...words, about });
+
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 17));
+	await admin.goto(`/reports#${id}`);
+	const row = (label: RegExp) =>
+		admin.getByTestId('report-actions').getByRole('button', { name: label });
+	await row(/^Delete the group/).tap();
+	await sayWhy(admin, 'Delete the group Rude Circle?', 'Delete group');
+	await expect(row(/^Keep the group Will be deleted on/)).toBeVisible();
+	await expect(row(/^(Rename|Delete) the group/)).toHaveCount(0);
+	await row(/^Keep the group/).tap();
+	await admin
+		.getByRole('alertdialog', { name: 'Keep the group Rude Circle?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(row(/^Delete the group/)).toBeVisible();
+	await admin.context().close();
+
+	// Its owner hears of both, one after the other.
+	await page.goto('/groups');
+	await expect(page.getByRole('dialog', { name: 'We deleted your group' })).toBeVisible();
+	await page.getByRole('button', { name: 'Done' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Your group is back' })).toBeVisible();
 });
 
 test('an admin clears a profile and suspends its account, and the person is told why', async ({
@@ -395,7 +447,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	const next = await totpCode(key, totpStep(Date.now()) + 1);
 	await sheet.getByLabel('Code from your authenticator app').fill(next);
 	await sayWhy(page, title, 'Delete');
-	await expect(details).toBeHidden();
+	await expect(details.getByTestId('admin-account-closing')).toBeVisible();
 
 	// Replacing the step asks for a code of the app in use first.
 	await page.goto('/account');
@@ -427,7 +479,7 @@ test('an admin sees what each account used and what it cost', async ({
 	});
 	expect(asked.ok()).toBe(true);
 	const admin = await adminPage(browser, testInfo);
-	await signIn(admin, listedAdmin(testInfo, 17));
+	await signIn(admin, listedAdmin(testInfo, 31));
 	await admin.goto('/accounts');
 	await openTab(admin, 'Usage');
 	const usage = admin.getByTestId('account-usage');
@@ -460,7 +512,7 @@ test('an admin sees who may be under attack, and says it looks fine', async ({
 		});
 
 	const admin = await adminPage(browser, testInfo);
-	await signIn(admin, listedAdmin(testInfo, 30));
+	await signIn(admin, listedAdmin(testInfo, 32));
 	await admin.goto('/reports');
 	await openTab(admin, 'Worth a look');
 	const row = admin.getByTestId('account-signs').getByRole('row').filter({ hasText: name });

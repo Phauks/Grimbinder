@@ -24,6 +24,7 @@ export type ForumApi = Pick<
 	| 'keep'
 	| 'waiting'
 	| 'written'
+	| 'show'
 	| 'forget'
 	| 'dropBefore'
 >;

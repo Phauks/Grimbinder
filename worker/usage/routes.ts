@@ -134,7 +134,9 @@ async function signList(env: UsageEnv, directory: Directory, now: number): Promi
 			)
 		)
 	);
-	const signs = months.flat();
+	// One an admin closed (account/closed.ts) has been dealt with, and is back if it's opened again.
+	const closed = new Set((await directory.closing()).map(({ id }) => id));
+	const signs = months.flat().filter(({ account }) => !closed.has(account));
 	const names = new Map(
 		await Promise.all(
 			[...new Set(signs.map(({ account }) => account))].map(

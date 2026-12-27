@@ -48,6 +48,7 @@ import {
 	blockedBy,
 	chatRoom,
 	inSameRoom,
+	isWaiting,
 	lineIn,
 	listChats,
 	NOT_FOUND,
@@ -112,7 +113,7 @@ export async function runMessages(
 	if (action === 'start') return start(env, me, body);
 	const id = body.chat;
 	const place = typeof id === 'string' && id.length <= 80 ? await placeOf(env, me, id) : undefined;
-	if (!place) return NOT_FOUND;
+	if (!place || isWaiting(place)) return NOT_FOUND;
 	if (action === 'answer' || action === 'leave') {
 		return comeOrGo(env, me, place, action === 'answer' && body.join === true);
 	}
@@ -398,6 +399,12 @@ export async function forgetMessages(env: MessagesEnv, me: string): Promise<void
 			} else await endIfEmpty(env, id, left);
 		})
 	);
+}
+
+/** An admin closed the account: what it wrote is out of every chat, until `on` brings it back. */
+export async function showMessages(env: MessagesEnv, me: string, on: boolean): Promise<void> {
+	const ids = await friendBook(env, me).chats(true);
+	await Promise.all(ids.map((id) => chatRoom(env, id).show(me, on)));
 }
 
 /**

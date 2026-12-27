@@ -23,13 +23,13 @@ import { normaliseEmail } from '../src/lib/core/protocol/account/account-protoco
 import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
-import * as open from './open-reports.ts';
 import * as requests from './requests.ts';
 import { recordsBetween } from './usage/reported.ts';
 import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as opened from './open-reports.ts';
 import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
@@ -87,7 +87,7 @@ interface Row extends Record<string, SqlStorageValue> {
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
-export type StoredAbout = Omit<ReportSubject, 'account'> & {
+export type StoredAbout = Omit<ReportSubject, 'account' | 'closed'> & {
 	/** The id of the account that answers for it. */
 	account?: string;
 };
@@ -451,25 +451,28 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Whether a report is still open, who sent it, and the account it is about. */
 	async answering(
 		id: number
-	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+	): Promise<{ open: boolean; sender?: string; about?: StoredAbout } | undefined> {
 		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
 		return (
 			report && {
 				open: !isClosedStatus(report.status),
 				...(report.userId && { sender: report.userId }),
-				...(report.about?.account && { account: report.about.account })
+				...(report.about && { about: report.about })
 			}
 		);
 	}
 
-	/** The reports not closed yet about the same words, for one decision to answer them all. */
-	async openAbout(message: MessageRef): Promise<number[]> {
-		return open.openAbout(this.sql, message);
+	/** The open reports about the same words, the same group, or an item or recording (open-reports.ts). */
+	async openAbout(words: MessageRef): Promise<number[]> {
+		return opened.openAbout(this.sql, words);
 	}
 
-	/** The open reports about the group itself, for when an admin deletes it. */
 	async openAboutGroup(code: string): Promise<number[]> {
-		return open.openAboutGroup(this.sql, code);
+		return opened.openAboutGroup(this.sql, code);
+	}
+
+	async openThings(): Promise<opened.OpenThing[]> {
+		return opened.openThings(this.sql);
 	}
 
 	/** What was reported about each account in that time, and taken down of its. */

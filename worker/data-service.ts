@@ -198,6 +198,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
+	showMessages(account: string, on: boolean) {
+		return messages.showMessages(this.env, account, on);
+	}
+
 	/**
 	 * The words of a message, a group's poll, a question about a ruling or something in the forum,
 	 * for a report of it.

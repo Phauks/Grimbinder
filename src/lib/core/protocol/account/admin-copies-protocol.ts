@@ -72,6 +72,8 @@ export interface RestoreRequest {
 export type RestoreProblem =
 	/** Another account uses the email now. */
 	| 'email-taken'
+	/** An admin deleted it days ago, and Accounts still holds it whole. */
+	| 'closed'
 	/** The Workshop item's author has no account now. */
 	| 'no-author'
 	/** The copy doesn't hold it, or holds no readable copy of it. */

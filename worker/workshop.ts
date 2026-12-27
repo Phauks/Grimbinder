@@ -40,11 +40,10 @@ import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
 import { listedOutside, type OutsideRead } from './workshop-outside.ts';
 import { itemIds, madeBy, namedItems, type NamedItem, writtenBy } from './workshop-written.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
-import { forgetFollows, isFollowing, newFromFollowed, setFollow } from './workshop-follows.ts';
+import { isFollowing, newFromFollowed, setFollow } from './workshop-follows.ts';
 import {
 	deleteFromIssue,
 	dropIssues,
-	forgetIssues,
 	issueOpener,
 	issuesOf,
 	issueThread,
@@ -83,7 +82,6 @@ import {
 	answerCredit,
 	clearCredited,
 	creditedOn,
-	forgetCredited,
 	forgetName,
 	isCredited,
 	keepCredited,
@@ -105,7 +103,6 @@ import {
 	answerInvitation,
 	changePlace,
 	clearPlace,
-	forgetPerson,
 	itemPlace,
 	type Named,
 	peopleAt,
@@ -118,22 +115,10 @@ import {
 	worksAt
 } from './workshop-people.ts';
 import * as space from './workshop-room.ts';
-import {
-	countDownload,
-	forgetFavourites,
-	numbersOf,
-	setFavourite,
-	withLately
-} from './workshop-daily.ts';
+import { countDownload, numbersOf, setFavourite, withLately } from './workshop-daily.ts';
 import { mineOf, worksOn } from './workshop-mine.ts';
 import type { WorkshopNumbers } from '../src/lib/core/workshop/workshop-numbers.ts';
-import {
-	changeCount,
-	dropCounts,
-	dropPrivateCounts,
-	statsOf,
-	stopCounting
-} from './workshop-achievements.ts';
+import { changeCount, dropCounts, dropPrivateCounts, statsOf } from './workshop-achievements.ts';
 import {
 	addVersion,
 	insertItem,
@@ -148,6 +133,7 @@ import type {
 	Counted,
 	CountRequest
 } from '../src/lib/core/workshop/workshop-achievements.ts';
+import { bringWorkBack, forgetWork, setWorkAside } from './workshop-closed.ts';
 import { deleteReview, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
@@ -750,17 +736,17 @@ export class Workshop extends DurableObject implements WorkshopApi {
 
 	/** A deleted account: its items, team, favourites, counted achievements, follows, reviews and issues go, and it works on nothing. */
 	async forget(account: string): Promise<void> {
+		bringWorkBack(this.sql, account);
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
 			.toArray();
 		for (const { id } of own) await this.drop(id);
-		forgetFavourites(this.sql, account);
-		this.sql.exec('DELETE FROM review WHERE account = ?', account);
-		forgetIssues(this.sql, account);
-		forgetFollows(this.sql, account);
-		stopCounting(this.sql, account);
-		forgetPerson(this.sql, account);
-		forgetCredited(this.sql, account);
+		forgetWork(this.sql, account);
+	}
+
+	/** An admin closed the account: what it did here goes, until `on` brings it back. */
+	async show(account: string, on: boolean): Promise<void> {
+		(on ? bringWorkBack : setWorkAside)(this.sql, account);
 	}
 
 	/** Files no item has used for 30 days go (worker/copies/workshop.ts). */

@@ -10,6 +10,7 @@ import {
 	emailChangedNotice,
 	emailSender,
 	deletedEmail,
+	keptEmail,
 	stepReplacedEmail,
 	reportEmail,
 	suspendedEmail,
@@ -19,6 +20,7 @@ import {
 	type EmailBinding
 } from './email.ts';
 
+const UNTIL = Date.UTC(2027, 0, 4, 4, 17);
 const LINK = 'https://example.com/account#sign-in=a%40example.com&token=abc';
 const ALL = [
 	signInEmail('a@example.com', '482913', LINK),
@@ -28,11 +30,12 @@ const ALL = [
 	emailChangedNotice('a@example.com', 'new@example.com'),
 	reportEmail('a@example.com', 7),
 	suspendedEmail('a@example.com', { until: null, rule: 'spam', reason: 'Adverts' }, true),
-	deletedEmail('a@example.com', 'spam', 'Adverts', false),
-	deletedEmail('a@example.com', 'asked', '', false),
+	deletedEmail('a@example.com', 'spam', 'Adverts', false, UNTIL),
+	deletedEmail('a@example.com', 'asked', '', false, UNTIL),
+	keptEmail('a@example.com'),
 	unusedAccountEmail('a@example.com'),
-	adminDeletedEmail('a@example.com', { kind: 'account', name: 'Ada' }, 'Boss', 'spam'),
-	adminDeletedEmail('a@example.com', { kind: 'group', name: 'Circle' }, null, 'asked'),
+	adminDeletedEmail('a@example.com', { account: 'ada-1' }, 'Boss', 'spam', UNTIL),
+	adminDeletedEmail('a@example.com', { group: 'ABCD1234' }, null, 'asked', UNTIL),
 	adminStoppedEmail('a@example.com', 'Boss'),
 	adminSignedOutEmail('a@example.com', 'Other', 'Boss'),
 	stepReplacedEmail('a@example.com', 'Boss'),

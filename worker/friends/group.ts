@@ -11,6 +11,8 @@ import {
 } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { GroupLicenses, HeldLicenses } from '../../src/lib/core/payments/given-plan.ts';
 import type { PollDraft } from '../../src/lib/core/polls/polls.ts';
+import type { Closing } from '../../src/lib/core/protocol/account/closing.ts';
+import { CLOSING_TABLE, readClosing, writeClosing } from '../account/objects/closing.ts';
 import { GroupPolls, type PostedPoll } from './polls.ts';
 
 /** What a group holds about itself. */
@@ -87,6 +89,7 @@ export class FriendGroup extends DurableObject {
 				at INTEGER NOT NULL
 			);
 		`);
+		this.sql.exec(CLOSING_TABLE);
 		this.groupPolls.createTables();
 	}
 
@@ -103,8 +106,28 @@ export class FriendGroup extends DurableObject {
 		return true;
 	}
 
-	/** The group, or undefined when there is none by this code. */
+	/** The group, or undefined when there is none by this code, or an admin has it closed. */
 	async info(): Promise<GroupInfo | undefined> {
+		return readClosing(this.sql) ? undefined : this.stored();
+	}
+
+	/** For admins, and for what drops deleted groups: a closed one too, which may come back. */
+	async standing(): Promise<{ info: GroupInfo; closing?: Closing } | undefined> {
+		const info = this.stored();
+		const closing = readClosing(this.sql);
+		return info && { info, ...(closing && { closing }) };
+	}
+
+	/** An admin closes it: to its members it is gone. Answers with how it was first closed. */
+	async close(closing: Closing): Promise<Closing> {
+		return writeClosing(this.sql, closing);
+	}
+
+	async reopen(): Promise<void> {
+		this.sql.exec('DELETE FROM closing');
+	}
+
+	private stored(): GroupInfo | undefined {
 		const row = this.sql
 			.exec<{ name: string; owner: string }>('SELECT name, owner FROM info')
 			.toArray()[0];
@@ -120,6 +143,7 @@ export class FriendGroup extends DurableObject {
 	}
 
 	async isMember(id: string): Promise<boolean> {
+		if (readClosing(this.sql)) return false;
 		return this.sql.exec('SELECT 1 FROM member WHERE id = ?', id).toArray().length > 0;
 	}
 
@@ -200,7 +224,7 @@ export class FriendGroup extends DurableObject {
 	 */
 	async handOver(from: string, to?: string): Promise<boolean> {
 		const next = (await this.members()).find((id) => id !== from && (!to || id === to));
-		if (!next || (await this.info())?.owner !== from) return false;
+		if (!next || this.stored()?.owner !== from) return false;
 		this.sql.exec('UPDATE info SET owner = ? WHERE id = 1', next);
 		return true;
 	}
@@ -287,6 +311,7 @@ export class FriendGroup extends DurableObject {
 
 	/** The members told of a new game, leaving out the Storyteller who started it. */
 	async notified(except: string): Promise<string[]> {
+		if (readClosing(this.sql)) return [];
 		return this.sql
 			.exec<{ id: string }>(
 				'SELECT notify.id AS id FROM notify JOIN member ON member.id = notify.id WHERE notify.id != ?',

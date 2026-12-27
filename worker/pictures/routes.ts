@@ -200,7 +200,8 @@ async function adminPicture(
 	// say, whatever was sent.
 	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'sexual' as const }[decision];
 	const now = Date.now();
-	const { account, sender } = (await box.answering(report)) ?? {};
+	const answering = await box.answering(report);
+	const [account, sender] = [answering?.about?.account, answering?.sender];
 	const user =
 		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
 	const hash = await box.decidePicture(report, decision, now, {
