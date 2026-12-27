@@ -7,6 +7,7 @@
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { fetchItemPage } from '#lib/features/workshop/workshop-api.ts';
 	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
 	import { addWithNeeds } from '#lib/features/workshop/workshop-updates.svelte.ts';
@@ -144,6 +145,8 @@
 				message={gift.words.doneMessage}
 				rewards={got.rewards}
 				results={got.results}
+				shownMark={playerSettings.current.showMark}
+				onShowMark={(word) => playerSettings.update({ showMark: word })}
 			/>
 		{:else if gift}
 			<GiftPanel

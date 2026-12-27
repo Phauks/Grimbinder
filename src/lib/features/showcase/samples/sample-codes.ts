@@ -4,7 +4,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 
 const rewards: ShownReward[] = [
 	{ kind: 'pro', length: { n: 1, unit: 'month' }, starts: 'open', had: 'after' },
-	{ kind: 'storage', gb: 1, length: null }
+	{ kind: 'mark', word: t('codes.start.mark'), length: null }
 ];
 
 /** What any code typed on the Features page gives (core/promo). */

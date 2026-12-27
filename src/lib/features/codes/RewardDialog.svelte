@@ -6,6 +6,8 @@
 		STORAGE_GB,
 		type Reward
 	} from '#lib/core/promo/rewards.ts';
+	import { MAX_MARK_WORD } from '#lib/core/profile/plan-mark.ts';
+	import { looksLikeRole } from '#lib/core/promo/role-words.ts';
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { myScheduled } from '#lib/features/schedule/schedule-api.ts';
 	import { whenText } from '#lib/features/schedule/schedule-text.ts';
@@ -109,6 +111,15 @@
 						label: t(`codes.had.${value}`)
 					}))}
 				/>
+			{:else if reward.kind === 'mark'}
+				<TextField label={t('codes.word')} bind:value={reward.word} maxlength={MAX_MARK_WORD} />
+				<p class="hint" aria-live="polite">
+					{t(looksLikeRole(reward.word) ? 'codes.wordRole' : 'codes.wordHint')}
+				</p>
+				<LengthFields
+					value={reward.length}
+					onChange={(length) => reward?.kind === 'mark' && (reward.length = length)}
+				/>
 			{:else if reward.kind === 'items'}
 				<Combobox
 					label={t('codes.item')}
@@ -190,6 +201,10 @@
 		display: grid;
 		gap: var(--space-3);
 		align-content: start;
+	}
+	.hint {
+		margin: 0;
+		color: var(--on-surface-muted);
 	}
 	ul {
 		margin: 0;

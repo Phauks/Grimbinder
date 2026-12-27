@@ -145,6 +145,8 @@ export interface AccountUser {
 	gift?: WaitingGift;
 	/** Pro from a code that starts later. */
 	codePro?: WaitingPromo;
+	/** The words codes let it show by its name (core/profile/plan-mark.ts), the newest first. */
+	marks?: string[];
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 	/** The Terms and privacy policy (`PRIVACY_VERSION`) it has yet to accept. */

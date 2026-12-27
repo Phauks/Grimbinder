@@ -14,6 +14,7 @@ import {
 	type ProfileWords
 } from '#lib/core/profile/index.ts';
 import { parseShownFlags, sameFlags } from '#lib/core/profile/flags.ts';
+import { parseMarkAsked } from '#lib/core/profile/plan-mark.ts';
 import { parseNameColour } from '#lib/core/profile/name-colour.ts';
 import { isImageHash } from './room-images.ts';
 import { mayShowPicture } from './room-pictures.ts';
@@ -106,7 +107,7 @@ export function setLook(
 	const picture = ok && mayShowPicture(room, memberId) ? uploaded : undefined;
 	const flags = parseShownFlags(raw.flags);
 	const nameColour = parseNameColour(raw.nameColour);
-	const showMark = raw.showMark === true ? true : undefined;
+	const showMark = parseMarkAsked(raw.showMark);
 	const words = parseProfileWords(raw);
 	const same =
 		avatar === member.avatar &&
@@ -135,7 +136,7 @@ export function setLook(
 	} = member;
 	void [_a, _f, _p, _g, _c, _s, _n, _t, _d, _h];
 	// What the server said of them before stays until it is asked again; turned off, it goes at once.
-	const mark = showMark && known;
+	const mark = showMark ? known : undefined;
 	const updated: RoomMember = {
 		...rest,
 		...lookOf({ avatar, frame, picture, flags, nameColour, showMark, mark, ...words })

@@ -1,11 +1,12 @@
 /**
- * The word over the seat of someone who supports the app or has Pro (core/profile/plan-mark.ts).
+ * The word over the seat of someone who supports the app or has Pro, or whom a code gave one
+ * (core/profile/plan-mark.ts).
  * Their device only asks for it to be shown; the room server asks their account which it is
  * (worker/room-marks.ts). It reaches the people their flags do (room-flags.ts): those playing,
  * and never a spectator or a shared screen.
  */
 import type { SeatId } from '../model/index.ts';
-import type { PlanMark } from '../profile/plan-mark.ts';
+import { parseMarkAsked, type MarkAsked, type PlanMark } from '../profile/plan-mark.ts';
 import type { RoomMember, RoomState } from './room.ts';
 import { STORYTELLER } from './room-voice.ts';
 
@@ -30,17 +31,21 @@ export function tableMarks(
 
 /** Whether the Storyteller's device asks for theirs; turned off, it goes at once. */
 export function withStorytellerShowMark(room: RoomState, raw: unknown): RoomState {
-	if (raw === true) return room.storytellerShowMark ? room : { ...room, storytellerShowMark: true };
+	const asked = parseMarkAsked(raw);
+	if (asked)
+		return room.storytellerShowMark === asked ? room : { ...room, storytellerShowMark: asked };
 	const { storytellerShowMark: _asked, storytellerMark: _was, ...rest } = room;
 	void [_asked, _was];
 	return rest;
 }
 
-/** Who asks for theirs to be shown: member ids, and `STORYTELLER`. */
-export const marksAsked = (room: RoomState): string[] => [
-	...(room.storytellerShowMark ? [STORYTELLER] : []),
-	...room.members.flatMap(({ memberId, showMark }) => (showMark ? [memberId] : []))
-];
+/** Who asks for which of theirs to be shown, by member id and `STORYTELLER`. */
+export function marksAsked({ storytellerShowMark, members }: RoomState): Map<string, MarkAsked> {
+	const asked = new Map<string, MarkAsked>();
+	if (storytellerShowMark) asked.set(STORYTELLER, storytellerShowMark);
+	for (const { memberId, showMark } of members) if (showMark) asked.set(memberId, showMark);
+	return asked;
+}
 
 /**
  * The room once the accounts have answered; the same room when nothing changed. Only for someone

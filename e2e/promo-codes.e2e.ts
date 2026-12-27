@@ -42,6 +42,10 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	await pin.getByLabel('What they get').fill('A free pin');
 	await pin.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(admin.getByTestId('code-gives')).toContainText('A free pin');
+	const mark = await add(admin, 'Mark by their name');
+	await mark.getByLabel('Word').fill('Founder');
+	await mark.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(admin.getByTestId('code-gives')).toContainText('Founder, for good');
 
 	// Nothing is made without a name: it says so, on the tab the name is on.
 	await admin.getByRole('button', { name: 'Make 50 codes' }).tap();
@@ -80,6 +84,16 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	await page.reload();
 	await expect(gift).toContainText('Enjoy!');
 	await expect(use).toBeHidden();
+
+	// The mark shows by their name once they say so, and they can take it off in their Profile.
+	await gift.getByRole('button', { name: 'Show it by my name' }).tap();
+	await expect(gift.getByRole('button', { name: 'Shown by your name' })).toBeDisabled();
+	await page.goto('/profile');
+	const band = page.getByTestId('profile-preview').getByTestId('plan-mark-band');
+	await expect(band).toHaveText('FOUNDER');
+	await page.getByRole('combobox', { name: 'Mark by my name' }).tap();
+	await page.getByRole('option', { name: 'None' }).tap();
+	await expect(band).toHaveCount(0);
 
 	// The admin sees who used it, ticks the pin off, and switches the code off.
 	await admin.reload();

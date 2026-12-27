@@ -11,7 +11,7 @@ import { isAlignmentId, type Alignment } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
 import type { ShownFlags } from '#lib/core/profile/flags.ts';
-import type { PlanMark } from '#lib/core/profile/plan-mark.ts';
+import type { MarkAsked, PlanMark } from '#lib/core/profile/plan-mark.ts';
 import type { ProfileDetail, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
@@ -110,7 +110,7 @@ export interface RoomMember {
 	/** The flags they show the people they play with (room-flags.ts); absent when none. */
 	flags?: ShownFlags;
 	/** Their device asks for `mark`, which only the room server sets (room-marks.ts). */
-	showMark?: true;
+	showMark?: MarkAsked;
 	mark?: PlanMark;
 	/** The colour of their name where people talk (core/profile/name-colour.ts). */
 	nameColour?: string;
@@ -138,7 +138,7 @@ export interface RoomState extends SlowRoomState, StandInRoom {
 	public?: PublicGameState;
 	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
 	storytellerFlags?: ShownFlags;
-	storytellerShowMark?: true;
+	storytellerShowMark?: MarkAsked;
 	storytellerMark?: PlanMark;
 	/** The colour of the Storyteller's name where people talk. */
 	storytellerNameColour?: string;

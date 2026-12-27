@@ -1,12 +1,12 @@
 /**
- * The word over a player's seat that says they support the app or have Pro
+ * The word over a player's seat that says they support the app or have Pro, or that a code gave them
  * (core/sync/room-marks.ts): asked of the account signed in on their device, so no device can
  * give itself one.
  */
-import type { PlanMark } from '../src/lib/core/profile/plan-mark.ts';
+import type { MarkAsked, PlanMark } from '../src/lib/core/profile/plan-mark.ts';
 import { marksAsked, withMarks } from '../src/lib/core/sync/room-marks.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
-import { planMark } from './payments/plan-mark.ts';
+import { markAsked } from './payments/plan-mark.ts';
 import { socketAccount } from './room-accounts.ts';
 import type { LiveRoom } from './room-live.ts';
 import { roomUrl } from './room-pro.ts';
@@ -36,25 +36,26 @@ function connected(ctx: DurableObjectState): Map<string, string | undefined> {
 async function look(live: LiveRoom): Promise<void> {
 	const { ctx, env } = live;
 	const room = await live.load();
-	const asking = room ? marksAsked(room) : [];
-	if (!asking.length) return;
+	const asking = room ? marksAsked(room) : new Map<string, MarkAsked>();
+	if (!asking.size) return;
 	const accounts = connected(ctx);
 	const known = answers.get(ctx) ?? new Map<string, Answer>();
 	answers.set(ctx, known);
 	const url = await roomUrl(ctx);
 	const marks = new Map<string, PlanMark | undefined>();
 	await Promise.all(
-		asking.map(async (id) => {
+		[...asking].map(async ([id, asked]) => {
 			// Someone who is away keeps what they had until they are back.
 			if (!accounts.has(id)) return;
 			const account = accounts.get(id);
 			if (!account) return void marks.set(id, undefined);
-			const before = known.get(account);
+			const key = `${account} ${asked}`;
+			const before = known.get(key);
 			const now = Date.now();
 			if (before && now - before.at < ASK_AGAIN_MS) return void marks.set(id, before.mark);
 			try {
-				const mark = await planMark(env, url, account);
-				known.set(account, { mark, at: now });
+				const mark = await markAsked(env, url, account, asked);
+				known.set(key, { mark, at: now });
 				marks.set(id, mark);
 			} catch (error) {
 				// Its account didn't answer: as it was, and asked again next time.
