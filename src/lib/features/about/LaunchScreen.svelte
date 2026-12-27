@@ -4,6 +4,7 @@
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -11,6 +12,7 @@
 	import { launchUpdate } from './launch-update.svelte.ts';
 	import { updateCheck } from './update-check.svelte.ts';
 	import UpdateChanges from './UpdateChanges.svelte';
+	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 
 	interface Props {
 		/** A game or a room is on screen (shell.ts `showsAppShell`). */
@@ -29,7 +31,6 @@
 	);
 	const bytes = $derived(updateCheck.bytes);
 	const news = $derived(launchUpdate.news);
-	const read = () => launchUpdate.read();
 </script>
 
 <!-- Over the whole page while the app asks about, then downloads, a new build at launch
@@ -80,15 +81,8 @@
 					{t('shell.updateNews')}
 					{#if news?.complete}<CountBadge count={news.commits.length} />{/if}
 				</h2>
-				<!-- Any of these means the list is being read (launch-update.svelte.ts). -->
-				<div
-					class="scroll"
-					role="presentation"
-					onpointerdown={read}
-					onwheel={read}
-					onfocusin={read}
-				>
-					<div class="list" onscroll={read} {@attach moreGlow}>
+				<div class="scroll">
+					<div class="list" {@attach moreGlow}>
 						{#if news}
 							<UpdateChanges changes={news} />
 						{:else if news === null}
@@ -97,6 +91,14 @@
 					</div>
 				</div>
 			</section>
+			<div class="auto">
+				<SettingToggle
+					label={t('shell.updateOpenWhenReady')}
+					checked={preferences.current.openWhenReady}
+					disabled={launchUpdate.taking}
+					onChange={(on) => launchUpdate.openWhenReady(on)}
+				/>
+			</div>
 			{#if launchUpdate.held}
 				<Button variant="accent" data-way-back onclick={() => launchUpdate.update()}
 					>{t('shell.updateNow')}</Button
@@ -181,7 +183,7 @@
 		position: relative;
 	}
 	.list {
-		height: min(38dvh, calc(22 * var(--u)));
+		height: min(30dvh, calc(22 * var(--u)));
 		overflow-y: auto;
 		padding-inline: var(--space-3);
 		font-size: 0.95rem;
@@ -189,6 +191,7 @@
 	/* While it asks: the logo alone, then "Checking…" if the answer is slow. All keep their
 	   place, so nothing moves when a build is found. */
 	.screen[data-checking] .news,
+	.screen[data-checking] .auto,
 	.screen[data-checking] .column > :global(button) {
 		visibility: hidden;
 	}
@@ -199,6 +202,9 @@
 		from {
 			visibility: hidden;
 		}
+	}
+	.auto {
+		width: 100%;
 	}
 	.line {
 		display: flex;

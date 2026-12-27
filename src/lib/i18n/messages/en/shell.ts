@@ -135,6 +135,7 @@ export const shell = {
 	'shell.updateLater': 'Later',
 	'shell.updateRefresh': 'Update',
 	'shell.updateNow': 'Update now',
+	'shell.updateOpenWhenReady': 'Open when ready',
 	'shell.updating': 'Updating',
 	'shell.updateNews': "What's new",
 	'shell.updateNewsFailed': "Couldn't load what's new",

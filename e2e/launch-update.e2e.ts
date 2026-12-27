@@ -10,7 +10,8 @@ test.use({ serviceWorkers: 'allow' });
 // picked an update screen at launch, and an Update button in the menu. Trevor (2026-12-24): only
 // the person opens the app past an update, so the screen has no time limit. Trevor (2026-12-24):
 // "Can we allow people to read changelog of downloading items while the download commences?" He
-// picked the list on the screen; reading it stops the restart.
+// picked the list on the screen. Trevor (2026-12-26): "Add option in updater to auto-open when
+// ready"; off, the screen waits for Update now.
 
 interface FakeWindow {
 	swFound: () => void;
@@ -133,10 +134,24 @@ const progress = (page: Page, bytes: number, total: number, from?: 'running') =>
 	);
 const answer = (page: Page, newer: boolean) =>
 	page.evaluate((newer) => (window as unknown as FakeWindow).swAnswer(newer), newer);
+/** The app goes to the background for half a minute and comes back. */
+async function comeBack(page: Page) {
+	const show = (state: 'hidden' | 'visible') =>
+		page.evaluate((state) => {
+			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, state);
+	await page.evaluate(() => {
+		const now = Date.now.bind(Date);
+		Date.now = () => now() + 31_000;
+	});
+	await show('hidden');
+	await show('visible');
+}
 const screenOf = (page: Page) => page.getByTestId('launch-update');
 const takenOver = (page: Page) => page.evaluate(() => sessionStorage.getItem('taken-over'));
 
-test('an update found as the app opens shows its download, and the app starts on it', async ({
+test('an update found as the app opens shows its download, then waits for Update now', async ({
 	page
 }) => {
 	await fakeUpdates(page, { found: true });
@@ -153,8 +168,15 @@ test('an update found as the app opens shows its download, and the app starts on
 	expect(button.height).toBeGreaterThanOrEqual(44);
 	expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
-	const loaded = page.waitForEvent('load');
 	await sw(page, 'swInstalled');
+	const update = screen.getByRole('button', { name: 'Update now' });
+	await expect(update).toBeVisible();
+	// Coming back after a while doesn't restart it either.
+	await comeBack(page);
+	expect(await takenOver(page)).toBeNull();
+
+	const loaded = page.waitForEvent('load');
+	await update.tap();
 	await loaded;
 	expect(await takenOver(page)).toBe('1');
 	await expect(menuButton(page)).toBeVisible();
@@ -171,33 +193,35 @@ test('Open now opens the app, and the update waits behind the usual card', async
 	expect(await takenOver(page)).toBeNull();
 });
 
-test('someone reading what is new is not restarted until Update now', async ({ page }) => {
-	await page.clock.install();
+test('with Open when ready on, the app starts on the update by itself', async ({
+	page,
+	context
+}) => {
 	await fakeUpdates(page, { found: true });
 	await page.goto('/');
-	const screen = screenOf(page);
-	await screen.getByText('A newer change').hover();
-	await page.mouse.wheel(0, 100);
-	await sw(page, 'swInstalled');
-	const button = screen.getByRole('button', { name: 'Update now' });
-	await expect(button).toBeVisible();
-
-	// Nor does a while in the background, as after following one of the list's links.
-	const hide = (state: 'hidden' | 'visible') =>
-		page.evaluate((state) => {
-			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-			document.dispatchEvent(new Event('visibilitychange'));
-		}, state);
-	await hide('hidden');
-	await page.clock.runFor(31_000);
-	await hide('visible');
-	expect(await takenOver(page)).toBeNull();
-
+	await screenOf(page).getByText('Open when ready').tap();
 	const loaded = page.waitForEvent('load');
-	await button.tap();
+	await sw(page, 'swInstalled');
 	await loaded;
 	expect(await takenOver(page)).toBe('1');
-	await expect(screen).toHaveCount(0);
+
+	// The device remembers it for the next update.
+	const again = await context.newPage();
+	await fakeUpdates(again, { found: true });
+	await again.goto('/');
+	await expect(screenOf(again).getByRole('checkbox', { name: 'Open when ready' })).toBeChecked();
+});
+
+test('turning Open when ready on while it waits opens at once @data-check', async ({ page }) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+	await sw(page, 'swInstalled');
+	await expect(screenOf(page).getByRole('button', { name: 'Update now' })).toBeVisible();
+	const loaded = page.waitForEvent('load');
+	await screenOf(page).getByText('Open when ready').tap();
+	await loaded;
+	expect(await takenOver(page)).toBe('1');
 });
 
 test('a slow update holds the app until the person opens it @data-check', async ({ page }) => {

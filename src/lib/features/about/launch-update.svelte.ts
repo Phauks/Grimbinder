@@ -8,8 +8,8 @@
  *
  * While it downloads, the screen lists what's new (Trevor, 2026-12-24: "Can we allow people to
  * read changelog of downloading items while the download commences?"; he picked the list on the
- * screen). Someone who scrolls or presses the list is reading it, so the app then doesn't
- * restart under them: "Update now" does that, once the build is in.
+ * screen). Once the build is in, it waits for "Update now", unless the device turned on "Open
+ * when ready" (Trevor, 2026-12-26; he picked off meaning it always waits).
  *
  * Opening the app is also coming back to it after `AWAY_MS` in the background (Trevor,
  * 2026-12-26: "I am opening the PWA and don't get the update screen"): a phone keeps the
@@ -92,11 +92,10 @@ export class LaunchUpdate {
 	checking = $state(false);
 	/** The new build is taking over: the page is about to load again. */
 	taking = $state(false);
-	/** The build is in, and waits for "Update now" because the person is reading what's new. */
+	/** The build is in, and waits for "Update now". */
 	held = $state(false);
 	/** What the downloading build changed; undefined while asked, null when it couldn't be. */
 	news = $state<Changes | null | undefined>();
-	#reading = false;
 	#over = true;
 	/** Counts the openings, so an old answer never opens a later one. */
 	#opening = 0;
@@ -156,7 +155,6 @@ export class LaunchUpdate {
 		}
 		clearTimeout(this.#timer);
 		this.#over = false;
-		this.#reading = false;
 		this.news = undefined;
 		this.#timer = setTimeout(() => this.open(), LAUNCH_MS);
 		// Not on a first visit, which has nothing to update, nor offline, nor over a draw.
@@ -184,12 +182,13 @@ export class LaunchUpdate {
 		if (step === 'take') void this.#take();
 	}
 
-	/** The person scrolled or pressed the list of what's new. */
-	read(): void {
-		this.#reading = true;
+	/** The screen's "Open when ready" switch; turned on over a build that waits, it opens now. */
+	openWhenReady(on: boolean): void {
+		preferences.update({ openWhenReady: on });
+		if (on && this.held) this.update();
 	}
 
-	/** "Update now", on a build that waited for the person to finish reading. */
+	/** "Update now", on a build that is in. */
 	update(): void {
 		this.held = false;
 		this.taking = true;
@@ -228,7 +227,7 @@ export class LaunchUpdate {
 			this.showing = false;
 			return;
 		}
-		if (this.#reading) {
+		if (!preferences.current.openWhenReady) {
 			this.taking = false;
 			this.held = true;
 			return;
