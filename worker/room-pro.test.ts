@@ -163,6 +163,7 @@ describe('a room with an account that pays', () => {
 		host.sendRaw(JSON.stringify({ type: 'seat', memberId: await memberId(pro.key), seatId: 's1' }));
 		for (const phone of [pro, other])
 			await phone.until(() => phone.last('voice-view')?.pro === true, 'Pro');
+		expect(other.last('voice-view')?.paid).toBe(true);
 		expect(JSON.stringify([...other.messages, ...host.messages])).not.toContain(member.id);
 	});
 });

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { CallRoute } from './call-route.svelte.ts';
 
-/** A player's way into the call of room `code`, which runs on the Storyteller's computer. */
+/** A player's way into the call of room `code`, which runs on someone else's computer. */
 function onHost(code: string): CallRoute {
-	const route = new CallRoute(code, () => false);
+	const route = new CallRoute(code);
 	const iceServers = [{ urls: ['turn:relay.example:3478'], username: 'u', credential: 'c' }];
-	route.take({ type: 'voice-ice', iceServers, locked: true });
+	route.take({ type: 'voice-ice', iceServers, locked: true, computer: { id: 'first' } });
 	return route;
 }
 
-describe('hiding your internet address from the Storyteller’s computer', () => {
+describe('hiding your internet address from someone’s computer', () => {
 	it('is off until this person turns it on, and stays so in that room', () => {
 		const route = onHost('ROOM');
 		expect(route.asks).toBe(true);
@@ -25,6 +25,21 @@ describe('hiding your internet address from the Storyteller’s computer', () =>
 		expect(again.joins).toMatchObject({ hidden: true });
 	});
 
+	it('changes at any time, and says when this device has to connect again for it', () => {
+		const route = onHost('ROOM7');
+		route.agree(false);
+		expect(route.hide(true)).toBe(true);
+		expect(route.connection.iceTransportPolicy).toBe('relay');
+		expect(route.hide(true)).toBe(false);
+		expect(route.asks).toBe(false);
+		expect(route.hide(false)).toBe(true);
+		expect(route.connection.iceTransportPolicy).toBeUndefined();
+		// On our servers it is kept for the next computer.
+		route.take({ type: 'voice-ice', iceServers: [] });
+		expect(route.hide(true)).toBe(false);
+		expect(route.hides).toBe(true);
+	});
+
 	it('is nothing to our own servers', () => {
 		const route = onHost('ROOM2');
 		route.agree(true);
@@ -36,47 +51,46 @@ describe('hiding your internet address from the Storyteller’s computer', () =>
 
 describe('whose computer it is', () => {
 	const iceServers = [{ urls: ['turn:relay.example:3478'], username: 'u', credential: 'c' }];
-	const moves = (route: CallRoute, id: string, lent?: true) =>
+	const moves = (route: CallRoute, id: string, mine?: true) =>
 		route.take({
 			type: 'voice-ice',
 			iceServers,
 			locked: true,
-			computer: { id, ...(lent && { lent }) }
+			computer: { id, ...(mine && { mine }) }
 		});
 
 	it('asks nothing of the person it belongs to', () => {
-		const route = new CallRoute('ROOM3', () => true);
-		moves(route, 'mine');
+		const route = new CallRoute('ROOM3');
+		moves(route, 'own', true);
 		expect(route.asks).toBe(false);
+		route.hide(true);
 		expect(route.connection.iceTransportPolicy).toBeUndefined();
 	});
 
-	it('keeps a player hidden from it once they run the room themselves', () => {
-		const player = new CallRoute('ROOM4', () => false);
-		moves(player, 'first');
-		player.agree(true);
-		const next = new CallRoute('ROOM4', () => true);
-		moves(next, 'first', true);
-		expect(next.asks).toBe(false);
-		expect(next.joins).toMatchObject({ hidden: true });
+	it('asks once for each person’s, with the same choice about the address', () => {
+		const route = new CallRoute('ROOM6');
+		moves(route, 'first');
+		route.agree(true);
+		moves(route, 'second');
+		expect(route.asks).toBe(true);
+		expect(route.hides).toBe(true);
+		route.agree(false);
+		expect(route.asks).toBe(false);
+		moves(route, 'first');
+		expect(route.asks).toBe(false);
 	});
 
-	it('asks whoever runs the room now, who never agreed to it', () => {
-		const next = new CallRoute('ROOM5', () => true);
-		moves(next, 'first', true);
-		expect(next.asks).toBe(true);
-	});
-
-	it('asks again for another person’s, with the same choice filled in', () => {
-		const player = new CallRoute('ROOM6', () => false);
-		moves(player, 'first');
-		player.agree(true);
-		moves(player, 'second');
-		expect(player.asks).toBe(true);
-		expect(player.hides).toBe(true);
-		player.agree(false);
-		expect(player.asks).toBe(false);
-		moves(player, 'second');
-		expect(player.asks).toBe(false);
+	it('asks again once the Storyteller’s computer is a player’s, and not the other way round', () => {
+		const route = new CallRoute('ROOM8');
+		const by = (who: string) =>
+			route.take({ type: 'voice-ice', iceServers, locked: true, computer: { id: 'pc', by: who } });
+		by('storyteller');
+		route.agree(false);
+		expect(route.asks).toBe(false);
+		by('ann');
+		expect(route.asks).toBe(true);
+		route.agree(false);
+		by('storyteller');
+		expect(route.asks).toBe(false);
 	});
 });

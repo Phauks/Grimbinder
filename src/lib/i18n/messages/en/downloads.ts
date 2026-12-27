@@ -42,9 +42,14 @@ export const downloads = {
 	'downloads.cantGet': 'Couldn’t download it. Try again in a moment.',
 	'downloads.opening': 'Open it',
 	'downloads.openFile': 'Open the file you downloaded.',
-	'downloads.then': 'In your room, choose Change call, then Your computer.',
+	'downloads.then': 'In your room’s Call view, turn on Offer my computer.',
 	'downloads.versions': 'Versions',
 	'downloads.newest': 'Newest',
+	'downloads.browserLine': 'Install it from your browser',
+	'downloads.host': '{program}, for calls',
+	'downloads.hostWhat':
+		'Your computer carries the call, so everyone gets HD for free. Nobody else has to install anything.',
+	'downloads.onlyComputer': 'Open this page on a computer to download it.',
 	'downloads.windows': 'Windows',
 	'downloads.macName': 'Mac',
 	'downloads.linuxShort': 'Linux',
@@ -64,4 +69,6 @@ export const downloads = {
 	'downloads.checksumNone': 'None yet',
 	'downloads.checksumCopy': 'Copy the checksum for {file}',
 	'downloads.checksumFailed': 'Couldn’t copy the checksum'
+	'downloads.download': 'Download',
+	'downloads.cantGet': 'Couldn’t download it. Try again in a moment.',
 } as const;

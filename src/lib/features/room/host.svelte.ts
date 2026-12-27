@@ -11,7 +11,6 @@
  * ordinary commands.
  */
 import type { ScriptFeed, ScriptsWait } from '#lib/core/open-table/script-change.ts';
-import { programHere } from '#lib/features/call-host/program-here.svelte.ts';
 import { untrack } from 'svelte';
 import { buildInfo } from '#lib/build-info.ts';
 import { DEFAULT_SHARE_CHOICES } from '#lib/core/engine/index.ts';
@@ -345,7 +344,7 @@ export class RoomHost {
 
 	#receive(message: ServerMessage): void {
 		this.onMessage?.(message);
-		if (this.waiting.receive(message) || programHere.receive(message)) return;
+		if (this.waiting.receive(message)) return;
 		if (message.type === 'host-view') {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();

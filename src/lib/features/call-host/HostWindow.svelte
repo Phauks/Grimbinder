@@ -22,7 +22,9 @@
 
 	const on = $derived(host.status === 'hosting');
 	const low = $derived(runsLow(host));
-	const title = $derived(low ? t('call-host.low') : t(`call-host.now.${host.status}`));
+	const title = $derived(
+		low ? t('call-host.low') : t(`call-host.now.${host.status}`, { app: BRAND.shortName })
+	);
 	const what = $derived.by(() => {
 		if (low) return t('call-host.low.what');
 		const code = host.code.replace(/^(\d{3})(\d{3})$/, '$1 $2');
@@ -94,7 +96,7 @@
 	/>
 	<div class="foot">
 		<Button variant="solid" icon="soundStop" disabled={!on} onclick={onMove}
-			>{t('call-host.move')}</Button
+			>{t('call-host.move', { app: BRAND.shortName })}</Button
 		>
 	</div>
 </main>

@@ -19,7 +19,8 @@ import (
 const format = "1"
 const beatEvery = 2 * time.Second
 
-// What the room says: an ask, who is in the call, or that it wants the upload tested again.
+// What the room says: an ask, who is in the call, that the call went elsewhere, or that it wants
+// the upload tested again.
 type roomSays struct {
 	Type   string            `json:"type"`
 	ID     int               `json:"id"`
@@ -154,6 +155,14 @@ func (h *host) serve(ctx context.Context, c *websocket.Conn, code string) error 
 		switch q.Type {
 		case "speed":
 			go h.testUpload("")
+		case "idle":
+			// The call went to another computer or our servers, and this one is still offered.
+			carries = false
+			h.call.end()
+			h.mu.Lock()
+			h.game = roomSays{}
+			h.mu.Unlock()
+			h.w.tell(event{Type: "status", Status: connected, Code: code})
 		case "people":
 			h.mu.Lock()
 			h.game = q
