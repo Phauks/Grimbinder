@@ -229,9 +229,9 @@
 		a limit stopped you. They don't say what you did, who was with you or where you were. To work
 		out the call data, we keep the ids of the call connections in your rooms for a week at most.
 		Admins see the numbers with a rough cost, and a mark if a number is unusual or people reported
-		you. We note which marks an admin has checked. A person decides what happens then, never the app
-		alone. Each month's numbers are deleted after six months, or with your account. "Download my
-		data" holds them.
+		you. We note which marks an admin has checked, and how much there was then. A person decides
+		what happens then, never the app alone. Each month's numbers are deleted after six months, or
+		with your account. "Download my data" holds them.
 	</p>
 	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
