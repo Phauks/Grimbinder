@@ -131,6 +131,21 @@ export async function call<T>(
 	return data as T;
 }
 
+/** Sends one part of a larger file, as bytes, and reads the answer. */
+export async function sendBytes<T>(path: string, bytes: Blob, timeoutMs: number): Promise<T> {
+	const { response, body } = await fetchJson(path, {
+		method: 'PUT',
+		timeoutMs,
+		credentials: 'same-origin',
+		headers: { ...callerHeader(path), 'Content-Type': 'application/octet-stream' },
+		body: bytes
+	}).catch(() => {
+		throw new AccountApiError(t('account.api.unreachable'), 0);
+	});
+	if (!response.ok) throw fileError(response);
+	return body as T;
+}
+
 async function reachFile(hash: string, init: RequestInit = {}): Promise<Response> {
 	try {
 		return await fetchWithTimeout(`${FILES_PATH}${hash}`, {

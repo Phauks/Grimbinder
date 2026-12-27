@@ -19,6 +19,7 @@ import type { RoomEnv } from './room-env.ts';
 import { Room } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
+import { handleNews } from './news/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleDiscord } from './discord/routes.ts';
@@ -83,7 +84,7 @@ export interface Env
 		SpeedEnv,
 		ApiVersionEnv {
 	ASSETS: Fetcher;
-	/** The last few builds' app files (kept-build-files.ts); previews have none. */
+	/** The last few builds' app files (kept-build-files.ts) and the news (news/); previews have none. */
 	BUILD_FILES?: R2Bucket;
 	/** What a caller may have Workshop connectors ask their sites (`workshop-connector.ts`). */
 	CONNECTOR_ASKS: RateLimit;
@@ -144,6 +145,8 @@ async function route(
 	if (adminStatus) return adminStatus;
 	const siteStatus = await handleAdminSiteStatus(request, env, url);
 	if (siteStatus) return siteStatus;
+	const news = await handleNews(request, env, url);
+	if (news) return news;
 	const callDays = await handleCallDays(request, env, url);
 	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);

@@ -25,7 +25,6 @@ tauri-plugin-shell = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(windows)'.dependencies]
-tauri = { version = "2", features = ["tray-icon"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
