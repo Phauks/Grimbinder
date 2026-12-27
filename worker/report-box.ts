@@ -26,6 +26,7 @@ import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import * as requests from './requests.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as adminLog from './admin-log.ts';
 import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
@@ -155,13 +156,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			);
 		`);
 		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS admin_log (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				at INTEGER NOT NULL,
-				line TEXT NOT NULL
-			);
-		`);
+		this.sql.exec(adminLog.LOG_TABLE);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
@@ -558,19 +553,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {
-		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
+		adminLog.addLine(this.sql, line);
 	}
 
 	/** What admins did, newest first: all of it, or what was about one account. */
 	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
-		return this.sql
-			.exec<{ id: number; line: string }>(
-				`SELECT id, line FROM admin_log
-				 WHERE ?1 IS NULL OR json_extract(line, '$.account') = ?1 ORDER BY id DESC`,
-				account ?? null
-			)
-			.toArray()
-			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+		return adminLog.readLines(this.sql, account);
 	}
 
 	/** Counts one deletion by an admin before it is done, or says there have been too many. */
@@ -584,7 +572,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
-		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+		adminLog.dropLines(this.sql, before);
 	}
 
 	/** The requests only their writer and the admins read, the latest first. */
