@@ -24,6 +24,8 @@
 		headActions?: Snippet;
 		/** False hides the ✕, where Cancel is the only way back (the leave dialog). */
 		closeButton?: boolean;
+		/** Only its two buttons close it, where Cancel does something too: no ✕, Escape or press outside. */
+		mustAnswer?: boolean;
 		/** What happens, shown above the buttons. */
 		children?: Snippet;
 		/**
@@ -47,6 +49,7 @@
 		disabled = false,
 		headActions,
 		closeButton = true,
+		mustAnswer = false,
 		confirmPhrase,
 		children,
 		onConfirm,
@@ -69,7 +72,16 @@
 	}
 </script>
 
-<Dialog bind:open {title} {heading} {description} {headActions} {closeButton} role="alertdialog">
+<Dialog
+	bind:open
+	{title}
+	{heading}
+	{description}
+	{headActions}
+	closeButton={closeButton && !mustAnswer}
+	beforeClose={() => !mustAnswer}
+	role="alertdialog"
+>
 	{@render children?.()}
 	{#if confirmPhrase !== undefined}
 		<!-- The phrase on its own line, in plain text: field labels are set in capitals. -->

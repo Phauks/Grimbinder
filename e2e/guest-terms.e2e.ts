@@ -4,10 +4,11 @@ import {
 	type Browser,
 	type Locator,
 	type Page,
+	type Route,
 	type TestInfo
 } from '@playwright/test';
 import { expectAccessible } from './accessible.ts';
-import { signInQuietly } from './sign-in.ts';
+import { newUsername, signInQuietly } from './sign-in.ts';
 
 /**
  * Someone without an account accepts the Terms before they join a room, once on each device
@@ -103,4 +104,72 @@ test('someone signed in is not asked @data-check', async ({ page, browser }, tes
 	await inRoom(member, code);
 	await expect(question(member)).toBeHidden();
 	await member.context().close();
+});
+
+/** Signed in on this page, with policies the account hasn't accepted until it says so. */
+async function policyChanged(page: Page): Promise<string[]> {
+	const accepted: string[] = [];
+	const due = '2000-01-01';
+	const answered = async (route: Route) => {
+		try {
+			const response = await route.fetch();
+			const body = await response.json();
+			if (body.user && !accepted.length) body.user.policyDue = due;
+			await route.fulfill({ response, json: body });
+		} catch {
+			// The page that asked was left before its answer came.
+		}
+	};
+	await page.route('**/api/auth/session', answered);
+	await page.route('**/api/account/privacy', async (route) => {
+		accepted.push(route.request().postDataJSON().acceptPrivacy);
+		await answered(route);
+	});
+	await page.goto('/');
+	await signInQuietly(page, `policy-${crypto.randomUUID()}@example.com`, newUsername());
+	return accepted;
+}
+const changed = (page: Page) => page.getByRole('alertdialog', { name: 'Terms and Privacy policy' });
+
+test('someone signed in accepts changed policies once, when they next open the app', async ({
+	page
+}) => {
+	const accepted = await policyChanged(page);
+	// The pages it is about, and Account, never ask.
+	await page.goto('/privacy');
+	await expect(page.getByRole('heading', { name: 'Your rights' })).toBeVisible();
+	await expect(changed(page)).toBeHidden();
+
+	await page.goto('/');
+	const ask = changed(page);
+	await expect(ask).toContainText('We changed our Terms and Privacy policy.');
+	await expectAccessible(page);
+	// Only an answer closes it.
+	await page.keyboard.press('Escape');
+	await expect(ask.getByRole('button', { name: 'Close' })).toHaveCount(0);
+	await expect(ask).toBeVisible();
+	await ask.getByRole('link', { name: 'Download or delete your account' }).tap();
+	await expect(page).toHaveURL(/\/account$/);
+	await expect(ask).toBeHidden();
+
+	await page.goto('/');
+	await accept(ask);
+	expect(accepted).toEqual(['2000-01-01']);
+	await page.reload();
+	await expect(page.getByRole('main').getByRole('link', { name: 'Create room' })).toBeVisible();
+	await expect(ask).toBeHidden();
+});
+
+test('saying no to changed policies signs out, and a room never asks', async ({ page }) => {
+	await policyChanged(page);
+	await page.goto('/room');
+	await expect(page.getByTestId('room-code').first()).toHaveText(/\d{3} \d{3}/);
+	await expect(changed(page)).toBeHidden();
+
+	await page.goto('/');
+	await changed(page).getByRole('button', { name: 'Cancel', exact: true }).tap();
+	await expect(changed(page)).toBeHidden();
+	await expect(page.getByText('Signed out on this device')).toBeVisible();
+	const session = await page.request.get('/api/auth/session');
+	expect((await session.json()).user).toBeNull();
 });
