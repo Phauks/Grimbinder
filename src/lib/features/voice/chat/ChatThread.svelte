@@ -127,6 +127,7 @@
 	const pins = $derived([...(chat.pins ?? lines.filter((line) => line.pinned))].reverse());
 	/** The line a reply's quote just went to, marked for a moment. */
 	let found = $state<string>();
+	let foundTimer: ReturnType<typeof setTimeout> | undefined;
 	let list = $state<HTMLOListElement>();
 
 	const nameOf = (id: string) => speakerName(call, id);
@@ -381,9 +382,9 @@
 		if (!line) return;
 		line.scrollIntoView({ block: 'center' });
 		found = id;
-		setTimeout(() => {
-			if (found === id) found = undefined;
-		}, 1500);
+		// Going there again starts its moment again.
+		clearTimeout(foundTimer);
+		foundTimer = setTimeout(() => (found = undefined), 1500);
 	}
 </script>
 
