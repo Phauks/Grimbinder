@@ -4,7 +4,7 @@ import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { chatAndChannel } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { devicesToPush } from '../friends/push-devices.ts';
 import { friendBook } from '../friends/routes.ts';
-import { chatRoom, type MessagesEnv } from './messages.ts';
+import { chatRoom, type MessagesEnv } from './places.ts';
 
 /** A new line to push to those whose app is closed (pushDevices). */
 export interface NewLine {

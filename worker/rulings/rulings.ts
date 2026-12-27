@@ -49,13 +49,7 @@ import {
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { isAdult, publicPlayRefusal, userStub } from '../account/objects.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
-import {
-	peopleOf,
-	placeOf,
-	type MessagesEnv,
-	type Place,
-	type Tell
-} from '../messages/messages.ts';
+import { peopleOf, placeOf, type MessagesEnv, type Place, type Tell } from '../messages/places.ts';
 import { devicesToPush } from '../friends/push-devices.ts';
 import type { RulingDesk } from './desk.ts';
 import type { RulingPool } from './pool.ts';

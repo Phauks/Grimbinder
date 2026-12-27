@@ -8,13 +8,17 @@
 	import type { ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
 
 	/**
-	 * A chat this account hasn't said yes to, one a friend asked it into or its group's: nothing
+	 * A chat this account hasn't said yes to, one someone asked it into or its group's: nothing
 	 * said in it shows.
 	 */
 	interface Props {
 		chat: Conversation;
-		/** The friend who asked, if they still have an account. */
+		/** Who asked, if they still have an account. */
 		by?: ChatPerson;
+		/** The chat they share with whoever asked, who may not be a friend. */
+		shared?: string;
+		/** They were asked in with the messages from before. */
+		history: boolean;
 		/** A group's chat waits in the list until joined: there is nobody to say no to. */
 		group: boolean;
 		busy: boolean;
@@ -22,7 +26,7 @@
 		end?: Snippet;
 		onAnswer: (join: boolean) => void;
 	}
-	let { chat, by, group, busy, back, end, onAnswer }: Props = $props();
+	let { chat, by, shared, history, group, busy, back, end, onAnswer }: Props = $props();
 </script>
 
 <section class="asked" aria-label={chat.title} data-testid="chat-asked">
@@ -36,7 +40,14 @@
 	/>
 	<div class="question">
 		<p class="ask">{by ? t('messages.asked', { name: nameOf(by) }) : t('messages.ask')}</p>
-		<p class="muted">{t(group ? 'messages.ask.about' : 'messages.asked.about')}</p>
+		{#if shared}<p class="muted">{t('messages.asked.shared', { chat: shared })}</p>{/if}
+		{#if group}
+			<p class="muted">{t('messages.ask.about')}</p>
+			<p class="muted">{t('messages.ask.seen')}</p>
+		{:else}
+			<p class="muted">{t(history ? 'messages.asked.history' : 'messages.asked.about')}</p>
+			<p class="muted">{t('messages.later')}</p>
+		{/if}
 		<div class="answers">
 			{#if !group}
 				<Button variant="quiet" disabled={busy} onclick={() => onAnswer(false)}

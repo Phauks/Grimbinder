@@ -169,6 +169,93 @@ test('a friend joins a chat with several people only by saying yes, and can bloc
 	await expect(bob.page.getByText('Friday crew')).toHaveCount(0);
 });
 
+test('friends are added to a chat or into a new one, and the chat says who comes and goes', async ({
+	browser
+}) => {
+	test.slow();
+	const [ann, bob, cat, dan] = await Promise.all([
+		signedIn(browser, 'ann'),
+		signedIn(browser, 'bob'),
+		signedIn(browser, 'cat'),
+		signedIn(browser, 'dan')
+	]);
+	await befriend(ann, bob);
+	// `befriend` starts from an account with no friends yet.
+	await befriend(cat, ann);
+	await befriend(dan, ann);
+	const { page } = ann;
+	const events = (of: Page) => of.getByTestId('chat-event');
+	const details = page.getByTestId('chat-details');
+	const adding = page.getByRole('dialog', { name: 'Add friends' });
+	const addFriends = async (friend: string) => {
+		await page.getByRole('button', { name: 'Chat details' }).tap();
+		await details.getByRole('button', { name: 'Add friends' }).tap();
+		await adding.getByRole('checkbox', { name: `Add ${friend}` }).tap();
+	};
+	const join = async (of: Page, title: RegExp) => {
+		await of.goto('/messages');
+		await chatRow(of, title).first().tap();
+		await of.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
+		await expect(of.getByTestId('chat-thread')).toBeVisible();
+	};
+
+	// A chat of two never opens to a third: adding someone starts another.
+	await newChat(page, [bob.username]);
+	await write(page, bob.username, 'Just between us');
+	await addFriends(cat.username);
+	await expect(adding).toContainText(`What you and ${bob.username} wrote stays between you two.`);
+	await adding.getByRole('button', { name: 'Start new chat' }).tap();
+	await expect(events(page)).toHaveText(
+		new RegExp(`^You started this chat with .*${bob.username}`)
+	);
+	await expect(lines(page)).not.toContainText('Just between us');
+
+	// It gets a name afterwards, which the chat says.
+	await page.getByRole('button', { name: 'Chat details' }).tap();
+	await expect(details.getByRole('button', { name: 'Report the chat’s name' })).toBeDisabled();
+	await details.getByRole('button', { name: 'Change the chat’s name' }).tap();
+	const naming = page.getByRole('dialog', { name: 'Chat name' });
+	await naming.getByRole('textbox', { name: 'Chat name' }).fill('Friday crew');
+	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(details.getByTestId('chat-name')).toContainText('Friday crew');
+	await page.keyboard.press('Escape');
+	await expect(details).toBeHidden();
+	await expect(events(page).last()).toContainText('You named the chat Friday crew');
+
+	// Joining and leaving show as they happen.
+	await join(cat.page, /Friday crew/);
+	await expect(events(page).last()).toContainText(`${cat.username} joined`);
+
+	// To a chat with several, someone is added here or into a new one; neither is chosen for you.
+	await addFriends(dan.username);
+	await expect(adding.getByRole('button', { name: 'Add', exact: true })).toBeDisabled();
+	await adding.getByText('Add to this chat').tap();
+	await adding.getByRole('button', { name: 'Add', exact: true }).tap();
+	await expect(adding).toBeHidden();
+	await expect(events(page).last()).toContainText(`You asked ${dan.username} to join`);
+	await expect(events(cat.page).last()).toContainText(
+		`${ann.username} asked ${dan.username} to join`
+	);
+	await cat.page.getByRole('button', { name: 'Chat details' }).tap();
+	await cat.page.getByTestId('chat-details').getByRole('button', { name: 'Leave chat' }).tap();
+	const leave = cat.page.getByRole('alertdialog', { name: 'Leave Friday crew?' });
+	await leave.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(events(page).last()).toContainText(`${cat.username} left`);
+
+	// The new chat asks those who are in this one too, and says which chat they share.
+	await join(bob.page, /Friday crew/);
+	await addFriends(cat.username);
+	await adding.getByText('Start a new chat').tap();
+	await adding.getByRole('button', { name: 'Start new chat' }).tap();
+	await expect(events(page)).toHaveCount(1);
+	await expect(events(page)).toContainText(bob.username);
+	await bob.page.goto('/messages');
+	await chatRow(bob.page, new RegExp(`Asked by ${ann.username}`))
+		.first()
+		.tap();
+	await expect(bob.page.getByTestId('chat-asked')).toContainText("You're both in Friday crew.");
+});
+
 test("a group's owner joins its chat and turns it off", async ({ browser }) => {
 	const ann = await signedIn(browser, 'ann');
 	const made = await ann.page.request.post('/api/friends/groups/create', {

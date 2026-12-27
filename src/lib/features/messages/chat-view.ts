@@ -48,7 +48,7 @@ export function conversationOf(
 ): Conversation {
 	const shown = lines ?? (chat.last ? [chat.last] : []);
 	const channels = channelsOf(chat);
-	const writers = shown.map((line) => line.from).filter((id) => id !== me);
+	const writers = shown.filter((line) => !line.event && line.from !== me).map((line) => line.from);
 	return {
 		id: chat.id,
 		kind: chat.kind === 'pair' ? 'private' : 'room',

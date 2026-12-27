@@ -1,8 +1,10 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	groupChatId,
 	groupOfChat,
+	HISTORY_FROM,
+	CHATS_FROM_CHAT_PER_DAY,
 	MESSAGES_API,
 	MESSAGES_LIVE_API,
 	messageActionApi,
@@ -17,7 +19,7 @@ import {
 import { REPORT_RULES } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
-import type { MessagesEnv } from './messages.ts';
+import type { MessagesEnv } from './places.ts';
 import { pushDevices, type NewLine } from './push.ts';
 import { Device, openRoom, SITE, signedIn, testEnv } from '../testing/client.ts';
 
@@ -48,7 +50,7 @@ const list = async (who: Device) =>
 	((await (await who.get(MESSAGES_API)).json()) as MessagesResponse).chats;
 const open = (who: Device, chat: string) => done<OpenedChat>(who, 'open', { chat });
 const texts = async (who: Device, chat: string) =>
-	(await open(who, chat)).lines.map((line) => line.text);
+	(await open(who, chat)).lines.filter((line) => !line.event).map((line) => line.text);
 const say = async (who: Device, chat: string, text: string) =>
 	(await done<SentLine>(who, 'send', { chat, text })).line;
 const startChat = async (who: Device, others: Person[], name?: string) =>
@@ -245,21 +247,6 @@ describe('a chat with several people', () => {
 		expect((await list(ann))[0]).toMatchObject({ members: 2 });
 	});
 
-	it('shows someone added later only what is sent from then on', async () => {
-		const [ann, ben, cat, dan] = await friends(4);
-		const chat = await startChat(ann, [ben, cat]);
-		const { id: line } = await say(ann, chat, 'A surprise for Dan');
-		expect((await act(ann, 'add', { chat, ids: [dan.id] })).status).toBe(200);
-		await done(dan, 'answer', { chat, join: true });
-		await say(ann, chat, 'Hi Dan');
-		expect(await texts(dan, chat)).toEqual(['Hi Dan']);
-		// Reacting would hand back the line.
-		expect((await act(dan, 'react', { chat, line, emoji: '👍', on: true })).status).toBe(404);
-		// Ben isn't a friend of someone Ann didn't add.
-		const eve = await newPerson();
-		expect((await act(ben, 'add', { chat, ids: [eve.id] })).status).toBe(404);
-	});
-
 	it('keeps both when one blocks the other, who is left out of what they see', async () => {
 		const [ann, ben, cat] = await friends(3);
 		await befriend(ben, cat);
@@ -270,9 +257,9 @@ describe('a chat with several people', () => {
 		await done(cat, 'react', { chat, line, emoji: '👍', on: true });
 		await ben.post('/api/friends/block', { id: cat.id });
 		await say(cat, chat, 'Hello Ben');
-		const seen = await open(ben, chat);
-		expect(seen.lines.map((l) => l.text)).toEqual(['Hello both']);
-		expect(seen.lines[0].reactions).toEqual({});
+		const seen = (await open(ben, chat)).lines.filter((l) => !l.event);
+		expect(seen.map((l) => l.text)).toEqual(['Hello both']);
+		expect(seen[0].reactions).toEqual({});
 		expect((await list(ben))[0].last?.text).toBe('Hello both');
 		expect(await texts(cat, chat)).toEqual(['Hello both', 'Hello Ben']);
 	});
@@ -286,7 +273,349 @@ describe('a chat with several people', () => {
 	});
 });
 
+describe('people added to a chat', () => {
+	/** What each event in the chat says, by username, newest last. */
+	async function happened(who: Person, chat: string): Promise<string[]> {
+		const { lines, people } = await open(who, chat);
+		const name = (id: string) => people.find((person) => person.id === id)?.username;
+		return lines.flatMap(({ from, text, event }) =>
+			event
+				? [
+						[
+							name(from),
+							event.kind,
+							...(event.who ?? []).map(name),
+							event.history && 'history',
+							text
+						]
+							.filter(Boolean)
+							.join(' ')
+					]
+				: []
+		);
+	}
+	const asked = async (who: Person, chat: string) =>
+		(await list(who)).find((each) => each.id === chat);
+	const room = (chat: string) => testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+
+	/** Ann, Ben and Cat, all in one chat, and Dan and Eve, friends of Ann's. */
+	async function chatOfThree() {
+		const [ann, ben, cat, dan, eve] = await friends(5);
+		const chat = await startChat(ann, [ben, cat], 'Friday');
+		for (const one of [ben, cat]) await done(one, 'answer', { chat, join: true });
+		return { ann, ben, cat, dan, eve, chat };
+	}
+	let now = 0;
+	/** Lines sent at one moment can't be told apart by when they were sent. */
+	const later = (ms = 60_000) => vi.setSystemTime((now += ms));
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		now = HISTORY_FROM;
+		later();
+	});
+	afterEach(() => void vi.useRealTimers());
+
+	it('see its earlier messages, after everyone is told and they say yes', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		later();
+		const { id: line } = await say(ann, chat, 'Seven o’clok');
+		await done(ann, 'edit', { chat, line, text: 'Seven o’clock' });
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		expect((await happened(ben, chat)).at(-1)).toBe(`${ann.name} asked ${dan.name} history`);
+		expect(await asked(dan, chat)).toMatchObject({ notJoined: true, history: true });
+		expect((await act(dan, 'open', { chat })).status).toBe(404);
+		later();
+		await done(dan, 'answer', { chat, join: true });
+		expect(await texts(dan, chat)).toEqual(['Seven o’clock']);
+		expect((await happened(ben, chat)).at(-1)).toBe(`${dan.name} joined`);
+		// Not what it said before the edit, here or in answer to a reaction.
+		const seen = (await open(dan, chat)).lines.find((each) => each.id === line);
+		expect(seen?.history).toBeUndefined();
+		const liked = await done<SentLine>(dan, 'react', { chat, line, emoji: '👍', on: true });
+		expect(liked.line.history).toBeUndefined();
+		expect((await open(ben, chat)).lines.find((each) => each.id === line)?.history).toHaveLength(1);
+	});
+
+	it('never see messages from before the app said that they could', async () => {
+		vi.setSystemTime((now = HISTORY_FROM - 60 * 60_000));
+		const { ann, dan, eve, chat } = await chatOfThree();
+		await say(ann, chat, 'Old');
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		expect((await happened(ann, chat)).at(-1)).toBe(`${ann.name} asked ${dan.name}`);
+		expect((await asked(dan, chat))?.history).toBeUndefined();
+		later(2 * 60 * 60_000);
+		await say(ann, chat, 'New');
+		later();
+		await done(ann, 'add', { chat, ids: [eve.id] });
+		await done(eve, 'answer', { chat, join: true });
+		expect(await texts(eve, chat)).toEqual(['New']);
+	});
+
+	it('see no further back than who adds them', async () => {
+		const { ann, ben, dan, eve, chat } = await chatOfThree();
+		await befriend(dan, eve);
+		await say(ann, chat, 'Before Dan');
+		// Dan came in without history, as people did before.
+		await runInDurableObject(room(chat), (_: AccountChatRoom, state) =>
+			state.storage.sql.exec(
+				"INSERT INTO member (id, state, asked_by, since) VALUES (?, 'in', ?, ?)",
+				dan.id,
+				ben.id,
+				now + 1000
+			)
+		);
+		await testEnv.FRIEND_BOOKS.get(testEnv.FRIEND_BOOKS.idFromName(dan.id)).noteChat(
+			chat,
+			true,
+			now
+		);
+		later();
+		await say(ann, chat, 'With Dan');
+		later();
+		await done(dan, 'add', { chat, ids: [eve.id] });
+		await done(eve, 'answer', { chat, join: true });
+		expect(await texts(eve, chat)).toEqual(['With Dan']);
+	});
+
+	it('don’t see what someone who blocks them wrote before, and nothing says so', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		later();
+		const { id: bens } = await say(ben, chat, 'From Ben');
+		const { id: anns } = await say(ann, chat, 'From Ann');
+		await done(ben, 'react', { chat, line: anns, emoji: '👍', on: true });
+		await done(ann, 'pin', { chat, line: bens, on: true });
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		// Blocked after Dan was asked, and before Dan says yes.
+		expect((await ben.post('/api/friends/block', { username: dan.name })).status).toBe(200);
+		later();
+		await done(dan, 'answer', { chat, join: true });
+		const seen = await open(dan, chat);
+		expect(seen.lines.filter((line) => !line.event).map((line) => line.text)).toEqual(['From Ann']);
+		expect(seen.lines.find((line) => line.id === anns)?.reactions).toEqual({});
+		expect(seen.pins).toEqual([]);
+		expect((await act(dan, 'react', { chat, line: bens, emoji: '👍', on: true })).status).toBe(404);
+		expect(JSON.stringify(await list(dan))).not.toContain('leftOut');
+		// What Ben writes now reaches everyone in the chat, as before.
+		later();
+		await say(ben, chat, 'Hello all');
+		expect(await texts(dan, chat)).toEqual(['From Ann', 'Hello all']);
+	});
+
+	it('don’t see that someone who blocks them reacted before, also when that is all they did', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		later();
+		const { id: line } = await say(ann, chat, 'From Ann');
+		await done(ben, 'react', { chat, line, emoji: '👍', on: true });
+		expect((await ben.post('/api/friends/block', { username: dan.name })).status).toBe(200);
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		await done(dan, 'answer', { chat, join: true });
+		const seen = (await open(dan, chat)).lines.find((each) => each.id === line);
+		expect(seen).toMatchObject({ text: 'From Ann', reactions: {} });
+	});
+
+	it('can’t open an invite from before they were asked', async () => {
+		const { ann, dan, chat } = await chatOfThree();
+		later();
+		const { line } = (await testEnv
+			.DATA!.runMessages(ann.id, 'send', {
+				chat,
+				card: { kind: 'invite', title: 'Game night', target: '482913' }
+			})
+			.then((answer) => (answer.ok ? answer.body : undefined))) as SentLine;
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		await done(dan, 'answer', { chat, join: true });
+		const opened = await testEnv.DATA!.runMessages(dan.id, 'open-card', { chat, line: line.id });
+		expect(opened).toMatchObject({ ok: true, body: { closed: true } });
+	});
+
+	it('are never added to a chat of two', async () => {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await startChat(ann, [ben]);
+		await say(ann, chat, 'Between us');
+		expect((await act(ann, 'add', { chat, ids: [cat.id] })).status).toBe(404);
+		expect((await act(ann, 'start', { ids: [cat.id], from: chat })).status).toBe(404);
+		expect((await act(ann, 'name', { chat, name: 'Us' })).status).toBe(404);
+	});
+
+	it('leave a line when they come and go, and none when they say no', async () => {
+		const { ann, ben, cat, dan, eve, chat } = await chatOfThree();
+		later();
+		await done(ann, 'add', { chat, ids: [dan.id, eve.id] });
+		await done(dan, 'answer', { chat, join: false });
+		await done(cat, 'leave', { chat });
+		expect(await happened(ben, chat)).toEqual([
+			`${ann.name} started ${ben.name} ${cat.name}`,
+			`${ben.name} joined`,
+			`${cat.name} joined`,
+			`${ann.name} asked ${dan.name} ${eve.name} history`,
+			`${cat.name} left`
+		]);
+		// They are lines, not messages.
+		const [mine] = await list(ben);
+		expect(mine.last).toBeUndefined();
+		expect(mine.unread).toBe(0);
+		const line = (await open(ben, chat)).lines.at(-1)!.id;
+		for (const [action, body] of [
+			['react', { emoji: '👍', on: true }],
+			['pin', { on: true }],
+			['delete', {}],
+			['edit', { text: 'Hi' }]
+		] as const) {
+			expect((await act(cat, action, { chat, line, ...body })).status).toBe(404);
+			expect((await act(ben, action, { chat, line, ...body })).status).toBe(404);
+		}
+	});
+
+	it('still show as here to someone who blocks them', async () => {
+		const { ben, cat, chat } = await chatOfThree();
+		await ben.post('/api/friends/block', { id: cat.id });
+		await done(cat, 'leave', { chat });
+		expect((await happened(ben, chat)).at(-1)).toBe(`${cat.name} left`);
+	});
+
+	it('are told of once in a chat from before', async () => {
+		const { ann, ben, chat } = await chatOfThree();
+		await runInDurableObject(room(chat), (_: AccountChatRoom, state) =>
+			state.storage.sql.exec('DELETE FROM told_of_history')
+		);
+		expect((await happened(ben, chat)).at(-1)).toBe('history');
+		expect((await happened(ann, chat)).filter((line) => line === 'history')).toHaveLength(1);
+	});
+
+	it('can come into a new chat with the same people, who are asked again', async () => {
+		const { ann, ben, cat, dan, chat } = await chatOfThree();
+		await say(ann, chat, 'Not for Dan');
+		await done(ben, 'answer', { chat, join: true });
+		// Ben and Cat aren't friends; Ben can ask Cat in through this chat, and only with a friend.
+		await befriend(ben, dan);
+		expect((await act(ben, 'start', { ids: [cat.id], from: chat })).status).toBe(404);
+		expect((await act(ben, 'start', { ids: [cat.id, dan.id] })).status).toBe(404);
+		const { chat: next } = await done<StartedChat>(ben, 'start', { ids: [dan.id], from: chat });
+		expect(await asked(cat, next)).toMatchObject({ askedBy: { id: ben.id }, sharedChat: chat });
+		expect((await asked(cat, next))?.history).toBeUndefined();
+		expect((await asked(dan, next))?.sharedChat).toBeUndefined();
+		for (const one of [ann, cat, dan]) await done(one, 'answer', { chat: next, join: true });
+		expect(await texts(dan, next)).toEqual([]);
+		expect(await texts(cat, chat)).toEqual(['Not for Dan']);
+	});
+
+	it('can’t tell from a new chat who blocks its starter', async () => {
+		const { ann, ben, cat, dan, chat } = await chatOfThree();
+		await cat.post('/api/friends/block', { id: ann.id });
+		const { chat: next } = await done<StartedChat>(ann, 'start', { ids: [dan.id], from: chat });
+		// Cat, who blocks Ann, never sees it; to Ann that is no answer yet, as with Ben.
+		expect(await asked(cat, next)).toBeUndefined();
+		expect(await asked(ben, next)).toBeDefined();
+		const { waiting } = (await asked(ann, next))!;
+		expect([...waiting!].sort()).toEqual([ben.id, cat.id, dan.id].sort());
+		// Those whom Ann blocks aren't asked at all.
+		await ann.post('/api/friends/block', { id: ben.id });
+		const again = await done<StartedChat>(ann, 'start', { ids: [dan.id], from: chat });
+		expect((await asked(ann, again.chat))?.waiting).not.toContain(ben.id);
+	});
+
+	it('are asked into only so many new chats a day', async () => {
+		const { ann, dan, chat } = await chatOfThree();
+		const start = () => act(ann, 'start', { ids: [dan.id], from: chat });
+		for (let i = 0; i < CHATS_FROM_CHAT_PER_DAY; i++) expect((await start()).status).toBe(200);
+		expect((await start()).status).toBe(429);
+		later(25 * 60 * 60_000);
+		expect((await start()).status).toBe(200);
+	});
+
+	it('take the lines about them along when their account is deleted', async () => {
+		const { ann, ben, cat, dan, chat } = await chatOfThree();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		await done(dan, 'answer', { chat, join: true });
+		const file = await (await dan.get('/api/account/export')).text();
+		expect(JSON.parse(file)).toMatchObject({
+			messages: [
+				{
+					events: [
+						{ what: 'asked', by: 'someone else' },
+						{ what: 'joined', by: 'you' }
+					]
+				}
+			]
+		});
+		await testEnv.DATA!.forgetMessages(dan.id);
+		expect(await happened(ben, chat)).toEqual([
+			`${ann.name} started ${ben.name} ${cat.name}`,
+			`${ben.name} joined`,
+			`${cat.name} joined`
+		]);
+	});
+
+	it('name the chat, all of them, and the newest name is the one it says', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		await done(ann, 'add', { chat, ids: [dan.id] });
+		expect((await act(dan, 'name', { chat, name: 'Mine' })).status).toBe(404);
+		await done(ben, 'name', { chat, name: '  Sunday  crew ' });
+		expect((await asked(ann, chat))?.name).toBe('Sunday crew');
+		expect((await happened(ann, chat)).at(-1)).toBe(`${ben.name} named Sunday crew`);
+		// The same name again says nothing.
+		await done(ann, 'name', { chat, name: 'Sunday crew' });
+		expect((await happened(ann, chat)).at(-1)).toBe(`${ben.name} named Sunday crew`);
+		later();
+		await done(ann, 'name', { chat, name: '' });
+		const said = await happened(ann, chat);
+		expect(said.at(-1)).toBe(`${ann.name} named`);
+		expect(said.join()).not.toContain('Sunday crew');
+	});
+
+	it('leave no earlier name in the chat, however soon it changes, and only so many at once', async () => {
+		const { ann, ben, chat } = await chatOfThree();
+		later();
+		await done(ann, 'name', { chat, name: 'Rude words' });
+		later(3000);
+		await done(ben, 'name', { chat, name: 'Friday' });
+		expect(JSON.stringify(await open(ben, chat))).not.toContain('Rude');
+		for (let i = 0; i < 7; i++) await done(ben, 'name', { chat, name: `Name ${i}` });
+		expect((await act(ben, 'name', { chat, name: 'One more' })).status).toBe(429);
+		expect((await act(ben, 'send', { chat, text: 'Hi' })).status).toBe(429);
+		const file = await (await ben.get('/api/account/export')).json();
+		expect(file).toMatchObject({
+			messages: [{ events: [{}, {}, { what: 'named', by: 'you', name: 'Name 6' }] }]
+		});
+	});
+
+	it('can report the chat’s name, which an admin takes down everywhere', async () => {
+		const { ann, ben, dan, chat } = await chatOfThree();
+		await done(ann, 'name', { chat, name: 'Rude words' });
+		expect(await testEnv.DATA!.messageSeenBy(ben.id, chat, CHANNEL_NAME_LINE)).toBe('Rude words');
+		expect(await testEnv.DATA!.messageSeenBy(dan.id, chat, CHANNEL_NAME_LINE)).toBeUndefined();
+		await testEnv.DATA!.takeDownMessage(chat, CHANNEL_NAME_LINE);
+		expect((await asked(ben, chat))?.name).toBe('');
+		expect(JSON.stringify(await open(ben, chat))).not.toContain('Rude');
+	});
+});
+
 describe("a group's chat", () => {
+	it('says who joins and leaves it, but not that someone from before left', async () => {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		const kinds = async () =>
+			(await open(ann, chat)).lines.map(({ from, event }) => [from, event?.kind]);
+		expect(await kinds()).toEqual([
+			[ann.id, 'joined'],
+			[ben.id, 'joined']
+		]);
+		await done(ben, 'leave', { chat });
+		expect((await kinds()).at(-1)).toEqual([ben.id, 'left']);
+		await done(ben, 'answer', { chat, join: true });
+		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+		await runInDurableObject(stub, (_room: AccountChatRoom, state) =>
+			state.storage.sql.exec('DELETE FROM line WHERE sender = ?', ben.id)
+		);
+		await done(ben, 'leave', { chat });
+		expect(await kinds()).toEqual([[ann.id, 'joined']]);
+	});
+
 	it('takes in a member only when they say yes, and lets them leave it but not the group', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
 		const chat = groupChatId(await newGroup(ann, [ben]));

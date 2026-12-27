@@ -12,11 +12,11 @@
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import AskedChat from './AskedChat.svelte';
 	import CardPickers from './CardPickers.svelte';
-	import ChannelName from './ChannelName.svelte';
 	import ChannelsNotice from './ChannelsNotice.svelte';
 	import { ChatCards } from './chat-cards.svelte.ts';
 	import { chatOf } from './chat-changes.ts';
 	import ChatDetails from './ChatDetails.svelte';
+	import ChatEvent from './ChatEvent.svelte';
 	import {
 		chatTitle,
 		conversationOf,
@@ -26,6 +26,8 @@
 	} from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
 	import type { ChatChannel, ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import NamePanel from './NamePanel.svelte';
+	import { namingOf } from './naming.ts';
 	import NewChat from './NewChat.svelte';
 
 	/**
@@ -47,6 +49,8 @@
 	const current = $derived(picked ?? (wide ? chats[0] : undefined));
 	/** The open chat's id, or its channel's: what its lines are kept and sent by. */
 	const currentId = $derived(picked ? messages.shown : (current?.lastIn ?? current?.id));
+	/** The chat shared with whoever asks this account into the open one. */
+	const sharedChat = $derived(current?.sharedChat ? chatOf(chats, current.sharedChat) : undefined);
 	const joined = $derived(!!current && !current.notJoined);
 	$effect(() => {
 		messages.show(currentId);
@@ -161,10 +165,12 @@
 		attach: cards.items,
 		onCard: (line) => void cards.follow(line),
 		cardOver: (line) => cards.isOver(line),
-		refOf: (line) => ({ chat: currentId ?? '', line: line.id })
+		refOf: (line) => ({ chat: currentId ?? '', line: line.id }),
+		event: happened
 	});
 </script>
 
+{#snippet happened(line: ChatLine)}<ChatEvent {line} you={me} {names} />{/snippet}
 {#snippet end()}
 	<IconButton icon="info" label={t('messages.details')} onclick={() => (detailsOpen = true)} />
 {/snippet}
@@ -192,6 +198,8 @@
 			<AskedChat
 				chat={shown}
 				by={current.askedBy}
+				shared={sharedChat && chatTitle(sharedChat)}
+				history={!!current.history}
 				group={current.kind === 'group'}
 				{busy}
 				{back}
@@ -230,11 +238,10 @@
 			naming = true;
 		}}
 	/>
-	<ChannelName
+	<NamePanel
 		bind:open={naming}
 		{wide}
-		{chat}
-		channel={renamed}
+		naming={namingOf(chat, renamed)}
 		{busy}
 		{run}
 		onClose={() => (detailsOpen = true)}
