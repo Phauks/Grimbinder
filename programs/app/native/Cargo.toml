@@ -26,6 +26,9 @@ tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 notify-rust = "4.19"
 
 [target.'cfg(windows)'.dependencies]
+# For the app's icon by the clock (../src/background.rs). Asked for here, because Tauri's builder reads
+# the app's own Cargo.toml whatever the system, and on Linux then wants a library for such icons.
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-deep-link = "2.6.3"
 windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }
 windows-registry = "0.6"
