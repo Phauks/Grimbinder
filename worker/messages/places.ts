@@ -136,6 +136,13 @@ export async function placeOf(
 export const othersIn = (place: Place, me: string) =>
 	place.members.filter((member) => member.id !== me).map((member) => member.id);
 
+/**
+ * Whether the other of the two has their account closed. The chat is in nobody's list then, and
+ * comes back with them (core/protocol/account/closing.ts); deleted, it goes with them.
+ */
+export const isWaiting = (place: Place): boolean =>
+	place.kind === 'pair' && place.members.length < 2;
+
 /** Whether two accounts are in one room now; never says so of someone who hides being on. */
 export async function inSameRoom(
 	env: MessagesEnv,
@@ -179,6 +186,7 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 			return undefined;
 		}
 		const others = othersIn(place, me);
+		if (isWaiting(place)) return undefined;
 		if (place.kind === 'pair' && others.some((other) => hidden.has(other))) return undefined;
 		if (place.askedBy !== undefined && hidden.has(place.askedBy)) return undefined;
 		const [people, summary, sameRoom] = await Promise.all([

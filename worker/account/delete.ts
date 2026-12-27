@@ -21,18 +21,37 @@ const MESSAGES_KEPT =
 	'Couldn’t delete everything yet, so your account is still here. Try again in a minute.';
 
 /**
+ * Ends what an account pays for, and has slow games forget what it wrote: those rooms keep their
+ * chat, and only its friend book knows them. When either can't be done, this says why.
+ */
+export async function readyToGo(env: Env, url: URL, userId: string): Promise<string | undefined> {
+	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return SUBSCRIPTION_KEPT;
+	return (await forgetWritten(env, userId)) ? undefined : MESSAGES_KEPT;
+}
+
+/**
+ * A game still recording or streaming it stops: its yes goes, and a recording it owns or a stream
+ * it made ends.
+ */
+export async function leaveRecordings(env: Env, userId: string): Promise<void> {
+	for (const room of await recordingRooms(env.RECORDINGS, userId))
+		await env.ROOMS.get(env.ROOMS.idFromString(room))
+			.recordTakenDown({ account: userId })
+			.catch((error: unknown) => console.error('recording room', String(error)));
+}
+
+/**
  * Deletes an account and everything stored for it, and frees its email and username: from
- * Account settings, or by an admin (plan S27). When a paid subscription couldn't be ended, or a
- * slow game's room couldn't forget what it wrote, the account stays, and this says why.
+ * Account settings, or some nights after an admin closed it (closed.ts). When it can't go yet
+ * (`readyToGo`), the account stays, and this says why.
  */
 export async function deleteAccount(
 	env: Env,
 	url: URL,
 	userId: string
 ): Promise<string | undefined> {
-	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return SUBSCRIPTION_KEPT;
-	// What it wrote in slow games, whose rooms keep their chat and only its friend book knows.
-	if (!(await forgetWritten(env, userId))) return MESSAGES_KEPT;
+	const kept = await readyToGo(env, url, userId);
+	if (kept) return kept;
 	// The reports it sent.
 	await reportBox(env).forget(userId);
 	// Its name on the Pro it bought for friends, who keep that.
@@ -60,12 +79,7 @@ export async function deleteAccount(
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
-	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a
-	// stream it made ends.
-	for (const room of await recordingRooms(env.RECORDINGS, userId))
-		await env.ROOMS.get(env.ROOMS.idFromString(room))
-			.recordTakenDown({ account: userId })
-			.catch((error: unknown) => console.error('recording room', String(error)));
+	await leaveRecordings(env, userId);
 	// The call recordings it owned as a Pro member, everyone's part of them too.
 	await forgetOwned(env.RECORDINGS, userId);
 	// And what was recorded of it in others' recordings, by the keys it held.

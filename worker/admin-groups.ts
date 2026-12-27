@@ -13,8 +13,9 @@ import { reportBox } from './report-box.ts';
 
 async function adminGroup(env: FriendsEnv, code: string): Promise<AdminGroup | undefined> {
 	const group = friendGroup(env, code);
-	const [info, licenses] = await Promise.all([group.info(), group.licenses(Date.now())]);
-	if (!info) return undefined;
+	const [held, licenses] = await Promise.all([group.standing(), group.licenses(Date.now())]);
+	if (!held) return undefined;
+	const { info } = held;
 	const [[owner], holders] = await Promise.all([
 		describe(env, [{ id: info.owner, at: 0 }]),
 		describe(env, licenses?.holders.map((id) => ({ id, at: 0 })) ?? [])

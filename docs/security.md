@@ -37,8 +37,9 @@ Changing the email or password, making or changing an API key and deleting the a
 - With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
 - Once it is set up, the changes under "Confirm it's you" also need it passed in that session.
 - **Asked again.** Deleting someone's account or a group, restoring a backup and replacing the second step need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too.
+- **Seven days to undo.** An account or a group an admin deletes closes at once: signed out, no sign-in, and nothing of it shown to anyone. What it wrote in chats, the forum and the Workshop is set aside (`worker/set-aside.ts`). The nightly job erases it once 7 days are over (`worker/account/closed.ts`), and until then any admin can keep it. The end can't be put off. What it was reported for is deleted straight away and never comes back. Someone deleting their own account waits for nothing.
 - **Limits.** One admin deletes at most 5 accounts and groups an hour, and 10 a day (`worker/admin-turns.ts`).
-- **Emails.** Every admin is emailed when one of them deletes an account or a group, reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere (`worker/admin-emails.ts`).
+- **Emails.** Every admin is emailed when one of them deletes an account or a group (its ID and the day it is erased, never its name), reaches that limit, restores a backup, replaces their second step or signs another admin out everywhere (`worker/admin-emails.ts`).
 
 ## Who may do what
 

@@ -191,5 +191,7 @@ export interface WorkshopApi {
 		now: number
 	): Promise<PeopleResult>;
 	answer(account: string, answer: InvitationAnswer | CreditAnswer): Promise<boolean>;
+	/** Takes what a closed account did here away, or brings it back (workshop-closed.ts). */
+	show(account: string, on: boolean): Promise<void>;
 	forget(account: string): Promise<void>;
 }

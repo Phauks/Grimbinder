@@ -137,10 +137,16 @@ export async function contents(
 		showsPresence(env, accountId),
 		waitingCounts(env, accountId)
 	]);
-	// Rows for accounts deleted since go, so nothing is kept about them.
+	// Rows for accounts deleted since go, so nothing is kept about them. A closed one may come back.
 	const shown = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(({ id }) => id));
 	const listed = [...book.friends, ...book.incoming, ...book.outgoing, ...book.blocked];
-	await Promise.all(listed.filter(({ id }) => !shown.has(id)).map(({ id }) => mine.forget(id)));
+	await Promise.all(
+		listed
+			.filter(({ id }) => !shown.has(id))
+			.map(async ({ id }) => {
+				if ((await userStub(env, id).standing()).state === 'gone') await mine.forget(id);
+			})
+	);
 	return {
 		friends,
 		incoming,
@@ -221,7 +227,11 @@ export async function sendRequest(
 	if (!hasUsername) return { ok: false, reason: 'no-username' };
 	const other = await nameStub(env, usernameKey(username)).holder();
 	if (other === accountId) return { ok: false, reason: 'self' };
-	if (!other || !(await friendBook(env, other).isFindable())) {
+	if (
+		!other ||
+		!(await friendBook(env, other).isFindable()) ||
+		!(await userStub(env, other).profile())
+	) {
 		return { ok: false, reason: 'not-found' };
 	}
 	return requestAccount(env, accountId, other, url);

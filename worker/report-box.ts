@@ -84,7 +84,7 @@ interface Row extends Record<string, SqlStorageValue> {
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
-export type StoredAbout = Omit<ReportSubject, 'account'> & {
+export type StoredAbout = Omit<ReportSubject, 'account' | 'closed'> & {
 	/** The id of the account that answers for it. */
 	account?: string;
 };
@@ -448,13 +448,13 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Whether a report is still open, who sent it, and the account it is about. */
 	async answering(
 		id: number
-	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+	): Promise<{ open: boolean; sender?: string; about?: StoredAbout } | undefined> {
 		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
 		return (
 			report && {
 				open: !isClosedStatus(report.status),
 				...(report.userId && { sender: report.userId }),
-				...(report.about?.account && { account: report.about.account })
+				...(report.about && { about: report.about })
 			}
 		);
 	}

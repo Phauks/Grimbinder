@@ -5,6 +5,7 @@
 	import {
 		doneWords,
 		givenWords,
+		nameWords,
 		reasonWords,
 		untilWords,
 		whyWords
@@ -173,8 +174,7 @@
 	}
 
 	/** Runs once an admin did something about the open account: it, and what was done, as they are now. */
-	function done({ action }: Asked) {
-		if (action === 'delete-account') detailsOpen = false;
+	function done() {
 		void refresh().then(() => shown && readRecord(shown.id));
 	}
 
@@ -206,14 +206,20 @@
 	const givenAct = () =>
 		ownGiven ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
 
+	/** Until an admin keeps it, there is nothing else to do about a deleted account. */
+	const closed = $derived(!!shown?.closing);
 	/** What can be done about the open account; `off`: there is nothing to do it to. */
 	const actions = $derived<
-		{ action: Exclude<Asked['action'], 'lift' | 'take-pro'>; icon: IconSlot; off?: boolean }[]
+		{
+			action: Exclude<Asked['action'], 'lift' | 'take-pro' | 'keep-account' | 'keep-group'>;
+			icon: IconSlot;
+			off?: boolean;
+		}[]
 	>([
-		{ action: 'suspend', icon: 'block', off: shown?.admin },
-		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile },
-		{ action: 'remove-username', icon: 'remove', off: !shown?.username },
-		{ action: 'delete-account', icon: 'remove', off: shown?.admin }
+		{ action: 'suspend', icon: 'block', off: shown?.admin || closed },
+		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile || closed },
+		{ action: 'remove-username', icon: 'remove', off: !shown?.username || closed },
+		{ action: 'delete-account', icon: 'remove', off: shown?.admin || closed }
 	]);
 	const newest = (at: number | undefined) =>
 		at === undefined ? none : t('account.admin.newest', { date: intl.date(at) });
@@ -296,8 +302,24 @@
 <Dialog bind:open={detailsOpen} title={shown?.email ?? t('account.admin.title')} size="wide">
 	{#if shown}
 		<div class="account" data-testid="admin-account">
-			{#if shown.suspended}
-				<div class="suspended" data-testid="admin-account-suspended">
+			{#if shown.closing}
+				<div class="banner" data-testid="admin-account-closing">
+					<div>
+						<strong>{t('act.erased', { date: intl.date(shown.closing.until) })}</strong>
+						<span class="muted">
+							{t('act.closedBy', {
+								name: nameWords(shown.closing.by),
+								date: intl.date(shown.closing.at),
+								rule: reasonWords(shown.closing.rule)
+							})}
+						</span>
+					</div>
+					<Button variant="quiet" icon="undo" onclick={() => ask('keep-account')}>
+						{t('act.button.keep-account')}
+					</Button>
+				</div>
+			{:else if shown.suspended}
+				<div class="banner" data-testid="admin-account-suspended">
 					<div>
 						<strong>{untilWords(shown.suspended.until)}</strong>
 						<span class="muted">{reasonWords(shown.suspended.rule)}</span>
@@ -330,11 +352,11 @@
 					line={ownGiven
 						? t('account.admin.givenFor', { reason: ownGiven.reason })
 						: t('act.line.give-pro')}
-					onclick={busy ? undefined : givenAct}
+					onclick={busy || closed ? undefined : givenAct}
 				>
-					{#snippet state()}{#if shown?.given}{givenWords(shown.given)}{/if}<Icon
-							name="forward"
-						/>{/snippet}
+					{#snippet state()}{#if shown?.given}{givenWords(shown.given)}{/if}{#if !closed}<Icon
+								name="forward"
+							/>{/if}{/snippet}
 				</ItemRow>
 				{#each actions as { action, icon, off } (action)}
 					<ItemRow
@@ -467,17 +489,20 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	.suspended {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+	/* Its button goes under the words on a narrow screen. */
+	.banner {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
 		gap: var(--space-3);
 		padding: var(--space-3);
 		border: var(--card-border);
 		border-radius: var(--radius-md);
 	}
-	.suspended div {
+	.banner div {
 		display: grid;
+		flex: 1 1 15rem;
 	}
 	.muted {
 		font-size: 0.9em;
