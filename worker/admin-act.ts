@@ -56,9 +56,10 @@ import {
 } from '../src/lib/core/maintenance/maintenance.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
 import { endReportedStream } from './stream-report.ts';
-import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
+import { ownerOfRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
+import { asAdmin } from './workshop-log.ts';
 import type { RoomEnv } from './room-env.ts';
 
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
@@ -153,10 +154,42 @@ async function onGroup({ env, now, admin, act }: Acting): Done {
 	return owner;
 }
 
+/** The open reports of an account's Workshop items and of the call recordings kept for it. */
+async function theirThings(env: ActEnv, account: string) {
+	const open = await reportBox(env).openThings();
+	const items = open.flatMap(({ item }) => item ?? []);
+	const theirs = new Set(
+		(items.length ? ((await workshop(env)?.named(items)) ?? []) : [])
+			.filter(({ author }) => author === account)
+			.map(({ id }) => id)
+	);
+	const recordings: number[] = [];
+	for (const { report, recording } of open) {
+		if (recording && (await ownerOfRecording(env.RECORDINGS, recording)) === account)
+			recordings.push(report);
+	}
+	return { items: [...theirs], recordings };
+}
+
+/** Deletes a reported message, or the whole recording, which must be gone before the rest. */
+async function takeDownReported(acting: Acting, report: number, account: string): Promise<void> {
+	const one = { ...acting, act: { ...acting.act, report } };
+	const message = await reportBox(acting.env).message(report);
+	if (!message || message.deleted || reportedThing(message) !== 'recording')
+		return deleteReported(one, account);
+	await deleteRecording(one);
+	await reportBox(acting.env).addLog({
+		...lineOf(one, account),
+		action: 'delete-recording',
+		reason: one.act.reason
+	});
+}
+
 /**
  * Closes an account, which is erased a week later. What it was reported for is deleted for good
- * first, and for the worst rules everything still reported and its profile too, so that an undo
- * never brings that back.
+ * first, and for the worst rules everything still reported, its profile and its pictures online
+ * too, so that an undo never brings that back. Other reported Workshop items come back hidden,
+ * for an admin to decide about.
  */
 async function closeOne(acting: Acting): Done {
 	const { env, url, now, admin, act } = acting;
@@ -166,11 +199,24 @@ async function closeOne(acting: Acting): Done {
 	if (kept) throw new Refused(kept, 502);
 	const worst = act.rule === 'minors' || act.rule === 'intimate';
 	const open = (await reportBox(env).aboutAccount(id)).filter((r) => !isClosedStatus(r.status));
-	const reported = new Set([act.report, ...(worst ? open.map((r) => r.id) : [])]);
+	const { items, recordings } = await theirThings(env, id);
+	const reported = new Set([
+		act.report,
+		...(worst ? [...open.map((r) => r.id), ...recordings] : [])
+	]);
 	for (const report of reported) {
-		if (report !== undefined) await deleteReported({ ...acting, act: { ...act, report } }, id);
+		if (report !== undefined) await takeDownReported(acting, report, id);
 	}
-	if (worst) await clearProfile(acting);
+	const store = workshop(env);
+	for (const item of store ? items : []) {
+		await asAdmin(env, store!, admin, item, worst ? 'item-removed' : 'item-hidden', () =>
+			worst ? store!.remove(admin, item, true) : store!.hide(item, true)
+		);
+	}
+	if (worst) {
+		await clearProfile(acting);
+		await userStub(env, id).clearTablePictures();
+	}
 	await closeAccount(env, id, { at: now, until: erasedAt(now), by: admin, rule: act.rule });
 	return id;
 }

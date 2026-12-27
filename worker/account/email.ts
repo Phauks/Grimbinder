@@ -422,7 +422,9 @@ export function keptEmail(to: string): Email {
 		heading: 'Your account is open again',
 		blocks: [
 			{ text: 'We looked again and kept your account. You can sign in and use it as before.' },
-			{ text: 'If you had a paid plan or scheduled games, please set those up again.' },
+			{
+				text: 'Some things didn’t come back: a paid plan, scheduled games, rulings, game alerts, notifications, and your chat in slow games. Please set up again what you need.'
+			},
 			{ button: 'Open the app', url: SITE_URL, lead: 'Open the app:' }
 		]
 	});

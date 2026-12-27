@@ -22,7 +22,16 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../src/lib/core/protocol/messages/messages-protocol.ts';
-import type { CreatedReport } from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import {
+	RECORDING_CHAT,
+	type CreatedReport
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import { sha256Hex } from '../src/lib/core/codes/hash.ts';
+import { peopleKey } from '../src/lib/core/record/recording.ts';
+import {
+	TABLE_PICTURES_API,
+	type TablePictureAnswer
+} from '../src/lib/core/tabletop-simulator/pictures.ts';
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { ADMIN_COPIES_TAKE } from '../src/lib/core/protocol/account/admin-copies-protocol.ts';
@@ -209,6 +218,86 @@ describe('an account an admin deleted', () => {
 		await remove(ann.id, { rule: 'minors' });
 		await keep(ann.id);
 		expect(await said(ben, chat)).toEqual(expect.not.arrayContaining(['From Ann', 'Worse']));
+	});
+
+	/** Reports something of theirs; the report's number. */
+	const reported = async (who: Person, draft: object) =>
+		(
+			await ok<CreatedReport>(
+				who.post('/api/reports', {
+					kind: 'removal',
+					title: 'This',
+					body: 'Words',
+					rule: 'spam',
+					...draft
+				})
+			)
+		).id;
+
+	it('gets a reported Workshop item back hidden, and none for the worst rules', async () => {
+		const { ann, ben, item } = await together();
+		const { id: other } = await published(ann, { name: 'Fine' });
+		const { id: answered } = await published(ann, { name: 'Answered' });
+		const about = (id: string) => ({ kind: 'workshop', about: { kind: 'item', id } });
+		const nothing = { action: 'nothing', report: await reported(ben, about(answered)) } as const;
+		await act(nothing);
+		await reported(ben, about(item));
+		await remove(ann.id);
+		await keep(ann.id);
+		const open = async (id: string) => (await ben.get(itemPath(id))).status;
+		expect([await open(item), await open(other), await open(answered)]).toEqual([404, 200, 200]);
+		// An admin decides about it.
+		await ok(admin.post(`${itemPath(item)}/hide`, { hidden: false }));
+		expect(await open(item)).toBe(200);
+
+		await remove(ann.id, { rule: 'minors' });
+		await keep(ann.id);
+		expect([await open(item), await open(other)]).toEqual([404, 200]);
+		expect((await admin.post(`${itemPath(item)}/hide`, { hidden: false })).status).toBe(404);
+	});
+
+	it('loses a reported recording first, and stays open when that can’t go', async () => {
+		const { ann, ben } = await together();
+		const RECORDINGS = testEnv.RECORDINGS!;
+		const id = 'e'.repeat(64);
+		const people = { keys: {}, names: {}, startedAt: 1, ownerAccount: ann.id };
+		const put = (more: object = {}) =>
+			RECORDINGS.put(peopleKey(id), JSON.stringify({ ...people, ...more }));
+		await put();
+		await reported(ben, { message: { chat: RECORDING_CHAT, line: id } });
+		// The game that made it can't be told to stop.
+		await put({ room: 'nowhere' });
+		const asked = { action: 'delete-account', account: ann.id, rule: 'intimate', reason: 'Words' };
+		expect((await admin.post(ADMIN_ACT_API, asked)).status).toBe(503);
+		expect((await ann.session()).user?.id).toBe(ann.id);
+		expect(await RECORDINGS.head(peopleKey(id))).not.toBeNull();
+
+		await put();
+		await act(asked as ActRequest);
+		expect(await RECORDINGS.head(peopleKey(id))).toBeNull();
+		await keep(ann.id);
+		expect(await RECORDINGS.head(peopleKey(id))).toBeNull();
+	});
+
+	it('has no pictures online while it is closed, or ever for the worst rules', async () => {
+		const { ann } = await together();
+		const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+		const { path } = await ok<TablePictureAnswer>(
+			ann.fetch(`${TABLE_PICTURES_API}/${await sha256Hex(bytes)}`, {
+				method: 'PUT',
+				raw: bytes,
+				headers: { 'Content-Type': 'application/octet-stream' }
+			})
+		);
+		const open = async () => (await new Device().get(path)).status;
+		expect(await open()).toBe(200);
+		await remove(ann.id);
+		expect(await open()).toBe(404);
+		await keep(ann.id);
+		expect(await open()).toBe(200);
+		await remove(ann.id, { rule: 'intimate' });
+		await keep(ann.id);
+		expect(await open()).toBe(404);
 	});
 
 	it('isn’t put back from a backup, which would leave two of it', async () => {

@@ -27,6 +27,7 @@ import * as requests from './requests.ts';
 import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as opened from './open-reports.ts';
 import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
@@ -459,29 +460,17 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
-	/** The reports not closed yet about the same words, for one decision to answer them all. */
-	async openAbout({ chat, line }: MessageRef): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(message, '$.chat') = ?
-				 AND json_extract(message, '$.line') = ? AND status NOT IN ('done', 'declined')`,
-				chat,
-				line
-			)
-			.toArray()
-			.map(({ id }) => id);
+	/** The open reports about the same words, the same group, or an item or recording (open-reports.ts). */
+	async openAbout(words: MessageRef): Promise<number[]> {
+		return opened.openAbout(this.sql, words);
 	}
 
-	/** The open reports about the group itself, for when an admin deletes it. */
 	async openAboutGroup(code: string): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
-				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
-				code
-			)
-			.toArray()
-			.map(({ id }) => id);
+		return opened.openAboutGroup(this.sql, code);
+	}
+
+	async openThings(): Promise<opened.OpenThing[]> {
+		return opened.openThings(this.sql);
 	}
 
 	/** Every report about the account, newest first, for its page. */
