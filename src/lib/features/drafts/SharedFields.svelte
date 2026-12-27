@@ -25,6 +25,8 @@
 	let field = $state.raw<{ path?: string; section?: string }>({});
 	$effect(() => {
 		if (!root) return;
+		// `root` is gone by the time the page closes.
+		const editor = root;
 		const focused = (event: FocusEvent) => {
 			const at = event.target as Element;
 			const row = at.closest<HTMLElement>('[data-path]');
@@ -34,11 +36,11 @@
 			};
 		};
 		const left = () => (field = {});
-		root.addEventListener('focusin', focused);
-		root.addEventListener('focusout', left);
+		editor.addEventListener('focusin', focused);
+		editor.addEventListener('focusout', left);
 		return () => {
-			root.removeEventListener('focusin', focused);
-			root.removeEventListener('focusout', left);
+			editor.removeEventListener('focusin', focused);
+			editor.removeEventListener('focusout', left);
 		};
 	});
 	$effect(() => {
