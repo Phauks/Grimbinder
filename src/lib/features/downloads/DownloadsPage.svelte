@@ -271,7 +271,7 @@
 <Dialog bind:open={opening} title={t('downloads.opening')}>
 	<ol>
 		<li>{t('downloads.openFile')}</li>
-		<li>{t(`voice.mine.first.${system}`)}</li>
+		{#if system !== 'linux'}<li>{t(`voice.mine.first.${system}`)}</li>{/if}
 		<li>{t('downloads.then')}</li>
 	</ol>
 </Dialog>
