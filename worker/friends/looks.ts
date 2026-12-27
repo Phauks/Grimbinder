@@ -36,7 +36,7 @@ export function lookOf(
 	};
 }
 
-/** `look` with its Supporter or Pro mark, when it asks for that to be shown. */
+/** `look` with its mark, when it asks for that to be shown. */
 async function marked(
 	env: FriendsEnv,
 	url: URL | undefined,
@@ -45,7 +45,7 @@ async function marked(
 	look: ProfileLook
 ): Promise<ProfileLook> {
 	if (!url || !own.showMark) return look;
-	const mark = await markSeen(env, url, accountId).catch(() => undefined);
+	const mark = await markSeen(env, url, accountId, own.showMark).catch(() => undefined);
 	return mark ? { ...look, mark } : look;
 }
 

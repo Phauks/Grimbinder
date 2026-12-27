@@ -1,5 +1,8 @@
-/** Which word an account may show by its name: that it supports the app, or has Pro (plan M196). */
-import type { PlanMark } from '../../src/lib/core/profile/plan-mark.ts';
+/**
+ * Which word an account may show by its name: that it supports the app, or has Pro (plan M196), or
+ * one a code gave it (plan M216).
+ */
+import { wordMark, type MarkAsked, type PlanMark } from '../../src/lib/core/profile/plan-mark.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import {
 	currentSubscriptions,
@@ -53,12 +56,33 @@ export async function planMark(
 	return (await supports(env, providers, accountId, Date.now())) ? 'supporter' : 'pro';
 }
 
+/** A word a code gave the account, while it lasts and the account isn't suspended. */
+async function wordOf(
+	env: AccountEnv,
+	accountId: string,
+	word: string
+): Promise<PlanMark | undefined> {
+	const profile = await userStub(env, accountId).profile();
+	return !profile?.suspended && profile?.marks?.includes(word) ? wordMark(word) : undefined;
+}
+
+/** The mark the account's own device asks to show; undefined when it doesn't have it. */
+export const markAsked = (
+	env: AccountEnv & PaymentEnv,
+	url: URL,
+	accountId: string,
+	asked: MarkAsked
+): Promise<PlanMark | undefined> =>
+	asked === true ? planMark(env, url, accountId) : wordOf(env, accountId, asked);
+
 /** The same for someone else who looks at the account: it only reads what is kept there. */
 export async function markSeen(
 	env: AccountEnv & PaymentEnv,
 	url: URL,
-	accountId: string
+	accountId: string,
+	asked: MarkAsked
 ): Promise<PlanMark | undefined> {
+	if (asked !== true) return wordOf(env, accountId, asked);
 	const account = userStub(env, accountId);
 	if ((await keptPlan(env, url, account)) !== 'pro') return undefined;
 	const kept = ofProviders(await account.subscriptions(), paymentProviders(env, url));

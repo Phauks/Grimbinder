@@ -13,6 +13,8 @@ import {
 	type PromoSettings,
 	type PromoUsed
 } from '../../src/lib/core/promo/promo.ts';
+import type { RewardLength } from '../../src/lib/core/promo/rewards.ts';
+import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { promoSettings } from '../../src/lib/core/promo/promo.test-support.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
@@ -256,6 +258,59 @@ describe('what codes give', () => {
 		expect(await use(who, codes[0].code)).toEqual({ refusal: 'choose' });
 		expect(await use(who, codes[0].code, 7)).toEqual({ refusal: 'choose' });
 		expect(await states(who, codes[0].code, 1)).toEqual([null, 'done']);
+	});
+
+	it('a word by their name, which shows once they ask for it, and only while it lasts', async () => {
+		const gives = (mark: string, length: RewardLength) =>
+			make({ gives: [{ kind: 'mark', word: mark, length }] });
+		const founder = await gives(' Founder ', null);
+		const early = await gives('Early Bird', { n: 1, unit: 'day' });
+		const who = await person();
+		for (const { codes } of [founder, early])
+			expect(await states(who, codes[0].code)).toEqual(['done']);
+		expect((await who.session()).user?.marks?.toSorted()).toEqual(['Early Bird', 'Founder']);
+
+		// Nothing shows until they ask, and never one they don't have.
+		const { username } = (await who.session()).user!;
+		let rev = 0;
+		const seen = async (showMark?: unknown) => {
+			const item = { publicProfile: true, showMark };
+			const body = { baseRev: rev++, body: { store: 'player', item } };
+			await who.put('/api/account/docs/profile/player', body);
+			const page = await new Device().get(`/api/profiles/${username}`);
+			return ((await page.json()) as ProfileResponse).look?.mark;
+		};
+		expect(await seen()).toBeUndefined();
+		expect(await seen(true)).toBeUndefined();
+		expect(await seen('Admin')).toBeUndefined();
+		expect(await seen('Founder')).toBe('word:Founder');
+		expect((await accountExport(testEnv, who.id)) as object).toMatchObject({
+			fromCodes: { marks: [{ word: 'Founder' }, { word: 'Early Bird' }] }
+		});
+
+		const user = testEnv.ACCOUNT_USERS.get(testEnv.ACCOUNT_USERS.idFromName(who.id));
+		await runInDurableObject(user, (_, state) => {
+			state.storage.sql.exec("UPDATE promo_mark SET until = 1 WHERE word = 'Early Bird'");
+		});
+		expect((await who.session()).user?.marks).toEqual(['Founder']);
+
+		// Not while the account is suspended, and not once an admin clears the profile.
+		const account = userStub(testEnv, who.id);
+		await account.moderate({ suspend: { until: null, rule: 'other', reason: '', at: 1 } });
+		expect(await seen('Founder')).toBeUndefined();
+		await account.moderate({ lift: true });
+		expect(await seen('Founder')).toBe('word:Founder');
+		await account.clearLook(Date.now());
+		expect(await account.hasLook()).toBe(false);
+		await use(who, founder.codes[0].code);
+		expect((await who.session()).user?.marks).toBeUndefined();
+	});
+
+	it('never a word that passes for a role here', async () => {
+		for (const mark of ['Site Admin', 'MODERATORS', 'Pro', 'Süpport']) {
+			const settings = promoSettings({ gives: [{ kind: 'mark', word: mark, length: null }] });
+			expect((await ask({ ask: 'make', settings })).status, mark).not.toBe(200);
+		}
 	});
 
 	it('only an admin’s own group or game', async () => {

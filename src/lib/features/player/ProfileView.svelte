@@ -65,7 +65,7 @@
 
 	// Admins only, with the Support page, until that opens (plan M196).
 	const supporting = $derived(account.status === 'signed-in' && (SUPPORT_OPEN || account.admin));
-	const mark = $derived(supporting ? supportStatus.shownMark : undefined);
+	const mark = $derived(supportStatus.shownMark);
 	$effect(() => {
 		if (supporting) void supportStatus.load();
 	});
@@ -212,6 +212,8 @@
 		<!-- Their 18 or over answer, beside what needs it: links and flags for everyone, the rating. -->
 		<AdultRow onProfile />
 		<StorytellerRatingRow />
+		<!-- A word a code gave them (plan M216); with Pro and Supporter below for who may have those. -->
+		{#if !supporting && account.user?.marks}<PlanMarkRow />{/if}
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />

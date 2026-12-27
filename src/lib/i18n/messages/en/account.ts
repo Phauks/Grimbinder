@@ -404,7 +404,7 @@ export const account = {
 		'You can use calls, messages, Public games, rulings, the forum and the Workshop again.',
 	'account.notice.clear-profile': 'We cleared your profile',
 	'account.notice.clear-profileText':
-		'We cleared your picture, pronouns, tag-line, details, links, flags and Credits name. You can add new ones.',
+		'We cleared your picture, details, links, flags, Credits name and any word from a code.',
 	'account.notice.remove-username': 'We removed your username',
 	'account.notice.remove-usernameText': 'You can choose another on your Account page.',
 	'account.notice.delete-message': 'We deleted something you wrote',

@@ -5,11 +5,13 @@
  * (worker/promo/give.ts) and one in the app's `REWARD_FORMS`; nothing else names them.
  */
 import { isObject } from '#lib/core/data/validate.ts';
+import { parseMarkWord } from '#lib/core/profile/plan-mark.ts';
 import { monthsAfter } from '#lib/core/payments/refunds.ts';
 import { normaliseGroupCode } from '#lib/core/protocol/groups/groups-protocol.ts';
 import { parseSchedulePath, schedulePath } from '#lib/core/schedule/schedule.ts';
 import { isItemId } from '#lib/core/workshop/item-id.ts';
 import { plainText } from '#lib/core/workshop/plain-text.ts';
+import { looksLikeRole } from './role-words.ts';
 
 export const LENGTH_UNITS = ['day', 'week', 'month'] as const;
 export type LengthUnit = (typeof LENGTH_UNITS)[number];
@@ -43,6 +45,8 @@ export type Reward =
 			/** Someone who has Pro already gets it after that ends, or can't use the code. */
 			had: 'after' | 'refuse';
 	  }
+	/** A word by their name, which they choose to show (core/profile/plan-mark.ts). */
+	| { kind: 'mark'; word: string; length: RewardLength }
 	/** Put in their Library by the device they use the code on. */
 	| { kind: 'items'; items: { id: string; name: string }[] }
 	/** A group the admin who made the code owns, so nobody waits to be let in. */
@@ -56,6 +60,7 @@ export type RewardKind = Reward['kind'];
 
 export const REWARD_KINDS = [
 	'pro',
+	'mark',
 	'items',
 	'group',
 	'game',
@@ -104,6 +109,12 @@ const READ: { [K in RewardKind]: (raw: Record<string, unknown>) => Reward | unde
 			starts: starts === 'used' ? 'used' : 'open',
 			had: had === 'refuse' ? 'refuse' : 'after'
 		};
+	},
+	mark: ({ word: raw, length: rawLength }) => {
+		const word = parseMarkWord(raw);
+		const length = readLength(rawLength);
+		if (!word || looksLikeRole(word)) return undefined;
+		return length !== undefined ? { kind: 'mark', word, length } : undefined;
 	},
 	items: ({ items: raw }) => {
 		if (!Array.isArray(raw) || !raw.length || raw.length > MAX_REWARD_ITEMS) return undefined;

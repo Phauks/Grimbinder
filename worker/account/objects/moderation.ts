@@ -9,7 +9,7 @@ import type {
 
 import { giftsOf } from './gifts.ts';
 import { onPlans } from './plan-people.ts';
-import { givePromo, promoProOf } from './promo-gifts.ts';
+import { givePromo, promoMarks, promoProOf } from './promo-gifts.ts';
 
 export const MODERATION_TABLES = `
 	CREATE TABLE IF NOT EXISTS suspension (
@@ -62,7 +62,7 @@ export type Moderation =
 export function moderationOf(
 	sql: SqlStorage,
 	now: number
-): Pick<AccountUser, 'suspended' | 'given' | 'onPlan' | 'gift' | 'codePro' | 'notices'> {
+): Pick<AccountUser, 'suspended' | 'given' | 'onPlan' | 'gift' | 'codePro' | 'marks' | 'notices'> {
 	const suspended = sql
 		.exec<Suspension & Record<string, SqlStorageValue>>(
 			'SELECT until, rule, reason, at FROM suspension WHERE until IS NULL OR until > ?',
@@ -73,6 +73,7 @@ export function moderationOf(
 		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
 	const { running, waiting } = giftsOf(sql, now);
 	const promo = promoProOf(sql, now);
+	const marks = promoMarks(sql, now);
 	// Its own first, then a code's, a friend's gift, a place on a friend's plan and a group's, which go on
 	// after them; of two alike, the one that lasts longer.
 	const [shared] = onPlans(sql);
@@ -99,6 +100,7 @@ export function moderationOf(
 		...(shared && { onPlan: { from: shared.from } }),
 		...(waiting && { gift: waiting }),
 		...(promo.waiting && { codePro: promo.waiting }),
+		...(marks.length && { marks }),
 		...(notices.length && { notices })
 	};
 }

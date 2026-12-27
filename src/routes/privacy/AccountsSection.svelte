@@ -66,7 +66,8 @@
 			it. So that nobody uses a code twice, we also keep a scrambled form of your email address and
 			account that works for that code alone. We delete who used a code a year after they used it,
 			and the scrambled form a year after the code stops working. Deleting your account removes
-			both. Pro or storage a code gave you stays listed in your account, also after it ends.
+			both. Pro, storage or a word by your name that a code gave you stays listed in your account,
+			also after it ends. Others see the word only if you choose to show it.
 		</li>
 		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign
