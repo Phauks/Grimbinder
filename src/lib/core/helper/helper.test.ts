@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterWithDraft, gameWithDraft } from './use-draft.ts';
+import { characterToSend, characterWithDraft, gameWithDraft } from './use-draft.ts';
 import { askHelper, readAsk } from './ask-helper.ts';
 import { HELPER_LIMITS, type HelperModel, type ModelMessage } from './helper.ts';
 import { helperRules, NEW_GAME_FILE } from './draft-rules.ts';
@@ -254,6 +254,18 @@ describe('choosing who writes', () => {
 });
 
 describe('using a draft', () => {
+	it('never sends who made a character, and keeps it when a draft changes the character', () => {
+		const about = {
+			almanac: { overview: 'Lights the way.' },
+			credit: { by: 'Sam', people: [{ name: 'Kit', link: 'https://kit.example/', work: 'art' }] }
+		};
+		const now = fieldsFromEntry({ ...LAMPLIGHTER, ...about });
+		const sent = characterToSend(now, game);
+		expect(sent).toMatchObject({ id: LAMPLIGHTER.id, ability: LAMPLIGHTER.ability });
+		expect(JSON.stringify(sent)).not.toMatch(/Sam|Kit|kit\.example|Lights the way/);
+		expect(characterWithDraft(now, { ...sent, ability: 'New.' }, game)).toMatchObject(about);
+	});
+
 	it('keeps what the Helper does not write of the character it changes', () => {
 		const now = {
 			...fieldsFromEntry(LAMPLIGHTER),
