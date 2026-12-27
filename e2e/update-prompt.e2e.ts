@@ -487,7 +487,7 @@ test('About shows what a ready build changed, in a dialog', async ({ page, reque
 	await fakeServiceWorker(page, true);
 	await page.goto('/about');
 	const settings = page.getByRole('main');
-	const whatChanged = settings.getByRole('button', { name: 'Updates', exact: true });
+	const whatChanged = settings.getByRole('button', { name: 'Changelog', exact: true });
 	expect((await whatChanged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await whatChanged.tap();
 	const dialog = page.getByRole('dialog', { name: 'What changed' });

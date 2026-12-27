@@ -121,7 +121,7 @@
 						>
 					</p>
 					<!-- Check for updates becomes Update now in its place while a build waits, as in the
-					     menu, and Updates then shows that build's changes. Each keeps its width, so
+					     menu, and Changelog then shows that build's changes. Each keeps its width, so
 					     nothing moves. -->
 					<div class="actions">
 						{#if updateCheck.offered}
@@ -141,11 +141,11 @@
 						{/if}
 						{#if updateCheck.offered && updateCheck.changes}
 							<Button variant="quiet" icon="changes" onclick={() => (changesOpen = true)}
-								>{t('about.updates')}</Button
+								>{t('shell.changelog')}</Button
 							>
 						{:else}
 							<Button variant="quiet" icon="changes" href={resolve('/changelog')}
-								>{t('about.updates')}</Button
+								>{t('shell.changelog')}</Button
 							>
 						{/if}
 					</div>
