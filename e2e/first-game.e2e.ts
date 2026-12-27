@@ -27,7 +27,9 @@ test('New game opens on Last Orders, which a player joins with nothing to add', 
 	await openTab(phone, 'Script');
 	await expect(phone.locator('[data-character="barkeep"]').first()).toBeVisible();
 	await phone.goto('/library');
-	await expect(phone.getByTestId('library-table')).toContainText('No items');
+	// Only the script is kept, as with any that names its characters by id: no game was added.
+	await expect(phone.getByTestId('library-table')).toContainText('First Round');
+	await expect(phone.getByTestId('library-table')).not.toContainText('Last Orders');
 });
 
 test('a script that names no game plays Last Orders', async ({ page }) => {
