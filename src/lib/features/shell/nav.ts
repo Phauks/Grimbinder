@@ -340,7 +340,7 @@ export const SERVER_ITEM: MoreNavItem = {
 const ADMIN_LOG_ITEM: MoreNavItem = {
 	id: 'admin-log',
 	path: '/admin-log',
-	label: 'admin-log.title',
+	label: 'shell.navAdminLog',
 	icon: 'history'
 };
 
