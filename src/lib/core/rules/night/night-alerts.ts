@@ -85,7 +85,6 @@
  * Day-only effects (the Pacifist, the Devil's Advocate) are not night alerts.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, getSeat, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -106,7 +105,7 @@ import {
 import { abilityHolders } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
-import { type NightAlert, sourceAlert, wikiOf } from './night-alert.ts';
+import { type NightAlert, sourceAlert } from './night-alert.ts';
 import { deathAlerts, demonKillStops } from './kill-alerts.ts';
 import { nightKiller } from './night-killers.ts';
 import {
@@ -199,7 +198,6 @@ export function nightStepAlerts(
 	for (const seatId of actors) {
 		const twice = actsTwiceSource(game, seatId, characters);
 		if (!twice) continue;
-		const character = characters.get(twice.characterId);
 		out.push(
 			sourceAlert(
 				game,
@@ -210,8 +208,7 @@ export function nightStepAlerts(
 					...(twice.seatId ? { seatId: twice.seatId } : {}),
 					reminderId: twice.reminderId
 				},
-				characters,
-				character && wikiUrl(character)
+				characters
 			)
 		);
 	}
@@ -236,7 +233,6 @@ export function nightStepAlerts(
 			const source = game.seating.find(
 				(s) => s !== seatId && trueCharacter(game, s, characters) === r.characterId
 			);
-			const character = characters.get(r.characterId);
 			out.push(
 				sourceAlert(
 					game,
@@ -247,8 +243,7 @@ export function nightStepAlerts(
 						...(source ? { seatId: source } : {}),
 						reminderId: r.reminderId
 					},
-					characters,
-					character && wikiUrl(character)
+					characters
 				)
 			);
 		}
@@ -263,10 +258,7 @@ export function nightStepAlerts(
 				a.source !== 'override' &&
 				a.source.reminderId === chosen.reminderId
 		);
-		if (!shown)
-			out.push(
-				sourceAlert(game, 'no-kill', seatId, chosen, characters, wikiOf(chosen, characters))
-			);
+		if (!shown) out.push(sourceAlert(game, 'no-kill', seatId, chosen, characters));
 	}
 
 	out.push(...grimoireAlerts(game, characterId, actors, characters));
@@ -281,9 +273,7 @@ export function nightStepAlerts(
 		const stopped = demonKillStops(game, characters);
 		for (const seatId of actors)
 			for (const source of stopped)
-				out.push(
-					sourceAlert(game, 'no-kill', seatId, source, characters, wikiOf(source, characters))
-				);
+				out.push(sourceAlert(game, 'no-kill', seatId, source, characters));
 		if (stopped.length > 0) noKill = true;
 	}
 	if (killer?.by === 'demon' && !noKill)
@@ -296,7 +286,6 @@ export function nightStepAlerts(
 				: state.pending
 					? 'must-skip-attack'
 					: 'may-skip-attack';
-			const character = characters.get(state.rule.characterId);
 			out.push(
 				sourceAlert(
 					game,
@@ -306,8 +295,7 @@ export function nightStepAlerts(
 						characterId: state.rule.characterId,
 						...(state.pending ? { reminderId: state.pending } : {})
 					},
-					characters,
-					character && wikiUrl(character)
+					characters
 				)
 			);
 		}

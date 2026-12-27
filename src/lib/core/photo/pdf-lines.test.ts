@@ -13,12 +13,12 @@ describe('pdfLines', () => {
 	it('joins runs on one row and orders rows top to bottom', () => {
 		const lines = pdfLines([
 			run('Chef', 20, 600),
-			run('Trouble Brewing', 100, 760, 30),
+			run('First Round', 100, 760, 30),
 			run('You start knowing', 50, 601),
 			run('Empath', 20, 580)
 		]);
 		expect(lines).toEqual([
-			{ text: 'Trouble Brewing', height: 30 },
+			{ text: 'First Round', height: 30 },
 			{ text: 'Chef You start knowing', height: 10 },
 			{ text: 'Empath', height: 10 }
 		]);

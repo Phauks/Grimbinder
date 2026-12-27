@@ -161,7 +161,7 @@ export const answers = partWords(
 	specPart(
 		'night',
 		'Night answer',
-		'A night answer worked out from the grimoire and today’s log.',
+		'A night answer worked out from the board and today’s log.',
 		obj({
 			question: oneOf(ANSWER_NAMES),
 			among: opt(oneOf(ANSWER_GROUPS)),

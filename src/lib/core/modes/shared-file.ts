@@ -25,6 +25,7 @@ import { loadScript } from '#lib/core/data/script.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { readBundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { readGameContents, typeIdsOf } from './game-contents.ts';
+import { knownFor } from './games.ts';
 import {
 	readAnyGameFile,
 	readGameModeFile,
@@ -52,7 +53,8 @@ function checkCharacters(list: unknown[], data: GameData): string[] {
 
 /**
  * Checks a shared file of `kind` with the app's own readers: the same check before it is
- * published and after it is downloaded. `known`: the character ids a mode or rule may name.
+ * published and after it is downloaded. `known`: the main game's character ids, which its
+ * modes and rules may name.
  */
 export function checkSharedFile(
 	kind: SharedKind,
@@ -63,8 +65,9 @@ export function checkSharedFile(
 	switch (kind) {
 		case 'game-mode':
 		case 'special-rule': {
+			const ids = knownFor(file, known);
 			const read =
-				kind === 'game-mode' ? readGameModeFile(file, known) : readSpecialRuleFile(file, known);
+				kind === 'game-mode' ? readGameModeFile(file, ids) : readSpecialRuleFile(file, ids);
 			if (!read.ok) return read;
 			return { ok: true, file: 'mode' in read ? read.mode : read.rule };
 		}
@@ -88,7 +91,8 @@ export function checkSharedFile(
 		}
 		case 'script': {
 			if (!Array.isArray(file)) return failed('(file): a script is a list');
-			const issues = checkCharacters(file, data);
+			// One for a game that isn't here: what it names can't be checked until that game is.
+			const issues = loadScript(file, data).unknown ? [] : checkCharacters(file, data);
 			return issues.length ? { ok: false, issues } : { ok: true, file };
 		}
 		case 'character': {

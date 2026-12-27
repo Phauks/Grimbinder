@@ -295,7 +295,7 @@ describe('the call on someone’s own computer', () => {
 		await player.until(() => servers(player).computers[0].fits, 'its upload');
 		await host.until(() => servers(host).mine?.up, 'its speed');
 		expect(servers(host).mine).toEqual({ id, up: 22.5 });
-		expect(servers(player).computers[0].fits!.hd).toBeGreaterThan(12);
+		expect(servers(player).computers[0].fits![720]).toBeGreaterThan(12);
 		expect(JSON.stringify(servers(player))).not.toContain('22.5');
 
 		// A player can't move the call.
@@ -305,6 +305,24 @@ describe('the call on someone’s own computer', () => {
 		await player.until(() => since(player, from, 'voice-view'), 'the room hearing them');
 		expect(servers(player).at).toBeUndefined();
 		expect(program.asked).toEqual([]);
+	});
+
+	it('says how many people take none of its upload only to its owner, while it has the call', async () => {
+		const { host, player, say, connect } = await call();
+		const program = await connect();
+		const { id } = await host.until(() => servers(host).mine, 'the offer');
+		program.say({ type: 'speed', up: 2 });
+		await player.until(() => servers(player).computers[0]?.fits, 'its upload');
+		const before = servers(player).computers[0].fits![1080];
+		// Nobody is near a computer the call isn't on.
+		program.say({ type: 'near', count: 9 });
+		say(host, { type: 'voice-server', computer: id });
+		await host.until(() => servers(host).at === id, 'the move');
+		expect(servers(host).mine?.near).toBeUndefined();
+		program.say({ type: 'near', count: 2 });
+		await host.until(() => servers(host).mine?.near === 2, 'who is near');
+		expect(servers(player).computers[0].fits![1080]).toBeGreaterThan(before);
+		expect(JSON.stringify(servers(player))).not.toContain('near');
 	});
 
 	it('goes to someone else’s computer only once they agree to that move', async () => {

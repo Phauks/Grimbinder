@@ -66,7 +66,7 @@
 </script>
 
 {#if choice}
-	<h3>Mad as</h3>
+	<h3>Bluffing as</h3>
 	{#each rows as row, i (row?.reminderId ?? i)}
 		<div class="row" data-testid="mad-as">
 			{#if rows.length > 1 && row}<SeatBadge {game} {characters} seatId={row.seatId} />{/if}
@@ -86,7 +86,7 @@
 	{/each}
 	<CharacterPicker
 		bind:open={pickerOpen}
-		title="Mad as"
+		title="Bluffing as"
 		{characters}
 		script={game.script}
 		{types}

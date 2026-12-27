@@ -435,6 +435,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="mode-menu"]'
 			},
 			{
+				id: 'video-quality',
+				icon: 'camera',
+				title: 'showcase.quality',
+				line: 'showcase.qualityLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="video-quality"]'
+			},
+			{
 				id: 'discord-call',
 				icon: 'callOpen',
 				title: 'showcase.discordCall',

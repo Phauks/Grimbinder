@@ -3,7 +3,7 @@
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { characterIcon, ICONS_PATH, type Character, type Special } from '#lib/core/data/index.ts';
+	import type { Character, Special } from '#lib/core/data/index.ts';
 	import { characterNames } from '#lib/core/rules/character-names.ts';
 	import type {
 		ReferenceEntry,
@@ -29,7 +29,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CharacterDataDialog from './CharacterDataDialog.svelte';
 	import type { FieldId } from './fields.ts';
-	import { EDITION_LABELS } from './labels.ts';
+	import { iconUrl } from '#lib/features/characters/icon-url.ts';
 	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import NightText from './NightText.svelte';
 	import { reminderTargetLabel } from './reminder-target-label.ts';
@@ -67,8 +67,8 @@
 		);
 	});
 	const variants = $derived.by(() => {
-		const file = characterIcon(character);
-		return file ? [{ label: t('reference.icon'), src: `${ICONS_PATH}/${file}` }] : [];
+		const src = character.image === undefined ? undefined : iconUrl(character);
+		return src ? [{ label: t('reference.icon'), src }] : [];
 	});
 	/** "Setup", or "Setup: 1 of 2" when only some copies go down at setup. */
 	function setupLabel(token: ReferenceToken): string | undefined {
@@ -172,10 +172,6 @@
 		<span class="block">{character.name}</span>{@render links()}
 	{:else if field === 'type'}
 		{typeLabel(character.type)}
-	{:else if field === 'edition'}
-		{character.edition
-			? (EDITION_LABELS[character.edition] ?? character.edition)
-			: t('common.none')}
 	{:else if field === 'icons'}
 		<span class="icons">
 			{#each variants as v (v.label)}

@@ -1,3 +1,4 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import type { PlayerName, Script } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
@@ -124,7 +125,7 @@ function seatedRoom(seats: number, seated: string[]): RoomState {
 }
 
 describe('publicGame', () => {
-	const script = { meta: { name: 'Trouble Brewing' }, entries: [] } as unknown as Script;
+	const script = { meta: { name: 'First Round' }, entries: [] } as unknown as Script;
 
 	it('shows the board’s seats live, with who sits in them', () => {
 		const game = publicGame('482913', seatedRoom(5, ['Ana', 'Ben']), script, listing, {
@@ -133,10 +134,10 @@ describe('publicGame', () => {
 		});
 		expect(game).toMatchObject({
 			code: '482913',
-			script: 'Trouble Brewing',
+			script: 'First Round',
 			host: 'mira',
 			country: 'US',
-			game: { id: 'botc', host: 'Storyteller' }
+			game: { id: MAIN_GAME.id, host: 'Storyteller' }
 		});
 		expect(game.seats).toEqual(['Ana', 'Ben', null, null, null]);
 		expect(seatedCount(game)).toBe(2);
@@ -207,12 +208,12 @@ describe('filter and sort', () => {
 		({
 			code,
 			listing: { ...listing, tags: [], players: 'everyone', ...l },
-			game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
+			game: { id: MAIN_GAME.id, name: MAIN_GAME.name, host: 'Storyteller' },
 			seats: ['Ana', null],
 			...over
 		}) as PublicGame;
 	const games = [
-		make('111111', { script: 'Bad Moon Rising' }, { startsAt: NOW + 60_000, language: 'de' }),
+		make('111111', { script: 'Bad Blood' }, { startsAt: NOW + 60_000, language: 'de' }),
 		make('222222', { playing: { kind: 'night', number: 1 } }),
 		make(
 			'333333',
@@ -223,7 +224,7 @@ describe('filter and sort', () => {
 	];
 
 	it('searches every word in the name, code, script, host and description', () => {
-		expect(filterPublicGames(games, { search: 'moon rising' }).map((g) => g.code)).toEqual([
+		expect(filterPublicGames(games, { search: 'blood bad' }).map((g) => g.code)).toEqual([
 			'111111'
 		]);
 		expect(filterPublicGames(games, { search: '3333' }).map((g) => g.code)).toEqual(['333333']);

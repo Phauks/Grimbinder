@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseClocktower, toBoard, chooseScript } from './new-game.ts';
+import { toBoard, chooseScript } from './new-game.ts';
 import { animationsSettled } from './settled.ts';
 import { openPane, closePane } from './players.ts';
 
@@ -13,7 +13,7 @@ import { openPane, closePane } from './players.ts';
 const ROUTES = [
 	'/',
 	'/new',
-	'/character-analyzer#witch',
+	'/character-analyzer#hexer',
 	'/scripts',
 	'/settings',
 	'/library',
@@ -134,7 +134,6 @@ test('no list of information runs together without a divider, a gap or a heading
 		seen.push(...(await undelineated(page, route)));
 	}
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await page.getByTestId('setup-special-rules').tap();
 	await page.getByRole('dialog').last().waitFor();
@@ -142,7 +141,7 @@ test('no list of information runs together without a divider, a gap or a heading
 	seen.push(...(await undelineated(page, 'special rules', '[role="dialog"]')));
 	// The pane's More views and a seat's sheet.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await openPane(page, 'Session');

@@ -92,7 +92,7 @@ async function takeSeat(player: Page, name: string): Promise<void> {
 /** A game with its room open and voice on; the room's code. */
 async function roomWithVoice(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -135,7 +135,7 @@ test('a player offers their computer, the Storyteller picks it, and everyone is 
 	expect((await anns.boundingBox())!.height).toBe(height);
 	const close = await program(baseURL!, code, key);
 	await expect(server(anns, 'Your computer')).toBeVisible();
-	await expect(servers).toContainText('Up to 720p with');
+	await expect(servers).toContainText('Up to 1080p with');
 
 	// The Storyteller is told what Ann could learn, then Ann is asked. A no changes nothing.
 	const pick = async () => {
@@ -219,7 +219,7 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	code = await roomWithVoice(page);
 	const servers = await serversOf(page);
 	await offers(page, servers);
-	await expect(servers).toContainText('Up to 720p with');
+	await expect(servers).toContainText('Up to 1080p with');
 	expect(asked).toEqual(['carry_start']);
 	// Your own needs nobody else's yes.
 	await servers.getByText('Your computer').tap();

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 	import { gameTotals } from '#lib/core/workshop/workshop-categories.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -10,15 +10,12 @@
 	import { categoryName } from './workshop-names.ts';
 
 	/**
-	 * Categories (Trevor, 2026-12-18, "Game, then kind"): each game the app has, then the
-	 * Workshop's own, then what fits any game. A card opens that game's kinds.
+	 * Categories (Trevor, 2026-12-18, "Game, then kind"): each game by another maker that
+	 * items are for, then the Workshop's own, then what fits any game. A card opens that game's kinds.
 	 */
 	onMount(() => void workshopList.load());
 
-	const games = $derived([
-		...ALL_RULESETS.map((r) => r.id),
-		...workshopList.games.map((g) => g.id)
-	]);
+	const games = $derived([...OTHER_MAKERS_GAMES.keys(), ...workshopList.games.map((g) => g.id)]);
 	const cards = $derived(
 		[...gameTotals(workshopList.items, games)].map(([game, total]) => ({
 			href: resolve('/workshop/categories/[game]', { game }),

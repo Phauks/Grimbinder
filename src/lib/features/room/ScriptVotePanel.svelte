@@ -2,8 +2,7 @@
 	import { roomJoinLink } from './join-link.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-	import { editionLogo, logoInScriptJson } from '#lib/core/data/script-logo.ts';
-	import { editionScript } from '#lib/core/data/index.ts';
+	import { logoInScriptJson } from '#lib/core/data/script-logo.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import {
 		MAX_SCRIPT_VOTE_OPTIONS,
@@ -11,7 +10,6 @@
 		MIN_SCRIPT_VOTE_OPTIONS,
 		SCRIPT_VOTE_KINDS,
 		SCRIPT_VOTE_MINUTES,
-		type ScriptVoteCharacter,
 		type ScriptVoteKind,
 		type ScriptVoteOption,
 		type StoredVoteSubject
@@ -23,7 +21,7 @@
 		type VoteChoice
 	} from '#lib/core/sync/vote-choice.ts';
 	import { choiceName, mixesGames } from './choice-name.ts';
-	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { readEntries } from '#lib/features/scripts/site-scripts.ts';
 	import { voteShareHash } from '#lib/features/scripts/share-codes.ts';
 	import type { ScriptChoiceOption } from '#lib/features/modes/script-choices.svelte.ts';
@@ -81,7 +79,7 @@
 	let { choices, modes, rules, onPlay, onBack, hideBack = false }: Props = $props();
 
 	const host = roomHost();
-	// The base three's characters, for their details on the ballot.
+	// The first game's scripts, for the ballot.
 	$effect(() => {
 		void loadOfficialData();
 	});
@@ -165,18 +163,13 @@
 		if (!script) return { id, name };
 		// The script's author, logo and characters, for its details on the ballot, and its
 		// share link, so players can share it from there (Trevor, 2026-12-03).
-		const logo = editionLogo(script.value) ?? logoInScriptJson(script.json);
-		const edition = editionOf(script);
-		const author = script.author ?? edition?.meta?.author;
-		const characters = script.json
-			? readEntries(script.json)
-			: (edition?.characters.map((c): ScriptVoteCharacter => ({ id: c.id })) ?? []);
-		const share = await voteShareHash(
-			script.json && script.source
-				? { json: script.json, source: script.source }
-				: { edition: script.value, json: [script.value], source: { kind: 'edition' } },
-			MAX_VOTE_SHARE
-		).catch(() => undefined);
+		const { author, json, source } = script;
+		const logo = logoInScriptJson(json);
+		const characters = json ? readEntries(json) : [];
+		const share =
+			json && source
+				? await voteShareHash({ json, source }, MAX_VOTE_SHARE).catch(() => undefined)
+				: undefined;
 		return {
 			id,
 			name,
@@ -185,12 +178,6 @@
 			...(characters.length ? { characters } : {}),
 			...(share ? { share } : {})
 		};
-	}
-
-	/** One of the base three, for its author and characters in its details on the ballot. */
-	function editionOf(choice: ScriptChoiceOption) {
-		const data = officialData.current;
-		return !choice.json && data ? editionScript(choice.value, data) : undefined;
 	}
 
 	function setShowTally(show: boolean) {

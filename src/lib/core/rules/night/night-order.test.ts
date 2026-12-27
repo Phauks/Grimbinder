@@ -1,13 +1,12 @@
 /**
  * Night order engine. Rules sources:
- * - https://wiki.bloodontheclocktower.com/Glossary (Dusk, Dawn, Minion Info, Demon Info)
- * - https://wiki.bloodontheclocktower.com/Abilities (the night sheet gives the order)
- * - https://wiki.bloodontheclocktower.com/Toymaker (normal evil info at any size)
- * - https://wiki.bloodontheclocktower.com/Leviathan and /Vizier (announced after Dawn)
+ * - Glossary (Dusk, Dawn, Minion Info, Demon Info)
+ * - Abilities (the night sheet gives the order)
+ * - Holding Fire (normal evil info at any size)
+ * - Doomsday Train and /Land Boss (announced after Dawn)
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { editionScript } from '#lib/core/data/script.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import {
 	afterDawn,
@@ -23,9 +22,9 @@ import { MAFIA, WEREWOLF, addTestGames, BAR_THE_DOORS } from '#lib/core/testing/
 
 addTestGames();
 
-const data = committedGameData();
+const data = testGameData();
 const get = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
-const tb = editionScript('tb', data)!.characters;
+const tb = testGameScript('first-round').characters;
 
 function order(input: Partial<NightOrderInput> & Pick<NightOrderInput, 'inPlay'>) {
 	return nightOrder({ night: 'first', sheet: data.nightSheet, players: 8, ...input });
@@ -44,27 +43,41 @@ const homebrew = (extra: Partial<Character>): Character => ({
 	...extra
 });
 
-describe('first night, Trouble Brewing', () => {
+describe('first night, First Round', () => {
 	it('runs Dusk, evil info, then characters in sheet order, then Dawn', () => {
-		const inPlay = get('poisoner', 'spy', 'washerwoman', 'empath', 'imp', 'monk', 'butler');
+		const inPlay = get(
+			'apothecary',
+			'peepingtom',
+			'barkeep',
+			'pianoplayer',
+			'outlaw',
+			'deputy',
+			'hiredhand'
+		);
 		expect(stepIds({ inPlay })).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'washerwoman',
-			'empath',
-			'butler',
-			'spy',
+			'apothecary',
+			'barkeep',
+			'pianoplayer',
+			'hiredhand',
+			'peepingtom',
 			'dawn'
 		]);
 	});
 
-	it('leaves out characters that do not act tonight (Imp, Monk on the first night)', () => {
-		const steps = order({ inPlay: get('imp', 'monk', 'chef') }).steps;
-		expect(steps.map((s) => s.id)).toEqual(['dusk', 'minioninfo', 'demoninfo', 'chef', 'dawn']);
-		expect(steps.find((s) => s.id === 'chef')?.reminder).toBe(
-			data.byId.get('chef')!.firstNightReminder
+	it('leaves out characters that do not act tonight (Outlaw, Deputy on the first night)', () => {
+		const steps = order({ inPlay: get('outlaw', 'deputy', 'cardcounter') }).steps;
+		expect(steps.map((s) => s.id)).toEqual([
+			'dusk',
+			'minioninfo',
+			'demoninfo',
+			'cardcounter',
+			'dawn'
+		]);
+		expect(steps.find((s) => s.id === 'cardcounter')?.reminder).toBe(
+			data.byId.get('cardcounter')!.firstNightReminder
 		);
 	});
 
@@ -77,15 +90,23 @@ describe('first night, Trouble Brewing', () => {
 
 describe('other nights', () => {
 	it('never has evil info and follows the other-night sheet', () => {
-		const inPlay = get('poisoner', 'monk', 'scarletwoman', 'imp', 'ravenkeeper', 'empath', 'chef');
+		const inPlay = get(
+			'apothecary',
+			'deputy',
+			'righthand',
+			'outlaw',
+			'telegraphoperator',
+			'pianoplayer',
+			'cardcounter'
+		);
 		expect(stepIds({ night: 'other', inPlay })).toEqual([
 			'dusk',
-			'poisoner',
-			'monk',
-			'scarletwoman',
-			'imp',
-			'ravenkeeper',
-			'empath',
+			'apothecary',
+			'deputy',
+			'righthand',
+			'outlaw',
+			'telegraphoperator',
+			'pianoplayer',
 			'dawn'
 		]);
 	});
@@ -93,29 +114,29 @@ describe('other nights', () => {
 
 describe('the 7+ player rule', () => {
 	it('skips Minion and Demon info below 7 players, with a reason', () => {
-		const result = order({ inPlay: get('poisoner', 'imp'), players: 6 });
-		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'poisoner', 'dawn']);
+		const result = order({ inPlay: get('apothecary', 'outlaw'), players: 6 });
+		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'apothecary', 'dawn']);
 		expect(result.omitted.map((o) => o.id)).toEqual(['minioninfo', 'demoninfo']);
 		expect(result.omitted[0].reason).toContain('Fewer than 7 players');
 	});
 
-	// https://wiki.bloodontheclocktower.com/Tor: the Demon and Minions do not know each other.
-	it('skips them at any player count while Tor is in play, with a reason', () => {
-		const result = order({ inPlay: get('poisoner', 'imp', 'tor'), players: 10 });
+	// Blank Cards: the Demon and Minions do not know each other.
+	it('skips them at any player count while Blank Cards is in play, with a reason', () => {
+		const result = order({ inPlay: get('apothecary', 'outlaw', 'blankcards'), players: 10 });
 		expect(result.steps.map((s) => s.id)).not.toContain('minioninfo');
 		expect(result.omitted.map((o) => o.id)).toEqual(['minioninfo', 'demoninfo']);
-		expect(result.omitted[0].reason).toBe('Tor: no Minion or Demon info.');
+		expect(result.omitted[0].reason).toBe('Blank Cards: no Henchman or Beast info.');
 	});
 
 	// The game file's `informed` (data/ruleset/parts/alignments.ts): a game where no team learns
 	// itself has no team info steps at all.
 	it('skips them in a game where no team learns its own players, with a reason', () => {
 		const result = order({
-			inPlay: get('poisoner', 'imp'),
+			inPlay: get('apothecary', 'outlaw'),
 			players: 10,
 			noTeamInfo: { game: 'X' }
 		});
-		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'poisoner', 'dawn']);
+		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'apothecary', 'dawn']);
 		expect(result.omitted[0].reason).toBe('X: no team learns its own players.');
 	});
 
@@ -169,53 +190,56 @@ describe('the 7+ player rule', () => {
 		]);
 	});
 
-	it('keeps them below 7 when the Toymaker is in play', () => {
-		const steps = order({ inPlay: get('toymaker', 'imp'), players: 5 }).steps;
+	it('keeps them below 7 when the Holding Fire is in play', () => {
+		const steps = order({ inPlay: get('holdingfire', 'outlaw'), players: 5 }).steps;
 		expect(steps.map((s) => s.id)).toContain('minioninfo');
-		expect(steps.find((s) => s.id === 'demoninfo')?.notes.join(' ')).toContain('Toymaker');
+		expect(steps.find((s) => s.id === 'demoninfo')?.notes.join(' ')).toContain('Holding Fire');
 	});
 });
 
 describe('after Dawn', () => {
-	it('puts Leviathan and Vizier after Dawn on the first night', () => {
-		const steps = order({ inPlay: get('vizier', 'leviathan', 'chef') }).steps;
+	it('puts Doomsday Train and Land Boss after Dawn on the first night', () => {
+		const steps = order({ inPlay: get('landboss', 'doomsdaytrain', 'cardcounter') }).steps;
 		expect(steps.map((s) => s.id)).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'chef',
+			'cardcounter',
 			'dawn',
-			'leviathan',
-			'vizier'
+			'doomsdaytrain',
+			'landboss'
 		]);
-		expect(steps.filter((s) => s.afterDawn).map((s) => s.id)).toEqual(['leviathan', 'vizier']);
+		expect(steps.filter((s) => s.afterDawn).map((s) => s.id)).toEqual([
+			'doomsdaytrain',
+			'landboss'
+		]);
 		expect(steps.at(-1)?.notes).toContain('After Dawn: announce this to everyone.');
 	});
 });
 
 describe('notes at the evil info steps', () => {
-	it('mentions Poppy Grower, Lunatic, Magician, Summoner and Snitch', () => {
+	it('mentions Fog Bank, Pretender, Illusionist, Rainmaker and Loose Lips', () => {
 		const steps = order({
-			inPlay: get('poppygrower', 'lunatic', 'magician', 'summoner', 'snitch')
+			inPlay: get('fogbank', 'pretender', 'illusionist', 'rainmaker', 'looselips')
 		}).steps;
 		const minion = steps.find((s) => s.id === 'minioninfo')!.notes.join(' ');
 		const demon = steps.find((s) => s.id === 'demoninfo')!.notes.join(' ');
 		// In the order the characters are in play, each from its rules file's `evilInfo`.
-		expect(minion).toMatch(/Poppy Grower.*Lunatic.*Magician/);
-		expect(minion).not.toMatch(/Summoner|Snitch/);
-		expect(demon).toMatch(/Summoner/);
-		expect(demon).toMatch(/Snitch/);
+		expect(minion).toMatch(/Fog Bank.*Pretender.*Illusionist/);
+		expect(minion).not.toMatch(/Rainmaker|Loose Lips/);
+		expect(demon).toMatch(/Rainmaker/);
+		expect(demon).toMatch(/Loose Lips/);
 	});
 
 	it('reads a homebrew character’s own evilInfo note', () => {
-		const [chef] = get('chef');
+		const [cardcounter] = get('cardcounter');
 		const homebrew = {
-			...chef,
+			...cardcounter,
 			id: 'lantern',
 			name: 'Lantern',
 			rules: { evilInfo: { notes: { demoninfo: 'show the Demon one more bluff.' } } }
 		};
-		const steps = order({ inPlay: [...get('imp'), homebrew] }).steps;
+		const steps = order({ inPlay: [...get('outlaw'), homebrew] }).steps;
 		expect(steps.find((s) => s.id === 'demoninfo')!.notes).toContain(
 			'Lantern: show the Demon one more bluff.'
 		);
@@ -227,61 +251,67 @@ describe('notes at the evil info steps', () => {
 
 describe('custom order from _meta', () => {
 	it('follows the script order and keeps unlisted characters in their standard place', () => {
-		const inPlay = get('poisoner', 'washerwoman', 'chef', 'empath', 'imp');
+		const inPlay = get('apothecary', 'barkeep', 'cardcounter', 'pianoplayer', 'outlaw');
 		const result = order({
 			inPlay,
-			customOrder: ['dusk', 'chef', 'minioninfo', 'demoninfo', 'poisoner', 'washerwoman', 'dawn']
+			customOrder: [
+				'dusk',
+				'cardcounter',
+				'minioninfo',
+				'demoninfo',
+				'apothecary',
+				'barkeep',
+				'dawn'
+			]
 		});
 		expect(result.steps.map((s) => s.id)).toEqual([
 			'dusk',
-			'chef',
-			'empath',
+			'cardcounter',
+			'pianoplayer',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'washerwoman',
+			'apothecary',
+			'barkeep',
 			'dawn'
 		]);
-		expect(result.steps.find((s) => s.id === 'chef')?.placement).toBe('custom-order');
-		expect(result.steps.find((s) => s.id === 'empath')?.notes[0]).toContain(
+		expect(result.steps.find((s) => s.id === 'cardcounter')?.placement).toBe('custom-order');
+		expect(result.steps.find((s) => s.id === 'pianoplayer')?.notes[0]).toContain(
 			'Not in the script’s own night order'
 		);
 	});
 
 	it('adds missing Dusk and Dawn and still skips evil info below 7', () => {
 		const result = order({
-			inPlay: get('poisoner'),
+			inPlay: get('apothecary'),
 			players: 5,
-			customOrder: ['poisoner', 'minioninfo']
+			customOrder: ['apothecary', 'minioninfo']
 		});
-		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'poisoner', 'dawn']);
+		expect(result.steps.map((s) => s.id)).toEqual(['dusk', 'apothecary', 'dawn']);
 	});
 });
 
 describe('evil info left out of a custom order', () => {
-	// Wiki (https://wiki.bloodontheclocktower.com/Glossary): Minion and Demon info come with the
+	// Wiki: Minion and Demon info come with the
 	// first night, so left out of a script's own order they stay ahead of its steps instead of
 	// following a step the script moved late.
-	// Wiki: "Shorthand on the night sheet representing the information that the Minions receive on the first night if there are seven or more players."
 	it('keeps Minion and Demon info ahead of the script steps when an early step is listed last', () => {
 		expect(
 			stepIds({
-				inPlay: get('poisoner', 'chef', 'philosopher', 'imp', 'washerwoman'),
-				customOrder: ['dusk', 'poisoner', 'washerwoman', 'chef', 'philosopher', 'dawn']
+				inPlay: get('apothecary', 'cardcounter', 'jackofalltrades', 'outlaw', 'barkeep'),
+				customOrder: ['dusk', 'apothecary', 'barkeep', 'cardcounter', 'jackofalltrades', 'dawn']
 			})
 		).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'washerwoman',
-			'chef',
-			'philosopher',
+			'apothecary',
+			'barkeep',
+			'cardcounter',
+			'jackofalltrades',
 			'dawn'
 		]);
 	});
 
-	// Wiki: "Shorthand on the night sheet representing the information that the Demon receives on the first night, if there are seven or more players."
 	it('does the same when a homebrew step placed before them is listed last', () => {
 		const seer = homebrew({
 			id: 'palantirseer',
@@ -291,15 +321,15 @@ describe('evil info left out of a custom order', () => {
 		});
 		const result = order({
 			official: data.byId,
-			inPlay: [seer, ...get('poisoner', 'chef', 'imp')],
-			customOrder: ['dusk', 'poisoner', 'chef', 'palantirseer', 'dawn']
+			inPlay: [seer, ...get('apothecary', 'cardcounter', 'outlaw')],
+			customOrder: ['dusk', 'apothecary', 'cardcounter', 'palantirseer', 'dawn']
 		});
 		expect(result.steps.map((s) => s.id)).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'chef',
+			'apothecary',
+			'cardcounter',
 			'palantirseer',
 			'dawn'
 		]);
@@ -311,19 +341,19 @@ describe('homebrew characters', () => {
 	// matched against them: the step goes before Dawn for the Storyteller to check.
 	it('places homebrew with or without a number before Dawn with a note', () => {
 		const noNumber = homebrew({ otherNightReminder: 'x' });
-		const r1 = order({ night: 'other', inPlay: [noNumber, ...get('imp')] });
-		expect(r1.steps.map((s) => s.id)).toEqual(['dusk', 'imp', 'stormwarden', 'dawn']);
+		const r1 = order({ night: 'other', inPlay: [noNumber, ...get('outlaw')] });
+		expect(r1.steps.map((s) => s.id)).toEqual(['dusk', 'outlaw', 'stormwarden', 'dawn']);
 		expect(r1.steps[2]).toMatchObject({ placement: 'unplaced' });
 		const numbered = homebrew({ firstNight: 3, firstNightReminder: 'Wake the Storm Warden.' });
-		const r2 = order({ inPlay: [numbered, ...get('chef', 'leviathan')] });
+		const r2 = order({ inPlay: [numbered, ...get('cardcounter', 'doomsdaytrain')] });
 		expect(r2.steps.map((s) => s.id)).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'chef',
+			'cardcounter',
 			'stormwarden',
 			'dawn',
-			'leviathan'
+			'doomsdaytrain'
 		]);
 		expect(r2.steps[4]).toMatchObject({
 			placement: 'unplaced',
@@ -334,7 +364,7 @@ describe('homebrew characters', () => {
 
 	// L74: with the official characters to compare, a homebrew step goes by its ability text
 	// into its band of the night, beside the official characters most like it; the note says
-	// why. Worded as the Monk is (https://wiki.bloodontheclocktower.com/Monk).
+	// why. Worded as the Deputy is.
 	it('places homebrew by its ability text beside the official characters most like it', () => {
 		const warden = homebrew({
 			ability: 'Each night*, choose a player (not yourself): they are safe from the Demon tonight.',
@@ -343,15 +373,15 @@ describe('homebrew characters', () => {
 		const steps = order({
 			night: 'other',
 			official: data.byId,
-			inPlay: [warden, ...get('poisoner', 'monk', 'imp', 'empath')]
+			inPlay: [warden, ...get('apothecary', 'deputy', 'outlaw', 'pianoplayer')]
 		}).steps;
 		expect(steps.map((s) => s.id)).toEqual([
 			'dusk',
-			'poisoner',
+			'apothecary',
 			'stormwarden',
-			'monk',
-			'imp',
-			'empath',
+			'deputy',
+			'outlaw',
+			'pianoplayer',
 			'dawn'
 		]);
 		const step = steps.find((s) => s.id === 'stormwarden')!;
@@ -369,13 +399,13 @@ describe('homebrew characters', () => {
 	});
 
 	it('uses TPI order for an official id even if a script copies it with a number', () => {
-		const chef = { ...data.byId.get('chef')!, firstNight: 1 };
-		expect(stepIds({ inPlay: [chef, ...get('poisoner')] })).toEqual([
+		const cardcounter = { ...data.byId.get('cardcounter')!, firstNight: 1 };
+		expect(stepIds({ inPlay: [cardcounter, ...get('apothecary')] })).toEqual([
 			'dusk',
 			'minioninfo',
 			'demoninfo',
-			'poisoner',
-			'chef',
+			'apothecary',
+			'cardcounter',
 			'dawn'
 		]);
 	});
@@ -386,17 +416,20 @@ describe('homebrew characters', () => {
 describe('a custom character placed by its own night position', () => {
 	const warden = homebrew({
 		otherNightReminder: 'The Storm Warden chooses a player.',
-		rules: { nightOrder: { other: { after: 'monk' } } }
+		rules: { nightOrder: { other: { after: 'deputy' } } }
 	});
 
 	it('wakes right after the step it names, as a sheet step', () => {
-		const r = order({ night: 'other', inPlay: [warden, ...get('monk', 'imp', 'empath')] });
+		const r = order({
+			night: 'other',
+			inPlay: [warden, ...get('deputy', 'outlaw', 'pianoplayer')]
+		});
 		expect(r.steps.map((s) => s.id)).toEqual([
 			'dusk',
-			'monk',
+			'deputy',
 			'stormwarden',
-			'imp',
-			'empath',
+			'outlaw',
+			'pianoplayer',
 			'dawn'
 		]);
 		expect(r.steps[2]).toMatchObject({ placement: 'night-sheet', notes: [] });
@@ -409,10 +442,29 @@ describe('a custom character placed by its own night position', () => {
 			otherNightReminder: 'x',
 			rules: { nightOrder: { other: { after: 'stormwarden' } } }
 		});
-		const list = sheetWithOwnPlaces(['dusk', 'monk', 'imp', 'dawn'], 'other', [lantern, warden]);
-		expect(list).toEqual(['dusk', 'monk', 'stormwarden', 'lantern', 'imp', 'dawn']);
+		const list = sheetWithOwnPlaces(['dusk', 'deputy', 'outlaw', 'dawn'], 'other', [
+			lantern,
+			warden
+		]);
+		expect(list).toEqual(['dusk', 'deputy', 'stormwarden', 'lantern', 'outlaw', 'dawn']);
 		// Not placed when nothing leads back to the sheet.
 		expect(sheetWithOwnPlaces(['dusk', 'dawn'], 'other', [lantern])).toEqual(['dusk', 'dawn']);
+	});
+
+	// Last Orders' Musical Chairs, named after a step the rest of the night follows too, woke last.
+	it('goes right after the step it names, before the one the rest of the night follows', () => {
+		const after = (id: string, step: string) =>
+			homebrew({ id, otherNightReminder: 'x', rules: { nightOrder: { other: { after: step } } } });
+		const chain = [after('fog', 'deputy'), after('rider', 'fog'), after('chairs', 'deputy')];
+		for (const known of [chain, [...chain].reverse()])
+			expect(sheetWithOwnPlaces(['dusk', 'deputy', 'dawn'], 'other', known)).toEqual([
+				'dusk',
+				'deputy',
+				'chairs',
+				'fog',
+				'rider',
+				'dawn'
+			]);
 	});
 
 	it('goes at the end of its stage when the step it names is unknown', () => {
@@ -420,15 +472,15 @@ describe('a custom character placed by its own night position', () => {
 			otherNightReminder: 'x',
 			rules: { nightOrder: { other: { stage: 'impairs', after: 'nosuchcharacter' } } }
 		});
-		// The Poisoner and Monk poison or protect; the Imp's stage, Demon kills, comes later.
+		// The Apothecary and Landlady poison or protect; the Outlaw's stage, Demon kills, comes later.
 		const r = order({
 			night: 'other',
-			inPlay: [lost, ...get('poisoner', 'monk', 'imp')],
+			inPlay: [lost, ...get('apothecary', 'landlady', 'outlaw')],
 			official: data.byId
 		});
 		const ids = r.steps.map((s) => s.id);
-		expect(ids.indexOf('stormwarden')).toBeGreaterThan(ids.indexOf('monk'));
-		expect(ids.indexOf('stormwarden')).toBeLessThan(ids.indexOf('imp'));
+		expect(ids.indexOf('stormwarden')).toBeGreaterThan(ids.indexOf('landlady'));
+		expect(ids.indexOf('stormwarden')).toBeLessThan(ids.indexOf('outlaw'));
 		expect(r.steps[ids.indexOf('stormwarden')]).toMatchObject({ placement: 'night-sheet' });
 	});
 
@@ -441,7 +493,7 @@ describe('a custom character placed by its own night position', () => {
 		expect(afterDawn({ firstNight: ['dusk', 'dawn'], otherNight: [] }, 'first', [herald])).toEqual([
 			'herald'
 		]);
-		const steps = order({ inPlay: [herald, ...get('chef')] }).steps;
+		const steps = order({ inPlay: [herald, ...get('cardcounter')] }).steps;
 		expect(steps.at(-1)).toMatchObject({ id: 'herald', afterDawn: true });
 	});
 });
@@ -461,17 +513,18 @@ describe('night stages (the Character builder)', () => {
 		const list = data.nightSheet.otherNight;
 		const parts = nightStages(list, 'other', data.characters);
 		const impairs = parts.find((p) => p.kind === 'stage' && p.stage === 'impairs');
-		expect(impairs?.kind === 'stage' && impairs.steps).toContain('monk');
+		expect(impairs?.kind === 'stage' && impairs.steps).toContain('deputy');
 		const steps = parts.flatMap((p) => (p.kind === 'stage' ? p.steps : []));
-		const sheetChars = list.filter((id) => data.byId.has(id));
-		expect(steps).toEqual(sheetChars);
+		// The Lantern Bearer and the Tracker act among the steps of another stage.
+		const inStage = (id: string) => data.byId.has(id) && !['lanternbearer', 'tracker'].includes(id);
+		expect(steps.filter(inStage)).toEqual(list.filter(inStage));
+		expect([...steps].sort()).toEqual(list.filter((id) => data.byId.has(id)).sort());
 	});
 
 	it('suggests a stage from the ability for a character with no place of its own', () => {
-		// The Monk's own ability text, on a custom character with no night position.
 		const guard = homebrew({
 			id: 'guard',
-			ability: data.byId.get('monk')!.ability,
+			ability: 'Each night*, choose a player (not yourself): they are safe from the Demon tonight.',
 			otherNightReminder: 'x'
 		});
 		const place = suggestedNightPlace(guard, 'other', data.nightSheet, data.byId);
@@ -480,21 +533,21 @@ describe('night stages (the Character builder)', () => {
 });
 
 describe('Storyteller overrides', () => {
-	const inPlay = get('poisoner', 'washerwoman', 'chef', 'imp');
+	const inPlay = get('apothecary', 'barkeep', 'cardcounter', 'outlaw');
 
 	it('hides, edits, moves and adds steps', () => {
 		const result = order({
 			inPlay,
 			overrides: [
-				{ kind: 'hide', id: 'washerwoman' },
-				{ kind: 'edit', id: 'chef', text: 'Show 1 finger.' },
-				{ kind: 'move', id: 'poisoner', after: 'chef' },
+				{ kind: 'hide', id: 'barkeep' },
+				{ kind: 'edit', id: 'cardcounter', text: 'Show 1 finger.' },
+				{ kind: 'move', id: 'apothecary', after: 'cardcounter' },
 				{ kind: 'add', id: 'custom-1', text: 'Check the bag.', title: 'Bag check', after: 'dusk' },
 				{
 					kind: 'add',
 					id: 'custom-2',
-					text: 'Wake the Imp to wave.',
-					characterId: 'imp',
+					text: 'Wake the Outlaw to wave.',
+					characterId: 'outlaw',
 					after: 'nowhere'
 				}
 			]
@@ -504,34 +557,37 @@ describe('Storyteller overrides', () => {
 			'custom-1',
 			'minioninfo',
 			'demoninfo',
-			'chef',
-			'poisoner',
+			'cardcounter',
+			'apothecary',
 			'custom-2',
 			'dawn'
 		]);
-		expect(result.steps.find((s) => s.id === 'chef')).toMatchObject({
+		expect(result.steps.find((s) => s.id === 'cardcounter')).toMatchObject({
 			reminder: 'Show 1 finger.',
 			overridden: 'edited'
 		});
-		expect(result.steps.find((s) => s.id === 'poisoner')?.overridden).toBe('moved');
+		expect(result.steps.find((s) => s.id === 'apothecary')?.overridden).toBe('moved');
 		expect(result.steps.find((s) => s.id === 'custom-1')).toMatchObject({
 			kind: 'custom',
 			title: 'Bag check',
 			overridden: 'added'
 		});
-		expect(result.steps.find((s) => s.id === 'custom-2')?.character?.id).toBe('imp');
-		expect(result.omitted).toEqual([{ id: 'washerwoman', reason: 'Hidden by the Storyteller.' }]);
+		expect(result.steps.find((s) => s.id === 'custom-2')?.character?.id).toBe('outlaw');
+		expect(result.omitted).toEqual([{ id: 'barkeep', reason: 'Hidden by the Storyteller.' }]);
 	});
 
 	it('applies an override only to the night it names', () => {
-		const overrides = [{ kind: 'hide' as const, id: 'poisoner', night: 'other' as const }];
-		expect(stepIds({ inPlay, overrides })).toContain('poisoner');
-		expect(stepIds({ night: 'other', inPlay, overrides })).not.toContain('poisoner');
+		const overrides = [{ kind: 'hide' as const, id: 'apothecary', night: 'other' as const }];
+		expect(stepIds({ inPlay, overrides })).toContain('apothecary');
+		expect(stepIds({ night: 'other', inPlay, overrides })).not.toContain('apothecary');
 	});
 
 	it('recomputes after-Dawn when a step is moved past Dawn', () => {
-		const steps = order({ inPlay, overrides: [{ kind: 'move', id: 'chef', after: 'dawn' }] }).steps;
-		expect(steps.at(-1)).toMatchObject({ id: 'chef', afterDawn: true });
+		const steps = order({
+			inPlay,
+			overrides: [{ kind: 'move', id: 'cardcounter', after: 'dawn' }]
+		}).steps;
+		expect(steps.at(-1)).toMatchObject({ id: 'cardcounter', afterDawn: true });
 	});
 });
 

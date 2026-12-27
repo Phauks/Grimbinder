@@ -4,8 +4,8 @@
 	"name": "A Script of Infinite Possibilities",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"about": "Any script, plus 1 to 4 hidden characters from off it. Only their players know.",
@@ -39,8 +39,8 @@
 		},
 		"ruleChanges": [
 			{
-				"characters": ["summoner"],
-				"instructions": "You decide whether a character may register as one from off the script. Don’t offer a Summoner extra Demons from off the script unless you announced them."
+				"characters": ["rainmaker"],
+				"instructions": "You decide whether a character may register as one from off the script. Don’t offer a Rainmaker extra Beasts from off the script unless you announced them."
 			}
 		]
 	},

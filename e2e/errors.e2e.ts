@@ -131,7 +131,7 @@ test('dismissing the card keeps the page as it was', async ({ page }) => {
 	await expect(card).toBeHidden();
 });
 
-test('an unknown address shows the Fool and ways out, without reporting an error', async ({
+test('an unknown address shows the Rodeo Clown and ways out, without reporting an error', async ({
 	page
 }) => {
 	await page.goto('/library');
@@ -139,7 +139,7 @@ test('an unknown address shows the Fool and ways out, without reporting an error
 	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	const main = page.locator('main.page');
 	const notFound = page.getByTestId('not-found');
-	await expect(notFound.getByRole('img', { name: 'Fool' })).toBeVisible();
+	await expect(notFound.getByRole('img', { name: 'Rodeo Clown' })).toBeVisible();
 	await expect(notFound).toContainText("The first time you visit this page, it doesn't exist.");
 	await expect(page.getByTestId('error-notice')).toBeHidden();
 	for (const name of ['Library', 'Submit feedback', 'Home']) {
@@ -148,7 +148,7 @@ test('an unknown address shows the Fool and ways out, without reporting an error
 			.boundingBox();
 		expect(box!.height).toBeGreaterThanOrEqual(44);
 	}
-	// Compact: the Fool, the joke and the ways out fit on one screen, with no sideways scroll.
+	// Compact: the Rodeo Clown, the joke and the ways out fit on one screen, with no sideways scroll.
 	const homeBox = await main.getByRole('link', { name: 'Home' }).boundingBox();
 	expect(homeBox!.y + homeBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(

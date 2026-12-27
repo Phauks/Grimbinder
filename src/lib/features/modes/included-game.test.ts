@@ -1,10 +1,10 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import file from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { libraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { playerRange } from '#lib/core/data/ruleset/ports.ts';
 import { loadScript } from '#lib/core/data/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
 import {
@@ -30,7 +30,11 @@ describe('the game New game opens on, before its file has loaded', () => {
 });
 
 describe('the game that comes with the app', () => {
-	beforeAll(loadIncludedGame);
+	beforeAll(async () => {
+		vi.stubGlobal('fetch', async () => Response.json(file));
+		await loadIncludedGame();
+		vi.unstubAllGlobals();
+	});
 	afterEach(() => customGames.remove(FIRST_GAME.id));
 
 	it('is what `FIRST_GAME` says it is', () => {
@@ -47,8 +51,10 @@ describe('the game that comes with the app', () => {
 		const own = ownGameFile(FIRST_CHOICE)!;
 		const [first] = ownGameScripts(own);
 		expect(first.value).toBe(mainScript());
-		const { script } = loadScript(first.json!, committedGameData());
+		const { script } = loadScript(first.json!, testGameData());
 		expect(script?.characters.length).toBe(file.scripts[0].characters.length);
+		// Every device has its characters, so a shared one only names them.
+		expect(first.json!.slice(1)).toEqual(file.scripts[0].characters);
 		expect(customGames.all).toEqual([]);
 	});
 

@@ -12,7 +12,7 @@ import { gainedAbilities } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { jinxEffect, ownJinxEffects } from '#lib/core/rules/jinxes/jinxes.ts';
 import { jinxChosenTonight } from '#lib/core/rules/jinxes/jinx-choices.ts';
 import { falseInfoSource } from '#lib/core/rules/night/info/reliability.ts';
-import { type NightAlert, sourceAlert, wikiOf } from './night-alert.ts';
+import { type NightAlert, sourceAlert } from './night-alert.ts';
 
 /**
  * What a jinx changes about the Grimoire the waking character's player sees (`grimoire`,
@@ -34,9 +34,7 @@ export function grimoireAlerts(
 				if (abilityState(game, at, characters).dead) continue;
 				const source = { characterId: partner, seatId: at };
 				for (const seatId of actors)
-					out.push(
-						sourceAlert(game, 'no-grimoire', seatId, source, characters, wikiOf(source, characters))
-					);
+					out.push(sourceAlert(game, 'no-grimoire', seatId, source, characters));
 			}
 		}
 		const hides = effect.hides === 'all' ? [] : effect.hides;
@@ -59,8 +57,6 @@ export function grimoireAlerts(
 				works: true,
 				impairments: []
 			};
-			const wiki = wikiOf(source, characters);
-			if (wiki) alert.wiki = wiki;
 			out.push(alert);
 		}
 	}
@@ -93,8 +89,6 @@ export function jinxChoiceAlerts(
 				impairments: [],
 				outcome: c.outcome
 			};
-			const wiki = wikiOf(source, characters);
-			if (wiki) alert.wiki = wiki;
 			return alert;
 		});
 }
@@ -114,9 +108,8 @@ export function learnsGainedAlerts(
 		.filter((g) => g.learns && g.via === characterId && actors.includes(g.seatId))
 		.map((g) => {
 			const source: AbilitySource = { characterId: g.characterId, seatId: g.seatId };
-			const alert = sourceAlert(game, 'learns-gained', g.seatId, source, characters, undefined);
-			const wiki = wikiOf({ characterId }, characters);
-			return { ...alert, ...(wiki ? { wiki } : {}), learns: g.learns };
+			const alert = sourceAlert(game, 'learns-gained', g.seatId, source, characters);
+			return { ...alert, learns: g.learns };
 		});
 }
 
@@ -141,15 +134,13 @@ export function missingTokenAlerts(
 		)
 		.map((g) => {
 			const source: AbilitySource = { characterId, seatId: g.seatId };
-			const wiki = wikiOf({ characterId }, characters);
 			return {
 				kind: 'missing-token' as const,
 				seatId: g.seatId,
 				source,
 				works: true,
 				impairments: [],
-				token: g.ifEvil!,
-				...(wiki ? { wiki } : {})
+				token: g.ifEvil!
 			};
 		});
 }
@@ -167,7 +158,5 @@ export function trueInfoAlerts(
 	const type = characters.get(characterId)?.type;
 	const by = type === undefined ? undefined : falseInfoSource(game, characters, type);
 	if (!by || !jinxEffect(game, by.characterId, characterId, 'trueInfo', characters)) return [];
-	return actors.map((seatId) =>
-		sourceAlert(game, 'true-info', seatId, by, characters, wikiOf(by, characters))
-	);
+	return actors.map((seatId) => sourceAlert(game, 'true-info', seatId, by, characters));
 }

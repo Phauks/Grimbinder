@@ -40,8 +40,8 @@
 		bluffSetLabel,
 		charactersReallyInPlay,
 		DEMON_SET,
-		LUNATIC_SET,
-		lunaticInPlay,
+		BELIEVER_SET,
+		believerInPlay,
 		setBluffs
 	} from './bluffs.ts';
 
@@ -110,19 +110,19 @@
 		})
 	);
 	const inPlay = $derived(charactersReallyInPlay(game, characters));
-	const lunatic = $derived(lunaticInPlay(game, characters));
+	const believer = $derived(believerInPlay(game, characters));
 	/**
 	 * The sets always there: the Demon's, and the Lunatic's while a Lunatic is in play (Trevor,
 	 * 2026-11-04: made for them, and the Storyteller can still add more). These are cleared,
 	 * never deleted.
 	 */
-	const fixedSets = $derived(lunatic ? LUNATIC_SET + 1 : 1);
+	const fixedSets = $derived(believer ? BELIEVER_SET + 1 : 1);
 	const fixed = (set: number) => set < fixedSets;
 	// The fixed sets, then any others the Storyteller added (Trevor, 2026-10-16).
 	const sets = $derived(
 		Array.from({ length: Math.max(fixedSets, game.bluffs.length) }, (_, i) => i)
 	);
-	const label = (set: number) => bluffSetLabel(set, lunatic, game.bluffNames[set]);
+	const label = (set: number) => bluffSetLabel(set, believer, game.bluffNames[set]);
 	const ruleset = $derived(rulesetOf(game.script));
 	/** Who a set is shown to, as on the Bluffs step of setup. */
 	const whoFor = (set: number) =>
@@ -134,7 +134,7 @@
 			).length,
 			characters
 		});
-	const defaultLabel = (set: number) => bluffSetLabel(set, lunatic);
+	const defaultLabel = (set: number) => bluffSetLabel(set, believer);
 
 	/**
 	 * The picker's heading: the set's name and how many are chosen, never "Set 2 bluffs",
@@ -145,7 +145,7 @@
 			set:
 				set === DEMON_SET
 					? t('bluffs.title')
-					: bluffSetLabel(set, lunatic, pickedName || game.bluffNames[set]),
+					: bluffSetLabel(set, believer, pickedName || game.bluffNames[set]),
 			count: picked.length,
 			max
 		});

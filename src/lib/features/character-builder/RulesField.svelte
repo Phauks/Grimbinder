@@ -28,6 +28,7 @@
 	let { fields, characters, ruleset, onchange }: Props = $props();
 
 	const rows = $derived(ruleRows(fields, ruleset));
+	const nameOf = (id: string) => characters.find((c) => c.id === id)?.name;
 
 	let open = $state(false);
 	let editing = $state<{ key: string; value: unknown }>();
@@ -52,7 +53,7 @@
 			<li>
 				<div class="text">
 					<span class="label">{row.rule.label}</span>
-					<span class="value">{summaryOf(row.value, row.rule.field)}</span>
+					<span class="value">{summaryOf(row.value, row.rule.field, nameOf)}</span>
 				</div>
 				<Menu
 					label={t('character-builder.ruleMenu', { rule: row.rule.label })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HD, PICTURES } from '#lib/features/voice/call-pictures.ts';
+import { LARGE_PICTURES } from '#lib/features/voice/call-pictures.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 
 /**
@@ -18,6 +18,7 @@ describe('sizes of a call’s picture in the text', () => {
 
 	it('names only the sizes a call sends', () => {
 		const said = new Set(texts.flatMap((text) => text.match(/\b\d{3,4}p\b/g) ?? []));
-		expect([...said].sort()).toEqual([`${PICTURES[1].height}p`, `${HD.height}p`]);
+		const sent = Object.values(LARGE_PICTURES).map(({ height }) => `${height}p`);
+		expect([...said].sort()).toEqual(sent.sort());
 	});
 });

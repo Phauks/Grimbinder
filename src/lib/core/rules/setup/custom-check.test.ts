@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import { scriptWithCharacter } from './bag-characters.ts';
 import { editedCharacter } from '#lib/core/rules/character-builder.ts';
 import { checkKey, customCheck, ownCharacters, type CustomCheckInput } from './custom-check.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
-const LAMPLIGHTER = {
-	id: 'lamplighter',
-	name: 'Lamplighter',
+const WICKLIGHTER = {
+	id: 'wicklighter',
+	name: 'Wicklighter',
 	team: 'townsfolk',
 	ability: 'Each night*, choose a player: they are safe from the Demon tonight.',
 	reminders: ['Lit'],
-	otherNightReminder: 'The Lamplighter chooses a player.'
+	otherNightReminder: 'The Wicklighter chooses a player.'
 };
 const BELLRINGER = {
 	id: 'bellringer',
@@ -47,18 +47,23 @@ function setup(json: unknown[]) {
 
 describe('ownCharacters', () => {
 	it('keeps the script’s own characters once each, never an official one', () => {
-		const { own } = setup([{ id: '_meta', name: 'T' }, LAMPLIGHTER, 'chef', 'imp']);
-		const chef = data.byId.get('chef')!;
-		const lamp = own('lamplighter');
-		expect(ownCharacters([chef, lamp, lamp]).map((c) => c.id)).toEqual(['lamplighter']);
+		const { own } = setup([{ id: '_meta', name: 'T' }, WICKLIGHTER, 'cardcounter', 'outlaw']);
+		const cardcounter = data.byId.get('cardcounter')!;
+		const lamp = own('wicklighter');
+		expect(ownCharacters([cardcounter, lamp, lamp]).map((c) => c.id)).toEqual(['wicklighter']);
 	});
 });
 
 describe('customCheck', () => {
 	it('marks a night place found from the ability as a guess, after a step of this game', () => {
-		const { own, input } = setup([{ id: '_meta', name: 'T' }, LAMPLIGHTER, 'chef', 'imp']);
-		const lamp = own('lamplighter');
-		const check = customCheck(lamp, input([lamp, data.byId.get('imp')!]));
+		const { own, input } = setup([
+			{ id: '_meta', name: 'T' },
+			WICKLIGHTER,
+			'cardcounter',
+			'outlaw'
+		]);
+		const lamp = own('wicklighter');
+		const check = customCheck(lamp, input([lamp, data.byId.get('outlaw')!]));
 		expect(check.first).toEqual({ wakes: false });
 		expect(check.other).toMatchObject({ wakes: true, source: 'guessed' });
 		expect(check.other.wakes && check.other.after).toBeTruthy();
@@ -66,30 +71,30 @@ describe('customCheck', () => {
 
 	it('says the night place comes from the script when its own night order lists it', () => {
 		const { own, input } = setup([
-			{ id: '_meta', name: 'T', otherNight: ['dusk', 'lamplighter', 'imp', 'dawn'] },
-			LAMPLIGHTER,
-			'imp'
+			{ id: '_meta', name: 'T', otherNight: ['dusk', 'wicklighter', 'outlaw', 'dawn'] },
+			WICKLIGHTER,
+			'outlaw'
 		]);
-		const lamp = own('lamplighter');
-		const check = customCheck(lamp, input([lamp, data.byId.get('imp')!]));
+		const lamp = own('wicklighter');
+		const check = customCheck(lamp, input([lamp, data.byId.get('outlaw')!]));
 		expect(check.other).toMatchObject({ wakes: true, after: { id: 'dusk' }, source: 'script' });
 	});
 
 	it('says the night place comes from the rules when the character has its own', () => {
 		const { own, input } = setup([
 			{ id: '_meta', name: 'T' },
-			{ ...LAMPLIGHTER, rules: { nightOrder: { other: { after: 'monk' } } } },
-			'monk',
-			'imp'
+			{ ...WICKLIGHTER, rules: { nightOrder: { other: { after: 'deputy' } } } },
+			'deputy',
+			'outlaw'
 		]);
-		const lamp = own('lamplighter');
-		const check = customCheck(lamp, input([lamp, data.byId.get('monk')!]));
-		expect(check.other).toMatchObject({ wakes: true, after: { id: 'monk' }, source: 'rules' });
+		const lamp = own('wicklighter');
+		const check = customCheck(lamp, input([lamp, data.byId.get('deputy')!]));
+		expect(check.other).toMatchObject({ wakes: true, after: { id: 'deputy' }, source: 'rules' });
 	});
 
 	it('lists its tokens, with every seat and no setup tokens as guesses without rules', () => {
-		const { own, input } = setup([{ id: '_meta', name: 'T' }, LAMPLIGHTER, 'imp']);
-		const lamp = own('lamplighter');
+		const { own, input } = setup([{ id: '_meta', name: 'T' }, WICKLIGHTER, 'outlaw']);
+		const lamp = own('wicklighter');
 		const check = customCheck(lamp, input([lamp]));
 		expect(check.reminders).toEqual(['Lit']);
 		expect(check.placedOn).toBe('guessed');
@@ -97,7 +102,7 @@ describe('customCheck', () => {
 	});
 
 	it('has no token parts for a character without tokens', () => {
-		const { own, input } = setup([{ id: '_meta', name: 'T' }, BELLRINGER, 'imp']);
+		const { own, input } = setup([{ id: '_meta', name: 'T' }, BELLRINGER, 'outlaw']);
 		const bell = own('bellringer');
 		const check = customCheck(bell, input([bell]));
 		expect(check.placedOn).toBeUndefined();
@@ -105,7 +110,7 @@ describe('customCheck', () => {
 	});
 
 	it('reads the setup change from [bracketed] text as a guess', () => {
-		const { own, input } = setup([{ id: '_meta', name: 'T' }, BELLRINGER, 'imp']);
+		const { own, input } = setup([{ id: '_meta', name: 'T' }, BELLRINGER, 'outlaw']);
 		const bell = own('bellringer');
 		expect(customCheck(bell, input([bell])).setup).toEqual({
 			summary: '+1 Outsider',
@@ -114,10 +119,10 @@ describe('customCheck', () => {
 	});
 
 	it('lists the day reminders found in the ability as guesses', () => {
-		const { own, input } = setup([{ id: '_meta', name: 'T' }, WHISPERER, 'imp']);
+		const { own, input } = setup([{ id: '_meta', name: 'T' }, WHISPERER, 'outlaw']);
 		const whisperer = own('whisperer');
 		const check = customCheck(whisperer, input([whisperer]));
-		expect(check.day.map((d) => d.text)).toContain('involves madness');
+		expect(check.day.map((d) => d.text)).toContain('involves bluffing');
 		expect(check.day.every((d) => d.source === 'guessed')).toBe(true);
 		expect(check.guesses).toBeGreaterThanOrEqual(check.day.length + 2);
 	});
@@ -125,19 +130,21 @@ describe('customCheck', () => {
 
 describe('checkKey', () => {
 	it('stays while the character is the same and changes once it is edited', () => {
-		const { own, script } = setup([{ id: '_meta', name: 'T' }, LAMPLIGHTER, 'imp']);
-		const lamp = own('lamplighter');
-		const again = setup([{ id: '_meta', name: 'Other' }, LAMPLIGHTER, 'chef']).own('lamplighter');
+		const { own, script } = setup([{ id: '_meta', name: 'T' }, WICKLIGHTER, 'outlaw']);
+		const lamp = own('wicklighter');
+		const again = setup([{ id: '_meta', name: 'Other' }, WICKLIGHTER, 'cardcounter']).own(
+			'wicklighter'
+		);
 		expect(checkKey(again)).toBe(checkKey(lamp));
 		const edited = editedCharacter(lamp, {
-			...LAMPLIGHTER,
-			rules: { nightOrder: { other: { after: 'monk' } } }
+			...WICKLIGHTER,
+			rules: { nightOrder: { other: { after: 'deputy' } } }
 		})!;
 		expect(checkKey(edited)).not.toBe(checkKey(lamp));
 		const next = scriptWithCharacter(script, edited);
 		const entry = next.entries.find((e) => e.kind === 'custom');
 		expect(entry?.kind === 'custom' && entry.character.rules?.nightOrder?.other?.after).toBe(
-			'monk'
+			'deputy'
 		);
 	});
 });
@@ -146,12 +153,12 @@ describe('editedCharacter', () => {
 	it('keeps the original id and its TPI special data', () => {
 		const { own } = setup([
 			{ id: '_meta', name: 'T' },
-			{ ...LAMPLIGHTER, special: [{ type: 'selection', name: 'bag-disabled' }] },
-			'imp'
+			{ ...WICKLIGHTER, special: [{ type: 'selection', name: 'bag-disabled' }] },
+			'outlaw'
 		]);
-		const lamp = own('lamplighter');
-		const edited = editedCharacter(lamp, { ...LAMPLIGHTER, id: 'renamed', name: 'Lantern' })!;
-		expect(edited.id).toBe('lamplighter');
+		const lamp = own('wicklighter');
+		const edited = editedCharacter(lamp, { ...WICKLIGHTER, id: 'renamed', name: 'Lantern' })!;
+		expect(edited.id).toBe('wicklighter');
 		expect(edited.name).toBe('Lantern');
 		expect(edited.special).toEqual(lamp.special);
 	});

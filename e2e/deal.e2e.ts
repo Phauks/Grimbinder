@@ -48,12 +48,12 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	// The Storyteller's clock, so the minute players may look can be skipped.
 	await page.clock.install();
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -87,7 +87,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await expect(check).toBeVisible();
 	await expect(phone.getByTestId('your-character')).toHaveCount(0);
 	const seat = (n: number) => page.getByRole('button', { name: new RegExp(`^Seat ${n}:`) });
-	const CHARACTER = /Washerwoman|Empath|Monk|Poisoner|Imp/;
+	const CHARACTER = /Barkeep|Piano Player|Deputy|Apothecary|Outlaw/;
 	const has = async (n: number) =>
 		CHARACTER.exec((await seat(n).getAttribute('aria-label')) ?? '')?.[0];
 	const [one, two] = [await has(1), await has(2)];
@@ -165,7 +165,9 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await expect(fairPlay).toContainText('This is for your eyes only');
 	await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 	await expect(card.getByTestId('role-name')).toBeVisible();
-	await expect(card.getByTestId('role-name')).toHaveText(/Washerwoman|Empath|Monk|Poisoner|Imp/);
+	await expect(card.getByTestId('role-name')).toHaveText(
+		/Barkeep|Piano Player|Deputy|Apothecary|Outlaw/
+	);
 	const phoneSees = (await card.getByTestId('role-name').textContent())!.trim();
 	// What the check ended with, not the tile first dealt.
 	expect(phoneSees).toBe(dealt);
@@ -246,7 +248,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await openAs(page, 'Seat 4');
 	const reveal = page.getByTestId('reveal');
 	await expect(reveal.getByTestId('reveal-name')).toHaveText(
-		/Washerwoman|Empath|Monk|Poisoner|Imp/
+		/Barkeep|Piano Player|Deputy|Apothecary|Outlaw/
 	);
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(reveal).toBeHidden();
@@ -270,23 +272,22 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await phoneContext.close();
 });
 
-// The Gardener (M16, Trevor 2026-11-02: "just let them set what character they are, but not
+// The Hand Dealt (M16, Trevor 2026-11-02: "just let them set what character they are, but not
 // location for now"): no bag, the Storyteller sets each character on the board, and after Show
 // characters each player with no phone gets a tile with their name for the usual reveal.
-// Wiki: https://wiki.bloodontheclocktower.com/Gardener
 test('characters set on the board give players with no phone a name tile to see theirs', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await setPlayers(page, 5);
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	for (const [number, character] of [
-		[1, 'Empath'],
-		[2, 'Imp']
+		[1, 'Piano Player'],
+		[2, 'Outlaw']
 	] as const) {
 		await page.getByRole('button', { name: new RegExp(`^Seat ${number}:`) }).tap();
 		await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
@@ -318,12 +319,12 @@ test('characters set on the board give players with no phone a name tile to see 
 	await expect(named.nth(1)).toHaveAccessibleName(/^Tile Zoe, held by/);
 	await openAs(page, 'Zoe');
 	const reveal = page.getByTestId('reveal');
-	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Empath\b/);
+	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Piano Player\b/);
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(reveal).toBeHidden();
 	await expect(named).toHaveCount(1);
 	await openAs(page, 'Ben');
-	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Imp\b/);
+	await expect(reveal.getByTestId('reveal-name')).toHaveText(/^\s*Outlaw\b/);
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(named).toHaveCount(0);
 	await expect(page.getByTestId('no-bag')).toBeVisible();
@@ -337,12 +338,12 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -370,15 +371,12 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	await phoneContext.close();
 });
 
-// Plan H2 (Trevor, 2026-10-26: "no draw, just good or evil"): the town knows a Traveller's
-// character (https://wiki.bloodontheclocktower.com/Travellers), so their phone shows only the
+// Plan H2 (Trevor, 2026-10-26: "no draw, just good or evil"): the town knows a Stranger's
+// character, so their phone shows only the
 // alignment the Storyteller chose.
-test('a Traveller’s phone holds to see only "You are Evil"', async ({
-	page,
-	browser
-}, testInfo) => {
+test('a Stranger’s phone holds to see only "You are Evil"', async ({ page, browser }, testInfo) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -409,7 +407,7 @@ test('a Traveller’s phone holds to see only "You are Evil"', async ({
 	await expect(warning.getByTestId('roles-gap').first()).toHaveText(/Sam\s*No character$/);
 	await warning.getByRole('button', { name: 'Confirm' }).tap();
 
-	// The Storyteller makes seat 1 the Thief, evil, with no draw.
+	// The Storyteller makes seat 1 the Vote Snatcher, evil, with no draw.
 	await page.goto(board);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	await page
@@ -419,7 +417,7 @@ test('a Traveller’s phone holds to see only "You are Evil"', async ({
 		.tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Sam' })
-		.getByRole('button', { name: /^Thief/ })
+		.getByRole('button', { name: /^Vote Snatcher/ })
 		.tap();
 	await page.getByRole('dialog', { name: 'Alignment' }).getByRole('button', { name: 'Evil' }).tap();
 

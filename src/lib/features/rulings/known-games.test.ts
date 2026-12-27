@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { movedTo } from '#lib/core/data/ruleset/moved-games.ts';
 import { itemFacets, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import { knownGameId, knownGameOptions } from './known-games.ts';
+import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 const FILES = import.meta.glob<{ id: string; name: string; game: object }>(
 	'../../core/testing/games/*.game.json',
@@ -19,11 +21,10 @@ describe('the games someone can say they know', () => {
 			// Published before the Workshop said who runs a game.
 			item(IMPOSTER, 'Imposter'),
 			item('new-word-game', 'New word game', { byApp: true }),
-			item('last-orders', 'Last Orders')
+			item(FIRST_GAME.item, 'Last Orders')
 		];
 		expect(knownGameOptions([], workshop)).toEqual([
-			{ value: 'botc', label: 'Blood on the Clocktower' },
-			{ value: 'last-orders', label: 'Last Orders' },
+			{ value: FIRST_GAME.item, label: 'Last Orders' },
 			{ value: WEREWOLF, label: 'Werewolf' }
 		]);
 	});
@@ -42,7 +43,7 @@ describe('the games someone can say they know', () => {
 
 describe('a question’s game', () => {
 	it('is named as every account knows it, or not at all', () => {
-		expect(knownGameId('botc')).toBe('botc');
+		expect(knownGameId(MAIN_GAME.id)).toBe(FIRST_GAME.item);
 		expect(knownGameId('werewolf')).toBe(WEREWOLF);
 		expect(knownGameId('wildheart-werewolf')).toBe(WEREWOLF);
 		expect(knownGameId('my-own-game')).toBeUndefined();

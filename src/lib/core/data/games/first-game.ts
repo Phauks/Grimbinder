@@ -4,8 +4,7 @@
  * can be updated and taken apart there, and its file also comes with the app
  * (`features/modes/included-game.ts`), so it plays on a new device and with no connection.
  *
- * Apart from `MAIN_GAME`, which is what a script or character that names no game plays: a file
- * in TPI's format names none, and it is Blood on the Clocktower's.
+ * `MAIN_GAME` is its rules alone, which a script or character that names no game plays.
  *
  * What a list needs before the file has loaded is written here;
  * `features/modes/included-game.test.ts` checks it against the file.

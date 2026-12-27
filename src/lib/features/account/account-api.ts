@@ -11,8 +11,9 @@ import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { stoppedWords } from '#lib/features/words/stopped-words.svelte.ts';
 import { FILES_PATH } from '#lib/core/protocol/account/account-files.ts';
-import { ACCOUNT_HEADER } from '#lib/core/protocol/account/account-protocol.ts';
+import { ACCEPT_POLICY_API, ACCOUNT_HEADER } from '#lib/core/protocol/account/account-protocol.ts';
 import type {
+	AcceptPolicyRequest,
 	ApiError,
 	DeviceSession,
 	DocKind,
@@ -221,6 +222,10 @@ export const accountApi = {
 		call<UserResponse>('/api/account/adult', 'PUT', { adult } satisfies SetAdultRequest).then(
 			(r) => r.user
 		),
+	acceptPolicy: (acceptPrivacy: string) =>
+		call<UserResponse>(ACCEPT_POLICY_API, 'PUT', {
+			acceptPrivacy
+		} satisfies AcceptPolicyRequest).then((r) => r.user),
 	ratingProgress: () => call<RatingProgress>(STORYTELLER_RATING_API),
 	setPassword: (password: string) =>
 		call<UserResponse>('/api/account/password', 'PUT', { password }).then((r) => r.user),

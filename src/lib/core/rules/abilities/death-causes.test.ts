@@ -5,14 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Character, Script } from '#lib/core/data/types.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData, testGameRules } from '#lib/core/testing/game-data.ts';
 import {
 	newGame,
 	plainGame,
 	testCharacters,
 	inPlayRules
-} from '#lib/core/testing/official-fixtures.test-support.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+} from '#lib/core/model/fixtures.test-support.ts';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import {
@@ -24,20 +23,20 @@ import {
 } from './death-causes.ts';
 import { type DeathKind } from '#lib/core/data/parts/death-cause.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const official: Script = { entries: [] };
 const characters = characterLookup(data, official);
 const kindOf = (id: string) => deathCauseEntry(plainGame(), id, testCharacters)?.kind;
 /** Official characters whose ability can cause a death, by id. */
 const DEATH_CAUSE_ENTRIES = Object.fromEntries(
-	[...OFFICIAL_RULES].flatMap(([id]) => {
+	[...testGameRules()].flatMap(([id]) => {
 		const entry = deathCauseEntry(plainGame(), id, testCharacters);
 		return entry ? [[id, entry]] : [];
 	})
 );
 /** Official characters whose ability never causes a death, and why. */
 const NO_DEATH = Object.fromEntries(
-	[...OFFICIAL_RULES].flatMap(([id, rules]) =>
+	[...testGameRules()].flatMap(([id, rules]) =>
 		rules.deathCause && 'none' in rules.deathCause ? [[id, rules.deathCause.none]] : []
 	)
 );
@@ -51,98 +50,94 @@ describe('coverage', () => {
 		expect(data.characters.filter((c) => !all.has(c.id)).map((c) => c.id)).toEqual([]);
 		expect([...all].filter((id) => !data.byId.has(id))).toEqual([]);
 	});
-
-	it('gives every character that can cause a death a wiki page', () => {
-		for (const id of Object.keys(DEATH_CAUSE_ENTRIES)) {
-			expect(data.byId.get(id)?.edition, id).toBeDefined();
-		}
-	});
 });
 
 describe('kinds', () => {
 	it.each<[string, DeathKind, string]>([
 		// Kills another player.
-		['slayer', 'kills', 'Slayer: the chosen Demon dies'],
-		['assassin', 'kills', 'Assassin: the chosen player dies, even if protected'],
-		['golem', 'kills', 'Golem: a nominee who is not the Demon dies'],
-		['gossip', 'kills', 'Gossip: a true statement means a player dies tonight'],
-		['lycanthrope', 'kills', 'Lycanthrope: a chosen good player dies'],
-		['gunslinger', 'kills', 'Gunslinger: a player who voted dies'],
-		['moonchild', 'kills', 'Moonchild: the chosen good player dies, not the Moonchild'],
-		['harlot', 'kills', 'Harlot: both players might die'],
-		['angel', 'kills', 'Angel: a punishment may be a death'],
-		['bigwig', 'kills', 'Bigwig: the chosen player might die'],
+		['gunfighter', 'kills', 'Gunfighter: the chosen Demon dies'],
+		['hiredgun', 'kills', 'Hired Gun: the chosen player dies, even if protected'],
+		['batteringram', 'kills', 'Battering Ram: a nominee who is not the Demon dies'],
+		['rumourmonger', 'kills', 'Rumour Monger: a true statement means a player dies tonight'],
+		['coyote', 'kills', 'Coyote: a chosen good player dies'],
+		['quickdraw', 'kills', 'Quick Draw: a player who voted dies'],
+		['duellist', 'kills', 'Duellist: the chosen good player dies, not the Duellist'],
+		['latecaller', 'kills', 'Late Caller: both players might die'],
+		['luckyhorseshoe', 'kills', 'Lucky Horseshoe: a punishment may be a death'],
+		['defencecounsel', 'kills', 'Bigwig: the chosen player might die'],
 		// Only its own death.
-		['tinker', 'own-death', 'Tinker: the Tinker might die at any time'],
-		['gambler', 'own-death', 'Gambler: a wrong guess kills the Gambler'],
-		['acrobat', 'own-death', 'Acrobat: a drunk or poisoned choice kills the Acrobat'],
-		['grandmother', 'own-death', 'Grandmother: dies when the Demon kills the grandchild'],
+		['dynamiter', 'own-death', 'Dynamiter: the Dynamiter might die at any time'],
+		['cardsharp', 'own-death', 'Card Sharp: a wrong guess kills the Card Sharp'],
+		['trickrider', 'own-death', 'Trick Rider: a drunk or poisoned choice kills the Trick Rider'],
+		['godparent', 'own-death', 'Godparent: dies when the Demon kills the grandchild'],
 		// An execution or an extra one.
-		['virgin', 'execution', 'Virgin: a Townsfolk nominator is executed'],
-		['butcher', 'execution', 'Butcher: a second nomination, so a second execution'],
-		['judge', 'execution', 'Judge: forces the current execution to pass'],
-		['vizier', 'execution', 'Vizier: may execute immediately'],
+		['newlywed', 'execution', 'Newlywed: a Townsfolk nominator is executed'],
+		['encorecaller', 'execution', 'Encore Caller: a second nomination, so a second execution'],
+		['circuitjudge', 'execution', 'Circuit Judge: forces the current execution to pass'],
+		['landboss', 'execution', 'Land Boss: may execute immediately'],
 		// Only through an ability it has or gives.
-		['philosopher', 'gained-ability', 'Philosopher: gains a good ability'],
-		['plaguedoctor', 'gained-ability', 'Plague Doctor: the Storyteller gains a Minion ability']
+		['jackofalltrades', 'gained-ability', 'Jack of All Trades: gains a good ability'],
+		['quack', 'gained-ability', 'Quack: the Storyteller gains a Minion ability']
 	])('%s: %s (%s)', (id, kind) => {
 		expect(kindOf(id)).toBe(kind);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Witch: the cursed player dies if they nominate.
-	it('the Witch kills the nominating player', () => {
-		expect(kindOf('witch')).toBe('kills');
+	// Hexer: the cursed player dies if they nominate.
+	it('the Hexer kills the nominating player', () => {
+		expect(kindOf('hexer')).toBe('kills');
 	});
 
-	// https://wiki.bloodontheclocktower.com/Pit-Hag: the Pit-Hag's ability itself kills no one
+	// Taxidermist: the Taxidermist's ability itself kills no one
 	// (Trevor, 2026-10-23: "not a source of direct death"), but once it makes a Demon, other deaths
 	// that night are its attacks (M32), so it kills only after changing a player into a Demon.
-	it('the Pit-Hag kills only once it has made a Demon', () => {
-		expect(kindOf('pithag')).toBe('kills');
-		expect(deathCauseEntry(plainGame(), 'pithag', testCharacters)?.afterChanging).toBe('demon');
+	it('the Taxidermist kills only once it has made a Demon', () => {
+		expect(kindOf('taxidermist')).toBe('kills');
+		expect(deathCauseEntry(plainGame(), 'taxidermist', testCharacters)?.afterChanging).toBe(
+			'demon'
+		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Barber: only swaps characters.
-	it('the Barber never causes a death', () => {
-		expect(kindOf('barber')).toBeUndefined();
-		expect(Object.hasOwn(NO_DEATH, 'barber')).toBe(true);
+	// Dentist: only swaps characters.
+	it('the Dentist never causes a death', () => {
+		expect(kindOf('dentist')).toBeUndefined();
+		expect(Object.hasOwn(NO_DEATH, 'dentist')).toBe(true);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Mastermind: only adds a day; any execution that
+	// Silent Partner: only adds a day; any execution that
 	// day is an ordinary one.
-	it('the Mastermind never causes a death', () => {
-		expect(Object.hasOwn(NO_DEATH, 'mastermind')).toBe(true);
+	it('the Silent Partner never causes a death', () => {
+		expect(Object.hasOwn(NO_DEATH, 'silentpartner')).toBe(true);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Mayor: whoever dies instead is killed by the Demon.
-	it('the Mayor never causes a death', () => {
-		expect(Object.hasOwn(NO_DEATH, 'mayor')).toBe(true);
+	// Saloon Owner: whoever dies instead is killed by the Demon.
+	it('the Saloon Owner never causes a death', () => {
+		expect(Object.hasOwn(NO_DEATH, 'saloonowner')).toBe(true);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Storm_Catcher: it protects; it never kills.
-	it('the Storm Catcher never causes a death', () => {
-		expect(Object.hasOwn(NO_DEATH, 'stormcatcher')).toBe(true);
+	// Marked for Mercy: it protects; it never kills.
+	it('the Marked for Mercy never causes a death', () => {
+		expect(Object.hasOwn(NO_DEATH, 'markedformercy')).toBe(true);
 	});
 });
 
 describe('Demons', () => {
 	const demons = data.characters.filter((c) => c.type === 'demon').map((c) => c.id);
 
-	// Each Demon's wiki page: every Demon kills, except the Leviathan (below).
-	it('every Demon but the Leviathan kills', () => {
+	// The Doomsday Train is below; the High Noon Devil ends the game instead.
+	it('every other Demon kills', () => {
 		expect(demons.length).toBeGreaterThan(15);
-		for (const id of demons.filter((d) => d !== 'leviathan')) {
+		for (const id of demons.filter((d) => d !== 'doomsdaytrain' && d !== 'highnoondevil')) {
 			expect(deathCauseEntry(plainGame(), id, testCharacters), id).toMatchObject({ kind: 'kills' });
 			expect(deathCauseEntry(plainGame(), id, testCharacters)?.onlyWith, id).toBeUndefined();
 		}
 	});
 
-	// https://wiki.bloodontheclocktower.com/Leviathan: it does not kill; with the Banshee
-	// jinx it chooses a player each night, and a chosen Banshee dies.
-	it('the Leviathan kills only with the Banshee', () => {
-		expect(deathCauses(plainGame(), ['leviathan', 'empath'], characters)).toEqual([]);
-		expect(deathCauses(plainGame(), ['leviathan', 'banshee'], characters)).toEqual([
-			{ characterId: 'leviathan', kind: 'kills' }
+	// Doomsday Train: it does not kill; with the Ghost Rider
+	// jinx it chooses a player each night, and a chosen Ghost Rider dies.
+	it('the Doomsday Train kills only with the Ghost Rider', () => {
+		expect(deathCauses(plainGame(), ['doomsdaytrain', 'pianoplayer'], characters)).toEqual([]);
+		expect(deathCauses(plainGame(), ['doomsdaytrain', 'ghostrider'], characters)).toEqual([
+			{ characterId: 'doomsdaytrain', kind: 'kills' }
 		]);
 	});
 });
@@ -152,42 +147,51 @@ describe('deathCauses', () => {
 		expect(
 			deathCauses(
 				plainGame(),
-				['washerwoman', 'virgin', 'slayer', 'tinker', 'poisoner', 'imp', 'philosopher'],
+				[
+					'barkeep',
+					'newlywed',
+					'gunfighter',
+					'dynamiter',
+					'apothecary',
+					'outlaw',
+					'jackofalltrades'
+				],
 				characters
 			)
 		).toEqual([
-			{ characterId: 'virgin', kind: 'execution' },
-			{ characterId: 'slayer', kind: 'kills' },
-			{ characterId: 'tinker', kind: 'own-death' },
-			{ characterId: 'imp', kind: 'kills' },
-			{ characterId: 'philosopher', kind: 'gained-ability' }
+			{ characterId: 'newlywed', kind: 'execution' },
+			{ characterId: 'gunfighter', kind: 'kills' },
+			{ characterId: 'dynamiter', kind: 'own-death' },
+			{ characterId: 'outlaw', kind: 'kills' },
+			{ characterId: 'jackofalltrades', kind: 'gained-ability' }
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Travellers and /Fabled: they can join any game,
+	// Travellers and /Fabled: they can join any game,
 	// so those in play are offered even when the script does not list them.
 	it('adds Travellers, Fabled and Loric in play after the script, each once', () => {
 		expect(
-			deathCauses(plainGame(), ['imp', 'gunslinger'], characters, [
-				'gunslinger',
-				'harlot',
-				'thief',
-				'doomsayer',
-				'stormcatcher',
-				'imp'
+			deathCauses(plainGame(), ['outlaw', 'quickdraw'], characters, [
+				'quickdraw',
+				'latecaller',
+				'votesnatcher',
+				'streetprophet',
+				'markedformercy',
+				'outlaw'
 			])
 		).toEqual([
-			{ characterId: 'imp', kind: 'kills' },
-			{ characterId: 'gunslinger', kind: 'kills' },
-			{ characterId: 'harlot', kind: 'kills' },
-			{ characterId: 'doomsayer', kind: 'kills' }
+			{ characterId: 'outlaw', kind: 'kills' },
+			{ characterId: 'quickdraw', kind: 'kills' },
+			{ characterId: 'latecaller', kind: 'kills' },
+			{ characterId: 'streetprophet', kind: 'kills' }
 		]);
 	});
 
 	it('offers a homebrew Demon as a killer and other homebrew characters as unknown', () => {
 		const brew = (id: string, type: Character['type']): Character => ({
-			...(data.byId.get('imp') as Character),
+			...(data.byId.get('outlaw') as Character),
 			rules: undefined,
+			game: undefined,
 			id,
 			name: id,
 			type
@@ -196,23 +200,27 @@ describe('deathCauses', () => {
 			entries: [
 				{ kind: 'custom', character: brew('brewdemon', 'demon') },
 				{ kind: 'custom', character: brew('brewfolk', 'townsfolk') },
-				{ kind: 'official', id: 'chef' }
+				{ kind: 'official', id: 'cardcounter' }
 			]
 		};
 		expect(
-			deathCauses(plainGame(), ['brewdemon', 'brewfolk', 'chef'], characterLookup(data, script))
+			deathCauses(
+				plainGame(),
+				['brewdemon', 'brewfolk', 'cardcounter'],
+				characterLookup(data, script)
+			)
 		).toEqual([
 			{ characterId: 'brewdemon', kind: 'kills' },
 			{ characterId: 'brewfolk', kind: 'unknown' }
 		]);
 	});
 
-	// A custom character's own `deathCause` works as an official one's: the Slayer's kill
-	// (https://wiki.bloodontheclocktower.com/Slayer), the Leviathan's only with the Banshee
-	// (https://wiki.bloodontheclocktower.com/Leviathan), the Chef's none.
+	// A custom character's own `deathCause` works as an official one's: the Gunfighter's kill
+	// (Gunfighter), the Doomsday Train's only with the Ghost Rider
+	// (Doomsday Train), the Card Counter's none.
 	it('reads a custom character’s own deathCause rule', () => {
 		const brew = (id: string, deathCause: unknown): Character => ({
-			...(data.byId.get('chef') as Character),
+			...(data.byId.get('cardcounter') as Character),
 			id,
 			name: id,
 			rules: parseCharacterRules({ deathCause }, id, new Issues())
@@ -223,7 +231,7 @@ describe('deathCauses', () => {
 					kind: 'custom',
 					character: brew('hunter', { kind: 'kills', victim: { who: 'registers', as: 'demon' } })
 				},
-				{ kind: 'custom', character: brew('sleeper', { kind: 'kills', onlyWith: ['banshee'] }) },
+				{ kind: 'custom', character: brew('sleeper', { kind: 'kills', onlyWith: ['ghostrider'] }) },
 				{ kind: 'custom', character: brew('cook', { none: 'info' }) }
 			]
 		};
@@ -231,7 +239,7 @@ describe('deathCauses', () => {
 		expect(deathCauses(plainGame(), ['hunter', 'sleeper', 'cook'], lookup)).toEqual([
 			{ characterId: 'hunter', kind: 'kills' }
 		]);
-		expect(deathCauses(plainGame(), ['hunter', 'sleeper', 'cook', 'banshee'], lookup)).toEqual([
+		expect(deathCauses(plainGame(), ['hunter', 'sleeper', 'cook', 'ghostrider'], lookup)).toEqual([
 			{ characterId: 'hunter', kind: 'kills' },
 			{ characterId: 'sleeper', kind: 'kills' }
 		]);
@@ -262,71 +270,83 @@ describe('deathCauses', () => {
 			...session.game,
 			seats: {
 				...session.game.seats,
-				[seats[0]]: { ...session.game.seats[seats[0]], characterId: 'gangster' }
+				[seats[0]]: { ...session.game.seats[seats[0]], characterId: 'shakedownartist' }
 			},
-			rules: inPlayRules(['angel'])
+			rules: inPlayRules(['luckyhorseshoe'])
 		};
 		const ids = gameDeathCauses(game, characters).map((o) => o.characterId);
-		expect(ids).toContain('slayer');
-		expect(ids).toContain('imp');
-		expect(ids.slice(-2)).toEqual(['gangster', 'angel']);
-		expect(ids).not.toContain('washerwoman');
+		expect(ids).toContain('gunfighter');
+		expect(ids).toContain('outlaw');
+		expect(ids.slice(-2)).toEqual(['shakedownartist', 'luckyhorseshoe']);
+		expect(ids).not.toContain('barkeep');
 	});
 });
 
 describe('the Minions that can cause a death', () => {
-	// Each cites its wiki page in its rules block; the Pit-Hag only once it has made a Demon
+	// The Taxidermist only once it has made a Demon
 	// (Trevor, 2026-10-23; M32). No Minion whose ability only informs or poisons is one.
 	it('are exactly these', () => {
 		const minions = Object.keys(DEATH_CAUSE_ENTRIES)
 			.filter((id) => characters.get(id)?.type === 'minion')
 			.sort();
 		expect(minions).toEqual([
-			'assassin',
-			'boffin',
-			'boomdandy',
-			'cerenovus',
-			'godfather',
-			'harpy',
-			'pithag',
-			'psychopath',
-			'vizier',
-			'witch',
-			'wizard'
+			'cattlerustler',
+			'fingerpointer',
+			'gunsmith',
+			'hexer',
+			'hiredgun',
+			'landboss',
+			'maddog',
+			'powderkeg',
+			'ransomnotewriter',
+			'stagemanager',
+			'switcheroo',
+			'taxidermist',
+			'wishseller'
 		]);
 	});
 });
 
 describe('the cause a reminder gives a death', () => {
-	// https://wiki.bloodontheclocktower.com/Fang_Gu: the Fang Gu kills; its "Dead" reminder
+	// Body Hopper: the Body Hopper kills; its "Dead" reminder
 	// on a player names it as the cause.
 	it("is the reminder's character when it can kill", () => {
 		const game = newGame(3, {
-			script: { entries: ['fanggu', 'pithag', 'chef'].map((id) => ({ kind: 'official', id })) }
+			script: {
+				entries: ['bodyhopper', 'taxidermist', 'cardcounter'].map((id) => ({
+					kind: 'official',
+					id
+				}))
+			}
 		}).session.game;
-		expect(reminderDeathCause(game, characters, 'fanggu')).toBe('fanggu');
+		expect(reminderDeathCause(game, characters, 'bodyhopper')).toBe('bodyhopper');
 	});
-	// https://wiki.bloodontheclocktower.com/Pit-Hag and /Chef: neither ability kills (the Pit-Hag
+	// Taxidermist and /Card Counter: neither ability kills (the Taxidermist
 	// only once it has made a Demon).
 	it('is none for a character that never kills, or the ∞ reminder', () => {
 		const game = newGame(3, {
-			script: { entries: ['fanggu', 'pithag', 'chef'].map((id) => ({ kind: 'official', id })) }
+			script: {
+				entries: ['bodyhopper', 'taxidermist', 'cardcounter'].map((id) => ({
+					kind: 'official',
+					id
+				}))
+			}
 		}).session.game;
-		expect(reminderDeathCause(game, characters, 'pithag')).toBeUndefined();
-		expect(reminderDeathCause(game, characters, 'chef')).toBeUndefined();
+		expect(reminderDeathCause(game, characters, 'taxidermist')).toBeUndefined();
+		expect(reminderDeathCause(game, characters, 'cardcounter')).toBeUndefined();
 		expect(reminderDeathCause(game, characters, 'generic')).toBeUndefined();
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Virgin: the nominator is executed, so the Virgin's cause
-// counts as an execution (the Saint, https://wiki.bloodontheclocktower.com/Saint).
+// Newlywed: the nominator is executed, so the Newlywed's cause
+// counts as an execution (the Folk Hero, Folk Hero).
 describe('isExecution', () => {
 	it('is an execution, plain or by an ability that executes', () => {
 		expect(isExecution(plainGame(), 'execution', testCharacters)).toBe(true);
-		expect(isExecution(plainGame(), 'virgin', testCharacters)).toBe(true);
+		expect(isExecution(plainGame(), 'newlywed', testCharacters)).toBe(true);
 		expect(isExecution(plainGame(), 'demon', testCharacters)).toBe(false);
 		expect(isExecution(plainGame(), 'exile', testCharacters)).toBe(false);
-		expect(isExecution(plainGame(), 'slayer', testCharacters)).toBe(false);
+		expect(isExecution(plainGame(), 'gunfighter', testCharacters)).toBe(false);
 		expect(isExecution(plainGame(), undefined, testCharacters)).toBe(false);
 	});
 });

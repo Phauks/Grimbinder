@@ -63,7 +63,7 @@ export const history = {
 	'history.byAuthor': 'by {author}',
 	'history.exportTitle': 'Export game',
 	'history.exportLog': 'History',
-	'history.exportImage': 'Grimoire',
+	'history.exportImage': '{Board}',
 	'history.exportNotes': '{Host} notes',
 	'history.exportPicture': 'Image',
 	'history.exportDownload': 'Download',

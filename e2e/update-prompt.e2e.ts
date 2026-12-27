@@ -487,7 +487,7 @@ test('About shows what a ready build changed, in a dialog', async ({ page, reque
 	await fakeServiceWorker(page, true);
 	await page.goto('/about');
 	const settings = page.getByRole('main');
-	const whatChanged = settings.getByRole('button', { name: "What's new", exact: true });
+	const whatChanged = settings.getByRole('button', { name: 'Changelog', exact: true });
 	expect((await whatChanged.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await whatChanged.tap();
 	const dialog = page.getByRole('dialog', { name: 'What changed' });
@@ -609,7 +609,7 @@ test('a Settings file gone from the running build reloads the page instead of fa
 /** A game on its board, opened before any update waits. */
 async function gameOnBoard(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 }

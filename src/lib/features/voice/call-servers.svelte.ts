@@ -92,7 +92,7 @@ export class CallServersHere {
 	/** Offers this computer; false when its program couldn't be opened. */
 	async offer(): Promise<boolean> {
 		const { code, host } = this.#room;
-		const own = host && code ? ownHostKey(code).host : deviceKey();
+		const own = host && code ? ownHostKey(code).host : code && deviceKey(code);
 		if (!code || !own || this.offering || !(await ensureAdult('call-host'))) return true;
 		this.offering = true;
 		const asked = await openProgram(code, own).catch(() => false);

@@ -80,7 +80,7 @@ export const TEENSYVILLE_MAX_CHARACTERS = 13;
  * name (Trevor, 2026-10-16: "do not show custom script").
  */
 function scriptTitle(script: LoadedScript): string {
-	return script.meta.name?.trim() || (script.edition ? script.name : '');
+	return script.meta.name?.trim() || '';
 }
 
 export function pickerRow(

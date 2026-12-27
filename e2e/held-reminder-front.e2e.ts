@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -44,7 +45,7 @@ test("the Storyteller's board token in hand is drawn over the tokens beside it",
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const bank = page.getByRole('list', { name: 'Reminder bank' });
@@ -57,7 +58,7 @@ test("the Storyteller's board token in hand is drawn over the tokens beside it",
 });
 
 test("a player's grim token in hand is drawn over the tokens beside it", async ({ page }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const tray = page.getByRole('list', { name: 'Reminder bank' });
 	const seat = page.getByTestId('grim-seat').nth(1);

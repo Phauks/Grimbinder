@@ -113,7 +113,7 @@ export const setup = {
 	'setup.selectedOnly': 'Show only selected',
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
-	'setup.addOfType': 'Add a {type}',
+	'setup.addOfType': 'Add {type}',
 	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
 	'setup.notInBagLong': 'In play, but its token doesn’t go in the bag.',
@@ -262,7 +262,7 @@ export const setup = {
 	'setup.draw.tileDrawn': 'Tile {number}, drawn',
 	'setup.draw.areYou': 'Are you {name}?',
 	'setup.draw.everySeat': 'Every seat has a character',
-	'setup.draw.everySeatHint': 'Add a seat on the grimoire to draw for it.',
+	'setup.draw.everySeatHint': 'Add a seat on the {board} to draw for it.',
 
 	'setup.reveal.name': 'Name',
 	'setup.reveal.pickName': 'Pick your name',
@@ -305,12 +305,12 @@ export const setup = {
 	'setup.lock.keepLocked': 'Keep locked',
 	'setup.lock.handBack': 'All the tiles are drawn. Hand the device back to the {Host}.',
 	'setup.lock.clear': 'Clear PIN',
-	'setup.lock.boardTitle': 'The grimoire is locked',
-	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the grimoire.',
+	'setup.lock.boardTitle': 'The {board} is locked',
+	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the {board}.',
 	'setup.lock.backToDraw': 'Back to the draw',
 	'setup.lock.coverSetTitle': 'Set the {Host} PIN',
 	'setup.lock.coverSetBody':
-		'You’ll need this PIN to uncover the grimoire. It’s the PIN for the whole game.',
+		'You’ll need this PIN to uncover the {board}. It’s the PIN for the whole game.',
 	'setup.lock.uncovering': {
 		one: 'Uncovering in {count} second.',
 		other: 'Uncovering in {count} seconds.'

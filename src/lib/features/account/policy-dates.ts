@@ -1,15 +1,15 @@
 /**
  * When the words of the Terms and the privacy policy last changed, for the "Last updated" line
- * on each page. A real moment, never a planned one (Trevor, 2026-12-25: "Impossible date", when
- * the page showed the acceptance version, by then in January 2027). A change to a page's words
- * sets its line here to now (`date -u +%Y-%m-%dT%H:%MZ`); `policy-dates.test.ts` fails on a
- * moment that hasn't come yet.
+ * at the end of each page. A real moment, never a planned one (Trevor, 2026-12-25: "Impossible
+ * date", when the page showed the acceptance version, by then in January 2027). A change to a
+ * page's words sets its line here to now (`date -u +%Y-%m-%dT%H:%MZ`); `policy-dates.test.ts`
+ * fails on a moment that hasn't come yet.
  *
  * Whether people are asked to accept again is `PRIVACY_VERSION` (account-protocol.ts), which no
  * page shows.
  */
 export const POLICY_CHANGED = {
-	privacy: '2026-12-26T22:21Z',
+	privacy: '2026-12-27T04:21Z',
 	terms: '2026-12-25T18:08Z'
 } as const;
 

@@ -17,7 +17,8 @@ import { addTestGames, WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { gameCharacterEntries, gameCharacters, knownGame } from '#lib/core/data/game-characters.ts';
 import { scriptGame } from '#lib/core/data/script-game.ts';
 import { builtScriptJson } from '#lib/core/rules/setup/script-builder.ts';
-import { isBundledGame, rulesetById, rulesetOf } from './index.ts';
+import { rulesetById, rulesetOf } from './index.ts';
+import { MAIN_GAME } from './main-game.ts';
 import { missingGame, setLibraryGames } from './moved-games.ts';
 
 afterEach(() => setLibraryGames(() => []));
@@ -60,7 +61,7 @@ describe('a game the app no longer brings', () => {
 
 	it('is not missing from a script that carries it, nor any game the app plays', () => {
 		expect(missingGame({ ruleset: 'werewolf', game: WEREWOLF })).toBeUndefined();
-		expect(missingGame({ ruleset: 'botc' })).toBeUndefined();
+		expect(missingGame({ ruleset: MAIN_GAME.id })).toBeUndefined();
 		expect(missingGame({})).toBeUndefined();
 	});
 });
@@ -75,7 +76,6 @@ describe('a game the Library has', () => {
 	it('can be built for as the app’s own can, under either id', () => {
 		addTestGames();
 		expect([knownGame('werewolf'), knownGame(WEREWOLF.id)]).toEqual([WEREWOLF.id, WEREWOLF.id]);
-		expect(isBundledGame(WEREWOLF.id)).toBe(false);
 		const names = gameCharacters(WEREWOLF.id, data).map((c) => c.name);
 		expect(names).toContain('Seer');
 		expect(gameCharacters('werewolf', data).every((c) => c.game === WEREWOLF.id)).toBe(true);

@@ -88,8 +88,7 @@ describe('labGame', () => {
 				playerCount: 12,
 				locked: ['jackofalltrades', 'schoolteacher'],
 				opponent: 'pathfinder',
-				place: 'in-play',
-				filler: 'tb'
+				place: 'in-play'
 			},
 			seeded()
 		);
@@ -108,8 +107,7 @@ describe('labGame', () => {
 				playerCount: 8,
 				locked: ['jackofalltrades'],
 				opponent: 'cardcounter',
-				place: 'script',
-				filler: 'tb'
+				place: 'script'
 			},
 			seeded(7)
 		);
@@ -121,7 +119,7 @@ describe('labGame', () => {
 	it('makes a bluffed opponent the first Demon bluff', () => {
 		const game = labGame(
 			data,
-			{ playerCount: 8, locked: ['outlaw'], opponent: 'cardcounter', place: 'bluff', filler: 'tb' },
+			{ playerCount: 8, locked: ['outlaw'], opponent: 'cardcounter', place: 'bluff' },
 			seeded(3)
 		);
 		expect(game.bluffs[0]).toBe('cardcounter');
@@ -133,7 +131,7 @@ describe('labGame', () => {
 		const fabled = data.characters.find((c) => c.type === 'fabled')!.id;
 		const game = labGame(
 			data,
-			{ playerCount: 7, locked: [fabled], opponent: 'cardcounter', place: 'in-play', filler: 'tb' },
+			{ playerCount: 7, locked: [fabled], opponent: 'cardcounter', place: 'in-play' },
 			seeded()
 		);
 		expect(game.ruleCharacters).toEqual([fabled]);
@@ -143,14 +141,13 @@ describe('labGame', () => {
 	});
 
 	it('fills from any official character when the edition runs out of a type', () => {
-		// Trouble Brewing has one Demon; three locked Demons from other editions fill the Demon count.
+		// First Round has one Demon; three locked Demons from other editions fill the Demon count.
 		const game = labGame(
 			data,
 			{
 				playerCount: 15,
 				locked: ['revenant', 'rattlesnake', 'twogundevil'],
-				place: 'in-play',
-				filler: 'tb'
+				place: 'in-play'
 			},
 			seeded()
 		);
@@ -160,11 +157,7 @@ describe('labGame', () => {
 
 	it('seats a Traveller outside the counts', () => {
 		const traveller = data.characters.find((c) => c.type === 'traveller')!.id;
-		const game = labGame(
-			data,
-			{ playerCount: 9, locked: [traveller], place: 'in-play', filler: 'bmr' },
-			seeded()
-		);
+		const game = labGame(data, { playerCount: 9, locked: [traveller], place: 'in-play' }, seeded());
 		const { traveller: travellers, ...rest } = countTypes(game.seats);
 		expect(travellers).toBe(1);
 		expect(rest).toEqual(BASE_DISTRIBUTION[8]);
@@ -173,7 +166,7 @@ describe('labGame', () => {
 
 describe('labGame follows the setup rules', () => {
 	const game = (setup: Partial<LabSetup> & { locked: string[] }, seed = 1) =>
-		labGame(data, { playerCount: 8, place: 'in-play', filler: 'all', ...setup }, seeded(seed));
+		labGame(data, { playerCount: 8, place: 'in-play', ...setup }, seeded(seed));
 
 	// Baby in the Basket
 	it('Baby in the Basket is on the script but no seat, and one more Minion is dealt', () => {
@@ -297,7 +290,6 @@ describe('a lab game of another game', () => {
 				playerCount: 8,
 				locked: ['seer'],
 				place: 'in-play',
-				filler: 'all',
 				ruleset: WEREWOLF
 			},
 			seeded()
@@ -353,14 +345,14 @@ describe('withCustomCharacters', () => {
 		for (let seed = 1; seed <= 20; seed++) {
 			const chosen = labGame(
 				lab,
-				{ playerCount: 10, locked: ['lanternkeeper'], place: 'in-play', filler: 'all' },
+				{ playerCount: 10, locked: ['lanternkeeper'], place: 'in-play' },
 				seeded(seed)
 			);
 			expect(chosen.seats[0]).toBe('lanternkeeper');
 			expect(chosen.script).toContain('lanternkeeper');
 			const other = labGame(
 				lab,
-				{ playerCount: 15, locked: ['jackofalltrades'], place: 'in-play', filler: 'all' },
+				{ playerCount: 15, locked: ['jackofalltrades'], place: 'in-play' },
 				seeded(seed)
 			);
 			expect(other.seats).not.toContain('lanternkeeper');

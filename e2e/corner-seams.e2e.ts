@@ -195,7 +195,7 @@ test('no rounded corner shows its parent as a line round its edge', async ({ pag
 	}
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	seen.push(...(await seams(page, 'board')));

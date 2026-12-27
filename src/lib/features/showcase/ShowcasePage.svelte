@@ -321,13 +321,16 @@
 	/* Room for the longest words, so the app over them never changes size. */
 	.words {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: start;
 		gap: var(--space-4);
 		min-height: 6rem;
 	}
+	/* On a row of its own where the buttons would squeeze it (a small window, sidebar open). */
 	.say {
-		flex: 1;
+		flex: 1 1 14rem;
 		min-width: 0;
+		min-height: 5rem;
 	}
 	h2 {
 		margin: 0 0 var(--space-1);

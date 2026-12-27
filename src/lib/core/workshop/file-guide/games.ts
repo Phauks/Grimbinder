@@ -69,10 +69,10 @@ const FIELD_WORDS: Readonly<Record<string, string>> = {
 	other: 'Every later night’s heading.',
 	inPerson: 'At a table.',
 	online: 'In an online game.',
-	townsfolk: 'How many Townsfolk.',
-	outsider: 'How many Outsiders.',
-	minion: 'How many Minions.',
-	demon: 'How many Demons.',
+	townsfolk: 'How many of the `townsfolk` type.',
+	outsider: 'How many of the `outsider` type.',
+	minion: 'How many of the `minion` type.',
+	demon: 'How many of the `demon` type.',
 	type: 'The character type.'
 };
 

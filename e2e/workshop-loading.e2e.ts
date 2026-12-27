@@ -11,7 +11,7 @@ const item: WorkshopItem = {
 	kind: 'script',
 	name: 'Lantern Festival',
 	about: 'A script for a long winter night.',
-	game: 'botc',
+	game: 'wildheart-last-orders',
 	tags: [],
 	author: 'jonah',
 	version: FIRST_VERSION,

@@ -10,13 +10,16 @@ test.use({ serviceWorkers: 'allow' });
 // picked an update screen at launch, and an Update button in the menu. Trevor (2026-12-24): only
 // the person opens the app past an update, so the screen has no time limit. Trevor (2026-12-24):
 // "Can we allow people to read changelog of downloading items while the download commences?" He
-// picked the list on the screen; reading it stops the restart.
+// picked the list on the screen. Trevor (2026-12-26): "Add option in updater to auto-open when
+// ready"; off, the screen waits for Update now.
 
 interface FakeWindow {
 	swFound: () => void;
 	swProgress: (bytes: number, totalBytes: number, from?: 'running') => void;
 	swInstalled: () => void;
 	swFailed: () => void;
+	/** Answers a check that `holds` left open: with a newer build, or none. */
+	swAnswer: (newer: boolean) => void;
 }
 
 /**
@@ -28,10 +31,10 @@ interface FakeWindow {
  */
 async function fakeUpdates(
 	page: Page,
-	{ found = false, onAsk = false, savedGame = SAVED_GAME_VERSION } = {}
+	{ found = false, onAsk = false, holds = false, savedGame = SAVED_GAME_VERSION } = {}
 ) {
 	await page.addInitScript(
-		({ found, onAsk, savedGame }) => {
+		({ found, onAsk, holds, savedGame }) => {
 			const on: Record<string, ((event: unknown) => void)[]> = {};
 			const stateListeners: (() => void)[] = [];
 			const foundListeners: (() => void)[] = [];
@@ -51,6 +54,9 @@ async function fakeUpdates(
 				removeEventListener() {}
 			};
 			const done = !!sessionStorage.getItem('taken-over');
+			let answer = () => {};
+			// `holds`: the check stays unanswered until `swAnswer`, as on a slow connection.
+			const held = new Promise<void>((resolve) => (answer = resolve));
 			const registration = {
 				waiting: null as unknown,
 				installing: (found && !done ? next : null) as unknown,
@@ -62,7 +68,7 @@ async function fakeUpdates(
 						registration.installing = next;
 						foundListeners.forEach((listener) => listener());
 					}
-					return Promise.resolve();
+					return holds && !done ? held : Promise.resolve();
 				}
 			};
 			Object.defineProperty(navigator, 'serviceWorker', {
@@ -84,6 +90,13 @@ async function fakeUpdates(
 				stateListeners.forEach((listener) => listener());
 			};
 			Object.assign(window, {
+				swAnswer: (newer: boolean) => {
+					if (newer) {
+						registration.installing = next;
+						foundListeners.forEach((listener) => listener());
+					}
+					answer();
+				},
 				swFound: () => {
 					registration.installing = next;
 					foundListeners.forEach((listener) => listener());
@@ -99,7 +112,7 @@ async function fakeUpdates(
 				swFailed: () => end('redundant')
 			});
 		},
-		{ found, onAsk, savedGame }
+		{ found, onAsk, holds, savedGame }
 	);
 	const running = await (await page.request.get('/build-notes.json')).json();
 	await page.route('**/build-notes.json', (route) =>
@@ -119,10 +132,26 @@ const progress = (page: Page, bytes: number, total: number, from?: 'running') =>
 		([bytes, total, from]) => (window as unknown as FakeWindow).swProgress(bytes, total, from),
 		[bytes, total, from] as const
 	);
+const answer = (page: Page, newer: boolean) =>
+	page.evaluate((newer) => (window as unknown as FakeWindow).swAnswer(newer), newer);
+/** The app goes to the background for half a minute and comes back. */
+async function comeBack(page: Page) {
+	const show = (state: 'hidden' | 'visible') =>
+		page.evaluate((state) => {
+			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, state);
+	await page.evaluate(() => {
+		const now = Date.now.bind(Date);
+		Date.now = () => now() + 31_000;
+	});
+	await show('hidden');
+	await show('visible');
+}
 const screenOf = (page: Page) => page.getByTestId('launch-update');
 const takenOver = (page: Page) => page.evaluate(() => sessionStorage.getItem('taken-over'));
 
-test('an update found as the app opens shows its download, and the app starts on it', async ({
+test('an update found as the app opens shows its download, then waits for Update now', async ({
 	page
 }) => {
 	await fakeUpdates(page, { found: true });
@@ -132,15 +161,22 @@ test('an update found as the app opens shows its download, and the app starts on
 	await progress(page, 1_100_000, 1_800_000);
 	await expect(screen.getByText('1.1 MB of 1.8 MB')).toBeVisible();
 	await expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '61');
-	await expect(screen.getByRole('heading', { name: 'What' })).toBeVisible();
+	await expect(screen.getByRole('heading', { name: /^Updates/ })).toBeVisible();
 	await expect(screen.getByText('A newer change')).toBeVisible();
 	await expectWayBack(page);
 	const button = (await screen.getByRole('button').boundingBox())!;
 	expect(button.height).toBeGreaterThanOrEqual(44);
 	expect(button.y + button.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
-	const loaded = page.waitForEvent('load');
 	await sw(page, 'swInstalled');
+	const update = screen.getByRole('button', { name: 'Update now' });
+	await expect(update).toBeVisible();
+	// Coming back after a while doesn't restart it either.
+	await comeBack(page);
+	expect(await takenOver(page)).toBeNull();
+
+	const loaded = page.waitForEvent('load');
+	await update.tap();
 	await loaded;
 	expect(await takenOver(page)).toBe('1');
 	await expect(menuButton(page)).toBeVisible();
@@ -157,33 +193,35 @@ test('Open now opens the app, and the update waits behind the usual card', async
 	expect(await takenOver(page)).toBeNull();
 });
 
-test('someone reading what is new is not restarted until Update now', async ({ page }) => {
-	await page.clock.install();
+test('with Open when ready on, the app starts on the update by itself', async ({
+	page,
+	context
+}) => {
 	await fakeUpdates(page, { found: true });
 	await page.goto('/');
-	const screen = screenOf(page);
-	await screen.getByText('A newer change').hover();
-	await page.mouse.wheel(0, 100);
-	await sw(page, 'swInstalled');
-	const button = screen.getByRole('button', { name: 'Update now' });
-	await expect(button).toBeVisible();
-
-	// Nor does a while in the background, as after following one of the list's links.
-	const hide = (state: 'hidden' | 'visible') =>
-		page.evaluate((state) => {
-			Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-			document.dispatchEvent(new Event('visibilitychange'));
-		}, state);
-	await hide('hidden');
-	await page.clock.runFor(31_000);
-	await hide('visible');
-	expect(await takenOver(page)).toBeNull();
-
+	await screenOf(page).getByText('Open when ready').tap();
 	const loaded = page.waitForEvent('load');
-	await button.tap();
+	await sw(page, 'swInstalled');
 	await loaded;
 	expect(await takenOver(page)).toBe('1');
-	await expect(screen).toHaveCount(0);
+
+	// The device remembers it for the next update.
+	const again = await context.newPage();
+	await fakeUpdates(again, { found: true });
+	await again.goto('/');
+	await expect(screenOf(again).getByRole('checkbox', { name: 'Open when ready' })).toBeChecked();
+});
+
+test('turning Open when ready on while it waits opens at once @data-check', async ({ page }) => {
+	await fakeUpdates(page, { found: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toBeVisible();
+	await sw(page, 'swInstalled');
+	await expect(screenOf(page).getByRole('button', { name: 'Update now' })).toBeVisible();
+	const loaded = page.waitForEvent('load');
+	await screenOf(page).getByText('Open when ready').tap();
+	await loaded;
+	expect(await takenOver(page)).toBe('1');
 });
 
 test('a slow update holds the app until the person opens it @data-check', async ({ page }) => {
@@ -355,4 +393,44 @@ test('a device set to install after opening opens at once, with the update behin
 	await sw(again, 'swInstalled');
 	await expect(again.getByTestId('update-banner')).toBeVisible();
 	expect(await takenOver(again)).toBeNull();
+});
+
+// Trevor, 2026-12-26: "it opened to the real app for a split second before loading to the
+// updater. Should go straight to the updater".
+test('a fresh open is covered until the app has heard, then shows the update', async ({ page }) => {
+	await fakeUpdates(page, { holds: true });
+	await page.goto('/');
+	const screen = screenOf(page);
+	await expect(screen).toHaveAttribute('data-checking', '');
+	await expect(screen.getByText('Checking…')).toBeVisible();
+	await expect(screen.getByRole('button')).toBeHidden();
+
+	await answer(page, true);
+	await expect(screen).not.toHaveAttribute('data-checking');
+	await progress(page, 1_100_000, 1_800_000);
+	await expect(screen.getByRole('button', { name: 'Open now, update later' })).toBeVisible();
+});
+
+test('a fresh open with nothing new gives way to the app @data-check', async ({ page }) => {
+	await fakeUpdates(page, { holds: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toHaveAttribute('data-checking', '');
+	await answer(page, false);
+	await expect(screenOf(page)).toHaveCount(0);
+	await expect(menuButton(page)).toBeVisible();
+});
+
+test('a slow answer opens the app, and a build found later never covers it @data-check', async ({
+	page
+}) => {
+	await page.clock.install();
+	await fakeUpdates(page, { holds: true });
+	await page.goto('/');
+	await expect(screenOf(page)).toHaveAttribute('data-checking', '');
+	await page.clock.runFor(3_500);
+	await expect(screenOf(page)).toHaveCount(0);
+	await answer(page, true);
+	await sw(page, 'swInstalled');
+	await expect(page.getByTestId('update-banner')).toBeVisible();
+	await expect(screenOf(page)).toHaveCount(0);
 });

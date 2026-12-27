@@ -10,6 +10,7 @@
  * - Glossary, "Demon" and "Evil" (the usual ends: good
  *   wins when the Demon dies, evil when just 2 players live)
  */
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import type { CharacterName } from '#lib/core/data/index.ts';
 import { toSavedGame, type Command } from '#lib/core/engine/index.ts';
@@ -57,7 +58,7 @@ describe('deriveGameRecord', () => {
 		const { saved, seats } = playedGame();
 		const record = deriveGameRecord(saved, { endedAt: 5, winner: 'evil' }, gameData);
 		expect(record.script).toEqual({ name: 'Test Brewing' });
-		expect(record.game).toBe('botc');
+		expect(record.game).toBe(MAIN_GAME.id);
 		expect(record.winner).toBe('evil');
 		expect(record.role).toBe('storyteller');
 		expect(record.endedAt).toBe(5);
@@ -180,11 +181,11 @@ function record(overrides: Partial<GameRecord>): GameRecord {
 	return {
 		recordVersion: 1,
 		gameId: 'g',
-		game: 'botc',
+		game: MAIN_GAME.id,
 		role: 'storyteller',
 		createdAt: 0,
 		endedAt: 0,
-		script: { name: 'Trouble Brewing' },
+		script: { name: 'First Round' },
 		days: 3,
 		finalThree: false,
 		seats: [],
@@ -234,7 +235,7 @@ describe('historyStats', () => {
 		winner: 'good',
 		endReason: 'character:saloonowner',
 		days: 2,
-		script: { name: 'Sects & Violets', author: 'TPI' },
+		script: { name: 'Loose Talk', author: 'TPI' },
 		seats: [
 			{
 				seatId: '1',
@@ -266,9 +267,9 @@ describe('historyStats', () => {
 		const { games, players } = historyStats([a, b, c, w, w2]);
 		expect(games).toEqual([
 			{ game: 'werewolf', games: 2, wins: { good: 1, evil: 0 }, decided: 1, lastPlayed: 5 },
-			{ game: 'botc', games: 3, wins: { good: 1, evil: 1 }, decided: 2, lastPlayed: 3 }
+			{ game: MAIN_GAME.id, games: 3, wins: { good: 1, evil: 1 }, decided: 2, lastPlayed: 3 }
 		]);
-		expect(players.find((p) => p.name === 'Ana')?.mostPlayed).toBe('botc');
+		expect(players.find((p) => p.name === 'Ana')?.mostPlayed).toBe(MAIN_GAME.id);
 		// Ben: 2 of each; ties go to the most recent.
 		expect(players.find((p) => p.name === 'Ben')?.mostPlayed).toBe('werewolf');
 	});
@@ -298,8 +299,8 @@ describe('historyStats', () => {
 	it('counts games and wins per script, telling scripts apart by name and author', () => {
 		const { scripts } = historyStats([a, b, c]);
 		expect(scripts.map((s) => [s.name, s.author, s.games, s.wins])).toEqual([
-			['Trouble Brewing', undefined, 2, { good: 0, evil: 1 }],
-			['Sects & Violets', 'TPI', 1, { good: 1, evil: 0 }]
+			['First Round', undefined, 2, { good: 0, evil: 1 }],
+			['Loose Talk', 'TPI', 1, { good: 1, evil: 0 }]
 		]);
 		expect(scripts[0].lastPlayed).toBe(3);
 		// Each script's games, most recent first, for the players' feedback kept per game.
@@ -324,7 +325,7 @@ describe('historyStats', () => {
 			decided: 2,
 			wins: 2,
 			deaths: 0,
-			mostPlayed: 'botc'
+			mostPlayed: MAIN_GAME.id
 		});
 		expect(players.find((p) => p.name === 'Ben')).toMatchObject({ games: 2, wins: 0, deaths: 2 });
 	});

@@ -20,6 +20,7 @@
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import SwitchPlace from '#lib/features/room/move/SwitchPlace.svelte';
 	import { roomTransfer } from '#lib/features/room/room-transfer.svelte.ts';
 	import { sessionDialogs } from './session-dialogs.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -245,6 +246,7 @@
 		>
 			{t('room.transfer.button')}
 		</Button>
+		{#if host.code}<SwitchPlace code={host.code} />{/if}
 		<!-- The room's place in Public games (lobbies step 1). -->
 		<Button
 			variant="quiet"

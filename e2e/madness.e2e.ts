@@ -6,17 +6,17 @@ import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
 
 /**
- * Breaking madness (L84, https://wiki.bloodontheclocktower.com/Madness): the day view's
- * madness row offers what the Storyteller may do to a mad player who breaks it. The Cerenovus's
- * mad player might be executed (https://wiki.bloodontheclocktower.com/Cerenovus); for the
- * Harpy, the 1st player, the 2nd or both might die (https://wiki.bloodontheclocktower.com/Harpy).
- * With the Big Wig, each nominee chooses a player, who might die
- * (https://wiki.bloodontheclocktower.com/Big_Wig).
+ * Breaking madness (L84): the day view's
+ * madness row offers what the Storyteller may do to a mad player who breaks it. The Stage Manager's
+ * mad player might be executed; for the
+ * Finger Pointer, the 1st player, the 2nd or both might die.
+ * With the Defence Counsel, each nominee chooses a player, who might die
+ *.
  */
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
@@ -44,15 +44,17 @@ async function openDay(page: Page) {
 	return day;
 }
 
-test("the Cerenovus's mad player who breaks madness is offered for execution", async ({ page }) => {
+test("the Stage Manager's mad player who breaks madness is offered for execution", async ({
+	page
+}) => {
 	// Several characters and reminders to place first.
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Cerenovus');
-	await choose(page, 2, 'Clockmaker');
-	await putReminder(page, 'Mad', 2);
+	await choose(page, 1, 'Stage Manager');
+	await choose(page, 2, 'Surveyor');
+	await putReminder(page, 'Bluffing', 2);
 	const day = await openDay(page);
-	const row = day.locator('li[data-character="cerenovus"]');
+	const row = day.locator('li[data-character="stagemanager"]');
 	await row.getByTestId('broke-madness').tap();
 	// The day's Execution asks, with the mad player chosen.
 	const ask = page.getByRole('alertdialog', { name: 'End the day?' });
@@ -63,18 +65,20 @@ test("the Cerenovus's mad player who breaks madness is offered for execution", a
 	await expect(boardSeat(page, 'Seat 1')).not.toHaveAccessibleName(/dead/);
 });
 
-test("the Harpy's mad player who breaks madness asks who of the two dies", async ({ page }) => {
+test("the Finger Pointer's mad player who breaks madness asks who of the two dies", async ({
+	page
+}) => {
 	// Several characters and reminders to place first.
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Harpy', true);
-	await choose(page, 2, 'Clockmaker');
-	await choose(page, 3, 'Dreamer');
-	await putReminder(page, 'Mad', 2);
+	await choose(page, 1, 'Finger Pointer', true);
+	await choose(page, 2, 'Surveyor');
+	await choose(page, 3, 'Hypnotist');
+	await putReminder(page, 'Bluffing', 2);
 	await putReminder(page, '2nd', 3);
 	const day = await openDay(page);
-	await day.locator('li[data-character="harpy"]').getByTestId('broke-madness').tap();
-	const ask = page.getByRole('alertdialog', { name: 'Who dies for breaking madness?' });
+	await day.locator('li[data-character="fingerpointer"]').getByTestId('broke-madness').tap();
+	const ask = page.getByRole('alertdialog', { name: 'Who dies for not bluffing?' });
 	const deaths = ask.getByTestId('madness-deaths');
 	await expect(deaths).toContainText(/Seat 2[\s\S]*Seat 3/);
 	// Nobody is chosen to start with; the Storyteller may kill one or both.
@@ -101,7 +105,7 @@ async function trackNominations(page: Page) {
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Blood on the Clocktower' })
+		.getByRole('button', { name: 'Last Orders' })
 		.tap();
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
@@ -110,18 +114,18 @@ async function trackNominations(page: Page) {
 	await toDayOne(page);
 }
 
-test('the Big Wig asks whom a nominee chose, who might die for breaking madness (M11)', async ({
+test('the Defence Counsel asks whom a nominee chose, who might die for breaking madness (M11)', async ({
 	page
 }) => {
 	// Several characters to place first.
 	test.slow();
 	await startGame(page);
-	await choose(page, 1, 'Clockmaker');
-	await choose(page, 2, 'Dreamer');
-	await choose(page, 3, 'Oracle');
+	await choose(page, 1, 'Surveyor');
+	await choose(page, 2, 'Hypnotist');
+	await choose(page, 3, 'Gravedigger');
 	await paneButton(page, 'Session', 'Add rule');
 	const adding = page.getByRole('dialog', { name: 'Add rule' });
-	await adding.getByRole('button', { name: 'Big Wig', exact: true }).tap();
+	await adding.getByRole('button', { name: 'Defence Counsel', exact: true }).tap();
 	await expect(adding).toBeHidden();
 	await trackNominations(page);
 	// Seat 1 nominates Seat 2, who chooses Seat 3 to speak for them.
@@ -129,14 +133,16 @@ test('the Big Wig asks whom a nominee chose, who might die for breaking madness 
 	const chooser = page.getByRole('dialog', { name: 'Who did Seat 1 nominate?' });
 	await chooser.getByText('Seat 2', { exact: true }).tap();
 	await expect(chooser).toBeHidden();
-	const speaker = page.getByRole('dialog', { name: /^Big Wig: who did .*Seat 2\s?choose\?$/ });
+	const speaker = page.getByRole('dialog', {
+		name: /^Defence Counsel: who did .*Seat 2\s?choose\?$/
+	});
 	await speaker.getByText('Seat 3', { exact: true }).tap();
 	await expect(speaker).toBeHidden();
 	const day = await openDay(page);
-	const row = day.locator('li[data-character="bigwig"]').filter({ hasText: 'is mad' });
-	await expect(row).toContainText(/Seat 3.*is mad.*Seat 2.*is good/);
+	const row = day.locator('li[data-character="defencecounsel"]').filter({ hasText: 'is bluffing' });
+	await expect(row).toContainText(/Seat 3.*is bluffing.*Seat 2.*is good/);
 	await row.getByTestId('broke-madness').tap();
-	const ask = page.getByRole('alertdialog', { name: 'Who dies for breaking madness?' });
+	const ask = page.getByRole('alertdialog', { name: 'Who dies for not bluffing?' });
 	const deaths = ask.getByTestId('madness-deaths');
 	await expect(deaths).toContainText('Seat 3');
 	await deaths

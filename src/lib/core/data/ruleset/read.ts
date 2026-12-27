@@ -223,7 +223,7 @@ export function checkNoPicks(
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
 
 /**
- * `raw` as a bundled game file (`botc.json`), or as a game a script carries: its id, name,
+ * `raw` as a bundled game file (`main-game.json`), or as a game a script carries: its id, name,
  * version, source and optional about, info token cards and fonts, then its parts.
  */
 export function readGame(raw: unknown): GameRead {

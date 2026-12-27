@@ -1,18 +1,15 @@
-import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openBand, openTheme } from './theme.ts';
 
-test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
-
 test('an info token is shown full screen and only the close button hides it', async ({ page }) => {
 	await page.goto('/info-tokens');
-	await page.getByRole('button', { name: 'This is the Demon', exact: true }).tap();
+	await page.getByRole('button', { name: 'This is the Beast', exact: true }).tap();
 
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown).toBeVisible();
-	await expect(shown.getByRole('heading')).toHaveText('This is the Demon');
+	await expect(shown.getByRole('heading')).toHaveText('This is the Beast');
 	// Opaque: it covers the whole viewport.
 	const box = await shown.boundingBox();
 	const viewport = page.viewportSize();
@@ -30,14 +27,14 @@ test('an info token is shown full screen and only the close button hides it', as
 test('"You are" asks for a character, then shows its token and ability', async ({ page }) => {
 	await page.goto('/info-tokens');
 	await page.getByRole('button', { name: 'You are', exact: true }).tap();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Empath');
-	await page.getByRole('button', { name: 'Empath', exact: true }).tap();
+	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Piano Player');
+	await page.getByRole('button', { name: 'Piano Player', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown.getByRole('heading')).toHaveText('You are');
-	await expect(shown.getByRole('img', { name: /Empath token/ })).toBeVisible();
-	await expect(shown).toContainText('Each night, you learn how many of your 2 alive neighbors');
+	await expect(shown.getByRole('img', { name: /Piano Player token/ })).toBeVisible();
+	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
 	// The name and ability are the Script tab's row, under the token (Trevor, 2026-11-02).
 	await expect(shown.getByTestId('shown-character').locator('.ring-row')).toHaveCount(1);
 });
@@ -46,12 +43,12 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 	// Trevor (2026-11-14): read from across the table, "as big as the screen", picked B.
 	await page.goto('/info-tokens');
 	await page.getByRole('button', { name: 'You are', exact: true }).tap();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Empath');
-	await page.getByRole('button', { name: 'Empath', exact: true }).tap();
+	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Piano Player');
+	await page.getByRole('button', { name: 'Piano Player', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const shown = page.getByTestId('show-to-player');
 	const caption = shown.getByTestId('shown-character').locator('.caption');
-	await expect(caption).toContainText('Each night, you learn how many');
+	await expect(caption).toContainText('Learn a number: how many');
 	// The ability grows past its old largest size (1.5rem, 24px).
 	await expect
 		.poll(() => caption.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
@@ -70,7 +67,7 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 	await shown.getByRole('button', { name: 'Close' }).tap();
 
 	// A card of words alone fills the screen, and never splits a word to do it.
-	await page.getByRole('button', { name: 'This is the Demon', exact: true }).tap();
+	await page.getByRole('button', { name: 'This is the Beast', exact: true }).tap();
 	const title = shown.getByRole('heading');
 	await expect
 		.poll(() => title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
@@ -80,10 +77,10 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 		const text = el.textContent ?? '';
 		const node = [...el.querySelectorAll('*'), el]
 			.flatMap((n) => [...n.childNodes])
-			.find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes('Demon'))!;
-		const at = node.textContent!.indexOf('Demon');
+			.find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.includes('Beast'))!;
+		const at = node.textContent!.indexOf('Beast');
 		range.setStart(node, at);
-		range.setEnd(node, at + 'Demon'.length);
+		range.setEnd(node, at + 'Beast'.length);
 		return { rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, text };
 	});
 	expect(lines.rows).toBe(1);
@@ -93,24 +90,24 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 test('a shown character stops growing before its name is cut or a word breaks', async ({
 	page
 }) => {
-	// Trevor (2026-11-16): on a phone the Washerwoman read "WASH..." and her ability ran one
+	// Trevor (2026-11-16): on a phone the Barkeep read "WASH..." and her ability ran one
 	// word to a line, with the period on a line of its own.
 	await page.goto('/info-tokens');
 	await page.getByRole('button', { name: 'You are', exact: true }).tap();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Washerwoman');
-	await page.getByRole('button', { name: 'Washerwoman', exact: true }).tap();
+	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Barkeep');
+	await page.getByRole('button', { name: 'Barkeep', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const caption = page.getByTestId('shown-character').locator('.caption');
-	await expect(caption).toContainText('particular Townsfolk.');
+	await expect(caption).toContainText('a Citizen character');
 	const name = caption.locator('.band-name');
 	await expect.poll(() => name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-	// "Townsfolk." stays whole on one line.
+	// "Citizen" stays whole on one line.
 	const rows = await caption.locator('.ring-ability').evaluate((el) => {
-		const node = [...el.childNodes].find((n) => n.textContent?.includes('Townsfolk.'))!;
-		const at = node.textContent!.indexOf('Townsfolk.');
+		const node = [...el.childNodes].find((n) => n.textContent?.includes('Citizen'))!;
+		const at = node.textContent!.indexOf('Citizen');
 		const range = document.createRange();
 		range.setStart(node, at);
-		range.setEnd(node, at + 'Townsfolk.'.length);
+		range.setEnd(node, at + 'Citizen'.length);
 		return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
 	});
 	expect(rows).toBe(1);
@@ -123,7 +120,7 @@ test('a shown character stops growing before its name is cut or a word breaks', 
 });
 
 test('a shown token fits the screen at any token size', async ({ page }) => {
-	// Trevor (2026-10-19): at 150% the Sweetheart ran off the phone. Token size is for the board
+	// Trevor (2026-10-19): at 150% the Heartbreaker ran off the phone. Token size is for the board
 	// only now, so the player's view fits the token to the screen at the largest size too.
 	const settings = await openTheme(page, 'Character tokens');
 	await settings.getByRole('slider', { name: 'Character token size' }).fill('2');
@@ -132,8 +129,8 @@ test('a shown token fits the screen at any token size', async ({ page }) => {
 	await page.goto('/info-tokens');
 
 	await page.getByRole('button', { name: 'You are', exact: true }).tap();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Sweetheart');
-	await page.getByRole('button', { name: 'Sweetheart', exact: true }).tap();
+	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Heartbreaker');
+	await page.getByRole('button', { name: 'Heartbreaker', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 
 	const shown = page.getByTestId('show-to-player');
@@ -197,7 +194,7 @@ test('with "Show characters as tokens" off, a shown character is only its script
 	const settings = await openSettingsDialog(page);
 	await settings
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Blood on the Clocktower', exact: true })
+		.getByRole('button', { name: 'Last Orders', exact: true })
 		.tap();
 	await settings.getByText('Show characters as tokens', { exact: true }).tap();
 	await expect(
@@ -208,37 +205,37 @@ test('with "Show characters as tokens" off, a shown character is only its script
 
 	await page.getByRole('button', { name: 'This player is', exact: true }).tap();
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
-	await search.fill('Empath');
-	await page.getByRole('button', { name: 'Empath', exact: true }).tap();
-	await search.fill('Imp');
-	await page.getByRole('button', { name: 'Imp', exact: true }).tap();
+	await search.fill('Piano Player');
+	await page.getByRole('button', { name: 'Piano Player', exact: true }).tap();
+	await search.fill('Outlaw');
+	await page.getByRole('button', { name: 'Outlaw', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown.getByTestId('shown-rows').locator('.ring-row')).toHaveCount(2);
-	await expect(shown).toContainText('Each night, you learn how many of your 2 alive neighbors');
+	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
 	await expect(shown.getByTestId('shown-characters')).toHaveCount(0);
 	await expect(shown.getByTestId('shown-character')).toHaveCount(0);
 });
 
-test('"This player is" shows several characters, e.g. for the Dreamer', async ({ page }) => {
+test('"This player is" shows several characters, e.g. for the Hypnotist', async ({ page }) => {
 	await page.goto('/info-tokens');
 	await page.getByRole('button', { name: 'This player is', exact: true }).tap();
 	const search = page.getByRole('searchbox', { name: 'Search characters' });
-	await search.fill('Empath');
-	await page.getByRole('button', { name: 'Empath', exact: true }).tap();
-	await search.fill('Imp');
-	await page.getByRole('button', { name: 'Imp', exact: true }).tap();
+	await search.fill('Piano Player');
+	await page.getByRole('button', { name: 'Piano Player', exact: true }).tap();
+	await search.fill('Outlaw');
+	await page.getByRole('button', { name: 'Outlaw', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const shown = page.getByTestId('show-to-player');
 	// Several characters are the standard rows, name and ability (Trevor, 2026-11-14).
 	await expect(shown.getByTestId('shown-rows').locator('.ring-row')).toHaveCount(2);
-	await expect(shown).toContainText('Each night, you learn how many of your 2 alive neighbors');
-	await expect(shown).toContainText('Each night*, choose a player: they die.');
+	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
+	await expect(shown).toContainText('Nights 2+: Pick 1 player. They die.');
 	await expect(shown.getByTestId('shown-character')).toHaveCount(0);
 	expect(await shown.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
-test("a character's own card is filled in and shown, e.g. the Mezepheles's secret word", async ({
+test("a character's own card is filled in and shown, e.g. the Tempter's secret word", async ({
 	page
 }) => {
 	await page.goto('/info-tokens');
@@ -248,10 +245,10 @@ test("a character's own card is filled in and shown, e.g. the Mezepheles's secre
 		'Only used while the character is in play.'
 	);
 	await page.keyboard.press('Escape');
-	await page.getByRole('button', { name: 'Your Secret Word is (Mezepheles)', exact: true }).tap();
+	await page.getByRole('button', { name: 'Your Secret Word is (Tempter)', exact: true }).tap();
 	// The card's words as the title, its character below, no brackets (Trevor, 2026-10-18).
-	const dialog = page.getByRole('dialog', { name: /Mezepheles\s*Your Secret Word is$/ });
-	await expect(dialog).toContainText('Mezepheles');
+	const dialog = page.getByRole('dialog', { name: /Tempter\s*Your Secret Word is$/ });
+	await expect(dialog).toContainText('Tempter');
 	await dialog.getByRole('textbox', { name: 'Word' }).fill('lantern');
 	await dialog.getByRole('textbox', { name: 'Word' }).press('Enter');
 	const shown = page.locator('[data-testid="show-to-player"][open]');
@@ -259,7 +256,7 @@ test("a character's own card is filled in and shown, e.g. the Mezepheles's secre
 	await expect(shown).toContainText('lantern');
 	await shown.getByRole('button', { name: 'Close' }).tap();
 	// The word is kept for the next time.
-	await page.getByRole('button', { name: 'Your Secret Word is (Mezepheles)', exact: true }).tap();
+	await page.getByRole('button', { name: 'Your Secret Word is (Tempter)', exact: true }).tap();
 	await expect(dialog.getByRole('textbox', { name: 'Word' })).toHaveValue('lantern');
 });
 
@@ -305,7 +302,7 @@ test("Share blurs what is behind it, on setup's Characters screen as on the boar
 	// Trevor, 2026-10-26 (playtest): players look at the join code, so nothing behind it may be
 	// read. The player view itself is already opaque.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const blurred = () =>

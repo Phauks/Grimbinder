@@ -29,9 +29,12 @@ test("a day's bar opens what happened on it", async ({ page }) => {
 
 	const day = page.getByRole('dialog', { name: 'Monday, December 14' });
 	await expect(day).toContainText("8:14 PMOur checks couldn't reach online games.");
-	await page.getByRole('button', { name: 'Day after' }).tap();
+	await expect(page.getByRole('button', { name: 'Day before' })).toHaveText('December 13');
+	const after = page.getByRole('button', { name: 'Day after, December 15' });
+	await expect(after).toHaveText('December 15');
+	await after.tap();
 	const next = page.getByRole('dialog', { name: 'Tuesday, December 15' });
-	await expect(next).toContainText('Nothing went wrong.');
+	await expect(next).toContainText('No events.');
 	await next.getByRole('button', { name: 'Close' }).tap();
 	await expect(next).toBeHidden();
 
@@ -43,4 +46,27 @@ test("a day's bar opens what happened on it", async ({ page }) => {
 	await expect(day).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(day).toBeHidden();
+});
+
+test("Refresh shows the newest checks, and says when it couldn't", async ({ page }) => {
+	let answer: StatusRecord | undefined = { ...record, checkedAt: now - MINUTE };
+	await page.route('https://status.example.com/', (route) =>
+		answer
+			? route.fulfill({ contentType: 'text/html', body: statusPage(answer, now, 'UTC', 'n') })
+			: route.abort()
+	);
+	await page.goto('https://status.example.com/');
+	const told = page.getByRole('status');
+	await expect(told).toHaveText('Checked at 2:59 PM UTC. Updates every minute.');
+
+	answer = { ...record, problems: [{ from: now, down: [{ part: 'calls', from: now }] }] };
+	const refresh = page.getByRole('button', { name: 'Refresh' });
+	await refresh.tap();
+	await expect(told).toHaveText('Checked at 3:00 PM UTC. Updates every minute.');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/calls/);
+
+	answer = undefined;
+	await refresh.tap();
+	await expect(told).toHaveText("Couldn't refresh. Check your connection.");
+	await expect(refresh).not.toHaveAttribute('aria-busy');
 });

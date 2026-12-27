@@ -83,6 +83,11 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	expect(await rows.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 	await maker.getByLabel('Numbers', { exact: true }).fill('#1b2440');
 	await maker.getByText('Hand ticks from seat to seat', { exact: true }).tap();
+	// A bulb for each player round its edge, in place of a line.
+	await expect(page.getByTestId('vote-rim')).toHaveAttribute('data-rim', 'lines');
+	await maker.getByText('Bulbs', { exact: true }).tap();
+	await expect(page.getByTestId('vote-rim')).toHaveAttribute('data-rim', 'bulbs');
+	await maker.getByText('Segments', { exact: true }).tap();
 	await page.screenshot({ path: `test-results/clock-maker-${info.project.name}.png` });
 	await confirm.tap();
 	await expect(maker).toBeHidden();
@@ -97,6 +102,8 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	for (const screen of [page, cat]) {
 		await expect.poll(() => styleOf(dial(screen), 'backgroundImage')).toContain('data:image/');
 		await expect(dial(screen)).toHaveCSS('color', 'rgb(27, 36, 64)');
+		await expect(screen.getByTestId('vote-rim')).toHaveAttribute('data-rim', 'segments');
+		await expect(screen.getByTestId('saloon-clock')).toHaveCount(0);
 		await expect(screen.getByTestId('vote-count')).toContainText('0');
 	}
 	// The app's own count still runs on it.
@@ -115,7 +122,7 @@ test('a clock made from pictures is on the board and on the phones', async ({
 	const again = await openBoardTheme(page, 'Board');
 	await again.getByRole('combobox', { name: 'Nomination clock' }).tap();
 	await page.getByRole('option', { name: 'Built in' }).tap();
-	await expect.poll(() => styleOf(dial(cat), 'backgroundImage')).not.toContain('data:');
+	await expect(cat.getByTestId('saloon-clock')).toBeVisible();
 });
 
 test('every part of a clock is on the board and the phones, and the Town Square plays its sounds', async ({
@@ -224,7 +231,7 @@ test(
 	'a clock is published, seen at work on its page and used by someone else',
 	{ tag: '@data-check' },
 	async ({ browser }) => {
-		const author = await signedIn(browser, 'clockmaker');
+		const author = await signedIn(browser, 'surveyor');
 		const name = `Full moon ${Date.now().toString(36)}`;
 		await author.page.goto('/library');
 		await author.page.getByLabel('Script file').setInputFiles({
@@ -238,7 +245,7 @@ test(
 		await expect(opened.getByTestId('clock-preview')).toBeVisible();
 		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
-		await publish.getByLabel("What's new").fill('First version.');
+		await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 		await sayNoAi(publish);
 		await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);

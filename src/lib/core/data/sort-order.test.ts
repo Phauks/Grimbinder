@@ -1,8 +1,5 @@
-/**
- * TPI's Sort Order: https://bloodontheclocktower.com/blogs/news/sort-order-sao-update
- */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	SORT_ORDER_PHRASES,
 	compareSortOrder,
@@ -10,7 +7,7 @@ import {
 	sortOrderRank
 } from './sort-order.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const ids = (...list: string[]) =>
 	sortByStandardOrder(list.map((id) => data.byId.get(id)!)).map((c) => c.id);
 
@@ -22,11 +19,8 @@ describe('sortOrderRank', () => {
 		expect(sortOrderRank('Each night, choose a player')).toBe(
 			SORT_ORDER_PHRASES.indexOf('Each night')
 		);
-		expect(sortOrderRank('If you are “mad” about something')).toBe(
-			SORT_ORDER_PHRASES.indexOf('If you are "mad"')
-		);
-		expect(sortOrderRank('If the Demon dies, something')).toBe(
-			SORT_ORDER_PHRASES.indexOf('If the Demon dies')
+		expect(sortOrderRank('Once, at night: Pick 1 player.')).toBe(
+			SORT_ORDER_PHRASES.indexOf('Once, at night')
 		);
 	});
 
@@ -38,29 +32,38 @@ describe('sortOrderRank', () => {
 
 describe('compareSortOrder', () => {
 	it('puts Townsfolk, Outsiders, Minions and Demons in that order', () => {
-		expect(ids('imp', 'baron', 'butler', 'chef')).toEqual(['chef', 'butler', 'baron', 'imp']);
+		expect(ids('outlaw', 'railroadtycoon', 'hiredhand', 'cardcounter')).toEqual([
+			'cardcounter',
+			'hiredhand',
+			'railroadtycoon',
+			'outlaw'
+		]);
 	});
+
+	const townsfolk = (name: string, ability: string) => ({
+		name,
+		ability,
+		type: 'townsfolk' as const
+	});
+	const names = (...list: ReturnType<typeof townsfolk>[]) =>
+		[...list].sort(compareSortOrder).map((c) => c.name);
 
 	it('orders by opening phrase before length', () => {
-		// "You start knowing" (Washerwoman) comes before "Each night" (Empath).
-		expect(ids('empath', 'washerwoman')).toEqual(['washerwoman', 'empath']);
-		// "Each night" (Empath) before "Each night*" (Monk).
-		expect(ids('monk', 'empath')).toEqual(['empath', 'monk']);
+		const start = townsfolk('Start', 'You start knowing something rather long about the town.');
+		const night = townsfolk('Night', 'Each night, you learn a player.');
+		const later = townsfolk('Later', 'Each night*, you learn one.');
+		expect(names(later, night, start)).toEqual(['Start', 'Night', 'Later']);
 	});
 
-	// The article's example: the Monk and the Gambler have equally long abilities, so the
-	// shorter name comes first.
 	it('breaks equal lengths by name length, then alphabetically', () => {
-		const monk = data.byId.get('monk')!;
-		const gambler = data.byId.get('gambler')!;
-		expect(monk.ability.length).toBe(gambler.ability.length);
-		expect(sortOrderRank(monk.ability)).toBe(sortOrderRank(gambler.ability));
-		expect(ids('gambler', 'monk')).toEqual(['monk', 'gambler']);
+		const long = townsfolk('Watchman', 'Each night*, choose a player.');
+		const short = townsfolk('Guard', 'Each night*, choose a player.');
+		expect(names(long, short)).toEqual(['Guard', 'Watchman']);
 		const same = { type: 'townsfolk' as const, ability: 'You x.' };
 		expect(compareSortOrder({ ...same, name: 'Bbb' }, { ...same, name: 'Aaa' })).toBeGreaterThan(0);
 	});
 
-	it('sorts every official character without error, by type first', () => {
+	it('sorts every character of the main game without error, by type first', () => {
 		const sorted = sortByStandardOrder(data.characters);
 		expect(sorted).toHaveLength(data.characters.length);
 		const types = sorted.map((c) => c.type);

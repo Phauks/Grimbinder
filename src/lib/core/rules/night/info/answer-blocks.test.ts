@@ -24,7 +24,7 @@ function custom(answers: Record<string, unknown>): Character {
 		{ id: 'bellringer', name: 'Bellringer', team: 'townsfolk', ability: 'x', rules: { answers } },
 		'[0]',
 		issues,
-		{ strict: false, scriptFields: true }
+		{ scriptFields: true }
 	)!;
 	expect(issues.list).toEqual([]);
 	return c;

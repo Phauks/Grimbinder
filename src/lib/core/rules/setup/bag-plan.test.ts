@@ -1,6 +1,6 @@
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 import { describe, expect, it } from 'vitest';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameCast, testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import {
 	newGame,
 	run,
@@ -444,7 +444,7 @@ describe('a character picked and never dealt that has its own setup token', () =
 });
 
 describe('the draw', () => {
-	// A 5-player Trouble Brewing-style bag with a Drunk, built with BuildBag.
+	// A 5-player First Round-style bag with a Drunk, built with BuildBag.
 	function drawGame() {
 		const { session, ctx, seats } = newGame(5, { ctx: testContext({ seed: 7 }) });
 		const bag = plan(
@@ -631,21 +631,19 @@ describe('the draw', () => {
 // the setup changes (Railroad Tycoon,
 // Pony Express Rider) or exclusive jinxes in play.
 describe('validRandomSelection', () => {
-	const editions = ['tb', 'bmr', 'snv'] as const;
+	const scripts = ['first-round', 'bad-blood', 'loose-talk'] as const;
 	const seeded = (seed: number) => () => {
 		seed = (seed * 1664525 + 1013904223) % 4294967296;
 		return seed / 4294967296;
 	};
-	for (const edition of editions) {
-		const characters = [...data.byId.values()].filter(
-			(c) => c.edition === edition && c.type !== 'traveller'
-		);
+	for (const id of scripts) {
+		const { characters } = testGameScript(id);
 		const scriptOrder = characters.map((c) => c.id);
 		const jinxes = scriptFacts(characters, data.jinxes).jinxes;
 		it.each([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])(
-			`${edition}: every random selection for %i players is valid`,
+			`${id}: every random selection for %i players is valid`,
 			(players) => {
-				const random = seeded(players * 31 + edition.length);
+				const random = seeded(players * 31 + id.length);
 				for (let i = 0; i < 60; i++) {
 					const input = { players, scriptCharacters: characters, scriptOrder, lookup, jinxes };
 					const result = validRandomSelection({ ...input, selection: {}, random });
@@ -658,12 +656,11 @@ describe('validRandomSelection', () => {
 	}
 
 	// Trevor, 2026-10-31: everyone past 15 is a Traveller
-	// (Setup), from any edition
-	// (Travellers): a script listing none still gets them.
+	// from any script: one listing none still gets them.
 	it.each([16, 18, 20])('a script with no Travellers still fills %i players', (players) => {
 		const travellers = [...data.byId.values()].filter((c) => c.type === 'traveller');
-		const tb = travellers.filter((c) => c.edition === 'tb');
-		const others = travellers.filter((c) => c.edition !== 'tb');
+		const own = testGameCast('first-round').filter((c) => c.type === 'traveller');
+		const others = travellers.filter((c) => !own.includes(c));
 		const random = seeded(players);
 		for (let i = 0; i < 20; i++) {
 			const input = { players, scriptCharacters: TB, scriptOrder: TB.map((c) => c.id), lookup };
@@ -671,15 +668,15 @@ describe('validRandomSelection', () => {
 				...input,
 				selection: {},
 				random,
-				fallbackTravellers: [tb, others]
+				fallbackTravellers: [own, others]
 			});
 			expect(result.ok).toBe(true);
 			if (!result.ok) continue;
 			const picked = Object.keys(result.selection).filter((id) => lookup(id)?.type === 'traveller');
 			expect(picked).toHaveLength(players - 15);
-			// The edition's Travellers come first, the rest only once they run out.
-			expect(picked.filter((id) => lookup(id)?.edition === 'tb')).toHaveLength(
-				Math.min(players - 15, tb.length)
+			// The first group's Travellers come first, the rest only once they run out.
+			expect(picked.filter((id) => own.some((c) => c.id === id))).toHaveLength(
+				Math.min(players - 15, own.length)
 			);
 		}
 	});
@@ -718,22 +715,14 @@ describe('validRandomSelection', () => {
 	it('a game whose types all come from the bag has no one to add beyond the table', () => {
 		const all = [...data.byId.values()];
 		const fallguy = data.byId.get('fallguy')!;
-		expect(recommendedTravellers([fallguy], 'tb', all, WEREWOLF)).toEqual([]);
+		expect(recommendedTravellers([fallguy], WEREWOLF)).toEqual([]);
 		expect(moreTravellers([], all, WEREWOLF)).toEqual([]);
 	});
 
-	it("lists the recommended Travellers: the script's own, then its edition's", () => {
-		const all = [...data.byId.values()];
+	it("recommends the script's own Travellers", () => {
 		const latecaller = data.byId.get('latecaller')!;
-		const ids = recommendedTravellers([...TB, latecaller], 'tb', all).map((c) => c.id);
-		expect(ids[0]).toBe('latecaller');
-		expect(ids.slice(1).sort()).toEqual(
-			all
-				.filter((c) => c.type === 'traveller' && c.edition === 'tb')
-				.map((c) => c.id)
-				.sort()
-		);
-		expect(recommendedTravellers(TB, undefined, all)).toEqual([]);
+		expect(recommendedTravellers([...TB, latecaller])).toEqual([latecaller]);
+		expect(recommendedTravellers(TB)).toEqual([]);
 	});
 
 	it('says why instead of choosing when nothing fits', () => {
@@ -790,9 +779,7 @@ describe('validRandomSelection', () => {
 
 	// Trevor, 2026-10-19: locked characters stay in play through every Random.
 	it('keeps locked characters and stays valid around them', () => {
-		const characters = [...data.byId.values()].filter(
-			(c) => c.edition === 'tb' && c.type !== 'traveller'
-		);
+		const characters = testGameCast('first-round');
 		const scriptOrder = characters.map((c) => c.id);
 		const locked = { railroadtycoon: 1, impostor: 1, pianoplayer: 1 };
 		for (let i = 0; i < 60; i++) {
@@ -806,7 +793,7 @@ describe('validRandomSelection', () => {
 	});
 
 	it('says why when the locked characters make a valid selection impossible', () => {
-		const characters = [...data.byId.values()].filter((c) => c.edition === 'tb');
+		const characters = testGameCast('first-round');
 		const result = validRandomSelection({
 			players: 7,
 			selection: { outlaw: 1, apothecary: 1, spy: 1 },

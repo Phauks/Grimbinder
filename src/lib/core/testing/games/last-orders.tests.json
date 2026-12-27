@@ -25567,12 +25567,6 @@
 							]
 						}
 					]
-				},
-				{
-					"probe": "gameEnds",
-					"at": "0.holds.0.wiki",
-					"not": true,
-					"is": null
 				}
 			]
 		},
@@ -26217,12 +26211,6 @@
 							]
 						}
 					]
-				},
-				{
-					"probe": "gameEnds",
-					"at": "0.holds.0.wiki",
-					"not": true,
-					"is": null
 				}
 			]
 		},
@@ -26771,12 +26759,6 @@
 							]
 						}
 					]
-				},
-				{
-					"probe": "gameEnds",
-					"at": "0.holds.0.wiki",
-					"not": true,
-					"is": null
 				}
 			]
 		},

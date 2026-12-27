@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { goTo } from './shell.ts';
 
@@ -98,7 +99,7 @@ test.describe('on a computer', () => {
 			'Versions',
 			'Checksums'
 		]);
-		await expect(row(page, 'Free 720p video in calls you host').getByRole('cell')).toHaveText([
+		await expect(row(page, 'Free 1080p video in calls you host').getByRole('cell')).toHaveText([
 			'No',
 			/With fast internet/
 		]);
@@ -106,7 +107,7 @@ test.describe('on a computer', () => {
 			'Included',
 			/Coming soon/
 		]);
-		await expect(main.getByText('a call of 13 needs about 19 Mbps upload')).toBeVisible();
+		await expect(main.getByText('a call of 13 needs about 28 Mbps upload')).toBeVisible();
 		await expect(main.getByText('Version 1.0.7 · 11.4 MB · .exe')).toBeVisible();
 
 		// No browser prompt has come yet, so the button says where the browser keeps it.
@@ -140,7 +141,84 @@ test.describe('on a computer', () => {
 			'/api/app/file/windows/1.0.6'
 		);
 		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(3);
-		await expect(main.getByText('Get-FileHash *')).toBeVisible();
+	});
+
+	// Trevor (2026-12-27): "allow users to use the app to do the hash check".
+	test('says whether a downloaded file is one of ours, and which', async ({ page }) => {
+		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
+		const newest = Buffer.from('the newest installer');
+		const older = Buffer.from('the one before that');
+		const sum = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+		const serve = (bytes: Buffer) => (route: Route) =>
+			route.fulfill({
+				headers: {
+					'App-Version': '1.0.7',
+					'Content-Length': String(bytes.length),
+					'File-SHA256': sum(bytes)
+				},
+				body: bytes
+			});
+		await page.route('**/api/app/file/*', serve(Buffer.from('another system')));
+		await page.route('**/api/call-host/program/*', serve(Buffer.from('the call program')));
+		await page.route('**/api/app/file/windows', serve(newest));
+		await page.route('**/api/app/versions', (route) =>
+			route.fulfill({
+				json: [
+					{
+						version: '1.0.6',
+						at: '2026-12-30T12:00:00Z',
+						files: [{ file: 'windows', size: older.length, hash: sum(older) }]
+					}
+				]
+			})
+		);
+		const sent: string[] = [];
+		page.on('request', (request) => {
+			if (request.postData()?.includes('installer')) sent.push(request.url());
+		});
+		await page.goto('/downloads');
+		const box = page.getByTestId('downloads-check');
+		await expect(page.getByTestId('downloads-checksums')).toContainText(sum(newest));
+		await expect(page.getByTestId('downloads-versions').first()).toContainText('1.0.6');
+		const tall = (await box.boundingBox())!.height;
+		const choose = async (buffer: Buffer) => {
+			const chooser = page.waitForEvent('filechooser');
+			await box.getByRole('button', { name: 'Choose file' }).click();
+			await (await chooser).setFiles({ name: 'setup.exe', mimeType: 'application/x-exe', buffer });
+		};
+
+		await choose(newest);
+		await expect(box).toContainText(/It matches.*1\.0\.7 · Windows · setup\.exe/s);
+		await choose(older);
+		await expect(box).toContainText(/It matches.*1\.0\.6 · Windows · setup\.exe/s);
+		// Of the same size, and of another.
+		for (const changed of ['the newest installe!', 'something else'])
+			for (const file of [Buffer.from(changed), newest]) {
+				await choose(file);
+				await expect(box).toContainText(file === newest ? 'It matches' : 'Delete it and download');
+			}
+		expect((await box.boundingBox())!.height).toBe(tall);
+
+		const dropped = await page.evaluateHandle(() => {
+			const data = new DataTransfer();
+			data.items.add(new File(['not ours'], 'other.exe'));
+			return data;
+		});
+		await page.getByRole('main').dispatchEvent('drop', { dataTransfer: dropped });
+		await expect(box).toContainText('It doesn’t match any of our files');
+		await expect(box).toContainText('other.exe');
+		expect(sent).toEqual([]);
+	});
+
+	test('says when it can’t check a file', async ({ page }) => {
+		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
+		await page.route(/api\/(app|call-host)\//, (route) => route.abort());
+		await page.goto('/downloads');
+		const box = page.getByTestId('downloads-check');
+		await box
+			.locator('input')
+			.setInputFiles({ name: 'setup.exe', mimeType: '', buffer: Buffer.from('any') });
+		await expect(box).toContainText('Couldn’t check it');
 	});
 });
 

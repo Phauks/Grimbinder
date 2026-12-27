@@ -3,11 +3,10 @@
  * 2026-12-17: "modes will need to be verified against a version number of the game, in case
  * there are updates").
  */
+import { standardFor } from './library/standard.ts';
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { checkGames, currentGame, gameFit } from './games.ts';
-import { STANDARD } from './registry.ts';
 import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
@@ -23,10 +22,10 @@ const issues = (games: unknown): string[] => {
 };
 
 describe('gameFit', () => {
-	const file = { games: [{ id: 'botc', version: 1 }] };
+	const file = { games: [{ id: MAIN_GAME.id, version: 1 }] };
 
 	// A game that says nothing of its older versions.
-	const plain = { ...BOTC, fitsFrom: undefined };
+	const plain = { ...MAIN_GAME, fitsFrom: undefined };
 
 	it('fits the game and version it names', () => {
 		expect(gameFit(file, { ...plain, version: 1 })).toBe('fits');
@@ -34,14 +33,14 @@ describe('gameFit', () => {
 
 	it('is for older or newer rules when the game has another version', () => {
 		expect(gameFit(file, { ...plain, version: 2 })).toBe('older');
-		expect(gameFit({ games: [{ id: 'botc', version: 3 }] }, { ...plain, version: 2 })).toBe(
+		expect(gameFit({ games: [{ id: MAIN_GAME.id, version: 3 }] }, { ...plain, version: 2 })).toBe(
 			'newer'
 		);
 	});
 
 	it('fits every version from the oldest the game says still fits', () => {
-		const game = { ...BOTC, version: 5, fitsFrom: 3 };
-		const at = (version: number) => gameFit({ games: [{ id: 'botc', version }] }, game);
+		const game = { ...MAIN_GAME, version: 5, fitsFrom: 3 };
+		const at = (version: number) => gameFit({ games: [{ id: MAIN_GAME.id, version }] }, game);
 		expect([2, 3, 4, 5, 6].map(at)).toEqual(['older', 'fits', 'fits', 'fits', 'newer']);
 	});
 
@@ -57,7 +56,7 @@ describe('gameFit', () => {
 
 describe('checkGames', () => {
 	it('takes games the app plays, each once, at a whole version', () => {
-		expect(issues([currentGame(BOTC), currentGame(WEREWOLF)])).toEqual([]);
+		expect(issues([currentGame(MAIN_GAME), currentGame(WEREWOLF)])).toEqual([]);
 	});
 
 	it('lists every problem with its path', () => {
@@ -68,14 +67,14 @@ describe('checkGames', () => {
 		expect(
 			issues([
 				{ id: 'My Game', version: 1 },
-				{ id: 'botc', version: 1.5 },
-				{ id: 'botc', version: 1 },
+				{ id: MAIN_GAME.id, version: 1.5 },
+				{ id: MAIN_GAME.id, version: 1 },
 				'x'
 			])
 		).toEqual([
 			'games[0].id: must be a game’s id: lower-case letters, digits and dashes',
 			'games[1].version: must be a whole number from 1',
-			'games[2].id: names botc twice',
+			'games[2].id: names ' + MAIN_GAME.id + ' twice',
 			'games[3]: must be { "id": …, "version": … }'
 		]);
 	});
@@ -95,11 +94,12 @@ describe('checkGames', () => {
 describe('the app’s own modes and rules', () => {
 	it('are written for a version of Blood on the Clocktower that still fits', () => {
 		for (const file of [...ALL_MODES, ...SPECIAL_RULES])
-			expect(gameFit(file, BOTC), file.id).toBe('fits');
+			expect(gameFit(file, MAIN_GAME), file.id).toBe('fits');
 	});
 
-	it('Standard changes nothing, so it plays every game', () => {
-		for (const ruleset of ALL_RULESETS) expect(gameFit(STANDARD, ruleset)).toBe('fits');
+	it('each game has its own Standard, which plays it', () => {
+		for (const ruleset of [MAIN_GAME, WEREWOLF, BAR_THE_DOORS])
+			expect(gameFit(standardFor(ruleset), ruleset)).toBe('fits');
 	});
 
 	it('none is offered for a game they aren’t written for', () => {

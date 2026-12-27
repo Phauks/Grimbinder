@@ -1,12 +1,10 @@
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
-import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
 import { movedTo } from '#lib/core/data/ruleset/moved-games.ts';
 import { gameOptions, ownGameIdOf } from '#lib/features/modes/game-choice.ts';
 import { knownGameName } from '#lib/features/modes/game-names.ts';
 
 /** Whether every device can say what the game with this id is called. */
-const knownEverywhere = (id: string): boolean =>
-	id === FIRST_GAME.id || isBundledGame(id) || movedTo(id) !== undefined;
+const knownEverywhere = (id: string): boolean => id === FIRST_GAME.id || movedTo(id) !== undefined;
 
 /**
  * The games of this device that other people can be asked to play, by id: one made here is

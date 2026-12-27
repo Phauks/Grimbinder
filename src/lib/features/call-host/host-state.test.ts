@@ -19,9 +19,9 @@ describe('the call host window', () => {
 	it('shows the call the engine carries', () => {
 		const state = after(
 			{ type: 'status', status: 'hosting', code: '670214' },
-			{ type: 'figures', up: 4.2, game: 'Trouble Brewing', people: [{ name: 'Ann', relay: true }] }
+			{ type: 'figures', up: 4.2, game: 'First Round', people: [{ name: 'Ann', relay: true }] }
 		);
-		expect(state).toMatchObject({ status: 'hosting', code: '670214', game: 'Trouble Brewing' });
+		expect(state).toMatchObject({ status: 'hosting', code: '670214', game: 'First Round' });
 		expect(state.people).toEqual([{ name: 'Ann', relay: true }]);
 	});
 

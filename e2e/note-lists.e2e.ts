@@ -12,7 +12,7 @@ const lines = (box: Locator) => () => box.evaluate((el) => (el as HTMLElement).i
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/play');
-	await page.getByRole('button', { name: 'Trouble Brewing' }).tap({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'First Round' }).tap({ timeout: 15_000 });
 	await openNotes(page);
 	await page.getByRole('button', { name: 'New note' }).tap();
 });
@@ -24,30 +24,34 @@ test('a typed list carries on with Enter and ends on an empty item', async ({ pa
 	await expect(sheet.getByRole('button', { name: /list/i })).toHaveCount(0);
 
 	await text.tap();
-	await page.keyboard.type('- Ana claims Chef');
+	await page.keyboard.type('- Ana claims Card Counter');
 	await page.keyboard.press('Enter');
-	await page.keyboard.type('Ben claims Empath');
-	await expect.poll(lines(text)).toBe('- Ana claims Chef\n- Ben claims Empath');
+	await page.keyboard.type('Ben claims Piano Player');
+	await expect.poll(lines(text)).toBe('- Ana claims Card Counter\n- Ben claims Piano Player');
 
 	// Enter on an empty item ends the list.
 	await page.keyboard.press('Enter');
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('Night 1');
-	await expect.poll(lines(text)).toBe('- Ana claims Chef\n- Ben claims Empath\nNight 1');
-
-	await page.keyboard.press('Enter');
-	await page.keyboard.type('1) Poisoner');
-	await page.keyboard.press('Enter');
-	await page.keyboard.type('Imp');
 	await expect
 		.poll(lines(text))
-		.toBe('- Ana claims Chef\n- Ben claims Empath\nNight 1\n1) Poisoner\n2) Imp');
+		.toBe('- Ana claims Card Counter\n- Ben claims Piano Player\nNight 1');
+
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('1) Apothecary');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('Outlaw');
+	await expect
+		.poll(lines(text))
+		.toBe(
+			'- Ana claims Card Counter\n- Ben claims Piano Player\nNight 1\n1) Apothecary\n2) Outlaw'
+		);
 
 	// The list is the text itself, so the note keeps it as written.
 	await noteTitle(sheet).fill('Claims');
 	await leaveNote(page);
 	await expectNotes(page, [
-		'Claims: - Ana claims Chef\n- Ben claims Empath\nNight 1\n1) Poisoner\n2) Imp'
+		'Claims: - Ana claims Card Counter\n- Ben claims Piano Player\nNight 1\n1) Apothecary\n2) Outlaw'
 	]);
 });
 

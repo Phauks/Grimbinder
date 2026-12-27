@@ -8,13 +8,13 @@ import { openPane } from './players.ts';
 // into single format, as decided by previous None for announcements". Every empty state is
 // NoneState: an icon and what is missing, inset to where a row's text starts (2026-12-23).
 
-test('an empty Fabled section shows the shared None, not a dashed slot', async ({ page }) => {
+test('an empty Omens section shows the shared None, not a dashed slot', async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await openStep(page, 'Characters');
-	const fabled = page.getByRole('button', { name: 'Fabled', exact: true });
+	const fabled = page.getByRole('button', { name: 'Omens', exact: true });
 	await fabled.tap();
 	await expect(fabled).toHaveAttribute('aria-expanded', 'true');
 	const section = page.locator(`[id="${await fabled.getAttribute('aria-controls')}"]`);

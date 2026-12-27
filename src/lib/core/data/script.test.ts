@@ -3,10 +3,8 @@
  * Pocket Grimoire (03-issues-and-requests.md PG 190, PG 195, PG 127, PG 111, PG 153).
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import {
-	editionScript,
-	findEdition,
 	fromScript,
 	loadScript,
 	loadScriptText,
@@ -17,7 +15,7 @@ import { addTestGames, BAR_THE_DOORS } from '#lib/core/testing/games/index.ts';
 
 addTestGames();
 
-const data = committedGameData();
+const data = testGameData();
 const ids = (r: ScriptLoadResult) => r.script?.characters.map((c) => c.id);
 const errors = (r: ScriptLoadResult) => r.problems.filter((p) => p.severity === 'error');
 const warnings = (r: ScriptLoadResult) => r.problems.filter((p) => p.severity === 'warning');
@@ -32,44 +30,20 @@ const homebrew = {
 	reminders: ['Safe']
 };
 
-describe('official editions', () => {
-	it('loads Trouble Brewing by id with its 22 characters', () => {
-		const script = editionScript('tb', data)!;
-		expect(script.name).toBe('Trouble Brewing');
-		expect(script.characters).toHaveLength(22);
-		expect(script.characters.map((c) => c.id)).toContain('imp');
-		expect(script.characters.every((c) => c.type !== 'traveller')).toBe(true);
-	});
-
-	it('finds editions by name, forgiving case and "&"', () => {
-		expect(findEdition('Bad Moon Rising')?.id).toBe('bmr');
-		expect(findEdition('sects and violets')?.id).toBe('snv');
-		expect(findEdition('Sects & Violets')?.id).toBe('snv');
-		expect(findEdition('carousel')).toBeUndefined();
-	});
-
-	it('accepts an edition name as pasted text', () => {
-		const result = loadScriptText('  snv \n', data);
-		expect(result.ok).toBe(true);
-		expect(result.script?.edition).toBe('snv');
-		expect(result.script?.characters).toHaveLength(25);
-	});
-});
-
 describe('TPI script shapes', () => {
 	it('loads string ids, {id} objects, homebrew and _meta anywhere', () => {
 		const result = loadScript(
 			[
-				'washerwoman',
-				{ id: 'chef' },
+				'barkeep',
+				{ id: 'cardcounter' },
 				homebrew,
 				{ id: '_meta', name: 'Stormy', author: 'T' },
-				'imp'
+				'outlaw'
 			],
 			data
 		);
 		expect(result.ok).toBe(true);
-		expect(ids(result)).toEqual(['washerwoman', 'chef', 'stormwarden', 'imp']);
+		expect(ids(result)).toEqual(['barkeep', 'cardcounter', 'stormwarden', 'outlaw']);
 		expect(result.script?.name).toBe('Stormy');
 		expect(result.script?.meta.author).toBe('T');
 		expect(result.script?.homebrew).toEqual(['stormwarden']);
@@ -94,11 +68,11 @@ describe('TPI script shapes', () => {
 					description: 'A **fast** script.',
 					hideTitle: true,
 					bootlegger: ['Rule one'],
-					firstNight: ['dusk', 'minioninfo', 'demoninfo', 'poisoner', 'dawn'],
-					otherNight: ['dusk', 'Poisoner', 'imp', 'dawn']
+					firstNight: ['dusk', 'minioninfo', 'demoninfo', 'apothecary', 'dawn'],
+					otherNight: ['dusk', 'Apothecary', 'outlaw', 'dawn']
 				},
-				'poisoner',
-				'imp'
+				'apothecary',
+				'outlaw'
 			],
 			data
 		);
@@ -112,18 +86,18 @@ describe('TPI script shapes', () => {
 			description: 'A **fast** script.',
 			hideTitle: true,
 			bootlegger: ['Rule one'],
-			firstNight: ['dusk', 'minioninfo', 'demoninfo', 'poisoner', 'dawn'],
-			otherNight: ['dusk', 'poisoner', 'imp', 'dawn']
+			firstNight: ['dusk', 'minioninfo', 'demoninfo', 'apothecary', 'dawn'],
+			otherNight: ['dusk', 'apothecary', 'outlaw', 'dawn']
 		});
 	});
 
 	it('reads the game a script plays, and ignores one the app does not play', () => {
 		const werewolf = loadScript(
-			[{ id: '_meta', name: 'W', ruleset: BAR_THE_DOORS.id }, 'imp'],
+			[{ id: '_meta', name: 'W', ruleset: BAR_THE_DOORS.id }, 'outlaw'],
 			data
 		);
 		expect(werewolf.script?.meta.ruleset).toBe(BAR_THE_DOORS.id);
-		const unknown = loadScript([{ id: '_meta', name: 'U', ruleset: 'chess' }, 'imp'], data);
+		const unknown = loadScript([{ id: '_meta', name: 'U', ruleset: 'chess' }, 'outlaw'], data);
 		expect(unknown.script?.meta.ruleset).toBeUndefined();
 		expect(unknown.problems.map((p) => p.message)).toContain(
 			'Ignored the game “chess”: not one this app plays.'
@@ -131,7 +105,7 @@ describe('TPI script shapes', () => {
 	});
 
 	it('treats night number 0 as not waking', () => {
-		const result = loadScript([{ ...homebrew, firstNight: 0, otherNight: 0 }, 'imp'], data);
+		const result = loadScript([{ ...homebrew, firstNight: 0, otherNight: 0 }, 'outlaw'], data);
 		expect(result.script?.characters[0].firstNight).toBeUndefined();
 		expect(result.script?.characters[0].otherNight).toBeUndefined();
 	});
@@ -139,80 +113,60 @@ describe('TPI script shapes', () => {
 	it('collects homebrew jinxes with normalised ids', () => {
 		const result = loadScript(
 			[
-				{ ...homebrew, jinxes: [{ id: 'Fortune_Teller', reason: 'Odd.' }, { id: 'x' }] },
-				'fortuneteller',
-				'imp'
+				{ ...homebrew, jinxes: [{ id: 'Card_Reader', reason: 'Odd.' }, { id: 'x' }] },
+				'cardreader',
+				'outlaw'
 			],
 			data
 		);
 		expect(result.script?.homebrewJinxes).toEqual([
-			{ characters: ['stormwarden', 'fortuneteller'], reason: 'Odd.' }
+			{ characters: ['stormwarden', 'cardreader'], reason: 'Odd.' }
 		]);
 		expect(warnings(result).map((w) => w.message)).toContain(
-			'Ignored a jinx without both an id and a reason.'
+			'Ignored an entry in "jinxes" without both an id and a reason.'
 		);
 	});
 
 	it('lets a full object with an official id replace the official character', () => {
-		const result = loadScript([{ ...homebrew, id: 'monk', name: 'Monk (house)' }, 'imp'], data);
-		expect(result.script?.characters[0].name).toBe('Monk (house)');
-		expect(result.script?.homebrew).toEqual(['monk']);
-		expect(result.problems.some((p) => p.message.includes('own version'))).toBe(true);
-	});
-});
-
-describe('a homebrew character naming its own edition', () => {
-	// Elven Court (GrayPockets) writes "edition": "elvencourt" on its homebrew characters; the
-	// app reads `edition` as an official character, so it asked for icons that don't exist.
-	const named = {
-		...homebrew,
-		edition: 'elvencourt',
-		image: ['https://example.invalid/storm_g.png', 'https://example.invalid/storm_e.png']
-	};
-	it('loads it without an edition, so its own images are used', () => {
-		const result = loadScript([named, 'imp'], data);
-		const character = result.script?.characters[0];
-		expect(character?.edition).toBeUndefined();
-		expect(character?.image).toEqual(named.image);
-	});
-	it('drops the edition from a saved game’s homebrew character too', () => {
-		const loaded = loadScript([homebrew, 'imp'], data).script!;
-		const saved = toScript(loaded);
-		const entry = saved.entries[0];
-		if (entry.kind === 'custom') entry.character = { ...entry.character, edition: 'elvencourt' };
-		expect(fromScript(saved, data).script.characters[0].edition).toBeUndefined();
+		const result = loadScript(
+			[{ ...homebrew, id: 'deputy', name: 'Deputy (house)' }, 'outlaw'],
+			data
+		);
+		expect(result.script?.characters[0].name).toBe('Deputy (house)');
+		expect(result.script?.homebrew).toEqual(['deputy']);
+		expect(result.problems.some((p) => p.message.includes('the script’s own'))).toBe(true);
 	});
 });
 
 describe('ids in the wild', () => {
 	it('normalises underscores, spaces, capitals and apostrophes (PG 127)', () => {
 		const result = loadScript(
-			['fortune_teller', 'Scarlet Woman', "Lil' Monsta", 'DEVILS-ADVOCATE', 'imp'],
+			['card_reader', 'Right Hand', 'Baby in the Basket', 'CROOKED-JUDGE', 'outlaw'],
 			data
 		);
 		expect(result.ok).toBe(true);
 		expect(ids(result)).toEqual([
-			'fortuneteller',
-			'scarletwoman',
-			'lilmonsta',
-			'devilsadvocate',
-			'imp'
+			'cardreader',
+			'righthand',
+			'babyinthebasket',
+			'crookedjudge',
+			'outlaw'
 		]);
-		expect(result.script?.renamedIds).toMatchObject({ fortune_teller: 'fortuneteller' });
+		expect(result.script?.renamedIds).toMatchObject({ card_reader: 'cardreader' });
 	});
 
 	it('normalises underscores in homebrew ids too (PG 127)', () => {
-		const result = loadScript([{ ...homebrew, id: 'storm_warden' }, 'imp'], data);
-		expect(ids(result)).toEqual(['stormwarden', 'imp']);
+		const result = loadScript([{ ...homebrew, id: 'storm_warden' }, 'outlaw'], data);
+		expect(ids(result)).toEqual(['stormwarden', 'outlaw']);
 		expect(result.script?.renamedIds).toEqual({ storm_warden: 'stormwarden' });
 	});
 
 	it('keeps umlauts and accents usable (PG 153)', () => {
 		const result = loadScript(
-			[{ ...homebrew, id: 'brückenwärter', name: 'Brückenwärter' }, 'imp'],
+			[{ ...homebrew, id: 'brückenwärter', name: 'Brückenwärter' }, 'outlaw'],
 			data
 		);
-		expect(ids(result)).toEqual(['bruckenwarter', 'imp']);
+		expect(ids(result)).toEqual(['bruckenwarter', 'outlaw']);
 		expect(result.script?.characters[0].name).toBe('Brückenwärter');
 	});
 
@@ -221,23 +175,23 @@ describe('ids in the wild', () => {
 			[
 				{ ...homebrew, id: 'страж', name: 'Страж' },
 				{ ...homebrew, id: 'ведьма', name: 'Ведьма' },
-				'imp'
+				'outlaw'
 			],
 			data
 		);
 		expect(result.ok).toBe(true);
-		expect(ids(result)).toEqual(['homebrew1', 'homebrew2', 'imp']);
+		expect(ids(result)).toEqual(['homebrew1', 'homebrew2', 'outlaw']);
 		expect(result.script?.characters[0].name).toBe('Страж');
 		expect(warnings(result)[0].message).toContain('no Latin letters');
 	});
 
 	it('suggests the nearest id for a typo, and keeps the rest', () => {
-		const result = loadScript(['fortunetellr', 'chef', 'imp'], data);
+		const result = loadScript(['cardreadr', 'cardcounter', 'outlaw'], data);
 		expect(result.ok).toBe(false);
-		expect(ids(result)).toEqual(['chef', 'imp']);
+		expect(ids(result)).toEqual(['cardcounter', 'outlaw']);
 		expect(errors(result)[0]).toMatchObject({
-			where: 'Entry 1 (fortunetellr)',
-			message: expect.stringContaining('Did you mean Fortune Teller (fortuneteller)?')
+			where: 'Entry 1 (cardreadr)',
+			message: expect.stringContaining('Did you mean Card Reader (cardreader)?')
 		});
 	});
 });
@@ -253,7 +207,6 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 		const result = loadScript([{ id: '_meta', name: 'Only homebrew' }, homebrew, demon], data);
 		expect(result.ok).toBe(true);
 		expect(ids(result)).toEqual(['stormwarden', 'gloom']);
-		expect(result.problems.some((p) => p.message.includes('Bootlegger'))).toBe(true);
 	});
 
 	it('repairs team spellings, string numbers, string reminders and string booleans', () => {
@@ -268,7 +221,7 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 					image: 'https://example.com/i.png'
 				},
 				{ id: 'wanderer', name: 'Wanderer', team: 'Traveler', ability: 'x' },
-				'imp'
+				'outlaw'
 			],
 			data
 		);
@@ -285,7 +238,7 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 
 	it('marks bracketed setup text as a setup character', () => {
 		const result = loadScript(
-			[{ ...homebrew, ability: 'You are odd. [+1 Outsider]' }, 'imp'],
+			[{ ...homebrew, ability: 'You are odd. [+1 Outsider]' }, 'outlaw'],
 			data
 		);
 		expect(result.script?.characters[0].setup).toBe(true);
@@ -302,7 +255,7 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 						'oops'
 					]
 				},
-				'imp'
+				'outlaw'
 			],
 			data
 		);
@@ -313,38 +266,38 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 	});
 
 	it('loads a character with no ability or name, with warnings', () => {
-		const result = loadScript([{ id: 'blank', team: 'outsider' }, 'imp'], data);
+		const result = loadScript([{ id: 'blank', team: 'outsider' }, 'outlaw'], data);
 		expect(result.ok).toBe(true);
 		expect(result.script?.characters[0]).toMatchObject({ id: 'blank', name: 'blank', ability: '' });
 		expect(warnings(result)).toHaveLength(2);
 	});
 
 	it('skips a character with an unknown team and says why', () => {
-		const result = loadScript([{ ...homebrew, team: 'villager' }, 'imp'], data);
-		expect(ids(result)).toEqual(['imp']);
+		const result = loadScript([{ ...homebrew, team: 'villager' }, 'outlaw'], data);
+		expect(ids(result)).toEqual(['outlaw']);
 		expect(errors(result)[0].message).toContain('unknown character type “villager”');
 	});
 
 	it('skips nulls, numbers and nested arrays, keeping the rest', () => {
-		const result = loadScript([null, 3, ['chef'], 'chef', 'imp'], data);
-		expect(ids(result)).toEqual(['chef', 'imp']);
+		const result = loadScript([null, 3, ['cardcounter'], 'cardcounter', 'outlaw'], data);
+		expect(ids(result)).toEqual(['cardcounter', 'outlaw']);
 		expect(errors(result)).toHaveLength(3);
 	});
 
 	it('warns about duplicates and keeps the first', () => {
-		const result = loadScript(['chef', 'Chef', 'imp'], data);
-		expect(ids(result)).toEqual(['chef', 'imp']);
+		const result = loadScript(['cardcounter', 'Card Counter', 'outlaw'], data);
+		expect(ids(result)).toEqual(['cardcounter', 'outlaw']);
 		expect(warnings(result)[0].message).toContain('already on the script');
 	});
 
 	it('warns when a script has no Demon', () => {
-		const result = loadScript(['chef', 'empath'], data);
-		expect(warnings(result).map((w) => w.message)).toContain('The script has no Demon.');
+		const result = loadScript(['cardcounter', 'pianoplayer'], data);
+		expect(warnings(result).map((w) => w.message)).toContain('The script has no Beast.');
 	});
 
 	it('uses the first of two _meta entries', () => {
 		const result = loadScript(
-			[{ id: '_meta', name: 'A' }, { id: '_meta', name: 'B' }, 'imp'],
+			[{ id: '_meta', name: 'A' }, { id: '_meta', name: 'B' }, 'outlaw'],
 			data
 		);
 		expect(result.script?.name).toBe('A');
@@ -353,21 +306,28 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 
 	it('drops custom night order entries that are not on the script', () => {
 		const result = loadScript(
-			[{ id: '_meta', name: 'N', firstNight: ['dusk', 'chef', 'snitch', 'dawn'] }, 'chef', 'imp'],
+			[
+				{ id: '_meta', name: 'N', firstNight: ['dusk', 'cardcounter', 'looselips', 'dawn'] },
+				'cardcounter',
+				'outlaw'
+			],
 			data
 		);
-		expect(result.script?.meta.firstNight).toEqual(['dusk', 'chef', 'dawn']);
-		expect(warnings(result)[0].message).toContain('snitch');
+		expect(result.script?.meta.firstNight).toEqual(['dusk', 'cardcounter', 'dawn']);
+		expect(warnings(result)[0].message).toContain('looselips');
 	});
 
 	it('reads a script wrapped in an object', () => {
-		const result = loadScript({ name: 'Wrapped', author: 'Z', characters: ['chef', 'imp'] }, data);
-		expect(ids(result)).toEqual(['chef', 'imp']);
+		const result = loadScript(
+			{ name: 'Wrapped', author: 'Z', characters: ['cardcounter', 'outlaw'] },
+			data
+		);
+		expect(ids(result)).toEqual(['cardcounter', 'outlaw']);
 		expect(result.script?.name).toBe('Wrapped');
 	});
 
 	it('leaves the name empty without one, inventing none', () => {
-		expect(loadScript(['chef', 'imp'], data).script?.name).toBe('');
+		expect(loadScript(['cardcounter', 'outlaw'], data).script?.name).toBe('');
 	});
 
 	it('explains top-level shapes it cannot read', () => {
@@ -375,24 +335,26 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 			'no characters'
 		);
 		expect(errors(loadScript({ a: 1 }, data))[0].message).toContain('single { } object');
-		expect(errors(loadScript('chef', data))[0].message).toContain('string');
+		expect(errors(loadScript('cardcounter', data))[0].message).toContain('string');
 		expect(loadScript([], data).script).toBeUndefined();
 	});
 });
 
 describe('pasted text', () => {
 	it('strips a byte-order mark', () => {
-		expect(loadScriptText(String.fromCharCode(0xfeff) + '["chef","imp"]', data).ok).toBe(true);
+		expect(loadScriptText(String.fromCharCode(0xfeff) + '["cardcounter","outlaw"]', data).ok).toBe(
+			true
+		);
 	});
 
 	it('repairs curly quotes and trailing commas with warnings', () => {
-		const result = loadScriptText('[“chef”, “imp”,]', data);
-		expect(ids(result)).toEqual(['chef', 'imp']);
+		const result = loadScriptText('[“cardcounter”, “outlaw”,]', data);
+		expect(ids(result)).toEqual(['cardcounter', 'outlaw']);
 		expect(warnings(result)).toHaveLength(2);
 	});
 
 	it('reports where broken JSON breaks', () => {
-		const result = loadScriptText('[\n  "chef",\n  "imp" "x"\n]', data);
+		const result = loadScriptText('[\n  "cardcounter",\n  "outlaw" "x"\n]', data);
 		expect(result.ok).toBe(false);
 		expect(errors(result)[0].message).toMatch(
 			/not valid script JSON \(problem near line 3, column \d+\)/
@@ -406,10 +368,10 @@ describe('pasted text', () => {
 });
 
 describe('toScript and fromScript (08-script-loading.md §5.2)', () => {
-	it('turns an official edition into official entries and back', () => {
-		const loaded = editionScript('tb', data)!;
+	it('turns a script of the main game’s own characters into their ids and back', () => {
+		const loaded = testGameScript('first-round');
 		const script = toScript(loaded);
-		expect(script.meta?.name).toBe('Trouble Brewing');
+		expect(script.meta?.name).toBe('First Round');
 		expect(script.entries.every((e) => e.kind === 'official')).toBe(true);
 		expect(script.entries.map((e) => (e.kind === 'official' ? e.id : ''))).toEqual(
 			loaded.characters.map((c) => c.id)
@@ -418,7 +380,6 @@ describe('toScript and fromScript (08-script-loading.md §5.2)', () => {
 
 		const back = fromScript(script, data);
 		expect(back.missing).toEqual([]);
-		expect(back.script.edition).toBe('tb');
 		expect(back.script.characters.map((c) => c.id)).toEqual(loaded.characters.map((c) => c.id));
 	});
 
@@ -426,9 +387,9 @@ describe('toScript and fromScript (08-script-loading.md §5.2)', () => {
 		const result = loadScript(
 			[
 				{ id: '_meta', name: 'Brew' },
-				'washerwoman',
-				{ ...homebrew, jinxes: [{ id: 'imp', reason: 'Our own test jinx.' }] },
-				'imp'
+				'barkeep',
+				{ ...homebrew, jinxes: [{ id: 'outlaw', reason: 'Our own test jinx.' }] },
+				'outlaw'
 			],
 			data
 		);
@@ -443,7 +404,6 @@ describe('toScript and fromScript (08-script-loading.md §5.2)', () => {
 		const back = fromScript(script, data);
 		expect(back.script.characters).toEqual(loaded.characters);
 		expect(back.script.homebrew).toEqual(loaded.homebrew);
-		expect(back.script.edition).toBeUndefined();
 	});
 
 	it('reports official ids this build no longer knows instead of failing', () => {
@@ -451,13 +411,13 @@ describe('toScript and fromScript (08-script-loading.md §5.2)', () => {
 			{
 				meta: { name: 'Old' },
 				entries: [
-					{ kind: 'official', id: 'washerwoman' },
+					{ kind: 'official', id: 'barkeep' },
 					{ kind: 'official', id: 'gone' }
 				]
 			},
 			data
 		);
-		expect(back.script.characters.map((c) => c.id)).toEqual(['washerwoman']);
+		expect(back.script.characters.map((c) => c.id)).toEqual(['barkeep']);
 		expect(back.missing).toEqual(['gone']);
 		expect(back.script.name).toBe('Old');
 	});
@@ -468,10 +428,10 @@ describe("a custom character's rules the app can't read (M58)", () => {
 
 	it('keeps the character and its readable rules, leaving out an unknown rule', () => {
 		const result = loadScript(
-			[{ ...homebrew, rules: { ...protects, fromANewerBuild: true } }, 'imp'],
+			[{ ...homebrew, rules: { ...protects, fromANewerBuild: true } }, 'outlaw'],
 			data
 		);
-		expect(ids(result)).toEqual(['stormwarden', 'imp']);
+		expect(ids(result)).toEqual(['stormwarden', 'outlaw']);
 		expect(result.script?.characters[0].rules).toEqual(protects);
 		expect(warnings(result).map((w) => w.message)).toContainEqual(
 			expect.stringContaining('Ignored its rule "fromANewerBuild"')
@@ -481,7 +441,7 @@ describe("a custom character's rules the app can't read (M58)", () => {
 
 	it('leaves out a rule whose value the app rejects, and only that rule', () => {
 		const result = loadScript(
-			[{ ...homebrew, rules: { ...protects, kills: { by: 'nobody' } } }, 'imp'],
+			[{ ...homebrew, rules: { ...protects, kills: { by: 'nobody' } } }, 'outlaw'],
 			data
 		);
 		expect(result.script?.characters[0].rules).toEqual(protects);
@@ -496,13 +456,16 @@ describe("a custom character's rules the app can't read (M58)", () => {
 			answers: { question: 'evil-marked', wakes: 'marked', falseToken: 'False Info' },
 			changesCharacter: { types: ['townsfolk'], notMarked: 'Not Me' }
 		};
-		const result = loadScript([{ ...homebrew, rules: { ...protects, ...unmatched } }, 'imp'], data);
+		const result = loadScript(
+			[{ ...homebrew, rules: { ...protects, ...unmatched } }, 'outlaw'],
+			data
+		);
 		expect(result.script?.characters[0].rules).toEqual(protects);
 		const messages = warnings(result).map((w) => w.message);
 		for (const key of ['voter', 'answers', 'changesCharacter'])
 			expect(messages).toContainEqual(expect.stringContaining(`Ignored its rule "${key}"`));
 		const reminders = [...homebrew.reminders, 'Master', 'False Info', 'Not Me'];
-		const matched = loadScript([{ ...homebrew, reminders, rules: unmatched }, 'imp'], data);
+		const matched = loadScript([{ ...homebrew, reminders, rules: unmatched }, 'outlaw'], data);
 		expect(Object.keys(matched.script?.characters[0].rules ?? {}).sort()).toEqual(
 			Object.keys(unmatched).sort()
 		);
@@ -511,12 +474,11 @@ describe("a custom character's rules the app can't read (M58)", () => {
 
 describe('an official character written out in full (M58)', () => {
 	it('loads as the official character when its name and ability are the same', () => {
-		const monk = data.byId.get('monk')!;
+		const deputy = data.byId.get('deputy')!;
 		const result = loadScript(
-			[{ id: 'monk', name: monk.name, team: monk.type, ability: monk.ability }, 'imp'],
+			[{ id: 'deputy', name: deputy.name, team: deputy.type, ability: deputy.ability }, 'outlaw'],
 			data
 		);
 		expect(result.script?.homebrew).toEqual([]);
-		expect(result.script?.characters[0].edition).toBe(monk.edition);
 	});
 });

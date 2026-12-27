@@ -1,29 +1,17 @@
 /**
  * Scripts a game mode can be played with, chosen the same way as on New game's Standard tab:
- * the official editions, the script last played from Search, and recent custom scripts. A
+ * the first game's scripts, the script last played from Search, and recent custom scripts. A
  * mode with its own scripts (Two Towns) loads them from their links instead.
  */
 import { gameScriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
 import { gameKey } from '#lib/features/library/library-items.ts';
 import { itemLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
-import {
-	editionScript,
-	loadScript,
-	OFFICIAL_EDITIONS,
-	type GameData,
-	type LoadedScript,
-	type Script
-} from '#lib/core/data/index.ts';
-import {
-	gameScriptJson,
-	gameScripts,
-	type GameFile,
-	type SourceLink
-} from '#lib/core/modes/index.ts';
+import { loadScript, type GameData, type LoadedScript, type Script } from '#lib/core/data/index.ts';
+import { gameScripts, type GameFile, type SourceLink } from '#lib/core/modes/index.ts';
 import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { scriptGame } from '#lib/core/data/script-game.ts';
-import { customGames, OWN_GAME } from './custom-games.svelte.ts';
+import { customGames, OWN_GAME, ownScriptJson } from './custom-games.svelte.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import {
 	QUICK_PLAY_ID,
@@ -50,9 +38,9 @@ export interface ScriptChoiceOption {
 	version?: string;
 	/** The heading it is listed under in the script search. */
 	group?: 'recent' | 'library';
-	/** Where the saved script came from; undefined for the base three. */
+	/** Where the saved script came from; undefined for a script that is gone. */
 	source?: ScriptSource;
-	/** The saved script in TPI's format; undefined for the base three. */
+	/** The script in TPI's format. */
 	json?: unknown[];
 }
 
@@ -91,23 +79,20 @@ function savedOption(saved: SavedScript, value: ScriptChoice): ScriptChoiceOptio
 export function scriptChoices(): ScriptChoiceOption[] {
 	const quick = quickPlayScript.saved;
 	return [
-		...OFFICIAL_EDITIONS.map((e) => ({ value: e.id as string, label: e.name })),
+		...firstGameScripts(),
 		...(quick ? [savedOption(quick, `recent:${QUICK_PLAY_ID}`)] : []),
-		...recentScripts.list
-			.filter((s) => !s.edition)
-			.slice(0, 3)
-			.map((s) => savedOption(s, `recent:${s.scriptId}`))
+		...recentScripts.list.slice(0, 3).map((s) => savedOption(s, `recent:${s.scriptId}`))
 	];
 }
 
 /**
  * Every script the search on New game offers (Trevor, 2026-10-19: easy to reach with 50
  * scripts): the recent ones, most recently used first, then the rest of the account's
- * Library. The base three are chips beside it, so they are left out.
+ * Library.
  */
 export function searchableScripts(): ScriptChoiceOption[] {
 	const quick = quickPlayScript.saved;
-	const recent = [...(quick ? [quick] : []), ...recentScripts.list.filter((s) => !s.edition)];
+	const recent = [...(quick ? [quick] : []), ...recentScripts.list];
 	return [
 		...recent.map((s) => ({ ...savedOption(s, `recent:${s.scriptId}`), group: 'recent' as const })),
 		...profileScripts.list
@@ -150,8 +135,14 @@ export function ownGameScripts(file: GameFile): ScriptChoiceOption[] {
 		label: script.name,
 		...(script.author ? { author: script.author } : {}),
 		source: { kind: 'game', name: file.name } as const,
-		json: gameScriptJson(file, script)
+		json: ownScriptJson(file, script)
 	}));
+}
+
+/** The scripts of the game New game opens on; none until its file has loaded. */
+export function firstGameScripts(): ScriptChoiceOption[] {
+	const file = ownGameFile(`${OWN_GAME}${FIRST_GAME.id}`);
+	return file ? ownGameScripts(file) : [];
 }
 
 /** The scripts of every game of one's own. */
@@ -215,7 +206,7 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 			? loadScript(profile.script.json, data).script
 			: listed?.json
 				? loadScript(listed.json, data).script
-				: editionScript(choice, data);
+				: undefined;
 	if (!loaded) throw new Error('the chosen script could not be loaded');
 	const ofGame = own && itemLanguages.get(gameKey(own.id));
 	if (ofGame)
@@ -223,13 +214,14 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 	return profile ? withLanguages(loaded, profile.script) : loaded;
 }
 
-/** Where a choice's script came from: a saved script's own source, or an edition. */
+/** Where a choice's script came from: a saved script's own source, or the game it comes with. */
 export function scriptChoiceSource(choice: ScriptChoice): ScriptSource {
 	return (
 		[...scriptChoices(), ...ownGameChoices(), ...searchableScripts()].find(
 			(o) => o.value === choice
 		)?.source ?? {
-			kind: 'edition'
+			kind: 'game',
+			name: FIRST_GAME.name
 		}
 	);
 }

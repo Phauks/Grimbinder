@@ -3,7 +3,7 @@ import { openPane, paneButton, paneIsSheet } from './players.ts';
 
 /** Seating's own top bar: a phone's, while its board is up for moving seats. */
 function seatingBar(page: Page): Locator {
-	return page.locator('[role="toolbar"][aria-label="Grimoire"].seating');
+	return page.locator('[role="toolbar"][aria-label="Binder"].seating');
 }
 
 /**

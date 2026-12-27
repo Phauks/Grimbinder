@@ -11,8 +11,7 @@ import type { GameEnd } from './game-end.ts';
 /** `logs`: every day log; `found`: the players whose character has the end, with it. */
 export function storytellerExecuted(
 	logs: readonly DayLog[],
-	found: readonly { seatId: SeatId; characterId: CharacterId; rule: EndsGame }[],
-	wiki: (characterId: CharacterId) => string
+	found: readonly { seatId: SeatId; characterId: CharacterId; rule: EndsGame }[]
 ): GameEnd[] {
 	const executed = logs
 		.flatMap((log) => log.entries)
@@ -27,7 +26,6 @@ export function storytellerExecuted(
 				rule: 'storyteller-executed',
 				winner: 'evil',
 				seats: [],
-				wiki: 'https://wiki.bloodontheclocktower.com/Glossary',
 				holds: []
 			}
 		];
@@ -39,7 +37,6 @@ export function storytellerExecuted(
 			winner: first.rule.winner ?? 'good',
 			characterId: first.characterId,
 			seats: found.map((f) => f.seatId),
-			wiki: wiki(first.characterId),
 			holds: []
 		}
 	];

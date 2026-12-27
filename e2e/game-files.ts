@@ -88,8 +88,15 @@ export const addMafiaWithStats = (page: Page, playerStats: readonly object[]): P
 		}
 	]);
 
+/** A Library game with the id the Homebrew Wiki's characters are for. */
+export const WIKI_GAME = 'Town by Night';
+export const addWikiGame = (page: Page): Promise<void> =>
+	addToLibrary(page, [
+		{ file: { ...FILES['last-orders'], id: 'botc', name: WIKI_GAME }, item: 'townbynigh' }
+	]);
+
 interface GameFile {
-	file: { id: string; version: number; game?: object };
+	file: { id: string; version: number; name?: string; game?: object };
 	item: string;
 }
 

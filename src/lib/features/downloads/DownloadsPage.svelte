@@ -22,6 +22,7 @@
 		olderVersions,
 		type Installer
 	} from '#lib/ui/installer.ts';
+	import { appDownloaded } from '#lib/ui/app-here.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import ComparisonTable, {
 		SOON,
@@ -77,9 +78,9 @@
 		? PROGRAM_SYSTEMS.toSorted((a, b) => Number(b === system) - Number(a === system))
 		: PROGRAM_SYSTEMS;
 
-	/** The call HD's need is given for: a big game with its Storyteller. */
+	/** The call 1080p's need is given for: a big game with its Storyteller. */
 	const PEOPLE = 13;
-	const upload = Math.ceil(uploadFor(PEOPLE, true) / UPLOAD_SHARE);
+	const upload = Math.ceil(uploadFor(PEOPLE, 1080) / UPLOAD_SHARE);
 	/** Linux's program only carries calls, so the rest is the web app's there. */
 	const onlyCalls = system === 'linux' && computer;
 	const hd: ComparisonRow = [t('downloads.has.hd'), false, { when: t('downloads.has.hdIf') }];
@@ -132,10 +133,15 @@
 	type AppRow = keyof typeof APP_ROWS;
 	const appRow = (id: AppRow, version?: string): Kept => ({
 		path: appFilePath(id, version),
+		system: id === 'mac' ? 'mac' : 'windows',
 		name: words(APP_ROWS[id].name),
 		short: APP_ROWS[id].short,
 		file: APP_ROWS[id].file,
-		get: () => downloadInstaller(appFilePath(id, version)),
+		get: async () => {
+			const got = await downloadInstaller(appFilePath(id, version));
+			if (got) appDownloaded();
+			return got;
+		},
 		testid: `download-app-${id}`
 	});
 	const APP_ORDER: AppRow[] =
@@ -143,6 +149,7 @@
 	const appFiles = APP_ORDER.map((id) => appRow(id));
 	const programs = systems.map((each): Kept => ({
 		path: programPath(each),
+		system: each,
 		name: words(PROGRAMS[each].name),
 		short: PROGRAMS[each].short,
 		file: PROGRAMS[each].file,
@@ -160,7 +167,7 @@
 			at,
 			files: APP_ORDER.flatMap((id) => {
 				const one = kept.find(({ file }) => file === id);
-				return one ? [{ ...appRow(id, version), size: one.size }] : [];
+				return one ? [{ ...appRow(id, version), size: one.size, hash: one.hash }] : [];
 			})
 		}));
 	}
@@ -254,7 +261,7 @@
 		{/each}
 	</div>
 	{#if computer}
-		<Versions {system} {appFiles} {programs} {past} {about} {download} />
+		<Versions {appFiles} {programs} {past} {about} {download} />
 	{/if}
 </Page>
 

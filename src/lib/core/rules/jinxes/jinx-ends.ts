@@ -27,7 +27,6 @@ export interface EndHelpers {
 	impaired: (seatId: SeatId, characterId: CharacterId) => GameHold[];
 	/** The players carrying a character's reminder. */
 	carrying: (characterId: CharacterId, label: ReminderLabel) => SeatId[];
-	wiki: (characterId: CharacterId) => string;
 }
 
 /** What each jinx end is called on the board, by the official kind or the event. */
@@ -134,8 +133,7 @@ export function jinxEnds(
 			const base = {
 				winner: end.winner,
 				characterId: owner,
-				jinxedWith: partner,
-				wiki: at.wiki(owner)
+				jinxedWith: partner
 			};
 			const partnerImpaired = () => partners.flatMap((id) => at.impaired(id, partner));
 			if (end.kind !== 'condition') continue;

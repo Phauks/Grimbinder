@@ -216,7 +216,9 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			return saved && libraryKey(saved);
 		},
 		async save(file, { data, download, previous }) {
-			const script = loadScript(file, data).script;
+			const { script, unknown, problems } = loadScript(file, data);
+			// For a game this device hasn't got: the reader says so.
+			if (unknown) throw new AddError(problems.at(-1)?.message ?? t('workshop.notAScript'));
 			if (!script) throw new AddError(t('workshop.notAScript'));
 			await chooseScript(script, {
 				kind: 'workshop',

@@ -24,6 +24,10 @@ export const deviceAge = {
 	atLeast(age: number): boolean {
 		return said !== undefined && said.atLeast >= age;
 	},
+	/** The age they said; undefined while they haven't. */
+	get said(): number | undefined {
+		return said?.atLeast;
+	},
 	/** When they said it; undefined while they haven't. */
 	get at(): number | undefined {
 		return said?.at;

@@ -1,3 +1,4 @@
+import { playLink } from './main-game.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { overlaps } from './boxes.ts';
 import { addGameFiles } from './game-files.ts';
@@ -39,7 +40,7 @@ test('the logo fills what room the top bar has, for the Storyteller and a player
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -116,14 +117,15 @@ test('the logo is the same size and in the same place in a game as in the sideba
 // A script's own page has the most buttons beside its title: on a small tablet the logo leaves
 // before the title goes under them, and nothing moves when a button appears later.
 test("the player view's title keeps its line, and the logo goes first", async ({ page }) => {
+	const title = 'The Night Train West';
 	for (const [width, shown] of [
 		[712, false],
 		[900, true]
 	] as const) {
 		await page.setViewportSize({ width, height: 1000 });
 		await page.goto('/');
-		await page.goto('/play#e=tb');
-		const name = page.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+		await page.goto(playLink('first-round', title));
+		const name = page.getByRole('heading', { name: title, level: 1 });
 		await expect(name).toBeVisible();
 		await expect(page.getByTestId('page-logo')).toBeVisible({ visible: shown });
 		const print = page.getByRole('button', { name: 'Print script' });

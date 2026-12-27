@@ -719,7 +719,7 @@ describe('cards', () => {
 		const [ann, bob] = await friends(2);
 		const chat = await startChat(ann, [bob]);
 		const { code } = await openRoom(ann);
-		const card = { kind: 'invite', title: 'Trouble Brewing', target: code };
+		const card = { kind: 'invite', title: 'First Round', target: code };
 		expect((await sendCard(bob, chat, card)).status).toBe(409);
 		const { line } = (await (await sendCard(ann, chat, card)).json()) as SentLine;
 		expect(JSON.stringify((await open(bob, chat)).lines)).not.toContain(code);

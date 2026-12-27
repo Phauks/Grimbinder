@@ -5,7 +5,6 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
-		editionScript,
 		loadScriptText,
 		type CharacterId,
 		type CharacterType,
@@ -291,14 +290,9 @@
 		}
 	}
 
-	/** Loads a row's script: built in, saved, carried in the row, or fetched. */
+	/** Loads a row's script: saved, carried in the row, or fetched. */
 	async function loadTarget(target: LoadTarget, options: { quiet?: boolean } = {}) {
 		switch (target.kind) {
-			case 'edition': {
-				const script = editionScript(target.edition, await loadOfficialData());
-				if (script) await use(script, { kind: 'edition' });
-				return;
-			}
 			case 'saved': {
 				const script = reloadSavedScript(target.saved, await loadOfficialData());
 				if (script) await use(script, target.saved.source);
@@ -461,7 +455,7 @@
 
 <Dialog
 	bind:open={choosingOpen}
-	title={choosing === 'exclude' ? t('scripts.botc.leavesOut') : t('scripts.botc.includes')}
+	title={choosing === 'exclude' ? t('scripts.site.leavesOut') : t('scripts.site.includes')}
 	size="full"
 >
 	{#if choosing}
@@ -476,7 +470,7 @@
 		/>
 	{/if}
 	{#snippet actions()}
-		<Button variant="accent" onclick={() => (choosingOpen = false)}>{t('scripts.botc.done')}</Button
+		<Button variant="accent" onclick={() => (choosingOpen = false)}>{t('scripts.site.done')}</Button
 		>
 	{/snippet}
 </Dialog>

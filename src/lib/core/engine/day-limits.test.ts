@@ -4,13 +4,13 @@
  * (day-log.test.ts checks its warnings); a game that leaves them out has none.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { newGame, run, warned } from '#lib/core/model/fixtures.test-support.ts';
 import { nominationsPerDay } from '#lib/core/rules/day/nominations.ts';
 
 vi.mock('#lib/core/data/ruleset/index.ts', async (original) => {
 	const actual = await original<typeof import('#lib/core/data/ruleset/index.ts')>();
-	const { BOTC: botc } = await import('#lib/core/data/ruleset/botc.ts');
+	const { MAIN_GAME: botc } = await import('#lib/core/data/ruleset/main-game.ts');
 	// A game that leaves its limits out, with Clocktower's other parts so the fixtures still deal.
 	return { ...actual, rulesetOf: () => ({ ...botc, nominations: {} }) };
 });
@@ -31,7 +31,7 @@ function setup() {
 
 describe('a game with no limits on the day', () => {
 	it('is not Blood on the Clocktower, whose file sets every limit', () => {
-		expect(BOTC.nominations).toMatchObject({
+		expect(MAIN_GAME.nominations).toMatchObject({
 			perDay: 1,
 			livingOnly: true,
 			nominatedOnce: true,

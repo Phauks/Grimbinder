@@ -10,7 +10,7 @@ import {
 } from '#lib/core/nomination-clock/clock-file.ts';
 
 /** What a board needs of a clock; one being made may still miss a picture. */
-export type ClockLook = Pick<ClockFile, 'face' | 'hand' | 'colors' | 'ticks'> &
+export type ClockLook = Pick<ClockFile, 'face' | 'hand' | 'colors' | 'ticks' | 'rim'> &
 	ClockExtras & { scene?: Partial<ClockScene> };
 
 /**

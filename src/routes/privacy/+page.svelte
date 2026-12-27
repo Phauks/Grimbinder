@@ -6,6 +6,7 @@
 	// notice to say is in RightsSection (Trevor, 2026-12-22).
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import PageDate from '#lib/ui/layout/PageDate.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { lastUpdated } from '#lib/features/account/policy-dates.ts';
 	import PicturesSection from './PicturesSection.svelte';
@@ -16,6 +17,7 @@
 	import MessagesSection from './MessagesSection.svelte';
 	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
+	import RoomNotifications from './RoomNotifications.svelte';
 	import RulingsSection from './RulingsSection.svelte';
 	import SlowGamesSection from './SlowGamesSection.svelte';
 </script>
@@ -26,7 +28,6 @@
 
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
 <Page title="Privacy policy" legal>
-	{#snippet subtitle()}Last updated {lastUpdated('privacy')}{/snippet}
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -103,8 +104,8 @@
 				>.
 			</li>
 			<li>
-				For a live room, its code, your device's key for it and the name you joined with
-				(localStorage).
+				For a live room, its code, your device's key for it, the name you joined with, and what's
+				needed to move between our app and your browser (localStorage).
 			</li>
 			<li>
 				The last room where you agreed to a call on someone's computer, whose it was, and whether
@@ -285,27 +286,7 @@
 			names, characters, notes, accounts or anything else from the grimoire, and stays for two
 			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
-		<p>
-			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
-			in their device's push address, which their browser or our app gets from a push service:
-			Google, Apple, Mozilla or Microsoft, depending on the browser. Our Android app uses Google's.
-			When the Storyteller calls Back to town, the room sends that address a message, encrypted so
-			only the device can read it, and the device shows it. The push service sees only that a
-			message was sent. Our app for computers uses no push service: it stays connected to our server
-			while it runs, on Windows and Mac also with its window closed, and gets the message from
-			there. Turning the alert off stops the address working, and the room deletes it with the room.
-		</p>
-		<p>
-			A slow game can tell you when a new day starts, a vote is about to end or something is waiting
-			for you, if you turn that on. It works the same way, with your device's push address, and you
-			don't need an account. A notification can say who wrote to you, never what they wrote.
-		</p>
-		<p>
-			While our app for computers isn't running, our server keeps up to 20 notifications for it,
-			with their words, until the app shows them or they are out of date, a week at most. It also
-			keeps when the app was last connected. All of it goes when you turn notifications off in the
-			app, or after 30 days without the app.
-		</p>
+		<RoomNotifications />
 		<ul>
 			<li>
 				Devices join with a name, and only the Storyteller sees it until they seat that device.
@@ -315,6 +296,11 @@
 				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
 			</li>
 			<li>Each device proves who it is with a random key, which the room keeps only as a hash.</li>
+			<li>
+				If you go on with a game in our app or your browser, your notes and your key for the room
+				pass through our server locked, so it can't read them. The room keeps a random number for
+				which of the two you are in.
+			</li>
 			<li>
 				A room is deleted when the Storyteller closes it, or 24 hours after it was last used. A slow
 				game's room is deleted 14 days after it was last used.
@@ -786,6 +772,7 @@
 			to <SupportEmail /> or through Submit feedback.
 		</p>
 	</PageSection>
+	<PageDate>Last updated {lastUpdated('privacy')}</PageDate>
 </Page>
 
 <style>

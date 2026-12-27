@@ -2,6 +2,7 @@
 import {
 	CLOCK_FORMAT,
 	CLOCK_KIND,
+	CLOCK_RIMS,
 	DEFAULT_CLOCK_COLORS,
 	HAND_WIDTH,
 	MAX_CLOCK_ABOUT,
@@ -37,6 +38,7 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 	about: 'The clock in the middle of the board while the town votes on a nomination.',
 	notes: [
 		'The app writes the count on the face, and draws a mark round its edge for each player and the hands that are up, so every clock reads the same.',
+		'Bulbs and segments fill the outer quarter of the face, so keep that part of your picture dark and plain.',
 		'The file holds its own pictures, each as data:image/…;base64,… One that links to them is refused.',
 		'New nomination clock in the Library makes this file from your pictures and sounds, and finds the ends of the hand and the name plate by itself.',
 		'A clock needs only its face, hand and colours. A part left out stays the app’s own.',
@@ -79,6 +81,12 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 					type: 'true',
 					optional: true,
 					about: 'The hand snaps from player to player. Left out, it glides.'
+				},
+				rim: {
+					type: CLOCK_RIMS.join(' or '),
+					optional: true,
+					about:
+						'What lights round the edge for each counted vote: a bulb, or a segment of a ring. Left out, it is a line.'
 				},
 				behind: {
 					type: 'picture',

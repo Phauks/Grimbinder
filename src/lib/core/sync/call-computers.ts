@@ -4,7 +4,7 @@
  * Anyone can offer theirs and take it back at any time. The Storyteller picks one, or our
  * servers, and the call moves only once that computer's person agrees to this very move.
  */
-import { peopleFor } from './call-upload.ts';
+import { peopleFor, type Lines } from './call-upload.ts';
 
 /** A computer someone offered, as the room keeps it. */
 export interface StoredComputer {
@@ -161,7 +161,7 @@ export interface OfferedComputer {
 	/** Whose it is, by their id in the call; left out for someone who isn't in the room now. */
 	by?: string;
 	/** How many people its upload carries; left out until it was tested, 0 when that failed. */
-	fits?: { hd: number; plain: number };
+	fits?: Record<Lines, number>;
 	/** The call goes back to it once it is connected again. */
 	away?: true;
 }
@@ -173,34 +173,51 @@ export interface CallServers {
 	at?: string;
 	/** The one whose person hasn't answered yet. */
 	asked?: string;
-	/** This device's person offered this one; `up` is what it can send, in Mbps. */
-	mine?: { id: string; up?: number };
+	/**
+	 * This device's person offered this one; `up` is what it can send, in Mbps, and `near` how
+	 * many in the call are on its own network or on it, so they take none of that.
+	 */
+	mine?: { id: string; up?: number; near?: number };
 }
 
-/** `up`: what the connected computers can send, by id, once tested. */
+/** What a connected computer said of itself: its upload in Mbps, and who takes none of it. */
+export interface Reach {
+	up?: number;
+	near?: number;
+}
+
+const fitsIn = ({ up = 0, near = 0 }: Reach): Record<Lines, number> => {
+	// Not known: nothing is said of the people near it either.
+	const people = (lines: Lines) => (up ? peopleFor(up, lines, near) : 0);
+	return { 480: people(480), 720: people(720), 1080: people(1080) };
+};
+
+/** `connected`: the computers connected now, by id. */
 export function serversFor(
 	all: CallComputers,
-	connected: ReadonlyMap<string, number | undefined>,
+	connected: ReadonlyMap<string, Reach>,
 	at: string | undefined,
 	{ owner, speakerOf }: { owner?: string; speakerOf: (owner: string) => string | undefined }
 ): CallServers {
 	const shown = all.list.filter(({ id }) => connected.has(id) || id === all.picked);
 	const own = owner === undefined ? undefined : computerOf(all, owner);
 	const mine = own && connected.has(own.id) ? own : undefined;
-	const upload = mine && connected.get(mine.id);
+	const { up: upload, near } = (mine && connected.get(mine.id)) ?? {};
 	return {
 		computers: shown.map(({ id, owner: whose }) => {
 			const by = speakerOf(whose);
-			const up = connected.get(id);
+			const reach = connected.get(id);
 			return {
 				id,
 				...(by !== undefined && { by }),
-				...(up !== undefined && { fits: { hd: peopleFor(up, true), plain: peopleFor(up, false) } }),
+				...(reach?.up !== undefined && { fits: fitsIn(reach) }),
 				...(!connected.has(id) && { away: true as const })
 			};
 		}),
 		...(at !== undefined && { at }),
 		...(all.asked && { asked: all.asked.id }),
-		...(mine && { mine: { id: mine.id, ...(upload !== undefined && { up: upload }) } })
+		...(mine && {
+			mine: { id: mine.id, ...(upload !== undefined && { up: upload }), ...(near && { near }) }
+		})
 	};
 }

@@ -79,7 +79,6 @@ describe('validDeathCauses', () => {
 			{
 				code: 'registers',
 				source: { characterId: 'loner', seatId: seats[0] },
-				wiki: expect.any(String),
 				as: 'demon'
 			}
 		]);

@@ -8,7 +8,7 @@ test.beforeEach(({ page }) => addSpecialRules(page));
 
 /**
  * One Add rule for every rule mid-game (M103, Trevor 2026-12-19 picked one Add rule picker): the
- * game's Fabled and Loric, then its special rules as switches, on while in play, so the same list
+ * game's Omens and Edicts, then its special rules as switches, on while in play, so the same list
  * adds and removes them.
  */
 
@@ -19,17 +19,17 @@ async function openAddRule(page: Page) {
 	return adding;
 }
 
-test('Add rule lists Fabled and special rules, and switches a rule on and off mid-game', async ({
+test('Add rule lists Omens and special rules, and switches a rule on and off mid-game', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
 	const adding = await openAddRule(page);
-	// Fabled first, as before.
-	await expect(adding.getByRole('button', { name: 'Doomsayer', exact: true })).toBeVisible();
+	// Omens first, as before.
+	await expect(adding.getByRole('button', { name: 'Street Prophet', exact: true })).toBeVisible();
 	const rules = adding.getByTestId('in-game-special-rules');
 	// A rule that only deals characters says so: the game has been dealt.
 	await expect(rules.getByText(/Setup only/).first()).toBeVisible();

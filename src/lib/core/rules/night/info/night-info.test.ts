@@ -1250,7 +1250,7 @@ describe('every valid piece of information', () => {
 describe('custom characters', () => {
 	function custom(raw: Record<string, unknown>) {
 		const issues = new Issues();
-		const character = parseCharacter(raw, '[0]', issues, { strict: false, scriptFields: true });
+		const character = parseCharacter(raw, '[0]', issues, { scriptFields: true });
 		expect(issues.list).toEqual([]);
 		return new Map([...characters, [character!.id, character!]]);
 	}

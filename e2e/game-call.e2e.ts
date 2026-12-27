@@ -17,7 +17,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -156,7 +156,7 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 }, testInfo) => {
 	test.setTimeout(90_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

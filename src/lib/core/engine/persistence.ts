@@ -13,7 +13,6 @@ import { APP_NAME } from '#lib/core/brand.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { missingGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
-import { scriptEdition } from '#lib/core/data/script.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import type { GameLog, GameSession } from './log.ts';
@@ -199,7 +198,6 @@ export function savedOlder(raw: unknown): boolean {
 /** A game's script's logo (`scriptLogo`), as the saved games list shows it. */
 export function gameScriptLogo(script: Script): string | undefined {
 	return scriptLogo({
-		edition: scriptEdition(script)?.id,
 		meta: { ...script.meta, name: script.meta?.name ?? '' }
 	});
 }

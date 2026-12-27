@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -30,15 +31,15 @@ async function guess(page: Page, seat: number, name: string) {
 test('a Local game marks the seats for a token in hand, by the characters they show', async ({
 	page
 }) => {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
-	await guess(page, 2, 'Monk');
-	await guess(page, 3, 'Fortune Teller');
-	await guess(page, 4, 'Poisoner');
+	await guess(page, 2, 'Deputy');
+	await guess(page, 3, 'Card Reader');
+	await guess(page, 4, 'Apothecary');
 	await expect(page.locator('.seat-disc[data-role], .seat-disc[data-misfit]')).toHaveCount(0);
 
 	// The Red Herring goes on a good player
-	// (https://wiki.bloodontheclocktower.com/Fortune_Teller#How_to_Run).
+	//.
 	await (
 		await openBin(page)
 	)
@@ -61,7 +62,7 @@ test('a Local game marks the seats for a token in hand, by the characters they s
 
 test("the Storyteller's board marks its seats with the same seat look", async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await (await openBin(page)).getByRole('button', { name: 'Generic reminder' }).first().tap();

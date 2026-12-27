@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, type Script } from '#lib/core/data/index.ts';
+import type { Script } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type Command, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData, testGameScript, type TestGameScript } from '#lib/core/testing/game-data.ts';
 import {
 	believerAmong,
 	bluffSetFor,
 	charactersReallyInPlay,
-	lunaticInPlay,
+	believerInPlay,
 	randomBelieverBluffs,
 	randomBluffs,
 	aroundLocked,
@@ -16,15 +16,14 @@ import {
 	toggleBluff
 } from './bluffs.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
 function game(
-	edition: 'tb' | 'bmr',
+	id: TestGameScript,
 	cast: string[],
 	extra: (seats: string[]) => Command[] = () => []
 ) {
-	const loaded = editionScript(edition, data);
-	if (!loaded) throw new Error(edition);
+	const loaded = testGameScript(id);
 	const script: Script = {
 		entries: loaded.characters.map((c) => ({ kind: 'official', id: c.id }))
 	};
@@ -53,52 +52,62 @@ function game(
 
 describe('bluffs and characters in play', () => {
 	it("leaves the Drunk's believed Townsfolk out of play (wiki: Drunk)", () => {
-		const { game: g, characters } = game('tb', ['chef', 'empath', 'imp'], (s) => [
-			{
-				type: 'AddReminder',
-				seatId: s[0],
-				reminder: { characterId: 'drunk', label: 'Is The Drunk' }
-			}
-		]);
+		const { game: g, characters } = game(
+			'first-round',
+			['cardcounter', 'pianoplayer', 'outlaw'],
+			(s) => [
+				{
+					type: 'AddReminder',
+					seatId: s[0],
+					reminder: { characterId: 'impostor', label: 'Is The Impostor' }
+				}
+			]
+		);
 		const inPlay = charactersReallyInPlay(g, characters);
-		expect(inPlay.has('chef')).toBe(false);
-		expect(inPlay.has('drunk')).toBe(true);
-		expect(inPlay.has('empath')).toBe(true);
+		expect(inPlay.has('cardcounter')).toBe(false);
+		expect(inPlay.has('impostor')).toBe(true);
+		expect(inPlay.has('pianoplayer')).toBe(true);
 	});
 
-	it('has a Lunatic set with a Lunatic', () => {
-		const { game: g, characters } = game('bmr', ['sailor', 'lunatic', 'zombuul']);
-		expect(lunaticInPlay(g, characters)).toBe(true);
+	it('has a Pretender set with a Pretender', () => {
+		const { game: g, characters } = game('bad-blood', [
+			'riverboatcaptain',
+			'pretender',
+			'revenant'
+		]);
+		expect(believerInPlay(g, characters)).toBe('Pretender');
 	});
 
-	it('has no Lunatic set without a Lunatic', () => {
-		const { game: g, characters } = game('tb', ['chef', 'imp']);
-		expect(lunaticInPlay(g, characters)).toBe(false);
+	it('has no Pretender set without a Pretender', () => {
+		const { game: g, characters } = game('first-round', ['cardcounter', 'outlaw']);
+		expect(believerInPlay(g, characters)).toBeUndefined();
 	});
 
 	it('offers every set with characters, named by position', () => {
-		const lunatic = game('bmr', ['sailor', 'lunatic', 'zombuul'], () => [
-			{ type: 'SetBluffs', set: 0, characterIds: ['chambermaid', 'exorcist', 'innkeeper'] },
-			{ type: 'SetBluffs', set: 1, characterIds: ['sailor'] }
+		const pretender = game('bad-blood', ['riverboatcaptain', 'pretender', 'revenant'], () => [
+			{ type: 'SetBluffs', set: 0, characterIds: ['nightporter', 'jailer', 'landlady'] },
+			{ type: 'SetBluffs', set: 1, characterIds: ['riverboatcaptain'] }
 		]);
-		expect(showableBluffSets(lunatic.game, lunatic.characters).map((s) => s.label)).toEqual([
-			'Demon',
-			'Lunatic'
+		expect(showableBluffSets(pretender.game, pretender.characters).map((s) => s.label)).toEqual([
+			'Beast',
+			'Pretender'
 		]);
-		const plain = game('tb', ['chef', 'imp'], () => [
-			{ type: 'SetBluffs', set: 0, characterIds: ['empath'] }
+		const plain = game('first-round', ['cardcounter', 'outlaw'], () => [
+			{ type: 'SetBluffs', set: 0, characterIds: ['pianoplayer'] }
 		]);
 		expect(showableBluffSets(plain.game, plain.characters)).toEqual([
-			{ set: 0, label: 'Demon', characterIds: ['empath'] }
+			{ set: 0, label: 'Beast', characterIds: ['pianoplayer'] }
 		]);
-		expect(showableBluffSets(game('tb', ['chef', 'imp']).game, plain.characters)).toEqual([]);
-		const three = game('tb', ['chef', 'imp'], () => [
-			{ type: 'SetBluffs', set: 0, characterIds: ['empath'] },
+		expect(
+			showableBluffSets(game('first-round', ['cardcounter', 'outlaw']).game, plain.characters)
+		).toEqual([]);
+		const three = game('first-round', ['cardcounter', 'outlaw'], () => [
+			{ type: 'SetBluffs', set: 0, characterIds: ['pianoplayer'] },
 			{ type: 'SetBluffs', set: 1, characterIds: [] },
-			{ type: 'SetBluffs', set: 2, characterIds: ['monk'] }
+			{ type: 'SetBluffs', set: 2, characterIds: ['deputy'] }
 		]);
 		expect(showableBluffSets(three.game, three.characters).map((s) => s.label)).toEqual([
-			'Demon',
+			'Beast',
 			'Set 3'
 		]);
 	});
@@ -106,90 +115,110 @@ describe('bluffs and characters in play', () => {
 
 describe('random Demon bluffs', () => {
 	it('picks three different characters, none in play', () => {
-		const choices = ['chef', 'empath', 'soldier', 'mayor', 'monk'];
-		const picks = randomBluffs(choices, new Set(['empath', 'monk']), 3, () => 0.5);
+		const choices = ['cardcounter', 'pianoplayer', 'sheriff', 'saloonowner', 'deputy'];
+		const picks = randomBluffs(choices, new Set(['pianoplayer', 'deputy']), 3, () => 0.5);
 		expect(new Set(picks).size).toBe(3);
-		expect(picks.toSorted()).toEqual(['chef', 'mayor', 'soldier']);
+		expect(picks.toSorted()).toEqual(['cardcounter', 'saloonowner', 'sheriff']);
 	});
 
 	it('picks fewer when fewer are left', () => {
-		expect(randomBluffs(['chef', 'empath'], new Set(['chef']), 3, Math.random)).toEqual(['empath']);
+		expect(
+			randomBluffs(['cardcounter', 'pianoplayer'], new Set(['cardcounter']), 3, Math.random)
+		).toEqual(['pianoplayer']);
 	});
 
 	it('follows the random source, so each tap can differ', () => {
-		const choices = ['chef', 'empath', 'soldier', 'mayor'];
-		expect(randomBluffs(choices, new Set(), 3, () => 0)).toEqual(['chef', 'empath', 'soldier']);
-		expect(randomBluffs(choices, new Set(), 3, () => 0.99)).toEqual(['mayor', 'soldier', 'empath']);
+		const choices = ['cardcounter', 'pianoplayer', 'sheriff', 'saloonowner'];
+		expect(randomBluffs(choices, new Set(), 3, () => 0)).toEqual([
+			'cardcounter',
+			'pianoplayer',
+			'sheriff'
+		]);
+		expect(randomBluffs(choices, new Set(), 3, () => 0.99)).toEqual([
+			'saloonowner',
+			'sheriff',
+			'pianoplayer'
+		]);
 	});
 });
 
 describe('aroundLocked', () => {
 	it('keeps locked bluffs in their places and fills the rest in turn', () => {
 		expect(
-			aroundLocked(['chef', 'monk', 'mayor'], new Set(['monk']), ['empath', 'soldier'])
-		).toEqual(['empath', 'monk', 'soldier']);
-		expect(aroundLocked(['monk'], new Set(['monk']), ['empath', 'soldier'])).toEqual([
-			'monk',
-			'empath',
-			'soldier'
+			aroundLocked(['cardcounter', 'deputy', 'saloonowner'], new Set(['deputy']), [
+				'pianoplayer',
+				'sheriff'
+			])
+		).toEqual(['pianoplayer', 'deputy', 'sheriff']);
+		expect(aroundLocked(['deputy'], new Set(['deputy']), ['pianoplayer', 'sheriff'])).toEqual([
+			'deputy',
+			'pianoplayer',
+			'sheriff'
 		]);
 		// Fewer to pick than places to fill: the unfilled ones empty.
-		expect(aroundLocked(['chef', 'monk'], new Set(['monk']), [])).toEqual(['monk']);
+		expect(aroundLocked(['cardcounter', 'deputy'], new Set(['deputy']), [])).toEqual(['deputy']);
 	});
 });
 
 describe('toggleBluff', () => {
 	it('adds a character, takes it out again, and stops at three', () => {
-		expect(toggleBluff([], 'soldier', 3)).toEqual(['soldier']);
-		expect(toggleBluff(['soldier', 'monk'], 'soldier', 3)).toEqual(['monk']);
-		expect(toggleBluff(['soldier', 'monk', 'chef'], 'mayor', 3)).toBeUndefined();
+		expect(toggleBluff([], 'sheriff', 3)).toEqual(['sheriff']);
+		expect(toggleBluff(['sheriff', 'deputy'], 'sheriff', 3)).toEqual(['deputy']);
+		expect(toggleBluff(['sheriff', 'deputy', 'cardcounter'], 'saloonowner', 3)).toBeUndefined();
 		// Taking one out of a full set still works.
-		expect(toggleBluff(['soldier', 'monk', 'chef'], 'chef', 3)).toEqual(['soldier', 'monk']);
+		expect(toggleBluff(['sheriff', 'deputy', 'cardcounter'], 'cardcounter', 3)).toEqual([
+			'sheriff',
+			'deputy'
+		]);
 	});
 });
 
-describe("the Lunatic's bluffs on the Characters screen (https://wiki.bloodontheclocktower.com/Lunatic)", () => {
-	const { characters } = game('bmr', ['sailor', 'lunatic', 'zombuul']);
+describe("the Pretender's bluffs on the Characters screen", () => {
+	const { characters } = game('bad-blood', ['riverboatcaptain', 'pretender', 'revenant']);
 
-	it('shows their set while a Lunatic is chosen, and not without one', () => {
-		// Wiki: "Show any three good character tokens as bluffs."
-		expect(believerAmong(['sailor', 'lunatic', 'zombuul'], characters)).toBe(true);
-		expect(believerAmong(['sailor', 'goon', 'zombuul'], characters)).toBe(false);
+	it('shows their set while a Pretender is chosen, and not without one', () => {
+		expect(believerAmong(['riverboatcaptain', 'pretender', 'revenant'], characters)).toBe(
+			'Pretender'
+		);
+		expect(believerAmong(['riverboatcaptain', 'turncoat', 'revenant'], characters)).toBeUndefined();
 	});
 
 	it('picks three good characters at random, which may be in play', () => {
-		// Wiki: "(These can even be characters that are in play.)"
-		const picked = randomBelieverBluffs(['sailor', 'chambermaid'], characters, 3, () => 0);
-		expect(picked).toEqual(['sailor', 'chambermaid']);
-	});
-
-	it("never picks the Lunatic's own token", () => {
-		// Wiki: "The Lunatic thinks that they are the Demon."
 		const picked = randomBelieverBluffs(
-			['lunatic', 'sailor', 'goon', 'fool'],
+			['riverboatcaptain', 'nightporter'],
 			characters,
 			3,
 			() => 0
 		);
-		expect(picked).toEqual(['sailor', 'goon', 'fool']);
+		expect(picked).toEqual(['riverboatcaptain', 'nightporter']);
+	});
+
+	it("never picks the Pretender's own token", () => {
+		const picked = randomBelieverBluffs(
+			['pretender', 'riverboatcaptain', 'turncoat', 'rodeoclown'],
+			characters,
+			3,
+			() => 0
+		);
+		expect(picked).toEqual(['riverboatcaptain', 'turncoat', 'rodeoclown']);
 	});
 });
 
 describe('setBluffs', () => {
 	it('fills a set, making any missing before it empty first', () => {
-		const { game: g } = game('tb', ['chef', 'imp']);
-		expect(setBluffs(g, 0, ['monk'])).toEqual([
-			{ type: 'SetBluffs', set: 0, characterIds: ['monk'] }
+		const { game: g } = game('first-round', ['cardcounter', 'outlaw']);
+		expect(setBluffs(g, 0, ['deputy'])).toEqual([
+			{ type: 'SetBluffs', set: 0, characterIds: ['deputy'] }
 		]);
-		expect(setBluffs(g, 1, ['monk'])).toEqual([
+		expect(setBluffs(g, 1, ['deputy'])).toEqual([
 			{ type: 'SetBluffs', set: 0, characterIds: [] },
-			{ type: 'SetBluffs', set: 1, characterIds: ['monk'] }
+			{ type: 'SetBluffs', set: 1, characterIds: ['deputy'] }
 		]);
 	});
 });
 
 describe('who a bluff set is for', () => {
-	const { game: g, characters } = game('bmr', ['sailor', 'lunatic', 'zombuul']);
+	const { game: g, characters } = game('bad-blood', ['riverboatcaptain', 'pretender', 'revenant']);
 	const at = (...ids: string[]) => ({
 		script: g.script,
 		inPlay: ids.map((id) => data.byId.get(id)!),
@@ -197,14 +226,14 @@ describe('who a bluff set is for', () => {
 		characters
 	});
 
-	it("is the Demon for the first, and the Lunatic for the second while they're chosen", () => {
-		const inPlay = at('sailor', 'lunatic', 'zombuul');
-		expect(bluffSetFor(0, inPlay)).toMatchObject({ shown: true, character: { id: 'zombuul' } });
-		expect(bluffSetFor(1, inPlay)).toMatchObject({ shown: true, character: { id: 'lunatic' } });
+	it("is the Demon for the first, and the Pretender for the second while they're chosen", () => {
+		const inPlay = at('riverboatcaptain', 'pretender', 'revenant');
+		expect(bluffSetFor(0, inPlay)).toMatchObject({ shown: true, character: { id: 'revenant' } });
+		expect(bluffSetFor(1, inPlay)).toMatchObject({ shown: true, character: { id: 'pretender' } });
 	});
 
 	it('is nobody named for a set the Storyteller added', () => {
-		expect(bluffSetFor(1, at('sailor', 'zombuul'))).toBeUndefined();
-		expect(bluffSetFor(2, at('sailor', 'lunatic', 'zombuul'))).toBeUndefined();
+		expect(bluffSetFor(1, at('riverboatcaptain', 'revenant'))).toBeUndefined();
+		expect(bluffSetFor(2, at('riverboatcaptain', 'pretender', 'revenant'))).toBeUndefined();
 	});
 });

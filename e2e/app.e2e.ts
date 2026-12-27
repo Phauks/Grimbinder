@@ -40,7 +40,7 @@ test('the status bar strip is a real fixed, full-width, opaque element', async (
 });
 
 test('deep links fall back to the app with HTTP 200', async ({ request }) => {
-	const response = await request.get('/sheet/tb/washerwoman');
+	const response = await request.get('/sheet/first-round/barkeep');
 	expect(response.status()).toBe(200);
 	expect(await response.text()).toContain('<html');
 });
@@ -80,7 +80,7 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 	await expect(build).toContainText(/ · [0-9a-f]{7}/);
 	const commit = build.getByRole('link', { name: /^[0-9a-f]{7}$/ });
 	expect(await commit.getAttribute('href')).toMatch(/\/commit\/[0-9a-f]{40}$/);
-	// No Community Created Content logo: the app is not a Blood on the Clocktower product
+	// No Community Created Content logo: the app is not a Last Orders product
 	// (Trevor, 2026-12-17).
 	await expect(menu.getByRole('img', { name: /Community Created Content/ })).toHaveCount(0);
 
@@ -181,7 +181,7 @@ test.describe(() => {
 		await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
 		await context.setOffline(true);
-		await page.goto('/sheet/tb/washerwoman');
+		await page.goto('/sheet/first-round/barkeep');
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await context.setOffline(false);
 	});
@@ -312,15 +312,13 @@ test('the menu links Security and rules, whose button opens a private security r
 	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(/Security problem/);
 });
 
-// Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
+// Trevor (2026-12-17): no Last Orders branding, so no affiliation notice.
 test('Credits and the privacy policy carry no affiliation notice', async ({ page }) => {
 	for (const route of ['/privacy', '/credits']) {
 		await page.goto(route);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect(page.getByRole('main')).not.toContainText('Pandemonium Institute');
-		await expect(
-			page.getByRole('main').getByRole('link', { name: 'Blood on the Clocktower' })
-		).toHaveCount(0);
+		await expect(page.getByRole('main').getByRole('link', { name: 'Last Orders' })).toHaveCount(0);
 	}
 });
 
@@ -352,7 +350,7 @@ test('About and Diagnostics are pages in the menu, neither in Settings', async (
 // app menu, and leaving asks first (src/lib/features/shell/shell.ts).
 test('a game in progress hides the sidebar, so a stray tap cannot leave it', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
@@ -506,7 +504,7 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(await layer()).toContain(await surface());
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.locator('.app-body.bare')).toBeVisible();

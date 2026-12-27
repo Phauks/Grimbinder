@@ -138,8 +138,7 @@ function withScript(state: LibraryLabels, key: string, entry: ScriptLabels): Lib
  * A key for a script from what it is: an official edition by its id, any other script by its
  * JSON. Matches `sameScript` (saved-scripts.ts): the same JSON gives the same key.
  */
-export function libraryKey(identity: { edition?: string; json: readonly unknown[] }): string {
-	if (identity.edition) return `edition:${identity.edition}`;
+export function libraryKey(identity: { json: readonly unknown[] }): string {
 	// FNV-1a over the JSON, two 32-bit halves with different seeds: short, stable, no crypto.
 	const text = JSON.stringify(identity.json);
 	let a = 0x811c9dc5;

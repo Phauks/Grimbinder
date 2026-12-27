@@ -21,6 +21,8 @@
 		type ShownVote
 	} from './vote-clock.ts';
 	import { Countdown } from './countdown.svelte.ts';
+	import SaloonHand from './SaloonHand.svelte';
+	import type { VoteBlock, VoteSeat } from './vote-tally.ts';
 	import VoteDial from './VoteDial.svelte';
 	import VoteOutcome from './VoteOutcome.svelte';
 
@@ -34,7 +36,9 @@
 	 */
 	interface Props {
 		vote: ShownVote;
-		seats: readonly { seatId: SeatId; name: string }[];
+		seats: readonly VoteSeat[];
+		/** Who is on the block today, for how many votes it takes to beat them. */
+		block?: VoteBlock;
 		/** Each seat's place, in the order of `seats`, in percent of the board. */
 		points: readonly (SeatPoint | undefined)[];
 		/** A token's width in px. */
@@ -55,6 +59,7 @@
 	let {
 		vote,
 		seats,
+		block,
 		points,
 		size,
 		board,
@@ -105,15 +110,16 @@
 	/** What a counted hand added when it wasn't one vote, in place of its icon: +3 (the Bureaucrat), -1 (the Thief). */
 	const signed = (votes: number) => intl.number(votes, { signDisplay: 'exceptZero' });
 
-	/** The clock face, and what sits on its foot, in px. */
+	/** The clock face, and what is over and under it, in px. */
 	let dial = $state(0);
-	let foot = $state({ w: 0, h: 0 });
+	let over = $state({ w: 0, h: 0 });
+	let under = $state({ w: 0, h: 0 });
 	$effect(() => {
 		box = {
 			x: (centre.x / 100) * board.width,
-			y: (centre.y / 100) * board.height + foot.h / 2,
-			w: Math.max(dial, foot.w),
-			h: dial + foot.h
+			y: (centre.y / 100) * board.height + (under.h - over.h) / 2,
+			w: Math.max(dial, over.w, under.w),
+			h: dial + over.h + under.h
 		};
 	});
 	$effect(() => () => (box = undefined));
@@ -165,7 +171,8 @@
 		style:top="{centre.y}%"
 		style:width="{hand.length}px"
 		style:rotate="{hand.angle}deg"
-	></span>
+		>{#if !clock?.hand}<SaloonHand length={hand.length} {size} />{/if}</span
+	>
 {/if}
 {#if reachedAt}
 	<span
@@ -223,6 +230,7 @@
 	<VoteDial
 		{vote}
 		{seats}
+		{block}
 		{angles}
 		{controls}
 		{press}
@@ -230,7 +238,8 @@
 		{clock}
 		countdown={countdown.left}
 		bind:width={dial}
-		bind:foot
+		bind:over
+		bind:under
 	/>
 	{#if vote.outcome}<div class="outcome">
 			<VoteOutcome outcome={vote.outcome} nominee={vote.nominee} {nameOf} />
@@ -281,20 +290,13 @@
 	.clock-hand {
 		position: absolute;
 		z-index: var(--z-above);
-		block-size: calc(0.3 * var(--u));
 		translate: 0 -50%;
 		transform-origin: 0 50%;
-		border-radius: var(--radius-full);
-		background: var(--accent);
-		box-shadow: 0 0 0 calc(0.06 * var(--u)) var(--surface);
 		pointer-events: none;
 		transition: rotate var(--duration-slow) var(--ease-out);
 	}
 	.clock-hand.pictured {
 		border: 0 solid transparent;
-		border-radius: 0;
-		background: none;
-		box-shadow: none;
 	}
 	/* Snaps a little past each seat and back, as a clock's second hand does. */
 	.clock-hand.ticks {

@@ -30,8 +30,8 @@ describe('historyStats', () => {
 		const stats = historyStats(
 			{
 				games: [
-					game({ script: 'Trouble Brewing', winner: 'good', players: 10 }),
-					game({ script: 'Trouble Brewing', winner: 'evil', players: 7 }),
+					game({ script: 'First Round', winner: 'good', players: 10 }),
+					game({ script: 'First Round', winner: 'evil', players: 7 }),
 					game({ ended: T - 48 * HOUR, started: T - 49 * HOUR, winner: 'good' })
 				],
 				rooms: [
@@ -76,9 +76,9 @@ describe('historyStats', () => {
 		const stats = historyStats(
 			{
 				games: [
-					game({ script: 'Sects & Violets', winner: 'evil' }),
-					game({ script: 'Trouble Brewing', winner: 'good' }),
-					game({ script: 'Trouble Brewing', winner: 'good', ended: T + 3 * HOUR }),
+					game({ script: 'Loose Talk', winner: 'evil' }),
+					game({ script: 'First Round', winner: 'good' }),
+					game({ script: 'First Round', winner: 'good', ended: T + 3 * HOUR }),
 					game({})
 				],
 				rooms: []
@@ -87,8 +87,8 @@ describe('historyStats', () => {
 			day
 		);
 		expect(stats.scripts).toEqual([
-			{ script: 'Trouble Brewing', games: 2, good: 2, evil: 0, averageLength: 2 * HOUR },
-			{ script: 'Sects & Violets', games: 1, good: 0, evil: 1, averageLength: HOUR }
+			{ script: 'First Round', games: 2, good: 2, evil: 0, averageLength: 2 * HOUR },
+			{ script: 'Loose Talk', games: 1, good: 0, evil: 1, averageLength: HOUR }
 		]);
 	});
 

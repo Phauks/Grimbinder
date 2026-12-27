@@ -10,7 +10,7 @@ import { loadScript } from '#lib/core/data/script.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import { analyseSelection, randomSelection } from './bag-plan.ts';
 import { analyseSetup } from './setup.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { baseCounts, dealtTypes, gameDealtTypes, typeCountRange } from './distribution.ts';
 
 const data = testGameData();
@@ -187,12 +187,12 @@ describe('how many of a type a game deals', () => {
 		if (!read.ok) throw new Error(read.issues.join('; '));
 		expect(typeCountRange(read.ruleset, 'villager')).toEqual({ least: 3, most: 4 });
 		expect(typeCountRange(read.ruleset, 'mountainman')).toEqual({ least: 1, most: 1 });
-		expect(typeCountRange(BOTC, 'minion')).toEqual({ least: 1, most: 3 });
+		expect(typeCountRange(MAIN_GAME, 'minion')).toEqual({ least: 1, most: 3 });
 	});
 
 	it('is unknown for a type the bag never deals', () => {
-		expect(typeCountRange(BOTC, 'traveller')).toBeUndefined();
-		expect(typeCountRange(BOTC, 'fabled')).toBeUndefined();
+		expect(typeCountRange(MAIN_GAME, 'traveller')).toBeUndefined();
+		expect(typeCountRange(MAIN_GAME, 'fabled')).toBeUndefined();
 	});
 
 	it('is unknown with no setup sheet, where the host picks', () => {

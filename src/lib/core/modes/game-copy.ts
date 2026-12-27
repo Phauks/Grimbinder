@@ -3,14 +3,13 @@
  * script, a saved character or a file (Trevor, 2026-12-18: "load in characters into a game"). Each
  * is written out whole, with its rules, so the game no longer depends on where it came from.
  */
-import { DEFAULT_GAME, gameCharacterEntries } from '#lib/core/data/game-characters.ts';
+import { gameCharacterEntries } from '#lib/core/data/game-characters.ts';
+import { GAME_CARD } from '#lib/core/data/info-tokens.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
-import { characterIcon, ICONS_PATH } from '#lib/core/data/icons.ts';
 import { normaliseCharacterId } from '#lib/core/data/parse.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { TypeRole } from '#lib/core/data/ruleset/parts/types.ts';
 import type { Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
-import { rulesFileOf } from '#lib/core/data/rules/index.ts';
 import { withReadableRules } from '#lib/core/data/script-jinx-rules.ts';
 import { homebrewJson, loadScript } from '#lib/core/data/script.ts';
 import type { Character, CharacterId, CharacterType } from '#lib/core/data/types.ts';
@@ -96,24 +95,20 @@ function readScript(json: unknown, data: GameData): CharacterSource | undefined 
 }
 
 /**
- * A character's entry with its rules as written, not as read: a rule named by its official kind
+ * A character's entry with its rules as written, not as read: a rule given by a name
  * (`evil-dead`) stays that name, which is what reads back.
  */
 function writtenEntry(character: Character, raw: Json | undefined): Json {
 	const entry: Json = { ...homebrewJson(character) };
-	delete entry.edition;
-	const icon = characterIcon(character);
-	if (entry.image === undefined && icon) entry.image = `${ICONS_PATH}/${icon}`;
-	const rules = raw
-		? raw.rules === undefined
+	const rules =
+		raw?.rules === undefined
 			? undefined
 			: withReadableRules(
 					raw.rules,
 					[character.reminders, character.remindersGlobal],
 					character.id,
 					() => {}
-				)
-		: rulesFileOf(character.id);
+				);
 	if (rules === undefined) delete entry.rules;
 	else entry.rules = rules;
 	if (raw?.jinxes !== undefined) entry.jinxes = raw.jinxes;
@@ -122,10 +117,7 @@ function writtenEntry(character: Character, raw: Json | undefined): Json {
 
 /** The characters of a game the app plays, to copy from. */
 export function gameSource(game: string, data: GameData): SourceCharacter[] {
-	const json =
-		game === DEFAULT_GAME
-			? data.characters.map((c) => c.id)
-			: [{ id: '_meta', name: '', ruleset: game }, ...gameCharacterEntries(game).values()];
+	const json = [{ id: '_meta', name: '', ruleset: game }, ...gameCharacterEntries(game).values()];
 	return readSource(json, data)?.characters ?? [];
 }
 
@@ -143,12 +135,29 @@ export function typeInGame(
 	return (dealt.find((t) => t.alignment === alignment) ?? dealt[0] ?? types[0])?.id ?? type;
 }
 
-/** The entry to add to a game with these types. */
-export function copiedEntry(source: SourceCharacter, types: readonly TypeRule[]): Json {
-	return {
+/**
+ * The entry to add to a game with these types and info tokens of its own (`cards`, by id). A card
+ * of the game it comes from, which this one lacks, is left behind.
+ */
+export function copiedEntry(
+	source: SourceCharacter,
+	types: readonly TypeRule[],
+	cards: readonly string[] = []
+): Json {
+	const entry: Json = {
 		...source.entry,
 		team: typeInGame(source.character.type, source.alignment, types)
 	};
+	const { rules } = entry;
+	if (!isObject(rules) || !isObject(rules.infoTokenCharacters)) return entry;
+	const kept = Object.entries(rules.infoTokenCharacters).filter(
+		([name]) => !name.startsWith(GAME_CARD) || cards.includes(name.slice(GAME_CARD.length))
+	);
+	const own: Record<string, unknown> = { ...rules };
+	if (kept.length) own.infoTokenCharacters = Object.fromEntries(kept);
+	else delete own.infoTokenCharacters;
+	entry.rules = own;
+	return entry;
 }
 
 /**

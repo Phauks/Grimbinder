@@ -51,7 +51,7 @@ export const names = (found: { username: string | null }[]) =>
 export const QUESTION = {
 	text: 'The Fortune Teller is poisoned. Yes or no?',
 	picks: ['Yes', 'No'],
-	game: 'Trouble Brewing',
+	game: 'First Round',
 	gameId: 'botc',
 	players: 8,
 	phase: { kind: 'night', number: 2 }

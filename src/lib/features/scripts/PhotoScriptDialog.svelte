@@ -121,7 +121,6 @@
 	const own = $derived.by((): LoadedScript[] => {
 		if (!data) return [];
 		return recentScripts.list
-			.filter((s) => !s.edition)
 			.map((s) => reloadSavedScript(s, data!))
 			.filter((s): s is LoadedScript => !!s);
 	});

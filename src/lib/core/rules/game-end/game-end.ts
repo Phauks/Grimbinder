@@ -39,7 +39,6 @@ import { deadWithoutDemon } from './dead-without-demon.ts';
 import { jinxEffect } from '#lib/core/rules/jinxes/jinxes.ts';
 import { rebirthOf } from '#lib/core/rules/abilities/reincarnation.ts';
 import {
-	W,
 	aliveForEnd,
 	aliveNonTravellers,
 	carrying,
@@ -57,7 +56,6 @@ import {
 	losesFor,
 	other,
 	ruled,
-	wikiOf,
 	winnerFor
 } from './game-end-helpers.ts';
 import { linkedTeamWins, teamPlayedFor } from './linked-team.ts';
@@ -126,7 +124,6 @@ export interface GameHold {
 	rule: GameHoldRule;
 	characterId: CharacterId;
 	seats: SeatId[];
-	wiki: string;
 }
 
 export interface GameEnd {
@@ -143,7 +140,6 @@ export interface GameEnd {
 	 * `dead-without-demon` while its player lives, the night that passed with no Demon made.
 	 */
 	day?: number;
-	wiki: string;
 	/** Set when an ability in play turned the result round (the Heretic). */
 	flippedBy?: AbilitySource;
 	/** What may keep the game going; empty when nothing does. */
@@ -222,8 +218,7 @@ function typeDead(
 		holds.push({
 			rule: 'marked-alive',
 			characterId,
-			seats: [seatId, ...pair],
-			wiki: wikiOf(characterId, characters)
+			seats: [seatId, ...pair]
 		});
 		holds.push(...impaired(game, seatId, characterId, characters));
 	}
@@ -241,8 +236,7 @@ function typeDead(
 		holds.push({
 			rule: 'becomes-demon',
 			characterId,
-			seats: [seatId],
-			wiki: wikiOf(characterId, characters)
+			seats: [seatId]
 		});
 		holds.push(...impaired(game, seatId, characterId, characters));
 	}
@@ -264,8 +258,7 @@ function typeDead(
 		holds.push({
 			rule: 'death-passes',
 			characterId,
-			seats: heirs,
-			wiki: wikiOf(characterId, characters)
+			seats: heirs
 		});
 	}
 
@@ -285,7 +278,6 @@ function typeDead(
 			winner,
 			...(rebirth ? { characterId: rebirth } : {}),
 			seats: demons,
-			wiki: rebirth ? wikiOf(rebirth, characters) : `${W}Glossary`,
 			holds: kept
 		}
 	];
@@ -325,7 +317,6 @@ function extraDay(
 	);
 	if (mind === undefined) return undefined;
 	const { characterId } = mind;
-	const wiki = wikiOf(characterId, characters);
 	// A jinx makes the extra day a night whose choice ends the game (`night-instead`, its
 	// `chooser` the partner's player or this one's: the Al-Hadikhia,
 	// https://wiki.bloodontheclocktower.com/Mastermind#Related_Jinxes).
@@ -334,15 +325,14 @@ function extraDay(
 		const night = jinxEffect(game, characterId, id, 'endsGame', characters);
 		if (night?.kind !== 'night-instead') continue;
 		const chooser = night.chooser === 'self' ? characterId : id;
-		return { rule: 'jinx-night', characterId: chooser, seats: [mind.seatId], wiki };
+		return { rule: 'jinx-night', characterId: chooser, seats: [mind.seatId] };
 	}
-	const hold: GameHold = { rule: 'extra-day', characterId, seats: [mind.seatId], wiki };
+	const hold: GameHold = { rule: 'extra-day', characterId, seats: [mind.seatId] };
 	if (extra === undefined) return hold;
 	const base = {
 		rule: 'extra-day' as const,
 		characterId,
 		day: extra,
-		wiki,
 		holds: impaired(game, mind.seatId, characterId, characters)
 	};
 	if (executed.length > 0) {
@@ -375,7 +365,6 @@ function aliveEnds(
 			rule: 'two-alive',
 			winner,
 			seats: alive,
-			wiki: `${W}Glossary`,
 			holds: []
 		});
 	}
@@ -387,7 +376,6 @@ function aliveEnds(
 			rule: 'matches-others',
 			winner,
 			seats: side,
-			wiki: rulesetOf(game.script).source,
 			holds: []
 		});
 	}
@@ -474,7 +462,6 @@ function markedExecuted(game: Game, characters: CharacterLookup): GameEnd[] {
 				winner: winnerFor(game, seatId, rule, executed),
 				characterId,
 				seats: [executed, twin],
-				wiki: wikiOf(characterId, characters),
 				holds: impaired(game, seatId, characterId, characters)
 			});
 		}
@@ -506,7 +493,6 @@ function cultJoined(game: Game, characters: CharacterLookup): GameEnd[] {
 				characterId,
 				seats: [seatId],
 				day: game.pastDays.length,
-				wiki: wikiOf(characterId, characters),
 				holds: impaired(game, seatId, characterId, characters)
 			}
 		];
@@ -547,7 +533,6 @@ function usedOnLoses(game: Game, characters: CharacterLookup): GameEnd[] {
 				winner: winnerFor(game, seatId, rule, on),
 				characterId,
 				seats: [on, seatId],
-				wiki: wikiOf(characterId, characters),
 				holds: impaired(game, seatId, characterId, characters)
 			});
 		}
@@ -581,8 +566,7 @@ function demonExecuted(game: Game, characters: CharacterLookup, ruleName: string
 			{
 				rule: 'extra-day' as const,
 				characterId,
-				seats: [seatId],
-				wiki: wikiOf(characterId, characters)
+				seats: [seatId]
 			},
 			...impaired(game, seatId, characterId, characters)
 		]);
@@ -592,7 +576,6 @@ function demonExecuted(game: Game, characters: CharacterLookup, ruleName: string
 			rule: 'demon-executed',
 			winner: 'good',
 			seats,
-			wiki: `${W}Glossary`,
 			holds,
 			ruleName
 		}
@@ -614,9 +597,7 @@ export function gameEnds(
 	if (game.seating.every((id) => game.seats[id].characterId === undefined)) return [];
 
 	const out: GameEnd[] = [
-		...storytellerExecuted(days(game), eventsOf(game, characters, 'storyteller-executed'), (id) =>
-			wikiOf(id, characters)
-		),
+		...storytellerExecuted(days(game), eventsOf(game, characters, 'storyteller-executed')),
 		...(options.demonExecutedBy ? demonExecuted(game, characters, options.demonExecutedBy) : [])
 	];
 	const demon = eliminatedWins(game, characters);
@@ -632,8 +613,7 @@ export function gameEnds(
 		executedOn,
 		alive: (id) => aliveForEnd(game, id, characters),
 		impaired: (id, characterId) => impaired(game, id, characterId, characters),
-		carrying: (characterId, label) => carrying(game, characterId, label),
-		wiki: (characterId) => wikiOf(characterId, characters)
+		carrying: (characterId, label) => carrying(game, characterId, label)
 	});
 	const condition = (...kinds: string[]) =>
 		conditionEnds(game, characters, options, (r) => kinds.includes(r.preset ?? 'condition'));

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, loadScript, toScript } from '#lib/core/data/index.ts';
+import { loadScript, toScript } from '#lib/core/data/index.ts';
 import { createGame, dispatch, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import type { ReminderLabel } from '#lib/core/data/index.ts';
-import { testGameCharacters, testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameCharacters, testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import {
 	bankOwners,
@@ -29,7 +29,7 @@ import { placingAlignment } from '#lib/features/grimoire/board.ts';
 import { GENERIC_REMINDER_ID } from '#lib/core/model/index.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 const characters = characterLookup(data, script);
 let n = 0;
 const ctx: EngineContext = { characters, newId: () => `id${++n}`, now: () => 0, random: () => 0 };
@@ -52,7 +52,7 @@ describe('reminderGroups', () => {
 	it('offers characters in play, and only global reminders of those never in the bag', () => {
 		const groups = reminderGroups(game(), characters);
 		const ids = groups.map((g) => g.character.id);
-		// Trouble Brewing lists the Drunk (an Outsider) before the Apothecary (a Minion).
+		// First Round lists the Drunk (an Outsider) before the Apothecary (a Minion).
 		expect(ids.indexOf('impostor')).toBeLessThan(ids.indexOf('apothecary'));
 		expect(groups.find((g) => g.character.id === 'apothecary')?.labels).toEqual(['Poisoned']);
 		// Tokens given out by hand: any player may secretly be the Drunk.
@@ -200,7 +200,7 @@ describe('reminderCopiesLeft', () => {
 describe('canAddCopy', () => {
 	it("offers extra copies for a script's own characters only", () => {
 		expect(canAddCopy(characters.get('apothecary'))).toBe(false);
-		expect(canAddCopy({ ...characters.get('apothecary')!, edition: undefined })).toBe(true);
+		expect(canAddCopy({ ...characters.get('apothecary')!, game: undefined })).toBe(true);
 		expect(canAddCopy(undefined)).toBe(false);
 	});
 });
@@ -258,7 +258,6 @@ describe('bankReminders', () => {
 		const merchant = {
 			...characters.get('apothecary')!,
 			id: 'merchant',
-			edition: undefined,
 			rules: undefined,
 			reminders: ['Chosen', 'Paid'],
 			remindersGlobal: []
@@ -410,7 +409,7 @@ describe('copiedLook', () => {
 
 describe('stepTokenCharacter (M50)', () => {
 	const data = testGameData();
-	const characters = characterLookup(data, toScript(editionScript('tb', data)!));
+	const characters = characterLookup(data, toScript(testGameScript('first-round')));
 	it("places the borrowed character's tokens on a gained step, the holder's otherwise", () => {
 		const cardcounter = characters.get('cardcounter')!;
 		const step = { character: cardcounter, gained: { characterId: 'deputy' } } as Parameters<
@@ -442,7 +441,6 @@ describe('a player who acts twice has a second set of tokens', () => {
 	const all = testGameCharacters();
 	const placing = [...all.values()].filter(
 		(c) =>
-			c.edition &&
 			c.id !== 'coffeewagon' &&
 			// Its numbered tokens stand for the Outsiders' abilities it has, never in the bank.
 			c.id !== 'mountainman' &&
@@ -456,7 +454,7 @@ describe('a player who acts twice has a second set of tokens', () => {
 			)
 	);
 
-	it('covers every official character whose night step places its tokens', () => {
+	it('covers every character whose night step places its tokens', () => {
 		expect(placing.map((c) => c.id)).toContain('stagemanager');
 		expect(placing.length).toBeGreaterThan(50);
 	});

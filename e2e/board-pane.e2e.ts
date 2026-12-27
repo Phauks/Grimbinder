@@ -24,14 +24,14 @@ test("a seated player's message marks their seat, and the mark opens their chat"
 	browser
 }, testInfo) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await expect(page.getByTestId('cover-button')).toBeVisible();
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
@@ -76,7 +76,7 @@ test("a seated player's message marks their seat, and the mark opens their chat"
 
 test('beside the board, the pane ends above the on-screen keyboard', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const pane = await openPane(page, 'Notes');
@@ -108,7 +108,7 @@ test("on a short laptop the pane's rail glows where it has more views, and keeps
 	test.skip(testInfo.project.name !== 'tablet', 'sets its own window size');
 	await page.setViewportSize({ width: 1366, height: 520 });
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const rail = page.locator('.rail-tabs > div > [role="tablist"]');

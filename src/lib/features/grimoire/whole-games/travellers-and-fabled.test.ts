@@ -1,5 +1,5 @@
 /**
- * Whole Trouble Brewing games with Travellers and with Fabled, night by night, through the
+ * Whole First Round games with Travellers and with Fabled, night by night, through the
  * engine (M76): an exile is not an execution, Travellers don't count for "two alive", and a
  * Fabled changes the night only once it is in play. Each character has its own tests; this finds
  * what goes wrong between them over a game (Trevor, 2026-11-09: "More whole-game run-throughs").
@@ -7,18 +7,18 @@
  * Rules: Glossary and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker } from '#lib/core/rules/night/info/picker.ts';
 import { noAttackState } from '#lib/core/rules/night/demon-attack.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const tb = toScript(editionScript('tb', data)!);
+const tb = toScript(testGameScript('first-round'));
 const withCharacters = (ids: string[]) => ({
 	...tb,
 	entries: [...tb.entries, ...ids.map((id) => ({ kind: 'official' as const, id }))]
@@ -35,7 +35,7 @@ function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
 const winners = (s: Scenario) =>
 	gameEnds(s.game, s.characters, { dayEnded: true }).map((e) => `${e.winner}:${e.rule}`);
 
-describe('a Trouble Brewing game with Travellers (M76)', () => {
+describe('a First Round game with Travellers (M76)', () => {
 	const travellers = ['fallguy', 'electionofficial', 'votesnatcher', 'fossilhunter', 'quickdraw'];
 	const cast = [
 		'folkhero',
@@ -81,7 +81,7 @@ describe('a Trouble Brewing game with Travellers (M76)', () => {
 	});
 });
 
-describe('a Trouble Brewing game with Fabled (M76)', () => {
+describe('a First Round game with Fabled (M76)', () => {
 	const cast = ['barkeep', 'pianoplayer', 'outlaw', 'apothecary', 'deputy'];
 	const plain = scenario(cast, { script: tb });
 

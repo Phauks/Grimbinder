@@ -140,8 +140,17 @@ export function longestRun(f: Facts, w: RegistrationWorld, alignment: 'good' | '
 
 export const hasReminder = (f: Facts, s: SeatId, characterId: CharacterId, label: string) =>
 	f.game.seats[s].reminders.some((r) => r.characterId === characterId && r.label === label);
-export const hasLabel = (f: Facts, s: SeatId, label: string) =>
-	f.game.seats[s].reminders.some((r) => r.label === label);
+/** Players an ability says must bluff now, by the token that ability's rules name for it. */
+export const mustBluff = (f: Facts): SeatId[] =>
+	f.seats.filter((s) =>
+		f.game.seats[s].reminders.some(({ characterId, label }) => {
+			const rules = f.characters.get(characterId)?.rules;
+			return (
+				rules?.madness?.token === label ||
+				(rules?.madAs?.mad === 'carrier' && rules.madAs.token === label)
+			);
+		})
+	);
 export const ownNoAbility = (f: Facts, s: SeatId) =>
 	f.game.seats[s].reminders.some(
 		(r) => r.label === 'No Ability' && r.characterId === trueCharacter(f.game, s, f.characters)

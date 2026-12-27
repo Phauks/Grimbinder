@@ -1,7 +1,7 @@
 /**
  * A special rule's group and token (M103, Trevor 2026-12-18: Fabled and Loric become rule files).
- * A rule with a group belongs with one of its games' rule types, such as Blood on the
- * Clocktower's Fabled or Loric, and its token is how it shows on the board: the fields of TPI's
+ * A rule with a group belongs with one of its games' rule types, such as Last
+ * Orders' Omens or Edicts, and its token is how it shows on the board: the fields of TPI's
  * script format for a character, read by the same reader as a script's own character
  * (`parseCharacter`), so a rule written out as a script entry reads back the same.
  */
@@ -32,8 +32,7 @@ const SAID_ELSEWHERE: Record<string, string> = {
 	id: 'is the file’s id',
 	name: 'is the file’s name',
 	team: 'is the file’s group',
-	edition: 'only an official character has an edition',
-	jinxes: 'a rule has no jinxes',
+	jinxes: 'a rule has no "jinxes"',
 	rules: 'goes in the file’s rules'
 };
 
@@ -69,7 +68,6 @@ export function checkRuleToken(
 	}
 	const issues = new Issues();
 	parseCharacter(asCharacterEntry(value, token), 'token', issues, {
-		strict: false,
 		scriptFields: true,
 		types: [typeof group === 'string' && group ? group : 'rule']
 	});

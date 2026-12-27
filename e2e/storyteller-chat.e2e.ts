@@ -6,7 +6,7 @@ import { openChat, phoneChat, words } from './storyteller-chat.ts';
 
 // The Storyteller chat (Trevor, 2026-12-17: chat takes over players' messages to the
 // Storyteller, "Yes, as a two-way chat"; "Chat directionality is a game rule, that may depend if
-// the game is in person or not"). Blood on the Clocktower: one-way at a table, a chat online.
+// the game is in person or not"). Last Orders: one-way at a table, a chat online.
 // The room keeps it for the game.
 
 test('players message the Storyteller one-way at a table, and both write once the game is online', async ({
@@ -15,7 +15,7 @@ test('players message the Storyteller one-way at a table, and both write once th
 }, testInfo) => {
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

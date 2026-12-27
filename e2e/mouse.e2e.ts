@@ -6,12 +6,12 @@ import { openPane } from './players.ts';
 // With a mouse and keyboard: hover and focus effects show once, and never hide a control.
 test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: false });
 
-// Hovering tints a control over its own fill. Replacing the fill made the Demon bluffs
+// Hovering tints a control over its own fill. Replacing the fill made the Beast bluffs
 // drop-down's light text vanish on the cream sheet (Trevor, 2026-10-18). That drop-down is
 // now a toggle, so the day timer's sound drop-down stands in for it.
 test('hovering a drop-down keeps its fill', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Day timer, .*Open controls$/ }).click();
@@ -88,10 +88,10 @@ async function textContrast(target: Locator): Promise<number> {
 }
 
 // A hovered button's label stays readable, on parchment sheets and on dark dialogs alike
-// (Trevor, 2026-10-18: a hovered Cancel in Demon bluffs was hard to read).
+// (Trevor, 2026-10-18: a hovered Cancel in Beast bluffs was hard to read).
 test('hovered buttons keep their labels readable', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const pane = await openPane(page, 'Session');
@@ -112,7 +112,7 @@ test('hovered buttons keep their labels readable', async ({ page }) => {
 // clock (Trevor, 2026-10-18), and sheets now share the dialogs' colours.
 test('the day timer sheet and Info tokens read on their panel', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Day timer, .*Open controls$/ }).click();
@@ -143,7 +143,7 @@ test('the day timer sheet and Info tokens read on their panel', async ({ page })
 // in and out of its sheet leaves no ring (Trevor, 2026-10-18).
 test('the board timer shows one ring round the whole pill', async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const timer = page.getByTestId('day-timer').first();
@@ -186,7 +186,7 @@ test('close buttons are round and tint the same on hover', async ({ page }) => {
 	}
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const sheet = await openSettingsDialog(page);

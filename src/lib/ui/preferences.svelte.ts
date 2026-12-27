@@ -9,7 +9,7 @@ import {
 	withGameReset,
 	type Preferences
 } from '#lib/ui/preferences.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 
 const STORAGE_KEY = 'grim-games:preferences:v1';
 
@@ -30,8 +30,8 @@ function write(prefs: Preferences): void {
  */
 class PreferencesStore {
 	#stored = $state<Preferences>(read());
-	/** The game on screen, by its id (`useGameWords`); Blood on the Clocktower elsewhere. */
-	game = $state(BOTC.id);
+	/** The game on screen, by its id (`useGameWords`); the main game elsewhere. */
+	game = $state(MAIN_GAME.id);
 	current = $derived(preferencesFor(this.#stored, this.game));
 	theme = $derived(themeById(this.current.themeId));
 	/** The button, tab and heading styles on screen. */

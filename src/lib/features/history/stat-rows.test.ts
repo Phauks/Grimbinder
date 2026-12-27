@@ -52,8 +52,8 @@ describe('nextSort', () => {
 
 describe('matchesText', () => {
 	it('matches part of a name, ignoring case', () => {
-		expect(matchesText('Trouble Brewing', ' brew ')).toBe(true);
-		expect(matchesText('Trouble Brewing', 'violets')).toBe(false);
+		expect(matchesText('First Round', ' round ')).toBe(true);
+		expect(matchesText('First Round', 'talk')).toBe(false);
 		expect(matchesText(undefined, '')).toBe(true);
 	});
 });

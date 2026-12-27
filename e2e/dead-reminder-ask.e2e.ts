@@ -3,16 +3,16 @@ import { pickScript, toBoard } from './new-game.ts';
 import { boardSeat, deadToast, heldAction, tapToSeat, undoDead } from './reminder-bank.ts';
 
 /**
- * A Demon's "Dead" put on a living player marks them dead at once, with Undo (ReminderAsk.svelte;
+ * A Beast's "Dead" put on a living player marks them dead at once, with Undo (ReminderAsk.svelte;
  * Trevor, 2026-12-22, "C: The Demon's Dead reminder does it").
  */
 test('a Dead reminder tapped onto a seat marks the player dead, and Undo brings them back', async ({
 	page
 }) => {
-	// https://wiki.bloodontheclocktower.com/Vortox: each night*, the Vortox chooses a player
+	// Each night*, the Liar King chooses a player
 	// and they die.
 	await page.goto('/new');
-	await pickScript(page, 'Sects & Violets');
+	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -20,7 +20,7 @@ test('a Dead reminder tapped onto a seat marks the player dead, and Undo brings 
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Vortox', exact: true })
+		.getByRole('button', { name: 'Liar King', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -30,7 +30,7 @@ test('a Dead reminder tapped onto a seat marks the player dead, and Undo brings 
 		await tapToSeat(page, bank.getByRole('button', { name: 'Dead reminder' }).first(), seat);
 		await expect(boardSeat(page, seat)).toHaveAttribute('aria-label', /dead/);
 		await expect(page.getByRole('alertdialog')).toHaveCount(0);
-		await expect(deadToast(page, seat)).toContainText('Vortox');
+		await expect(deadToast(page, seat)).toContainText('Liar King');
 		if (seat === 3) {
 			await undoDead(page, seat);
 			await expect(boardSeat(page, seat)).not.toHaveAttribute('aria-label', /dead/);

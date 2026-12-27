@@ -1,4 +1,4 @@
-/** A Trouble Brewing game taken into its second night, for night step tests. */
+/** A First Round game taken into its second night, for night step tests. */
 import { closePane, paneIsSheet } from './players.ts';
 import { chooseExecution } from './execution.ts';
 import { expect, type Page } from '@playwright/test';
@@ -8,7 +8,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 
 export async function startGame(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);

@@ -11,7 +11,7 @@ import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { DeadKeepAbilities } from '#lib/core/data/character-rules.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
-import { DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
+import { gameCharacters } from '#lib/core/data/game-characters.ts';
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
@@ -57,11 +57,10 @@ import { gameNightNumber, isFirstNight, opensWithDay } from '#lib/core/rules/gam
 const OWN = new WeakMap<GameData, Map<string, readonly Character[]>>();
 
 /**
- * The bundled characters of a game that has its own, so a step placed after one that isn't in
- * play keeps its place in the night. None for the game whose characters are `data`'s.
+ * A game's own characters, so a step placed after one that isn't in
+ * play keeps its place in the night.
  */
 function ownCharacters(game: string, data: GameData): readonly Character[] {
-	if (game === DEFAULT_GAME) return [];
 	const games = OWN.get(data) ?? new Map<string, readonly Character[]>();
 	OWN.set(data, games);
 	const read = games.get(game) ?? gameCharacters(game, data);
@@ -107,8 +106,7 @@ export function boardNightSteps(
 	// still wakes as the Werewolves). Its players are already counted by their own characters.
 	const shared = typeStepsInPlay(game, characters).flatMap((id) => characters.get(id) ?? []);
 	// The script's own characters too, for a game that isn't bundled (a Workshop game's file).
-	const own =
-		ruleset.id === DEFAULT_GAME ? [] : [...characters.values(), ...ownCharacters(ruleset.id, data)];
+	const own = [...characters.values(), ...ownCharacters(ruleset.id, data)];
 	const order = (pretending: readonly Character[]) =>
 		nightOrder({
 			night,

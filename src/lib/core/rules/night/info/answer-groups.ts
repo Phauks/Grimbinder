@@ -269,7 +269,7 @@ function onlyYesAnswer(
  * learns the character of the player who died by execution today
  * (https://wiki.bloodontheclocktower.com/Undertaker). The grimoire's true character: the Drunk
  * shows as the Drunk. Nobody in the group: nothing is learnt. With two in it (two executions
- * outside Trouble Brewing), the Storyteller picks which to show: the answer names the latest,
+ * outside First Round), the Storyteller picks which to show: the answer names the latest,
  * both are its reasons, and each is a `possible` answer.
  */
 export function characterAnswer(

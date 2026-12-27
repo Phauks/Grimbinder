@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import {
 	createGame,
 	dispatch,
@@ -9,12 +9,12 @@ import {
 	type GameSession
 } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { swapDealt } from '#lib/core/rules/setup/bag-plan.ts';
 import { historyItems, historyStage, itemSeats, seatChanges, type HistoryPart } from './history.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 const characters = characterLookup(data, script);
 let n = 0;
 const ctx: EngineContext = { characters, newId: () => `id${++n}`, now: () => 0, random: () => 0 };
@@ -85,7 +85,7 @@ describe('historyItems', () => {
 			{ kind: 'text', text: 'Seat 1: ' },
 			{ kind: 'seat', seatId: ana, name: 'Ana', characterId: 'outlaw', alignment: 'evil' }
 		]);
-		expect(items[2].parts).toEqual([{ kind: 'text', text: 'New game: Trouble Brewing, 5 seats' }]);
+		expect(items[2].parts).toEqual([{ kind: 'text', text: 'New game: First Round, 5 seats' }]);
 	});
 
 	it('words a note given to a player, or back to the game, as one line', () => {
@@ -141,7 +141,7 @@ describe('historyItems', () => {
 			{ kind: 'text', text: ' nominated ' },
 			{ kind: 'seat', seatId: second(session), name: 'Ben' }
 		]);
-		expect(voted.parts).toEqual([{ kind: 'text', text: 'Demon voted' }]);
+		expect(voted.parts).toEqual([{ kind: 'text', text: 'Beast voted' }]);
 	});
 
 	it('reads recorded votes as the nomination, not as the ghost vote they spent', () => {
@@ -221,7 +221,7 @@ describe('historyItems: steps that are one thing that happened', () => {
 		expect(lines(session, 2).map((l) => [words(l), l.undone])).toEqual([
 			['Seat 1 nominated Seat 2: 2 votes, 3 needed, not enough', true],
 			['Seat 1 nominated Seat 2', false],
-			['New game: Trouble Brewing, 5 seats', false]
+			['New game: First Round, 5 seats', false]
 		]);
 		expect(historyItems(session.log.entries, 1, characters, 2)).toHaveLength(3);
 		expect(historyItems(session.log.entries, 1, characters, 3)).toHaveLength(2);

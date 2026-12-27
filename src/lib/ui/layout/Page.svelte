@@ -41,6 +41,8 @@
 		/**
 		 * One muted line under the title: a fact about what's shown (an author, a date, the script in
 		 * play) or the way back, never a sentence saying what the page is for (Trevor, 2026-12-26).
+		 * One of the app's own pages, such as API, has none at all (Trevor, 2026-12-27: "no pages
+		 * are allowed text beneath the name of the page"): page-name.test.ts lists who may.
 		 */
 		subtitle?: Snippet;
 		/** One row under the title for search, filters and view switches. */

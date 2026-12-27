@@ -1,3 +1,4 @@
+import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import { NIGHT_SNOW } from './backgrounds.ts';
 import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
@@ -19,8 +20,8 @@ import { signInWithCode } from './sign-in.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { addGameFiles } from './game-files.ts';
-import { chooseClocktower, chooseGame, pickOption } from './new-game.ts';
-import { goTo, openSettingsDialog, partsOf } from './shell.ts';
+import { chooseGame, pickOption } from './new-game.ts';
+import { goTo, mainGame, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
 
@@ -99,7 +100,7 @@ const rule = (needs: string[], gameId: string) => ({
 		name: 'Silent Wolves',
 		// Its file names a game the app plays: a rule is read as one before it is published,
 		// and Workshop games aren't played yet. The item still lists it under its Workshop game.
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'wildheart-last-orders', version: 1 }],
 		sources: [],
 		setup: { text: ['Wolves may not speak on the first day.'] }
 	}
@@ -203,7 +204,7 @@ const quietRule = (id: string, name: string, needs: string[]) => ({
 	kind: 'special-rule',
 	name,
 	about: 'No talking at night.',
-	game: 'botc',
+	game: 'wildheart-last-orders',
 	tags: ['Beginner friendly'],
 	notes: 'First version.',
 	access: 'everyone',
@@ -213,7 +214,7 @@ const quietRule = (id: string, name: string, needs: string[]) => ({
 		format: 2,
 		id,
 		name,
-		games: [{ id: 'botc', version: 1 }],
+		games: [{ id: 'wildheart-last-orders', version: 1 }],
 		sources: [],
 		setup: { text: ['No talking at night.'] }
 	}
@@ -308,7 +309,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
 	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -333,7 +334,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await who.getByText('Only the Storyteller').tap();
 	await expect(publish).toContainText('Version 1.1 (was 1.0)');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('Whispers allowed.');
+	await publish.getByLabel('Updates', { exact: true }).fill('Whispers allowed.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
 	await expect(page.getByTestId('workshop-version')).toHaveText('1.1');
@@ -368,12 +369,12 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 		kind: 'script',
 		name: `${mark} Harvest`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
 		needs: [],
-		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'lister' }, 'washerwoman', 'imp']
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'lister' }, 'barkeep', 'outlaw']
 	});
 	expect(script.body.ok).toBe(true);
 
@@ -434,7 +435,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		kind: 'character',
 		name,
 		about: '',
-		game: 'botc',
+		game: FIRST_GAME.item,
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -451,7 +452,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		kind: 'collection',
 		name: `${mark} Pack`,
 		about: '',
-		game: 'botc',
+		game: FIRST_GAME.item,
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -459,7 +460,10 @@ test('Characters filter by type, and a collection downloads with its characters'
 		file: {
 			id: 'pack',
 			name: `${mark} Pack`,
-			characters: ['imp', { id: 'wickling', name: `${mark} Wick`, team: 'outsider', ability: 'x' }]
+			characters: [
+				'outlaw',
+				{ id: 'wickling', name: `${mark} Wick`, team: 'outsider', ability: 'x' }
+			]
 		}
 	});
 	expect(pack.body.ok).toBe(true);
@@ -478,7 +482,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 	// opens it again until the pick shows.
 	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Characters');
 	await type.tap();
-	await page.getByRole('option', { name: 'Demons', exact: true }).first().tap();
+	await page.getByRole('option', { name: 'Beasts', exact: true }).first().tap();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Lamp`) })).toHaveCount(0);
 
@@ -499,12 +503,12 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 		kind: 'script',
 		name: `${mark} Harvest`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: ['Teensy'],
 		notes: 'First version.',
 		access: 'everyone',
 		needs: [],
-		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'scribe' }, 'washerwoman', 'imp']
+		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'scribe' }, 'barkeep', 'outlaw']
 	});
 	expect(published.body.ok).toBe(true);
 
@@ -519,7 +523,7 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 		.getByRole('button', { name: new RegExp(`^${mark} Harvest`) })
 		.first()
 		.tap();
-	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-pane')).toContainText('Barkeep');
 	const item = await get(page, `/api/workshop/items/${published.body.id}`);
 	expect(item.body.item.downloads).toBe(0);
 });
@@ -528,7 +532,7 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 test('an art pack is published from the Library and downloaded into another Library', async ({
 	browser
 }) => {
-	const author = await signedIn(browser, 'artist');
+	const author = await signedIn(browser, 'lawyer');
 	const name = `Inked ${Date.now().toString(36)}`;
 	const pack = {
 		kind: 'art-pack',
@@ -551,7 +555,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -590,9 +594,9 @@ test('an achievements set is published, lists its achievements and downloads', a
 		format: 1,
 		id: `firsts-${stamp}`,
 		name,
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		achievements: [
-			{ id: 'imp', name: 'Imp', check: { kind: 'playedAs', character: 'imp' } },
+			{ id: 'outlaw', name: 'Outlaw', check: { kind: 'playedAs', character: 'outlaw' } },
 			{ id: 'win', name: 'Good wins', check: { kind: 'playedTeam', team: 'good', won: true } }
 		]
 	};
@@ -608,7 +612,7 @@ test('an achievements set is published, lists its achievements and downloads', a
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -646,7 +650,7 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -697,7 +701,7 @@ test('a laurel motion is published and used on another player’s laurel', async
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
@@ -743,7 +747,7 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -785,7 +789,7 @@ test('Settings finds more sounds in the Workshop', async ({ page }) => {
 	await expect(page).toHaveURL(/\/scripts#kind=sound-pack$/);
 });
 
-// A download keeps its version until Update, which shows What's new first and replaces the
+// A download keeps its version until Update, which shows what changed first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
 	const author = await signedIn(browser, 'versioner');
@@ -955,13 +959,13 @@ test('an art pack must hold its pictures, and a script page names where its pict
 		notes: 'First version.',
 		access: 'everyone',
 		needs: [],
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		file: {
 			kind: 'art-pack',
 			format: 1,
 			id: `linked-${mark.toLowerCase()}`,
 			name: 'Linked',
-			pictures: { imp: 'https://art.test/imp.png' }
+			pictures: { outlaw: 'https://art.test/outlaw.png' }
 		}
 	});
 	expect(linked.status).toBe(400);
@@ -970,15 +974,15 @@ test('an art pack must hold its pictures, and a script page names where its pict
 		kind: 'script',
 		name: `${mark} Lantern`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
 		needs: [],
 		file: [
 			{ id: '_meta', name: `${mark} Lantern`, logo: 'https://logos.example.org/lantern.png' },
-			'washerwoman',
-			'imp'
+			'barkeep',
+			'outlaw'
 		]
 	});
 	expect(script.body.ok).toBe(true);
@@ -1104,7 +1108,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 		kind: 'connector',
 		name: `${mark} Lists`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -1122,7 +1126,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 		kind: 'connector',
 		name: `${mark} Inside`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -1142,7 +1146,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 						{
 							name: `${mark} Harvest Moon`,
 							author: 'Ana',
-							json: [{ id: '_meta', name: `${mark} Harvest Moon` }, 'washerwoman', 'imp']
+							json: [{ id: '_meta', name: `${mark} Harvest Moon` }, 'barkeep', 'outlaw']
 						},
 						{ name: 'Not a script', author: '', json: [{ id: '_meta' }, 'no-such-character-x'] }
 					]
@@ -1171,7 +1175,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 	).toBeVisible();
 	await expect(table).toContainText(`${mark} Lists`);
 	await table.getByRole('button', { name: new RegExp(`^${mark} Harvest Moon`) }).tap();
-	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-pane')).toContainText('Barkeep');
 });
 
 // A connector that searches its site page by page (Trevor, 2026-12-24: BotC Scripts and the other
@@ -1186,7 +1190,7 @@ test('a connector that searches asks its site for the words and the next page', 
 		kind: 'connector',
 		name: `${mark} Search`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -1219,7 +1223,7 @@ test('a connector that searches asks its site for the words and the next page', 
 				return {
 					name,
 					author: 'Ana',
-					json: [{ id: '_meta', name }, 'washerwoman', 'imp'],
+					json: [{ id: '_meta', name }, 'barkeep', 'outlaw'],
 					number,
 					likes: 100 - number,
 					version: '2.1.0'
@@ -1249,7 +1253,7 @@ test('a connector that searches asks its site for the words and the next page', 
 	await page.getByRole('searchbox').fill('harvest');
 	await table.getByRole('button', { name: /^Found harvest/ }).tap();
 	expect(asked.at(-1)).toBe('page=1&q=harvest');
-	await expect(page.getByTestId('script-pane')).toContainText('Washerwoman');
+	await expect(page.getByTestId('script-pane')).toContainText('Barkeep');
 	await expect(page.getByTestId('script-version')).toHaveText('2.1.0');
 });
 
@@ -1266,7 +1270,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 		kind: 'connector',
 		name: `${mark} Site`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -1297,9 +1301,9 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 		author: 'Ana',
 		json: [
 			{ id: '_meta', name: 'Storm Front', author: 'Ana' },
-			'washerwoman',
-			'imp',
-			...(version === '1.1.0' ? ['mayor'] : [])
+			'barkeep',
+			'outlaw',
+			...(version === '1.1.0' ? ['saloonowner'] : [])
 		],
 		number: 19,
 		version,
@@ -1334,11 +1338,11 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 		.getByRole('button', { name: /^Storm Front/ });
 	await row.tap();
 	const pane = page.getByTestId('script-pane');
-	await expect(pane).toContainText('Washerwoman');
-	await expect(pane).not.toContainText('Mayor');
+	await expect(pane).toContainText('Barkeep');
+	await expect(pane).not.toContainText('Saloon Owner');
 	await pane.getByTestId('newer-version').getByRole('button', { name: 'Newer: 1.1.0' }).tap();
 	await expect(pane.getByRole('combobox', { name: 'Version' })).toContainText('1.1.0');
-	await expect(pane).toContainText('Mayor');
+	await expect(pane).toContainText('Saloon Owner');
 	await expect(pane.getByRole('link', { name: `${mark} Site 1.1.0` })).toHaveAttribute(
 		'href',
 		'https://example.org/script/19/1.1.0'
@@ -1348,7 +1352,7 @@ test('a connector offers a script’s other versions, and opens a link to its pa
 	await page.reload();
 	await page.getByRole('searchbox').fill('https://example.org/script/19');
 	await row.tap();
-	await expect(pane).toContainText('Mayor');
+	await expect(pane).toContainText('Saloon Owner');
 });
 
 // A connector's site may list scripts by name alone, each loaded when it is opened (Trevor,
@@ -1362,7 +1366,7 @@ test('a connector that only names its scripts loads one when it is opened, then 
 		kind: 'connector',
 		name: `${mark} Wiki`,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -1390,7 +1394,7 @@ test('a connector that only names its scripts loads one when it is opened, then 
 					json: {
 						version: 1,
 						scripts: [
-							{ ...storm, id: 'storm', characters: ['washerwoman', 'imp'] },
+							{ ...storm, id: 'storm', characters: ['barkeep', 'outlaw'] },
 							{ name: 'Rain Dance', author: '', id: 'rain' }
 						],
 						hasMore: false
@@ -1398,7 +1402,7 @@ test('a connector that only names its scripts loads one when it is opened, then 
 				});
 			}
 			opened.push(id);
-			const json = [{ id: '_meta', name: 'Storm Front' }, 'washerwoman', 'mayor', 'imp'];
+			const json = [{ id: '_meta', name: 'Storm Front' }, 'barkeep', 'saloonowner', 'outlaw'];
 			return route.fulfill({ json: { version: 1, versions: [], script: { ...storm, json } } });
 		}
 	);
@@ -1416,7 +1420,7 @@ test('a connector that only names its scripts loads one when it is opened, then 
 	expect(opened).toEqual([]);
 	await row.tap();
 	const pane = page.getByTestId('script-pane');
-	await expect(pane).toContainText('Mayor');
+	await expect(pane).toContainText('Saloon Owner');
 	expect(opened).toEqual(['storm']);
 	const save = pane.getByRole('button', { name: 'Save', exact: true });
 	await save.tap();
@@ -1586,10 +1590,7 @@ test('items and reviews by someone you block leave your lists', async ({ browser
 	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
 });
 
-/** A whole game of one's own, Blood on the Clocktower's parts under its own name. */
-const botcRuleset = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
-);
+/** A whole game of one's own, Last Orders' parts under its own name. */
 const wholeGame = (name: string) => ({
 	kind: 'game',
 	name,
@@ -1606,7 +1607,7 @@ const wholeGame = (name: string) => ({
 		version: 1,
 		sources: [],
 		setup: {},
-		game: partsOf(botcRuleset)
+		game: partsOf(mainGame)
 	}
 });
 
@@ -1901,7 +1902,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	const name = runName('Sorted Rule', testInfo);
 	const author = await signedIn(browser, 'sorter');
 	const rule = quietRule('sorted-rule', name, []);
-	await post(author.page, '/api/workshop/publish', rule);
+	await post(author.page, '/api/workshop/publish', { ...rule, game: 'botc' });
 	const wolves = runName('Sorted Wolves', testInfo);
 	await post(author.page, '/api/workshop/publish', {
 		...game,
@@ -1917,7 +1918,10 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 
 	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
-	await page.getByTestId('workshop-categories').getByRole('link').first().tap();
+	await page
+		.getByTestId('workshop-categories')
+		.getByRole('link', { name: /^Blood on the Clocktower/ })
+		.tap();
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
 	const row = page.getByTestId('workshop-table').getByText(name, { exact: true });
 	await expect(row).toBeVisible();
@@ -1975,7 +1979,7 @@ test("an item's Files tab shows each kept version's file without downloading it"
 				id: 'filed-mode',
 				name: 'Filed Mode',
 				revision: 50,
-				games: [{ id: 'botc', version: 1 }],
+				games: [{ id: 'wildheart-last-orders', version: 1 }],
 				sources: [],
 				setup: { pool: { kind: 'all-characters', instructions: 'Any character may be in play.' } }
 			}
@@ -2172,7 +2176,7 @@ test('a collector writes a note on each item, and others read only the public on
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const dialog = page.getByRole('dialog', { name: /^Publish / });
 	await sayNoAi(dialog);
-	await dialog.getByLabel("What's new").fill('First version.');
+	await dialog.getByLabel('Updates', { exact: true }).fill('First version.');
 	await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
@@ -2218,7 +2222,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
 		await sayNoAi(dialog);
-		await dialog.getByLabel("What's new").fill(notes);
+		await dialog.getByLabel('Updates', { exact: true }).fill(notes);
 		await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	};
@@ -2269,7 +2273,7 @@ async function linkedCup(browser: Browser) {
 		kind: 'bundle',
 		name,
 		about: '',
-		game: 'botc',
+		game: 'wildheart-last-orders',
 		tags: [],
 		notes: 'First version.',
 		access: 'everyone',
@@ -2295,12 +2299,12 @@ async function linkedCup(browser: Browser) {
 	const { page } = await signedIn(browser, 'cupfan');
 	const script = (title: string, last: string) => [
 		{ id: '_meta', name: title, author: 'Lau' },
-		'washerwoman',
+		'barkeep',
 		last,
-		'imp'
+		'outlaw'
 	];
 	// BotC Scripts isn't in the Library: the app asks its public connector.
-	const versions = { '1.0.0': script('Boozling', 'mayor') };
+	const versions = { '1.0.0': script('Boozling', 'saloonowner') };
 	await answerSite(page, BOTC, (asked) =>
 		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])
 	);
@@ -2308,7 +2312,7 @@ async function linkedCup(browser: Browser) {
 		(url) => url.pathname === `/api/workshop/items/${id}/versions/${V(1)}/linked`,
 		(route) => {
 			expect(new URL(route.request().url()).searchParams.get('script')).toBe('1');
-			return route.fulfill({ json: script('Contempt', 'saint') });
+			return route.fulfill({ json: script('Contempt', 'folkhero') });
 		}
 	);
 	await page.goto(`/workshop/${id}`);
@@ -2330,7 +2334,7 @@ test('a collection links to scripts that load from their own sites', async ({ br
 	await expect(boozling.getByTestId('item-note')).toHaveText('Winner');
 	await expect(contents.getByRole('button', { name: /Contempt/ })).toContainText('Unknown author');
 	await contents.getByRole('button', { name: /Boozling/ }).tap();
-	await expect(opened).toContainText('Mayor');
+	await expect(opened).toContainText('Saloon Owner');
 	await opened.getByRole('button', { name: 'Close' }).tap();
 	await expect(opened).toBeHidden();
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
@@ -2349,7 +2353,6 @@ test('New game offers the scripts a collection links to, without saving them', a
 	await expect(page.getByRole('button', { name: 'Subscribed', exact: true })).toBeVisible();
 
 	await page.goto('/new');
-	await chooseClocktower(page);
 	const menu = page.getByTestId('script-collection').filter({ visible: true });
 	const list = page.getByTestId('script-list');
 	const before = await list.boundingBox();
@@ -2655,7 +2658,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	await expect(publish.getByRole('combobox', { name: 'Release to' })).toBeDisabled();
 	await pickNoted(publish, 'Who can see it', 'Anyone with the link');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page.getByTestId('workshop-access')).toHaveText('Anyone with the link');
 	const id = page.url().split('/').at(-1) ?? '';
@@ -2671,7 +2674,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	publish = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await pickNoted(publish, 'Release to', 'Beta testers only');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('For testers.');
+	await publish.getByLabel('Updates', { exact: true }).fill('For testers.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await openTab(page, 'Versions');
 	const newest = page.getByTestId('workshop-versions').getByRole('listitem').first();
@@ -2717,7 +2720,7 @@ test('a team member publishes as the team, and manages what it published', async
 	await expect(as).toHaveText(new RegExp(username));
 	await pickOption(page, as, team.username);
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -2800,7 +2803,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 		[villageScript, { ruleset: 'werewolf' }],
 		[friday, {}]
 	] as const) {
-		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
+		const json = [{ id: '_meta', name, ...meta }, 'barkeep', 'outlaw'];
 		const hash = sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(json) });
 		expect((await post(page, '/api/friends/scripts/publish', { name, hash })).status).toBe(200);
 	}
@@ -2814,7 +2817,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 			.getByTestId('profile-items')
 			.locator('section')
 			.filter({ has: on.getByRole('heading', { name: game }) });
-	const clocktower = section(stranger, 'Blood on the Clocktower').getByRole('listitem');
+	const clocktower = section(stranger, 'Last Orders').getByRole('listitem');
 	await expect(clocktower).toHaveCount(2);
 	await expect(clocktower.first()).toContainText(dusk);
 	await expect(clocktower.last()).toContainText('Script, only on this profile');
@@ -2831,11 +2834,11 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await page.getByRole('button', { name: `Publish ${friday} to the Workshop` }).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${friday}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await page.goto(`/u/${username}`);
-	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
+	const mine = section(page, 'Last Orders').getByRole('listitem');
 	await expect(mine).toHaveCount(2);
 	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
 	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
@@ -2859,7 +2862,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	// It waits for an answer, and AI helped create it for what AI made.
 	const send = publish.getByRole('button', { name: 'Publish', exact: true });
 	const words = publish.getByRole('button', { name: 'Words', exact: true });

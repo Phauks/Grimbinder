@@ -22,6 +22,7 @@
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
+	import { asksAboutPolicy } from '#lib/features/account/policy-due.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
@@ -57,6 +58,8 @@
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
+	import { parseMoveHash } from '#lib/core/sync/room-move-links.ts';
+	import { moving } from '#lib/features/room/move/moving.svelte.ts';
 	import { followAppClosing, followAppLinks } from '#lib/ui/own-app.ts';
 	import { closing } from '#lib/features/call-host/closing.svelte.ts';
 	import { trackPointer } from '#lib/ui/using-mouse.svelte.ts';
@@ -149,6 +152,8 @@
 	// In our own app: a room's link or a notification pressed opens here (own-app.ts).
 	$effect(() =>
 		followAppLinks(async ({ url, account: whose }) => {
+			// Going on here with a game from the browser: nothing of this page's is asked about.
+			if (parseMoveHash(new URL(url).hash)) return moving.take(new URL(url));
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- a whole address of this site
 			await goto(url);
 			// Staying in a game keeps the account that plays it.
@@ -158,6 +163,14 @@
 			await deviceAccounts.switchTo(whose).catch(() => {});
 		})
 	);
+
+	// A link that brings someone's game here from our app or their browser (features/room/move).
+	$effect(() => {
+		const { url } = page;
+		const { hash, href } = url;
+		if (hash.startsWith('#move=')) untrack(() => void moving.take(new URL(href)));
+		else if (hash.startsWith('#moved=')) untrack(() => moving.left(new URL(href)));
+	});
 
 	$effect(() => followAppClosing(() => (closing.open = true)));
 
@@ -296,10 +309,10 @@
 	// with its dialogs (sign-in-page.ts).
 	const signIn = $derived(page.state.signIn);
 	// Our own app's first question covers the page too, but not the sign-in page it leads to.
-	const asksFirst = $derived(firstOpen.asking && !signIn && !atSignIn());
+	const asksFirst = $derived(firstOpen.asking && !signIn && !atSignIn() && !moving.stage);
 	$effect.pre(() => {
 		if (signIn) signInCovers(signIn.from);
-		overlaysAside.current = !!signIn || asksFirst;
+		overlaysAside.current = !!signIn || asksFirst || !!moving.stage;
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
@@ -319,6 +332,23 @@
 			!account.admin &&
 			window.parent === window
 	);
+
+	// The Terms or privacy policy changed while this account was signed in: asked on the first
+	// page that nothing else covers, and never during a game, on this page or in a room.
+	const policyChanged = $derived(
+		!!account.user?.policyDue &&
+			shell &&
+			!maintenance.playing &&
+			!closed &&
+			!signIn &&
+			!atSignIn() &&
+			!moving.stage &&
+			!launchUpdate.showing &&
+			!account.user.notices?.length &&
+			!firstSignIn.offer &&
+			asksAboutPolicy(page.route.id) &&
+			window.parent === window
+	);
 </script>
 
 <svelte:head>
@@ -333,7 +363,11 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell} inert={launchUpdate.showing || closed || asksFirst}>
+<div
+	class="app-body"
+	class:bare={!shell}
+	inert={launchUpdate.showing || closed || asksFirst || !!moving.stage}
+>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main" class:covered={signIn}>
 		<div class="current" inert={!!signIn}>{@render children()}</div>
@@ -344,6 +378,11 @@
 		{/if}
 	</div>
 </div>
+
+<!-- They went on in our app or their browser, or are coming here from there. -->
+{#if moving.stage}
+	{#await import('#lib/features/room/move/Moved.svelte') then { default: Moved }}<Moved />{/await}
+{/if}
 
 <!-- Our own app, opened for the first time: sign in or go on as a guest, before anything else. -->
 {#if asksFirst}
@@ -407,6 +446,10 @@
 	<LazyDialog
 		load={() => import('#lib/features/account/NoticeDialog.svelte')}
 		open={!!account.user?.notices?.length}
+	/>
+	<LazyDialog
+		load={() => import('#lib/features/account/PolicyChanged.svelte')}
+		open={policyChanged}
 	/>
 	<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 	<LazyDialog

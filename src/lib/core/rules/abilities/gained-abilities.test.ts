@@ -107,7 +107,7 @@ describe('custom characters', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(issues.list).toEqual([]);
 		const all = new Map([...characters, [magpie!.id, magpie!]]);

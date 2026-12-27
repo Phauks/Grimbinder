@@ -6,21 +6,21 @@ import { addSpecialRules } from './special-rules.ts';
 // The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
 test.beforeEach(({ page }) => addSpecialRules(page));
 
-// The game mode and special rules sit under Jinxes on every copy of the script (Trevor,
+// The game mode and special rules sit under Clashes on every copy of the script (Trevor,
 // 2026-10-24): the board's Script sheet and the players' phones. Stowed
 // Away's text is our wording of its author's rule (https://beardytas.com/garden-of-djinn/stowed-away/).
-const STOWED_AWAY = 'Up to 2 Travellers may be in the bag';
+const STOWED_AWAY = 'Up to 2 Strangers may be in the bag';
 
 const section = (scope: Page | ReturnType<Page['getByRole']>) =>
 	scope.getByRole('button', { name: /^Game mode and special rules/ });
 
 async function startWithStowedAway(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	const preview = page.getByTestId('script-preview');
-	// Standard with no rules lists none, and has no section for them; nor Jinxes with none
+	// Standard with no rules lists none, and has no section for them; nor Clashes with none
 	// (Trevor, 2026-11-03).
-	await expect(preview.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
+	await expect(preview.getByRole('button', { name: 'Clashes' })).toHaveCount(0);
 	await expect(section(preview)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	// Chosen on Character selection since 2026-10-29 (Trevor).
@@ -28,10 +28,10 @@ async function startWithStowedAway(page: Page) {
 	await toBoard(page);
 }
 
-test("the board's Script sheet lists the game's special rules under Jinxes", async ({ page }) => {
+test("the board's Script sheet lists the game's special rules under Clashes", async ({ page }) => {
 	await startWithStowedAway(page);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const sheet = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const sheet = page.getByRole('dialog', { name: 'First Round' });
 	await expect(section(sheet)).toHaveAttribute('aria-expanded', 'true');
 	await expect(sheet.getByTestId('sheet-rule')).toContainText('Stowed Away');
 	await expect(sheet.getByTestId('sheet-rule')).toContainText(STOWED_AWAY);
@@ -71,7 +71,7 @@ test("the printed sheet carries the game's special rules, on the back by default
 }) => {
 	await startWithStowedAway(page);
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
-	const sheet = page.getByRole('dialog', { name: 'Trouble Brewing' });
+	const sheet = page.getByRole('dialog', { name: 'First Round' });
 	await sheet.getByRole('button', { name: 'Print script' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Print script' })

@@ -38,6 +38,7 @@ export const DEVICE_WIDE: readonly string[] = [
 	'grim-games:error-log:v1',
 	'grim-games:first-open',
 	'grim-games:nav-collapsed',
+	'grim-games:own-app:v1',
 	'grim-games:table-hidden:',
 	'grim-games:table-widths:',
 	'grim-games:terms-accepted:v1',

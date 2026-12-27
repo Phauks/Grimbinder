@@ -1,13 +1,13 @@
 /**
- * A whole Trouble Brewing game, night by night, through the engine (M42): the night order the
+ * A whole First Round game, night by night, through the engine (M42): the night order the
  * board walks, who wakes, what the info steps allow, which reminders come off on time, which
  * deaths happen, and how the game ends. Each character has its own tests; this finds what goes
  * wrong between them over a game (Trevor, 2026-11-03: "Whole-game run-throughs").
  *
- * Rules: Trouble Brewing and each character's page.
+ * Rules: First Round and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds, starPass } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker, isAllowed } from '#lib/core/rules/night/info/picker.ts';
@@ -15,7 +15,7 @@ import { characterNominationPrompts } from '#lib/core/rules/day/nominations.ts';
 import { nightAnswer } from '#lib/core/rules/night/info/answers.ts';
 import { savedBy } from '#lib/core/testing/saved-by.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import {
 	boardNightSteps,
@@ -25,7 +25,7 @@ import {
 } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('tb', data)!);
+const script = toScript(testGameScript('first-round'));
 
 // Eight players round the table: 5 Townsfolk, 1 Outsider, 1 Minion, 1 Demon (TB's setup sheet).
 const cast = [
@@ -59,7 +59,7 @@ function holders(s: Scenario, id: string): SeatId[] {
 const labels = (s: Scenario, ref: string) =>
 	s.game.seats[s.seat(ref)].reminders.map((r) => `${r.characterId}:${r.label}`);
 
-describe('a Trouble Brewing game (M42)', () => {
+describe('a First Round game (M42)', () => {
 	const setup = scenario(cast, { script }).reminder('deputy', 'cardreader', 'Red Herring');
 
 	// ── Night 1 ──
@@ -194,7 +194,7 @@ const cast2 = [
 	'outlaw'
 ];
 
-describe('a Trouble Brewing game with registration and a star pass (M42)', () => {
+describe('a First Round game with registration and a star pass (M42)', () => {
 	// The Sheriff's player is the Drunk.
 	const setup = scenario(cast2, { script }).drunk('sheriff');
 

@@ -1,35 +1,44 @@
 /**
- * TPI's Sort Order for scripts (the update to the "Standard Amy Order"):
- * https://bloodontheclocktower.com/blogs/news/sort-order-sao-update
+ * The order of the characters on a script that is built or tidied:
  *
- * - Character types in order: Townsfolk, Outsiders, Minions, Demons. The article doesn't
- *   cover the others; we put Travellers, Fabled and Loric after them, in that order, sorted
- *   the same way (our choice).
- * - Within a type, by the phrase the ability starts with, in the article's order. An ability
- *   takes the longest listed phrase it starts with ("Each night*" before "Each night"). The
- *   `*` is part of TPI's ability text ("Each night*, choose…"), so it is matched literally.
+ * - Character types in the game's order.
+ * - Within a type, by when the ability acts, read from the phrase it starts with: first the
+ *   nights, then the days, then the rest. An ability takes the longest listed phrase it starts
+ *   with ("Each night*" before "Each night"); the `*` is part of the text, matched literally.
  * - Abilities that start with none of the phrases come last.
  * - Ties: shorter ability text first, then shorter character name, then alphabetical.
  *
- * Base scripts keep their own order (the article says they predate it), so nothing sorts a
- * script automatically; this is for tools that build or tidy a script.
+ * A game's own scripts keep the order they were written in: nothing sorts a script
+ * automatically; this is for tools that build or tidy a script.
  */
 import { CHARACTER_TYPES, type Character, type CharacterType } from './types.ts';
 
-/** The article's phrases, in order. Each is its own rank. */
+/** The phrases, in order. Each is its own rank. */
 export const SORT_ORDER_PHRASES: readonly string[] = [
+	'Night 1',
 	'You start knowing',
 	'At night',
+	'At dusk',
 	'Each dusk*',
+	'Every night',
 	'Each night',
+	'Nights 2+',
 	'Each night*',
+	'Every day',
 	'Each day',
+	'Once, at night',
 	'Once per game, at night',
+	'Once, nights 2+',
 	'Once per game, at night*',
+	'Once, by day',
 	'Once per game, during the day',
+	'Once',
 	'Once per game',
+	'Your first night',
 	'On your 1st night',
+	'Your first day',
 	'On your 1st day',
+	'Always',
 	'You think',
 	'You are',
 	'You have',
@@ -39,13 +48,11 @@ export const SORT_ORDER_PHRASES: readonly string[] = [
 	'When you die',
 	'When you learn that you died',
 	'When',
+	'If you die at night',
 	'If you die',
 	'If you died',
-	'If you are "mad"',
 	'If you',
-	'If the Demon dies',
-	'If the Demon kills',
-	'If the Demon',
+	'If executed',
 	'If both',
 	'If there are 5 or more players alive',
 	'If',
@@ -55,16 +62,12 @@ export const SORT_ORDER_PHRASES: readonly string[] = [
 	'The',
 	'Good',
 	'Evil',
-	'Players',
-	'Minions'
+	'Players'
 ];
-
-/** TPI writes curly quotes ("mad"); compare them as straight ones. */
-const plain = (text: string) => text.replace(/[“”]/g, '"');
 
 /** The rank of an ability's opening phrase; past the end when none matches. */
 export function sortOrderRank(ability: string): number {
-	const text = plain(ability);
+	const text = ability;
 	let best = -1;
 	SORT_ORDER_PHRASES.forEach((phrase, i) => {
 		// A phrase must end at a word boundary: "You" doesn't match "Your".
@@ -77,7 +80,7 @@ export function sortOrderRank(ability: string): number {
 }
 
 /**
- * Compares two characters in TPI's Sort Order. `types` is the type order: Clocktower's, or
+ * Compares two characters in the standard order. `types` is the type order: the main game's, or
  * another game's own types (Werewolf's Villagers before its Werewolves).
  */
 export function compareSortOrder(
@@ -94,7 +97,7 @@ export function compareSortOrder(
 	);
 }
 
-/** A copy of the characters in TPI's Sort Order. */
+/** A copy of the characters in the standard order. */
 export function sortByStandardOrder<C extends Pick<Character, 'type' | 'ability' | 'name'>>(
 	characters: readonly C[],
 	types: readonly CharacterType[] = CHARACTER_TYPES

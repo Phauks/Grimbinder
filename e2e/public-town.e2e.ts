@@ -12,7 +12,7 @@ import { openBoardTheme } from './theme.ts';
 
 async function startGame(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;
@@ -50,7 +50,7 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	const field = tablet.getByRole('textbox', { name: 'Room Code' });
 	await field.tap();
 	await field.pressSequentially(code);
-	await expect(tablet.getByTestId('room-preview')).toContainText('Trouble Brewing');
+	await expect(tablet.getByTestId('room-preview')).toContainText('First Round');
 	await more.tap();
 	await open.tap();
 	await expect(tablet).toHaveURL(new RegExp(`/town/${code}$`));
@@ -65,8 +65,8 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	await expect(tablet.getByRole('dialog')).toHaveCount(0);
 	// The top of the app is the player screen's (Trevor, 2026-10-26: "same as storyteller/player
 	// shared grim"): the script's name and byline, Print and Share, and the app's menu.
-	await expect(tablet.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
-	await expect(tablet.getByTestId('script-byline')).toContainText('The Pandemonium Institute');
+	await expect(tablet.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
+	await expect(tablet.getByTestId('script-byline')).toContainText('Wildheart');
 	await expect(tablet.getByRole('button', { name: 'Print script' })).toBeVisible();
 	await expect(tablet.getByRole('button', { name: 'Share script' })).toBeVisible();
 	await expect(tablet.getByRole('button', { name: 'Menu' }).first()).toBeVisible();
@@ -153,7 +153,7 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 	await expect(page.getByTestId('status-players')).toHaveText('0 players');
 
 	// What the Storyteller does in front of the town shows on it.
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	// The board's corner, line for line, with the code so anyone at the table can join.
 	await expect(town.getByTestId('board-room-code')).toContainText(code.slice(3));
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -190,7 +190,7 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	const pane = await openPane(page, 'Players');
 	const towns = pane.getByTestId('room-towns');
@@ -278,14 +278,14 @@ test("Public Town shows the Storyteller's day timer during the day, as phones do
 	await page.goto(`${board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	const tabletContext = await browser.newContext({ ...testInfo.project.use });
 	const tablet = await tabletContext.newPage();
 	await tablet.goto(`/town/${code}`);
 	await expect(tablet.getByTestId('player-grim').getByTestId('grim-seat')).toHaveCount(8);
 	const shown = tablet.getByTestId('players-timer');
-	const title = tablet.getByRole('heading', { name: 'Trouble Brewing', level: 1 });
+	const title = tablet.getByRole('heading', { name: 'First Round', level: 1 });
 	const before = (await title.boundingBox())!;
 
 	// One character, so the bank offers Start game; the first night shows no timer.
@@ -294,7 +294,7 @@ test("Public Town shows the Storyteller's day timer during the day, as phones do
 	await seat.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(seat).toBeHidden();
@@ -359,7 +359,7 @@ test("every shared grim has the Storyteller's background, whatever the device's 
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	// The tablet's own sheet background is parchment, which themes its whole screen.
 	const tabletContext = await browser.newContext({ ...testInfo.project.use });
@@ -434,7 +434,7 @@ test("Public Town shows the finished grimoire the Storyteller shares, as players
 	await page.goto(`${board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	const tabletContext = await browser.newContext({ ...testInfo.project.use });
 	const tablet = await tabletContext.newPage();
 	await tablet.goto(`/town/${code}`);
@@ -449,7 +449,7 @@ test("Public Town shows the finished grimoire the Storyteller shares, as players
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 
@@ -483,7 +483,7 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 	await page.goto(`${board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 
 	const tabletContext = await browser.newContext({ ...testInfo.project.use });
 	const tablet = await tabletContext.newPage();

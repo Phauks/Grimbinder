@@ -29,12 +29,12 @@ test("a seated player's rating shows in the script's details for anyone", async 
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name, author: 'Tester' },
-				'washerwoman',
-				'empath',
-				'monk',
-				'chef',
-				'poisoner',
-				'imp'
+				'barkeep',
+				'pianoplayer',
+				'deputy',
+				'cardcounter',
+				'apothecary',
+				'outlaw'
 			])
 		)
 	});
@@ -106,7 +106,9 @@ test("a seated player's rating shows in the script's details for anyone", async 
 	await other.getByLabel('Script file').setInputFiles({
 		name: 'rated.json',
 		mimeType: 'application/json',
-		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name, author: 'Tester' }, 'chef', 'imp']))
+		buffer: Buffer.from(
+			JSON.stringify([{ id: '_meta', name, author: 'Tester' }, 'cardcounter', 'outlaw'])
+		)
 	});
 	const rating = other.getByTestId('script-details').getByTestId('script-rating');
 	await expect(rating).toHaveText('4 of 5 from 1 rated');

@@ -150,7 +150,9 @@ export function bloodstarScript(save: Json): BloodstarScript {
 		if (!reason) continue;
 		if (!one) {
 			const name = text(jinx.name);
-			problems.push(warning(name, `No character is called “${name}”, so its jinx was left out.`));
+			problems.push(
+				warning(name, `No character is called “${name}”, so its rule for the pair was left out.`)
+			);
 			continue;
 		}
 		const two = b
@@ -166,7 +168,7 @@ export function bloodstarScript(save: Json): BloodstarScript {
 			problems.push(
 				warning(
 					name,
-					`Bloodstar doesn’t say who ${name}’s jinx is with, so the app won’t apply it.`
+					`Bloodstar doesn’t say who ${name}’s rule for a pair is with, so the app won’t apply it.`
 				)
 			);
 		}

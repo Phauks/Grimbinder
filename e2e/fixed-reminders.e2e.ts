@@ -3,9 +3,9 @@ import { pickScript, toBoard } from './new-game.ts';
 import { binToken, closeBin, inHand, putReminder } from './reminder-bank.ts';
 
 // Reminders that stay where they were first put (a character's `reminderMovement.fixed`,
-// such as the Fortune Teller's Red Herring) have their word band filled in their team colour
+// such as the Card Reader's Red Herring) have their word band filled in their team colour
 // on the board (Trevor, 2026-11-02, mockup A) and in the reminder bank before they are put
-// down or while held (Trevor, 2026-11-03); tokens placed afresh each night (the Monk's
+// down or while held (Trevor, 2026-11-03); tokens placed afresh each night (the Deputy's
 // Safe) keep the plain band.
 
 async function setCharacter(page: Page, seat: number, name: string) {
@@ -27,11 +27,11 @@ const onBoard = (page: Page, label: string) =>
 
 test('reminders that stay put get a filled word band', async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await setCharacter(page, 1, 'Fortune Teller');
-	await setCharacter(page, 2, 'Monk');
+	await setCharacter(page, 1, 'Card Reader');
+	await setCharacter(page, 2, 'Deputy');
 
 	// In the bank, before it is placed, the fixed token already shows its filled band.
 	const herringInBin = await binToken(page, 'Red Herring');
@@ -69,15 +69,15 @@ test('reminders that stay put get a filled word band', async ({ page }) => {
 	await expect(inHand(page).locator('.reminder')).toHaveAttribute('data-fixed', '');
 });
 
-// Trevor (2026-11-06): a turned-evil Townsfolk's stay-put reminder had the red icon but a blue
+// Trevor (2026-11-06): a turned-evil Citizen's stay-put reminder had the red icon but a blue
 // rim and word band. The whole token follows its owner's alignment, as the icon does.
-test("a turned-evil Townsfolk's reminders are red all over", async ({ page }) => {
+test("a turned-evil Citizen's reminders are red all over", async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await setCharacter(page, 1, 'Fortune Teller');
-	await setCharacter(page, 2, 'Imp');
+	await setCharacter(page, 1, 'Card Reader');
+	await setCharacter(page, 2, 'Outlaw');
 	await putReminder(page, 'Red Herring', 3);
 	const token = onBoard(page, 'Red Herring').locator('.reminder');
 	const colours = () =>
@@ -87,7 +87,7 @@ test("a turned-evil Townsfolk's reminders are red all over", async ({ page }) =>
 		}));
 	const good = await colours();
 
-	// The Fortune Teller's player turns evil.
+	// The Card Reader's player turns evil.
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
 	await sheet.getByRole('button', { name: 'Seat actions' }).tap();

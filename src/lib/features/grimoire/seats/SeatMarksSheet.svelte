@@ -79,7 +79,7 @@
 			mark: '!',
 			kind: 'mad' as const,
 			character,
-			words: 'Is mad as this character',
+			words: 'Is bluffing as this character',
 			reminderId
 		})),
 		...truths.map(({ character, reminderId }, k) => ({

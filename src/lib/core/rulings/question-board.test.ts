@@ -13,13 +13,13 @@ import {
 } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import type { Game, GameId } from '#lib/core/model/index.ts';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import { publicBoard } from './public-question.ts';
 import { questionBoard } from './question-board.ts';
 
 // The board sent with a question (plan M159): what the people asked may see of a live game.
 
-const data = committedGameData();
+const data = testGameData();
 const script = demoScript(lastOrders as unknown as GameFile, data);
 const ctx = systemContext(characterLookup(data, script));
 const SECRET = 'sssh-only-the-storyteller';

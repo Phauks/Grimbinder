@@ -41,8 +41,8 @@ export const PASSWORD_MAX = 200;
 export const MAX_PASSWORD_FAILURES = 10;
 /**
  * Which Terms and privacy policy people accept (Trevor, 2026-10-18). Only a label: any new value
- * asks every account to accept again at its next sign-in, and no page shows it. The day a page
- * shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
+ * asks every account to accept again, at its next sign-in or when the app next opens signed in
+ * (`AccountUser.policyDue`), and no page shows it. The day a page shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
 export const PRIVACY_VERSION = '2027-01-26';
 /**
@@ -142,6 +142,8 @@ export interface AccountUser {
 	gift?: WaitingGift;
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
+	/** The Terms and privacy policy (`PRIVACY_VERSION`) it has yet to accept. */
+	policyDue?: string;
 }
 
 /** `POST /api/account/email/start` body: the new address, which is sent a code. */
@@ -152,6 +154,12 @@ export interface ChangeEmailStartRequest {
 export interface ChangeEmailVerifyRequest {
 	email: string;
 	code: string;
+}
+/** `PUT`: accepts the Terms and privacy policy again, with this body, once they changed. */
+export const ACCEPT_POLICY_API = '/api/account/privacy';
+export interface AcceptPolicyRequest {
+	/** The `policyDue` accepted; any but the current one leaves the account as it was. */
+	acceptPrivacy: string;
 }
 /** `PUT /api/account/icon` body: a character id, or null for the default icon. */
 export interface SetIconRequest {

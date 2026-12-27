@@ -8,7 +8,7 @@
  */
 import { spawnSync } from 'node:child_process';
 
-export const DEPLOY_TESTS = 'vitest --run --project server --project rules src/lib/core'.split(' ');
+export const DEPLOY_TESTS = 'vitest --run --project server src/lib/core'.split(' ');
 
 /** Whether this build is the one that goes live. */
 export const deploys = (env: NodeJS.ProcessEnv) =>

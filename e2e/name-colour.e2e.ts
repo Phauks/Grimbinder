@@ -33,13 +33,13 @@ test('a player and the Storyteller each read the other’s name in the colour th
 }, testInfo) => {
 	test.setTimeout(120_000);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	// The Storyteller picked theirs before; a player picks below, from their Profile.
 	await page.evaluate(() =>
 		localStorage.setItem('grim-games:player-settings:v1', JSON.stringify({ nameColour: '#b9a3ff' }))
 	);
 	await page.reload();
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;

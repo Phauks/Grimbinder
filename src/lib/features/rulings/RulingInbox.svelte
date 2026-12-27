@@ -14,8 +14,8 @@
 	 * time on a phone, as Messages is.
 	 */
 
-	/** The width, in rem, from which the list and a question fit side by side. */
-	const WIDE_REM = 52;
+	/** The width, in rem, from which the list and a question fit side by side: a small laptop with the sidebar open too. */
+	const WIDE_REM = 38;
 	const font = watchRootFont();
 	let width = $state(0);
 	const wide = $derived(width >= WIDE_REM * font.current);

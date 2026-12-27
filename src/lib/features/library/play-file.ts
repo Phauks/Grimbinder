@@ -1,10 +1,10 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
-import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { isTableFile } from '#lib/core/modes/index.ts';
 import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
-import { firstChoiceOf } from '#lib/features/modes/game-choice.ts';
+import { firstChoiceOf, mainScript, ownGameValue } from '#lib/features/modes/game-choice.ts';
+import { ownGameFile } from '#lib/features/modes/script-choices.svelte.ts';
 import { saveDraft, type NewGameDraft } from '#lib/features/modes/new-game-draft.ts';
 import { tableGame } from '#lib/features/modes/table-games.ts';
 import type { DesignerFile } from './mode-items.ts';
@@ -13,7 +13,8 @@ import type { DesignerFile } from './mode-items.ts';
 export function draftOf(file: DesignerFile): NewGameDraft {
 	if (file.kind !== 'game') {
 		// A script of the game it is for, so New game starts on that game.
-		const edition = firstChoiceOf(file.games[0]?.id ?? MAIN_GAME.id);
+		const game = file.games.find(({ id }) => ownGameFile(ownGameValue(id)))?.id;
+		const edition = game === undefined ? mainScript() : firstChoiceOf(ownGameValue(game));
 		return file.kind === 'special-rule'
 			? { edition, ruleIds: [file.id] }
 			: { edition, modeId: file.id };

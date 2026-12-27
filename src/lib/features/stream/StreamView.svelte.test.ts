@@ -24,7 +24,7 @@ function game(more: Partial<ShownStream> = {}): ShownStream {
 		asleep: false,
 		seats,
 		storyteller: { person: { speaker: 'storyteller', name: 'Morgan' } },
-		script: 'Trouble Brewing',
+		script: 'First Round',
 		board: { now: { kind: 'day', number: 2 } },
 		...more
 	} as ShownStream;
@@ -90,7 +90,7 @@ describe('what viewers of a stream see', () => {
 		await expect.element(screen.getByTestId('nomination-vote')).toBeVisible();
 		await screen.rerender({ view: game({ vote, layout: 'rows' }) });
 		const now = screen.getByTestId('stream-now');
-		await expect.element(now).toHaveTextContent('Dev nominates Gus 2 of 3 votes');
+		await expect.element(now).toHaveTextContent('Dev nominates Gus 2 votes, 3 needed');
 		await expect.poll(() => screen.getByTestId('stream-seat').elements().length).toBe(9);
 		await screen.rerender({ view: game({ layout: 'rows', asleep: true }) });
 		await expect.element(now).toHaveTextContent('The town is asleep');

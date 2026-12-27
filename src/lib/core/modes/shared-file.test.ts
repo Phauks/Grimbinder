@@ -15,6 +15,7 @@ import { wordFileValue } from './word-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { fileKind } from './file-kind.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { STANDARD } from './registry.ts';
 import { ALL_MODES } from '#lib/core/testing/game-modes/index.ts';
 import { checkSharedFile } from './shared-file.ts';
@@ -27,6 +28,26 @@ describe('checking a shared file', () => {
 		const mode = { ...WHOLE, id: 'mine', revision: GAME_MODE_REVISION };
 		expect(checkSharedFile('game-mode', mode, data).ok).toBe(true);
 		expect(checkSharedFile('special-rule', SPECIAL_RULES[0], data).ok).toBe(true);
+	});
+
+	it("checks the main game's characters, and leaves another game's to its Storyteller", () => {
+		const known = new Set(data.characters.map((c) => c.id));
+		const rule = { ...SPECIAL_RULES.find((r) => r.id === 'trained-killer')!, rules: undefined };
+		const bans = (id: string) => ({
+			...rule,
+			games: [{ id, version: 1 }],
+			setup: { restricted: { banned: ['baker'] } }
+		});
+		const check = checkSharedFile('special-rule', bans(MAIN_GAME.id), data, known);
+		expect(check.ok ? [] : check.issues.join()).toContain('baker');
+		const other = checkSharedFile('special-rule', bans('village'), data, known);
+		expect(other.ok ? [] : other.issues).toEqual([]);
+	});
+
+	it("reads a script for a game that isn't here, and refuses one with a character it can't have", () => {
+		const script = (...ids: string[]) => [{ id: '_meta', name: 'Mine' }, ...ids];
+		expect(checkSharedFile('script', script('miller', 'baker'), data).ok).toBe(true);
+		expect(checkSharedFile('script', script('barkeep', 'baker'), data).ok).toBe(false);
 	});
 
 	it('refuses a file whose parts make it another kind', () => {

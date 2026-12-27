@@ -11,7 +11,7 @@ const marks = (page: Page) => page.getByTestId('seat').first().getByTestId('nomi
 
 async function startToGameSettings(page: Page) {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('game-options').getByRole('button', { name: 'Game settings' }).tap();

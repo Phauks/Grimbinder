@@ -234,14 +234,14 @@ test('the Profile keeps a tag-line, edited in its own modal (Trevor, 2026-10-28,
 	await expect(dialog.getByTestId('flavour-text')).toHaveText('None');
 	await dialog.getByRole('button', { name: 'Edit tag-line' }).tap();
 	const modal = page.getByRole('dialog', { name: 'Tag-line' });
-	await modal.getByRole('textbox', { name: 'Tag-line' }).fill('Always the Drunk.');
+	await modal.getByRole('textbox', { name: 'Tag-line' }).fill('Always the Impostor.');
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	await expect(modal).toBeHidden();
-	await expect(dialog.getByTestId('flavour-text')).toHaveText('Always the Drunk.');
+	await expect(dialog.getByTestId('flavour-text')).toHaveText('Always the Impostor.');
 
 	await page.reload();
 	const again = await openProfile(page);
-	await expect(again.getByTestId('flavour-text')).toHaveText('Always the Drunk.');
+	await expect(again.getByTestId('flavour-text')).toHaveText('Always the Impostor.');
 });
 
 test('the Profile takes optional details, from suggestions or written out (Trevor, 2026-11-01)', async ({
@@ -262,7 +262,7 @@ test('the Profile takes optional details, from suggestions or written out (Trevo
 	const modal = page.getByRole('dialog', { name: 'New detail' });
 	await expect(modal.getByRole('textbox', { name: 'Label' })).toBeDisabled();
 	await expect(modal.getByRole('button', { name: 'Save' })).toBeDisabled();
-	await modal.getByRole('textbox', { name: 'Text' }).fill('Trouble Brewing');
+	await modal.getByRole('textbox', { name: 'Text' }).fill('First Round');
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	await expect(modal).toBeHidden();
 
@@ -274,14 +274,14 @@ test('the Profile takes optional details, from suggestions or written out (Trevo
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	await expect(modal).toBeHidden();
 	await expect(dialog.getByTestId('profile-detail-text')).toHaveText([
-		'Trouble Brewing',
+		'First Round',
 		'The blue d20'
 	]);
 
 	// Edited with the pencil, and deleted from the same dialog; kept after a reload.
 	await dialog.getByRole('button', { name: 'Edit Favorite script' }).tap();
 	const edit = page.getByRole('dialog', { name: 'Edit detail' });
-	await edit.getByRole('textbox', { name: 'Text' }).fill('Bad Moon Rising');
+	await edit.getByRole('textbox', { name: 'Text' }).fill('Bad Blood');
 	await edit.getByRole('button', { name: 'Save' }).tap();
 	await expect(edit).toBeHidden();
 	await dialog.getByRole('button', { name: 'Edit Lucky dice' }).tap();
@@ -290,7 +290,7 @@ test('the Profile takes optional details, from suggestions or written out (Trevo
 
 	await page.reload();
 	const again = await openProfile(page);
-	await expect(again.getByTestId('profile-detail-text')).toHaveText(['Bad Moon Rising']);
+	await expect(again.getByTestId('profile-detail-text')).toHaveText(['Bad Blood']);
 });
 
 test('a representative character stays in the Profile, off every seat (Trevor, 2026-11-03)', async ({
@@ -300,8 +300,8 @@ test('a representative character stays in the Profile, off every seat (Trevor, 2
 	const dialog = await openProfile(page);
 	await choose(page, 'Your laurel', 'Olive');
 	await expect(dialog.getByTestId('character-icon')).toHaveCount(0);
-	await pickCharacterToken(page, 'Fortune Teller');
-	await expect(dialog.getByTestId('character-icon')).toContainText('Fortune Teller');
+	await pickCharacterToken(page, 'Card Reader');
+	await expect(dialog.getByTestId('character-icon')).toContainText('Card Reader');
 
 	// Laurels and avatars are enough: the seat and the Profile button keep the initials and
 	// show no character over them.
@@ -315,7 +315,7 @@ test('a representative character stays in the Profile, off every seat (Trevor, 2
 
 	await page.reload();
 	const again = await openProfile(page);
-	await expect(again.getByTestId('character-icon')).toContainText('Fortune Teller');
+	await expect(again.getByTestId('character-icon')).toContainText('Card Reader');
 	// Deleting the detail leaves the initials alone again.
 	await again.getByRole('button', { name: 'Change character token' }).tap();
 	await page
@@ -345,7 +345,7 @@ test('the Profile seat keeps clear of the text under it, laurel and name (Trevor
 	await modal.getByRole('button', { name: 'Save' }).tap();
 	await choose(page, 'Your laurel', 'Olive');
 	await choose(page, 'Motion', 'Pulse');
-	await pickCharacterToken(page, 'Fortune Teller');
+	await pickCharacterToken(page, 'Card Reader');
 
 	// Picking them moved nothing, seen from the dialog's top (the seat stays pinned while the
 	// choices under it scroll).

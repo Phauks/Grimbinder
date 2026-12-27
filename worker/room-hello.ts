@@ -17,10 +17,12 @@ import { storytellerBack, storytellerLeft } from '../src/lib/core/sync/room-stan
 import { linkAccount, notePresence } from './room-accounts.ts';
 import { refusesNewcomer, sendListing } from './room-listing.ts';
 import type { LiveRoom } from './room-live.ts';
+import { movedAway } from './room-move.ts';
 import {
 	hostConnected,
 	presentMembers,
 	refuse,
+	refuseMoved,
 	refuseNoRoom,
 	refuseRemoved,
 	send,
@@ -70,6 +72,7 @@ async function storytellerHello(
 ): Promise<void> {
 	const { ctx, env } = live;
 	if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
+	if (await movedAway(ctx, hash, message.place)) return refuseMoved(ws);
 	ws.serializeAttachment({ role: 'host' } satisfies Attachment);
 	await linkAccount(ctx, ws, { host: true });
 	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
@@ -94,6 +97,7 @@ async function playerHello(
 	before: RoomState,
 	memberId: string
 ): Promise<void> {
+	if (await movedAway(live.ctx, memberId, message.place)) return refuseMoved(ws);
 	// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 	if (isRemoved(before, memberId)) return refuseRemoved(ws);
 	if (await refusesNewcomer(live, ws, before, memberId, message)) return;

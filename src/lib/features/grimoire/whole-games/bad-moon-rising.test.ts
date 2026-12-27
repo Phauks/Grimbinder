@@ -1,25 +1,25 @@
 /**
- * A whole Bad Moon Rising game, night by night, through the engine (M42): who wakes each night
+ * A whole Bad Blood game, night by night, through the engine (M42): who wakes each night
  * (only when their ability applies), the Rattlesnake's poison carried from one night to its kill the
  * next, the Jailer stopping the Demon waking, the Landlady's tokens coming off on time, the
  * Rodeo Clown's first death, and how the game ends. Each character has its own tests; this finds what
  * goes wrong between them over a game (Trevor, 2026-11-03: "Whole-game run-throughs").
  *
- * Rules: Bad Moon Rising and each character's page.
+ * Rules: Bad Blood and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { nightKill } from '#lib/core/rules/night/night-kill.ts';
 import { survivesFirstDeath } from '#lib/core/rules/abilities/first-death.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('bmr', data)!);
+const script = toScript(testGameScript('bad-blood'));
 
 const cast = [
 	'godparent',
@@ -44,7 +44,7 @@ function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
 const labels = (s: Scenario, ref: string) =>
 	s.game.seats[s.seat(ref)].reminders.map((r) => `${r.characterId}:${r.label}`);
 
-describe('a Bad Moon Rising game (M42)', () => {
+describe('a Bad Blood game (M42)', () => {
 	const setup = scenario(cast, { script }).reminder('rodeoclown', 'godparent', 'Grandchild');
 
 	it('night 1 wakes the first-night characters only', () => {

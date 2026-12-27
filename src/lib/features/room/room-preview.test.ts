@@ -10,17 +10,6 @@ describe('the game a room code opens', () => {
 		expect(toGamePreview({ open: true })).toEqual({ name: '' });
 	});
 
-	it("shows an edition's own logo", () => {
-		expect(
-			toGamePreview({
-				open: true,
-				script: { name: 'Trouble Brewing', official: true },
-				seats: 8,
-				seated: 3
-			})
-		).toEqual({ name: 'Trouble Brewing', logo: '/data/logos/tb.webp', seats: 8, seated: 3 });
-	});
-
 	it("shows the Storyteller's name", () => {
 		expect(toGamePreview({ open: true, storyteller: 'Sam' })).toEqual({
 			name: '',
@@ -40,7 +29,7 @@ describe('the game a room code opens', () => {
 
 	it('takes no edition logo for a homebrew script named like an edition', () => {
 		expect(
-			toGamePreview({ open: true, script: { name: 'Trouble Brewing', official: false } })?.logo
+			toGamePreview({ open: true, script: { name: 'First Round', official: false } })?.logo
 		).toBeUndefined();
 	});
 });

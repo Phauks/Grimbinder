@@ -36,7 +36,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### answers
 
-**Night answer.** A night answer worked out from the grimoire and today’s log.
+**Night answer.** A night answer worked out from the board and today’s log.
 
 - Part: `src/lib/core/data/parts/answers.ts`
 - Read by: `core/rules/night/info/abnormal-uses.ts`, `core/rules/night/info/answers.ts`, `core/rules/night/info/held-info.ts`, `core/rules/night/info/steps.ts`
@@ -78,7 +78,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### carrierIsDemon
 
-**Carrier is the Demon.** Its reminder makes whoever carries it the Demon while they do.
+**Carrier is the Beast.** Its reminder makes whoever carries it the Beast while they do.
 
 - Part: `src/lib/core/data/parts/carrier-is-demon.ts`
 - Read by: `core/rules/abilities/death-causes.ts`, `core/rules/jinxes/jinx-partner-alerts.ts`, `core/rules/reminders/reminder-targets.ts`, `core/rules/setup/bag-characters.ts`
@@ -106,7 +106,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### choosesLikeDemon
 
-**Chooses like the Demon.** Its reminder that marks whom its player chose as if they were the Demon.
+**Chooses like the Beast.** Its reminder that marks whom its player chose as if they were the Beast.
 
 - Part: `src/lib/core/data/parts/chooses-like-demon.ts`
 - Read by: `core/rules/night/asked-players.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/info/abnormal-uses.ts`, `core/rules/savant/savant-log-templates.ts`
@@ -141,7 +141,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### createsDemon
 
-**Creates a Demon.** Its night ability can turn a player into a new Demon.
+**Creates a Beast.** Its night ability can turn a player into a new Beast.
 
 - Part: `src/lib/core/data/parts/creates-demon.ts`
 - Read by: `core/rules/savant/savant-facts.ts`
@@ -211,14 +211,14 @@ Every key a character's rules block may have. Each is one file in
 
 ### demonAttack
 
-**Demon attack.** While in play, the Demon may choose not to attack at night, may have to once per game, or attacks whom the rule says.
+**Beast attack.** While in play, the Beast may choose not to attack at night, may have to once per game, or attacks whom the rule says.
 
 - Part: `src/lib/core/data/parts/demon-attack.ts`
 - Read by: `core/rules/night/demon-attack.ts`, `core/rules/rule-sources.ts`
 
 ### evilInfo
 
-**Evil info steps.** How it changes the Minion and Demon info steps.
+**Evil info steps.** How it changes the Henchman and Beast info steps.
 
 - Part: `src/lib/core/data/parts/evil-info.ts`
 - Read by: `core/rules/night/character-changes.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/late-evil-info.ts`, `core/rules/night/night-order.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/setup/teensyville.ts`, `features/bluffs/bluffs.ts`
@@ -333,18 +333,18 @@ Every key a character's rules block may have. Each is one file in
 **Info token characters.** The characters its night step’s info tokens show, filled in.
 
 - Part: `src/lib/core/data/parts/info-token-characters.ts`
-- Read by: `core/data/info-token-sets.ts`, `core/modes/game-contents.ts`, `core/rules/night/info-token-characters.ts`
+- Read by: `core/data/info-token-sets.ts`, `core/modes/game-contents.ts`, `core/modes/game-copy.ts`, `core/rules/night/info-token-characters.ts`
 
 ### jinxes
 
-**Jinxes.** What each jinx with another character changes, while both are on the script.
+**Pairs with other characters.** What changes with another character while both are on the script.
 
 - Part: `src/lib/core/data/parts/jinxes.ts`
-- Read by: `core/data/jinx-needs.ts`, `core/data/jinx-rules.ts`, `core/data/rules/index.ts`, `core/data/script-jinx-rules.ts`, `core/rules/jinxes/jinx-pairs.ts`, `core/rules/jinxes/jinx-setup.ts`, `core/rules/jinxes/jinxes.ts`, `features/game/game-jinxes.ts`, `features/player/player-settings.svelte.ts`, `features/setup/SetupPage.svelte`
+- Read by: `core/data/jinx-needs.ts`, `core/data/jinx-rules.ts`, `core/data/script-jinx-rules.ts`, `core/rules/jinxes/jinx-pairs.ts`, `core/rules/jinxes/jinx-setup.ts`, `core/rules/jinxes/jinxes.ts`, `features/game/game-jinxes.ts`, `features/player/player-settings.svelte.ts`, `features/setup/SetupPage.svelte`
 
 ### jinxesOnly
 
-**Only jinxes.** Its ability is only the jinxes, so a game never starts with it in play.
+**Only pairs.** It only matters with other characters, so a game never starts with it in play.
 
 - Part: `src/lib/core/data/parts/jinxes-only.ts`
 - Read by: `core/data/script-rules.ts`, `features/player/player-script.ts`
@@ -393,17 +393,17 @@ Every key a character's rules block may have. Each is one file in
 
 ### madAs
 
-**Mad as.** The character a player is mad as, found by its token.
+**Bluffing as.** The character a player must say they are, found by its token.
 
 - Part: `src/lib/core/data/parts/mad-as.ts`
-- Read by: `core/engine/decide/reminders.ts`, `core/rules/abilities/mad-as.ts`, `core/rules/jinxes/jinxes.ts`, `core/rules/night/info-token-characters.ts`
+- Read by: `core/engine/decide/reminders.ts`, `core/rules/abilities/mad-as.ts`, `core/rules/jinxes/jinxes.ts`, `core/rules/night/info-token-characters.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/savant/savant-templates.ts`
 
 ### madness
 
-**Madness.** A player it makes mad may be executed or die for breaking it.
+**Must bluff.** A player who must bluff may be executed or die for not doing it.
 
 - Part: `src/lib/core/data/parts/madness.ts`
-- Read by: `core/rules/day/madness.ts`, `core/rules/day/nominations.ts`
+- Read by: `core/rules/day/madness.ts`, `core/rules/day/nominations.ts`, `core/rules/savant/savant-facts.ts`, `core/rules/savant/savant-templates.ts`
 
 ### makesExtraEvil
 
@@ -484,7 +484,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### onNominated
 
-**On nomination.** When its player, or the player with one of its reminders, is nominated, something happens; on a Fabled, Loric or rule, any nomination.
+**On nomination.** When its player, or the player with one of its reminders, is nominated, something happens; on an Omen, Edict or rule, any nomination.
 
 - Part: `src/lib/core/data/parts/on-nominated.ts`
 - Read by: `core/rules/day/nominations.ts`, `core/rules/rule-sources.ts`, `features/grimoire/night/NominationAsk.svelte`
@@ -526,7 +526,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### pretendTeam
 
-**Pretend evil team.** While it is in play the Storyteller may pretend some players are Minions and a Demon.
+**Pretend evil team.** While it is in play the Storyteller may pretend some players are Henchmen and a Beast.
 
 - Part: `src/lib/core/data/parts/pretend-team.ts`
 - Read by: `core/rules/abilities/pretend.ts`
@@ -561,7 +561,7 @@ Every key a character's rules block may have. Each is one file in
 
 ### reincarnates
 
-**Reborn as Travellers.** The first players to die are reborn as Travellers.
+**Reborn as Strangers.** The first players to die are reborn as Strangers.
 
 - Part: `src/lib/core/data/parts/reincarnates.ts`
 - Read by: `core/rules/abilities/reincarnation.ts`
@@ -585,7 +585,7 @@ Every key a character's rules block may have. Each is one file in
 **Night text reminders.** What each reminder named in its night text means.
 
 - Part: `src/lib/core/data/parts/reminder-placeholders.ts`
-- Read by: `core/rules/night/night-text.ts`, `core/testing/night-text-check.ts`
+- Read by: `core/rules/night/night-text.ts`
 
 ### reminderPrompts
 

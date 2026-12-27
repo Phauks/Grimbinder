@@ -3,6 +3,12 @@ import { ROOM_PING, ROOM_PONG } from '../src/lib/core/sync/room-ping.ts';
 import type { RefusedReason } from '../src/lib/core/sync/room-protocol.ts';
 import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
+/** A link's ticket, and until when it works. */
+export interface MoveOffer {
+	ticket: string;
+	until: number;
+}
+
 /**
  * Who is on a socket. `admin`: an admin watching from Live games (plan J31). It sees the public table, the script
  * and the grimoire when the room has it, sends nothing, and is in no list or count, but
@@ -13,14 +19,16 @@ export type Attachment =
 	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
 	/** `waiting`: it is in the waiting room's call (room-waiting.ts), or the Storyteller is in it. */
 	/** `scripts`: it runs the open table's scripts (room-table.ts), so it is sent every hidden card. */
+	/** `move`: it opened the other side of a browser and our app with a link (room-move.ts). */
 	| {
 			role: 'host';
 			showing?: boolean;
 			voice?: true;
 			waiting?: { voice?: true; inside?: true };
 			scripts?: true;
+			move?: MoveOffer;
 	  }
-	| { role: 'player'; memberId: string; showing?: boolean; voice?: true }
+	| { role: 'player'; memberId: string; showing?: boolean; voice?: true; move?: MoveOffer }
 	/**
 	 * Someone waiting to be let in (room-waiting.ts): not a member, so sent nothing meant for the
 	 * room. `voice`: in the waiting room's own call.
@@ -31,9 +39,9 @@ export type Attachment =
 	| { role: 'admin' }
 	/**
 	 * A program on someone's own `computer` (call-host.ts): it carries the call from the time
-	 * `from` on, once picked, and can send `up` Mbps.
+	 * `from` on, once picked, and can send `up` Mbps, of which `near` people in it take none.
 	 */
-	| { role: 'call-host'; id: string; computer: string; from?: number; up?: number }
+	| { role: 'call-host'; id: string; computer: string; from?: number; up?: number; near?: number }
 	/** The page the game is streamed through (room-stream.ts), by its place among the call's sessions. */
 	| { role: 'stream'; page: string }
 	/** A device taking the room over (room-transfer.ts), by its new host key's hash; `memberId`: its place in the room, when it showed it. */
@@ -94,6 +102,9 @@ export function refuse(ws: WebSocket, reason: RefusedReason, code: number, closi
 
 /** A socket whose room was closed or never opened. */
 export const refuseNoRoom = (ws: WebSocket) => refuse(ws, 'no-room', 4404, 'No such room');
+
+/** The other side of a browser and our app, once its person went on in the one they opened. */
+export const refuseMoved = (ws: WebSocket) => refuse(ws, 'moved', 4409, 'Moved');
 
 /** A phone the Storyteller removed from the room for this game (plan J37). */
 export function refuseRemoved(ws: WebSocket): void {

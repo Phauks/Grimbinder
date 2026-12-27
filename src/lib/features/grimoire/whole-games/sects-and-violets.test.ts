@@ -1,6 +1,6 @@
 /**
  * A whole Sects and Violets game, night by night, through the engine (M42): who wakes each
- * night, the Liar King turning every Townsfolk's information false, the Hexer's curse, the
+ * night, the Liar Cattle Baron turning every Townsfolk's information false, the Hedge Hexer's curse, the
  * Heartbreaker and the Retired Ranger waking only on the night they die, the Tipster on the night after the
  * first day, the Rattlesnake Handler swapping with the Demon, and how the game ends. Each character
  * has its own tests; this finds what goes wrong between them over a game (Trevor, 2026-11-03:
@@ -9,20 +9,20 @@
  * Rules: Sects %26 Violets and each character's page.
  */
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript } from '#lib/core/data/index.ts';
+import { toScript } from '#lib/core/data/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import { characterNominationPrompts } from '#lib/core/rules/day/nominations.ts';
 import { gameEnds } from '#lib/core/rules/game-end/game-end.ts';
 import { infoPicker, isAllowed } from '#lib/core/rules/night/info/picker.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { scenario, type Scenario } from '#lib/core/testing/scenario.ts';
 import { boardNightSteps, stepWakes, tonight } from '#lib/core/rules/night/board-steps.ts';
 
 const data = testGameData();
-const script = toScript(editionScript('snv', data)!);
+const script = toScript(testGameScript('loose-talk'));
 
-// Ten players: 6 Townsfolk, 1 Outsider, 2 Minions, 1 Demon (the Liar King).
+// Ten players: 6 Townsfolk, 1 Outsider, 2 Minions, 1 Demon (the Liar Cattle Baron).
 const cast = [
 	'surveyor',
 	'hypnotist',
@@ -61,9 +61,9 @@ describe('a Sects and Violets game (M42)', () => {
 		]);
 	});
 
-	it('night 1: with the Liar King alive, the Surveyor is told a false number', () => {
+	it('night 1: with the Liar Cattle Baron alive, the Surveyor is told a false number', () => {
 		const clock = infoPicker(setup.game, setup.seat('surveyor'), 'surveyor', setup.characters)!;
-		// The Stage Manager sits next to the Liar King: the true distance is 1.
+		// The Stage Manager sits next to the Liar Cattle Baron: the true distance is 1.
 		expect(isAllowed(clock, { seats: [], number: 1 })).toBe(false);
 		expect(isAllowed(clock, { seats: [], number: 2 })).toBe(true);
 	});
@@ -80,7 +80,7 @@ describe('a Sects and Violets game (M42)', () => {
 		expect(isAllowed(hypnotist, { seats: [surveyor], characterId: 'hexer' })).toBe(true);
 	});
 
-	// Night 1: the Hexer curses the Tipster.
+	// Night 1: the Hedge Hexer curses the Tipster.
 	const day1 = setup.reminder('tipster', 'hexer', 'Cursed').newDay();
 
 	it('day 1: the cursed Tipster nominates and dies', () => {
@@ -131,12 +131,12 @@ describe('a Sects and Violets game (M42)', () => {
 		expect(wakes(alive.newDay().execute('hypnotist').dusk())).not.toContain('tipster');
 	});
 
-	// Night 2: the Liar King kills the Retired Ranger.
+	// Night 2: the Liar Cattle Baron kills the Retired Ranger.
 	const night2 = dusk1
 		.reminder('retiredranger', 'liarking', 'Dead')
 		.dies('retiredranger', 'liarking');
 
-	it('night 2: the Retired Ranger killed by the Liar King wakes and learns two players, neither the Demon', () => {
+	it('night 2: the Retired Ranger killed by the Liar Cattle Baron wakes and learns two players, neither the Demon', () => {
 		expect(wakes(night2, [...diedToday, night2.seat('retiredranger')])).toContain('retiredranger');
 		const retiredranger = infoPicker(
 			night2.game,
@@ -160,8 +160,8 @@ describe('a Sects and Violets game (M42)', () => {
 		);
 	});
 
-	// Day 2: the Stage Manager is executed. Night 3: the Rattlesnake Handler chooses the Liar King and the two
-	// swap, the old Liar King now a poisoned good Rattlesnake Handler.
+	// Day 2: the Stage Manager is executed. Night 3: the Rattlesnake Handler chooses the Liar Cattle Baron and the two
+	// swap, the old Liar Cattle Baron now a poisoned good Rattlesnake Handler.
 	const charmed = night2
 		.newDay()
 		.nominate('hypnotist', 'stagemanager')
@@ -176,7 +176,7 @@ describe('a Sects and Violets game (M42)', () => {
 		expect(wakes(charmed)).toContain('liarking');
 	});
 
-	it('day 3: executing the new Liar King ends the game, good wins', () => {
+	it('day 3: executing the new Liar Cattle Baron ends the game, good wins', () => {
 		const end = charmed
 			.newDay()
 			.nominate('surveyor', 'rattlesnakehandler')

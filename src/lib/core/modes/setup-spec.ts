@@ -132,7 +132,7 @@ const RESTRICTED = section(
 		notChoosable: opt(about('May be in play, but no player is offered or chooses them.', IDS)),
 		onlyFor: opt(
 			about(
-				'Only a player dealt this type may take the character (Whale Buffet: Summoner for a Demon).',
+				'Only a player dealt this type may take the character (a hunter for a werewolf).',
 				list(obj({ characterId: CHARACTER, type: oneOf(SEATED) }))
 			)
 		)
@@ -206,7 +206,7 @@ const FORCED = section(
 		inPlay: opt(about('Always dealt to a player.', IDS)),
 		onScript: opt(about('Always on the script, in play or not.', IDS)),
 		ruleCharacters: opt(
-			about('Fabled or Loric always in the game (run by the Storyteller for now).', IDS)
+			about('Rule characters always in the game (run by the Storyteller for now).', IDS)
 		),
 		homebrew: opt(
 			about(
@@ -233,7 +233,7 @@ const INFORMATION = linked(
  * 0 in Sushi Buffet and Whale Buffet.
  */
 const BLUFFS = section(
-	'How many bluffs the Demon learns: characters not in play, to pretend to be. The game’s own number when left out.',
+	'How many bluffs the evil side learns: characters not in play, to pretend to be. The game’s own number when left out.',
 	{ count: about('How many: 0 for none.', upTo(MAX_BLUFFS)) }
 );
 
@@ -268,7 +268,7 @@ const WIN_CONDITIONS = about(
 	variants(
 		kind(
 			'demon-executed',
-			'Good also wins as soon as any Demon dies by execution, on top of each team’s own ways to win.',
+			'Good also wins as soon as any player of the `demon` type is executed, on top of each team’s own ways to win.',
 			{}
 		),
 		kind('all-towns', 'A team wins by winning every town.', {
@@ -281,7 +281,7 @@ const WIN_CONDITIONS = about(
 );
 
 const TOWNS = section(
-	'More than one town (grimoire) in one game. Each town is its own saved game, opened from the towns page.',
+	'More than one town in one game. Each town is its own saved game, opened from the towns page.',
 	{
 		count: about('How many towns.', NUM),
 		storytellers: about('How many Storytellers.', NUM),
@@ -320,7 +320,7 @@ const BETWEEN_GAMES = about(
 				'The script each game aims for: how many of each type.',
 				obj({ townsfolk: NUM, outsider: NUM, minion: NUM, demon: NUM })
 			),
-			growDemons: about('One Demon is added per game until target.demon.', B),
+			growDemons: about('One more `demon` is added per game until target.demon.', B),
 			endConditions: about(
 				'When the campaign ends. The app ends it on no-demons; the others are the Storyteller’s.',
 				anyOf(CAMPAIGN_ENDS)
@@ -330,16 +330,16 @@ const BETWEEN_GAMES = about(
 );
 
 const TEXT = about(
-	'The rule’s own lines, shown on the Bootlegger. A script’s Bootlegger lines become a rule with only this section.',
+	'The rule’s own lines, shown with the game’s rules. A script’s homebrew rules become a rule with only this section.',
 	STRS
 );
 
-const TRAVELLERS = section('Travellers dealt from the bag like other characters.', {
+const TRAVELLERS = section('Players who join late, dealt from the bag like other characters.', {
 	inBag: about(
-		'At most this many Travellers in the bag. The other counts are for that many fewer players.',
+		'At most this many of them in the bag. The other counts are for that many fewer players.',
 		NUM
 	),
-	announced: about('Whether the table is told who the Travellers are.', B)
+	announced: about('Whether the table is told who they are.', B)
 });
 
 const SEATS = about(

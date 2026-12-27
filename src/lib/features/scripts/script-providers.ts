@@ -7,13 +7,7 @@
  * Every row says how to load it (`LoadTarget`), and carries its characters for the preview.
  * Design: 08-script-loading.md §5.6.
  */
-import {
-	editionScript,
-	loadScript,
-	OFFICIAL_EDITIONS,
-	scriptToJson,
-	type GameData
-} from '#lib/core/data/index.ts';
+import { loadScript, scriptToJson, type GameData } from '#lib/core/data/index.ts';
 import type { ProfileScriptEntry } from '#lib/features/account/profile-scripts.ts';
 import { withSiteDetails } from './site-scripts.ts';
 import { isFromLink, type LinkedScript } from './linked-scripts.ts';
@@ -35,7 +29,6 @@ import { sameScript, sourcePage, type SavedScript, type ScriptSource } from './s
 
 /** How a row's script is loaded when the Storyteller taps Load. */
 export type LoadTarget =
-	| { kind: 'edition'; edition: string }
 	| { kind: 'saved'; saved: SavedScript }
 	| { kind: 'json'; json: unknown[]; source: ScriptSource }
 	/** A script on a connector's site (`site-versions.svelte.ts`); without a version, its latest. */
@@ -53,7 +46,7 @@ export interface ScriptListing {
 	 * What the script is, to mark the current one; undefined when it can't be known yet. JSON
 	 * is as saving writes it (`scriptToJson`), so a saved copy matches the row it came from.
 	 */
-	identity?: Pick<SavedScript, 'edition' | 'json'>;
+	identity?: Pick<SavedScript, 'json'>;
 	/** Set for Recent rows, which can be removed. */
 	saved?: SavedScript;
 }
@@ -97,24 +90,6 @@ export interface RemoteProvider<Query> {
 	id: Extract<PickerSource, 'connector'>;
 	search(query: Query, page: number, data: GameData, signal?: AbortSignal): Promise<RemotePage>;
 }
-
-const officialProvider: LocalProvider = {
-	kind: 'local',
-	id: 'official',
-	listings: ({ data }) =>
-		OFFICIAL_EDITIONS.flatMap((edition) => {
-			const script = editionScript(edition.id, data);
-			return script
-				? [
-						{
-							row: pickerRow(script, `official:${edition.id}`, 'official'),
-							target: { kind: 'edition', edition: edition.id },
-							identity: { edition: edition.id, json: [] }
-						}
-					]
-				: [];
-		})
-};
 
 /** The Workshop's scripts (Trevor, 2026-12-17: Scripts in Search lists them with the sites'). */
 const workshopProvider: LocalProvider = {
@@ -254,7 +229,6 @@ export const recentProvider: LocalProvider = {
 	id: 'recent',
 	listings: ({ data, recent, describe }) =>
 		recent.flatMap((saved) => {
-			if (saved.edition) return [];
 			const note = describe(saved.source);
 			const listed = listedJson(saved.json, data, `recent:${saved.scriptId}`, 'recent', note);
 			return listed
@@ -296,13 +270,9 @@ export const profileProvider: LocalProvider = {
 };
 
 /** Local sources in the order the table lists them. */
-const LOCAL_PROVIDERS: readonly LocalProvider[] = [
-	officialProvider,
-	recentProvider,
-	profileProvider
-];
+const LOCAL_PROVIDERS: readonly LocalProvider[] = [recentProvider, profileProvider];
 
-/** The Scripts page leaves out the base three: they are always in New game (Trevor, 2026-10-16). */
+/** The Scripts page's sources. */
 export const SCRIPTS_PAGE_PROVIDERS: readonly LocalProvider[] = [
 	workshopProvider,
 	connectorProvider
@@ -314,7 +284,7 @@ export function localListings(
 	providers: readonly LocalProvider[] = LOCAL_PROVIDERS
 ): ScriptListing[] {
 	const list: ScriptListing[] = [];
-	const seen: Pick<SavedScript, 'edition' | 'json'>[] = [];
+	const seen: Pick<SavedScript, 'json'>[] = [];
 	for (const provider of providers) {
 		for (const listing of provider.listings(context)) {
 			const identity = listing.identity;

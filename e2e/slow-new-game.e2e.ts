@@ -20,7 +20,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	const phone = await join(browser, { ...testInfo.project.use }, code, 'Cat');
 
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	const slow = page.getByRole('checkbox', { name: 'Slow game' });
 	const standIn = page.getByRole('checkbox', { name: 'Someone can run it if you’re away' });
 	const card = pace(page);

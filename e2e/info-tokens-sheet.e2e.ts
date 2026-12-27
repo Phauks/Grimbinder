@@ -1,23 +1,20 @@
-import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openPane } from './players.ts';
 
-test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
-
 // The info-token sheet the grimoire board opens from its header (Trevor, 2026-10-16).
 
 test('a card to show with long character names keeps the sheet its width', async ({ page }) => {
-	// A game's Demon bluffs with long names, then "not in play" added to the cards to show.
+	// A game's Beast bluffs with long names, then "not in play" added to the cards to show.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(8);
 	await openPane(page, 'Bluffs');
 	await page.getByRole('button', { name: 'Choose' }).first().tap();
-	const names = ['Fortune Teller', 'Washerwoman', 'Investigator'];
+	const names = ['Card Reader', 'Barkeep', 'Private Eye'];
 	for (const name of names)
 		await page
 			.getByRole('group', { name: 'Bluff characters' })
@@ -51,7 +48,7 @@ test('a card to show with long character names keeps the sheet its width', async
 test('"not in play" on the info tokens page uses the bluff picker, with its toggle and Random', async ({
 	page
 }) => {
-	// Trevor, 2026-10-18: the same picker as the Demon bluffs, Random included. Good
+	// Trevor, 2026-10-18: the same picker as the Beast bluffs, Random included. Good
 	// characters only, with no filter to change it (Trevor, 2026-10-19).
 	await page.goto('/info-tokens');
 	await page.getByRole('button', { name: 'These characters are not in play', exact: true }).tap();
@@ -59,9 +56,9 @@ test('"not in play" on the info tokens page uses the bluff picker, with its togg
 	// On from the start (Trevor, 2026-10-20).
 	await expect(page.getByRole('checkbox', { name: 'Not in play only' })).toBeChecked();
 	// Good characters only: no evil type is listed.
-	await expect(page.getByRole('heading', { name: 'Minions' })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Demons' })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Townsfolk' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Henchmen' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Beasts' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Citizens' })).toBeVisible();
 	await page.getByRole('button', { name: 'Random', exact: true }).tap();
 	const chosen = page.getByRole('list', { name: 'Chosen' });
 	await expect(chosen.locator('[data-character-id]')).toHaveCount(3);

@@ -1,10 +1,13 @@
 /**
- * Jinxes on a script. https://wiki.bloodontheclocktower.com/Djinn
+ * Jinxes on a script. House Exceptions
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
-import { editionScript } from '#lib/core/data/script.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import {
+	testGameCharacters,
+	testGameData,
+	testGameRules,
+	testGameScript
+} from '#lib/core/testing/game-data.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
 import {
 	activeJinxes,
@@ -27,27 +30,31 @@ import { jinxPartnerIssues } from '#lib/core/data/jinx-needs.ts';
 import { Issues, type Json } from '#lib/core/data/validate.ts';
 import type { Script } from '#lib/core/data/index.ts';
 
-const data = committedGameData();
+const data = testGameData();
 const name = (id: string) => data.byId.get(id)?.name ?? id;
 
 describe('scriptJinxes', () => {
-	it('finds no jinxes on the base editions', () => {
-		for (const edition of ['tb', 'bmr', 'snv']) {
-			const ids = editionScript(edition, data)!.characters.map((c) => c.id);
-			expect(scriptJinxes(data.jinxes, ids, undefined, committedCharacters()), edition).toEqual([]);
+	it('finds no jinxes on the first three scripts', () => {
+		for (const id of ['first-round', 'bad-blood', 'loose-talk'] as const) {
+			const ids = testGameScript(id).characters.map((c) => c.id);
+			expect(scriptJinxes(data.jinxes, ids, undefined, testGameCharacters()), id).toEqual([]);
 		}
 	});
 
-	// https://wiki.bloodontheclocktower.com/Spy#Related_Jinxes
+	// Peeping Tom#Related_Jinxes
 	it('lists every jinx between characters on the script, in either order', () => {
 		const jinxes = scriptJinxes(
 			data.jinxes,
-			['spy', 'magician', 'chef', 'heretic', 'baron'],
+			['peepingtom', 'illusionist', 'cardcounter', 'jinxedcoin', 'railroadtycoon'],
 			undefined,
-			committedCharacters()
+			testGameCharacters()
 		);
 		expect(jinxes.map((j) => [...j.characters].sort().join('+'))).toEqual(
-			expect.arrayContaining(['magician+spy', 'heretic+spy', 'baron+heretic'])
+			expect.arrayContaining([
+				'illusionist+peepingtom',
+				'jinxedcoin+peepingtom',
+				'jinxedcoin+railroadtycoon'
+			])
 		);
 		expect(jinxes.every((j) => j.source === 'official')).toBe(true);
 	});
@@ -55,13 +62,13 @@ describe('scriptJinxes', () => {
 	it('lets a homebrew jinx replace the official one for the same pair', () => {
 		const jinxes = scriptJinxes(
 			data.jinxes,
-			['spy', 'magician', 'custom'],
+			['peepingtom', 'illusionist', 'custom'],
 			[
-				{ characters: ['magician', 'spy'], reason: 'House rule.' },
-				{ characters: ['custom', 'spy'], reason: 'Homebrew.' },
-				{ characters: ['custom', 'imp'], reason: 'Imp is not on the script.' }
+				{ characters: ['illusionist', 'peepingtom'], reason: 'House rule.' },
+				{ characters: ['custom', 'peepingtom'], reason: 'Homebrew.' },
+				{ characters: ['custom', 'outlaw'], reason: 'Outlaw is not on the script.' }
 			],
-			committedCharacters()
+			testGameCharacters()
 		);
 		expect(jinxes.map((j) => [j.source, j.reason])).toEqual([
 			['script', 'House rule.'],
@@ -71,34 +78,38 @@ describe('scriptJinxes', () => {
 });
 
 describe('exclusive jinxes', () => {
-	// https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes
+	// Jinxed Coin#Related_Jinxes
 	it('recognises "only 1 jinxed character can be in play"', () => {
 		const exclusive = data.jinxes.all.filter((j) => isExclusiveJinx(j.reason));
 		expect(exclusive.map((j) => [...j.characters].sort().join('+')).sort()).toEqual([
-			'baron+heretic',
-			'godfather+heretic',
-			'heretic+lleech',
-			'heretic+pithag',
-			'heretic+spy',
-			'heretic+widow'
+			'blacklace+jinxedcoin',
+			'bloodbrother+jinxedcoin',
+			'cattlerustler+jinxedcoin',
+			'jinxedcoin+peepingtom',
+			'jinxedcoin+railroadtycoon',
+			'jinxedcoin+taxidermist'
 		]);
 	});
 
 	it('warns only when both are in play', () => {
 		const jinxes = scriptJinxes(
 			data.jinxes,
-			['heretic', 'baron', 'spy', 'magician'],
+			['jinxedcoin', 'railroadtycoon', 'peepingtom', 'illusionist'],
 			undefined,
-			committedCharacters()
+			testGameCharacters()
 		);
-		expect(jinxSetupWarnings(jinxes, ['heretic', 'chef'], name)).toEqual([]);
-		const warnings = jinxSetupWarnings(jinxes, ['heretic', 'baron', 'magician', 'spy'], name);
+		expect(jinxSetupWarnings(jinxes, ['jinxedcoin', 'cardcounter'], name)).toEqual([]);
+		const warnings = jinxSetupWarnings(
+			jinxes,
+			['jinxedcoin', 'railroadtycoon', 'illusionist', 'peepingtom'],
+			name
+		);
 		expect(warnings.map((w) => w.message).sort()).toEqual([
-			'Heretic and Baron are jinxed: only one of them can be in play.',
-			'Heretic and Spy are jinxed: only one of them can be in play.'
+			'Jinxed Coin and Peeping Tom can’t both be in play.',
+			'Jinxed Coin and Railroad Tycoon can’t both be in play.'
 		]);
-		expect(activeJinxes(jinxes, ['spy', 'magician']).map((j) => j.characters)).toEqual([
-			['magician', 'spy']
+		expect(activeJinxes(jinxes, ['peepingtom', 'illusionist']).map((j) => j.characters)).toEqual([
+			['illusionist', 'peepingtom']
 		]);
 	});
 });
@@ -109,7 +120,7 @@ describe('jinx rules data', () => {
 	it('names only pairs TPI jinxes', () => {
 		for (const character of data.characters) {
 			for (const partner of Object.keys(
-				rulesOf(character.id, committedCharacters())?.jinxes ?? {}
+				rulesOf(character.id, testGameCharacters())?.jinxes ?? {}
 			)) {
 				const pair = [character.id, partner].sort().join('+');
 				expect(official.has(pair), `${character.id}.jinxes.${partner}`).toBe(true);
@@ -117,28 +128,28 @@ describe('jinx rules data', () => {
 		}
 	});
 
-	// https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes
+	// Jinxed Coin#Related_Jinxes
 	it('marks exactly the jinxes whose wording says only one can be in play', () => {
 		for (const jinx of data.jinxes.all) {
-			expect(jinxIsExclusive(jinx, committedCharacters()), jinx.characters.join('+')).toBe(
+			expect(jinxIsExclusive(jinx, testGameCharacters()), jinx.characters.join('+')).toBe(
 				isExclusiveJinx(jinx.reason)
 			);
 		}
 	});
 
 	it('reads either side of the pair, and nothing for a jinx that is text only', () => {
-		expect(jinxRulesBetween('boffin', 'drunk', committedCharacters())).toEqual({
+		expect(jinxRulesBetween('gunsmith', 'impostor', testGameCharacters())).toEqual({
 			cannotCreate: { via: 'givesAbility' }
 		});
-		// The Boffin's rule is about the Boffin only, so the Drunk's side has none.
-		expect(jinxRulesBetween('drunk', 'boffin', committedCharacters())).toBeUndefined();
-		// The Spy's file says what happens to the Damsel (`who: "partner"`), read from her side,
+		// The Gunsmith's rule is about the Gunsmith only, so the Drunk's side has none.
+		expect(jinxRulesBetween('impostor', 'gunsmith', testGameCharacters())).toBeUndefined();
+		// The Peeping Tom's file says what happens to the Runaway Heiress (`who: "partner"`), read from her side,
 		// with the condition turned round to hers.
-		expect(jinxRulesBetween('damsel', 'spy', committedCharacters())).toEqual({
+		expect(jinxRulesBetween('runawayheiress', 'peepingtom', testGameCharacters())).toEqual({
 			patch: { when: ['partner-in-play'], parts: { impairs: { self: { reason: 'poisoned' } } } }
 		});
-		expect(jinxRulesBetween('spy', 'damsel', committedCharacters())).toBeUndefined();
-		expect(jinxRulesBetween('chambermaid', 'mathematician', committedCharacters())).toBeUndefined();
+		expect(jinxRulesBetween('peepingtom', 'runawayheiress', testGameCharacters())).toBeUndefined();
+		expect(jinxRulesBetween('nightporter', 'auditor', testGameCharacters())).toBeUndefined();
 	});
 
 	it('reads a bare main value, true, or an object with who and when', () => {
@@ -153,7 +164,7 @@ describe('jinx rules data', () => {
 					},
 					c: {
 						cannotCreate: { via: 'changesCharacter', when: [{ afterDay: 5 }] },
-						carriedBy: { marked: 'Is The Demon', who: 'partner' },
+						carriedBy: { marked: 'Is The Beast', who: 'partner' },
 						learns: { what: 'no-ability', when: [{ night: 1 }, 'self-alive'] }
 					}
 				},
@@ -168,7 +179,7 @@ describe('jinx rules data', () => {
 			},
 			c: {
 				cannotCreate: { via: 'changesCharacter', when: [{ afterDay: 5 }] },
-				carriedBy: { marked: 'Is The Demon', who: 'partner' },
+				carriedBy: { marked: 'Is The Beast', who: 'partner' },
 				learns: { what: 'no-ability', when: [{ night: 1 }, 'self-alive'] }
 			}
 		});
@@ -215,7 +226,7 @@ describe('jinx rules data', () => {
 
 	it('reads who chooses a carrier, waking one by one, and an alignment learned (M41)', () => {
 		const issues = new Issues();
-		const self = { carrierIsDemon: 'Is The Demon', changesCharacter: {} };
+		const self = { carrierIsDemon: 'Is The Beast', changesCharacter: {} };
 		expect(
 			readJinxRules(
 				{
@@ -295,11 +306,11 @@ describe('jinx rules data', () => {
 
 	it('reads the official rules with no partner prerequisite missing and no effect set twice', () => {
 		const issues = new Issues();
-		for (const [id, rules] of OFFICIAL_RULES)
+		for (const [id, rules] of testGameRules())
 			jinxPartnerIssues(
 				id,
 				rules.jinxes ?? {},
-				(p) => OFFICIAL_RULES.get(p),
+				(p) => testGameRules().get(p),
 				`rules/${id}.json.jinxes`,
 				issues
 			);
@@ -350,7 +361,7 @@ describe('jinx rules data', () => {
 		]);
 	});
 
-	it('reads the Leviathan and Riot jinx rules, and rejects bad ones', () => {
+	it('reads the Doomsday Train and Stampede jinx rules, and rejects bad ones', () => {
 		const issues = new Issues();
 		const good = {
 			a: { endsGame: { kind: 'nominated-marked-executed', winner: 'good', token: 'Safe' } },
@@ -397,7 +408,7 @@ describe('jinx rules data', () => {
 		]);
 	});
 
-	it('reads the Vizier jinx rules, and rejects bad ones', () => {
+	it('reads the Land Boss jinx rules, and rejects bad ones', () => {
 		const issues = new Issues();
 		const good = {
 			a: { notDeclared: {}, keepsProtection: {}, learns: { what: 'partner-choice' } },
@@ -439,13 +450,13 @@ describe('jinx rules data', () => {
 		]);
 	});
 
-	it("reads Lil' Monsta's babysitting jinx rules, and rejects bad ones", () => {
+	it("reads Baby in the Basket's babysitting jinx rules, and rejects bad ones", () => {
 		const issues = new Issues();
 		const good = {
 			a: { alsoBecomes: { type: 'minion' } },
 			b: { carriedBy: { type: 'minion', when: ['partner-alive'] } },
-			c: { carriedBy: { marked: 'Is The Demon' } },
-			d: { diesWhenExecuted: { when: [{ marked: 'Is The Demon' }] } }
+			c: { carriedBy: { marked: 'Is The Beast' } },
+			d: { diesWhenExecuted: { when: [{ marked: 'Is The Beast' }] } }
 		};
 		const expanded = Object.fromEntries(
 			Object.entries(good).map(([id, rules]) => [
@@ -458,8 +469,8 @@ describe('jinx rules data', () => {
 		const bad = new Issues();
 		readJinxRules(
 			{
-				a: { alsoBecomes: 'goblin' },
-				b: { carriedBy: { type: 'minion', marked: 'Is The Demon' } },
+				a: { alsoBecomes: 'bluffer' },
+				b: { carriedBy: { type: 'minion', marked: 'Is The Beast' } },
 				c: { diesWhenExecuted: 3 }
 			},
 			'jinxes',
@@ -512,7 +523,7 @@ describe('jinx rules data', () => {
 	it('names only tokens the partner has, in each endsGame jinx', () => {
 		for (const character of data.characters) {
 			for (const [partner, rule] of Object.entries(
-				rulesOf(character.id, committedCharacters())?.jinxes ?? {}
+				rulesOf(character.id, testGameCharacters())?.jinxes ?? {}
 			)) {
 				const token = rule.endsGame?.token;
 				if (token === undefined) continue;
@@ -527,22 +538,28 @@ describe('jinx rules data', () => {
 			meta: { name: 'Jinxed' },
 			entries: ids.map((id) => ({ kind: 'official' as const, id }))
 		});
-		const script = of(['spy', 'chef', 'imp']);
-		const both = { script: of(['spy', 'chef', 'imp', 'ogre']) };
-		expect(ownJinxRules(both, 'spy', 'ogre', committedCharacters())?.registersTo).toEqual({
+		const script = of(['peepingtom', 'cardcounter', 'outlaw']);
+		const both = { script: of(['peepingtom', 'cardcounter', 'outlaw', 'blindloyalty']) };
+		expect(
+			ownJinxRules(both, 'peepingtom', 'blindloyalty', testGameCharacters())?.registersTo
+		).toEqual({
 			alignments: ['evil'],
 			always: true
 		});
-		expect(ownJinxRules(both, 'ogre', 'spy', committedCharacters())).toBeUndefined();
+		expect(ownJinxRules(both, 'blindloyalty', 'peepingtom', testGameCharacters())).toBeUndefined();
 		// Not in effect unless the script holds both.
-		expect(ownJinxRules({ script }, 'spy', 'ogre', committedCharacters())).toBeUndefined();
 		expect(
-			ownJinxes(both, 'spy', (r) => r.registersTo !== undefined, committedCharacters())
-		).toEqual([{ partner: 'ogre', rule: { registersTo: { alignments: ['evil'], always: true } } }]);
+			ownJinxRules({ script }, 'peepingtom', 'blindloyalty', testGameCharacters())
+		).toBeUndefined();
 		expect(
-			jinxedWith(both, 'ogre', (r) => r.registersTo !== undefined, committedCharacters())
+			ownJinxes(both, 'peepingtom', (r) => r.registersTo !== undefined, testGameCharacters())
 		).toEqual([
-			{ characterId: 'spy', rule: { registersTo: { alignments: ['evil'], always: true } } }
+			{ partner: 'blindloyalty', rule: { registersTo: { alignments: ['evil'], always: true } } }
+		]);
+		expect(
+			jinxedWith(both, 'blindloyalty', (r) => r.registersTo !== undefined, testGameCharacters())
+		).toEqual([
+			{ characterId: 'peepingtom', rule: { registersTo: { alignments: ['evil'], always: true } } }
 		]);
 	});
 
@@ -565,9 +582,14 @@ describe('jinx rules data', () => {
 
 	it("reads a custom character's own jinx rules", () => {
 		const custom = new Map([
-			['giver', { rules: { jinxes: { chef: { cannotCreate: { via: 'givesAbility' as const } } } } }]
+			[
+				'giver',
+				{ rules: { jinxes: { cardcounter: { cannotCreate: { via: 'givesAbility' as const } } } } }
+			]
 		]);
-		expect(barredAbilities('giver', ['giver', 'chef', 'empath'], custom)).toEqual(['chef']);
+		expect(barredAbilities('giver', ['giver', 'cardcounter', 'pianoplayer'], custom)).toEqual([
+			'cardcounter'
+		]);
 	});
 
 	it("reads a custom character's givenInstead and partner keys", () => {
@@ -577,19 +599,19 @@ describe('jinx rules data', () => {
 				{
 					rules: {
 						jinxes: {
-							spy: { givenInstead: { instead: 'a-minion' as const } },
-							chef: { spareToken: {}, noTurnGood: {} }
+							peepingtom: { givenInstead: { instead: 'a-minion' as const } },
+							cardcounter: { spareToken: {}, noTurnGood: {} }
 						}
 					}
 				}
 			]
 		]);
-		const script = ['giver', 'chef', 'spy', 'empath'];
-		expect(givenInstead('giver', 'spy', script, custom)).toEqual({ instead: 'a-minion' });
-		expect(givenInstead('giver', 'chef', script, custom)).toBeUndefined();
-		expect(givenInstead('giver', 'spy', ['giver'], custom)).toBeUndefined();
-		expect(jinxedPartners('giver', 'spareToken', script, custom)).toEqual(['chef']);
-		expect(jinxedPartners('giver', 'noTurnGood', script, custom)).toEqual(['chef']);
+		const script = ['giver', 'cardcounter', 'peepingtom', 'pianoplayer'];
+		expect(givenInstead('giver', 'peepingtom', script, custom)).toEqual({ instead: 'a-minion' });
+		expect(givenInstead('giver', 'cardcounter', script, custom)).toBeUndefined();
+		expect(givenInstead('giver', 'peepingtom', ['giver'], custom)).toBeUndefined();
+		expect(jinxedPartners('giver', 'spareToken', script, custom)).toEqual(['cardcounter']);
+		expect(jinxedPartners('giver', 'noTurnGood', script, custom)).toEqual(['cardcounter']);
 		expect(jinxedPartners('giver', 'storytellerPicksPlayer', script, custom)).toEqual([]);
 	});
 
@@ -601,7 +623,7 @@ describe('jinx rules data', () => {
 				{
 					rules: {
 						jinxes: {
-							chef: {
+							cardcounter: {
 								patch: {
 									who: 'partner' as const,
 									parts: { impairs: { self: { reason: 'drunk' as const } } }
@@ -612,52 +634,52 @@ describe('jinx rules data', () => {
 				}
 			]
 		]);
-		expect(jinxRulesBetween('chef', 'giver', custom)).toEqual({
+		expect(jinxRulesBetween('cardcounter', 'giver', custom)).toEqual({
 			patch: { parts: { impairs: { self: { reason: 'drunk' } } } }
 		});
-		expect(jinxRulesBetween('giver', 'chef', custom)).toBeUndefined();
+		expect(jinxRulesBetween('giver', 'cardcounter', custom)).toBeUndefined();
 	});
 });
 
 describe('jinxesOnStep', () => {
 	const jinxes = scriptJinxes(
 		data.jinxes,
-		['spy', 'magician', 'poppygrower', 'chef'],
+		['peepingtom', 'illusionist', 'fogbank', 'cardcounter'],
 		undefined,
-		committedCharacters()
+		testGameCharacters()
 	);
 	const pairs = (list: readonly { characters: readonly string[] }[]) =>
 		list.map((j) => [...j.characters].sort().join('+'));
 
-	// https://wiki.bloodontheclocktower.com/Djinn: a jinx is in effect while both are in play.
+	// House Exceptions: a jinx is in effect while both are in play.
 	it('shows each jinx on both characters once both are in play', () => {
-		const inPlay = ['spy', 'poppygrower', 'chef'];
-		expect(pairs(jinxesOnStep(jinxes, 'spy', inPlay))).toEqual(['poppygrower+spy']);
-		expect(pairs(jinxesOnStep(jinxes, 'poppygrower', inPlay))).toEqual(['poppygrower+spy']);
-		expect(jinxesOnStep(jinxes, 'chef', inPlay)).toEqual([]);
+		const inPlay = ['peepingtom', 'fogbank', 'cardcounter'];
+		expect(pairs(jinxesOnStep(jinxes, 'peepingtom', inPlay))).toEqual(['fogbank+peepingtom']);
+		expect(pairs(jinxesOnStep(jinxes, 'fogbank', inPlay))).toEqual(['fogbank+peepingtom']);
+		expect(jinxesOnStep(jinxes, 'cardcounter', inPlay)).toEqual([]);
 	});
 
 	it('shows every jinx a character has with characters in play, in the given order', () => {
-		const inPlay = ['spy', 'magician', 'poppygrower'];
-		expect(pairs(jinxesOnStep(jinxes, 'spy', inPlay))).toEqual(
-			pairs(jinxes.filter((j) => j.characters.includes('spy')))
+		const inPlay = ['peepingtom', 'illusionist', 'fogbank'];
+		expect(pairs(jinxesOnStep(jinxes, 'peepingtom', inPlay))).toEqual(
+			pairs(jinxes.filter((j) => j.characters.includes('peepingtom')))
 		);
-		expect(pairs(jinxesOnStep(jinxes, 'magician', inPlay))).toEqual(['magician+spy']);
+		expect(pairs(jinxesOnStep(jinxes, 'illusionist', inPlay))).toEqual(['illusionist+peepingtom']);
 	});
 
 	it('shows nothing while only one of the pair is in play, or the character is not', () => {
-		expect(jinxesOnStep(jinxes, 'spy', ['spy', 'chef'])).toEqual([]);
-		expect(jinxesOnStep(jinxes, 'spy', ['magician', 'poppygrower'])).toEqual([]);
+		expect(jinxesOnStep(jinxes, 'peepingtom', ['peepingtom', 'cardcounter'])).toEqual([]);
+		expect(jinxesOnStep(jinxes, 'peepingtom', ['illusionist', 'fogbank'])).toEqual([]);
 	});
 
 	it("keeps a script's own wording as it is", () => {
 		const own = scriptJinxes(
 			data.jinxes,
-			['spy', 'custom'],
-			[{ characters: ['custom', 'spy'], reason: 'Homebrew wording.' }],
-			committedCharacters()
+			['peepingtom', 'custom'],
+			[{ characters: ['custom', 'peepingtom'], reason: 'Homebrew wording.' }],
+			testGameCharacters()
 		);
-		expect(jinxesOnStep(own, 'custom', ['spy', 'custom']).map((j) => j.reason)).toEqual([
+		expect(jinxesOnStep(own, 'custom', ['peepingtom', 'custom']).map((j) => j.reason)).toEqual([
 			'Homebrew wording.'
 		]);
 	});

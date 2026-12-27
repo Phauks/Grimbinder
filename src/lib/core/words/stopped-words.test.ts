@@ -66,7 +66,7 @@ describe('words stopped before others see them', () => {
 					.filter((file) => file.endsWith('.json'))
 					.map((file) => join(root, folder, file))
 		);
-		expect(files.length).toBeGreaterThan(100);
+		expect(files.length).toBeGreaterThan(40);
 		const stopped = files.flatMap((file) => {
 			const word = stoppedIn(JSON.parse(readFileSync(file, 'utf8')));
 			return word ? [`${file}: ${word}`] : [];

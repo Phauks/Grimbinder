@@ -462,7 +462,7 @@ export function jinxSetupWarnings(
 			return {
 				characters: jinx.characters,
 				jinx,
-				message: `${names(a)} and ${names(b)} are jinxed: only one of them can be in play.`
+				message: `${names(a)} and ${names(b)} can’t both be in play.`
 			};
 		});
 }

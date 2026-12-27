@@ -20,13 +20,13 @@ async function choose(page: Page, number: number, name: string) {
 	await expect(sheet).toBeHidden();
 }
 
-test("the Courtier's Drunk tokens on one seat stack, the latest on top", async ({ page }) => {
+test("the Distiller's Drunk tokens on one seat stack, the latest on top", async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await choose(page, 1, 'Courtier');
-	await choose(page, 2, 'Tea Lady');
+	await choose(page, 1, 'Distiller');
+	await choose(page, 2, 'Schoolteacher');
 	await putReminder(page, 'Drunk 1', 2);
 	await putReminder(page, 'Drunk 2', 2);
 

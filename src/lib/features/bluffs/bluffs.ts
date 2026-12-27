@@ -14,7 +14,7 @@ import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/
  * the Lunatic's while a Lunatic is in play. Only the Demon's set is checked against play.
  */
 export const DEMON_SET = 0;
-export const LUNATIC_SET = 1;
+export const BELIEVER_SET = 1;
 
 /** A set's bluffs with `id` added or taken out. Undefined when adding would pass `max`. */
 export function toggleBluff(
@@ -61,16 +61,19 @@ export function believesDemon(id: CharacterId, characters: CharacterLookup): boo
 }
 
 /**
- * One of `ids` believes they are the Demon, so their bluff set is shown too: on the Characters
- * screen, `ids` are the characters chosen, as there are no seats yet.
+ * The name of the one of `ids` who believes they are the Demon, whose bluff set is shown too: on
+ * the Characters screen, `ids` are the characters chosen, as there are no seats yet.
  */
-export function believerAmong(ids: Iterable<CharacterId>, characters: CharacterLookup): boolean {
-	for (const id of ids) if (believesDemon(id, characters)) return true;
-	return false;
+export function believerAmong(
+	ids: Iterable<CharacterId>,
+	characters: CharacterLookup
+): string | undefined {
+	for (const id of ids) if (believesDemon(id, characters)) return characters.get(id)?.name;
+	return undefined;
 }
 
-/** A player who believes they are the Demon (`believesType`: the Lunatic) is in play. */
-export function lunaticInPlay(game: Game, characters: CharacterLookup): boolean {
+/** The name of the character in play who believes they are the Demon, if there is one. */
+export function believerInPlay(game: Game, characters: CharacterLookup): string | undefined {
 	return believerAmong(charactersReallyInPlay(game, characters), characters);
 }
 
@@ -96,12 +99,13 @@ export function randomBelieverBluffs(
 /**
  * The name of a bluff set: the one the Storyteller gave it (not the Demon's set, Trevor
  * 2026-10-17), else by position: the Demon's first, then "Set 2" and on, except that the
- * second set is the Lunatic's while a Lunatic is in play.
+ * second set goes by the character who believes they are the Demon while one is in play
+ * (`believer`, its name).
  */
-export function bluffSetLabel(index: number, lunatic: boolean, name?: string): string {
+export function bluffSetLabel(index: number, believer: string | undefined, name?: string): string {
 	if (index === DEMON_SET) return t('bluffs.set.demon');
 	if (name?.trim()) return name.trim();
-	if (index === LUNATIC_SET && lunatic) return t('bluffs.set.lunatic');
+	if (index === BELIEVER_SET && believer) return believer;
 	return t('bluffs.set.numbered', { number: index + 1 });
 }
 
@@ -122,7 +126,7 @@ export function bluffSetFor(
 	const from = teamInfoFrom(rulesetOf(at.script));
 	if (set === DEMON_SET) return bluffsFor(at.inPlay, at.players, from);
 	const believer = at.inPlay.find((c) => believesDemon(c.id, at.characters));
-	return set === LUNATIC_SET && believer
+	return set === BELIEVER_SET && believer
 		? believerBluffsFor(believer, at.inPlay, at.players, from)
 		: undefined;
 }
@@ -139,13 +143,13 @@ export interface ShowableBluffSet {
  * number of sets). Empty sets are left out, so an empty list means none are chosen yet.
  */
 export function showableBluffSets(game: Game, characters: CharacterLookup): ShowableBluffSet[] {
-	const lunatic = lunaticInPlay(game, characters);
+	const believer = believerInPlay(game, characters);
 	return game.bluffs.flatMap((ids, set) =>
 		ids.length > 0
 			? [
 					{
 						set,
-						label: bluffSetLabel(set, lunatic, game.bluffNames[set]),
+						label: bluffSetLabel(set, believer, game.bluffNames[set]),
 						characterIds: [...ids]
 					}
 				]

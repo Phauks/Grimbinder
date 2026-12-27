@@ -1,6 +1,6 @@
 /**
- * Script loader: official editions by id or name, and script JSON pasted or uploaded in
- * any shape TPI's `script-schema.json` allows, plus the odd shapes found in the wild.
+ * Script loader: script JSON pasted or uploaded in any shape the script format allows, plus the
+ * odd shapes found in the wild.
  *
  * Unlike `parseScript` (strict, throws), this loader never gives up on a whole script
  * because of one bad entry: it loads what it can and returns a list of problems in plain
@@ -8,8 +8,7 @@
  * shapes (03-issues-and-requests.md: PG 190 and PG 195 custom JSON refused, PG 127 underscores in
  * custom ids, PG 111 and PG 153 Cyrillic and umlauts), so every one of those has a fixture test.
  *
- * Format reference: https://wiki.bloodontheclocktower.com/Script_Tool links to the tool;
- * the JSON format itself is TPI's `script-schema.json` (botc-release).
+ * The format is TPI's `script-schema.json` (botc-release), which scripts everywhere are written in.
  */
 import { scriptLanguages } from '#lib/core/workshop/languages/shown-words.ts';
 import type { ItemLanguages } from '#lib/core/workshop/languages/item-languages.ts';
@@ -36,7 +35,10 @@ import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { missingGame } from './ruleset/moved-games.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
+import { scriptGame } from './script-game.ts';
 import { withNamedCharacters } from './script-ids.ts';
+import { inTypeWords } from './ruleset/type-text.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import { suggest } from './script-suggest.ts';
 import {
 	checkScriptJinxRules,
@@ -62,16 +64,14 @@ export interface ScriptProblem {
 /** A script ready to play: official characters resolved, homebrew characters validated. */
 export interface LoadedScript {
 	/**
-	 * Display name: `_meta.name`, or the edition name; empty when the script has none (no
-	 * invented name, Trevor 2026-10-16: UIs show "None").
+	 * Display name: `_meta.name`; empty when the script has none (no invented name, Trevor
+	 * 2026-10-16: UIs show "None").
 	 */
 	name: string;
 	meta: ScriptMeta;
-	/** Set when this is an official edition loaded by id (`tb`, `bmr`, `snv`). */
-	edition?: string;
 	/** Every character on the script, in script order, without duplicates. */
 	characters: Character[];
-	/** Ids of characters defined by the script itself (homebrew, or official ids overridden). */
+	/** Ids of characters the script writes out itself: homebrew, and its game's own. */
 	homebrew: CharacterId[];
 	/**
 	 * The script's own jinxes (`jinxes` on a script entry, a custom character's or an official
@@ -94,45 +94,6 @@ export interface ScriptLoadResult {
 	unknown?: readonly unknown[];
 }
 
-/** The official editions that are playable scripts on their own. */
-export const OFFICIAL_EDITIONS = [
-	{ id: 'tb', name: 'Trouble Brewing' },
-	{ id: 'bmr', name: 'Bad Moon Rising' },
-	{ id: 'snv', name: 'Sects & Violets' }
-] as const;
-export type OfficialEditionId = (typeof OFFICIAL_EDITIONS)[number]['id'];
-
-const PLAYABLE_TYPES: readonly CharacterType[] = ['townsfolk', 'outsider', 'minion', 'demon'];
-
-/** Finds an official edition by id or name, forgiving case, spacing and "&" vs "and". */
-export function findEdition(query: string): (typeof OFFICIAL_EDITIONS)[number] | undefined {
-	const key = normaliseCharacterId(query.replace(/&/g, 'and'));
-	return OFFICIAL_EDITIONS.find(
-		(e) => e.id === key || normaliseCharacterId(e.name.replace(/&/g, 'and')) === key
-	);
-}
-
-/**
- * An official edition as a script: its Townsfolk, Outsiders, Minions and Demons in TPI's
- * order (the edition's Travellers are not on the script sheet; they can join any game).
- * https://wiki.bloodontheclocktower.com/Trouble_Brewing (and the BMR / S&V pages)
- */
-export function editionScript(edition: string, data: GameData): LoadedScript | undefined {
-	const found = findEdition(edition);
-	if (!found) return undefined;
-	return {
-		name: found.name,
-		meta: { name: found.name, author: 'The Pandemonium Institute' },
-		edition: found.id,
-		characters: data.characters.filter(
-			(c) => c.edition === found.id && PLAYABLE_TYPES.includes(c.type)
-		),
-		homebrew: [],
-		homebrewJinxes: [],
-		renamedIds: {}
-	};
-}
-
 const MARKERS: readonly string[] = NIGHT_MARKERS;
 
 /** Where a JSON.parse error happened, as "line 3, column 5". */
@@ -149,18 +110,13 @@ function jsonErrorPosition(text: string, error: unknown): string | undefined {
 }
 
 /**
- * Loads a script from text: an edition id or name ("tb", "Bad Moon Rising"), or script JSON
- * as pasted or read from a file. Handles a byte-order mark, “smart quotes” from messaging
+ * Loads a script from text: script JSON as pasted or read from a file. Handles a byte-order mark, “smart quotes” from messaging
  * apps and trailing commas, each with a warning.
  */
 export function loadScriptText(text: string, data: GameData): ScriptLoadResult {
 	const trimmed = text.replace(/^\uFEFF/, '').trim();
 	if (trimmed === '') {
 		return failed('Script', 'The script is empty. Paste the script JSON or choose a file.');
-	}
-	const edition = findEdition(trimmed);
-	if (edition && !/^[[{]/.test(trimmed)) {
-		return { script: editionScript(edition.id, data), problems: [], ok: true };
 	}
 	if (/^https?:\/\//i.test(trimmed)) {
 		return failed('Script', 'This is a link, not script JSON. Use “Load from a link” instead.');
@@ -263,7 +219,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	}
 
 	const given = metaRaw ? [...list, { ...metaRaw, id: '_meta' }] : list;
-	const written = withNamedCharacters(given, (id) => data.byId.has(id));
+	const written = withNamedCharacters(given);
 	if (written !== given) [list, metaRaw] = [[...written], undefined];
 
 	const characters: Character[] = [];
@@ -328,6 +284,8 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		return { problems: [error('Script', message)], ok: false };
 	}
 	const types = scriptTypes(details);
+	/** Whether it says which game it is for, so what it writes out is that game's or its own. */
+	const names = scriptGame(list) !== undefined;
 
 	list.forEach((raw, index) => {
 		if (typeof raw === 'string') {
@@ -374,17 +332,18 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		}
 		const character = loadHomebrew(raw, index, where, problems, types, () => ++customCount);
 		if (!character) return;
-		// The official character written out word for word loads as the official one (M58).
-		const same = data.byId.get(character.id);
+		// One of the main game's, on a script that names no game: written out word for word, it
+		// loads as the game's (M58).
+		const same = names ? undefined : data.byId.get(character.id);
 		if (same && raw.rules === undefined && sameText(character, same)) {
 			add(same, where, false);
 			pendingJinxes.push(...readHomebrewJinxes(raw, same.id, where, jinxWarn));
 			return;
 		}
 		if (typeof raw.id === 'string' && raw.id !== character.id) renamedIds[raw.id] = character.id;
-		if (data.byId.has(character.id)) {
+		if (same) {
 			problems.push(
-				info(where, `Uses the script's own version of ${character.name}, not the official one.`)
+				info(where, `Uses the script’s own ${character.name}, not the one in ${MAIN_GAME.name}.`)
 			);
 		}
 		add(character, where, true);
@@ -416,15 +375,8 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	// A Demon is needed only in a game that has one (Clocktower's or a game naming the type).
 	const hasDemonType = rulesetOf({ meta }).types.some((t) => t.id === 'demon');
 	if (hasDemonType && !characters.some((c) => c.type === 'demon')) {
-		problems.push(warn('Script', 'The script has no Demon.'));
-	}
-	// Another game's own characters are not Blood on the Clocktower homebrew.
-	if (!meta.ruleset && homebrew.some((id) => !data.byId.has(id)) && !seen.has('bootlegger')) {
 		problems.push(
-			info(
-				'Script',
-				'The script has homebrew characters, so the Bootlegger applies. https://wiki.bloodontheclocktower.com/Bootlegger'
-			)
+			warn('Script', inTypeWords('The script has no {demon_one}.', rulesetOf({ meta })))
 		);
 	}
 
@@ -503,11 +455,7 @@ function loadHomebrew(
 		fixed.ability = '';
 	} else fixed.ability = ability;
 
-	// A script's own character is never in an official edition. Scripts in the wild name their
-	// homebrew set here ("edition": "elvencourt"), but the app reads `edition` as "an official
-	// character whose icons ship with the app", so keeping it would ask for icons that don't
-	// exist instead of the character's own images.
-	delete fixed.edition;
+	// Scripts in the wild name the set a character comes from here; nothing in the app reads it.
 	for (const key of ['flavor', 'firstNightReminder', 'otherNightReminder'] as const) {
 		if (raw[key] === undefined || raw[key] === null) {
 			delete fixed[key];
@@ -614,7 +562,6 @@ function loadHomebrew(
 
 	const issues = new Issues();
 	const character = parseCharacter(fixed, `[${index}]`, issues, {
-		strict: false,
 		scriptFields: true,
 		types: [...new Set(types.values())]
 	});
@@ -627,7 +574,7 @@ function loadHomebrew(
 	}
 	if (character.ability.length > 250 || character.name.length > 30)
 		problems.push(
-			info(where, `${character.name}: name or ability is longer than TPI's tools allow.`)
+			info(where, `${character.name}: name or ability is longer than other tools allow.`)
 		);
 	return withSpecialParts(character);
 }
@@ -738,13 +685,6 @@ export function toScript(loaded: LoadedScript): Script {
 	return script;
 }
 
-/** The official edition a game's script is: its name is the edition's, with no homebrew. */
-export function scriptEdition(script: Script): (typeof OFFICIAL_EDITIONS)[number] | undefined {
-	if (script.entries.some((entry) => entry.kind === 'custom')) return undefined;
-	const name = script.meta?.name ?? '';
-	return OFFICIAL_EDITIONS.find((e) => e.name === name);
-}
-
 /**
  * The reverse of `toScript`, for a saved game's script: official ids are resolved against
  * `data`. Ids `data` no longer knows (a newer build removed them) are left out and returned
@@ -759,10 +699,7 @@ export function fromScript(
 	const missing: CharacterId[] = [];
 	for (const entry of script.entries) {
 		if (entry.kind === 'custom') {
-			// Games saved before homebrew dropped `edition` (see loadHomebrew) still carry it.
-			const character = { ...entry.character };
-			delete character.edition;
-			characters.push(character);
+			characters.push(entry.character);
 			homebrew.push(entry.character.id);
 			continue;
 		}
@@ -771,12 +708,10 @@ export function fromScript(
 		else missing.push(entry.id);
 	}
 	const meta: ScriptMeta = { ...script.meta, name: script.meta?.name ?? '' };
-	const edition = scriptEdition(script);
 	return {
 		script: {
-			name: meta.name || edition?.name || '',
+			name: meta.name,
 			meta,
-			...(edition ? { edition: edition.id } : {}),
 			characters,
 			homebrew,
 			homebrewJinxes: [...(script.jinxes ?? [])],

@@ -4,10 +4,10 @@ import { putReminder } from './reminder-bank.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
- * The player the Puzzlemaster makes drunk (https://wiki.bloodontheclocktower.com/Puzzlemaster)
- * may be shown anything: a drunk Grandmother's Grandchild may be any player, so no seat is
- * faded while it is placed (Trevor, 2026-11-19). The Puzzlemaster's Drunk comes first in the
- * bank's Setup group, as Is The Drunk does.
+ * The player the Puzzle Box makes drunk
+ * may be shown anything: a drunk Godparent's Grandchild may be any player, so no seat is
+ * faded while it is placed (Trevor, 2026-11-19). The Puzzle Box's Drunk comes first in the
+ * bank's Setup group, as Is The Impostor does.
  */
 
 async function choose(page: Page, number: number, name: string, offScript = false) {
@@ -25,18 +25,18 @@ async function choose(page: Page, number: number, name: string, offScript = fals
 const seat = (page: Page, n: number) =>
 	page.locator(`[data-testid="seat"][aria-label^="Seat ${n}:"]`);
 
-test('a Grandmother made drunk by the Puzzlemaster may have any Grandchild', async ({ page }) => {
+test('a Godparent made drunk by the Puzzle Box may have any Grandchild', async ({ page }) => {
 	test.slow();
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await choose(page, 1, 'Puzzlemaster', true);
-	await choose(page, 2, 'Grandmother');
-	await choose(page, 3, 'Zombuul');
-	await choose(page, 4, 'Godfather');
+	await choose(page, 1, 'Puzzle Box', true);
+	await choose(page, 2, 'Godparent');
+	await choose(page, 3, 'Revenant');
+	await choose(page, 4, 'Cattle Rustler');
 
-	// The Puzzlemaster's Drunk leads the Setup group, before the Grandchild.
+	// The Puzzle Box's Drunk leads the Setup group, before the Grandchild.
 	const setup = page.getByRole('list', { name: 'Reminder bank' }).getByRole('button');
 	await expect(setup.first()).toHaveAccessibleName('Drunk reminder');
 	await putReminder(page, 'Drunk', 2);
@@ -54,10 +54,10 @@ test('a Grandmother made drunk by the Puzzlemaster may have any Grandchild', asy
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });
-	for (let i = 0; i < 30 && (await name.textContent()) !== 'Grandmother'; i++) await next.tap();
-	await expect(name).toHaveText('Grandmother');
+	for (let i = 0; i < 30 && (await name.textContent()) !== 'Godparent'; i++) await next.tap();
+	await expect(name).toHaveText('Godparent');
 	await openWalkStep(page);
-	const step = nightStep(page, 'Grandmother');
+	const step = nightStep(page, 'Godparent');
 	await expect(step.getByTestId('step-afflictions')).toBeVisible();
 
 	// Placing the Grandchild: the evil players are not faded.

@@ -28,7 +28,11 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 		name: 'framed.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(
-			JSON.stringify([{ id: '_meta', name, logo: 'https://logos.example/logo.png' }, 'imp', 'chef'])
+			JSON.stringify([
+				{ id: '_meta', name, logo: 'https://logos.example/logo.png' },
+				'outlaw',
+				'cardcounter'
+			])
 		)
 	});
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
@@ -43,7 +47,7 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 		.setInputFiles({ name: 'board.png', mimeType: 'image/png', buffer: PNG });
 	await expect(publish.getByText('Pictures · 1 of 8')).toBeVisible();
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(page.url()).pathname;
@@ -75,7 +79,7 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 	await expect(next.getByTestId('publish-picture')).toHaveCount(2);
 	await next.getByRole('button', { name: 'Remove Logo' }).tap();
 	await expect(next.getByRole('button', { name: 'Add a logo' })).toBeVisible();
-	await next.getByLabel("What's new").fill('No logo.');
+	await next.getByLabel('Updates', { exact: true }).fill('No logo.');
 	await next.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(new RegExp(itemUrl));
 	await expect(page.getByTestId('workshop-pictures').getByRole('button')).toHaveCount(1);

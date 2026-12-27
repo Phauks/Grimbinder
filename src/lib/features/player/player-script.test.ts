@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { editionScript, loadScript } from '#lib/core/data/index.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { loadScript } from '#lib/core/data/index.ts';
+import { testGameCast, testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import {
 	gameSheetCharacters,
 	groupByType,
@@ -13,7 +13,7 @@ import {
 } from './player-script.ts';
 
 const data = testGameData();
-const tb = editionScript('tb', data)!;
+const tb = testGameScript('first-round');
 
 describe('player script view', () => {
 	// House Exceptions
@@ -29,8 +29,8 @@ describe('player script view', () => {
 		expect(jinxesOnlyName(data)).toBe(data.byId.get('houseexceptions')!.name);
 	});
 
-	it('groups Trouble Brewing as on its character sheet', () => {
-		// Trouble Brewing: 13 Townsfolk, 4 Outsiders, 4 Minions, 1 Demon.
+	it('groups First Round as on its character sheet', () => {
+		// First Round: 13 Citizens, 4 Outcasts, 4 Henchmen, 1 Beast.
 		expect(groupByType(tb.characters).map((g) => [g.type, g.characters.length])).toEqual([
 			['townsfolk', 13],
 			['outsider', 4],
@@ -50,14 +50,16 @@ describe('player script view', () => {
 		]);
 	});
 
-	it("adds an edition's recommended Travellers to its sheet", () => {
-		// Trouble Brewing: Fall Guy, Quick Draw, Panhandler,
-		// Election Official and Vote Snatcher are its Travellers.
-		const travellers = groupByType(sheetCharacters(tb, data)).find((g) => g.type === 'traveller');
+	it('shows the Strangers a script lists', () => {
+		// First Round: Fall Guy, Quick Draw, Panhandler, Election Official and Vote Snatcher.
+		const whole = { ...tb, characters: testGameCast('first-round') };
+		const travellers = groupByType(sheetCharacters(whole, data)).find(
+			(g) => g.type === 'traveller'
+		);
 		expect(travellers?.characters.map((c) => c.id).sort()).toEqual(
 			['panhandler', 'electionofficial', 'quickdraw', 'fallguy', 'votesnatcher'].sort()
 		);
-		const custom = { ...tb, edition: undefined, characters: tb.characters.slice(0, 3) };
+		const custom = { ...tb, characters: tb.characters.slice(0, 3) };
 		expect(sheetCharacters(custom, data)).toEqual(custom.characters);
 	});
 
@@ -65,7 +67,7 @@ describe('player script view', () => {
 	// rule as `_meta.bootlegger` (https://botc-script-viewer.sthom.kiwi/wc25/).
 	it("shows the script's rules on the House Brew, adding it when the script doesn't list it", () => {
 		const meta = { ...tb.meta, bootlegger: ['A made-up rule.'] };
-		const custom = { ...tb, edition: undefined, meta, characters: tb.characters.slice(0, 3) };
+		const custom = { ...tb, meta, characters: tb.characters.slice(0, 3) };
 		const shown = sheetCharacters(custom, data);
 		expect(shown.slice(0, 3)).toEqual(custom.characters);
 		expect(shown[3]).toMatchObject({ id: 'housebrew', type: 'loric', ability: 'A made-up rule.' });
@@ -87,7 +89,7 @@ describe('player script view', () => {
 		);
 	});
 
-	it('has no jinxes on Trouble Brewing, and finds them on a script that has a pair', () => {
+	it('has no jinxes on First Round, and finds them on a script that has a pair', () => {
 		expect(playerJinxes(tb, data)).toEqual([]);
 		const pair = {
 			...tb,
