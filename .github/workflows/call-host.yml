@@ -6,10 +6,22 @@ name: Call host program
 
 on:
   pull_request:
-    paths: ['programs/call-host/**', '.github/workflows/call-host.yml', 'scripts/put-call-host.ts']
+    paths:
+      [
+        'programs/call-host/**',
+        '.github/workflows/call-host.yml',
+        'scripts/put-call-host.ts',
+        'scripts/lib/put-installers.ts'
+      ]
   push:
     branches: [main]
-    paths: ['programs/call-host/**', '.github/workflows/call-host.yml', 'scripts/put-call-host.ts']
+    paths:
+      [
+        'programs/call-host/**',
+        '.github/workflows/call-host.yml',
+        'scripts/put-call-host.ts',
+        'scripts/lib/put-installers.ts'
+      ]
   workflow_dispatch:
 
 permissions:

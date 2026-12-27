@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { makeSigningKey, type SigningKey } from './app-signing.ts';
 import { noStore } from './http.ts';
 import {
 	isAppPush,
@@ -44,6 +45,18 @@ export class PushKeyStore extends DurableObject {
 		const keys = await makePushKeys();
 		await this.ctx.storage.put('keys', keys);
 		return keys;
+	}
+
+	/**
+	 * What our own app's updates are signed with (app-files.ts), in a store of its own. Without
+	 * it, installed apps can't update any more.
+	 */
+	async updateKey(): Promise<SigningKey> {
+		const kept = await this.ctx.storage.get<SigningKey>('update-key');
+		if (kept) return kept;
+		const key = await makeSigningKey();
+		await this.ctx.storage.put('update-key', key);
+		return key;
 	}
 }
 

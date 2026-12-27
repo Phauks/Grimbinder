@@ -1,0 +1,9 @@
+Unzip the whole folder, then open the app in it. Nothing is installed.
+
+What the app keeps (your sign-in, saved games and settings) goes in the "data" folder here, so
+you can move this folder to another computer. Anyone who has it is signed in as you.
+
+It updates itself when you close it, if it may write in this folder. "data" stays as it is.
+
+If nothing opens, install Microsoft's WebView2 Runtime (Windows 11 has it already):
+https://developer.microsoft.com/microsoft-edge/webview2/
