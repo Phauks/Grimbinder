@@ -18,6 +18,8 @@ jobs:
           - { os: ubuntu-latest, viewer: chromium }
           - { os: windows-latest, viewer: chromium }
           - { os: macos-latest, viewer: chromium }
+          - { os: windows-latest, viewer: obs, obs: 33.0.3 }
+          - { os: windows-latest, viewer: obs, obs: 32.2.0 }
           - { os: macos-latest, viewer: obs, obs: 33.0.3 }
     defaults:
       run:
@@ -263,6 +265,14 @@ jobs:
 
           	await plain?.open(`${baseURL}/stream#${code}.${secret}`);
           	const scene = (await obs?.ask('GetSceneList'))?.currentProgramSceneName;
+          	if (obs) {
+          		// Whether OBS shows any page at all on this machine.
+          		await obs.ask('CreateInput', { sceneName: scene, inputName: 'Control', inputKind: 'browser_source', inputSettings: { url: 'data:text/html,<body style="background:teal">', width: 320, height: 180 } });
+          		await page.waitForTimeout(6000);
+          		const { imageData } = await obs.ask('GetSourceScreenshot', { sourceName: 'Control', imageFormat: 'png' });
+          		writeFileSync(`${OUT}/0-control.png`, Buffer.from(imageData.split(',')[1], 'base64'));
+          		if (process.platform === 'darwin') spawn('screencapture', ['-x', `${OUT}/0-desktop.png`]);
+          	}
           	await obs?.ask('CreateInput', { sceneName: scene, inputName: 'Stream', inputKind: 'browser_source', inputSettings: { url: `${baseURL}/stream#${code}.${secret}`, width: 1920, height: 1080, reroute_audio: true } });
           	let step = 0;
           	const until = async (ok: (g: any) => boolean, what: string) => {
@@ -286,7 +296,7 @@ jobs:
           	if (process.env.ON_HOST) {
           	const key = await page.evaluate(async (path) => ((await (await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${(window as any).key}` } })).json()) as any).key, `/api/room/${code}/call-host`);
           	const lines: string[] = [];
-          	program = spawn(process.env.ENGINE!, ['-port', '9900', '-alone'], { stdio: ['pipe', 'pipe', 'pipe'] });
+          	program = spawn(process.env.ENGINE!, ['-port', '9900'], { stdio: ['pipe', 'pipe', 'pipe'] });
           	program.stdout!.on('data', (d) => lines.push(String(d)));
           	program.stderr!.on('data', (d) => lines.push(String(d)));
           	program.stdin!.write(JSON.stringify({ do: 'host', site: baseURL, code, key }) + '\n');
@@ -344,7 +354,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             (cd obs/bin/64bit && powershell -Command "Start-Process ./obs64.exe -ArgumentList '$FLAGS'")
           else
-            open -n "$RUNNER_TEMP/OBS.app" --args $FLAGS
+            open -n "$RUNNER_TEMP/OBS.app" --args $FLAGS --use-mock-keychain
           fi
           for i in $(seq 60); do curl -s -o /dev/null --max-time 2 http://127.0.0.1:4455/ && echo "OBS is up after $i" && exit 0; [ $? = 52 ] && exit 0; sleep 1; done
           echo "OBS never came up"; exit 1
@@ -369,6 +379,6 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: ${{ matrix.viewer }}-${{ matrix.os }}
+          name: ${{ matrix.viewer }}${{ matrix.obs }}-${{ matrix.os }}
           path: obs-out
           retention-days: 7
