@@ -10,8 +10,8 @@ import { callBytesOfDay, type VoiceBudgetEnv } from '../voice-budget.ts';
 import { workshop } from '../workshop-api.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Days caught up on after nights that failed; connections are kept a week. */
-const CATCH_UP = 7;
+/** Days caught up on after nights that failed; connections are kept six (book.ts). */
+const CATCH_UP = 6;
 
 type UsageEnv = AccountEnv &
 	VoiceBudgetEnv &

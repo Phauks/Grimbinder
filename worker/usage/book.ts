@@ -4,11 +4,10 @@
  * they go with the account. They are left out of the nightly copies.
  *
  * `usage_call` ties a device's connection to our call service to the account that hosts its room,
- * until the night Cloudflare's figures for that day are added up (calls.ts). It never says who
- * the device belongs to.
+ * until the night Cloudflare's figures for that day are added up (nightly.ts), and a week at most,
+ * as the privacy page says. It never says who the device belongs to.
  */
 import {
-	NO_ACCOUNT,
 	usageMonth,
 	usageMonths,
 	type CountedUse,
@@ -73,7 +72,11 @@ export function setStored(
 	}
 }
 
+/** Six days, so a night that fails never makes it more than a week. */
+const CALLS_KEPT_MS = 6 * 24 * 60 * 60 * 1000;
+
 export function noteCall(sql: SqlStorage, session: string, account: string, now: number): void {
+	dropCalls(sql, now - CALLS_KEPT_MS);
 	sql.exec('INSERT OR IGNORE INTO usage_call VALUES (?, ?, ?)', session, account, now);
 }
 
@@ -109,16 +112,14 @@ export function countDay(
 const dropCalls = (sql: SqlStorage, before: number) =>
 	sql.exec('DELETE FROM usage_call WHERE at < ?', before);
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
 /**
- * Every night: months past the six go, and so do connections nobody could count for a week. What
+ * Every night: months past the six go, and so do connections nobody could count in time. What
  * an account's files held last month is taken over, until they are looked at again
  * (time-limits.ts looks at each account once a month).
  */
 export function tidyUsage(sql: SqlStorage, now: number): void {
 	sql.exec('DELETE FROM usage WHERE month < ?', usageMonths(now)[0]);
-	dropCalls(sql, now - WEEK_MS);
+	dropCalls(sql, now - CALLS_KEPT_MS);
 	sql.exec(
 		`INSERT OR IGNORE INTO usage SELECT ?, account, kind, amount FROM usage
 			WHERE month = ? AND kind = 'files'`,
@@ -161,8 +162,8 @@ export function usageOfAccount(
 	}));
 }
 
-/** The account is gone. What was sent in rooms it still had open counts as nobody's. */
+/** The account is gone, and with it the connections in its rooms: their data is left uncounted. */
 export function forgetUsage(sql: SqlStorage, account: string): void {
 	sql.exec('DELETE FROM usage WHERE account = ?', account);
-	sql.exec('UPDATE usage_call SET account = ? WHERE account = ?', NO_ACCOUNT, account);
+	sql.exec('DELETE FROM usage_call WHERE account = ?', account);
 }

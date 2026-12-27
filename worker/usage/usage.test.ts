@@ -140,6 +140,21 @@ describe('every night', () => {
 		expect((await numbers(host.id, '2031-05')).calls).toBe(7e9);
 	});
 
+	it('forgets a connection after six days, or with its host', async () => {
+		const host = await signedIn('used-forgets@example.com');
+		const start = Date.UTC(2032, 0, 1);
+		const held = async (session: string, day: number) => {
+			await directory.countDay(dayOf(start + day * DAY), [[session, 1e9]]);
+			return (await numbers(host.id, '2032-01')).calls ?? 0;
+		};
+		await directory.noteCall('old', host.id, start + DAY);
+		await directory.noteCall('new', host.id, start + 7 * DAY + 1);
+		expect(await held('old', 0)).toBe(0);
+		expect(await held('new', 1)).toBe(1e9);
+		await directory.tidyUsage(start + 13 * DAY + 2);
+		expect(await held('new', 2)).toBe(1e9);
+	});
+
 	it('keeps six months, and takes over what files held', async () => {
 		const person = await signedIn('used-old@example.com');
 		const at = (month: number) => Date.UTC(2041, month, 15);
