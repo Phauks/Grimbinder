@@ -27,7 +27,7 @@ import {
 import { length, PARTS, PLANNED, SILENCE } from './words.ts';
 
 /** Always as tall, so the arrows stay put from day to day. */
-export const DAY_DIALOG = `<dialog aria-labelledby="day"><header><div aria-live="polite"><h2 id="day"></h2><p class="muted"></p></div><button type="button" class="button x" aria-label="Close">${icon('close')}</button></header><div class="about" tabindex="0"></div><footer><button type="button" class="button" data-step="-1">${icon('caret')}Day before</button><button type="button" class="button" data-step="1">Day after${icon('caret')}</button></footer></dialog>`;
+export const DAY_DIALOG = `<dialog aria-labelledby="day"><header><div aria-live="polite"><h2 id="day"></h2><p class="muted"></p></div><button type="button" class="button x" aria-label="Close">${icon('close')}</button></header><div class="about" tabindex="0"></div><footer><button type="button" class="button" data-step="-1">${icon('caret')}<span></span></button><button type="button" class="button" data-step="1"><span></span>${icon('caret')}</button></footer></dialog>`;
 
 interface Event extends Span {
 	title: string;
@@ -69,7 +69,7 @@ function eventsOf(record: StatusRecord, part: StatusPart): Event[] {
 function summary({ state, lost }: DayReport, asOf: string | undefined): string {
 	if (lost) return `Down for ${length(lost)}`;
 	if (state === 'planned') return PLANNED;
-	if (state === 'none') return 'Not checked';
+	if (state === 'none') return 'No data';
 	return asOf ? `Working as of ${asOf}` : 'Working all day';
 }
 
@@ -90,7 +90,7 @@ export function dayDetails(
 		const id = ids.get(about) ?? `${part}-about-${ids.size}`;
 		ids.set(about, id);
 		const name = `${reader.day(start)}: ${said}`;
-		return `<button type="button" id="${part}-${start}" tabindex="${end === Infinity ? 0 : -1}" aria-haspopup="dialog" aria-label="${name}" title="${name}" data-day="${reader.weekday(start)}" data-about="${id}"><i class="${day.state}"></i></button>`;
+		return `<button type="button" id="${part}-${start}" tabindex="${end === Infinity ? 0 : -1}" aria-haspopup="dialog" aria-label="${name}" title="${name}" data-day="${reader.weekday(start)}" data-date="${reader.day(start)}" data-about="${id}"><i class="${day.state}"></i></button>`;
 	});
 	const details = [...ids].map(([about, id]) => `<template id="${id}">${about}</template>`);
 	return { bars: bars.join(''), details: details.join('') };
@@ -115,9 +115,9 @@ function aboutDay(
 			(each) =>
 				`<div class="event"><h3>${each.title}</h3><p class="muted">${when(each, reader)}</p>${timeline(each.steps, reader.day(start), reader)}</div>`
 		);
-	if (since >= end) there.push('<p class="muted">We weren\'t checking yet.</p>');
+	if (since >= end) there.push(`<p class="muted">Checks started on ${reader.day(since)}.</p>`);
 	else if (since > start)
-		there.unshift(`<p class="muted">We started checking at ${reader.time(since)}.</p>`);
-	if (!there.length) there.push('<p class="muted">Nothing went wrong.</p>');
+		there.unshift(`<p class="muted">Checks started at ${reader.time(since)}.</p>`);
+	if (!there.length) there.push('<p class="muted">No events.</p>');
 	return top + there.join('');
 }

@@ -14,6 +14,7 @@ import {
 	type BudgetLevel,
 	type VoiceLimits
 } from '../src/lib/core/sync/voice-limits.ts';
+import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
 
 export interface VoiceBudgetEnv {
@@ -26,6 +27,13 @@ export interface VoiceBudgetEnv {
 	VOICE_AUDIO_ONLY_GB?: string;
 	VOICE_STOP_GB?: string;
 }
+
+/** What a device in the call is told of the data limit: it opens or lets go of its camera. */
+export const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
+	ok: { type: 'voice-cameras-on' },
+	'audio-only': { type: 'voice-cameras-off' },
+	stop: { type: 'voice-unavailable', reason: 'budget' }
+};
 
 const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql';
 

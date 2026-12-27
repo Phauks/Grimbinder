@@ -1,7 +1,7 @@
 /**
  * The status page as one HTML document (M207, "A: Day by day"). Nothing in it comes from the app's
  * own site: its letters, logo and icons travel with this Worker. The times are the reader's own.
- * With the page open, a small script asks for it again each minute.
+ * With the page open, a small script asks for it again each minute, or when Refresh is pressed.
  */
 import { APP_NAME, BRAND, SITE_URL } from '../../src/lib/core/brand.ts';
 import {
@@ -73,10 +73,11 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 a:focus-visible { outline: .15rem solid var(--heading); outline-offset: .15rem; }
 .muted { color: var(--muted); }
 .now { display: flex; align-items: center; gap: 1rem; padding-block: 1rem; }
-.now .icon { width: 3.5rem; height: 3.5rem; }
-.good .icon { color: var(--ok); }
-.wrong .icon { color: var(--bad); }
-.closed .icon, .unsure .icon { color: var(--muted); }
+.now > .icon { width: 3.5rem; height: 3.5rem; }
+.now > div { min-width: 23rem; }
+.good > .icon { color: var(--ok); }
+.wrong > .icon { color: var(--bad); }
+.closed > .icon, .unsure > .icon { color: var(--muted); }
 h1 { font-size: 1.9rem; line-height: 1.2; }
 h2 { font-size: 1.1rem; }
 h3 { font-size: 1.05rem; }
@@ -140,6 +141,10 @@ button { font: inherit; color: inherit; }
 button.button { border: 0; background: none; cursor: pointer; font-size: .95rem; font-weight: 600; }
 button.button:disabled { opacity: .4; cursor: default; }
 button.button:focus-visible { outline: .15rem solid var(--heading); outline-offset: .15rem; }
+.button.refresh { flex: none; width: 2.75rem; padding: 0; }
+[aria-busy] .icon { animation: turn .6s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [aria-busy] .icon { animation: none; opacity: .4; } }
 .button.x { flex: none; width: 2.75rem; padding: 0; box-shadow: none; }
 [data-step="-1"] .icon { transform: rotate(90deg); }
 [data-step="1"] .icon { transform: rotate(-90deg); }
@@ -148,6 +153,7 @@ button.button:focus-visible { outline: .15rem solid var(--heading); outline-offs
 	.go { width: 100%; }
 	.go .button { flex: 1 1 auto; white-space: nowrap; }
 	.now { padding-block: .5rem; }
+	.now > div { flex: 1; min-width: 0; }
 	h1 { font-size: 1.6rem; }
 	.row { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; }
 	.bars, .ends { grid-column: 1 / -1; }
@@ -182,7 +188,7 @@ function uptime(
 			.join(', ');
 		const state =
 			kind === 'unsure'
-				? '<span class="state">Not checked</span>'
+				? '<span class="state">No data</span>'
 				: kind === 'closed'
 					? `<span class="state closed">${icon('work')}Maintenance</span>`
 					: down
@@ -201,7 +207,7 @@ function happening(record: StatusRecord, reader: Clock): string {
 		...open(record.maintenance).flatMap(stepsOfWork)
 	].sort((a, b) => b.at - a.at);
 	if (!steps.length) return '';
-	return `<div class="panel"><section><div class="head"><h2>What's happening</h2></div>${timeline(steps, reader.day(record.checkedAt), reader)}<p class="muted">If the app is already on your device, it still runs games there without internet.</p></section></div>`;
+	return `<div class="panel"><section><div class="head"><h2>What's happening</h2></div>${timeline(steps, reader.day(record.checkedAt), reader)}<p class="muted">Games on one device still work if you already have the app.</p></section></div>`;
 }
 
 /** Everything that is over, each opening to its steps (Trevor, 2026-12-26: "Allow collapsing between events and sub events"). */
@@ -238,8 +244,8 @@ function history(record: StatusRecord, reader: Clock, first: number): string {
 	);
 	const none =
 		record.since > first
-			? `Nothing has gone wrong since we started checking on ${reader.day(record.since)}.`
-			: `Nothing has gone wrong in the last ${STATUS_DAYS} days.`;
+			? `No events since ${reader.day(record.since)}.`
+			: `No events in the last ${STATUS_DAYS} days.`;
 	return `<section><div class="head"><h2>History</h2></div>${
 		items.length
 			? `<ul class="history">${items.join('')}</ul>`
@@ -251,19 +257,19 @@ function now(record: StatusRecord | undefined, unsure: boolean, { timeAndZone }:
 	const down = record ? downNow(record) : [];
 	const closed = record?.maintenance.some(({ to }) => !to);
 	const [kind, mark, title] = unsure
-		? (['unsure', 'bad', "We can't tell right now"] as const)
+		? (['unsure', 'bad', 'Status unknown'] as const)
 		: closed
-			? (['closed', 'work', "We're down for maintenance"] as const)
+			? (['closed', 'work', 'Down for maintenance'] as const)
 			: down.length
 				? (['wrong', 'bad', headline(down, 'is')] as const)
 				: (['good', 'ok', 'Everything is working'] as const);
 	const checked = record
-		? `${unsure ? 'Last checked' : 'Checked'} at ${timeAndZone(record.checkedAt)}. We check every minute.`
-		: "Our checks haven't started yet.";
+		? `${unsure ? 'Last checked' : 'Checked'} at ${timeAndZone(record.checkedAt)}. Updates every minute.`
+		: "Checks haven't started yet.";
 	return {
 		kind,
 		title,
-		html: `<div class="now ${kind}">${icon(mark)}<div><h1>${title}</h1><p class="muted">${checked}</p></div></div>`
+		html: `<div class="now ${kind}">${icon(mark)}<div><h1>${title}</h1><p class="muted" role="status">${checked}</p></div><button class="button refresh" id="refresh" type="button" title="Refresh" aria-label="Refresh">${icon('refresh')}</button></div>`
 	};
 }
 
