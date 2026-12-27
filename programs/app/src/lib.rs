@@ -1,6 +1,11 @@
 //! The app for Android, iPhone, Windows, Mac and Linux: our site in a window of its own, in each
 //! system's own web engine, with what a web page can't do by itself in `../native`.
 
+#[cfg(any(windows, test))]
+mod swap;
+#[cfg(any(windows, target_os = "macos"))]
+mod update;
+
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -113,8 +118,9 @@ fn allowed(kind: &PermissionKind) -> PermissionResponse {
     }
 }
 
-/// Where a copy that was unzipped, not installed, keeps its data: beside itself, so it leaves
-/// nothing on the computer. The workflow puts `portable.txt` in the zip.
+/// The folder of a copy that was unzipped, not installed. It keeps its data there, so it leaves
+/// nothing on the computer, and updates itself there (swap.rs). The workflow puts `portable.txt`
+/// in the zip.
 #[cfg(windows)]
 fn portable() -> Option<std::path::PathBuf> {
     let program = std::env::current_exe().ok()?;
@@ -122,13 +128,13 @@ fn portable() -> Option<std::path::PathBuf> {
     folder
         .join("portable.txt")
         .exists()
-        .then(|| folder.join("data"))
+        .then(|| folder.to_owned())
 }
 
-fn bridge() -> String {
+fn bridge(version: &str) -> String {
     let system = serde_json::json!({
         "system": std::env::consts::OS,
-        "version": env!("CARGO_PKG_VERSION"),
+        "version": version,
         "site": SITE,
         "can": CAN,
     });
@@ -169,6 +175,10 @@ pub fn run() {
     // Starts the call engine; the page itself may not use it.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_shell::init());
+    #[cfg(any(windows, target_os = "macos"))]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Waiting::default());
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_saloon::init(SITE))
@@ -195,7 +205,7 @@ pub fn run() {
             };
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .initialization_script(bridge())
+                    .initialization_script(bridge(&app.package_info().version.to_string()))
                     .on_permission_request(|_, kind| allowed(&kind))
                     .on_page_load(|window, load| {
                         let app = window.app_handle();
@@ -231,7 +241,7 @@ pub fn run() {
                 .disable_drag_drop_handler();
             #[cfg(windows)]
             let window = match portable() {
-                Some(data) => window.data_directory(data),
+                Some(folder) => window.data_directory(folder.join("data")),
                 None => window,
             };
             // Apple's engine sleeps in a hidden window, and a call would sleep with it.
@@ -243,10 +253,16 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             let window = window.limit_navigations_to_app_bound_domains(true);
             window.build()?;
+            #[cfg(any(windows, target_os = "macos"))]
+            update::fetch(app.handle());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("the window didn't open");
+        .build(tauri::generate_context!())
+        .expect("the window didn't open")
+        .run(|_app, _event| {
+            #[cfg(any(windows, target_os = "macos"))]
+            update::on_event(_app, &_event);
+        });
 }
 
 #[cfg(test)]
@@ -293,7 +309,8 @@ mod tests {
 
     #[test]
     fn tells_the_page_which_system_it_is_on() {
-        assert!(!bridge().contains("__SYSTEM__"));
-        assert!(bridge().contains(std::env::consts::OS));
+        assert!(!bridge("1.0.7").contains("__SYSTEM__"));
+        assert!(bridge("1.0.7").contains(std::env::consts::OS));
+        assert!(bridge("1.0.7").contains(r#""version":"1.0.7""#));
     }
 }
