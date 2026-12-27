@@ -122,8 +122,16 @@ export interface OwnedRecording {
  * The owner's index: an empty file for each recording a Pro member owns, written when it starts
  * and deleted by the same 30-day rule as the recording, so their space adds up without a search.
  */
-export const ownedPrefix = (owner: string) => `owned/${encodeURIComponent(owner)}/`;
+const OWNED = 'owned/';
+export const ownedPrefix = (owner: string) => `${OWNED}${encodeURIComponent(owner)}/`;
 export const ownedKey = (owner: string, id: string) => `${ownedPrefix(owner)}${id}`;
+/** Every recording's index file starts with this. */
+export const EVERY_OWNED = OWNED;
+/** Whose recording an index file is for, and which; undefined for another key. */
+export function ownedOf(key: string): { owner: string; id: string } | undefined {
+	const [, owner, id] = /^owned\/([^/]+)\/([^/]+)$/.exec(key) ?? [];
+	return owner && id ? { owner: decodeURIComponent(owner), id } : undefined;
+}
 /**
  * The index of who was recorded: an empty file for each key a signed-in person held in a
  * recording they said yes in, by the key's hash. It lets them find and delete what was recorded

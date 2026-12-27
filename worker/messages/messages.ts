@@ -13,7 +13,7 @@
  *   shows them nothing of this one. A chat of two never opens to anyone else.
  * - A group's chat: the members who said yes to it, friends or not, while its owner has it on.
  *   Being in the group doesn't put anyone in its chat, and leaving the chat isn't leaving the group.
- *   Its owner may add channels to it: the one yes covers all of them, also those added later, and
+ *   Its owner may sort them under headings, and add channels to it: the one yes covers all of them, also those added later, and
  *   everything a chat's end does (leaving, deleting, downloading) it does in every channel.
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
@@ -23,10 +23,14 @@ import {
 	readCard,
 	type OpenedCard
 } from '../../src/lib/core/protocol/messages/cards-protocol.ts';
+import { readLayout } from '../../src/lib/core/protocol/messages/group-layout.ts';
 import {
+	channelId,
+	chatAndChannel,
 	groupOfChat,
 	MAX_CHANNEL_NAME,
 	MAX_CHANNELS,
+	MAX_HEADINGS,
 	MAX_PINS,
 	normaliseChatName,
 	type ChatClosed,
@@ -37,7 +41,7 @@ import {
 import { withoutBlocked } from '../../src/lib/core/protocol/messages/blocked.ts';
 import { isSuspended } from '../account/objects.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
-import type { Channel } from './chat.ts';
+import type { Channel } from './layout.ts';
 import { asSeen } from './comings.ts';
 import { add, comeOrGo, endIfEmpty, name, noteFor, SLOW, start } from './joining.ts';
 import {
@@ -66,7 +70,9 @@ const WRITES: readonly MessageAction[] = [
 	'add',
 	'name',
 	'add-channel',
-	'rename-channel'
+	'rename-channel',
+	'add-heading',
+	'rename-heading'
 ];
 const SUSPENDED: MessagesAnswer = {
 	ok: false,
@@ -124,6 +130,14 @@ export async function runMessages(
 	}
 	if (action === 'add-channel' || action === 'rename-channel' || action === 'delete-channel') {
 		return changeChannels(env, me, place, action, body.name);
+	}
+	if (
+		action === 'add-heading' ||
+		action === 'rename-heading' ||
+		action === 'delete-heading' ||
+		action === 'arrange'
+	) {
+		return changeHeadings(env, me, place, action, body);
 	}
 	// Nobody sees or does anything in a chat until they say yes to it.
 	if (!place.joined) return NOT_FOUND;
@@ -313,11 +327,61 @@ async function changeChannels(
 			return { ok: false, status: 409, error: 'This chat can’t have any more channels.' };
 		}
 	}
+	return listChanged(env, me, place);
+}
+
+/** The new list, which everyone in the chat asks for too. */
+async function listChanged(env: MessagesEnv, me: string, place: Place): Promise<MessagesAnswer> {
 	return {
 		ok: true,
 		body: await listChats(env, me),
 		tell: { to: [me, ...(await readersOf(place, Date.now()))], event: { type: 'list' } }
 	};
+}
+
+/** A group's owner adds, renames or deletes a heading, or puts channels and headings in order. */
+async function changeHeadings(
+	env: MessagesEnv,
+	me: string,
+	place: Place,
+	action: 'add-heading' | 'rename-heading' | 'delete-heading' | 'arrange',
+	body: Record<string, unknown>
+): Promise<MessagesAnswer> {
+	const { chat, headings } = place;
+	if (!place.owner) return NOT_FOUND;
+	await chat.start('group', '', []);
+	if (action === 'arrange') {
+		const layout = readLayout(
+			body.layout,
+			place.channels.map(({ id }) => channelId(place.id, id)),
+			headings.map(({ id }) => id)
+		);
+		if (!layout) return NOT_FOUND;
+		await chat.arrange(
+			layout.map(({ heading, channels }) => ({
+				heading,
+				channels: channels.map((id) => chatAndChannel(id).channel)
+			}))
+		);
+		return listChanged(env, me, place);
+	}
+	const heading = headings.find(({ id }) => id === body.heading);
+	if (action !== 'add-heading' && !heading) return NOT_FOUND;
+	if (action === 'delete-heading') {
+		await chat.deleteHeading(heading!.id);
+		return listChanged(env, me, place);
+	}
+	const name = normaliseChatName(body.name).slice(0, MAX_CHANNEL_NAME).trim();
+	if (!name) return NOT_FOUND;
+	const same = headings.find((other) => other.name.toLowerCase() === name.toLowerCase());
+	if (same && same !== heading) {
+		return { ok: false, status: 409, error: 'There’s already a heading with this name.' };
+	}
+	if (heading && action === 'rename-heading') await chat.nameHeading(heading.id, name);
+	else if (!(await chat.addHeading(name, MAX_HEADINGS))) {
+		return { ok: false, status: 409, error: 'This group can’t have any more headings.' };
+	}
+	return listChanged(env, me, place);
 }
 
 /** An account is being deleted: everything it wrote goes, from every chat it was ever in. */

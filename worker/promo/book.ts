@@ -97,6 +97,9 @@ export class PromoBook extends DurableObject {
 				code TEXT NOT NULL,
 				-- Their mailbox, scrambled with this object's secret and the promo; only to count people.
 				person TEXT NOT NULL,
+				-- The account, scrambled the same way: finds its uses when it is deleted, also after
+				-- a year and a change of email.
+				owner TEXT NOT NULL,
 				-- NULL once the account is deleted, or a year later.
 				account TEXT,
 				at INTEGER NOT NULL,
@@ -262,9 +265,10 @@ export class PromoBook extends DurableObject {
 		return (row?.n ?? 0) < MAX_MISSES;
 	}
 
-	async #person(promo: string, { mailbox }: PromoPerson): Promise<string> {
+	/** `who`, a mailbox or an account, as this promo's rows hold it. */
+	async #scrambled(promo: string, who: string): Promise<string> {
 		const { value } = this.sql.exec<{ value: string }>('SELECT value FROM secret').one();
-		return sha256(`${value}:${promo}:${mailbox}`);
+		return sha256(`${value}:${promo}:${who}`);
 	}
 
 	/** What `code` is and whether it works now, for `person` when someone is signed in. */
@@ -278,7 +282,7 @@ export class PromoBook extends DurableObject {
 			if (person) this.#mayTry(person.account, now, true);
 			return 'unknown';
 		}
-		const who = person && (await this.#person(promo.id, person));
+		const who = person && (await this.#scrambled(promo.id, person.mailbox));
 		return this.#seen(promo, code, now, person?.account, who);
 	}
 
@@ -333,7 +337,8 @@ export class PromoBook extends DurableObject {
 			.exec<{ promo: string }>('SELECT promo FROM code WHERE code = ?', code)
 			.toArray();
 		if (!found) return { ok: false, refusal: 'unknown' };
-		const who = await this.#person(found.promo, person);
+		const who = await this.#scrambled(found.promo, person.mailbox);
+		const owner = await this.#scrambled(found.promo, person.account);
 		const promo = this.#promo(found.promo);
 		if (!promo) return { ok: false, refusal: 'unknown' };
 		const seen = this.#seen(promo, code, now, person.account, who);
@@ -347,12 +352,13 @@ export class PromoBook extends DurableObject {
 			results: gives.map((_, i) => (choose && i !== choice ? null : { state: 'failed' }))
 		};
 		this.sql.exec(
-			`INSERT INTO used (id, promo, code, person, account, at, gives, results)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO used (id, promo, code, person, owner, account, at, gives, results)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			use.id,
 			promo.id,
 			code,
 			who,
+			owner,
 			person.account,
 			now,
 			JSON.stringify(use.gives),
@@ -387,16 +393,14 @@ export class PromoBook extends DurableObject {
 	/** The account is deleted: its uses still count, for nobody in particular. */
 	async forget(account: string): Promise<void> {
 		this.sql.exec('DELETE FROM miss WHERE account = ?', account);
-		const promos = this.sql
-			.exec<{ promo: string }>('SELECT DISTINCT promo FROM used WHERE account = ?', account)
-			.toArray();
+		const promos = this.sql.exec<{ promo: string }>('SELECT DISTINCT promo FROM used').toArray();
 		for (const { promo } of promos) {
+			const owner = await this.#scrambled(promo, account);
 			this.sql.exec(
-				`UPDATE used SET account = NULL, person = ?, gives = '[]', results = '[]', given = '[]'
-				 WHERE account = ? AND promo = ?`,
+				`UPDATE used SET account = NULL, owner = '', person = ?, gives = '[]', results = '[]',
+				   given = '[]' WHERE owner = ?`,
 				`gone:${randomToken(9)}`,
-				account,
-				promo
+				owner
 			);
 		}
 	}

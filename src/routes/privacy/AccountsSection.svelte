@@ -63,10 +63,10 @@
 		<li>
 			Codes you use, such as one on a card we handed out: which code, when, what it gave you, and
 			whether an admin has handed over anything you had to collect. Admins see your username beside
-			it. So that nobody uses a code twice, we also keep a scrambled form of your email address that
-			works for that code alone. We delete who used a code a year after they used it, and the
-			scrambled address a year after the code stops working. Deleting your account removes both. Pro
-			or storage a code gave you stays listed in your account, also after it ends.
+			it. So that nobody uses a code twice, we also keep a scrambled form of your email address and
+			account that works for that code alone. We delete who used a code a year after they used it,
+			and the scrambled form a year after the code stops working. Deleting your account removes
+			both. Pro or storage a code gave you stays listed in your account, also after it ends.
 		</li>
 		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign
@@ -230,6 +230,17 @@
 		see its email address, username, whether it has a password, how many devices are signed in and
 		when it was made and last used, never its scripts or games. They can sign it out of every
 		device, remove a username that breaks the rules, or delete the account when you ask them to.
+	</p>
+	<p>
+		So we can see what the service costs and stop abuse, we also keep a few numbers for each account
+		and month: how many rooms you opened and how much call data they used, how much you store, how
+		many times you asked the Helper, how many emails we sent you, and how often a sign-in failed or
+		a limit stopped you. They don't say what you did, who was with you or where you were. To work
+		out the call data, we keep the ids of the call connections in your rooms for a week at most.
+		Admins see the numbers with a rough cost, and a mark if a number is unusual or people reported
+		you. We note which marks an admin has checked. A person decides what happens then, never the app
+		alone. Each month's numbers are deleted after six months, or with your account. "Download my
+		data" holds them.
 	</p>
 	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent

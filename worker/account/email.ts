@@ -34,6 +34,8 @@ import {
 import type { RestoreResult } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
+import type { AccountEnv } from './objects.ts';
+import { countEmail } from '../usage/count.ts';
 import {
 	EMAIL_PICTURE,
 	emailHtml,
@@ -213,6 +215,19 @@ export function adminKeyEmail(
 			{
 				text: `If no admin ${isNew ? 'made' : 'changed'} this key, revoke it and sign out every device.`
 			}
+		]
+	});
+}
+
+/** To the admins, who asked to hear when a code they hand out is used up (worker/promo/). */
+export function usedUpEmail(to: string, name: string): Email {
+	return designed(to, {
+		subject: `${APP_NAME} code used up: ${name}`,
+		preview: 'Nobody else can use it.',
+		heading: 'A code is used up',
+		blocks: [
+			{ text: `Everyone “${name}” was for has used it.` },
+			{ button: 'Open Codes', url: `${SITE_URL}/codes`, lead: 'Open Codes:' }
 		]
 	});
 }
@@ -461,21 +476,18 @@ function isLocal(url: URL): boolean {
  * `beta.grimbinder.com` (its workers.dev and per-deployment addresses), so the host name
  * can't tell a safe preview apart. A preview without the binding has no sign-in.
  */
-export function emailSender(env: EmailEnv, url: URL): EmailSender {
-	if (isLocal(url)) return new PreviewSender();
-	if (env.EMAIL && env.EMAIL_FROM) return new CloudflareSender(env.EMAIL, env.EMAIL_FROM);
+export function emailSender(env: EmailEnv & Partial<AccountEnv>, url: URL): EmailSender {
+	if (isLocal(url)) return counted(new PreviewSender(), env);
+	if (env.EMAIL && env.EMAIL_FROM)
+		return counted(new CloudflareSender(env.EMAIL, env.EMAIL_FROM), env);
 	return new NoSender();
 }
 
-/** To the admins, who asked to hear when a code they hand out is used up (worker/promo/). */
-export function usedUpEmail(to: string, name: string): Email {
-	return designed(to, {
-		subject: `${APP_NAME} code used up: ${name}`,
-		preview: 'Nobody else can use it.',
-		heading: 'A code is used up',
-		blocks: [
-			{ text: `Everyone “${name}” was for has used it.` },
-			{ button: 'Open Codes', url: `${SITE_URL}/codes`, lead: 'Open Codes:' }
-		]
-	});
-}
+/** Each email that went out is counted for the account it went to (usage/count.ts). */
+const counted = (sender: EmailSender, env: Partial<AccountEnv>): EmailSender => ({
+	delivery: sender.delivery,
+	async send(message) {
+		await sender.send(message);
+		if (env.DATA || env.ACCOUNT_EMAILS) countEmail(env as AccountEnv, message.to);
+	}
+});

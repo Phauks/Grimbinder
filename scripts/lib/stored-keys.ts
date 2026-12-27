@@ -323,6 +323,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
+	'grim-games:folded-headings:v1': {
+		home: 'device',
+		why: "headings folded in a group's channels on this screen"
+	},
 	'grim-games:day-nominations:v1': {
 		home: 'device',
 		why: 'the day this device opened nominations'

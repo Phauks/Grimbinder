@@ -22,7 +22,10 @@ import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { clientAddress, noStore, text } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
+import type { AccountEnv } from './account/objects.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
+import { hostAccount } from './room-accounts.ts';
+import { countCall } from './usage/count.ts';
 import { closeSocket, sendText, type Attachment } from './room-sockets.ts';
 import type { Reach } from '../src/lib/core/sync/call-computers.ts';
 import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
@@ -66,7 +69,7 @@ export async function handleCallHost(
 
 interface CallParts {
 	ctx: DurableObjectState;
-	env: RealtimeEnv;
+	env: RealtimeEnv & AccountEnv;
 }
 
 /** The room, as its programs need it. */
@@ -184,7 +187,12 @@ export function callComputer(ctx: DurableObjectState): string | undefined {
 /** What carries the call now: a program, or our call service where there is one. */
 export function callSfu({ ctx, env }: CallParts) {
 	const ws = carrier(ctx);
-	return ws ? connected(ws).sfu : sfuOf(env);
+	if (ws) return connected(ws).sfu;
+	const sfu = sfuOf(env);
+	if (sfu) {
+		sfu.onSession = (id) => void hostAccount(ctx).then((host) => countCall(env, id, host));
+	}
+	return sfu;
 }
 
 /**

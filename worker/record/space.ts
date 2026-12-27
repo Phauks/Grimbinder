@@ -3,7 +3,12 @@
  * every file of each recording in their index (recording.ts ownedKey). Read only when a new
  * recording would start, so a full space stops it before anything is written.
  */
-import { ownedKey, ownedPrefix } from '../../src/lib/core/record/recording.ts';
+import {
+	EVERY_OWNED,
+	ownedKey,
+	ownedOf,
+	ownedPrefix
+} from '../../src/lib/core/record/recording.ts';
 
 /** The most recordings one owner can have read: 15 GB fills long before this many. */
 const MAX_OWNED = 1000;
@@ -49,6 +54,24 @@ export async function ownerUsed(bucket: R2Bucket, owner: string): Promise<number
 	let used = 0;
 	for (const id of await ownedRecordings(bucket, owner)) used += await recordingBytes(bucket, id);
 	return used;
+}
+
+/** What everyone's recordings hold, those that hold anything, from one pass over the bucket. */
+export async function recordingBytesByOwner(
+	bucket: R2Bucket
+): Promise<[owner: string, bytes: number][]> {
+	const owners = new Map<string, string>();
+	await eachObject(bucket, EVERY_OWNED, ({ key }) => {
+		const owned = ownedOf(key);
+		if (owned) owners.set(owned.id, owned.owner);
+	});
+	const held = new Map<string, number>();
+	if (!owners.size) return [];
+	await eachObject(bucket, 'rec/', ({ key, size }) => {
+		const owner = owners.get(key.split('/')[1]);
+		if (owner !== undefined) held.set(owner, (held.get(owner) ?? 0) + (size ?? 0));
+	});
+	return [...held];
 }
 
 /**

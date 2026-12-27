@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openPlace } from './group-page.ts';
 import { chooseScript } from './new-game.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
@@ -82,7 +83,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 
 	// Back from Discord: the group's page asks for the channel.
 	discord.connected();
-	await page.goto(`/groups/${CODE}`);
+	await page.goto(`/groups/${CODE}#discord`);
 	const section = page.getByTestId('group-discord');
 	await expect(section).toContainText('On the server Friday Night Games');
 	await section.getByRole('combobox', { name: 'Channel' }).tap();
@@ -105,6 +106,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	await expect(page.getByText('Also posted on Discord, where anyone can join')).toBeVisible();
 
 	await page.goto(`/groups/${CODE}`);
+	await openPlace(page, 'About and rules');
 	await page.getByRole('button', { name: 'Discord', exact: true }).tap();
 	await page.getByRole('menuitem', { name: 'Disconnect' }).tap();
 	await page

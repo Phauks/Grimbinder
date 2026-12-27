@@ -42,9 +42,12 @@ describe('a new message as a notification', () => {
 	});
 
 	it('opens its chat, and nothing but a chat', () => {
-		expect(isChatPath(chatPath('g-ab12.3'))).toBe(true);
+		expect(chatPath('p-1')).toBe('/messages#p-1');
+		expect(chatPath('g-ab12.3')).toBe('/groups/ab12#g-ab12.3');
+		for (const chat of ['p-1', 'g-ab12', 'g-ab12.3']) expect(isChatPath(chatPath(chat))).toBe(true);
 		expect(chatInHash('#g-ab12.3')).toBe('g-ab12.3');
-		for (const path of ['/messages', '/messages#', '/messages#a/b', '/play#p-1', undefined]) {
+		const other = ['/messages', '/messages#', '/messages#a/b', '/play#p-1', '/groups/x#g-ab12'];
+		for (const path of [...other, undefined]) {
 			expect(isChatPath(path)).toBe(false);
 		}
 	});

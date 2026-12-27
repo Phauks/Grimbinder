@@ -342,6 +342,16 @@ describe('who used a code', () => {
 		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
 			expect(state.storage.sql.exec('SELECT 1 FROM miss').toArray()).toEqual([]);
 		});
+
+		// Deleting the account later leaves no scrambled address behind, only that it was used.
+		expect(await deleteAccount(testEnv, HERE, who.id)).toBeUndefined();
+		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
+			const [left] = state.storage.sql
+				.exec('SELECT person, owner FROM used WHERE promo = ?', id)
+				.toArray();
+			expect(left).toEqual({ person: expect.stringMatching(/^gone:/), owner: '' });
+		});
+		expect(await details(id)).toMatchObject({ used: 1, people: 1 });
 	});
 
 	it('goes a year after the code stopped working', async () => {
