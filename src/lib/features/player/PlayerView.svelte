@@ -181,7 +181,7 @@
 	// the Scripts page: the Script check opens when something was skipped or changed
 	// (08-script-loading.md §5.3, §5.5).
 	let checking = $state<ScriptLoadResult>();
-	let checkingSource: ScriptSource = { kind: 'share' };
+	let checkingSource = $state.raw<ScriptSource>({ kind: 'share' });
 	let checkOpen = $state(false);
 	/** The link being opened is an offline code's (`&o=1`), so the game shows as offline. */
 	let fromOffline = false;
@@ -746,10 +746,8 @@
 <ScriptCheckDialog
 	bind:open={checkOpen}
 	result={checking}
-	onconfirm={() => {
-		const loaded = checking?.script;
-		if (loaded) void useScript(loaded, checkingSource);
-	}}
+	source={checkingSource}
+	onconfirm={(script, source) => void useScript(script, source)}
 />
 
 <style>

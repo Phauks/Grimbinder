@@ -13,6 +13,7 @@ import {
 } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
+import { isObject, type Json } from '#lib/core/data/validate.ts';
 import type { ScriptEntry } from './site-scripts.ts';
 import { scriptCard, looseId } from './script-cards.ts';
 import { workshopItemHref, type WorkshopItem } from '#lib/core/workshop/workshop.ts';
@@ -105,6 +106,39 @@ export function pickerRow(
 		haystack: foldForSearch(
 			[script.name, author, ...script.characters.map((c) => c.name)].join('\n')
 		)
+	};
+}
+
+/**
+ * A script whose characters no game on this device has: it is still listed, by its own details,
+ * so it can be converted, or played once its game is here.
+ */
+export function unknownRow(
+	json: readonly unknown[],
+	key: string,
+	source: PickerSource,
+	note = ''
+): PickerRow {
+	const meta = json.find((e): e is Json => isObject(e) && e.id === '_meta') ?? {};
+	const said = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+	const [name, author] = [said(meta.name), said(meta.author)];
+	const entries = json.flatMap((entry): ScriptEntry[] => {
+		if (typeof entry === 'string') return [{ id: entry }];
+		if (!isObject(entry) || entry === meta || typeof entry.id !== 'string') return [];
+		const { id, team } = entry;
+		return [{ id, name: said(entry.name) || id, ...(typeof team === 'string' ? { team } : {}) }];
+	});
+	return {
+		key,
+		name,
+		author,
+		source,
+		note,
+		kind: entries.length <= TEENSYVILLE_MAX_CHARACTERS ? 'Teensyville' : 'Full',
+		characters: 0,
+		unsized: true,
+		entries,
+		haystack: foldForSearch([name, author, ...entries.map((e) => e.name ?? e.id)].join('\n'))
 	};
 }
 

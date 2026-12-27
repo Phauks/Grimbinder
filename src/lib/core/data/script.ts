@@ -36,6 +36,7 @@ import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { missingGame } from './ruleset/moved-games.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
+import { withNamedCharacters } from './script-ids.ts';
 import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
@@ -84,6 +85,8 @@ export interface ScriptLoadResult {
 	problems: ScriptProblem[];
 	/** True when there are no `error` problems. Warnings and info do not count. */
 	ok: boolean;
+	/** The script as read, when no game on this device has any of the characters it names. */
+	unknown?: readonly unknown[];
 }
 
 /** The official editions that are playable scripts on their own. */
@@ -254,6 +257,10 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		return failed('Script', `A script is a list of characters, but this is a ${describe(json)}.`);
 	}
 
+	const given = metaRaw ? [...list, { ...metaRaw, id: '_meta' }] : list;
+	const written = withNamedCharacters(given, (id) => data.byId.has(id));
+	if (written !== given) [list, metaRaw] = [[...written], undefined];
+
 	const characters: Character[] = [];
 	const homebrew: CharacterId[] = [];
 	const pendingJinxes: PendingJinx[] = [];
@@ -262,6 +269,9 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	let customCount = 0;
 	/** Each script-carried character's entry as written, to tell a game's own from custom. */
 	const raws = new Map<Character, Json>();
+	/** Characters only named, that nothing here has: where, and as the script writes them. */
+	const unknown: { where: string; id: string }[] = [];
+	let named = 0;
 
 	const add = (character: Character, where: string, isHomebrew: boolean) => {
 		const first = seen.get(character.id);
@@ -275,20 +285,29 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	};
 
 	const official = (rawId: string, where: string): Character | undefined => {
+		named++;
 		const id = normaliseCharacterId(rawId);
 		const character = data.byId.get(id);
 		if (character) {
 			if (id !== rawId) renamedIds[rawId] = id;
 			return character;
 		}
-		const near = id ? suggest(id, data) : undefined;
-		problems.push(
-			error(
-				where,
-				`“${rawId}” is not an official character id${near ? `. Did you mean ${near.name} (${near.id})?` : '.'} Skipped.`
-			)
-		);
+		unknown.push({ where, id: rawId });
 		return undefined;
+	};
+	/** Whether no game here has any of the characters it names. */
+	const noneHere = () => written === given && unknown.length > 0 && unknown.length === named;
+	/** What is wrong with the unknown ones: once for all of them, when that is every one. */
+	const unknownProblems = (): ScriptProblem[] => {
+		const ids = unknown.map((u) => u.id);
+		if (named > 1 && noneHere())
+			return [error('Script', `No game on this device has these characters: ${ids.join(', ')}.`)];
+		return unknown.map(({ where, id }) => {
+			const plain = normaliseCharacterId(id);
+			const near = plain ? suggest(plain, [...data.characters, ...characters]) : undefined;
+			const meant = near ? ` Did you mean ${near.name} (${near.id})?` : '';
+			return error(where, `“${id}” isn’t in any game on this device.${meant} Skipped.`);
+		});
 	};
 
 	const details =
@@ -366,6 +385,8 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		raws.set(character, raw);
 		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
 	});
+	problems.push(...unknownProblems());
+	const missed = noneHere() ? { unknown: given } : {};
 	const homebrewJinxes = checkScriptJinxRules(
 		pendingJinxes,
 		characters,
@@ -382,8 +403,9 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	});
 
 	if (characters.length === 0) {
-		problems.push(error('Script', 'No characters could be loaded from this script.'));
-		return { problems, ok: false };
+		if (!unknown.length)
+			problems.push(error('Script', 'No characters could be loaded from this script.'));
+		return { problems, ok: false, ...missed };
 	}
 	// A Demon is needed only in a game that has one (Clocktower's or a game naming the type).
 	const hasDemonType = rulesetOf({ meta }).types.some((t) => t.id === 'demon');
@@ -408,7 +430,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		homebrewJinxes,
 		renamedIds
 	};
-	return { script, problems, ok: !problems.some((p) => p.severity === 'error') };
+	return { script, problems, ok: !problems.some((p) => p.severity === 'error'), ...missed };
 }
 
 /** Text fields that should be strings, with the repair for numbers and the like. */
