@@ -7,7 +7,14 @@
  */
 import { mayBeNoticed, notices } from './room-reactions.ts';
 import { talkOf } from './room-voice-talk-state.ts';
-import { hasMedia, roomOf, STORYTELLER, type VoiceMember, type VoiceState } from './room-voice.ts';
+import {
+	hasMedia,
+	roomOf,
+	STORYTELLER,
+	unseenHere,
+	type VoiceMember,
+	type VoiceState
+} from './room-voice.ts';
 
 /** Whether `who` may share their screen now, or go on sharing it. */
 export function mayShareScreen(
@@ -15,7 +22,8 @@ export function mayShareScreen(
 	members: readonly VoiceMember[],
 	who: string
 ): boolean {
-	return voice.screens === true && hasMedia(voice) && mayBeNoticed(voice, members, who);
+	const may = voice.screens === true && hasMedia(voice) && !unseenHere(members, who, who);
+	return may && mayBeNoticed(voice, members, who);
 }
 
 /** Whose shared screen `listener` sees now, themselves included; none when nobody's. */
@@ -26,6 +34,7 @@ export function screenOf(
 ): string | undefined {
 	const { screen } = voice;
 	if (!screen || !mayShareScreen(voice, members, screen)) return undefined;
+	if (unseenHere(members, listener, screen)) return undefined;
 	return notices(voice, members, listener, screen) ? screen : undefined;
 }
 

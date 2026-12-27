@@ -4,6 +4,7 @@
  * who arrives (core/sync/room-voice.ts), so this only puts them in order.
  */
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+import type { ChannelFace } from '#lib/core/sync/voice-channel.ts';
 import type { RemoteMedia } from './voice-call.svelte.ts';
 
 export interface CallFace {
@@ -19,6 +20,8 @@ export interface CallFace {
 	mirrored?: true;
 	/** Their own picture, shown while there is no camera (Trevor, 2026-12-17: not a black screen). */
 	picture?: string;
+	/** Their account's icon, in a group's voice channel, shown while there is no camera. */
+	person?: ChannelFace;
 	/** The seat they sit in, when they have one: where the board puts their face. */
 	seatId?: string;
 	you?: true;
@@ -38,6 +41,8 @@ export interface FacesOf {
 	seats?: Readonly<Record<string, string>>;
 	/** Who chose Mirror my camera, by speaker id. */
 	mirrored?: readonly string[];
+	/** Everyone in a group's voice channel. */
+	people?: Readonly<Record<string, ChannelFace>>;
 	/** This device's own speaker id, when the room has said. */
 	you?: string;
 	local?: MediaStream;
@@ -101,11 +106,13 @@ function faceOf(call: FacesOf, id: string): CallFace {
 	const seatId = call.seats?.[id];
 	const mirrored = call.mirrored?.includes(id);
 	const colour = call.colours?.[id];
+	const person = call.people?.[id];
 	return {
 		id,
 		name: call.names[id] ?? '',
 		...(colour ? { colour } : {}),
 		...(picture ? { picture } : {}),
+		...(person ? { person } : {}),
 		...(seatId ? { seatId } : {}),
 		...(mirrored ? { mirrored: true as const } : {})
 	};

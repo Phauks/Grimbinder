@@ -150,6 +150,7 @@ export const account = {
 	'account.adult.profileFlags':
 		"A flag can tell people you don't know something personal. You can show flags to friends at any age.",
 	'account.adult.callHost': 'Every player can see your computer’s internet address.',
+	'account.adult.channelCamera': "You may not know everyone in this group's chat.",
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.streaming':

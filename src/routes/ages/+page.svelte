@@ -26,6 +26,16 @@
 			text: 'Voice and video with people you know, with or without an account.'
 		},
 		{
+			age: AGES['voice-channel'],
+			name: "Talk in a group's voice channel",
+			text: "Anyone who joined the group's chat can be in it, so you may not know them all."
+		},
+		{
+			age: AGES['channel-camera'],
+			name: "Use a camera in a group's voice channel",
+			text: 'Sharing your screen there too. We ask once, before the first time.'
+		},
+		{
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the other players.'

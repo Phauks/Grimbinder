@@ -14,8 +14,10 @@
 	interface Props {
 		call: VoiceCall;
 		face: CallFace;
+		/** It fills the box it is in (CallFaceView). */
+		fill?: boolean;
 	}
-	let { call, face }: Props = $props();
+	let { call, face, fill = false }: Props = $props();
 	// A player's name is theirs to change from their own face (Trevor, 2026-12-17: "allow
 	// clicking your name in the video area"); the Storyteller is named Storyteller in the call.
 	const gameCall = gameCallOf();
@@ -26,6 +28,7 @@
 <span class="own" data-testid="call-own-face">
 	<CallFaceView
 		{face}
+		{fill}
 		speaking={call.speaking.includes(face.id)}
 		onRename={player ? () => (naming = true) : undefined}
 		waiting={callWaiting(call)}
@@ -37,5 +40,6 @@
 	.own {
 		display: grid;
 		inline-size: 100%;
+		border-radius: inherit;
 	}
 </style>

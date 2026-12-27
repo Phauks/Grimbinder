@@ -6,11 +6,13 @@ import { closeSocket, sendText } from '../room-sockets.ts';
 const MAX_OPEN = 8;
 /** A socket this old is closed at the next event: the app opens another, signed in again. */
 const MAX_AGE_MS = 60 * 60 * 1000;
+const VOICE_KEY = 'voice';
 
 /**
  * One account's open apps, by the account's id: each has a socket here while it is on the
- * screen, and is told of new messages as they are sent. It stores nothing, and sleeps between
- * events with its sockets kept (hibernation), so an open app costs nothing while nobody writes.
+ * screen, and is told of new messages as they are sent. It sleeps between events with its sockets
+ * kept (hibernation), so an open app costs nothing while nobody writes. All it stores is the voice
+ * channel the account is in now, forgotten as it leaves, so that blocking someone reaches it.
  */
 export class AccountLine extends DurableObject {
 	/** The route (routes.ts) has checked who is asking. */
@@ -39,6 +41,20 @@ export class AccountLine extends DurableObject {
 			else sendText(socket, text);
 		}
 		return open.length > 0;
+	}
+
+	/** The account is in the voice channel whose server object is `at` (voice-channel/). */
+	async joinedVoice(at: string): Promise<void> {
+		await this.ctx.storage.put(VOICE_KEY, at);
+	}
+
+	async leftVoice(at: string): Promise<void> {
+		// Not one it has gone to since.
+		if ((await this.voiceNow()) === at) await this.ctx.storage.delete(VOICE_KEY);
+	}
+
+	voiceNow(): Promise<string | undefined> {
+		return this.ctx.storage.get<string>(VOICE_KEY);
 	}
 
 	/** Nothing is sent this way: everything an app does is a request of its own. */

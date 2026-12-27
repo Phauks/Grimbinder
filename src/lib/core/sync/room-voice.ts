@@ -101,8 +101,23 @@ export interface VoiceState {
 	storytellerPrivate?: true;
 }
 
+/**
+ * What a group's voice channel (voice-channel.ts) holds of someone in it, which no game's call
+ * does. Set by the server alone.
+ */
+export interface ChannelStanding {
+	/** They own the group, so they mute people and take them out, as a Storyteller does in a game. */
+	runs?: true;
+	/** Whom they never meet here, as one of the two blocked the other: listed on both. */
+	avoids?: string[];
+	/** Whose camera and screen they reported, which this device isn't sent any more. */
+	hides?: string[];
+	/** No camera or screen of theirs reaches anyone: under 18, or as many are on as may be. */
+	voiceOnly?: true;
+}
+
 /** Someone in the room as voice needs them: seated players and spectators. */
-export interface VoiceMember {
+export interface VoiceMember extends ChannelStanding {
 	memberId: string;
 	/** Has a seat in the current game; members with none are spectators. */
 	seated: boolean;
@@ -206,11 +221,32 @@ export function silenced(voice: VoiceState, members: readonly VoiceMember[], who
 	);
 }
 
-/** Whether the game keeps these two in different places, out of each other's hearing. */
+const memberOf = (members: readonly VoiceMember[], who: string) =>
+	members.find((member) => member.memberId === who);
+
+/** Whether these two are kept from each other whatever happens: one of them blocked the other. */
+export function avoids(members: readonly VoiceMember[], a: string, b: string): boolean {
+	const listed = (one: string, other: string) => memberOf(members, one)?.avoids?.includes(other);
+	return !!(listed(a, b) || listed(b, a));
+}
+
+/** Whether these two are kept out of each other's hearing: by the game's places, or a block. */
 export function apart(members: readonly VoiceMember[], a: string, b: string): boolean {
-	const placeOf = (who: string) => members.find((member) => member.memberId === who)?.place;
-	const [one, other] = [placeOf(a), placeOf(b)];
-	return one !== undefined && other !== undefined && one !== other;
+	const [one, other] = [memberOf(members, a)?.place, memberOf(members, b)?.place];
+	if (one !== undefined && other !== undefined && one !== other) return true;
+	return avoids(members, a, b);
+}
+
+/** Whether a camera or screen of `speaker` never reaches `listener` in a voice channel. */
+export function unseenHere(
+	members: readonly VoiceMember[],
+	listener: string,
+	speaker: string
+): boolean {
+	return (
+		memberOf(members, speaker)?.voiceOnly === true ||
+		(memberOf(members, listener)?.hides?.includes(speaker) ?? false)
+	);
 }
 
 function isMember(members: readonly VoiceMember[], who: string): boolean {
@@ -242,7 +278,8 @@ export function cantSend(
 	members: readonly VoiceMember[],
 	who: string
 ): MediaKind[] {
-	if (who === STORYTELLER || seatedOf(members, who)) return [];
+	if (who === STORYTELLER) return [];
+	if (seatedOf(members, who)) return memberOf(members, who)?.voiceOnly ? ['video'] : [];
 	const rules = communicationOf(voice);
 	return (['audio', 'video'] as const).filter((kind) => !spectatorsMay(rules, kind));
 }
@@ -305,6 +342,7 @@ export function receives(
 ): boolean {
 	// The Storyteller's own switch comes first: voice or video turned off reaches nobody.
 	if (!carries(voice, kind)) return false;
+	if (kind === 'video' && unseenHere(members, listener, speaker)) return false;
 	return reaches(voice, members, listener, speaker, kind === 'audio' ? 'voice' : 'video');
 }
 
