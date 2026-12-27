@@ -121,7 +121,7 @@
 		display: grid;
 		gap: 0.15rem;
 		padding-block: var(--space-2);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 		text-align: start;
 	}
 	.about {
