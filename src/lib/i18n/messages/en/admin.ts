@@ -24,7 +24,7 @@ export const admin = {
 	'server.usage.callsStop': 'Calls stop',
 	'server.usage.callsStopHelp': 'Until {date}',
 
-	'admin-log.title': 'Admin log',
+	'admin-log.title': 'Admin Log',
 	'admin-log.adminsOnly': 'Only admins can see the admin log.',
 	'admin-log.loadFailed': "Couldn't load the admin log",
 	'admin-log.what': 'What was done',

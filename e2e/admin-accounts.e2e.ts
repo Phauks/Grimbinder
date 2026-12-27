@@ -181,7 +181,7 @@ test('the admin log says who did what and how, and filters', async ({
 	await expect(details).toContainText('On 0 devices now');
 
 	await admin.goto('/server');
-	await goTo(admin, 'Admin', 'Admin log');
+	await goTo(admin, 'Admin', 'Admin Log');
 	const log = admin.getByTestId('admin-log');
 	const done = log.getByRole('button', { name: 'Signed out everywhere' });
 	await expect(done.first()).toBeVisible();
