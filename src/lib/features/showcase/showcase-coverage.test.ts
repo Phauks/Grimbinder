@@ -50,6 +50,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/accounts': 'admins only',
 	'/developers/[call]': 'one call, opened from the API page, which is shown',
 	'/server': 'admins only',
+	'/admin-log': 'admins only',
 	'/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',
 	'/downloads/older': 'older files, opened from Downloads, which is shown',
 	'/news/[id]': 'one post, opened from News, which is shown',

@@ -190,7 +190,10 @@ export async function handleReports(
 			// Only once the admins have the report: what enough of them hide always waits for one.
 			const post = message && reportedPost(message.chat, message.line);
 			const writer = post && sender && (await forum(env)?.flag(post, sender.userId));
-			if (writer) await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
+			if (writer) {
+				await box.addLog({ at: now, action: 'post-hidden', post: post.n, account: writer });
+				await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
+			}
 		}
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
@@ -245,22 +248,24 @@ export async function handleReports(
 	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);
+	// The report alone, never the account it is about: that would show in its Download my data.
+	const line = { at: Date.now(), admin: auth.userId, report: id };
 	if (request.method === 'PATCH') {
 		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
 		// Closed by the decision about its picture alone (worker/pictures/routes.ts).
 		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
-		return (await box.setStatus(id, body.status))
-			? new Response(null, { status: 204, headers: noStore })
-			: text('Not found', 404);
+		if (!(await box.setStatus(id, body.status))) return text('Not found', 404);
+		await box.addLog({ ...line, action: 'report-status', status: body.status });
+		return new Response(null, { status: 204, headers: noStore });
 	}
 	if (request.method === 'DELETE') {
 		// Without its report an undecided picture is forgotten, and one the check found nothing
 		// wrong with would be online again.
 		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
-		return (await box.remove(id))
-			? new Response(null, { status: 204, headers: noStore })
-			: text('Not found', 404);
+		if (!(await box.remove(id))) return text('Not found', 404);
+		await box.addLog({ ...line, action: 'report-deleted' });
+		return new Response(null, { status: 204, headers: noStore });
 	}
 	return text('Method not allowed', 405);
 }
