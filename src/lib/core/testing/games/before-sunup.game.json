@@ -5,7 +5,7 @@
 	"id": "wildheart-before-sunup",
 	"name": "Before Sunup",
 	"sources": [],
-	"about": "Everyone gets a secret role for one night, and some of the cards change hands in the dark. At sunup the table talks, then votes once. The Town wants an Outlaw voted out, and you play for whichever card you hold at the end.",
+	"about": "Secret roles, some swapped overnight. At sunup, the table votes once to catch an Outlaw.",
 	"version": 1,
 	"categories": ["One-night games"],
 	"game": {

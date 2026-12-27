@@ -27,7 +27,7 @@
 		],
 		"ruleChanges": [
 			{
-				"instructions": "Work out each player’s information when their ability is used, as things stand then, and give it to them the next night instead. Whether they are drunk or poisoned counts when they receive it. Evil learning each other, the Demon’s bluffs and the Artist are not delayed."
+				"instructions": "Work out information as normal, but give it the next night. Being drunk or poisoned counts when they receive it. Evil info, bluffs and the Artist aren't delayed."
 			}
 		]
 	},

@@ -20,14 +20,14 @@ export const voice = {
 	'voice.servers.what':
 		'Only voice and video go through here. The game always runs on {app} servers.',
 	'voice.servers.ours': '{app} servers',
-	'voice.servers.sd': 'SD',
-	'voice.servers.hdOnly': 'HD',
-	'voice.servers.hdWith': 'SD, HD with',
+	'voice.servers.sd': 'Up to 480p',
+	'voice.servers.hdOnly': 'Up to 720p',
+	'voice.servers.hdWith': '480p, or up to 720p with',
 	'voice.servers.mine': 'Your computer',
 	'voice.servers.theirs': '{name}’s computer',
 	'voice.servers.someone': 'Someone',
-	'voice.servers.hd': 'HD for up to {count} people',
-	'voice.servers.fine': 'Fine for up to {count} people',
+	'voice.servers.hd': 'Up to 720p with {count} people',
+	'voice.servers.fine': 'Up to 480p with {count} people',
 	'voice.servers.slow': 'Too slow for {count} people',
 	'voice.servers.testing': 'Testing its speed',
 	'voice.servers.testFailed': 'The speed test didn’t work',
@@ -48,7 +48,7 @@ export const voice = {
 		'{name}’s computer can’t hear the call, but {name} could work out who talks in private.',
 	'voice.servers.runTitle': 'Run the call on your computer?',
 	'voice.servers.runWhat':
-		'The {Host} wants to move it here for HD. Everyone in the call can see your internet address.',
+		'The {Host} wants it here for video up to 720p. Everyone in the call can see your internet address.',
 	'voice.servers.runHere': 'Run it here',
 	// Until the installers are signed: what each system does the first time (Downloads).
 	'voice.mine.first.windows':

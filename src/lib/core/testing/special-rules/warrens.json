@@ -16,11 +16,11 @@
 	],
 	"setup": {
 		"text": [
-			"While 5 or more players are alive, an evil player who nominates another living evil player (not a Traveller) immediately swaps characters with them."
+			"With 5 or more alive, an evil player who nominates another living one swaps characters with them. Not Travellers."
 		],
 		"ruleChanges": [
 			{
-				"instructions": "While 5 or more players are alive, when an evil player nominates another living evil player, and neither is a Traveller, swap their character tokens straight away. Each learns their new character when they next wake at night."
+				"instructions": "With 5 or more alive, an evil player who nominates another living evil player swaps characters with them, except Travellers. Each learns theirs when they next wake."
 			}
 		]
 	},

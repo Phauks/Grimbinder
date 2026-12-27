@@ -10,7 +10,7 @@
 			"url": "https://en.wikipedia.org/wiki/Mafia_(party_game)"
 		}
 	],
-	"about": "A hidden Mafia kills each night, and by day the town argues and votes to find them. The town wins when the Mafia is gone, and the Mafia wins once it matches the town.",
+	"about": "A hidden Mafia kills each night. By day, the town votes to find them.",
 	"version": 6,
 	"categories": ["Execution games"],
 	"game": {

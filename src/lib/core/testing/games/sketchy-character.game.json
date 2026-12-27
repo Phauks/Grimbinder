@@ -5,7 +5,7 @@
 	"id": "wildheart-sketchy-character",
 	"name": "Sketchy Character",
 	"sources": [],
-	"about": "Everyone draws one picture together, a line at a time, and everyone but the Phony knows what it is. After two laps the table points at who was making it up. A caught Phony can still win by naming the drawing.",
+	"about": "Everyone adds a line to one drawing, but the Phony doesn't know what it is. Spot the Phony.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {

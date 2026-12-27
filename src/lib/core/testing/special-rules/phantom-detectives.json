@@ -22,7 +22,7 @@
 		],
 		"ruleChanges": [
 			{
-				"instructions": "Living Townsfolk don’t wake and have no ability; setup effects still happen. A Townsfolk who dies gains its ability and wakes at its usual place. Other dead players keep waking, except a dead Demon."
+				"instructions": "Living Townsfolk don't wake or have abilities, except in setup. A Townsfolk who dies gains theirs and wakes as usual. Other dead players keep waking, except a dead Demon."
 			}
 		]
 	},
