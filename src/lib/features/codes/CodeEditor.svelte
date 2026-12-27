@@ -5,6 +5,8 @@
 	import { ADULT_AGE } from '#lib/core/ages.ts';
 	import {
 		bareCode,
+		CARD_LOOKS,
+		CARD_SIZES,
 		MAX_PROMO_BUTTON,
 		MAX_PROMO_CODES,
 		MAX_PROMO_HEADING,
@@ -13,6 +15,7 @@
 		PROMO_LENGTHS,
 		PROMO_WHO,
 		PROMO_WORD,
+		shownCode,
 		type PromoMakeRefusal
 	} from '#lib/core/promo/promo.ts';
 	import {
@@ -57,6 +60,7 @@
 	} from './code-draft.ts';
 	import { askCodes, refusalOf } from './codes-api.ts';
 	import CountField from './CountField.svelte';
+	import GiftCard from './GiftCard.svelte';
 	import GiftPanel from './GiftPanel.svelte';
 	import { REWARD_ICONS, rewardDetail } from './reward-words.ts';
 	import RewardDialog from './RewardDialog.svelte';
@@ -175,6 +179,16 @@
 		return { state: 'done' };
 	};
 	const shown = $derived(s.gives.map(shownReward));
+	/** A code like the ones it will make, for the card. */
+	const sample = $derived.by(() => {
+		if (s.make.kind === 'shared') {
+			const word = s.make.word || 'MOONRISE';
+			return { code: word, shown: word };
+		}
+		const { start, length } = s.make;
+		const code = start + 'K7QM2XRD9FHTB4WN'.slice(0, length);
+		return { code, shown: shownCode(code, start) };
+	});
 	const got = $derived(
 		s.gives.map((reward, i) => (s.choose && i > 0 ? null : sampleResult(reward)))
 	);
@@ -192,6 +206,12 @@
 
 {#snippet preview()}
 	<div class="previews">
+		{#if tab !== 'words'}
+			<div>
+				<h2>{t('codes.tab.card')}</h2>
+				<GiftCard card={s.card} code={sample.code} shown={sample.shown} until={s.until} />
+			</div>
+		{/if}
 		<div>
 			<h2>{t('codes.page')}</h2>
 			<GiftPanel
@@ -365,6 +385,35 @@
 				onChange={(on) => (s.adult = on)}
 			/>
 			<Toggle label={t('codes.tell')} checked={s.tell} onChange={(on) => (s.tell = on)} />
+		{:else if shownTab === 'card'}
+			<TextField
+				label={t('codes.heading')}
+				bind:value={s.card.heading}
+				maxlength={MAX_PROMO_HEADING}
+			/>
+			<TextField
+				label={t('codes.card.line')}
+				bind:value={s.card.line}
+				maxlength={MAX_PROMO_HEADING}
+			/>
+			<Select
+				label={t('codes.card.look')}
+				value={s.card.look}
+				options={CARD_LOOKS.map((value) => ({ value, label: t(`codes.card.look.${value}`) }))}
+				onChange={(look) => (s.card.look = look)}
+			/>
+			<Select
+				label={t('codes.card.size')}
+				value={s.card.size}
+				options={CARD_SIZES.map((value) => ({ value, label: t(`codes.card.size.${value}`) }))}
+				onChange={(size) => (s.card.size = size)}
+			/>
+			<Toggle
+				label={t('codes.card.logo')}
+				checked={s.card.logo}
+				onChange={(on) => (s.card.logo = on)}
+			/>
+			<Toggle label={t('codes.card.qr')} checked={s.card.qr} onChange={(on) => (s.card.qr = on)} />
 		{:else}
 			<h2>{t('codes.before')}</h2>
 			<TextField
@@ -424,7 +473,7 @@
 					bind:value={tab}
 					label={title}
 					dense
-					tabs={(['gives', 'code', 'limits', 'words'] as const).map((value) => ({
+					tabs={(['gives', 'code', 'limits', 'card', 'words'] as const).map((value) => ({
 						value,
 						label: t(`codes.tab.${value}`)
 					}))}

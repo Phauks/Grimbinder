@@ -291,6 +291,11 @@
 	--print-rule: silver;
 	--print-accent: rgb(107 74 16);
 
+	/* A printed gift card's own colours, the same whatever theme an admin uses (GiftCard). */
+	--gift-card-light: rgb(250 240 215);
+	--gift-card-dark: rgb(42 22 14);
+	--gift-card-gold: rgb(233 200 108);
+
 	/* The chosen player count's column in the setup sheet table: the page colour on a heading
 	   fill, a pair every theme and paper keeps at 4.5:1 (TEXT_PAIRS). --on-sheet was dark ink on
 	   the parchment paper's dark heading (Trevor, 2026-10-26). */

@@ -26,6 +26,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { askCodes, codeDetails } from './codes-api.ts';
 	import { codeList } from './code-list.ts';
+	import PrintCards from './PrintCards.svelte';
 	import { givesWords, usedWords, worksWords } from './reward-words.ts';
 
 	/** One code an admin made: handing it out, switching it off, and who used it. */
@@ -39,6 +40,7 @@
 	/** Its codes and uses; undefined until they arrive. */
 	let details = $state.raw<PromoDetails>();
 	let busy = $state(false);
+	let cards = $state<PrintCards>();
 
 	export function show(next: PromoSummary): void {
 		promo = next;
@@ -108,10 +110,17 @@
 								failed: [t('codes.copyFailed')]
 							})}>{t('codes.copyLink')}</Button
 					>
-				{:else}
-					<Button variant="accent" icon="download" disabled={!details} onclick={download}
-						>{t('codes.list')}</Button
+					<Button icon="print" disabled={!details} onclick={() => details && cards?.show(details)}
+						>{t('codes.print')}</Button
 					>
+				{:else}
+					<Button
+						variant="accent"
+						icon="print"
+						disabled={!details}
+						onclick={() => details && cards?.show(details)}>{t('codes.print')}</Button
+					>
+					<Button icon="download" disabled={!details} onclick={download}>{t('codes.list')}</Button>
 				{/if}
 				<Button icon="edit" href={resolve(`/codes/new#edit=${promo.id}`)}
 					>{t('codes.change')}</Button
@@ -173,6 +182,8 @@
 		</div>
 	{/if}
 </Dialog>
+
+<PrintCards bind:this={cards} />
 
 <style>
 	.details {
