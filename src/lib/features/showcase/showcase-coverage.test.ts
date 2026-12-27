@@ -48,6 +48,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/stream': 'what viewers of a stream see, opened from its link; Stream a game is shown',
 	'/stream-setup': 'how to set up OBS, from the FAQ and Your stream; Stream a game is shown',
 	'/accounts': 'admins only',
+	'/codes': 'admins only',
+	'/codes/new': 'admins only',
 	'/developers/[call]': 'one call, opened from the API page, which is shown',
 	'/server': 'admins only',
 	'/discord': 'admins only until it opens (DISCORD_BOT_OPEN), then a row',

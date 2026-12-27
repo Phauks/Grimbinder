@@ -8,6 +8,7 @@ import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
 import { forgetOwned } from '../record/space.ts';
 import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
+import { promoBook } from '../promo/api.ts';
 import { workshop } from '../workshop-api.ts';
 import { forgetWritten } from '../room-chat-accounts.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
@@ -58,6 +59,8 @@ export async function deleteAccount(
 	await liveGameIndex(env).setAlert(userId, null);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
+	// The codes it used, which still count as used.
+	await promoBook(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
 	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a

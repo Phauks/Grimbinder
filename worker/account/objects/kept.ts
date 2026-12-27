@@ -11,6 +11,7 @@ import type {
 import type { giftsReceived } from './gifts.ts';
 import type { OldName } from './old-names.ts';
 import type { OnPlan } from './plan-people.ts';
+import type { promoGiftsKept } from './promo-gifts.ts';
 import type { exportedVotes } from './votes.ts';
 
 export interface AccountKept {
@@ -20,6 +21,8 @@ export interface AccountKept {
 	subscriptions: KeptSubscription[];
 	trialAgreed: TrialYes | undefined;
 	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
+	/** The Pro and space codes gave it. */
+	fromCodes: ReturnType<typeof promoGiftsKept>;
 	planPeople: PlanPerson[];
 	/** The friends' plans it is on, by the account that pays. */
 	onPlans: OnPlan[];

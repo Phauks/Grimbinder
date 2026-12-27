@@ -64,6 +64,7 @@ import { storedSessions, type AccountKept } from './kept.ts';
 import * as gifts from './gifts.ts';
 import { moderate, MODERATION_TABLES, moderationOf, type Moderation } from './moderation.ts';
 import * as plan from './plan-people.ts';
+import * as promo from './promo-gifts.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import * as subscriptions from './subscriptions.ts';
@@ -122,7 +123,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				votes.VOTES_TABLE,
 				MODERATION_TABLES,
 				gifts.GIFT_TABLES,
-				plan.PLAN_PEOPLE_TABLES
+				plan.PLAN_PEOPLE_TABLES,
+				promo.PROMO_GIFT_TABLES
 			].join(';')
 		);
 		subscriptions.createSubscriptions(this.sql);
@@ -648,6 +650,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			subscriptions: await this.subscriptions(),
 			trialAgreed: subscriptions.readTrialYes(this.sql),
 			gifts: { given: gifts.giftsGiven(this.sql), received: gifts.giftsReceived(this.sql) },
+			fromCodes: promo.promoGiftsKept(this.sql),
 			planPeople: plan.planPeople(this.sql).people,
 			onPlans: plan.onPlans(this.sql),
 			adultConfirmedAt: adultSince(this.sql),
@@ -679,6 +682,33 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		gifts.changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
+	}
+
+	/** Pro or space from a code (promo-gifts.ts); true when Pro started. */
+	async promo(gift: promo.PromoGift): Promise<boolean> {
+		return !!this.user() && promo.givePromo(this.sql, gift, (tell) => moderate(this.sql, { tell }));
+	}
+
+	async promoProEnds(use: string): Promise<number | null | undefined> {
+		return promo.promoProEnds(this.sql, use);
+	}
+
+	/** Whether it ever had Pro, as far as what is kept with it says. */
+	async hadPro(): Promise<boolean> {
+		const user = this.user();
+		if (!user || user.given) return !!user;
+		const started = ({ until }: { until: number | null }) => until !== null;
+		return (
+			subscriptions.readSubscriptions(this.sql).length > 0 ||
+			subscriptions.readTrialYes(this.sql) !== undefined ||
+			gifts.giftsReceived(this.sql).some(started) ||
+			promo.promoGiftsKept(this.sql).pro.some(({ startedAt }) => startedAt !== null)
+		);
+	}
+
+	/** The bytes codes added to its space for files. */
+	async promoSpace(now: number): Promise<number> {
+		return promo.promoSpace(this.sql, now);
 	}
 
 	async giftOrders(): Promise<string[]> {

@@ -19,6 +19,8 @@ import type { RoomEnv } from './room-env.ts';
 import { Room } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
 import { handleForum } from './forum/routes.ts';
+import { handleAdminPromos } from './promo/admin.ts';
+import { handlePromos, type PromoEnv } from './promo/routes.ts';
 import { handleNews } from './news/routes.ts';
 import { handleTablePicture } from './table-pictures.ts';
 import { handleWorkshop } from './workshop-routes.ts';
@@ -79,6 +81,7 @@ export interface Env
 		RecordEnv,
 		MessagesRoutesEnv,
 		VoiceRoutesEnv,
+		PromoEnv,
 		SiteStatusEnv,
 		SpeedEnv,
 		ApiVersionEnv {
@@ -142,6 +145,10 @@ async function route(
 	if (adminStatus) return adminStatus;
 	const siteStatus = await handleAdminSiteStatus(request, env, url);
 	if (siteStatus) return siteStatus;
+	const adminPromos = await handleAdminPromos(request, env, url);
+	if (adminPromos) return adminPromos;
+	const promos = await handlePromos(request, env, url, ctx);
+	if (promos) return promos;
 	const news = await handleNews(request, env, url);
 	if (news) return news;
 	const callDays = await handleCallDays(request, env, url);

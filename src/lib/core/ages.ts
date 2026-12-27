@@ -47,7 +47,9 @@ export type AdultFeature =
 	| 'forum'
 	| 'public-rulings'
 	| 'helper'
-	| 'pro';
+	| 'pro'
+	/** Using a code its maker kept to adults (core/promo). */
+	| 'code';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

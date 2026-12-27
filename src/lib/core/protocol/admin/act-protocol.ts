@@ -59,6 +59,16 @@ export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-loc
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
 
+/** What was done to a code an admin hands out (worker/promo/admin.ts), with its name as the reason. */
+export type PromoAction =
+	| 'code-made'
+	| 'code-changed'
+	| 'code-on'
+	| 'code-off'
+	/** Someone got what an admin hands over themselves, or didn't after all. */
+	| 'code-given'
+	| 'code-not-given';
+
 /** What each action is done to. */
 const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
 	suspend: 'account',
@@ -129,7 +139,8 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | 'status-page';
+	action:
+		AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | PromoAction | 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;

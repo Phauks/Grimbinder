@@ -326,6 +326,8 @@ export const showcase = {
 	'showcase.nameColourLine': 'Pick a colour for your name in captions, chat and calls.',
 	'showcase.profileLine': 'Your laurel, picture, pronouns, flags and details in every game.',
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',
+	'showcase.useCode': 'Use a code',
+	'showcase.useCodeLine': 'Get the gift from a card or an event.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine': 'Earn them by playing, and show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',

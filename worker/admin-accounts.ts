@@ -60,7 +60,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		admin,
 		pro,
 		...(profile.suspended && { suspended: profile.suspended }),
-		...(profile.given && { given: profile.given })
+		// With a code's name, which is only for admins.
+		...(profile.given && { given: found.given?.fromCode ? found.given : profile.given })
 	};
 }
 

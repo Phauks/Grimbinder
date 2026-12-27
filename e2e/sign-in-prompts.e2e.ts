@@ -24,6 +24,8 @@ const PAGES = {
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
 	'/accounts': 'Only admins can see accounts.',
+	'/codes': 'Only admins can see codes.',
+	'/codes/new': 'Only admins can see codes.',
 	'/live-games': 'Only admins can see live games.',
 	'/game-history': 'Only admins can see the game history.',
 	'/server': 'Only admins can see this page.'

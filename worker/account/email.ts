@@ -212,6 +212,19 @@ export function adminKeyEmail(
 	});
 }
 
+/** To the admins, who asked to hear when a code they hand out is used up (worker/promo/). */
+export function usedUpEmail(to: string, name: string): Email {
+	return designed(to, {
+		subject: `${APP_NAME} code used up: ${name}`,
+		preview: 'Nobody else can use it.',
+		heading: 'A code is used up',
+		blocks: [
+			{ text: `Everyone “${name}” was for has used it.` },
+			{ button: 'Open Codes', url: `${SITE_URL}/codes`, lead: 'Open Codes:' }
+		]
+	});
+}
+
 /** Whether a report led to a decision (never whose), and how to have it looked at again. */
 const lookAgain = (reported: boolean): EmailBlock => ({
 	text: `${reported ? 'Someone reported this.' : 'We found this ourselves.'} A person decided this. If you think it’s wrong, write to ${BRAND.supportEmail} and we’ll look again.`
