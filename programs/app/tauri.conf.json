@@ -31,7 +31,7 @@
 		},
 		"updater": {
 			"endpoints": ["https://themidnightsaloon.com/api/app/update/{{target}}/{{current_version}}"],
-			"pubkey": "",
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkKUldUdDA5eGdvWmlXK0tFaWx0eloyYm54Zjd5bEJ1Y0U0MEZuTi84YjFIK20xV3VmdzlTQUEwNDMK",
 			"requireSignedVersion": true,
 			"windows": {
 				"installMode": "quiet"
