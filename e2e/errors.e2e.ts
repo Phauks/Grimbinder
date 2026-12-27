@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import packageJson from '../package.json' with { type: 'json' };
+import { shownVersion } from '../build-info.ts';
 import { APP_NAME, BRAND, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { notAutomated } from './not-automated.ts';
 
@@ -215,7 +217,7 @@ test('if the app cannot start, a plain screen shows the error with Reload and Re
 	const screen = page.locator('#boot-failure');
 	await expect(screen).toBeVisible({ timeout: 40_000 });
 	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
-	await expect(screen).toContainText('v0.0.1 · ');
+	await expect(screen).toContainText(`v${shownVersion(packageJson.version)} · `);
 	// Counted by its kind only, so a build that can't start shows on the admins' Server page.
 	expect((await counted).postDataJSON()).toMatchObject({
 		kind: 'error',
