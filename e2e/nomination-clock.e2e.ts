@@ -238,7 +238,7 @@ test(
 		await expect(opened.getByTestId('clock-preview')).toBeVisible();
 		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
-		await publish.getByLabel("What's new").fill('First version.');
+		await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 		await sayNoAi(publish);
 		await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);

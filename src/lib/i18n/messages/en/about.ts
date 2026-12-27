@@ -28,7 +28,7 @@ export const about = {
 	'about.installAfter': 'After opening',
 	'about.updated': 'Updated {date}',
 	'about.number': 'Version {version}',
-	'about.whatsNew': "What's new",
+	'about.updates': 'Updates',
 	'about.contact': 'Get in touch',
 	'about.contact.text': "Found a problem, or have an idea? You don't need an account to tell us.",
 	'about.more': 'Good to know'
