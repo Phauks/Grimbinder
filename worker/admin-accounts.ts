@@ -101,6 +101,12 @@ export async function handleAdminAccounts(
 	if (!(await user.profile())) return text('Not found', 404);
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
+		await reportBox(env).addLog({
+			at: Date.now(),
+			admin: auth.userId,
+			action: 'signed-out',
+			account: target.id
+		});
 		return answer(await adminAccount(env, url, target.id));
 	}
 	if (target.action === 'record' && request.method === 'POST') {

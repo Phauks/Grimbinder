@@ -29,6 +29,7 @@ import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 import type { CreditOnAccount, FoundAccount } from './workshop-credited.ts';
+import type { NamedItem } from './workshop-written.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
 import type { CreditAnswer, CreditedAccount } from '../src/lib/core/workshop/credited-accounts.ts';
 import type { Named } from './workshop-people.ts';
@@ -160,6 +161,8 @@ export interface WorkshopApi {
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	pick(id: string, picked: boolean): Promise<boolean>;
+	/** These items' names and owners, hidden ones too, for the admin log; without those gone. */
+	named(ids: string[]): Promise<NamedItem[]>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
 	/** The account has this username now. */
 	renamed(account: string, name: string): Promise<void>;
