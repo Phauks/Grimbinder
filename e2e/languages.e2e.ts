@@ -83,7 +83,7 @@ test('translates an item, publishes it, and readers get it in their language', a
 		'English and Español (2 of 3 checked)'
 	);
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible();
