@@ -245,6 +245,26 @@ describe('the Workshop, reports and history', () => {
 		}
 	});
 
+	it('a credited account is asked again when its item comes back', async () => {
+		const author = await signedIn('creditor@example.com', 'Creditor');
+		const person = await signedIn('credited@example.com', 'CreditedJo');
+		const { id } = await published(author, {
+			credits: [{ place: 'item', people: [{ name: 'Jo', work: 'flavour' }] }],
+			accounts: [{ name: 'Jo', user: 'CreditedJo' }]
+		});
+		await person.post(WORKSHOP_ANSWER_API, { credit: id, accept: true });
+		const copy = await take();
+		await person.post(WORKSHOP_ANSWER_API, { credit: id, accept: false });
+		await author.post(itemPath(id, 'remove'));
+		expect((await restore(copy, { items: [id] })).items).toEqual([id]);
+		const page = async (device: Device) =>
+			(await (await device.get(itemPath(id))).json()) as WorkshopPage;
+		expect((await page(person)).credited).toEqual([]);
+		expect((await page(author)).credited).toEqual([
+			{ name: 'Jo', user: 'CreditedJo', accepted: false }
+		]);
+	});
+
 	it("an item comes back only with its author's account", async () => {
 		const author = await signedIn('gone-author@example.com', 'GoneAuthor');
 		const { id } = await published(author);

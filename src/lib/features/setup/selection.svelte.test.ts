@@ -66,3 +66,19 @@ describe('setupSelection between games', () => {
 		expect(setupSelection.of('many-3')).toBeDefined();
 	});
 });
+
+// Trevor (2026-12-26): "Characters and bluffs should have identical button controls".
+describe('setupSelection bluff locks', () => {
+	it('keeps a list for each set, and moves the later ones down when a set goes', () => {
+		setupSelection.open('bluff-locks', 8);
+		setupSelection.setBluffLocks(2, ['deputy']);
+		setupSelection.setBluffLocks(0, ['sheriff']);
+		expect(setupSelection.bluffLocks(0)).toEqual(['sheriff']);
+		expect(setupSelection.bluffLocks(1)).toEqual([]);
+		setupSelection.removeBluffSet(1);
+		expect(setupSelection.bluffLocks(1)).toEqual(['deputy']);
+		setupSelection.open('another', 8);
+		expect(setupSelection.bluffLocks(0)).toEqual([]);
+		expect(setupSelection.of('bluff-locks')?.bluffLocks).toEqual([['sheriff'], ['deputy']]);
+	});
+});

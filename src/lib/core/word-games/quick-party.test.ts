@@ -3,6 +3,7 @@
  * other ppl did"): who may make each move, and that the guesser is never sent the word.
  */
 import { quickRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import {
@@ -19,7 +20,8 @@ const QUICK = quickRules();
 const PARTY = quickParty(QUICK);
 
 const none = () => 0;
-const table = () => PARTY.start({ seconds: 60, list: 'movies' }, ['Alex', 'Bea', 'Cal'], none, 0);
+const table = () =>
+	PARTY.start({ seconds: 60, ...listed('movies') }, ['Alex', 'Bea', 'Cal'], none, 0);
 const act = (game: QuickGame, by: Actor, action: QuickAction, now = 1000) =>
 	quickAct(game, by, action, none, now);
 function play(start: QuickGame, moves: [Actor, QuickAction][], now = 1000): QuickGame {
@@ -126,18 +128,18 @@ describe('a quick guessing game on each player’s own device', () => {
 		expect(parseQuickAction({ type: 'remark', at: 1 })).toEqual({ type: 'remark', at: 1 });
 		expect(parseQuickAction({ type: 'next', turn: 1 })).toEqual({ type: 'next', turn: 1 });
 
-		expect(parseQuickSetup(QUICK, { seconds: 60, list: 'movies' }, 2)).toEqual({
+		expect(parseQuickSetup(QUICK, { seconds: 60, ...listed('movies') }, 2)).toEqual({
 			seconds: 60,
-			list: 'movies'
+			...listed('movies')
 		});
 		expect(
 			parseQuickSetup(QUICK, { seconds: 60, list: 'own', ownWords: ['Moon'] }, 2)
 		).toBeTruthy();
 		for (const [bad, seats] of [
 			[null, 2],
-			[{ seconds: 60, list: 'movies' }, 1],
-			[{ seconds: 0, list: 'movies' }, 2],
-			[{ seconds: 99_999, list: 'movies' }, 2],
+			[{ seconds: 60, ...listed('movies') }, 1],
+			[{ seconds: 0, ...listed('movies') }, 2],
+			[{ seconds: 99_999, ...listed('movies') }, 2],
 			[{ seconds: 60 }, 2],
 			[{ seconds: 60, list: 'own', ownWords: [1] }, 2]
 		] as const)

@@ -70,7 +70,8 @@ const NO_ITEMS: WorkshopMine = {
 	teams: [],
 	invitations: [],
 	betas: {},
-	collaborators: {}
+	collaborators: {},
+	credited: {}
 };
 
 type Body = Record<string, unknown>;

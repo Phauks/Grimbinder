@@ -224,6 +224,6 @@ test('the menu leads to it, and Home has no button for it', async ({ page }) => 
 	// Trevor, 2026-12-17: "features should not have a button under new game".
 	await page.goto('/');
 	await expect(page.getByRole('main').getByRole('link', { name: 'Features' })).toHaveCount(0);
-	await goTo(page, 'App', 'Features');
+	await goTo(page, 'Help', 'Features');
 	await expect(page).toHaveURL(/\/features$/);
 });

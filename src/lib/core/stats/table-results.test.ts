@@ -1,3 +1,4 @@
+import { listed, QUESTION_KINDS } from '#lib/core/testing/word-games/lists.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	askRules,
@@ -36,7 +37,7 @@ import {
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const first = () => 0;
-const places = { players, rounds: 1, counts: {}, list: 'places' };
+const places = { players, rounds: 1, counts: {}, ...listed('places') };
 const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i] : []));
 
 describe('the games played without a board, by who won', () => {
@@ -67,7 +68,7 @@ describe('the games played without a board, by who won', () => {
 	it('Leading Question: a lost word has no winner; a caught Tipster loses to the Host and Regulars', () => {
 		const game = startAsk(
 			askRules('leading-question'),
-			{ players, list: 'places', seconds: 300 },
+			{ players, ...listed('places'), seconds: 300 },
 			first
 		);
 		expect(askResult(game)).toBeUndefined();
@@ -88,7 +89,7 @@ describe('the games played without a board, by who won', () => {
 
 	it('Moonword: the werewolves win by naming the Seer, the village by finding a werewolf', () => {
 		const game = allLooked(
-			startAsk(askRules('moonword'), { players, list: 'places', seconds: 240 }, first)
+			startAsk(askRules('moonword'), { players, ...listed('places'), seconds: 240 }, first)
 		);
 		const { roles } = game.round;
 		const found = askResult(nameSeat(foundWord(game, 0), roles.indexOf('seer')));
@@ -145,7 +146,7 @@ describe('the games played without a board, by who won', () => {
 		const game = startQuick(quickRules(), {
 			players: ['Alex', 'Bea'],
 			seconds: 60,
-			list: 'movies'
+			...listed('movies')
 		});
 		expect(quickResult(game, 'Player')).toBeUndefined();
 		const alex = { ...game, turn: { ...game.turn, words: [{ word: 'Jaws', got: true }] } };
@@ -155,7 +156,11 @@ describe('the games played without a board, by who won', () => {
 	});
 
 	it('Fool’s Gold: the most points wins once everyone has guessed', () => {
-		const game = startBluff(goldRules(), { players, turns: 1, kind: 'all' }, first);
+		const game = startBluff(
+			goldRules(),
+			{ players, turns: 1, kind: 'all', packs: QUESTION_KINDS },
+			first
+		);
 		const last = { ...game, points: players.map((_, seat) => (seat === 2 ? 5 : 1)) };
 		const done = { ...last, turn: { ...last.turn, phase: 'done' as const } };
 		expect(bluffResult(done, 'Player')).toBeUndefined();

@@ -55,23 +55,31 @@ async function take({ own: mine, from }: DeviceKeys): Promise<void> {
 let taken = Promise.resolve();
 
 type Frame = { data: ArrayBuffer };
-interface Transformer {
-	options: LockJob;
+interface Frames {
 	readable: ReadableStream<Frame>;
 	writable: WritableStream<Frame>;
+}
+/** A receiver's frames, from a browser that has only the older way (CallLock.opens). */
+export interface OldWork extends Frames {
+	job: LockJob;
+}
+interface Transformer extends Frames {
+	options: LockJob;
 	sendKeyFrameRequest?(): Promise<void>;
 }
 const scope = self as unknown as {
-	onmessage: ((event: MessageEvent<DeviceKeys>) => void) | null;
+	onmessage: ((event: MessageEvent<DeviceKeys | OldWork>) => void) | null;
 	onrtctransform: ((event: { transformer: Transformer }) => void) | null;
 };
 
 scope.onmessage = ({ data }) => {
+	if ('job' in data) return work(data.job, data);
 	taken = taken.then(() => take(data)).catch((error: unknown) => console.error('call lock', error));
 };
 
-scope.onrtctransform = ({ transformer }) => {
-	const job = transformer.options;
+scope.onrtctransform = ({ transformer }) => work(transformer.options, transformer);
+
+function work(job: LockJob, frames: Frames & Partial<Transformer>): void {
 	let count = 0;
 	let asked = 0;
 
@@ -85,12 +93,13 @@ scope.onrtctransform = ({ transformer }) => {
 		const opened = key && (await unlockFrame(data, key.key));
 		if (!opened && job.kind === 'video' && Date.now() - asked > ASK_AGAIN_MS) {
 			asked = Date.now();
-			transformer.sendKeyFrameRequest?.().catch(() => {});
+			// Without it (the older way), the picture's own decoder asks.
+			frames.sendKeyFrameRequest?.().catch(() => {});
 		}
 		return opened;
 	}
 
-	void transformer.readable
+	void frames.readable
 		.pipeThrough(
 			new TransformStream<Frame, Frame>({
 				async transform(frame, out) {
@@ -101,7 +110,7 @@ scope.onrtctransform = ({ transformer }) => {
 				}
 			})
 		)
-		.pipeTo(transformer.writable)
+		.pipeTo(frames.writable)
 		// It ends with the connection.
 		.catch(() => {});
-};
+}

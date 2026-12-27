@@ -1,6 +1,8 @@
 /** What an account wrote or made in the Workshop (worker/workshop.ts). */
+import { omit } from '../src/lib/core/engine/reduce/shared.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { countedOf } from './workshop-achievements.ts';
+import { creditsOf } from './workshop-credited.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
 import { followedBy } from './workshop-follows.ts';
 import { issuesBy } from './workshop-issues.ts';
@@ -10,6 +12,7 @@ export function writtenBy(sql: SqlStorage, account: string): WorkshopWritten {
 	return {
 		reviews: reviewsBy(sql, account),
 		issues: issuesBy(sql, account),
+		credits: creditsOf(sql, account).map((credit) => omit(credit, 'hidden')),
 		following: followedBy(sql, account),
 		countedAchievements: countedOf(sql, account)
 	};

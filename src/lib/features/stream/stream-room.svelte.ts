@@ -2,7 +2,8 @@
  * The page a game is streamed through (plan M175), as it sits in the room: it joins with its
  * link's secret, is told only what the room lets viewers see (core/stream), and receives, never
  * sends, the voices and cameras of those who said yes. The room decides who arrives
- * (worker/room-stream.ts); this shows what comes.
+ * (worker/room-stream.ts); this shows what comes. From the Storyteller's own computer it comes
+ * locked, always through our relay: nobody asked whoever streams to show that computer their address.
  */
 import {
 	arrived,
@@ -18,6 +19,7 @@ import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { StreamServerMessage } from '#lib/core/stream/stream-protocol.ts';
 import type { ShownStream } from '#lib/core/stream/stream-view.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+import { CallLock } from '#lib/features/voice/call-lock.ts';
 import { gathered } from '#lib/features/voice/call-media.ts';
 import type { RemoteMedia } from '#lib/features/voice/voice-call.svelte.ts';
 
@@ -37,6 +39,8 @@ export class StreamRoom {
 	readonly #socket: RoomSocket;
 	readonly #unlisten: () => void;
 	#pc: RTCPeerConnection | undefined;
+	/** Opens what arrives, while the Storyteller's own computer carries the call. */
+	#lock: CallLock | undefined;
 	#incoming: Record<string, IncomingTrack> = {};
 	/** Connecting or connected, or waiting to connect afresh. */
 	#joined = false;
@@ -81,7 +85,7 @@ export class StreamRoom {
 		this.#socket.stop();
 	}
 
-	#send(message: { type: string; sdp?: string }): void {
+	#send(message: { type: string; sdp?: string; locked?: true }): void {
 		// The room's own protocol doesn't list the call's messages.
 		this.#socket.send(message as never);
 	}
@@ -100,7 +104,10 @@ export class StreamRoom {
 				this.stop();
 				return;
 			case 'voice-ice':
-				this.#connect(message.iceServers);
+				this.#connect(message);
+				return;
+			case 'voice-keys':
+				this.#lock?.keys(message);
 				return;
 			case 'voice-offer':
 				this.#queue(async () => {
@@ -126,7 +133,7 @@ export class StreamRoom {
 
 	#join(): void {
 		this.#joined = true;
-		this.#send({ type: 'voice-join' });
+		this.#send({ type: 'voice-join', ...(CallLock.opens && { locked: true }) });
 	}
 
 	#leave(): void {
@@ -140,6 +147,8 @@ export class StreamRoom {
 	#close(): void {
 		this.#pc?.close();
 		this.#pc = undefined;
+		this.#lock?.stop();
+		this.#lock = undefined;
 		this.#tracks = NO_TRACKS;
 		this.#incoming = {};
 	}
@@ -155,12 +164,18 @@ export class StreamRoom {
 		}, after);
 	}
 
-	#connect(iceServers: RTCIceServer[]): void {
+	#connect({ iceServers, locked }: Extract<VoiceServerMessage, { type: 'voice-ice' }>): void {
 		this.#close();
-		const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
-		pc.addEventListener('track', ({ track, transceiver: { mid } }) => {
+		this.#lock = locked && new CallLock();
+		const pc = new RTCPeerConnection({
+			iceServers,
+			bundlePolicy: 'max-bundle',
+			...(locked && { iceTransportPolicy: 'relay', ...CallLock.connection })
+		});
+		pc.addEventListener('track', ({ track, receiver, transceiver: { mid } }) => {
 			const incoming = mid ? this.#incoming[mid] : undefined;
 			if (pc !== this.#pc || !mid || !incoming) return;
+			this.#lock?.open(receiver, incoming, track.kind as MediaKind);
 			const media: RemoteMedia = {
 				mid,
 				speaker: incoming.speaker,

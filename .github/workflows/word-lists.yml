@@ -48,7 +48,9 @@ jobs:
             npm run -s words:generate -- --views "$RUNNER_TEMP/views.tsv" --month "$MONTH" --write
             echo '```'
             echo
-            echo 'Read the changed words in `src/lib/core/word-games/generated-lists.json` before merging. Add any unfit word to `scripts/word-lists/blocklist.txt`.'
+            echo 'Read the changed words in `src/lib/core/testing/word-games/generated-lists.json` before merging. Add any unfit word to `scripts/word-lists/blocklist.txt`.'
+            echo
+            echo 'Players get these words from the word list data pack on the Workshop, so publish a new version of it after merging.'
           } | tee "$RUNNER_TEMP/summary.md"
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
         shell: bash
@@ -60,7 +62,7 @@ jobs:
           branch: word-lists/generated
           delete-branch: true
           add-paths: |
-            src/lib/core/word-games/generated-lists.json
+            src/lib/core/testing/word-games/generated-lists.json
             scripts/word-lists/sources.json
           commit-message: 'Rebuild the generated word lists'
           title: 'Word games: word lists rebuilt for ${{ env.MONTH }}'

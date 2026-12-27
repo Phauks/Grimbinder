@@ -32,6 +32,11 @@ export interface SelectionState {
 	 * still be in play"; 2026-10-22: taps and Clear keep them too). Only ever selected ones.
 	 */
 	locked: CharacterId[];
+	/**
+	 * Bluffs kept in their set through Random bluffs, taps and Clear, one list per bluff set
+	 * (Trevor, 2026-12-26: "Characters and bluffs should have identical button controls").
+	 */
+	bluffLocks: CharacterId[][];
 }
 
 function fresh(gameId: string, players = DEFAULT_PLAYERS): SelectionState {
@@ -40,7 +45,8 @@ function fresh(gameId: string, players = DEFAULT_PLAYERS): SelectionState {
 		players,
 		selection: {},
 		standIns: {},
-		locked: []
+		locked: [],
+		bluffLocks: []
 	};
 }
 
@@ -56,6 +62,11 @@ function parse(value: unknown): SelectionState | undefined {
 		// Saved before locks existed: none locked.
 		locked: Array.isArray(v.locked)
 			? v.locked.filter((id): id is CharacterId => typeof id === 'string' && !!v.selection?.[id])
+			: [],
+		bluffLocks: Array.isArray(v.bluffLocks)
+			? v.bluffLocks.map((set) =>
+					Array.isArray(set) ? set.filter((id): id is CharacterId => typeof id === 'string') : []
+				)
 			: []
 	};
 }
@@ -165,6 +176,20 @@ export const setupSelection = {
 	toggleLock(id: CharacterId) {
 		if (state.locked.includes(id)) state.locked = state.locked.filter((x) => x !== id);
 		else if (state.selection[id]) state.locked = [...state.locked, id];
+		save();
+	},
+	bluffLocks(set: number): readonly CharacterId[] {
+		return state.bluffLocks[set] ?? [];
+	},
+	setBluffLocks(set: number, ids: readonly CharacterId[]) {
+		state.bluffLocks = Array.from({ length: Math.max(set + 1, state.bluffLocks.length) }, (_, i) =>
+			i === set ? [...ids] : (state.bluffLocks[i] ?? [])
+		);
+		save();
+	},
+	/** A bluff set taken out: the later sets move down, their locks with them. */
+	removeBluffSet(set: number) {
+		state.bluffLocks = state.bluffLocks.filter((_, i) => i !== set);
 		save();
 	},
 	/** The locked characters with their copies: what Random starts from. */

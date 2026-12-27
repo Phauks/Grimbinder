@@ -1,3 +1,4 @@
+import { addDataPacks } from './game-files.ts';
 import { expect, test } from '@playwright/test';
 import { chooseGame, pickOption } from './new-game.ts';
 import { openDesigner, readJson } from './table-designer.ts';
@@ -16,6 +17,8 @@ interface WordFile {
 		vote: { until: string; points?: Record<string, number> };
 	};
 }
+
+test.beforeEach(({ page }) => addDataPacks(page));
 
 test('a card is changed as its player sees it, and the game is saved and picked', async ({
 	page

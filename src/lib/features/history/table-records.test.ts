@@ -1,3 +1,4 @@
+import { listed } from '#lib/core/testing/word-games/lists.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clueResult } from '#lib/core/stats/table-results.ts';
 import { startClues, voted } from '#lib/core/word-games/clues.ts';
@@ -9,7 +10,7 @@ import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
-const places = { players, rounds: 1, counts: {}, list: 'places' };
+const places = { players, rounds: 1, counts: {}, ...listed('places') };
 
 describe('the games played without a board, as History counts them', () => {
 	it('names a game from the Library and its teams in its own words', () => {
