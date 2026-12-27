@@ -134,7 +134,15 @@ import {
 	statsOf,
 	stopCounting
 } from './workshop-achievements.ts';
-import { addVersion, keptVersion, newerThan, versionsOf } from './workshop-versions.ts';
+import {
+	addVersion,
+	insertItem,
+	keptVersion,
+	newerThan,
+	newestOf,
+	versionsOf
+} from './workshop-versions.ts';
+import { Turns } from './turns.ts';
 import type {
 	AchievementStats,
 	Counted,
@@ -156,8 +164,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;
 	private readonly files: R2Bucket;
 	private readonly copies: R2Bucket;
-	/** The version of an item being published now, by the item, which the next one waits for. */
-	private readonly publishing = new Map<string, Promise<unknown>>();
+	/** One version of an item is published at a time, so each is told of the one before it. */
+	private readonly publishing = new Turns();
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
@@ -356,25 +364,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	 * Publishes as `author`: an item of theirs, of a team they are on, or one they work on. Its
 	 * owner's items may hold `room` bytes at once (security review W4; storage-room.ts).
 	 */
-	async publish(
-		author: string,
-		authorName: string,
-		item: WorkshopPublishRequest,
-		now: number,
-		room: number,
-		found: readonly FoundAccount[] = []
-	): Promise<WorkshopPublishResult> {
-		const publish = () => this.publishNow(author, authorName, item, now, room, found);
-		if (item.id === undefined) return publish();
-		// One version of an item at a time, so each is told of the one before it.
-		const before = this.publishing.get(item.id);
-		const mine = before ? before.then(publish, publish) : publish();
-		this.publishing.set(item.id, mine);
-		try {
-			return await mine;
-		} finally {
-			if (this.publishing.get(item.id) === mine) this.publishing.delete(item.id);
-		}
+	async publish(...args: Parameters<WorkshopApi['publish']>): Promise<WorkshopPublishResult> {
+		return this.publishing.take(args[2].id, () => this.publishNow(...args));
 	}
 
 	private async publishNow(
@@ -383,7 +374,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		item: WorkshopPublishRequest,
 		now: number,
 		room: number,
-		found: readonly FoundAccount[]
+		found: readonly FoundAccount[] = []
 	): Promise<WorkshopPublishResult> {
 		const sent = await readSent(item.pictures);
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
@@ -435,23 +426,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			if (this.itemsOf(owner) >= MAX_ITEMS_PER_AUTHOR) return { ok: false, reason: 'full' };
 			do id = newId();
 			while (this.row(id));
-			this.sql.exec(
-				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
-					languages, pictures, credits, author_name, listed, people_only, author, version, published,
-					updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				id,
-				item.kind,
-				...details,
-				ownerName,
-				...accessColumns(access),
-				owner,
-				version,
-				now,
-				now
-			);
+			const by = { author: owner, name: ownerName };
+			insertItem(this.sql, id, item.kind, details, by, access, now);
 		} else {
-			version = nextVersion(this.newest(id), item.update);
+			version = nextVersion(newestOf(this.sql, id), item.update);
 			this.sql.exec(
 				'UPDATE item SET author_name = ?, listed = ?, people_only = ? WHERE id = ?',
 				ownerName,
@@ -474,13 +452,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (kept) await retirePictures(this.stores, kept, now);
 		if (kept) pruneCredited(this.sql, kept);
 		return { ok: true, id, version };
-	}
-
-	/** The number of an item's newest version, a beta or not. */
-	private newest(id: string): number {
-		return this.sql
-			.exec<{ n: number }>('SELECT MAX(version) AS n FROM version WHERE item = ?', id)
-			.one().n;
 	}
 
 	/** Releases a beta version to everyone, for whoever works on the item; false when it can't be. */
@@ -559,7 +530,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row || row.hidden === 1) return 'gone';
 		if (this.role(row, account)) return 'yours';
-		const version = Math.min(review.version, this.newest(id));
+		const version = Math.min(review.version, newestOf(this.sql, id));
 		writeReview(this.sql, id, account, authorName, { ...review, version }, now);
 		return reviewsOf(this.sql, id, account);
 	}
@@ -597,7 +568,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	): Promise<number | undefined> {
 		const row = this.shown(id);
 		if (!row) return undefined;
-		const version = Math.min(issue.version, this.newest(id));
+		const version = Math.min(issue.version, newestOf(this.sql, id));
 		return openIssue(this.sql, id, account, authorName, { ...issue, version }, now);
 	}
 
