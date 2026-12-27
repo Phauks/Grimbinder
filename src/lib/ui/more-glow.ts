@@ -11,6 +11,9 @@ import { moreOf, watchScroll } from './watch-scroll.ts';
  * cover them, a tap goes through them, and nothing moves as they come and go (`.more-glow` in
  * base.css). Every box that scrolls up and down has this; `scripts/check-more-glow.ts` lists
  * the ones that don't yet.
+ *
+ * A line glows only for something that can be seen past its edge (Trevor, 2026-12-27: "it shows
+ * under every line, even single lines"), see `seenPast`.
  */
 export const moreGlow: Attachment<HTMLElement> = (box) => {
 	const parent = box.parentElement;
@@ -32,7 +35,10 @@ export const moreGlow: Attachment<HTMLElement> = (box) => {
 		const { start, end } = moreOf(box, 'y');
 		for (const line of edges) {
 			const top = line.dataset.edge === 'top';
-			line.toggleAttribute('data-on', scrolls && (top ? start : end));
+			line.toggleAttribute(
+				'data-on',
+				scrolls && (top ? start && seenPast(box, 'top') : end && seenPast(box, 'bottom'))
+			);
 			line.style.width = `${box.offsetWidth}px`; // px-ok: measured
 			line.style.maxHeight = `${box.offsetHeight / 3}px`; // px-ok: measured
 			move(line, 'left', box.offsetLeft - line.offsetLeft);
@@ -45,6 +51,26 @@ export const moreGlow: Attachment<HTMLElement> = (box) => {
 		for (const line of edges) line.remove();
 	};
 };
+
+/** How far a tap area can reach past what it belongs to: the 44px touch minimum (--tap-target). */
+const TAP_REACH = 44;
+
+/**
+ * Whether what is past an edge can be seen. A box also scrolls to things that can't be: the tap
+ * area of a name badge, which is taller than its line (CharacterBadge's `::before`), and the
+ * box's own empty padding. So a few pixels past the edge only count if words or a part of the
+ * box are there. A range over the box's contents takes those in, and no pseudo-element.
+ */
+function seenPast(box: HTMLElement, edge: 'top' | 'bottom'): boolean {
+	const top = edge === 'top';
+	const past = top ? box.scrollTop : box.scrollHeight - box.clientHeight - box.scrollTop;
+	if (past > TAP_REACH) return true;
+	const range = document.createRange();
+	range.selectNodeContents(box);
+	const seen = range.getBoundingClientRect();
+	const at = box.getBoundingClientRect();
+	return top ? seen.top < at.top - 1 : seen.bottom > at.bottom + 1;
+}
 
 /** Moves a line by what it is off by, whatever box its place is measured from. */
 function move(line: HTMLElement, side: 'left' | 'top', by: number) {
