@@ -20,13 +20,21 @@ export const gameForAsk = (game: Ruleset): string | Ruleset =>
 
 /**
  * What the Helper is sent of a character: only what it writes, so never a picture, which can be
- * megabytes, or a night number.
+ * megabytes, a night number, an almanac or who made it, since those are other people's names.
  */
 export function characterToSend(now: CharacterFields, game: Ruleset): Record<string, unknown> {
 	const written = new Set(helperRules(game).map((rule) => rule.key));
 	const rules = Object.entries(now.rules ?? {}).filter(([key]) => written.has(key));
 	const fields: CharacterFields = { ...now, image: '', rules: Object.fromEntries(rules) };
-	for (const key of ['otherImages', 'imageColour', 'firstNight', 'otherNight', 'setup'] as const)
+	for (const key of [
+		'otherImages',
+		'imageColour',
+		'firstNight',
+		'otherNight',
+		'setup',
+		'almanac',
+		'credit'
+	] as const)
 		delete fields[key];
 	if (!rules.length) delete fields.rules;
 	return characterEntry(fields);
