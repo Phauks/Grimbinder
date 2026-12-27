@@ -17,6 +17,9 @@ test('a report filed offline is kept through a restart and sent once when back o
 	page,
 	context
 }) => {
+	// The service worker first keeps the whole app, more than a busy machine can always fit in 30
+	// seconds with the rest.
+	test.slow();
 	// Trevor, 2026-10-27: "bug reports can be submitted offline, and will truly submit when
 	// back on network". Signed in, so the stored reports can be counted afterwards.
 	// The whole app is saved for offline first, some 500 files: 19 s of the 30 on a busy CI runner.

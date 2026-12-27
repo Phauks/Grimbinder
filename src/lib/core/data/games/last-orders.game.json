@@ -862,7 +862,7 @@
 						"info": true,
 						"seat": "any",
 						"notWithLabel": "Citizen",
-						"note": "The second, decoy player pointed at alongside the Citizens."
+						"note": "The second, decoy player pointed at alongside the Citizen."
 					}
 				},
 				"learns": {
@@ -952,7 +952,7 @@
 			"team": "townsfolk",
 			"ability": "Night 1: Learn a good player and their character. If the Beast kills them: You die too.",
 			"firstNightReminder": "Show them who is marked *GRANDCHILD*, then that player's token.",
-			"otherNightReminder": "Did the Beast kill the player marked *GRANDCHILD*? Then the Godparent dies as well. *DEAD*",
+			"otherNightReminder": "Did the Beast kill the player marked *GRANDCHILD*? Then the Godparent dies as well. :reminder:",
 			"reminders": ["Grandchild", "Dead"],
 			"firstNight": 74,
 			"otherNight": 97,
@@ -1009,7 +1009,17 @@
 					"why": "The grandchild is shown once; Dead marks tonight’s death and moves."
 				},
 				"reminderPlaceholders": {
-					"note": "The Godparent dies with her grandchild."
+					"note": "The Godparent dies with her grandchild.",
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
 				},
 				"staysAsleep": "other",
 				"nightOrder": {
@@ -1139,7 +1149,7 @@
 			"name": "Understudy",
 			"team": "townsfolk",
 			"ability": "Night 1: Learn 1 Citizen in play. When they die: If you were \"bluffing\" that you were that character, you gain its ability.",
-			"firstNightReminder": "Show the Citizen token marked *MAD*.",
+			"firstNightReminder": "Show the Citizen token marked *BLUFFING*.",
 			"reminders": ["Bluffing", "Has Ability"],
 			"firstNight": 54,
 			"rules": {
@@ -1335,8 +1345,8 @@
 			"name": "Piano Player",
 			"team": "townsfolk",
 			"ability": "Every night: Learn a number: how many of your two nearest living neighbours are evil.",
-			"firstNightReminder": "Hold up fingers for how many of their living neighbors are evil.",
-			"otherNightReminder": "Hold up fingers for how many of their living neighbors are evil.",
+			"firstNightReminder": "Hold up fingers for how many of their living neighbours are evil.",
+			"otherNightReminder": "Hold up fingers for how many of their living neighbours are evil.",
 			"firstNight": 62,
 			"otherNight": 100,
 			"rules": {
@@ -1620,8 +1630,8 @@
 			"name": "Temperance Speaker",
 			"team": "townsfolk",
 			"ability": "Every night: Pick 1 player. If they are a Henchman, they learn it. Every Henchman you have picked has no ability.",
-			"firstNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman, let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
-			"otherNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman, let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
+			"firstNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman: Let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
+			"otherNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman: Let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
 			"reminders": ["No Ability", "No Ability", "No Ability"],
 			"firstNight": 27,
 			"otherNight": 16,
@@ -1744,8 +1754,8 @@
 			"name": "Tumbleweed",
 			"team": "townsfolk",
 			"ability": "Every night: Pick 1 player. Learn their alignment. Setup: +0 to +2 more Tumbleweeds. One of the extra ones is drunk.",
-			"firstNightReminder": "With two or more in play, one of them is *DRUNK*. Wake each the Tumbleweed on their own. They pick a player: thumbs-up for good, thumbs-down for evil.",
-			"otherNightReminder": "Wake each the Tumbleweed on their own. They pick a player: thumbs-up for good, thumbs-down for evil.",
+			"firstNightReminder": "With two or more in play, choose one to be drunk. :reminder: Wake each Tumbleweed on their own. They pick a player: thumbs-up for good, thumbs-down for evil.",
+			"otherNightReminder": "Wake each Tumbleweed on their own. They pick a player: thumbs-up for good, thumbs-down for evil.",
 			"reminders": ["Drunk"],
 			"setup": true,
 			"special": [
@@ -1804,7 +1814,17 @@
 					"why": "The drunk Tumbleweed is decided at setup."
 				},
 				"reminderPlaceholders": {
-					"note": "With more than one Tumbleweed, one is drunk."
+					"note": "With more than one Tumbleweed, one is drunk.",
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Drunk",
+									"action": "place"
+								}
+							]
+						}
+					]
 				},
 				"nightOrder": {
 					"first": {
@@ -1825,8 +1845,8 @@
 			"name": "Rattlesnake Handler",
 			"team": "townsfolk",
 			"ability": "Every night: Pick 1 living player. If they are the Beast, you swap characters and alignments, and they are then poisoned.",
-			"firstNightReminder": "They pick a player. If it's the Beast, trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
-			"otherNightReminder": "They pick a player. If it's the Beast, trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
+			"firstNightReminder": "They pick a player. If it's the Beast: Trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
+			"otherNightReminder": "They pick a player. If it's the Beast: Trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
 			"reminders": ["Poisoned"],
 			"firstNight": 38,
 			"otherNight": 27,
@@ -2169,9 +2189,9 @@
 			"id": "tentrevivalist",
 			"name": "Tent Revivalist",
 			"team": "townsfolk",
-			"ability": "Every night: You take a living neighbour's alignment. Every day: If all good players choose to join your cult, your team wins.",
-			"firstNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
-			"otherNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
+			"ability": "Every night: You take a living neighbour's alignment. Every day: Invite the town to your revival. If every good player comes, your team wins.",
+			"firstNightReminder": "Decide whether they join a living neighbour's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
+			"otherNightReminder": "Decide whether they join a living neighbour's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
 			"firstNight": 86,
 			"otherNight": 122,
 			"rules": {
@@ -2722,7 +2742,7 @@
 			"name": "Jailer",
 			"team": "townsfolk",
 			"ability": "Nights 2+: Pick 1 player, not last night's. If they are the Beast, they learn who you are and do not wake tonight.",
-			"otherNightReminder": "They pick a player they didn't pick last night. :reminder: Let them sleep. If it's the Beast, wake them, show *THIS CHARACTER SELECTED YOU*, the Jailer token and who holds it, and don't wake them again tonight.",
+			"otherNightReminder": "They pick a player they didn't pick last night. :reminder: Let them sleep. If it's the Beast: Wake them, show *THIS CHARACTER SELECTED YOU*, the Jailer token and who holds it, and don't wake them again tonight.",
 			"reminders": ["Chosen"],
 			"otherNight": 43,
 			"rules": {
@@ -3623,7 +3643,7 @@
 					"why": "Marks that this character has used its once-per-game ability."
 				},
 				"reminderPlaceholders": {
-					"note": "A resurrected Citizens; the ability is used either way.",
+					"note": "A resurrected Citizen; the ability is used either way.",
 					"other": [
 						{
 							"tokens": [
@@ -4873,7 +4893,7 @@
 			"name": "Illusionist",
 			"team": "townsfolk",
 			"ability": "Always: The Beast believes you are a Henchman. Henchmen believe you are a Beast.",
-			"firstNightReminder": "When the Henchman players look for their Beast, show them the Illusionist as well. When the Beast looks for their Henchman players, show the Illusionist among them.",
+			"firstNightReminder": "When the Henchmen look for their Beast, show them the Illusionist as well. When the Beast looks for their Henchmen, show the Illusionist among them.",
 			"firstNight": 17,
 			"rules": {
 				"dayReminders": {
@@ -4949,7 +4969,7 @@
 			"team": "townsfolk",
 			"ability": "Always: Henchmen and the Beast do not learn each other. When you die: They learn each other that night.",
 			"firstNightReminder": "Leave out the steps where evil players meet. Wake only the Beast. Show *THESE CHARACTERS ARE NOT IN PLAY* and three good characters nobody has.",
-			"otherNightReminder": "If the Fog Bank died since last night, evil players meet now. Wake the Henchmen and show *THIS IS THE DEMON*, then who. Let them sleep. Wake the Beast and show *THESE ARE YOUR MINIONS*, then who.",
+			"otherNightReminder": "If the Fog Bank died since dawn: Wake the Henchmen, show *THIS IS THE BEAST*, then who. Let them sleep. Wake the Beast, show *THESE ARE YOUR HENCHMEN*, then who.",
 			"reminders": ["Evil Wakes"],
 			"firstNight": 15,
 			"otherNight": 13,
@@ -5328,6 +5348,18 @@
 						"stage": "learns",
 						"after": "matchmaker"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"firstNight": 68,
@@ -5685,6 +5717,31 @@
 						"stage": "learns",
 						"after": "matchmaker"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Heard Yes",
+									"action": "place"
+								},
+								{
+									"label": "Heard No",
+									"action": "place"
+								}
+							],
+							"either": true
+						},
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"otherNight": 114,
@@ -5896,6 +5953,18 @@
 						"stage": "kills",
 						"after": "rumourmonger"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"otherNight": 75,
@@ -5989,6 +6058,28 @@
 						"stage": "changes",
 						"after": "jackofalltrades"
 					}
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"firstNight": 18,
@@ -6121,6 +6212,18 @@
 						"stage": "learns",
 						"after": "matchmaker"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"otherNight": 115,
@@ -6281,6 +6384,18 @@
 						"stage": "kills",
 						"after": "rumourmonger"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"otherNight": 76,
@@ -6734,7 +6849,7 @@
 			"name": "Pretender",
 			"team": "outsider",
 			"ability": "Setup: You believe you are a Beast, but you are not. Always: The Beast knows who you are and whom you pick at night.",
-			"firstNightReminder": "With seven or more players, wake the Pretender as the Beast: show *THESE ARE YOUR MINIONS* and any players, then *THESE CHARACTERS ARE NOT IN PLAY* and any three good characters. Let them sleep. Wake the real Beast: show *YOU ARE* and their token, then *THIS PLAYER IS*, the Pretender token and who holds it.",
+			"firstNightReminder": "With seven or more players, wake the Pretender as the Beast: show *THESE ARE YOUR HENCHMEN* and any players, then *THESE CHARACTERS ARE NOT IN PLAY* and any three good characters. Let them sleep. Wake the real Beast: show *YOU ARE* and their token, then *THIS PLAYER IS*, the Pretender token and who holds it.",
 			"otherNightReminder": "Run the Pretender's turn as the Beast's. Let them sleep. Wake the real Beast and show the Pretender token, who holds it, then whoever the Pretender picked.",
 			"reminders": ["Chosen", "Chosen", "Chosen"],
 			"firstNight": 21,
@@ -7436,7 +7551,7 @@
 			"name": "Dentist",
 			"team": "outsider",
 			"ability": "If you died today or tonight: The Beast may pick 2 players, not another Beast, to swap characters.",
-			"otherNightReminder": "If the Dentist died since last night, wake the Beast and show *THIS CHARACTER SELECTED YOU* and the Dentist token. They may pick two players to trade characters. Wake each alone and show *YOU ARE* and their new token.",
+			"otherNightReminder": "If the Dentist died since last night: Wake the Beast and show *THIS CHARACTER SELECTED YOU* and the Dentist token. They may pick two players to trade characters. Wake each alone and show *YOU ARE* and their new token.",
 			"reminders": ["Haircuts Tonight"],
 			"otherNight": 79,
 			"rules": {
@@ -7507,7 +7622,7 @@
 			"name": "Tailor",
 			"team": "outsider",
 			"ability": "If you died today or tonight: The Henchman and Beast players may pick new Henchman and Beast characters.",
-			"otherNightReminder": "If the Tailor died, wake the Henchmen and Beast. Any may switch to another character of their type. Show each who does *YOU ARE* and their new token.",
+			"otherNightReminder": "If the Tailor died: Wake the Henchmen and Beast. Any may switch to another character of their type. Show each who does *YOU ARE* and their new token.",
 			"reminders": ["Tea Party Tonight"],
 			"otherNight": 78,
 			"rules": {
@@ -8053,6 +8168,16 @@
 								}
 							]
 						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
 					]
 				},
 				"setupPrep": {
@@ -8416,6 +8541,18 @@
 						"stage": "reacts",
 						"after": "retiredranger"
 					}
+				},
+				"reminderPlaceholders": {
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"otherNight": 86,
@@ -8550,7 +8687,7 @@
 				"setupPrep": {
 					"notes": [
 						{
-							"text": "Choose the Tempter’ secret word"
+							"text": "Choose the Tempter’s secret word"
 						}
 					],
 					"none": "its tokens are only used after the first night or when something happens"
@@ -10196,7 +10333,7 @@
 			"id": "nightowl",
 			"name": "Night Owl",
 			"team": "minion",
-			"ability": "Every night: You may open your eyes, and you wake when other evil players do.",
+			"ability": "Every night: You may open your eyes, and you are woken whenever another evil player is.",
 			"firstNightReminder": "They may keep their eyes open tonight. Wake them each time another evil player wakes.",
 			"otherNightReminder": "They may keep their eyes open tonight. Wake them each time another evil player wakes.",
 			"special": [
@@ -11640,6 +11777,60 @@
 						"stage": "impairs",
 						"after": "apothecary"
 					}
+				},
+				"reminderPlaceholders": {
+					"first": [
+						{
+							"tokens": [
+								{
+									"label": "Swapped",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Swapped",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					],
+					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Swapped",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Swapped",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "No Ability",
+									"action": "place"
+								}
+							]
+						}
+					]
 				}
 			},
 			"firstNight": 34,
@@ -12264,26 +12455,26 @@
 							"of": "self",
 							"type": "townsfolk"
 						},
-						"note": "The nearest Citizens each way round from the Plague Rider, alive or dead."
+						"note": "The nearest Citizen each way round from the Plague Rider, alive or dead."
 					}
 				},
 				"setupPrep": {
 					"reminders": [
 						{
 							"label": "Poisoned",
-							"text": "Put [Poisoned] on the nearest Citizens anticlockwise from the Plague Rider",
+							"text": "Put [Poisoned] on the nearest Citizen anticlockwise from the Plague Rider",
 							"target": {
 								"choose": "nearest-townsfolk-anticlockwise",
-								"choice": "the nearest Citizens anticlockwise"
+								"choice": "the nearest Citizen anticlockwise"
 							},
 							"reason": "The Plague Rider’s Citizen neighbour is poisoned"
 						},
 						{
 							"label": "Poisoned",
-							"text": "Put [Poisoned] on the nearest Citizens clockwise from the Plague Rider",
+							"text": "Put [Poisoned] on the nearest Citizen clockwise from the Plague Rider",
 							"target": {
 								"choose": "nearest-townsfolk-clockwise",
-								"choice": "the nearest Citizens clockwise"
+								"choice": "the nearest Citizen clockwise"
 							},
 							"reason": "The Plague Rider’s Citizen neighbour is poisoned"
 						}
@@ -12329,7 +12520,7 @@
 			"name": "Outlaw",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. If you pick yourself, a Henchman becomes the Outlaw.",
-			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves, give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* and that token.",
+			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves: Give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* and that token.",
 			"reminders": ["Dead"],
 			"otherNight": 47,
 			"rules": {
@@ -12842,7 +13033,7 @@
 			"name": "Bone Rancher",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. Henchmen you kill keep their ability and poison one Citizen neighbour. Setup: -1 Outcast.",
-			"otherNightReminder": "They pick a player to die. :reminder: A Henchman killed this way keeps their ability, and one of their two closest Citizen neighbors is poisoned. :reminder: :reminder:",
+			"otherNightReminder": "They pick a player to die. :reminder: A Henchman killed this way keeps their ability, and one of their two closest Citizen neighbours is poisoned. :reminder: :reminder:",
 			"reminders": [
 				"Dead",
 				"Has Ability",
@@ -12924,7 +13115,7 @@
 					"why": "A killed Henchman keeps its ability, and its Citizen neighbour stays poisoned."
 				},
 				"reminderPlaceholders": {
-					"note": "A kill; a killed Henchman keeps their ability and poisons a neighbouring Citizens.",
+					"note": "A kill; a killed Henchman keeps their ability and poisons a neighbouring Citizen.",
 					"other": [
 						{
 							"tokens": [
@@ -13061,7 +13252,7 @@
 			"id": "theposse",
 			"name": "The Posse",
 			"team": "demon",
-			"ability": "Nights 2+: A player may die. Always: Executions fail if only evil voted. You also read as a Henchman. Setup: Most players are The Posse.",
+			"ability": "Nights 2+: A player may die. Always: Executions need a good player's vote. You also read as a Henchman. Setup: Most players are The Posse.",
 			"otherNightReminder": "You may choose a player to die. :reminder:",
 			"reminders": ["Dead", "About To Die"],
 			"setup": true,
@@ -13308,7 +13499,7 @@
 			"name": "Wagon Master",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. Setup: Evil players sit in a row with you in the middle. +1 Henchman. Outcasts may change.",
-			"firstNightReminder": "Wake each neighbor of the Wagon Master who became a Henchman. Show *YOU ARE*, their Henchman token and a thumbs-down.",
+			"firstNightReminder": "Wake each neighbour of the Wagon Master who became a Henchman. Show *YOU ARE*, their Henchman token and a thumbs-down.",
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead"],
 			"setup": true,
@@ -13703,7 +13894,7 @@
 			"name": "Stampede",
 			"team": "demon",
 			"ability": "Day 3: Henchmen become Stampede. Each nominee dies but must nominate a living player at once. This must happen.",
-			"otherNightReminder": "Move the day count on by one. :reminder: On night 3, you may wake the Henchman players and show *YOU ARE* with the Stampede token.",
+			"otherNightReminder": "Move the day count on by one. :reminder: On night 3, you may wake the Henchmen and show *YOU ARE* with the Stampede token.",
 			"reminders": ["Day 1", "Day 2", "Day 3"],
 			"otherNight": 129,
 			"rules": {
@@ -13930,7 +14121,7 @@
 			"id": "doomsdaytrain",
 			"name": "Doomsday Train",
 			"team": "demon",
-			"ability": "Always: Everyone knows you are in play. If more than 1 good player is executed, evil wins. After day 5: Evil wins.",
+			"ability": "Always: Everyone knows you are in play. Evil wins once a second good player has been executed. After day 5: Evil wins.",
 			"firstNightReminder": "Tell everyone that the Doomsday Train is in play. :reminder:",
 			"otherNightReminder": "Move the day count on by one. :reminder: You may remind everyone that the Doomsday Train is in play.",
 			"reminders": ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Good Player Executed"],
@@ -14279,6 +14470,14 @@
 						}
 					],
 					"other": [
+						{
+							"tokens": [
+								{
+									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
 						{
 							"tokens": [
 								{
@@ -14712,6 +14911,14 @@
 							"tokens": [
 								{
 									"label": "Dead",
+									"action": "place"
+								}
+							]
+						},
+						{
+							"tokens": [
+								{
+									"label": "Two Tomorrow",
 									"action": "place"
 								}
 							]
@@ -15433,7 +15640,7 @@
 			"id": "seatinghostess",
 			"name": "Seating Hostess",
 			"team": "traveller",
-			"ability": "Every day: You may pick up to 3 pairs of players to swap seats. Always: Players may not leave their seats to talk in private.",
+			"ability": "Every day: You may pick up to 3 pairs of players to swap seats. Always: Nobody may leave their seat for a private talk.",
 			"rules": {
 				"dayReminders": {
 					"impairable": true,
@@ -15734,7 +15941,7 @@
 			"id": "comedian",
 			"name": "Comedian",
 			"team": "traveller",
-			"ability": "Every day: If you were funny today, you cannot die by exile.",
+			"ability": "Every day: If you made the town laugh today, you survive being exiled.",
 			"rules": {
 				"protects": {
 					"who": "self",
@@ -16042,7 +16249,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/four-leaf-clover.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "quietveterans",
@@ -16085,7 +16295,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/military-medal.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "honestmistake",
@@ -16141,7 +16354,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/pencil.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "houseexceptions",
@@ -16173,7 +16389,10 @@
 				"jinxesOnly": true
 			},
 			"image": "/data/icons/emoji/house.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "streetprophet",
@@ -16211,7 +16430,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/placard.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "teaparty",
@@ -16282,7 +16504,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/teapot.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "secondballot",
@@ -16323,7 +16548,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/ballot-box-with-ballot.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "crossedwire",
@@ -16358,7 +16586,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/electric-plug.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "devilsduel",
@@ -16403,7 +16634,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/angry-face-with-horns.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "shotgunbehindthebar",
@@ -16452,7 +16686,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/collision.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "swornpartners",
@@ -16509,7 +16746,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/linked-paperclips.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "looseheadcount",
@@ -16536,7 +16776,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/input-numbers.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "fairfight",
@@ -16567,7 +16810,10 @@
 				"limitsExtraEvil": true
 			},
 			"image": "/data/icons/emoji/boxing-glove.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "holdingfire",
@@ -16633,7 +16879,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/stop-sign.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "defencecounsel",
@@ -16694,7 +16943,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/shield.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "housebrew",
@@ -16747,7 +16999,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/clinking-beer-mugs.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "handdealt",
@@ -16776,7 +17031,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/spade-suit.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "duncehat",
@@ -16875,7 +17133,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/triangular-flag.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "secondwind",
@@ -16916,7 +17177,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/wind-face.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "twobartenders",
@@ -16933,7 +17197,10 @@
 				"twoStorytellers": true
 			},
 			"image": "/data/icons/emoji/clinking-glasses.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "doublebooking",
@@ -16966,7 +17233,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/calendar.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "markedformercy",
@@ -17079,13 +17349,16 @@
 				}
 			},
 			"image": "/data/icons/emoji/label.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "blankcards",
 			"name": "Blank Cards",
 			"team": "loric",
-			"ability": "Always: Players do not know their character or alignment. They learn them when they die.",
+			"ability": "Always: Nobody knows their own character or alignment until they die.",
 			"firstNightReminder": "Leave out the steps where evil players meet.",
 			"otherNightReminder": "Did a player die tonight? Then show them *YOU ARE*, their token, and a thumbs-up for good or a thumbs-down for evil.",
 			"setup": true,
@@ -17139,7 +17412,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/white-large-square.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "changeofstory",
@@ -17194,7 +17470,10 @@
 				}
 			},
 			"image": "/data/icons/emoji/open-book.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		},
 		{
 			"id": "sidequests",
@@ -17251,7 +17530,10 @@
 				"noteOn": "Goal"
 			},
 			"image": "/data/icons/emoji/bookmark-tabs.svg",
-			"imageColour": { "colour": "team", "noTeam": "#6d6a66" }
+			"imageColour": {
+				"colour": "team",
+				"noTeam": "#6d6a66"
+			}
 		}
 	],
 	"scripts": [

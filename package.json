@@ -31,6 +31,7 @@
 		"icons:characters": "node scripts/generate-character-icons.ts --write",
 		"captions:model": "node scripts/captions-model.ts",
 		"pictures:model": "node scripts/picture-model.ts",
+		"licences": "vite build && node scripts/licences.ts",
 		"parts:catalogue": "node scripts/generate-parts-catalogue.ts --write",
 		"format:freeze": "node scripts/freeze-format.ts",
 		"test:unit": "vitest",

@@ -41,7 +41,6 @@ const LONG_TODO: readonly string[] = [
 	'last-orders.game.json: .characters.assayer.jinxes.peepingtom.reason',
 	'last-orders.game.json: .characters.assayer.jinxes.blacklace.reason',
 	'last-orders.game.json: .characters.assayer.jinxes.nightowl.reason',
-	'last-orders.game.json: .characters.fogbank.otherNightReminder',
 	'last-orders.game.json: .characters.pretender.firstNightReminder',
 	'last-orders.game.json: .characters.dentist.otherNightReminder',
 	'last-orders.game.json: .characters.stagemanager.firstNightReminder',

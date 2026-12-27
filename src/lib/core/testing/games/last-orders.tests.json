@@ -59557,11 +59557,11 @@
 					"matches": [
 						{
 							"tokens": ["Poisoned"],
-							"target": "the nearest Citizens anticlockwise"
+							"target": "the nearest Citizen anticlockwise"
 						},
 						{
 							"tokens": ["Poisoned"],
-							"target": "the nearest Citizens clockwise"
+							"target": "the nearest Citizen clockwise"
 						}
 					]
 				}
@@ -84662,7 +84662,7 @@
 							"characterId": "pianoplayer",
 							"seatId": "@strangertomyself"
 						},
-						"reminder": "Hold up fingers for how many of their living neighbors are evil."
+						"reminder": "Hold up fingers for how many of their living neighbours are evil."
 					}
 				},
 				{
