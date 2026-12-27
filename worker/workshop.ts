@@ -134,7 +134,7 @@ import {
 	statsOf,
 	stopCounting
 } from './workshop-achievements.ts';
-import { addVersion, keptVersion, versionsOf } from './workshop-versions.ts';
+import { addVersion, keptVersion, newerThan, versionsOf } from './workshop-versions.ts';
 import type {
 	AchievementStats,
 	Counted,
@@ -156,6 +156,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;
 	private readonly files: R2Bucket;
 	private readonly copies: R2Bucket;
+	/** The version of an item being published now, by the item, which the next one waits for. */
+	private readonly publishing = new Map<string, Promise<unknown>>();
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
@@ -362,6 +364,27 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		room: number,
 		found: readonly FoundAccount[] = []
 	): Promise<WorkshopPublishResult> {
+		const publish = () => this.publishNow(author, authorName, item, now, room, found);
+		if (item.id === undefined) return publish();
+		// One version of an item at a time, so each is told of the one before it.
+		const before = this.publishing.get(item.id);
+		const mine = before ? before.then(publish, publish) : publish();
+		this.publishing.set(item.id, mine);
+		try {
+			return await mine;
+		} finally {
+			if (this.publishing.get(item.id) === mine) this.publishing.delete(item.id);
+		}
+	}
+
+	private async publishNow(
+		author: string,
+		authorName: string,
+		item: WorkshopPublishRequest,
+		now: number,
+		room: number,
+		found: readonly FoundAccount[]
+	): Promise<WorkshopPublishResult> {
 		const sent = await readSent(item.pictures);
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
 		if (missing) return { ok: false, reason: 'needs-missing' };
@@ -396,6 +419,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (row && creditsTakenOff(row, item.credits)) return { ok: false, reason: 'taken-off' };
 		const refused = row && (await whoRefused(this.sql, row.id, found));
 		if (refused) return { ok: false, reason: 'who', who: refused };
+		const newer = row && newerThan(this.sql, row.id, item.over, authorName);
+		if (newer) return { ok: false, reason: 'newer', ...newer };
 		const details = detailsOf(
 			item,
 			sent.names ? JSON.stringify(sent.names) : (row?.pictures ?? null),

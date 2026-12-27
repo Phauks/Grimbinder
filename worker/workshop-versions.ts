@@ -25,6 +25,26 @@ export function addVersion(
 	);
 }
 
+/**
+ * The item's newest version and who published it, when it isn't `over`, the one a new version is
+ * to take the place of (Trevor, 2026-12-27): publishing would hide someone's changes. A device
+ * that doesn't know which one it started from is told of other people's alone.
+ */
+export function newerThan(
+	sql: SqlStorage,
+	item: string,
+	over: number | undefined,
+	author: string
+): { newest: number; by: string } | undefined {
+	const [last] = sql.exec<{ version: number; by_name: string }>(
+		'SELECT version, by_name FROM version WHERE item = ? ORDER BY version DESC LIMIT 1',
+		item
+	);
+	if (!last || last.version === over) return undefined;
+	if (over === undefined && last.by_name === author) return undefined;
+	return { newest: last.version, by: last.by_name };
+}
+
 /** The newest first; its beta versions too for whoever tests them. */
 export function versionsOf(sql: SqlStorage, item: string, tester: boolean): WorkshopVersion[] {
 	return sql

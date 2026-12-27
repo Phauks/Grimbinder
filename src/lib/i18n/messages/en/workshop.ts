@@ -326,6 +326,8 @@ export const workshop = {
 	'workshop.publish.needsAccount': 'Sign in to publish.',
 	'workshop.publish.needsUsername': 'Choose a username to publish. It shows as the author.',
 	'workshop.publish.toAccount': 'Account',
+	'workshop.publish.newer.title': '{name} published {version} after you started',
+	'workshop.publish.newer.body': 'Yours doesn’t have their changes, and it’ll replace theirs.',
 	'workshop.publish.refused.not-found': 'The item you published this as no longer exists.',
 	'workshop.publish.refused.not-yours': 'Another account published this item.',
 	'workshop.publish.refused.kind-changed': 'You published it as a different kind of item.',
