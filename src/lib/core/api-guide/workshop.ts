@@ -239,7 +239,7 @@ export const ITEM_CALL: ApiCall = {
 			fields: rows<WorkshopVersion>({
 				version: { type: 'version', about: 'Its number.' },
 				at: { type: 'time', about: 'When it was published.' },
-				notes: { type: 'text', about: 'What’s new in it.' },
+				notes: { type: 'text', about: 'What changed in it.' },
 				kept: { type: 'true or false', about: 'Whether its file can still be downloaded.' },
 				beta: { type: 'true', optional: true, about: 'Only beta testers have it.' },
 				by: { type: 'text', optional: true, about: 'Who published it.' },
@@ -435,7 +435,7 @@ const PUBLISH_FIELDS: CallFields = {
 		ai: { type: 'list of text', about: AI_ABOUT, values: AI_VALUES },
 		notes: {
 			type: 'text',
-			about: `What’s new in this version, up to ${MAX_NOTES} characters. It can be empty.`
+			about: `What changed in this version, up to ${MAX_NOTES} characters. It can be empty.`
 		},
 		access: {
 			type: 'text',

@@ -132,7 +132,7 @@ test('an update found as the app opens shows its download, and the app starts on
 	await progress(page, 1_100_000, 1_800_000);
 	await expect(screen.getByText('1.1 MB of 1.8 MB')).toBeVisible();
 	await expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '61');
-	await expect(screen.getByRole('heading', { name: 'What' })).toBeVisible();
+	await expect(screen.getByRole('heading', { name: /^Updates/ })).toBeVisible();
 	await expect(screen.getByText('A newer change')).toBeVisible();
 	await expectWayBack(page);
 	const button = (await screen.getByRole('button').boundingBox())!;

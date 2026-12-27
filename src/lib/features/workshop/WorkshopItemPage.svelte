@@ -209,7 +209,7 @@
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
-	/** The versions after the Library's, newest first, for Update's What's new. */
+	/** The versions after the Library's, newest first, for Update's list. */
 	const newer = $derived(
 		have === undefined
 			? []
