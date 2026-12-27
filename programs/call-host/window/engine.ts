@@ -1,17 +1,40 @@
-/** What Tauri puts on the page (`withGlobalTauri` in ../app/tauri.conf.json). */
+/** What the app's own side answers here (programs/app/native/src/carry.rs, capabilities/call.json). */
 interface Tauri {
-	core: { invoke: <T>(command: string, args?: Record<string, unknown>) => Promise<T> };
-	event: { listen: (name: string, on: (event: { payload: string }) => void) => Promise<unknown> };
+	invoke: <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 }
 
-const tauri = (): Tauri => (window as unknown as { __TAURI__: Tauri }).__TAURI__;
+const ask = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
+	(window as unknown as { __TAURI_INTERNALS__: Tauri }).__TAURI_INTERNALS__.invoke<T>(
+		`plugin:saloon|${command}`,
+		args
+	);
 
-/** Calls `hear` with every line of the engine's: first the ones it said before this page opened. */
-export async function engineLines(hear: (line: string) => void): Promise<void> {
-	await tauri().event.listen('engine', ({ payload }) => hear(payload));
-	for (const line of await tauri().core.invoke<string[]>('said')) hear(line);
+/**
+ * Calls `hear` with the engine's last word of each kind, every second, as it says its figures, and
+ * `wonder` with what a link asks for.
+ */
+export function engineLines(
+	hear: (line: string) => void,
+	wonder: (question: Question | null) => void
+): void {
+	const read = async () => {
+		wonder(await ask<Question | null>('carry_asks'));
+		for (const line of await ask<string[]>('carry_said')) hear(line);
+	};
+	void read();
+	setInterval(() => void read(), 1000);
 }
 
-export function tellEngine(what: 'stop' | 'awake', on = false): void {
-	void tauri().core.invoke('tell', { what, on });
+/** What a link asks for, until this window has an answer (programs/app/native/src/links.rs). */
+export interface Question {
+	id: number;
+	code: string;
+	/** Another call runs here, and this one would take its place. */
+	instead: boolean;
 }
+export const sayYes = (id: number): Promise<void> => ask('carry_yes', { id });
+/** Closes the window too, unless it shows a call from before. */
+export const sayNo = (): Promise<void> => ask('carry_no');
+
+export const stopCall = (): Promise<void> => ask('carry_stop');
+export const keepAwake = (on: boolean): Promise<void> => ask('carry_awake', { on });

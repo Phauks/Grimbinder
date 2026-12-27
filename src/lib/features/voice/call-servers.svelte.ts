@@ -18,6 +18,8 @@ import { deviceKey } from '#lib/features/room/room-memory.svelte.ts';
 
 /** A program that hasn't reached the room this long after its link isn't on this computer. */
 const OPEN_MS = 20_000;
+/** Our own app asks the person first, so they get this long. */
+const ANSWER_MS = 120_000;
 /** A pick shows as picked this long at most while the room says where the call is. */
 const PICK_MS = 2000;
 
@@ -89,14 +91,14 @@ export class CallServersHere {
 		});
 	}
 
-	/** Offers this computer; false when its program couldn't be opened. */
+	/** Offers this computer; false when nothing here took the call. */
 	async offer(): Promise<boolean> {
 		const { code, host } = this.#room;
 		const own = host && code ? ownHostKey(code).host : code && deviceKey(code);
 		if (!code || !own || this.offering || !(await ensureAdult('call-host'))) return true;
 		this.offering = true;
 		const asked = await openProgram(code, own).catch(() => false);
-		const until = Date.now() + OPEN_MS;
+		const until = Date.now() + (programHere.asks ? ANSWER_MS : OPEN_MS);
 		while (asked && this.offering && Date.now() < until)
 			await new Promise((later) => setTimeout(later, 250));
 		const failed = this.offering;

@@ -1,7 +1,7 @@
-// The engine of the program that carries a room's call on the Storyteller's own computer (plan
-// M197). The window (../app) starts it, tells it what to do in lines of JSON on its input, and
+// The engine that carries a room's call on someone's own computer (plan M197). Our app starts it
+// (../carrier), tells it what to do in lines of JSON on its input, and
 // hears what happens in lines of JSON on its output. It ends when its input does, so it never
-// outlives the window.
+// outlives the app.
 //
 // It dials out to the room (room.go) and answers what the room would ask our call service
 // (call.go), so nothing on a home network has to accept a web connection. Voices and pictures go
@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-// What the window asks for.
+// What the app asks for.
 type command struct {
 	Do   string `json:"do"` // host, stop, awake or speed
 	Site string `json:"site"`

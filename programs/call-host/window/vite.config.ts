@@ -4,14 +4,15 @@ import { defineConfig } from 'vite';
 import { readBuildInfo } from '../../../build-info.ts';
 
 /**
- * The page in the call host program's window (plan M197), from the app's own components:
- * `npm run host:window`. All the English comes with it, as it opens from the computer's disk.
+ * The app's small window while this computer carries a call for a game in a browser (plan M205), from
+ * the site's own components: `npm run call:window`. It opens from the computer's disk, so all the
+ * English comes with it.
  */
 export default defineConfig({
 	root: import.meta.dirname,
 	base: './',
 	publicDir: false,
-	build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 4000 },
+	build: { outDir: '../../app/www/call', emptyOutDir: true, chunkSizeWarningLimit: 4000 },
 	define: { __BUILD_INFO__: JSON.stringify(readBuildInfo()) },
 	plugins: [
 		svelte({ configFile: false, compilerOptions: { runes: true } }),

@@ -1,5 +1,5 @@
 /**
- * Our own app's installers and updates for Windows and Mac (plan M205). The workflow that builds
+ * Our own app's installers for computers, and its updates for Windows and Mac (plan M205). The workflow that builds
  * them on `main` puts them here (.github/workflows/app.yml), and they are signed as they come, so
  * an app installs nothing we didn't build. The key is made here the first time it is needed and
  * never leaves, so there is no secret to set up; the app is built with its public half.

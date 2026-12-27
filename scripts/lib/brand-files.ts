@@ -63,13 +63,6 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 		{ place: /options: \[(?<value>[^\]]*)\]/, value: SITE_URL },
 		{ place: /options: \[[^\]]*\]\n\s*default: (?<value>\S+)/, value: SITE_URL }
 	],
-	'programs/call-host/app/tauri.conf.json': [
-		{ place: /"productName": "(?<value>[^"]*)"/, value: `${BRAND.shortName} Host` },
-		{ place: /"title": "(?<value>[^"]*)"/, value: `${BRAND.shortName} Host` }
-	],
-	'programs/call-host/app/src/main.rs': [
-		{ place: /const SITE: &str = "(?<value>[^"]*)"; \/\/ brand: site/, value: SITE_URL }
-	],
 	'programs/app/tauri.conf.json': [
 		{ place: /"productName": "(?<value>[^"]*)"/, value: BRAND.shortName },
 		{ place: /ipc\.localhost (?<value>[^"]*)"/, value: SITE_URL },
