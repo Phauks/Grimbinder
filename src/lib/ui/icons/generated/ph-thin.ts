@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_thin from '~icons/ph/address-book-thin';
 import ph_anchor_thin from '~icons/ph/anchor-thin';
+import ph_app_window_thin from '~icons/ph/app-window-thin';
 import ph_archive_thin from '~icons/ph/archive-thin';
 import ph_armchair_thin from '~icons/ph/armchair-thin';
 import ph_arrow_arc_left_thin from '~icons/ph/arrow-arc-left-thin';
@@ -81,6 +82,7 @@ import ph_club_thin from '~icons/ph/club-thin';
 import ph_code_thin from '~icons/ph/code-thin';
 import ph_coffee_thin from '~icons/ph/coffee-thin';
 import ph_coin_thin from '~icons/ph/coin-thin';
+import ph_command_thin from '~icons/ph/command-thin';
 import ph_compass_thin from '~icons/ph/compass-thin';
 import ph_copy_thin from '~icons/ph/copy-thin';
 import ph_copy_simple_thin from '~icons/ph/copy-simple-thin';
@@ -174,6 +176,7 @@ import ph_link_thin from '~icons/ph/link-thin';
 import ph_link_break_thin from '~icons/ph/link-break-thin';
 import ph_link_simple_thin from '~icons/ph/link-simple-thin';
 import ph_link_simple_break_thin from '~icons/ph/link-simple-break-thin';
+import ph_linux_logo_thin from '~icons/ph/linux-logo-thin';
 import ph_list_thin from '~icons/ph/list-thin';
 import ph_list_bullets_thin from '~icons/ph/list-bullets-thin';
 import ph_list_checks_thin from '~icons/ph/list-checks-thin';
@@ -334,6 +337,7 @@ import ph_youtube_logo_thin from '~icons/ph/youtube-logo-thin';
 const icons: IconMap = {
 	'ph:address-book-thin': ph_address_book_thin,
 	'ph:anchor-thin': ph_anchor_thin,
+	'ph:app-window-thin': ph_app_window_thin,
 	'ph:archive-thin': ph_archive_thin,
 	'ph:armchair-thin': ph_armchair_thin,
 	'ph:arrow-arc-left-thin': ph_arrow_arc_left_thin,
@@ -413,6 +417,7 @@ const icons: IconMap = {
 	'ph:code-thin': ph_code_thin,
 	'ph:coffee-thin': ph_coffee_thin,
 	'ph:coin-thin': ph_coin_thin,
+	'ph:command-thin': ph_command_thin,
 	'ph:compass-thin': ph_compass_thin,
 	'ph:copy-thin': ph_copy_thin,
 	'ph:copy-simple-thin': ph_copy_simple_thin,
@@ -506,6 +511,7 @@ const icons: IconMap = {
 	'ph:link-break-thin': ph_link_break_thin,
 	'ph:link-simple-thin': ph_link_simple_thin,
 	'ph:link-simple-break-thin': ph_link_simple_break_thin,
+	'ph:linux-logo-thin': ph_linux_logo_thin,
 	'ph:list-thin': ph_list_thin,
 	'ph:list-bullets-thin': ph_list_bullets_thin,
 	'ph:list-checks-thin': ph_list_checks_thin,

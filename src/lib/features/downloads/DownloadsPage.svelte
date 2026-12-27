@@ -133,6 +133,7 @@
 	type AppRow = keyof typeof APP_ROWS;
 	const appRow = (id: AppRow, version?: string): Kept => ({
 		path: appFilePath(id, version),
+		system: id === 'mac' ? 'mac' : 'windows',
 		name: words(APP_ROWS[id].name),
 		short: APP_ROWS[id].short,
 		file: APP_ROWS[id].file,
@@ -148,6 +149,7 @@
 	const appFiles = APP_ORDER.map((id) => appRow(id));
 	const programs = systems.map((each): Kept => ({
 		path: programPath(each),
+		system: each,
 		name: words(PROGRAMS[each].name),
 		short: PROGRAMS[each].short,
 		file: PROGRAMS[each].file,
@@ -165,7 +167,7 @@
 			at,
 			files: APP_ORDER.flatMap((id) => {
 				const one = kept.find(({ file }) => file === id);
-				return one ? [{ ...appRow(id, version), size: one.size }] : [];
+				return one ? [{ ...appRow(id, version), size: one.size, hash: one.hash }] : [];
 			})
 		}));
 	}
@@ -259,7 +261,7 @@
 		{/each}
 	</div>
 	{#if computer}
-		<Versions {system} {appFiles} {programs} {past} {about} {download} />
+		<Versions {appFiles} {programs} {past} {about} {download} />
 	{/if}
 </Page>
 
