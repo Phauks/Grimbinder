@@ -78,7 +78,6 @@ test.describe('on a computer', () => {
 		const ofApp = { 'App-Version': '1.0.7', 'File-SHA256': HASH };
 		await page.route('**/api/app/file/**', file(11_400_000, ofApp));
 		await page.route('**/api/app/file/windows-zip', file(12_100_000, ofApp));
-		await page.route('**/api/call-host/program/*', file(9_800_000));
 		await page.route('**/api/app/versions', (route) =>
 			route.fulfill({
 				json: [
@@ -130,17 +129,17 @@ test.describe('on a computer', () => {
 		await downloads(page.getByTestId('download-app-windows'), '/api/app/file/windows');
 		await downloads(page.getByTestId('download-app-windows-zip'), '/api/app/file/windows-zip');
 
-		const [app, host] = await main.getByTestId('downloads-versions').all();
+		// One download for everyone (Trevor, 2026-12-27: "I only want one download").
+		const app = main.getByTestId('downloads-versions');
 		await expect(app.getByRole('listitem')).toHaveText([
-			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac/s,
+			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac.*Linux/s,
 			/^1\.0\.6 Dec 30, 2026.*Windows\s*11\.3 MB · \.exe/s
 		]);
-		await expect(host.getByRole('listitem')).toHaveText([/Windows\s*9\.8 MB · \.exe.*Mac.*Linux/s]);
 		await downloads(
 			app.getByRole('listitem').nth(1).getByRole('button', { name: 'Download Windows' }),
 			'/api/app/file/windows/1.0.6'
 		);
-		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(3);
+		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(4);
 	});
 
 	// Trevor (2026-12-27): "allow users to use the app to do the hash check".
@@ -159,7 +158,6 @@ test.describe('on a computer', () => {
 				body: bytes
 			});
 		await page.route('**/api/app/file/*', serve(Buffer.from('another system')));
-		await page.route('**/api/call-host/program/*', serve(Buffer.from('the call program')));
 		await page.route('**/api/app/file/windows', serve(newest));
 		await page.route('**/api/app/versions', (route) =>
 			route.fulfill({
@@ -212,7 +210,7 @@ test.describe('on a computer', () => {
 
 	test('says when it can’t check a file', async ({ page }) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
-		await page.route(/api\/(app|call-host)\//, (route) => route.abort());
+		await page.route('**/api/app/**', (route) => route.abort());
 		await page.goto('/downloads');
 		const box = page.getByTestId('downloads-check');
 		await box
@@ -225,14 +223,15 @@ test.describe('on a computer', () => {
 test.describe('on a Linux computer', () => {
 	test.use({ userAgent: AGENT('X11; Linux x86_64'), isMobile: false, hasTouch: false });
 
-	test('gives hosts the program, as our own app has no calls there', async ({ page }) => {
+	test('offers our own app, and says what it lacks there', async ({ page }) => {
 		test.skip(test.info().project.name !== 'tablet', 'one desktop run is enough');
 		await page.goto('/downloads');
-		await expect(page.getByTestId('download-linux')).toBeEnabled();
+		await expect(page.getByTestId('download-app-linux')).toBeEnabled();
 		await expect(page.getByTestId('download-app-windows')).toHaveCount(0);
 		await expect(row(page, 'Voice and video calls').getByRole('cell')).toHaveText([
 			'Included',
 			'No'
 		]);
+		await expect(row(page, 'Updates itself').getByRole('cell')).toHaveText(['Included', 'No']);
 	});
 });

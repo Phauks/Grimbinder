@@ -7,8 +7,8 @@ on:
   pull_request:
     paths:
       - 'programs/app/**'
-      - 'programs/call-host/carrier/**'
-      - 'programs/call-host/engine/**'
+      - 'programs/call-host/**'
+      - 'src/lib/features/call-host/**'
       - '.github/workflows/app.yml'
       - 'static/icons/**'
       - 'scripts/put-app.ts'
@@ -17,8 +17,8 @@ on:
     branches: [main]
     paths:
       - 'programs/app/**'
-      - 'programs/call-host/carrier/**'
-      - 'programs/call-host/engine/**'
+      - 'programs/call-host/**'
+      - 'src/lib/features/call-host/**'
       - '.github/workflows/app.yml'
       - 'static/icons/**'
       - 'scripts/put-app.ts'
@@ -64,8 +64,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+          cache: npm
       - uses: actions/setup-go@v6
-        if: runner.os != 'Linux'
         with:
           go-version-file: programs/call-host/engine/go.mod
           cache-dependency-path: programs/call-host/engine/go.sum
@@ -84,11 +84,14 @@ jobs:
             programs/app/target
           key: app-${{ matrix.target }}-${{ hashFiles('programs/app/Cargo.lock') }}
       - run: npm ci && npm run icons
-      # Linux has no calls in its web engine, so nobody hosts one from there.
-      - name: Build the call engine
-        if: runner.os != 'Linux'
-        run: ../call-host/engine.sh ${{ matrix.target }}
-      - run: cargo test
+      - name: Test the call engine
+        working-directory: programs/call-host/engine
+        run: go vet . && go test ./...
+      - name: Build the call engine, and the window for a call from a browser
+        run: |
+          ../call-host/engine.sh ${{ matrix.target }}
+          (cd ../.. && npm ci && npm run call:window)
+      - run: cargo test -p saloon-app -p call-carrier
       - name: Build the installers
         run: |
           # The cache can bring an older version's.
@@ -281,6 +284,6 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v7
         with:
-          pattern: app-{Windows,Mac}
+          pattern: app-{Windows,Mac,Linux}
           path: installers
       - run: node scripts/put-app.ts installers "$APP_VERSION"

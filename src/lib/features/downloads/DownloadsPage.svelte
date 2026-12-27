@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
-	import { appFilePath } from '#lib/core/protocol/app-files.ts';
+	import { appFilePath, type ComputerSystem } from '#lib/core/protocol/app-files.ts';
 	import { UPLOAD_SHARE, uploadFor } from '#lib/core/sync/call-upload.ts';
 	import { megabytes } from './megabytes.ts';
-	import { thisSystem } from '#lib/features/call-host/program-here.svelte.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import InstallSteps from '#lib/features/settings/InstallSteps.svelte';
@@ -44,6 +43,11 @@
 
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
+	/** This computer's system, from its browser. */
+	function thisSystem(): ComputerSystem {
+		if (/Windows/.test(navigator.userAgent)) return 'windows';
+		return /Mac OS X|Macintosh/.test(navigator.userAgent) ? 'mac' : 'linux';
+	}
 	const computer = thisPlatform() === 'desktop';
 	const device: Device = computer ? 'computer' : isIos(thisBrowser()) ? 'ios' : 'android';
 	const system = thisSystem();
@@ -79,7 +83,7 @@
 			android: ['downloads.has.noBar'],
 			computer: ['downloads.has.window']
 		}[device] as MessageKey[]),
-		'downloads.has.updates'
+		...((noCalls ? [] : ['downloads.has.updates']) as MessageKey[])
 	];
 	const groups: ComparisonGroup[] = [
 		{
@@ -87,6 +91,8 @@
 			rows: [
 				hd,
 				...(noCalls ? [[t('downloads.has.calls'), true, false] as ComparisonRow] : []),
+				// A .deb would ask for a password each time (programs/app/src/update.rs).
+				...(noCalls ? [[t('downloads.has.updates'), true, false] as ComparisonRow] : []),
 				[t('downloads.has.notify'), true, { when: t('downloads.has.notifyIf') }],
 				// A Home Screen app on an iPhone leaves links to Safari.
 				...(device === 'ios' ? [] : [soon('downloads.has.links')])

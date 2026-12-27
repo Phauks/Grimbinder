@@ -1,42 +1,57 @@
 /**
- * The program that carries a room's call on this computer (plan M197): whether this computer has
- * had it, opening it for a room, and its installers.
+ * What carries a room's call on this computer (plan M197): our own app (plan M205), or the program
+ * people had before the app did it, which is no longer offered (Trevor, 2026-12-27: "I only want
+ * one download"). No browser can tell what is installed, so this one remembers what it downloaded.
  */
+import { APP_SCHEME } from '#lib/core/protocol/app-files.ts';
+import { appDownloaded, appKept, appLost } from '#lib/ui/app-here.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import { programPath, type ProgramSystem } from '#lib/core/sync/call-host.ts';
-import { downloadInstaller, follow } from '#lib/ui/installer.ts';
+import { follow } from '#lib/ui/installer.ts';
 import { appCan, askApp } from '#lib/ui/own-app.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
-/** What opens the program (`programs/call-host/app/tauri.conf.json`). */
-const SCHEME = 'grim-games-host';
-const KEY = 'grim-games:call-program:v1';
+/** What opens the program. */
+const PROGRAM_SCHEME = 'grim-games-host';
+const PROGRAM_KEY = 'grim-games:call-program:v1';
 
-/** The room this computer was last offered to, and the key its program has there. */
+/** The room this computer was last offered to, and the key it has there. */
 const OFFER_KEY = 'grim-games:call-offer:v1';
 
-let had = $state(readStored(KEY) === true);
+const read = () => ({ app: appKept(), program: readStored(PROGRAM_KEY) === true });
+let had = $state.raw(read());
 // The Downloads page opens in a tab of its own, and a download there counts here at once.
-globalThis.addEventListener?.('storage', () => (had = readStored(KEY) === true));
+globalThis.addEventListener?.('storage', () => (had = read()));
+
+/** What the last offer opened. */
+let tried: 'app' | 'program' | undefined;
+
+function keep(one: 'app' | 'program', on: boolean): void {
+	if (one === 'program') writeStored(PROGRAM_KEY, on || undefined);
+	else if (on) appDownloaded();
+	else appLost();
+	had = read();
+}
 
 export const programHere = {
-	/** This computer has had the program, as far as this browser knows. */
+	/** It only has the program that our own app replaces. */
+	get old(): boolean {
+		return had.program && !had.app;
+	},
+	/** This computer has something to carry a call with, as far as this browser knows. */
 	get had(): boolean {
-		return had;
+		return had.app || had.program;
 	},
-	/** It was downloaded here, or answered from here. */
+	/** It answered, after it was given up on perhaps. */
 	got(): void {
-		if (!had) writeStored(KEY, true);
-		had = true;
+		if (tried && !had[tried]) keep(tried, true);
 	},
-	/** It didn't open, so it may be gone from here: Downloads shows again. */
+	/** It didn't open, so it may be gone from here. */
 	lost(): void {
-		writeStored(KEY, undefined);
-		had = false;
+		if (tried) keep(tried, false);
 	}
 };
 
-/** The key the program on this computer has in room `code`: it shows whose computer that is. */
+/** The key this computer has in room `code`: it shows whose computer that is. */
 export function offerKey(code: string | undefined): string | undefined {
 	const offer = readStored<{ code: string; key: string }>(OFFER_KEY);
 	return code !== undefined && offer?.code === code ? offer.key : undefined;
@@ -48,8 +63,8 @@ export const forgetOffer = () => writeStored(OFFER_KEY, undefined);
 export const appCarries = (): boolean => appCan('carry');
 
 /**
- * Opens the program on this computer for room `code`, with a new key made with the `own` key this
- * person is there with; whether it could ask. Our own app says whether it reached the room.
+ * Asks for the call of room `code` to run on this computer, with a new key made with the `own` key
+ * this person is there with; whether it could ask. In our own app: whether it reached the room.
  */
 export async function openProgram(code: string, own: string): Promise<boolean> {
 	const answer = await fetchWithTimeout(`/api/room/${code}/call-host`, {
@@ -60,24 +75,12 @@ export async function openProgram(code: string, own: string): Promise<boolean> {
 	const { key } = (await answer.json()) as { key: string };
 	writeStored(OFFER_KEY, { code, key });
 	if (appCarries()) return (await askApp('carry_start', { code, key })) === true;
-	follow(`${SCHEME}://call/${code}#${key}`);
+	tried = had.app ? 'app' : 'program';
+	follow(`${tried === 'app' ? APP_SCHEME : PROGRAM_SCHEME}://call/${code}#${key}`);
 	return true;
 }
 
 /** Our own app carries no call any more; the room's servers take over one it had. */
 export async function stopCarrying(): Promise<void> {
 	if (appCarries()) await askApp('carry_stop');
-}
-
-/** Downloads the program for `system`; false when our server has none to give. */
-export async function downloadProgram(system: ProgramSystem): Promise<boolean> {
-	const got = await downloadInstaller(programPath(system));
-	if (got) programHere.got();
-	return got;
-}
-
-/** This computer's system, from its browser. */
-export function thisSystem(userAgent = navigator.userAgent): ProgramSystem {
-	if (/Windows/.test(userAgent)) return 'windows';
-	return /Mac OS X|Macintosh/.test(userAgent) ? 'mac' : 'linux';
 }

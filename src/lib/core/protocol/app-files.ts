@@ -15,7 +15,13 @@ export const APP_FILES = {
 } as const;
 export type AppFile = keyof typeof APP_FILES;
 
-/** A computer opens the app with it: `<scheme>://open/<page>` (programs/app/tauri.conf.json). */
+/** The kinds of computer the app runs on. */
+export type ComputerSystem = 'windows' | 'mac' | 'linux';
+
+/**
+ * A computer opens the app with it (programs/app/tauri.conf.json): `<scheme>://open/<page>`, or
+ * `<scheme>://call/<room code>#<key>` to carry that room's call.
+ */
 export const APP_SCHEME = 'games.grim.saloon';
 
 /** The newest one, or an older `version` of it. */

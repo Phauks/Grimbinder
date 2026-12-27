@@ -1,5 +1,6 @@
 /**
- * What a room and the program on someone's own computer say to each other (plan M197).
+ * What a room and the program on someone's own computer say to each other (plan M197): the engine
+ * (programs/call-host/engine) in our own app, or in the program people had before it.
  * The program carries the call's voices and pictures in place of our call service; the room, the
  * game, chat and votes stay here, and the program is told nothing of them but what its window
  * shows its person: the game's name and who is in the call. It dials out to
@@ -8,9 +9,6 @@
  * Connecting moves nothing: it offers the computer to the room (call-computers.ts), and the call
  * goes there once the Storyteller picks it and its person agrees.
  */
-
-/** The program's version, as its installers have it (programs/call-host/app/tauri.conf.json). */
-export const PROGRAM_VERSION = '0.1.0';
 
 /** Goes up when a program of the older format can no longer carry a call. */
 export const CALL_HOST_FORMAT = 1;
@@ -35,12 +33,6 @@ export interface CallHostPeople {
 	game?: string;
 	people: Record<string, string>;
 }
-
-export const PROGRAM_SYSTEMS = ['windows', 'mac', 'linux'] as const;
-export type ProgramSystem = (typeof PROGRAM_SYSTEMS)[number];
-
-/** Where the program's installer for `system` downloads from. */
-export const programPath = (system: ProgramSystem): string => `/api/call-host/program/${system}`;
 
 /** The call went elsewhere, and the computer is still offered. Older programs pass over it. */
 export interface CallHostIdle {
