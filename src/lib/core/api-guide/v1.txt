@@ -455,3 +455,79 @@ PUT /api/v1/account/docs/settings/settings · The answer · rev: number, require
 PUT /api/v1/account/docs/settings/settings · The answer · updatedAt: time, required
 PUT /api/v1/account/docs/settings/settings · The answer · deleted: true or false, required
 PUT /api/v1/account/docs/settings/settings · The answer · body: anything
+GET /api/v1/admin/status needs admin.server:read
+GET /api/v1/admin/status · The answer · calls: call data, required
+GET /api/v1/admin/status · The answer · copies: copies
+GET /api/v1/admin/status · Call data · usedGb: number
+GET /api/v1/admin/status · Call data · audioOnlyGb: number, required
+GET /api/v1/admin/status · Call data · stopGb: number, required
+GET /api/v1/admin/status · Copies · health: text, required
+GET /api/v1/admin/status · Copies · newest: copy
+GET /api/v1/admin/status · Copies · lastFull: time
+GET /api/v1/admin/call-days needs admin.server:read
+GET /api/v1/admin/call-days · The answer · days: list of days, required
+GET /api/v1/admin/call-days · Each day · day: text, required
+GET /api/v1/admin/call-days · Each day · gb: number, required
+GET /api/v1/admin/counts needs admin.server:read
+GET /api/v1/admin/counts · The answer · days: list of days, required
+GET /api/v1/admin/counts · The answer · versions: list of versions, required
+GET /api/v1/admin/counts · The answer · errors: list of errors, required
+GET /api/v1/admin/counts · Each day · day: text, required
+GET /api/v1/admin/counts · Each day · started: number, required
+GET /api/v1/admin/counts · Each day · joined: number, required
+GET /api/v1/admin/counts · Each day · errors: number, required
+GET /api/v1/admin/counts · Each version · build: text, required
+GET /api/v1/admin/counts · Each version · since: text, required
+GET /api/v1/admin/counts · Each version · started: number, required
+GET /api/v1/admin/counts · Each version · joined: number, required
+GET /api/v1/admin/counts · Each version · errors: number, required
+GET /api/v1/admin/counts · Each error · area: text, required
+GET /api/v1/admin/counts · Each error · name: text, required
+GET /api/v1/admin/counts · Each error · place: text, required
+GET /api/v1/admin/counts · Each error · handled: true or false, required
+GET /api/v1/admin/counts · Each error · count: number, required
+GET /api/v1/admin/counts · Each error · build: text, required
+GET /api/v1/admin/counts · Each error · last: text, required
+GET /api/v1/admin/games needs admin.games:read
+GET /api/v1/admin/games · The answer · games: list of games, required
+GET /api/v1/admin/games · Each game · script: script
+GET /api/v1/admin/games · Each game · seats: number
+GET /api/v1/admin/games · Each game · seated: number
+GET /api/v1/admin/games · Each game · phones: number, required
+GET /api/v1/admin/games · Each game · storyteller: true or false, required
+GET /api/v1/admin/games · Each game · phase: phase
+GET /api/v1/admin/games · Each game · ended: ending
+GET /api/v1/admin/games · Each game · games: number, required
+GET /api/v1/admin/games · Each game · opened: time
+GET /api/v1/admin/games · Each game · active: time, required
+GET /api/v1/admin/games · Its script · name: text, required
+GET /api/v1/admin/games · Its script · official: true or false, required
+GET /api/v1/admin/games · Its script · ruleset: game ID
+GET /api/v1/admin/history needs admin.games:read
+GET /api/v1/admin/history · The answer · games: list of games, required
+GET /api/v1/admin/history · The answer · rooms: list of rooms, required
+GET /api/v1/admin/history · Each game · site: text, required
+GET /api/v1/admin/history · Each game · started: time, required
+GET /api/v1/admin/history · Each game · ended: time, required
+GET /api/v1/admin/history · Each game · finish: text, required
+GET /api/v1/admin/history · Each game · script: text
+GET /api/v1/admin/history · Each game · official: true or false
+GET /api/v1/admin/history · Each game · players: number, required
+GET /api/v1/admin/history · Each game · phones: number, required
+GET /api/v1/admin/history · Each game · winner: team ID
+GET /api/v1/admin/history · Each game · reason: text
+GET /api/v1/admin/history · Each room · site: text, required
+GET /api/v1/admin/history · Each room · opened: time, required
+GET /api/v1/reports needs admin.feedback:read
+GET /api/v1/reports · The answer · reports: list of feedback, required
+GET /api/v1/reports · Each piece of feedback · id: number, required
+GET /api/v1/reports · Each piece of feedback · kind: text, required
+GET /api/v1/reports · Each piece of feedback · title: text, required
+GET /api/v1/reports · Each piece of feedback · body: text, required
+GET /api/v1/reports · Each piece of feedback · page: text
+GET /api/v1/reports · Each piece of feedback · build: text
+GET /api/v1/reports · Each piece of feedback · device: text
+GET /api/v1/reports · Each piece of feedback · status: text, required
+GET /api/v1/reports · Each piece of feedback · createdAt: time, required
+PATCH /api/v1/reports/<id> needs admin.feedback:write
+PATCH /api/v1/reports/<id> · What to send · status: text, required

@@ -21,7 +21,8 @@
 	.method[data-method='POST'] {
 		color: var(--code-number);
 	}
-	.method[data-method='PUT'] {
+	.method[data-method='PUT'],
+	.method[data-method='PATCH'] {
 		color: var(--code-key);
 	}
 </style>
