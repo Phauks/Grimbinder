@@ -184,7 +184,9 @@ test('a device that can’t host gets the way to Downloads, in a new tab', async
 	await expect(servers.getByText('Offer my computer')).toHaveCount(0);
 	const opened = page.waitForEvent('popup');
 	await servers.getByTestId('call-downloads').tap();
-	await expect((await opened).getByTestId('downloads-programs')).toBeVisible();
+	await expect(
+		(await opened).getByRole('table', { name: 'The web app and the desktop app' })
+	).toBeVisible();
 	await expect(servers).toBeVisible();
 });
 
@@ -221,11 +223,12 @@ test('our own app carries the call itself, and asks before it closes', async ({
 	expect(asked).toEqual(['carry_start']);
 	// Your own needs nobody else's yes.
 	await servers.getByText('Your computer').tap();
-	await expect(server(servers, 'Your computer')).toBeChecked();
+	// The call starts now, so the set-up covers Servers.
 	await page
 		.getByRole('dialog', { name: 'Voice and video' })
 		.getByRole('button', { name: 'Join the call' })
 		.tap();
+	await expect(server(servers, 'Your computer')).toBeChecked();
 
 	// The app sends this when its window is closed with the call on it, and closes if nobody answers.
 	const answered = () =>
