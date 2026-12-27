@@ -536,12 +536,12 @@ test("the night order shows who wakes, with the game's night text", async ({ pag
 	await openTab(page, 'Night');
 	const first = page.locator('section[data-night="first"]');
 	// Every step is the character row, Dusk, Dawn and the info steps with their own picture
-	// in the ring (Trevor, 2026-11-05); Henchman info and Beast info are a red M and D (Trevor,
+	// in the ring (Trevor, 2026-11-05); Henchman info and Beast info are a red H and B (Trevor,
 	// 2026-10-28).
 	const minionInfo = first.locator('li[data-step="minioninfo"]');
 	await expect(minionInfo.locator('.band')).toContainText('Henchman info');
 	await expect(minionInfo.locator('.ring .token[data-marker="minioninfo"] text')).toHaveText('H');
-	await expect(first.locator('.ring .token[data-marker="demoninfo"] text')).toHaveText('D');
+	await expect(first.locator('.ring .token[data-marker="demoninfo"] text')).toHaveText('B');
 	// Each says what happens there, where a character's ability goes (Trevor, 2026-10-28;
 	// 2026-11-05).
 	await expect(minionInfo.locator('.ring-ability')).toContainText('Wake the Henchmen');
@@ -562,10 +562,10 @@ test("the night order shows who wakes, with the game's night text", async ({ pag
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 	// The game's text, with its :reminder: drawn as the Apothecary's token.
-	await expect(poisoner).toContainText('chooses a player');
+	await expect(poisoner).toContainText('pick a player');
 	await expect(poisoner).not.toContainText(':reminder:');
 	const other = page.locator('section[data-night="other"]');
-	await expect(other.locator('li[data-step="outlaw"]')).toContainText('chooses a player');
+	await expect(other.locator('li[data-step="outlaw"]')).toContainText('pick a player');
 });
 
 test('titled notes are kept after a reload, and deleting asks first', async ({ page }) => {

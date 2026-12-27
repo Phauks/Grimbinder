@@ -226,7 +226,7 @@ test("the Grandchild executed with the Doomsday Train in play offers the end, in
 	const prompt = page.getByRole('alertdialog', { name: 'End game?' });
 	const end = prompt.locator('[data-rule="marked-executed"]');
 	await expect(end).toContainText('Evil wins');
-	await expect(end.getByTestId('end-jinx')).toContainText(/Grandchild\s+dies\s+by\s+execution/);
+	await expect(end.getByTestId('end-jinx')).toContainText(/grandchild\s+is\s+executed/i);
 	await expect(prompt.getByRole('combobox', { name: 'Winner' })).toContainText('Evil');
 });
 
@@ -533,7 +533,7 @@ test('a Land Boss babysitting Baby in the Basket is no longer saved from executi
 });
 
 // With the Illusionist alive, the Storyteller picks a Henchman to babysit Baby in the Basket: Is The
-// Beast on anyone else is still placed, with a toast that its jinx says who carries it (L116).
+// Beast on anyone else is still placed, with a toast that its clash says who carries it (L116).
 test('with the Illusionist alive, Baby in the Basket’s Is The Beast on a non-Henchman warns', async ({
 	page
 }) => {
@@ -550,7 +550,7 @@ test('with the Illusionist alive, Baby in the Basket’s Is The Beast on a non-H
 	await choose(page, 2, 'Apothecary');
 	await choose(page, 3, 'Card Counter');
 	await putReminder(page, 'Is The Beast', 3);
-	await expect(page.getByText(/its jinx says who carries it/)).toBeVisible();
+	await expect(page.getByText(/its clash says who carries it/)).toBeVisible();
 	await expect(await openSeat(page, 3)).toContainText('Is The Beast');
 });
 
@@ -950,42 +950,42 @@ test('Beast info with the Illusionist alive leaves the Patsy out of the Henchmen
 	await expect(minions).toContainText(/the\s+Beast\s+doesn’t\s+learn\s+which\s+neighbour/);
 });
 
-// A custom script's own jinx (M44): its custom Lamplighter's entry says that if the Black Lace would
-// poison the Lamplighter, the Storyteller chooses another player, so the Black Lace's first-night step
-// says so for the Lamplighter's player. The Lamplighter is invented for this test; the House Exceptions's
+// A custom script's own jinx (M44): its custom Lampkeeper's entry says that if the Black Lace would
+// poison the Lampkeeper, the Storyteller chooses another player, so the Black Lace's first-night step
+// says so for the Lampkeeper's player. The Lampkeeper is invented for this test; the House Exceptions's
 // rule for a pair is the script's own.
 test('a custom jinx has the Black Lace step say the Storyteller chooses another player', async ({
 	page
 }) => {
 	test.slow();
-	const lamplighter = {
-		id: 'lamplighter',
-		name: 'Lamplighter',
+	const lampkeeper = {
+		id: 'lampkeeper',
+		name: 'Lampkeeper',
 		team: 'townsfolk',
 		ability: 'Each night, choose a player: you learn whether they woke tonight.',
 		jinxes: [
 			{
 				id: 'blacklace',
 				reason:
-					'If the Black Lace would poison the Lamplighter, the Storyteller chooses another player.',
+					'If the Black Lace would poison the Lampkeeper, the Storyteller chooses another player.',
 				rules: { storytellerChooses: { who: 'partner', what: 'another-player' } }
 			}
 		]
 	};
-	await startGame(page, 'Lamplighter Black Lace', [
-		lamplighter,
+	await startGame(page, 'Lampkeeper Black Lace', [
+		lampkeeper,
 		'blacklace',
 		'outlaw',
 		'cardcounter',
 		'pianoplayer',
 		'deputy'
 	]);
-	await choose(page, 1, 'Lamplighter');
+	await choose(page, 1, 'Lampkeeper');
 	await choose(page, 2, 'Black Lace');
 	await choose(page, 3, 'Outlaw');
 	const step = await openStep(page, 'Black Lace');
 	await expect(step.getByTestId('night-alerts')).toContainText(
-		/Lamplighter\s*,\s*if\s*Black Lace\s*chooses them, the Storyteller chooses another player instead/
+		/Lampkeeper\s*,\s*if\s*Black Lace\s*chooses them, the Storyteller chooses another player instead/
 	);
 });
 

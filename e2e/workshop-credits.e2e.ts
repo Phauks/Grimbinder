@@ -43,8 +43,8 @@ test('a creator credits several people on each part, and they show wherever the 
 			JSON.stringify([
 				{ id: '_meta', name },
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn who is awake.',
 					flavor: 'The wick is short and the night is long.'
@@ -70,10 +70,10 @@ test('a creator credits several people on each part, and they show wherever the 
 	// The https is filled in, and a picture only has art to credit.
 	await credit(page, window, 'Picture 1', { name: 'Mei Okafor', link: 'mei.example', works: [] });
 	await credit(page, window, 'Picture 1', { name: 'Tomas Lind', works: [] });
-	await credit(page, window, 'Lamplighter', { name: 'Mei Okafor', works: ['Icon'] });
-	await credit(page, window, 'Lamplighter', { name: 'Jo Park', works: ['Flavour text'] });
-	await credit(page, window, 'Lamplighter', { name: 'Sam Vale', works: ['Flavour text'] });
-	await credit(page, window, 'Lamplighter', { name: 'Wrong Person', works: ['Ability'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Mei Okafor', works: ['Icon'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Jo Park', works: ['Flavour text'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Sam Vale', works: ['Flavour text'] });
+	await credit(page, window, 'Lampkeeper', { name: 'Wrong Person', works: ['Ability'] });
 	await window.getByRole('button', { name: 'Remove Wrong Person, Ability' }).tap();
 	await expect(window.getByTestId('credits-characters').getByTestId('credit')).toHaveCount(3);
 	await window.getByRole('button', { name: 'Confirm' }).tap();
@@ -94,8 +94,8 @@ test('a creator credits several people on each part, and they show wherever the 
 		'href',
 		'https://mei.example/'
 	);
-	await credits.getByRole('button', { name: 'Lamplighter' }).tap();
-	const picture = page.getByRole('dialog', { name: 'Lamplighter' });
+	await credits.getByRole('button', { name: 'Lampkeeper' }).tap();
+	const picture = page.getByRole('dialog', { name: 'Lampkeeper' });
 	await expect(picture).toContainText('Art by Mei Okafor');
 	await picture.getByRole('button', { name: 'Close' }).tap();
 	await page.getByRole('button', { name: 'Picture 1, full size' }).tap();
@@ -114,10 +114,10 @@ test('a creator credits several people on each part, and they show wherever the 
 		.first()
 		.tap();
 	await libraryItem(other, name)
-		.getByRole('button', { name: /Lamplighter/ })
+		.getByRole('button', { name: /Lampkeeper/ })
 		.first()
 		.tap();
-	const details = other.getByRole('dialog', { name: 'Lamplighter' });
+	const details = other.getByRole('dialog', { name: 'Lampkeeper' });
 	await expect(details.getByTestId('character-credit')).toContainText(
 		/Flavour text by Jo Park and Sam Vale.*Icon by Mei Okafor/s
 	);

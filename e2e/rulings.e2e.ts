@@ -130,10 +130,10 @@ test('a Storyteller asks the general public, who are named only when they answer
 	// Bob says yes, once he has said he is old enough.
 	await bob.page.goto('/rulings');
 	const open = bob.page.getByTestId('who-can-ask');
-	const yes = open.getByRole('checkbox', { name: /^Oddsmaker public/ });
+	const yes = open.getByRole('checkbox', { name: /^General public/ });
 	await expect(yes).not.toBeChecked();
 	await knowClocktower(bob.page);
-	await open.getByText('Oddsmaker public', { exact: true }).tap();
+	await open.getByText('General public', { exact: true }).tap();
 	await sayAdult(bob.page);
 	await expect(yes).toBeChecked();
 
@@ -150,7 +150,7 @@ test('a Storyteller asks the general public, who are named only when they answer
 	await expect(tick).toBeChecked();
 	await expect(people).not.toContainText(bob.username);
 	await people.getByRole('button', { name: 'Done' }).tap();
-	await expect(pane.getByTestId('ruling-choose-people')).toHaveText('Oddsmaker public');
+	await expect(pane.getByTestId('ruling-choose-people')).toHaveText('General public');
 	await pane.getByRole('button', { name: /^Ask (up to )?\d+ (person|people)$/ }).tap();
 	const asked = pane.getByTestId('open-ruling');
 	await expect(asked).toContainText(/Asked \d+ (person|people)/);
@@ -162,7 +162,7 @@ test('a Storyteller asks the general public, who are named only when they answer
 	const row = inbox.getByRole('button', { name: text });
 	await expect(row).toBeVisible();
 	if (!(await question.isVisible())) await row.tap();
-	await expect(question).toContainText('Oddsmaker public · First Round');
+	await expect(question).toContainText('General public · First Round');
 	await expect(question).toContainText(ann.username);
 	await question.getByText('Yes', { exact: true }).tap();
 	await question.getByRole('button', { name: 'Send answer' }).tap();
@@ -170,7 +170,7 @@ test('a Storyteller asks the general public, who are named only when they answer
 
 	// Off again, from the gear.
 	await bob.page.getByRole('button', { name: 'Who can ask me' }).tap();
-	await open.getByText('Oddsmaker public', { exact: true }).tap();
+	await open.getByText('General public', { exact: true }).tap();
 	await expect(yes).not.toBeChecked();
 });
 

@@ -73,18 +73,20 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 	});
 	await expect(libraryItem(page, 'Art Test')).toBeVisible();
 	await page.goto('/play');
-	await expect(outlawIcon(page)).toHaveAttribute('src', /\/data\/icons\/.*cowboy/);
+	await expect(outlawIcon(page)).toHaveAttribute('src', /^data:image\/png/);
+	const own = (await outlawIcon(page).getAttribute('src'))!;
 
 	await addPack(page, 'Inked');
 	await page.keyboard.press('Escape');
 	await expect(outlawIcon(page)).toHaveAttribute('src', /^data:image\//);
+	await expect(outlawIcon(page)).not.toHaveAttribute('src', own);
 	// Characters it has no picture for keep the app's own icon.
 	await expect(
 		page
 			.locator('[data-character="cardcounter"]')
 			.getByRole('button', { name: 'About the Card Counter' })
 			.locator('img')
-	).toHaveAttribute('src', /\/data\/icons\/.*abacus/);
+	).toHaveAttribute('src', /^data:image\/png/);
 
 	// The Library lists it as an art pack, with its pictures.
 	await page.goto('/library');
@@ -103,7 +105,7 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 	await openArtChoice(page);
 	await page.getByRole('option', { name: 'App icons' }).tap();
 	await page.keyboard.press('Escape');
-	await expect(outlawIcon(page)).toHaveAttribute('src', /\/data\/icons\/.*cowboy/);
+	await expect(outlawIcon(page)).toHaveAttribute('src', own);
 });
 
 test("the Storyteller's art is offered to phones, which choose it", async ({
@@ -133,7 +135,8 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
 	await expect(ask).toBeHidden();
 	await openTab(phone, 'Script');
-	await expect(outlawIcon(phone)).toHaveAttribute('src', /\/data\/icons\/.*cowboy/);
+	await expect(outlawIcon(phone)).toHaveAttribute('src', /^data:image\/png/);
+	const own = (await outlawIcon(phone).getAttribute('src'))!;
 	// Offered, not put on the phone: its own art stays until it chooses.
 	await openIcons(phone);
 	const select = await openArtChoice(phone);
@@ -141,6 +144,7 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 	await expect(select).toHaveText("Storyteller's: Table Art");
 	await phone.keyboard.press('Escape');
 	await expect(outlawIcon(phone)).toHaveAttribute('src', /^data:image\//);
+	await expect(outlawIcon(phone)).not.toHaveAttribute('src', own);
 });
 
 // Trevor (2026-12-18): files a Storyteller uses that aren't on the Workshop need "special

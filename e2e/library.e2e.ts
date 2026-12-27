@@ -306,11 +306,11 @@ test('+ adds anything: a file, a new script, character or game, a folder', async
 	// A character is made over the Library, then listed and opened there.
 	await (await libraryAdd(page, 'New character')).tap();
 	const builder = page.getByRole('dialog', { name: 'New character' });
-	await builder.getByTestId('character-name').fill('Lamp Lighter');
+	await builder.getByTestId('character-name').fill('Lamp Keeper');
 	await builder.getByTestId('character-ability').fill('Each night, learn something.');
 	await builder.getByRole('button', { name: 'Confirm' }).tap();
-	await pane(page, 'Lamp Lighter').getByRole('button', { name: 'Close' }).tap();
-	await expect(row(page, 'Lamp Lighter')).toContainText('Character · Citizen');
+	await pane(page, 'Lamp Keeper').getByRole('button', { name: 'Close' }).tap();
+	await expect(row(page, 'Lamp Keeper')).toContainText('Character · Citizen');
 });
 
 // Trevor (2026-10-22): "add a download button to the library next to the other buttons".
@@ -484,7 +484,7 @@ test('a row dragged onto a folder moves into it, by touch too', async ({ page })
 test('characters and character collections are Library items too', async ({ page }) => {
 	// Trevor (2026-10-18): "designate files as scripts, characters, or character collections".
 	await page.goto('/build-character');
-	await page.getByTestId('character-name').fill('Lamp Lighter');
+	await page.getByTestId('character-name').fill('Lamp Keeper');
 	await page.getByTestId('character-ability').fill('Each night, learn something.');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
@@ -492,8 +492,8 @@ test('characters and character collections are Library items too', async ({ page
 	await page.goto('/library');
 	await showKind(page, 'Characters');
 	await expect(table(page).locator('tbody tr')).toHaveCount(1);
-	await row(page, 'Lamp Lighter').tap();
-	const character = pane(page, 'Lamp Lighter');
+	await row(page, 'Lamp Keeper').tap();
+	const character = pane(page, 'Lamp Keeper');
 	await expect(character.getByTestId('library-character')).toContainText('learn something');
 
 	// A collection is a named set of characters, official or the user's own.
@@ -511,14 +511,14 @@ test('characters and character collections are Library items too', async ({ page
 		.first()
 		.tap();
 	await choose
-		.getByRole('button', { name: /^Lamp Lighter/ })
+		.getByRole('button', { name: /^Lamp Keeper/ })
 		.first()
 		.tap();
-	await choose.getByRole('button', { name: 'Close' }).tap();
+	await choose.getByRole('button', { name: 'Close', exact: true }).tap();
 	const members = collection.getByRole('list', { name: 'Characters' });
 	await expect(members.getByRole('listitem')).toHaveCount(2);
 	await expect(members).toContainText('Card Counter');
-	await expect(members).toContainText('Lamp Lighter');
+	await expect(members).toContainText('Lamp Keeper');
 	await collection.getByRole('button', { name: 'Close' }).tap();
 
 	await showKind(page, 'Character Collections');
@@ -526,7 +526,7 @@ test('characters and character collections are Library items too', async ({ page
 	await page.reload();
 	await showKind(page, 'Everything');
 	await expect(row(page, 'Lamp set')).toBeVisible();
-	await expect(row(page, 'Lamp Lighter')).toBeVisible();
+	await expect(row(page, 'Lamp Keeper')).toBeVisible();
 
 	// Deleting a collection asks; its characters stay.
 	await row(page, 'Lamp set').tap();
@@ -536,13 +536,13 @@ test('characters and character collections are Library items too', async ({ page
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(row(page, 'Lamp set')).toHaveCount(0);
-	await expect(row(page, 'Lamp Lighter')).toBeVisible();
+	await expect(row(page, 'Lamp Keeper')).toBeVisible();
 
 	// A character opens in the Character builder, over the Library, from its header.
-	await row(page, 'Lamp Lighter').tap();
+	await row(page, 'Lamp Keeper').tap();
 	await character.getByRole('button', { name: 'Edit', exact: true }).tap();
 	const builder = page.getByRole('dialog', { name: 'Edit character' });
-	await expect(builder.getByTestId('character-name')).toHaveValue('Lamp Lighter');
+	await expect(builder.getByTestId('character-name')).toHaveValue('Lamp Keeper');
 	await expect(page).toHaveURL(/\/library/);
 });
 
@@ -671,7 +671,7 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 		.getByRole('button', { name: /^Outlaw/ })
 		.first()
 		.tap();
-	await choose.getByRole('button', { name: 'Close' }).tap();
+	await choose.getByRole('button', { name: 'Close', exact: true }).tap();
 
 	// Into a script: everything carries over.
 	await (await itemAction(collection, 'Change kind')).tap();

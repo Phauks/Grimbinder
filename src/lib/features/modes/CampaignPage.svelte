@@ -235,12 +235,8 @@
 					name: t('modes.campaign.scriptName', { name: first, number: record.games.length + 1 })
 				},
 				entries: [
-					...nextCharacters.map((c) => custom.get(c.id) ?? { kind: 'official' as const, id: c.id }),
-					// Travellers, Fabled and Loric on the script stay.
-					...base.entries.filter((e) => {
-						const c = e.kind === 'custom' ? e.character : current.characters.get(e.id);
-						return c !== undefined && !isSeated(c.type);
-					})
+					// Characters that are never dealt, such as {fabled}, are among them and stay.
+					...nextCharacters.map((c) => custom.get(c.id) ?? { kind: 'official' as const, id: c.id })
 				]
 			};
 			const open = await OpenGame.create(

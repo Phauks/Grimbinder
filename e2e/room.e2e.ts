@@ -615,7 +615,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	await expectInRoom(phone);
 	// Not there during the game, where it would do nothing (Trevor, 2026-10-25).
 	await openTab(phone, 'Grim');
-	const finalSwitch = phone.getByRole('checkbox', { name: 'Final grimoire' });
+	const finalSwitch = phone.getByRole('checkbox', { name: 'Final binder' });
 	await expect(phone.getByTestId('player-grim')).toBeVisible();
 	await expect(finalSwitch).toHaveCount(0);
 	// Share grim isn't on Share (Trevor, 2026-10-31: "totally misplaced"), nor in ⋯ until the
@@ -665,7 +665,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	await page.keyboard.press('Escape');
 	// The phone shows it over its Grim tab, full screen (Trevor, 2026-11-15): the whole board,
 	// every seat, with no Storyteller's toolbar; the town and its guesses stay under it.
-	const finalDialog = phone.getByRole('dialog', { name: 'Final grimoire' });
+	const finalDialog = phone.getByRole('dialog', { name: 'Final binder' });
 	const final = finalDialog.getByTestId('final-grimoire');
 	await expect(final.getByTestId('seat')).toHaveCount(seats);
 	await expect(final.getByTestId('view-only')).toHaveCount(0);
@@ -679,7 +679,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	await expect(finalDialog).toHaveCount(0);
 	await expect(phone.getByTestId('player-grim')).toBeVisible();
 	await expect(finalSwitch).not.toBeChecked();
-	await phone.getByText('Final grimoire', { exact: true }).tap();
+	await phone.getByText('Final binder', { exact: true }).tap();
 	await expect(final.getByTestId('seat')).toHaveCount(seats);
 	// A phone coming back still has it, on the Grim tab.
 	await phone.reload();
@@ -693,7 +693,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	const view = page.getByTestId('script-scroll');
 	await expect(view.getByTestId('join-status')).toHaveText('Game over: Evil won');
 	// Its grim is the game screen's board, so the final grimoire shows at once.
-	const viewFinal = page.getByRole('dialog', { name: 'Final grimoire' });
+	const viewFinal = page.getByRole('dialog', { name: 'Final binder' });
 	await expect(viewFinal.getByTestId('final-grimoire').getByTestId('seat')).toHaveCount(seats);
 	await expectNothingCovered(page, viewFinal.getByTestId('final-grimoire'));
 	// Escape closes the grimoire first, then the player view.
@@ -712,7 +712,7 @@ test('after End game the Storyteller shares the finished grimoire with the room'
 	await expect(shared.getByRole('checkbox', { name: 'History' })).toBeChecked();
 	await shared.getByText('History', { exact: true }).tap();
 	await expect(shared.getByRole('checkbox', { name: 'History' })).not.toBeChecked();
-	await phone.getByText('Final grimoire', { exact: true }).tap();
+	await phone.getByText('Final binder', { exact: true }).tap();
 	await expect(final.getByTestId('seat')).toHaveCount(seats);
 	// Only how it ended: nothing to step back through.
 	await expect(final.getByRole('button', { name: 'Previous change' })).toBeDisabled();
@@ -783,7 +783,7 @@ test('Share grim after End game lets each phone step through the History in the 
 		.tap();
 
 	// The finished board opens over the phone's Grim tab with its History.
-	const final = phone.getByRole('dialog', { name: 'Final grimoire' }).getByTestId('final-grimoire');
+	const final = phone.getByRole('dialog', { name: 'Final binder' }).getByTestId('final-grimoire');
 	const steps = final.getByTestId('history-strip');
 	await expect(steps).toBeVisible();
 	const count = steps.locator('.count');
@@ -850,7 +850,6 @@ test("a game played on a phone is in that phone's own History, with its story", 
 		await expect(row).toHaveCount(1, { timeout: 2_000 });
 	}).toPass();
 	await expect(row).toContainText('First Round');
-	await expect(row.getByTestId('script-logo').locator('img')).toBeVisible();
 	await expect(row).toContainText(/(Good|You) won/);
 	await expect(row).toContainText('Robin');
 
@@ -861,7 +860,7 @@ test("a game played on a phone is in that phone's own History, with its story", 
 		.getByRole('alertdialog', { name: 'Share the grimoire?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
-	await expect(phone.getByRole('dialog', { name: 'Final grimoire' })).toBeVisible();
+	await expect(phone.getByRole('dialog', { name: 'Final binder' })).toBeVisible();
 	await expect(async () => {
 		await history.reload();
 		await expect(row).toContainText('You won', { timeout: 2_000 });

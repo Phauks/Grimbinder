@@ -102,7 +102,7 @@ test('a custom sheet keeps only what is ticked and names it from its title', asy
 		const r = FIRST_ROUND.find((c) => c.id === id)!;
 		return { name: r.name, ability: r.ability };
 	});
-	rows.splice(3, 0, { name: 'Lamplighter', ability: '' });
+	rows.splice(3, 0, { name: 'Wickmender', ability: '' });
 	// The byline names the author (Trevor, 2026-11-06: "By: XXX should recognize as the author").
 	rows.unshift({ name: 'By: Trevor', ability: '' });
 	const dialog = await takePhoto(page, await photo(browser, 'Storm Front', rows));
@@ -113,7 +113,7 @@ test('a custom sheet keeps only what is ticked and names it from its title', asy
 	// A misread name, author or version is fixed here (Trevor, 2026-11-10).
 	await dialog.getByRole('textbox', { name: 'Name' }).fill('Storm Front Remix');
 	await expect(dialog.getByTestId('photo-pick')).toBeVisible();
-	await expect(dialog.getByText('Read: "Lamplighter"')).toBeVisible();
+	await expect(dialog.getByText('Read: "Wickmender"')).toBeVisible();
 	// Untick the Deputy: it stays in the list, ticked off, and is left out of the script.
 	await dialog.locator('[data-character="deputy"]').getByRole('button').first().tap();
 	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
@@ -391,7 +391,7 @@ test('a sheet no game here fits finds its game on the Workshop', async ({ page, 
 
 test('a sheet no game has leaves the game to be chosen', async ({ page, browser }) => {
 	await page.route('**/api/workshop/game-names', (route) => route.fulfill({ json: { games: [] } }));
-	const rows = ['Lamplighter', 'Cooper', 'Saddler', 'Glazier', 'Wheelwright', 'Chandler'].map(
+	const rows = ['Wickmender', 'Cooper', 'Saddler', 'Glazier', 'Wheelwright', 'Chandler'].map(
 		(name) => ({ name, ability: 'Each night, choose a player: they cannot speak tomorrow.' })
 	);
 	const dialog = await takePhoto(page, await photo(browser, 'Made at Home', rows));

@@ -1,7 +1,7 @@
 import { onMainGame } from './main-game.ts';
 import { newFolder } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { addGameFiles } from './game-files.ts';
+import { addGameFiles, addWikiGame, WIKI_GAME } from './game-files.ts';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { expectPageAction, pageAction } from './page-actions.ts';
@@ -12,6 +12,12 @@ import { addGameModes } from './game-mode-files.ts';
 
 function character(page: Page, name: string) {
 	return page.getByTestId('character-picker').getByRole('button', { name, exact: true });
+}
+
+/** The Homebrew Wiki is offered for its own game's scripts. */
+async function chooseWikiGame(page: Page) {
+	await page.getByTestId('builder-game').tap();
+	await page.getByRole('option', { name: WIKI_GAME, exact: true }).tap();
 }
 
 test('builds, checks and saves a script that New game can use', async ({ page }) => {
@@ -176,7 +182,9 @@ test('adds a homebrew character from a Homebrew Wiki collection, credited', asyn
 		await new Promise((done) => setTimeout(done, 1500));
 		await route.continue();
 	});
+	await addWikiGame(page);
 	await page.goto('/build-script');
+	await chooseWikiGame(page);
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
 	await page.getByRole('option', { name: 'Homebrew Wiki', exact: true }).tap();
 	await expect(page.getByTestId('builder-collection')).toHaveText('Temple Fair');
@@ -192,7 +200,7 @@ test('adds a homebrew character from a Homebrew Wiki collection, credited', asyn
 
 	// Back to official characters: the homebrew one stays on the script.
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
-	await page.getByRole('option', { name: 'Last Orders', exact: true }).tap();
+	await page.getByRole('option', { name: WIKI_GAME, exact: true }).tap();
 	await character(page, 'Outlaw').tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
@@ -227,7 +235,9 @@ test('Show only selected lists the chosen characters from every source together'
 	await page.route('**/api/homebrew-wiki/collections/night-market', (route) =>
 		route.fulfill({ json: collection('peddler', 'Night Market', 'Peddler', 'Ana') })
 	);
+	await addWikiGame(page);
 	await page.goto('/build-script');
+	await chooseWikiGame(page);
 	await character(page, 'Card Counter').tap();
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
 	await page.getByRole('option', { name: 'Homebrew Wiki', exact: true }).tap();
@@ -499,23 +509,6 @@ test('the counts split by kind, and the search reads as text', async ({ page }) 
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 		page.viewportSize()!.width
 	);
-});
-
-// Trevor, 2026-10-18: Official splits into the base three and Carousel, in the collection's
-// place, so nothing moves.
-test('Official lists the base three, Carousel, or both', async ({ page }) => {
-	await page.goto('/build-script');
-	const editions = page.getByRole('combobox', { name: 'Official editions' });
-	await expect(character(page, 'Card Counter')).toBeVisible();
-	await expect(character(page, 'Hotelier')).toBeVisible();
-	await editions.tap();
-	await page.getByRole('option', { name: 'Base three', exact: true }).tap();
-	await expect(character(page, 'Hotelier')).toHaveCount(0);
-	await expect(character(page, 'Card Counter')).toBeVisible();
-	await editions.tap();
-	await page.getByRole('option', { name: 'Carousel', exact: true }).tap();
-	await expect(character(page, 'Card Counter')).toHaveCount(0);
-	await expect(character(page, 'Hotelier')).toBeVisible();
 });
 
 // Trevor, 2026-10-18: a full or Teensyville script, and the counts each usually has

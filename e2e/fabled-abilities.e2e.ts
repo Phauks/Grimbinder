@@ -117,7 +117,7 @@ async function toNightTwo(page: Page) {
 	await chooseExecution(page);
 }
 
-test('each Tea Party visitor is shown their number on the Evil visitors card', async ({ page }) => {
+test('each Tea Party visitor is shown their number on the Evil guests card', async ({ page }) => {
 	// "If the woken player is marked
 	// VISITOR, show them fingers (0, 1, 2, or 3) equaling the number of evil players who are
 	// marked either VISITOR or FALSE INFO." The card is Trevor's (2026-12-16).
@@ -139,7 +139,7 @@ test('each Tea Party visitor is shown their number on the Evil visitors card', a
 	await expect(step).toBeVisible();
 	// The step's number row is the Tea Party's own card, 0 to 3, not "Your number is".
 	const number = step.getByTestId('step-number');
-	await expect(number).toContainText('Evil visitors');
+	await expect(number).toContainText('Evil guests');
 	await expect(step).not.toContainText('Your number is');
 	await page.screenshot({ path: `test-results/duchess-step-${test.info().project.name}.png` });
 
@@ -150,7 +150,7 @@ test('each Tea Party visitor is shown their number on the Evil visitors card', a
 		.first()
 		.tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.locator('h2.title')).toHaveText('Evil visitors');
+	await expect(shown.locator('h2.title')).toHaveText('Evil guests');
 	await expect(shown.locator('.detail')).toHaveText('1');
 	await page.screenshot({ path: `test-results/duchess-card-${test.info().project.name}.png` });
 });

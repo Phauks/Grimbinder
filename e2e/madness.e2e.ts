@@ -52,7 +52,7 @@ test("the Stage Manager's mad player who breaks madness is offered for execution
 	await startGame(page);
 	await choose(page, 1, 'Stage Manager');
 	await choose(page, 2, 'Surveyor');
-	await putReminder(page, 'Mad', 2);
+	await putReminder(page, 'Bluffing', 2);
 	const day = await openDay(page);
 	const row = day.locator('li[data-character="stagemanager"]');
 	await row.getByTestId('broke-madness').tap();
@@ -74,7 +74,7 @@ test("the Finger Pointer's mad player who breaks madness asks who of the two die
 	await choose(page, 1, 'Finger Pointer', true);
 	await choose(page, 2, 'Surveyor');
 	await choose(page, 3, 'Hypnotist');
-	await putReminder(page, 'Mad', 2);
+	await putReminder(page, 'Bluffing', 2);
 	await putReminder(page, '2nd', 3);
 	const day = await openDay(page);
 	await day.locator('li[data-character="fingerpointer"]').getByTestId('broke-madness').tap();
@@ -139,8 +139,8 @@ test('the Defence Counsel asks whom a nominee chose, who might die for breaking 
 	await speaker.getByText('Seat 3', { exact: true }).tap();
 	await expect(speaker).toBeHidden();
 	const day = await openDay(page);
-	const row = day.locator('li[data-character="defencecounsel"]').filter({ hasText: 'is mad' });
-	await expect(row).toContainText(/Seat 3.*is mad.*Seat 2.*is good/);
+	const row = day.locator('li[data-character="defencecounsel"]').filter({ hasText: 'is bluffing' });
+	await expect(row).toContainText(/Seat 3.*is bluffing.*Seat 2.*is good/);
 	await row.getByTestId('broke-madness').tap();
 	const ask = page.getByRole('alertdialog', { name: 'Who dies for breaking madness?' });
 	const deaths = ask.getByTestId('madness-deaths');

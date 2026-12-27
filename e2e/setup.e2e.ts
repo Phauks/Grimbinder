@@ -1260,12 +1260,12 @@ test(
 			JSON.stringify([
 				{ id: '_meta', name: 'Custom Check' },
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night*, choose a player: they are safe from the Beast tonight.',
 					reminders: ['Lit'],
-					otherNightReminder: 'The Lamplighter chooses a player.'
+					otherNightReminder: 'The Lampkeeper chooses a player.'
 				},
 				'cardcounter',
 				'pianoplayer',
@@ -1286,13 +1286,13 @@ test(
 		const unchecked = check.getByTestId('custom-unchecked');
 		await expect(unchecked).toHaveCount(0);
 		await openStep(page, 'Characters');
-		await page.getByRole('button', { name: 'Lamplighter', exact: true }).tap();
+		await page.getByRole('button', { name: 'Lampkeeper', exact: true }).tap();
 		await openStep(page, 'Players');
-		await expect(unchecked).toContainText('Lamplighter');
-		const row = check.getByTestId('own-character-lamplighter');
+		await expect(unchecked).toContainText('Lampkeeper');
+		const row = check.getByTestId('own-character-lampkeeper');
 		await expect(row).toContainText('Not checked');
 
-		await row.getByRole('button', { name: 'Check the Lamplighter' }).tap();
+		await row.getByRole('button', { name: 'Check the Lampkeeper' }).tap();
 		const sheet = page.getByTestId('own-check');
 		await expect(sheet.getByTestId('own-check-first-night')).toContainText('None');
 		const other = sheet.getByTestId('own-check-other-nights');
@@ -1329,7 +1329,7 @@ test(
 
 		// The check is kept on this device.
 		await page.reload();
-		await expect(page.getByTestId('own-character-lamplighter')).toContainText('Checked');
+		await expect(page.getByTestId('own-character-lampkeeper')).toContainText('Checked');
 	}
 );
 

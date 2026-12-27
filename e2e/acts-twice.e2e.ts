@@ -95,11 +95,11 @@ async function closeStep(page: Page) {
 	await closePane(page);
 }
 
-test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has a second Mad', async ({
+test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has a second Bluffing', async ({
 	page
 }) => {
 	// "They learn which", and a player who acts
-	// twice acts twice (Trevor, 2026-12-17: the Stage Manager making two players mad).
+	// twice acts twice (Trevor, 2026-12-17: the Stage Manager making two players bluff).
 	await page.goto('/new');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -109,7 +109,7 @@ test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has 
 	await choose(page, 3, 'Surveyor');
 	await choose(page, 4, 'Coffee Wagon', true);
 	await putReminder(page, 'Acts Twice', 1);
-	await putReminder(page, 'Mad', 3);
+	await putReminder(page, 'Bluffing', 3);
 	await startNight(page);
 
 	// One eye: "This character selected you" with the Coffee Wagon's token, then its effect.
@@ -126,9 +126,9 @@ test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has 
 	await expect(shown).toHaveCount(0);
 	await closeStep(page);
 
-	// The second wake has a second Mad to place, besides the one on the Surveyor.
+	// The second wake has a second Bluffing to place, besides the one on the Surveyor.
 	const again = await walkTo(page, 'Stage Manager again');
-	await expect(again.getByRole('button', { name: /^Mad/ })).toHaveCount(2);
+	await expect(again.getByRole('button', { name: /^Bluffing/ })).toHaveCount(2);
 	await expect(again.getByText('Not placed')).toHaveCount(1);
 });
 

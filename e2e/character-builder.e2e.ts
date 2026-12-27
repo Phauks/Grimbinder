@@ -407,7 +407,7 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 // checked as a script would load it; a row's ⋯ changes or removes it.
 test('rules are added, changed and removed one at a time', async ({ page }) => {
 	await page.goto('/build-character');
-	await page.getByTestId('character-name').fill('Lamplighter');
+	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('Each night*, choose a player: they can’t die.');
 	await page.getByTestId('reminders').getByRole('button', { name: 'Add a reminder' }).tap();
 	await page.getByRole('textbox', { name: 'Reminder 1' }).first().fill('Lit');
@@ -494,7 +494,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 test('a jinx is built with its partner and effects as fields (M79)', async ({ page }) => {
 	await page.goto('/build-character');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
-	await page.getByTestId('character-name').fill('Lamplighter');
+	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('Each night*, choose a player: they can’t die.');
 
 	await page.getByRole('tab', { name: /^Rules/ }).tap();
@@ -527,7 +527,7 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 }) => {
 	await page.goto('/build-character');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
-	await page.getByTestId('character-name').fill('Lamplighter');
+	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('You might register as the Impostor.');
 	await page.getByTestId('reminders').getByRole('button', { name: 'Add a reminder' }).tap();
 	await page.getByRole('textbox', { name: 'Reminder 1' }).first().fill('Lit');

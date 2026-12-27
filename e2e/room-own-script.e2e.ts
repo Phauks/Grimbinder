@@ -15,12 +15,12 @@ const PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 	'base64'
 );
-const PICTURE = 'https://images.example.test/lamplighter.png';
+const PICTURE = 'https://images.example.test/lampkeeper.png';
 
-const lamplighterIcon = (page: Page) =>
+const lampkeeperIcon = (page: Page) =>
 	page
-		.locator('[data-character="lamplighter"]')
-		.getByRole('button', { name: /Lamplighter/ })
+		.locator('[data-character="lampkeeper"]')
+		.getByRole('button', { name: /Lampkeeper/ })
 		.locator('img');
 
 test("a game's own script is inspected and trusted before its pictures load or it is kept", async ({
@@ -38,8 +38,8 @@ test("a game's own script is inspected and trusted before its pictures load or i
 				{ id: '_meta', name, author: 'Tester' },
 				'cardcounter',
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn something.',
 					image: PICTURE
@@ -78,7 +78,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 	await expect(inspect.getByTestId('own-file-check')).toHaveText(
 		'Unchanged since the Storyteller offered it'
 	);
-	await expect(inspect.getByTestId('own-file-text')).toContainText('"id": "lamplighter"');
+	await expect(inspect.getByTestId('own-file-text')).toContainText('"id": "lampkeeper"');
 	await phone.keyboard.press('Escape');
 	await expect(inspect).toBeHidden();
 
@@ -93,7 +93,7 @@ test("a game's own script is inspected and trusted before its pictures load or i
 
 	// Trusted: its pictures load, and it is kept on this device.
 	await openTab(phone, 'Script');
-	await expect(lamplighterIcon(phone)).toHaveAttribute('src', PICTURE);
+	await expect(lampkeeperIcon(phone)).toHaveAttribute('src', PICTURE);
 	await phone.goto('/library');
 	await expect(phone.getByText(name, { exact: true }).first()).toBeVisible();
 });
@@ -113,8 +113,8 @@ test("a game's own script played for this session only stays out of the Library 
 				{ id: '_meta', name, author: 'Tester' },
 				'cardcounter',
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn something.'
 				},
@@ -139,7 +139,7 @@ test("a game's own script played for this session only stays out of the Library 
 	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
 	await expect(ask).toBeHidden();
 	await openTab(phone, 'Script');
-	await expect(phone.locator('[data-character="lamplighter"]').first()).toBeVisible();
+	await expect(phone.locator('[data-character="lampkeeper"]').first()).toBeVisible();
 	await phone.goto('/library');
 	// Nothing in the Library's one folder, Home.
 	await expect(libraryTable(phone)).toContainText('No items');

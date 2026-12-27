@@ -4,6 +4,8 @@
  * (item-files.ts). Nothing is copied.
  */
 import type { Character, GameData } from '#lib/core/data/index.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { typeWord } from '#lib/core/data/ruleset/ports.ts';
 import { fieldsFromEntry, previewCharacter } from '#lib/core/rules/character-builder.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
@@ -88,7 +90,7 @@ export class LibraryContents {
 			name: fields.name,
 			haystack: foldForSearch(`${fields.name} ${fields.ability}`),
 			// The character type, as the character's own details name it.
-			sub: fields.team[0].toUpperCase() + fields.team.slice(1),
+			sub: typeWord(rulesetOf({ meta: { ruleset: character.game } }), fields.team).one,
 			character
 		})),
 		...characterCollections.list.map((c) => ({

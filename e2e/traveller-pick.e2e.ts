@@ -54,7 +54,7 @@ async function startNight(page: Page) {
 
 /**
  * A seat added mid-game is not in play, and nothing opens by itself (Trevor, 2026-11-02: no
- * one sits there yet); its empty token asks "Add as a Traveller?".
+ * one sits there yet); its empty token asks "Add as a Stranger?".
  */
 async function askTraveller(page: Page, seat: number) {
 	await page.getByRole('button', { name: new RegExp(`^Seat ${seat}:`) }).tap();
@@ -82,7 +82,7 @@ test('Strangers choose on their phones: a tap holds one, Confirm puts it on the 
 	await nameSeat(page, 3, 'Cy');
 
 	// A Stranger arrives mid-game: Add seat only places the seat, not in play (Trevor,
-	// 2026-11-02). Its token asks "Add as a Traveller?"; with no phone there, Send to their device
+	// 2026-11-02). Its token asks "Add as a Stranger?"; with no phone there, Send to their device
 	// starts off. The Storyteller turns it on, ticks the other three and sends the recommended.
 	const seats = await openPane(page, 'Seats');
 	await expect(seats.getByRole('button', { name: 'Strangers choose' })).toHaveCount(0);
@@ -182,7 +182,7 @@ test('Strangers choose on their phones: a tap holds one, Confirm puts it on the 
 });
 
 test('a Stranger arriving with no room open is picked here', async ({ page }) => {
-	// "Add as a Traveller?" on a seat added mid-game (Trevor, 2026-11-02): with no room, Send to
+	// "Add as a Stranger?" on a seat added mid-game (Trevor, 2026-11-02): with no room, Send to
 	// their phone is off and the allowed Strangers are a list to tap; the alignment waits.
 	await page.goto('/new');
 	await chooseScript(page, 'First Round');

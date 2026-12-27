@@ -569,7 +569,7 @@ test(
 		await page.getByRole('button', { name: 'Confirm' }).tap();
 		const choice = page.getByRole('dialog', { name: 'Setup change' });
 		await expect(choice.getByTestId('draft-hidden-choice')).toBeVisible();
-		await expect(choice.getByText('Drunk')).toBeVisible();
+		await expect(choice.getByText('Impostor')).toBeVisible();
 		await choice.getByRole('button', { name: 'Really hidden' }).tap();
 		await expect(choice).toBeHidden();
 		const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state, key);
@@ -966,15 +966,15 @@ test(
 		// The description wraps so it reads whole, never cut off (Trevor, 2026-10-18).
 		const description = about.getByTestId('inspect-about');
 		expect(await description.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-		await expect(description).toContainText('The Demon gets no bluffs.');
+		await expect(description).toContainText('The Beast gets no bluffs.');
 
 		// Role Recycling is the Storyteller's choice (Trevor, 2026-10-18): off by default.
 		const recycling = modesPanel(page).getByRole('checkbox', { name: 'Role Recycling' });
 		await expect(recycling).not.toBeChecked();
 		await modesPanel(page).getByText('Role Recycling').tap();
 		await expect(recycling).toBeChecked();
-		// Jinxed pairs, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
-		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Pairs with jinxes' });
+		// Pairs with clashes, as Grimbits' draft tool offers: allowed by default (Trevor, 2026-10-26).
+		const jinxed = modesPanel(page).getByRole('combobox', { name: 'Pairs with clashes' });
 		await expect(jinxed).toHaveText(/Allow/);
 		await jinxed.tap();
 		await page.getByRole('option', { name: 'Less likely', exact: true }).tap();
@@ -1228,7 +1228,7 @@ test(
 		await page.goto('/new');
 		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
-		await expect(panel.getByRole('link', { name: /Revenant/ })).toBeVisible();
+		await expect(panel.getByRole('link', { name: /Boomdandy 1/ })).toBeVisible();
 		// Each town sets its own count on its own setup sheet (Trevor, 2026-10-19), split evenly
 		// to start; towns further apart than the rules allow warn, and never block.
 		await expect(panel.getByTestId('player-count')).toHaveCount(0);
@@ -1323,7 +1323,7 @@ test('a mode someone wrote can be added, inspected and deleted', async ({ page }
 	// An Omen as a rule file (M103): the Lucky Horseshoe, with its rule type and token.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
-	await sections.getByRole('button', { name: 'An Omen: the Lucky Horseshoe', exact: true }).tap();
+	await sections.getByRole('button', { name: 'A rule with a token', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
 	// A whole game of elections: every object of the file, and one to start from.
 	if (!(await sections.isVisible()))
@@ -1430,7 +1430,7 @@ test(
 		const extras = page.getByTestId('extras').locator('li');
 		// Up to four, one of each type (Trevor, 2026-10-19).
 		await expect(extras).toHaveCount(4);
-		await expect(extras.nth(0)).toContainText('Citizens');
+		await expect(extras.nth(0)).toContainText('Citizen');
 		await expect(extras.nth(1)).toContainText('Outcast');
 		await expect(extras.nth(2)).toContainText('Henchman');
 		await expect(extras.nth(3)).toContainText('Beast');

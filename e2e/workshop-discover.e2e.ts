@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
@@ -35,7 +36,8 @@ const large = item('Harvest Moon', { players: { min: 6, max: 20 }, downloads: 40
 const small = item('Three Coins', { players: { min: 3, max: 5 }, downloads: 30 });
 const extra = item('Long Nights', {
 	kind: 'special-rule',
-	game: 'wildheart-last-orders',
+	// The Workshop files what is for the app's own game under that game's item.
+	game: FIRST_GAME.item,
 	downloads: 20
 });
 const sounds = item('Town bells', { kind: 'sound-pack', count: 3 });

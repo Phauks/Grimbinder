@@ -117,17 +117,17 @@ test('a character with no jinx says so once', async ({ page }) => {
 	if (!computer) await page.keyboard.press('Escape');
 });
 
-test('Select character picks the core one, filtered to characters with jinxes', async ({
+test('Select character picks the core one, filtered to characters with clashes', async ({
 	page
 }) => {
 	await page.goto('/character-analyzer');
 	await page.getByRole('button', { name: 'Select character' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Select character' });
-	await picker.getByText('Has jinxes', { exact: true }).tap();
-	// The Card Counter has no jinx; the Jack of All Trades has one, counted in words on its row.
+	await picker.getByText('Has clashes', { exact: true }).tap();
+	// The Card Counter has no clash; the Jack of All Trades has one, counted in words on its row.
 	await expect(picker.getByRole('button', { name: /^Card Counter/ })).toHaveCount(0);
 	const philosopher = picker.getByRole('button', { name: /^Jack of All Trades/ });
-	await expect(philosopher.getByTestId('jinx-count')).toHaveText('1 jinx');
+	await expect(philosopher.getByTestId('jinx-count')).toHaveText('1 clash');
 	await philosopher.tap();
 	await expect(picker).toBeHidden();
 	await expect(page.getByTestId('lab-core')).toContainText('Jack of All Trades');
@@ -142,9 +142,9 @@ test('steps through jinx partners with the arrows, one fresh game each', async (
 	await lock(page, 'Rainmaker');
 	await expect(page.getByTestId('lab-position').first()).toHaveText(/^1 of ([2-9]|\d\d)$/);
 	const next = (await onComputer(page))
-		? page.getByTestId('lab-panel').getByRole('button', { name: 'Next jinx partner' })
+		? page.getByTestId('lab-panel').getByRole('button', { name: 'Next clash partner' })
 		: page.getByRole('navigation', { name: 'Character Lab' }).getByRole('button', {
-				name: 'Next jinx partner'
+				name: 'Next clash partner'
 			});
 	await next.tap();
 	await expect(page.getByTestId('lab-position').first()).toHaveText(/^2 of /);
@@ -196,7 +196,7 @@ test('a computer window opens each new game in the same frame', async ({ page })
 	// Marks the running app: a fresh load would forget it.
 	await inFrame.locator('body').evaluate(() => ((window as { labMark?: number }).labMark = 1));
 	const first = await inFrame.locator('body').evaluate(() => location.pathname);
-	await panel.getByRole('button', { name: 'Next jinx partner' }).tap();
+	await panel.getByRole('button', { name: 'Next clash partner' }).tap();
 	await expect(page.getByTestId('lab-position').first()).toHaveText(/^2 of /);
 	await expect
 		.poll(() => inFrame.locator('body').evaluate(() => location.pathname))
@@ -326,7 +326,7 @@ test('the address matches the title, and an old Reference link still opens its c
 	page
 }) => {
 	await page.goto('/reference#hexer');
-	await expect(page).toHaveURL(/\/character-analyzer#witch$/);
+	await expect(page).toHaveURL(/\/character-analyzer#hexer$/);
 	await expect(
 		page.getByRole('heading', { name: 'Character Analyzer', level: 1, exact: true })
 	).toBeVisible();

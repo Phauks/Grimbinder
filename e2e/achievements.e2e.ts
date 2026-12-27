@@ -178,7 +178,11 @@ test('each achievement says what share of people have it, counting only who turn
 	await page.route('**/api/workshop/achievements', async (route) => {
 		const answer = await (await route.fetch()).json();
 		const shares = {
-			[item]: { first: { percent: 95, end: 'over' }, third: { percent: 40 }, imp: { percent: 15 } }
+			[item]: {
+				first: { percent: 95, end: 'over' },
+				third: { percent: 40 },
+				outlaw: { percent: 15 }
+			}
 		};
 		await route.fulfill({ json: { ...answer, shares } });
 	});

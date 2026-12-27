@@ -24,7 +24,7 @@ const script = [
 	'cardcounter',
 	'folkhero',
 	'outlaw',
-	{ id: 'lamplighter', name: 'Lamplighter', team: 'townsfolk', ability: 'You keep a lamp lit.' }
+	{ id: 'lampkeeper', name: 'Lampkeeper', team: 'townsfolk', ability: 'You keep a lamp lit.' }
 ];
 
 /** A script of a game this app doesn't have, and the converter that knows its characters. */
@@ -83,7 +83,7 @@ test('a converter from the Library makes a script into the same one for another 
 	await (await itemAction(opened, 'Convert')).tap();
 	const dialog = page.getByRole('dialog', { name: 'Convert Storm Front' });
 	await expect(dialog.getByTestId('converter-pairs').getByRole('listitem')).toHaveCount(3);
-	await expect(dialog.getByTestId('convert-kept')).toContainText('Lamplighter');
+	await expect(dialog.getByTestId('convert-kept')).toContainText('Lampkeeper');
 	await expect(dialog.getByTestId('convert-kept')).toContainText('Folk Hero');
 	await dialog.getByRole('button', { name: 'Convert', exact: true }).tap();
 	await expect(dialog).toBeHidden();
@@ -92,7 +92,7 @@ test('a converter from the Library makes a script into the same one for another 
 	const made = libraryItem(page, 'Storm Front (Werewolf)');
 	await expect(made.getByTestId('type-counts')).toContainText('1 Werewolf');
 	await expect(made).toContainText('Seer');
-	await expect(made).toContainText('Lamplighter');
+	await expect(made).toContainText('Lampkeeper');
 	await expect(made).not.toContainText('Barkeep');
 	await made.getByRole('button', { name: 'Close' }).tap();
 	await expect(
@@ -137,13 +137,13 @@ test('the same converter turns a script back, and every character in the window 
 		await expect(details).toBeHidden();
 	}
 	await expect(
-		dialog.getByTestId('convert-kept').getByRole('button', { name: 'Lamplighter' })
+		dialog.getByTestId('convert-kept').getByRole('button', { name: 'Lampkeeper' })
 	).toBeVisible();
 	await dialog.getByRole('button', { name: 'Convert', exact: true }).tap();
 	const made = libraryItem(page, 'Full moon (Last Orders)');
 	await expect(made.getByTestId('type-counts')).toContainText('1 Beast');
 	await expect(made).toContainText('Barkeep');
-	await expect(made).toContainText('Lamplighter');
+	await expect(made).toContainText('Lampkeeper');
 });
 
 // Trevor, 2026-12-27: official Clocktower characters leave the app, and its scripts can still come in.

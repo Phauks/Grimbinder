@@ -45,7 +45,7 @@ test('the icon swaps tonight for the whole script with its night text, and back'
 	const names = await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-step-row')));
 	expect(names.indexOf('Card Counter')).toBeGreaterThan(names.indexOf('Apothecary'));
 	expect(names.indexOf('Card Counter')).toBeLessThan(names.indexOf('Piano Player'));
-	await expect(checklistRow(page, 'Apothecary')).toContainText('chooses a player');
+	await expect(checklistRow(page, 'Apothecary')).toContainText('pick a player');
 	// The list shown is kept on the device; a phone's sheet closes on a reload.
 	await page.reload();
 	await openPane(page, 'Night');
@@ -62,16 +62,16 @@ test('a scrolled list stays where it was as the lists change', async ({ page }) 
 	await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
 	await firstNight(page);
 	await endNight(page);
-	const row = page.locator('[data-place="other:monk"]');
+	const row = page.locator('[data-place="other:deputy"]');
 	const place = async () => (await row.boundingBox())!.y;
 	await row.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 	const before = await place();
 	expect(before).toBeLessThan((await button(page).boundingBox())!.y + 100);
 	await button(page).tap();
-	await expect(page.locator('[data-place="other:spy"]')).toHaveCount(1);
+	await expect(page.locator('[data-place="other:peepingtom"]')).toHaveCount(1);
 	expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
 	await button(page).tap();
-	await expect(page.locator('[data-place="other:spy"]')).toHaveCount(0);
+	await expect(page.locator('[data-place="other:peepingtom"]')).toHaveCount(0);
 	expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
 });
 
@@ -79,14 +79,14 @@ test('between nights the icon lists the whole script too', async ({ page }) => {
 	await firstNight(page);
 	await endNight(page);
 	await expect(button(page)).toHaveAccessibleName('Showing who wakes');
-	const spy = page.locator('[data-place="other:spy"]');
-	const monk = page.locator('[data-place="other:monk"]');
-	await expect(monk).toContainText('chooses a player');
+	const spy = page.locator('[data-place="other:peepingtom"]');
+	const deputy = page.locator('[data-place="other:deputy"]');
+	await expect(deputy).toContainText('pick a player');
 	await expect(spy).toHaveCount(0);
 	await button(page).tap();
 	await expect(spy).toContainText('Not in play');
-	await expect(monk).toContainText('chooses a player');
-	await expect(monk).not.toContainText('Not in play');
+	await expect(deputy).toContainText('pick a player');
+	await expect(deputy).not.toContainText('Not in play');
 	await button(page).tap();
 	await expect(spy).toHaveCount(0);
 });

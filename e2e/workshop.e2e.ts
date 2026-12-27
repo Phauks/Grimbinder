@@ -1901,7 +1901,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	const name = runName('Sorted Rule', testInfo);
 	const author = await signedIn(browser, 'sorter');
 	const rule = quietRule('sorted-rule', name, []);
-	await post(author.page, '/api/workshop/publish', rule);
+	await post(author.page, '/api/workshop/publish', { ...rule, game: 'botc' });
 	const wolves = runName('Sorted Wolves', testInfo);
 	await post(author.page, '/api/workshop/publish', {
 		...game,
@@ -1917,7 +1917,10 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 
 	const crumbs = page.getByRole('navigation', { name: 'Breadcrumbs' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
-	await page.getByTestId('workshop-categories').getByRole('link').first().tap();
+	await page
+		.getByTestId('workshop-categories')
+		.getByRole('link', { name: /^Blood on the Clocktower/ })
+		.tap();
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
 	const row = page.getByTestId('workshop-table').getByText(name, { exact: true });
 	await expect(row).toBeVisible();

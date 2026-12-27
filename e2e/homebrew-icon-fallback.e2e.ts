@@ -14,11 +14,11 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 				{ id: '_meta', name: 'Dead Link', author: 'Trevor' },
 				'cardcounter',
 				{
-					id: 'lamplighter',
-					name: 'Lamplighter',
+					id: 'lampkeeper',
+					name: 'Lampkeeper',
 					team: 'townsfolk',
 					ability: 'Each night, learn something.',
-					image: 'https://images.example.test/lamplighter.png'
+					image: 'https://images.example.test/lampkeeper.png'
 				},
 				'outlaw'
 			])
@@ -26,8 +26,8 @@ test('a homebrew image that fails to load falls back to the generic icon', async
 	});
 	await expect(libraryItem(page, 'Dead Link')).toBeVisible();
 	await page.goto('/play');
-	const row = page.locator('[data-character="lamplighter"]');
-	await expect(row.getByRole('button', { name: /Lamplighter/ }).locator('img')).toHaveAttribute(
+	const row = page.locator('[data-character="lampkeeper"]');
+	await expect(row.getByRole('button', { name: /Lampkeeper/ }).locator('img')).toHaveAttribute(
 		'src',
 		/\/data\/icons\/generic\/character\.svg$/
 	);

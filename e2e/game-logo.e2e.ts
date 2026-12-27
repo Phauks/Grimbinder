@@ -118,7 +118,7 @@ test('the logo is the same size and in the same place in a game as in the sideba
 // before the title goes under them, and nothing moves when a button appears later.
 test("the player view's title keeps its line, and the logo goes first", async ({ page }) => {
 	for (const [width, shown] of [
-		[712, false],
+		[650, false],
 		[900, true]
 	] as const) {
 		await page.setViewportSize({ width, height: 1000 });

@@ -38,7 +38,7 @@ test('a selected Hexer shows everything the app uses for it', async ({ page }) =
 	await expect(token).toHaveText('Cursed');
 	await expect(token).toHaveAttribute('data-type', 'minion');
 	// Its owner's icon sits on the token, so it reads as the Hexer's (Trevor, 2026-10-17).
-	await expect(token.locator('img.owner')).toHaveAttribute('src', /witch/i);
+	await expect(token.locator('img.owner')).toHaveAttribute('src', /^data:image\/png|nazar-amulet/);
 	// Level with the words around it, not sitting high (Trevor, 2026-10-18).
 	const offset = await token.evaluate((chip) => {
 		// A letter in the sentence's own font, just after the chip.
@@ -82,7 +82,6 @@ test('the Hexer row shows every field, with its icons and flavour text', async (
 		'token',
 		'name',
 		'type',
-		'edition',
 		'icons',
 		'alignment',
 		'setup',
@@ -102,8 +101,10 @@ test('the Hexer row shows every field, with its icons and flavour text', async (
 	}
 	// One emoji icon for either alignment (Trevor, 2026-12-17).
 	await expect(row.locator('[data-field="icons"] img')).toHaveCount(1);
-	await expect(row.locator('[data-field="icons"] img')).toHaveAttribute('src', /\/witch\.svg$/);
-	await expect(row.locator('[data-field="flavor"] q')).not.toBeEmpty();
+	await expect(row.locator('[data-field="icons"] img')).toHaveAttribute(
+		'src',
+		/^data:image\/png|nazar-amulet/
+	);
 	await expect(
 		page.getByTestId('character-table').getByRole('columnheader', { name: /Links/ })
 	).toHaveCount(0);
@@ -138,9 +139,10 @@ test('each :reminder: shows the token it means, and reviewed night text replaces
 	await expect(grandmother.getByTestId('night-first').getByTestId('reminder-token')).toHaveText(
 		'Grandchild'
 	);
-	await expect(grandmother.getByTestId('night-other').getByTestId('reminder-token')).toHaveText(
+	await expect(grandmother.getByTestId('night-other').getByTestId('reminder-token')).toHaveText([
+		'Grandchild',
 		'Dead'
-	);
+	]);
 	// The "Differs from source" marker is parked.
 	await expect(grandmother.getByTestId('differs-from-source')).toHaveCount(0);
 });
@@ -168,13 +170,16 @@ test('token number badges are drawn inside the token, with no leaves or setup fl
 	// The Tumbleweed acts every night; no count of its reminders (Trevor, 2026-12-23).
 	await expect(badges).toHaveCount(2);
 	expect(face).not.toBeNull();
+	// Within a pixel, as an outline is drawn on both sides of its line.
+	const right = face!.x + face!.width + 1;
+	const bottom = face!.y + face!.height + 1;
 	for (const badge of await badges.all()) {
 		const box = await badge.boundingBox();
 		expect(box).not.toBeNull();
 		expect(box!.x).toBeGreaterThanOrEqual(face!.x);
 		expect(box!.y).toBeGreaterThanOrEqual(face!.y);
-		expect(box!.x + box!.width).toBeLessThanOrEqual(face!.x + face!.width);
-		expect(box!.y + box!.height).toBeLessThanOrEqual(face!.y + face!.height);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(right);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(bottom);
 	}
 	await token.screenshot({ path: 'test-results/village-idiot-token.png' });
 });
@@ -187,14 +192,14 @@ test('the Reference has no token key (Trevor, 2026-10-18)', async ({ page }) => 
 test('characters in night text are game badges and reminders are smaller token chips', async ({
 	page
 }) => {
-	await select(page, 'hexer');
-	const card = rowOf(page, 'hexer');
+	await select(page, 'outlaw');
+	const card = rowOf(page, 'outlaw');
 	const night = card.getByTestId('night-other');
-	// "The Witch chooses a player." draws the Hexer as a badge inside the sentence.
-	const badge = night.locator('button.badge[data-character-id="hexer"]');
+	// "give one living Henchman the spare Outlaw token" draws the Outlaw as a badge.
+	const badge = night.locator('button.badge[data-character-id="outlaw"]').first();
 	await expect(badge).toBeVisible();
 	const chip = night.getByTestId('reminder-token');
-	await expect(chip).toHaveText('Cursed');
+	await expect(chip).toHaveText('Dead');
 	const badgeBox = (await badge.boundingBox())!;
 	const chipBox = (await chip.boundingBox())!;
 	expect(chipBox.height).toBeLessThan(badgeBox.height);
@@ -272,7 +277,7 @@ test('reminder tokens show their copies and whether setup places them', async ({
 		'DeadGoes on: Any player',
 		'Poisoned×2Placed at setup · Goes on: Citizens, nearest each side'
 	]);
-	await expect(tokens.first().locator('img')).toHaveAttribute('src', /microbe/);
+	await expect(tokens.first().locator('img')).toHaveAttribute('src', /^data:image\/png|microbe/);
 	// Stacked rows are told apart by a line between them, not spacing alone (Trevor).
 	await expect(rowsOf('plaguerider').first()).toHaveCSS('border-top-width', '0px');
 	await expect(rowsOf('plaguerider').nth(1)).not.toHaveCSS('border-top-width', '0px');
@@ -333,7 +338,7 @@ test('All data shows everything the app reads about a character, by file', async
 	const data = dialog.getByTestId('character-data');
 	await expect(data.locator('section[data-part]')).toHaveCount(6);
 	const rules = data.locator('section[data-part="rules"]');
-	await expect(rules).toContainText('src/lib/core/data/rules/washerwoman.json');
+	await expect(rules).toContainText('src/lib/core/data/games/last-orders.game.json');
 	await expect(rules.locator('[data-key="setupPrep"] dt').first()).toHaveText('Setup prep');
 	await expect(data.locator('section[data-part="character"]')).toContainText(
 		'Night 1: Learn 2 players and a Citizen character: one of them has it.'

@@ -7080,7 +7080,7 @@ test('the corner script name opens the game’s info, in a Standard game too', a
 	await expect(row('players').getByRole('listitem')).toHaveText([
 		/^\d+ Citizens$/,
 		/^\d+ Outcasts?$/,
-		/^\d+ Henchmen?$/,
+		/^\d+ Hench(man|men)$/,
 		'1 Beast'
 	]);
 	await expect(row('mode')).toHaveText('Standard');

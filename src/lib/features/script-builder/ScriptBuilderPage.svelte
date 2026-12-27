@@ -222,10 +222,13 @@
 	const facts = $derived(
 		data && built ? scriptFacts(built.characters, data.jinxes, built.homebrewJinxes) : undefined
 	);
+	/** A character from outside the game: a Library game's own go on the script whole too. */
+	const isHomebrew = (id: CharacterId) =>
+		!!built?.homebrew.includes(id) && !gameCharacterEntries(game).has(id);
 	/** The script's own characters, so homebrew ones show as badges too. */
 	const onScript = $derived(new Map(built?.characters.map((c) => [c.id, c])));
 	const chosenHomebrewCharacters = $derived(
-		built?.characters.filter((c) => built.homebrew.includes(c.id)) ?? []
+		built?.characters.filter((c) => isHomebrew(c.id)) ?? []
 	);
 	/**
 	 * The Character builder opens over the Script builder (Trevor, 2026-10-18: "open that page
@@ -271,7 +274,10 @@
 				? homebrewSet?.entries[id]
 				: source === 'mine'
 					? mine.entries[id]
-					: gameCharacterEntries(game).get(id);
+					: // The app's own game's characters stay ids, as every device has them.
+						game === DEFAULT_GAME
+						? undefined
+						: gameCharacterEntries(game).get(id);
 		if (entry && !d.ids.includes(id)) {
 			draft.toggle(id, { entry, credit: homebrewSet?.credits[id] });
 		} else draft.toggle(id);
@@ -283,7 +289,7 @@
 			: homebrewSet?.credits[character.id]?.creator;
 		if (creator) return t('script-builder.by', { creator });
 		// On the script, a homebrew character with no known creator still says it is homebrew.
-		if (selectedOnly && built?.homebrew.includes(character.id)) {
+		if (selectedOnly && isHomebrew(character.id)) {
 			return t('script-builder.source.homebrew');
 		}
 		return undefined;

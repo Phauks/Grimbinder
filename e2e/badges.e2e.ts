@@ -67,7 +67,8 @@ test("a character's own badge inside its details brings them back into view", as
 	await expect(own).toHaveCSS('cursor', 'pointer');
 	const summary = dialog.getByTestId('own-summary');
 	await expect(summary).not.toHaveAttribute('data-pulse');
-	await own.tap();
+	// Away from the rules term beside its name.
+	await own.tap({ position: { x: 8, y: 8 } });
 	await expect(summary).toHaveAttribute('data-pulse', '');
 	// Drawn inside the box, so the dialog's edges can't clip it (Trevor, 2026-10-24).
 	await expect(summary).toHaveCSS('box-shadow', /inset/);

@@ -47,7 +47,7 @@ test('a fresh visit stores only what a game needs, and a chosen script works off
 
 	await context.setOffline(true);
 	await page.goto('/play');
-	const icons = page.locator('img[src^="/data/icons/emoji/"]');
+	const icons = page.locator('img[src^="/data/icons/emoji/"], img[src^="data:image/png"]');
 	await expect(icons.first()).toBeVisible();
 	await expect
 		.poll(() =>

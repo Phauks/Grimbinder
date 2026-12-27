@@ -157,7 +157,7 @@ async function backToList(page: Page): Promise<boolean> {
 test('a pasted script with a typo is checked, then saved anyway', async ({ page }) => {
 	await addScript(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
-	await dialog.getByLabel('Link or JSON').fill(JSON.stringify([...homebrew, 'fortune_teler']));
+	await dialog.getByLabel('Link or JSON').fill(JSON.stringify([...homebrew, 'card_reeder']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 
 	const check = page.getByRole('dialog', { name: 'Script check' });
@@ -1347,7 +1347,7 @@ test('saving and un-saving a found script leaves its source as it was', async ({
 		{ id: '_meta', name: 'Probe Script', author: 'Someone' },
 		{ id: 'barkeep' },
 		'bookkeeper',
-		'fortune_teller',
+		'card_reader',
 		{ id: 'outlaw' }
 	];
 	await listsHave(page, json);
