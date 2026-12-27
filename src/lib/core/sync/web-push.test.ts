@@ -1,6 +1,7 @@
 import { SITE_URL } from '#lib/core/brand.ts';
 import { describe, expect, it } from 'vitest';
 import {
+	appLine,
 	contentKeys,
 	encryptPush,
 	fromBase64Url,
@@ -147,6 +148,17 @@ describe('web push', () => {
 			undefined
 		);
 		expect(parsePushAddress(null)).toBeUndefined();
+	});
+
+	it('takes a line of our own app on a computer, and only on our own site', () => {
+		const line = 'a1'.repeat(32);
+		const of = (endpoint: string) => parsePushAddress({ endpoint });
+		const address = of(`${SITE_URL}/api/app/line/${line}#app`)!;
+		expect(appLine(address)).toBe(line);
+		expect(parsePushAddress(address)).toEqual(address);
+		expect(of(`https://example.com/api/app/line/${line}#app`)).toBeUndefined();
+		expect(of(`${SITE_URL}/api/app/line/${line}`)).toBeUndefined();
+		expect(of(`${SITE_URL}/api/app/line/../me#app`)).toBeUndefined();
 	});
 
 	it('forgets an address the push service says is gone', () => {

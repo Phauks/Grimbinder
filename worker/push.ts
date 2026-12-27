@@ -1,7 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { makeSigningKey, type SigningKey } from './app-signing.ts';
+import type { AppLine } from './app-line.ts';
 import { noStore } from './http.ts';
 import {
+	appLine,
 	isAppPush,
 	makePushKeys,
 	parsePushAddress,
@@ -22,6 +24,7 @@ import { appPush } from '../src/lib/core/protocol/push/shown.ts';
 
 export interface PushEnv {
 	PUSH_KEYS: DurableObjectNamespace<PushKeyStore>;
+	APP_LINES: DurableObjectNamespace<AppLine>;
 	/** "off" in the local e2e server: no push leaves for a push service. */
 	OTHER_SITES?: string;
 }
@@ -91,6 +94,12 @@ export async function pushToPhones(
 	const gone = await Promise.all(
 		to.map(async ([id, address, account]) => {
 			try {
+				const line = appLine(address);
+				if (line) {
+					const news = { ...appPush(message), ...(account && { to: account }) };
+					const stub = env.APP_LINES.get(env.APP_LINES.idFromName(line));
+					return (await stub.tell(news.tag, news, ttl)) ? undefined : id;
+				}
 				const about = isAppPush(address) ? appPush(message) : message;
 				const body = JSON.stringify({ ...about, ...(account && { to: account }) });
 				const { url, init } = await pushRequest(address, body, keys, Date.now(), ttl);
