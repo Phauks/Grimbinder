@@ -8,12 +8,16 @@
 	import SoundCredits from '#lib/features/sound/SoundCredits.svelte';
 	import { licenceUrl } from './report-issue.ts';
 	import FontCredits from './FontCredits.svelte';
+	import LibraryCredits from './LibraryCredits.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { FONT_IDS } from '#lib/core/data/fonts.ts';
 	import { payments } from '#lib/features/plans/payments-client.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import libraries from './libraries/list.json';
+
+	const LIBRARY_COUNT = libraries.website.length + libraries.apps.length;
 
 	/** Admins only, with the Support page, until that opens (plan M196). */
 	const supporters = $derived(SUPPORT_OPEN || account.admin);
@@ -67,6 +71,14 @@
 				count={FONT_IDS.length}
 			>
 				<FontCredits />
+			</PageSection>
+			<PageSection
+				title={t('shell.libraryCredits')}
+				collapsible
+				storageKey="credits-libraries"
+				count={LIBRARY_COUNT}
+			>
+				<LibraryCredits />
 			</PageSection>
 		</SectionStack>
 	{/if}

@@ -41,6 +41,7 @@ static/data/       pictures and flags the app serves as files (generated)
 | `npm run test:e2e:area -- <area>`            | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, deployed, scripts); CI runs each area as its own check |
 | `npm run verify`                             | check and lint side by side, then unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)           |
 | `npm run main-game`                          | Rewrite the main game's rules (`ruleset/main-game.json`) after changing its file                                                   |
+| `npm run licences`                           | Rewrite the code libraries and licences on Credits after adding a library to the site or the apps; needs Cargo and Go              |
 | `npm run bots -- <room code> [--players 15]` | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                                 |
 
 If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRIGHT_CHROMIUM_PATH` to its executable instead of running `npx playwright install`.
