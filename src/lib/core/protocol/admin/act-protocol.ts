@@ -56,6 +56,9 @@ export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
 
+/** An admin opened what one account used (worker/usage/routes.ts), once a day for each. */
+export type UsageAction = 'usage-seen';
+
 /** What was done to a post on the News page (worker/news/routes.ts), with its title as the reason. */
 export type NewsAction = 'news-saved' | 'news-removed';
 
@@ -129,7 +132,8 @@ export interface StoredLogLine {
 	at: number;
 	/** The admin's account. */
 	admin: string;
-	action: AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | 'status-page';
+	action:
+		AdminAction | SiteAction | KeyAction | PictureAction | NewsAction | UsageAction | 'status-page';
 	/** The account it was about, when there was one. */
 	account?: string;
 	room?: string;

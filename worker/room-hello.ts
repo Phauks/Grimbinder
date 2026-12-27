@@ -1,4 +1,5 @@
 /** A device's first message, its hello: the room checks who it is and lets it in, or doesn't. */
+import { countRoom } from './usage/count.ts';
 import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
 import {
 	hostView,
@@ -75,6 +76,7 @@ async function storytellerHello(
 	if (await movedAway(ctx, hash, message.place)) return refuseMoved(ws);
 	ws.serializeAttachment({ role: 'host' } satisfies Attachment);
 	await linkAccount(ctx, ws, { host: true });
+	await countRoom(ctx, env, ws);
 	ctx.waitUntil(notePresence(ctx, env, ws, true).catch(() => {}));
 	// Phones built before the Storyteller's app hear of it, and look for the update.
 	// Its app says whether it shows players' messages; phones offer to send one only then.

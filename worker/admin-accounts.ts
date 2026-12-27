@@ -106,7 +106,9 @@ export async function handleAdminAccounts(
 	if (target.action === 'record' && request.method === 'POST') {
 		const box = reportBox(env);
 		const [reports, acts] = await Promise.all([box.aboutAccount(target.id), box.log(target.id)]);
-		return Response.json({ reports, acts } satisfies AccountRecord, { headers: noStore });
+		// Opening its usage is in the admin log, but did nothing to it.
+		const done = acts.filter(({ action }) => action !== 'usage-seen');
+		return Response.json({ reports, acts: done } satisfies AccountRecord, { headers: noStore });
 	}
 	return text('Method not allowed', 405);
 }

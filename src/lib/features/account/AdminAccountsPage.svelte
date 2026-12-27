@@ -13,6 +13,12 @@
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import GiveProSheet from './GiveProSheet.svelte';
 	import GivenProPanel from './GivenProPanel.svelte';
+	import AccountUsageDialog from '#lib/features/admin/AccountUsageDialog.svelte';
+	import AccountUsagePanel from '#lib/features/admin/AccountUsagePanel.svelte';
+	import { loadUsage } from '#lib/features/admin/account-usage-api.ts';
+	import { roomsWords, usd } from '#lib/features/admin/usage-words.ts';
+	import { costOf } from '#lib/core/protocol/admin/usage-costs.ts';
+	import type { UsageList } from '#lib/core/protocol/admin/usage-protocol.ts';
 	import { givenGroups } from '#lib/core/payments/given-plan.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -53,11 +59,18 @@
 	let sheet = $state<ReturnType<typeof ActSheet>>();
 	let confirmOpen = $state(false);
 
-	let tab = $state<'all' | 'given'>('all');
+	let tab = $state<'all' | 'usage' | 'given'>('all');
+	/** This month's, read when the first account opens. */
+	let usage = $state.raw<UsageList>();
+	let usageOf = $state.raw<{ account: string; name: string; month: string }>();
+	const used = $derived(
+		usage && (usage.rows.find(({ account }) => account === shown?.id)?.numbers ?? {})
+	);
 	let giveSheet = $state<ReturnType<typeof GiveProSheet>>();
 	const reasons = $derived(givenGroups(accounts ?? []).map(({ reason }) => reason));
 
 	const none = t('common.none');
+	const nameOf = (account: AdminAccount) => account.username ?? account.email;
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
@@ -164,6 +177,11 @@
 		record = undefined;
 		detailsOpen = true;
 		void readRecord(account.id);
+		// The row stays without numbers when they can't be read; its dialog says so.
+		if (!usage)
+			void loadUsage()
+				.then((list) => (usage = list))
+				.catch(() => {});
 	}
 
 	/** Runs once an admin did something about the open account: it, and what was done, as they are now. */
@@ -276,11 +294,16 @@
 			dense
 			tabs={[
 				{ value: 'all', label: t('account.admin.all') },
+				{ value: 'usage', label: t('account.usage') },
 				{ value: 'given', label: t('account.admin.givenPro') }
 			]}
 		>
 			{#snippet panel(shownTab: typeof tab)}
 				{#if shownTab === 'all'}{@render everyone()}
+				{:else if shownTab === 'usage'}<AccountUsagePanel
+						accounts={accounts ?? []}
+						onPick={(picked) => (usageOf = picked)}
+					/>
 				{:else}<GivenProPanel accounts={accounts ?? []} onDone={() => void refresh()} />{/if}
 			{/snippet}
 		</Tabs>
@@ -302,6 +325,18 @@
 				</div>
 			{/if}
 			<ul>
+				<ItemRow
+					icon="charts"
+					name={t('account.usage.thisMonth')}
+					line={used ? roomsWords(used) : none}
+					onclick={usage && shown
+						? () => (usageOf = { account: shown!.id, name: nameOf(shown!), month: usage!.month })
+						: undefined}
+				>
+					{#snippet state()}{#if usage && used}{usd(costOf(used, usage.month))}<Icon
+								name="forward"
+							/>{/if}{/snippet}
+				</ItemRow>
 				<ItemRow
 					icon="report"
 					name={t('account.admin.reports')}
@@ -396,6 +431,15 @@
 	</ul>
 </Dialog>
 
+<AccountUsageDialog
+	bind:picked={usageOf}
+	onAccount={detailsOpen
+		? undefined
+		: (id) => {
+				const account = accounts?.find((a) => a.id === id);
+				if (account) open(account);
+			}}
+/>
 <ActSheet bind:this={sheet} onDone={done} />
 <GiveProSheet
 	bind:this={giveSheet}

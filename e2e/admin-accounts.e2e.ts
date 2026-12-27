@@ -347,3 +347,30 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	await deleting.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('sign-in')).toBeVisible();
 });
+
+test('an admin sees what each account used and what it cost', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { name } = await someone(page, testInfo);
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 17));
+	await admin.goto('/accounts');
+	await openTab(admin, 'Usage');
+	const usage = admin.getByTestId('account-usage');
+	expect(await crampedTables(admin)).toEqual([]);
+
+	// Its sign-in email was counted, and little else: under a cent.
+	await usage.getByRole('button', { name, exact: true }).tap();
+	const details = admin.getByRole('dialog', { name });
+	await expect(details).toContainText('Usage in ');
+	await expect(details.getByRole('listitem').filter({ hasText: 'Emails to them' })).toContainText(
+		'Under 1¢'
+	);
+	await details.getByRole('button', { name: 'Open account' }).tap();
+	await expect(admin.getByTestId('admin-account-username')).toHaveText(name);
+
+	// From the account, the same numbers.
+	await admin.getByRole('button', { name: /^Usage this month/ }).tap();
+	await expect(admin.getByRole('dialog', { name })).toContainText('Last six months');
+});

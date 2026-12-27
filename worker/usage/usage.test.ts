@@ -1,0 +1,171 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import {
+	ADMIN_PERSON_USAGE_API,
+	ADMIN_USAGE_API,
+	NO_ACCOUNT,
+	usageMonth,
+	type PersonUsage,
+	type UsageList,
+	type UsageNumbers
+} from '../../src/lib/core/protocol/admin/usage-protocol.ts';
+import { directoryStub } from '../account/objects.ts';
+import { dayOf } from '../day-totals.ts';
+import { ADMIN_EMAIL, Device, openRoom, signedIn, SITE, testEnv } from '../testing/client.ts';
+import { countLimited } from './limited.ts';
+import { countNight } from './nightly.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const directory = directoryStub(testEnv)!;
+
+let admin: ReturnType<typeof signedIn> | undefined;
+const theAdmin = () => (admin ??= signedIn(ADMIN_EMAIL));
+
+async function numbers(account: string, month = usageMonth(Date.now())): Promise<UsageNumbers> {
+	const months = await directory.usageOf(account);
+	return months.find((each) => each.month === month)?.numbers ?? {};
+}
+
+/** Cloudflare's figures for each day's connections, one answer for every page asked for. */
+const figures =
+	(byDay: Record<string, [session: string, bytes: number][]>): typeof fetch =>
+	async (_url, init) => {
+		const { variables } = JSON.parse(String(init?.body)) as {
+			variables: { day: string; after: string };
+		};
+		const sfu = (byDay[variables.day] ?? []).map(([sessionId, egressBytes]) => ({
+			dimensions: { sessionId },
+			sum: { egressBytes }
+		}));
+		return Response.json({ data: { viewer: { accounts: [{ sfu }] } } });
+	};
+const calls = { ...testEnv, CF_ACCOUNT_ID: 'ours', CF_ANALYTICS_TOKEN: 'reads' };
+
+describe('what an account uses', () => {
+	it('counts the emails it is sent, wrong passwords for it and its limits, not a stranger’s', async () => {
+		const person = await signedIn('used@example.com');
+		const before = (await numbers(person.id)).emails ?? 0;
+		await new Device().askCode('used@example.com');
+		for (const email of ['used@example.com', 'nobody-used@example.com'])
+			await new Device().post('/api/auth/password', { email, password: 'not the one' });
+		await vi.waitFor(async () =>
+			expect(await numbers(person.id)).toMatchObject({ emails: before + 1, refused: 1 })
+		);
+
+		const asked = new Request(`${SITE}/api/share`, { headers: { Cookie: person.cookie! } });
+		for (let i = 0; i < 3; i++) countLimited(asked, testEnv, 20);
+		countLimited(new Request(`${SITE}/api/share`), testEnv, 20);
+		await vi.waitFor(async () => expect(await numbers(person.id)).toMatchObject({ limited: 3 }));
+	});
+
+	it('counts a room once for its host, or for hosts with no account', async () => {
+		const before = (await numbers(NO_ACCOUNT)).rooms ?? 0;
+		await openRoom();
+		await vi.waitFor(async () => expect((await numbers(NO_ACCOUNT)).rooms).toBe(before + 1));
+	});
+
+	it('goes with the account, and nothing is counted for one that is gone', async () => {
+		const person = await signedIn('used-gone@example.com');
+		await directory.addUsage(person.id, 'rooms', 2, Date.now());
+		expect((await numbers(person.id)).rooms).toBe(2);
+		expect((await person.delete('/api/account')).status).toBe(200);
+		await directory.addUsage(person.id, 'rooms', 1, Date.now());
+		expect(await directory.usageOf(person.id)).toEqual([]);
+	});
+
+	it('is in the copy of their data', async () => {
+		const person = await signedIn('used-export@example.com');
+		await directory.addUsage(person.id, 'rooms', 4, Date.now());
+		const copy = (await (await person.get('/api/account/export')).json()) as {
+			usage: { month: string; numbers: UsageNumbers }[];
+		};
+		expect(copy.usage.at(-1)?.numbers.rooms).toBe(4);
+	});
+});
+
+describe('every night', () => {
+	it('adds each day’s call data to the host once, and catches up on nights that failed', async () => {
+		const host = await signedIn('used-host@example.com');
+		// Days nothing else here counts, and in one month whenever the test runs.
+		const start = Date.UTC(2031, 4, 10, 4);
+		const day = (n: number) => dayOf(start + n * DAY);
+		await directory.noteCall('one', host.id, start);
+		await directory.noteCall('two', host.id, start + 60_000);
+		await directory.noteCall('guest', NO_ACCOUNT, start);
+
+		const first = figures({
+			[day(0)]: [
+				['one', 5e9],
+				['two', 1e9],
+				['guest', 2e9],
+				['other-app', 9e9]
+			]
+		});
+		await countNight(calls, start + DAY, first);
+		await countNight(calls, start + DAY, first);
+		expect((await numbers(host.id, '2031-05')).calls).toBe(6e9);
+		expect((await numbers(NO_ACCOUNT, '2031-05')).calls).toBe(2e9);
+
+		// Still open the next day. One night Cloudflare can't be read, and the next has both days.
+		const failing: typeof fetch = async () => new Response('no', { status: 500 });
+		await countNight(calls, start + 2 * DAY, failing);
+		expect(await directory.countedDay()).toBe(day(0));
+		await countNight(
+			calls,
+			start + 3 * DAY,
+			figures({ [day(1)]: [['one', 1e9]], [day(2)]: [['one', 1e9]] })
+		);
+		expect(await directory.countedDay()).toBe(day(2));
+		// It was forgotten once a whole day after it began was counted.
+		expect((await numbers(host.id, '2031-05')).calls).toBe(7e9);
+	});
+
+	it('keeps six months, and takes over what files held', async () => {
+		const person = await signedIn('used-old@example.com');
+		const at = (month: number) => Date.UTC(2041, month, 15);
+		for (const month of [0, 1, 6]) await directory.addUsage(person.id, 'rooms', 1, at(month));
+		await directory.setStored('files', [[person.id, 100]], at(5));
+		await directory.tidyUsage(at(6));
+		const kept = (await directory.usageOf(person.id)).filter(({ month }) => month >= '2041');
+		expect(kept).toEqual([
+			{ month: '2041-02', numbers: { rooms: 1 } },
+			{ month: '2041-06', numbers: { files: 100 } },
+			{ month: '2041-07', numbers: { files: 100, rooms: 1 } }
+		]);
+	});
+});
+
+describe('the admins’ usage', () => {
+	it('is there for nobody else', async () => {
+		const person = await signedIn('used-visitor@example.com');
+		for (const visitor of [new Device(), person])
+			for (const path of [ADMIN_USAGE_API, ADMIN_PERSON_USAGE_API])
+				expect((await visitor.post(path, { account: person.id })).status).toBe(404);
+	});
+
+	it('lists every account’s numbers, and logs who opened one person’s once a day', async () => {
+		const person = await signedIn('used-listed@example.com');
+		await directory.addUsage(person.id, 'helper', 7, Date.now());
+		const device = await theAdmin();
+		const list = (await (await device.post(ADMIN_USAGE_API)).json()) as UsageList;
+		expect(list.month).toBe(usageMonth(Date.now()));
+		expect(list.months[0]).toBeDefined();
+		expect(list.rows).toContainEqual({
+			account: person.id,
+			numbers: expect.objectContaining({ helper: 7 }) as UsageNumbers
+		});
+		expect(JSON.stringify(list)).not.toContain('@example.com');
+
+		for (let i = 0; i < 2; i++) {
+			const answer = await device.post(ADMIN_PERSON_USAGE_API, { account: person.id });
+			const usage = (await answer.json()) as PersonUsage;
+			expect(usage.months).toHaveLength(6);
+			expect(usage.months.at(-1)?.numbers).toMatchObject({ helper: 7, files: 0 });
+			expect(usage.reports).toEqual({ open: 0, upheld: 0 });
+		}
+		const { lines } = (await (await device.post(ADMIN_LOG_API)).json()) as AdminLog;
+		const seen = lines.filter((line) => line.account === person.id);
+		expect(seen.map(({ action }) => action)).toEqual(['usage-seen']);
+		expect((await device.post(ADMIN_PERSON_USAGE_API, { account: 'no-such' })).status).toBe(404);
+	});
+});

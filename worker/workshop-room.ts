@@ -25,6 +25,19 @@ export function bytesHeld(sql: SqlStorage, author: string): number {
 		.one().n;
 }
 
+/** What every account's items hold, those that hold anything. */
+export function bytesByAuthor(sql: SqlStorage): [author: string, bytes: number][] {
+	return sql
+		.exec<{ author: string; n: number }>(
+			`SELECT item.author, SUM(held.bytes) AS n FROM item JOIN (
+				SELECT item, bytes FROM version WHERE kept = 1
+				UNION ALL SELECT item, bytes FROM picture
+			) AS held ON held.item = item.id GROUP BY item.author HAVING n > 0`
+		)
+		.toArray()
+		.map(({ author, n }) => [author, n]);
+}
+
 /** The bytes of kept files and pictures one item holds. */
 export function itemBytes(sql: SqlStorage, id: string): number {
 	return sql
@@ -52,4 +65,9 @@ export function whoseRoom(sql: SqlStorage, change: TakesRoom): string | undefine
 	return as === undefined
 		? account
 		: teamsOf(sql, account).find((team) => team.name === as)?.account;
+}
+
+/** From now on it takes `next`'s space. */
+export function giveItem(sql: SqlStorage, id: string, next: { account: string; name: string }) {
+	sql.exec('UPDATE item SET author = ?, author_name = ? WHERE id = ?', next.account, next.name, id);
 }

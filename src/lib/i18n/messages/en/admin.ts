@@ -237,6 +237,7 @@ export const admin = {
 	'act.done.maintenance-on': 'Maintenance turned on',
 	'act.done.maintenance-change': 'Maintenance changed',
 	'act.done.maintenance-off': 'Maintenance turned off',
+	'act.done.usage-seen': 'Usage opened',
 	'act.done.status-page': 'Status page changed',
 	'act.done.news-saved': 'News post saved',
 	'act.done.news-removed': 'News post deleted',
