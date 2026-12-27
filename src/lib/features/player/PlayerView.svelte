@@ -25,7 +25,6 @@
 		currentScript,
 		restoreScripts
 	} from '#lib/features/scripts/current-script.svelte.ts';
-	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import TakePhotoButton from '#lib/features/scripts/TakePhotoButton.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
@@ -743,7 +742,8 @@
 		onChange={(on) => (keepLocalSeats = on)}
 	/>
 </ConfirmDialog>
-<ScriptCheckDialog
+<LazyDialog
+	load={() => import('#lib/features/scripts/ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
 	result={checking}
 	source={checkingSource}
