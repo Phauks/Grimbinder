@@ -2305,7 +2305,6 @@ async function linkedCup(browser: Browser) {
 		'outlaw'
 	];
 	// BotC Scripts isn't in the Library: the app asks its public connector.
-	await sitesInWorkshop(page);
 	const versions = { '1.0.0': script('Boozling', 'saloonowner') };
 	await answerSite(page, BOTC, (asked) =>
 		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])

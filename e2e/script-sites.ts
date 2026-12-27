@@ -91,12 +91,13 @@ export async function sitesInWorkshop(page: Page) {
 	await page.route(`**${WORKSHOP_OUTSIDE_API}`, (route) => route.fulfill({ json }));
 }
 
-/** What a site's connector answers, given what the app asked. */
+/** What a site's connector answers, given what the app asked. It is in the Workshop, as real ones are. */
 export async function answerSite(
 	page: Page,
 	{ item }: Site,
 	answer: (asked: URLSearchParams, route: Route) => unknown
 ) {
+	await sitesInWorkshop(page);
 	const path = new RegExp(`^/api/workshop/items/${item}(/versions/1)?/connector$`);
 	await page.route(
 		(url) => path.test(url.pathname),

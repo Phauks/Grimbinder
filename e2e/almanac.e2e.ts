@@ -4,7 +4,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { libraryItem } from './library-actions.ts';
-import { botcHas, sitesInWorkshop } from './script-sites.ts';
+import { botcHas } from './script-sites.ts';
 
 const SAVE = {
 	meta: { name: 'Harbour Nights', author: 'Sam' },
@@ -28,7 +28,6 @@ const SAVE = {
 
 test.beforeEach(async ({ page }) => {
 	await botcHas(page);
-	await sitesInWorkshop(page);
 	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
 });
 
