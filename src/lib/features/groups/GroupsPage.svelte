@@ -10,11 +10,14 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import GroupFormDialog from './GroupFormDialog.svelte';
 	import { sayIfDiscordFailed } from './discord-failed.ts';
 	import { readGroupLink, type GroupSummary } from '#lib/core/protocol/groups/groups-protocol.ts';
+	import { groupChatId } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import { messages } from '#lib/features/messages/messages.svelte.ts';
 	import { groups } from './groups.svelte.ts';
 
 	/**
@@ -48,6 +51,7 @@
 
 	onMount(() => {
 		void groups.load();
+		void messages.load();
 		sayIfDiscordFailed();
 		openGroupLink();
 		window.addEventListener('hashchange', openGroupLink);
@@ -75,6 +79,9 @@
 		}
 	}
 
+	const unreadIn = ({ code }: GroupSummary) =>
+		messages.chats?.find(({ id }) => id === groupChatId(code))?.unread ?? 0;
+
 	function line(group: GroupSummary): string {
 		if (group.pending) return t('groups.waiting');
 		const parts = [
@@ -92,6 +99,12 @@
 {/snippet}
 
 {#snippet groupActions(group: GroupSummary)}
+	{@const unread = unreadIn(group)}
+	{#if unread}
+		<span aria-label={t('voice.chat.unread', { count: unread })}
+			><CountBadge count={unread} warn testid="chat-unread" /></span
+		>
+	{/if}
 	{#if group.pending}
 		<Button variant="quiet" disabled={busy} onclick={() => void cancel(group.code)}
 			>{t('groups.cancelRequest')}</Button

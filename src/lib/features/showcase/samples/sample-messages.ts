@@ -10,6 +10,9 @@ import {
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import {
 	ACCOUNT_SCOPE,
+	channelId,
+	chatAndChannel,
+	groupChatId,
 	type AccountChat,
 	type MessageAction,
 	type MessagesResponse,
@@ -17,6 +20,8 @@ import {
 	type SentLine,
 	type StartedChat
 } from '#lib/core/protocol/messages/messages-protocol.ts';
+import { chatOf, listRead } from '#lib/features/messages/chat-changes.ts';
+import { SAMPLE_GROUP } from './sample-groups.ts';
 import { ago, DAY, HOUR, idOf, MINUTE, nameOf, person, you } from './sample-people.ts';
 
 type Extra = Pick<ChatLine, 'reactions' | 'pinned' | 'card' | 'replyTo'>;
@@ -30,6 +35,8 @@ const line = (from: string, before: number, text: string, extra: Extra = {}): Ch
 	scope: ACCOUNT_SCOPE,
 	...extra
 });
+/** Everyone who writes in them. */
+const ALL = ['Ana', 'Ben', 'Cat', 'Dev'].map((name) => person(name));
 /** A line that says something happened. */
 const happened = (from: string, before: number, event: ChatEvent, text = ''): ChatLine => ({
 	...line(from, before, text),
@@ -37,6 +44,9 @@ const happened = (from: string, before: number, event: ChatEvent, text = ''): Ch
 });
 const ANA = 'sample-chat-ana';
 const TABLE = 'sample-chat-table';
+const CAFE = groupChatId(SAMPLE_GROUP);
+const CAFE_GAMES = channelId(CAFE, 1);
+const CAFE_SNACKS = channelId(CAFE, 2);
 
 const question = line(
 	'Ana',
@@ -73,7 +83,16 @@ const lines: Record<string, ChatLine[]> = {
 			reactions: { '❤️': [idOf('Cat')] }
 		}),
 		line('Cat', 2 * HOUR, 'Then it is settled. No sleeping at the table this time.')
-	]
+	],
+	[CAFE]: [
+		line('Ben', 6 * DAY, 'Welcome! We play every Thursday from six.', { pinned: true }),
+		line('Dev', 2 * DAY, 'Hi all, first time this week.')
+	],
+	[CAFE_GAMES]: [
+		line('Ana', 5 * HOUR, 'I have a new script to try. Seven players would be ideal.'),
+		line('Cat', 4 * HOUR, 'Count me in.')
+	],
+	[CAFE_SNACKS]: [line(you.id, DAY, 'I’ll bring pretzels.')]
 };
 
 const chat = (from: Omit<AccountChat, 'last' | 'lastFrom' | 'lastIn'>): AccountChat => {
@@ -92,6 +111,20 @@ let chats: AccountChat[] = [
 		members: 4,
 		unread: 0,
 		notify: true
+	}),
+	chat({
+		id: CAFE,
+		kind: 'group',
+		name: 'Harbor Cafe Thursdays',
+		people: [],
+		members: 5,
+		unread: 2,
+		channels: [
+			{ id: CAFE, name: 'welcome', unread: 0 },
+			{ id: CAFE_GAMES, name: 'this-week', unread: 2, heading: 1 },
+			{ id: CAFE_SNACKS, name: 'snacks', unread: 0, heading: 1 }
+		],
+		headings: [{ id: 1, name: 'Game nights' }]
 	})
 ];
 
@@ -116,6 +149,20 @@ function change(id: string, next: readonly ChatLine[], changed: string): SentLin
 	if (!found) throw new Error(`no line ${changed}`);
 	return { line: found };
 }
+
+/** The chat or channel `id` is read. */
+const read = (id: string): MessagesResponse => {
+	chats = listRead(chats, id);
+	return { chats };
+};
+
+/** A channel of the sample group is left out of what is unread, or not. */
+const mute = (id: string, on: boolean): MessagesResponse => {
+	const channels = chatOf(chats, id)?.channels?.map((one) =>
+		one.id === id ? { ...one, muted: on || undefined } : one
+	);
+	return update(chatAndChannel(id).chat, { channels });
+};
 
 const update = (id: string, patch: Partial<AccountChat>): MessagesResponse => {
 	chats = chats.map((one) => (one.id === id ? { ...one, ...patch } : one));
@@ -162,8 +209,8 @@ export function actOnMessages(
 	if (!held) return undefined;
 	switch (action) {
 		case 'open': {
-			update(id, { unread: 0 });
-			const people = [...(chats.find((one) => one.id === id)?.people ?? []), you];
+			read(id);
+			const people = [...ALL, you];
 			return { lines: held, people, more: false, pins: held.filter((one) => one.pinned) };
 		}
 		case 'send': {
@@ -172,7 +219,7 @@ export function actOnMessages(
 				...line(you.id, 0, asked.text, asked.replyTo ? { replyTo: asked.replyTo } : {}),
 				at: Date.now()
 			};
-			update(id, { last: sent, lastFrom: you, lastIn: id });
+			update(chatAndChannel(id).chat, { last: sent, lastFrom: you, lastIn: id });
 			return change(id, [...held, sent], sent.id);
 		}
 		case 'edit':
@@ -184,12 +231,14 @@ export function actOnMessages(
 		case 'delete': {
 			lines[id] = held.filter((one) => one.id !== on);
 			const last = lines[id].findLast((one) => !one.event);
-			update(id, { last });
+			update(chatAndChannel(id).chat, { last });
 			return {};
 		}
 		case 'read':
-			update(id, { unread: 0 });
+			read(id);
 			return {};
+		case 'mute':
+			return mute(id, !!asked.on);
 		case 'notify':
 			return update(id, { notify: asked.on ? true : undefined });
 		case 'add':

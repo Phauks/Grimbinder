@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
+import { openPlace } from './group-page.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
 import { accountMade, signInWithCode } from './sign-in.ts';
@@ -30,7 +31,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await form.getByLabel('Name').fill('Board Game Cafe');
 	await form.getByRole('button', { name: 'Create' }).tap();
 	await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
-	await expect(ann.page.getByRole('heading', { name: 'Board Game Cafe', level: 1 })).toBeVisible();
+	await expect(ann.page.getByRole('heading', { name: 'Board Game Cafe', level: 2 })).toBeVisible();
 	const groupPage = ann.page.url();
 	await ann.page.getByRole('button', { name: 'Share' }).tap();
 	const share = ann.page.getByRole('dialog', { name: 'Share' });
@@ -41,6 +42,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Ann sets the group's rules from a template (plan M128; Trevor, 2026-12-18: rules people
 	// accept before they join, with templates to start from).
+	await openPlace(ann.page, 'About and rules');
 	await expect(ann.page.getByTestId('group-rules-none')).toBeVisible();
 	await ann.page.getByRole('button', { name: 'Edit rules' }).tap();
 	const editRules = ann.page.getByRole('dialog', { name: 'Group rules' });
@@ -77,10 +79,11 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	const annRow = ann.page.getByTestId('groups').getByRole('listitem');
 	await expect(annRow).toContainText('Requests: 1');
 	await annRow.getByRole('button', { name: 'Open' }).tap();
+	await openPlace(ann.page, 'About and rules');
 	const requests = ann.page.getByTestId('group-requests').getByRole('listitem');
 	await expect(requests).toContainText(bob.username);
 	// Counted beside Groups in the owner's menu.
-	const count = (await menuAt(ann.page, 'Social')).getByTestId('group-requests-count');
+	const count = (await menuAt(ann.page, 'Social')).getByTestId('groups-count');
 	await expect(count).toHaveText('1');
 	await ann.page.keyboard.press('Escape');
 	await requests.getByRole('button', { name: 'Approve' }).tap();
@@ -92,8 +95,10 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await bob.page.reload();
 	await expect(bobRow).toContainText('Members: 2');
 	await bobRow.getByRole('button', { name: 'Open' }).tap();
-	await expect(bob.page.getByTestId('group-games-none')).toBeVisible();
+	await openPlace(bob.page, 'About and rules');
 	await expect(bob.page.getByTestId('join-rules')).toContainText('Play to win');
+	await openPlace(bob.page, 'Games and polls');
+	await expect(bob.page.getByTestId('group-games-none')).toBeVisible();
 	await expect(
 		bob.page.getByRole('checkbox', { name: 'Notify me of new games' })
 	).not.toBeChecked();
@@ -112,6 +117,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	const game = bob.page.getByTestId('group-games').getByRole('listitem');
 	await expect(async () => {
 		await bob.page.reload();
+		await openPlace(bob.page, 'Games and polls');
 		await expect(game).toContainText(`Storyteller: ${ann.username}`, { timeout: 2000 });
 	}).toPass();
 	await game.getByRole('link', { name: 'Join' }).tap();
@@ -128,10 +134,11 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(renaming.getByLabel('Name')).toHaveValue('Board Game Cafe');
 	await renaming.getByLabel('Name').fill('Lantern Street');
 	await renaming.getByRole('button', { name: 'Save' }).tap();
-	await expect(ann.page.getByRole('heading', { name: 'Lantern Street', level: 1 })).toBeVisible();
+	await expect(ann.page.getByRole('heading', { name: 'Lantern Street', level: 2 })).toBeVisible();
 
 	// Ann makes Bob the owner (Trevor, 2026-12-22: "new group owners") and stays in it.
 	await ann.page.goto(groupPage);
+	await openPlace(ann.page, 'About and rules');
 	await ann.page.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
 	await ann.page.getByRole('menuitem', { name: 'Make owner' }).tap();
 	await ann.page
@@ -142,6 +149,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Bob leaves: he is told Ann takes over, and the group carries on with her.
 	await bob.page.goto(groupPage);
+	await openPlace(bob.page, 'About and rules');
 	await expect(bob.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
 	await bob.page.getByRole('button', { name: 'More actions' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
@@ -150,6 +158,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await leaving.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
 	await ann.page.reload();
+	await openPlace(ann.page, 'About and rules');
 	await expect(members).toHaveCount(1);
 	await expect(members).toContainText(ann.username);
 });
@@ -194,6 +203,7 @@ test('a group link asks an account without a username for one before it joins', 
 	await asking.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('groups')).toContainText('Waiting for the owner to approve');
 	await ann.page.reload();
+	await openPlace(ann.page, 'About and rules');
 	await expect(ann.page.getByTestId('group-requests')).toContainText(cat);
 });
 
@@ -222,6 +232,7 @@ test('a group votes on a night in a poll and schedules the one that won', async 
 	await send(ann.page, 'approve', { code, id: requests[0].id });
 
 	await ann.page.goto(`/groups/${code}`);
+	await openPlace(ann.page, 'Games and polls');
 	await expect(ann.page.getByTestId('group-polls-none')).toBeVisible();
 	await ann.page.getByRole('button', { name: 'New poll' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New poll' });
@@ -244,6 +255,7 @@ test('a group votes on a night in a poll and schedules the one that won', async 
 	await expect(annPoll).toContainText('1 of 2 voted');
 
 	await bob.page.goto(`/groups/${code}`);
+	await openPlace(bob.page, 'Games and polls');
 	const bobPoll = bob.page.getByTestId('poll');
 	await bobPoll.getByRole('listitem').nth(1).locator('label').tap();
 	await expect(bobPoll).toContainText('2 of 2 voted');

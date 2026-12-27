@@ -11,6 +11,7 @@
 import { channelsToPostIn } from '../../src/lib/core/discord/permissions.ts';
 import {
 	DISCORD_COMMANDS_PATH,
+	DISCORD_BACK,
 	DISCORD_FAILED,
 	DISCORD_RETURN_PATH,
 	GROUP_DISCORD_CHANNELS_API,
@@ -165,7 +166,7 @@ export async function handleDiscord(
 		request.headers.get('Cookie') ?? ''
 	);
 	const group = normaliseGroupCode(held?.[1]);
-	const back = (hash = '') =>
+	const back = (hash = DISCORD_BACK) =>
 		new Response(null, {
 			status: 303,
 			headers: {

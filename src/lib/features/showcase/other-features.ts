@@ -654,6 +654,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/groups' }
 			},
 			{
+				// A group's chat in channels, sorted under headings, on its own screen (plan M215).
+				id: 'group-channels',
+				icon: 'asksNumber',
+				title: 'showcase.groupChannels',
+				line: 'showcase.groupChannelsLine',
+				target: { page: '/groups' }
+			},
+			{
 				// A vote on nights, games or anything else, on a group's own page.
 				id: 'group-polls',
 				icon: 'charts',

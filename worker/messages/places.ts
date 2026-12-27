@@ -9,6 +9,7 @@ import {
 	groupOfChat,
 	type AccountChat,
 	type ChatClosed,
+	type ChatHeading,
 	type ChatKind,
 	type ChatPerson,
 	type LiveEvent,
@@ -20,7 +21,8 @@ import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { friendBook } from '../friends/routes.ts';
-import { sightOf, type AccountChatRoom, type Channel, type ChatMember } from './chat.ts';
+import { sightOf, type AccountChatRoom, type ChatMember } from './chat.ts';
+import type { Channel } from './layout.ts';
 import { WHOLE, type Sight } from './comings.ts';
 import type { NewLine } from './push.ts';
 
@@ -60,6 +62,7 @@ export interface Place {
 	/** That channel's id, or the chat's own (channelId): what an open app knows its lines by. */
 	thread: string;
 	channels: Channel[];
+	headings: ChatHeading[];
 	chat: DurableObjectStub<AccountChatRoom>;
 	kind: ChatKind;
 	name: string;
@@ -100,6 +103,7 @@ export async function placeOf(
 			channel,
 			thread,
 			channels,
+			headings: held?.headings ?? [],
 			chat,
 			kind: 'group',
 			name: info.name,
@@ -119,6 +123,7 @@ export async function placeOf(
 		channel,
 		thread,
 		channels: info.channels,
+		headings: info.headings,
 		chat,
 		kind: info.kind,
 		name: info.name,
@@ -223,12 +228,14 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 				unread: channels.reduce((sum, channel) => sum + channel.unread, 0),
 				...(place.kind === 'group' && (place.joined || place.owner)
 					? {
-							channels: channels.map(({ id: number, name, unread, muted }) => ({
+							channels: channels.map(({ id: number, name, unread, muted, heading }) => ({
 								id: channelId(id, number),
 								name,
 								unread,
-								...(muted ? { muted: true as const } : {})
-							}))
+								...(muted ? { muted: true as const } : {}),
+								...(heading === undefined ? {} : { heading })
+							})),
+							...(place.headings.length ? { headings: place.headings } : {})
 						}
 					: {}),
 				...(summary && channels.length > 1 && !summary.knowsChannels

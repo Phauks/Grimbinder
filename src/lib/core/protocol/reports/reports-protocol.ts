@@ -115,12 +115,19 @@ export const MAX_REPORT_BYTES = 4 * (REPORT_LIMITS.script + REPORT_LIMITS.game);
 
 /** In place of a line's id in a `MessageRef`: the name of the channel, or of the chat itself. */
 export const CHANNEL_NAME_LINE = 'name';
+/** The same for a heading of a group, its chat the group's: this, then the heading's number. */
+export const headingLine = (heading: number): string => `heading-${heading}`;
+/** The heading a `MessageRef`'s line names; undefined for any other line. */
+export function headingOfLine(line: string): number | undefined {
+	const found = /^heading-([1-9]\d{0,8})$/.exec(line);
+	return found ? Number(found[1]) : undefined;
+}
 /** What a group's poll has for its chat in a `MessageRef`: this, then the group's code. */
 export const POLL_CHAT = 'poll-';
 
 /**
  * A message between accounts (features/messages), as its chat counts it, or a channel's or chat's name
- * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line),
+ * (CHANNEL_NAME_LINE in place of the line) or a heading's (headingLine), or a group's poll (POLL_CHAT, its number the line),
  * or a post or reply in the forum (core/forum/forum.ts `forumLine`).
  */
 export interface MessageRef {
@@ -178,12 +185,14 @@ export const RECORDING_CHAT = 'recording';
 export const STREAM_CHAT = 'stream';
 
 /** What a `MessageRef` names, when it isn't a message. */
-export type ReportedThing = 'channel' | 'chat' | 'poll' | 'post' | 'recording' | 'stream';
+export type ReportedThing =
+	'channel' | 'heading' | 'chat' | 'poll' | 'post' | 'recording' | 'stream';
 export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
 	if (chat === FORUM_CHAT) return 'post';
 	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
+	if (headingOfLine(line) !== undefined) return 'heading';
 	if (line !== CHANNEL_NAME_LINE) return undefined;
 	return groupOfChat(chat) === undefined ? 'chat' : 'channel';
 }
