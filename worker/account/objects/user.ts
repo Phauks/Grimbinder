@@ -341,11 +341,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Whether its Profile holds a picture or words, for the admins' list. */
 	async hasLook(): Promise<boolean> {
-		return lookToClear(this.sql).length > 0;
+		return lookToClear(this.sql).length > 0 || promo.promoMarks(this.sql, Date.now()).length > 0;
 	}
 
 	/** An admin took its picture and words away; its devices hear of it as of any other change. */
 	async clearLook(now: number): Promise<void> {
+		promo.endMarks(this.sql, now);
 		for (const { kind, id, rev, body } of lookToClear(this.sql))
 			await this.putDoc(kind, id, rev, body, body === undefined, now);
 	}

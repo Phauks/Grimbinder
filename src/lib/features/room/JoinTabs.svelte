@@ -40,9 +40,9 @@
 >
 	{#snippet panel(value)}
 		{#if value === 'private'}{@render privateTab()}{:else}
-			<!-- Loaded once it is opened: most people come here with a room's code. -->
+			<!-- Its table downloads with the tab, so a room's link opens sooner. -->
 			{#await import('#lib/features/public-games/PublicGamesList.svelte')}
-				<WaitingRows label={t('room.tabPublic')} />
+				<WaitingRows label={t('account.loading')} />
 			{:then { default: PublicGamesList }}<PublicGamesList />{/await}
 			<!-- Public games scheduled ahead (plan M117). -->
 			<ComingUp list="public" />{/if}

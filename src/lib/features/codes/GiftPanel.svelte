@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { MarkAsked } from '#lib/core/profile/plan-mark.ts';
 	import type { RewardResult, ShownReward } from '#lib/core/promo/rewards.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import { REWARD_ICONS, resultWords, rewardLines } from './reward-words.ts';
 
 	/**
@@ -20,6 +22,9 @@
 		choice?: number;
 		onChoose?: (choice: number) => void;
 		disabled?: boolean;
+		/** The mark by their name that shows now, and what showing one a code gave them does. */
+		shownMark?: MarkAsked;
+		onShowMark?: (word: string) => void;
 	}
 	let {
 		heading,
@@ -29,9 +34,13 @@
 		choose = false,
 		choice,
 		onChoose,
-		disabled = false
+		disabled = false,
+		shownMark,
+		onShowMark
 	}: Props = $props();
 
+	const lasts = (result: RewardResult) =>
+		result.state === 'done' && (!result.until || result.until > Date.now());
 	const GOT = ['done', 'waits'];
 	const picks = $derived(choose && !results);
 	const rows = $derived(
@@ -61,6 +70,11 @@
 					<a href={resolve(`/groups#group=${result.code}`)}>{resultWords(reward, result)}</a>
 				{:else}{resultWords(reward, result)}{/if}
 			</span>
+			{#if reward.kind === 'mark' && onShowMark && lasts(result)}
+				<Button disabled={shownMark === reward.word} onclick={() => onShowMark(reward.word)}
+					>{t(shownMark === reward.word ? 'codes.markShown' : 'codes.showMark')}</Button
+				>
+			{/if}
 		{/if}
 	</span>
 {/snippet}
@@ -151,6 +165,7 @@
 	}
 	.text {
 		display: grid;
+		gap: var(--space-1);
 	}
 	.muted {
 		color: var(--on-surface-muted);

@@ -71,6 +71,7 @@ export function likeSettings(settings: PromoSettings, now: number): PromoSetting
 export function blankReward(kind: RewardKind): Reward {
 	const blanks: { [K in RewardKind]: Extract<Reward, { kind: K }> } = {
 		pro: { kind: 'pro', length: { n: 1, unit: 'month' }, starts: 'open', had: 'after' },
+		mark: { kind: 'mark', word: '', length: null },
 		items: { kind: 'items', items: [] },
 		group: { kind: 'group', code: '', name: '' },
 		game: { kind: 'game', id: '', name: '', at: 0 },

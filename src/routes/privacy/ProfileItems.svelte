@@ -26,7 +26,7 @@
 </li>
 <li>
 	If someone reports a profile, an admin can clear its picture, pronouns, tag-line, details, links
-	and flags, on the account and on its devices.
+	and flags, on the account and on its devices, and take away a word that a code gave it.
 </li>
 <li>
 	Your profile page shows your username, profile icon, the scripts you chose to show on it and how
