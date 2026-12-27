@@ -382,7 +382,7 @@ test('the counts and search stay at the top of the screen while the list scrolls
 }) => {
 	await page.goto('/build-script');
 	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(
-		'Script builder'
+		'Script Builder'
 	);
 	await expect(character(page, 'Outlaw')).toBeAttached();
 	await page.evaluate(() => window.scrollBy(0, 4000));

@@ -3,6 +3,7 @@
 	import type { WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import CompareDialog from './CompareDialog.svelte';
 
 	/**
 	 * Versions of a Workshop item with their dates and what's new in each, newest first: its
@@ -17,13 +18,22 @@
 		latest?: number;
 		/** Releases a beta version to everyone, for whoever works on the item. */
 		onRelease?: (version: number) => void;
+		/** The item's id: each version then compares with the one before it. */
+		compare?: string;
 	}
-	let { versions, testid, latest, onRelease }: Props = $props();
+	let { versions, testid, latest, onRelease, compare }: Props = $props();
 	const full = $derived(latest !== undefined);
+
+	/** The two versions being compared, while they are. */
+	let comparing = $state<{ from: number; to: number }>();
+	let open = $state(false);
+	/** The newest version before `at` in the list whose file is still kept. */
+	const keptBefore = (at: number) => versions.slice(at + 1).find((v) => v.kept)?.version;
 </script>
 
 <ol class="rows" data-testid={testid}>
 	{#each versions as version, i (version.version)}
+		{@const previous = version.kept ? keptBefore(i) : undefined}
 		<li class="version">
 			<span class="vname">
 				{t('workshop.versionName', { version: versionLabel(version.version) })}
@@ -40,6 +50,18 @@
 					>{t(`workshop.update.${updateOf(version.version)}`)}</span
 				>{/if}
 			<span class="notes">{version.notes}</span>
+			{#if compare && previous !== undefined}
+				<span class="compare">
+					<Button
+						variant="quiet"
+						icon="changes"
+						onclick={() => {
+							comparing = { from: previous, to: version.version };
+							open = true;
+						}}>{t('workshop.compare')}</Button
+					>
+				</span>
+			{/if}
 			{#if onRelease && version.beta && version.kept && version.version > (latest ?? 0)}
 				<span class="release">
 					<Button icon="check" onclick={() => onRelease(version.version)}
@@ -51,6 +73,10 @@
 	{/each}
 </ol>
 
+{#if compare && comparing && open}
+	<CompareDialog bind:open id={compare} {versions} from={comparing.from} to={comparing.to} />
+{/if}
+
 <style>
 	.rows {
 		list-style: none;
@@ -60,7 +86,7 @@
 	}
 	.version {
 		display: grid;
-		grid-template-columns: auto 1fr;
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		column-gap: var(--space-3);
 		padding-block: var(--space-2);
 		border-bottom: var(--card-border);
@@ -86,8 +112,21 @@
 		letter-spacing: 0;
 	}
 	.notes,
-	.release {
+	.release,
+	.compare {
 		grid-column: 1 / -1;
+	}
+	.compare {
+		padding-block-start: var(--space-2);
+	}
+	/* Where there is room, Compare sits at the end of the version's own lines. */
+	@media (min-width: 40rem) {
+		.compare {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+			align-self: center;
+			padding: 0;
+		}
 	}
 	.release {
 		padding-block: var(--space-2);

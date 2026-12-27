@@ -2,8 +2,8 @@ import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Script builder page (src/lib/features/script-builder). */
 export const scriptBuilder = {
-	'script-builder.pageTitle': `Script builder · ${APP_NAME}`,
-	'script-builder.heading': 'Script builder',
+	'script-builder.pageTitle': `Script Builder · ${APP_NAME}`,
+	'script-builder.heading': 'Script Builder',
 	'script-builder.details': 'Script details',
 	'script-builder.name': 'Name',
 	'script-builder.author': 'Author',

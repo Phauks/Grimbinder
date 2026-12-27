@@ -22,7 +22,7 @@ describe('the File guide', () => {
 
 	it('downloads a kind as Markdown or plain text, with every object and the example', () => {
 		const md = kindGuideText('sound-pack', 'md');
-		expect(md).toMatch(/^# File guide: Sound packs\n/);
+		expect(md).toMatch(/^# File Guide: Sound packs\n/);
 		expect(md).toContain('## `sounds`');
 		expect(md).toContain('File Types: JSON (.json)\n\nMax File Size: 8 MB');
 		expect(md).toContain('```json\n{\n  "kind": "sound-pack"');
