@@ -4,7 +4,6 @@ import type { ResolvedPathname } from '$app/types';
 import { page } from '$app/state';
 import type { Game, GameId } from '#lib/core/model/index.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
-import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { parseSlowGame, type SlowGame } from '#lib/core/sync/slow-game.ts';
 import { hostRoom } from '#lib/features/room/host-storage.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -209,6 +208,8 @@ export async function backToNewGame(gameId: GameId, players: number): Promise<vo
 	else saveDraft({ players, modePlayers: players });
 	const games = await unstarted(gameId);
 	if (games.length) {
+		// Loaded here: it brings the room's server code, which New game doesn't need to open.
+		const { forgetGame } = await import('#lib/features/game/forget-game.ts');
 		keepChoices(games);
 		const { seating, seats } = games[0].game;
 		saveDraft({ names: seating.map((id) => seats[id]?.playerName ?? null) });
