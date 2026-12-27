@@ -10,7 +10,7 @@
 			"url": "https://play.gameonfamily.com/imposter/how-to-play/"
 		}
 	],
-	"about": "Everyone sees the same secret word but the Imposter. Each player says one clue, then the table votes for who they think is bluffing. A caught Imposter can still win by guessing the word.",
+	"about": "Everyone knows the secret word but the Imposter. Give one clue each, then vote for who's bluffing.",
 	"version": 2,
 	"categories": ["Word games"],
 	"game": {

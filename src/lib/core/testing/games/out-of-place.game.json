@@ -5,7 +5,7 @@
 	"id": "wildheart-out-of-place",
 	"name": "Out of Place",
 	"sources": [],
-	"about": "Everyone knows which place they are in but the Stranger. Players take turns asking each other questions. The table tries to spot the Stranger, who tries to work out the place first.",
+	"about": "Everyone knows where they are but the Stranger. Ask each other questions to spot them before they work it out.",
 	"version": 1,
 	"categories": ["Word games"],
 	"game": {

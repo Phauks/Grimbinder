@@ -8,7 +8,7 @@
 			"version": 15
 		}
 	],
-	"about": "Two towns play side by side, each with its own Storyteller and script. Each day some players move to the other town. The game ends if both demons are killed, or 5 days pass. If both demons have been killed, good wins; if both demons are alive, evil wins; if one demon is dead and one is alive, the evil team wins if the boomdandy is alive and in the same town as the living mayor.",
+	"about": "Two towns play side by side, each with its own Storyteller and script. Some players swap towns each day.",
 	"sources": [
 		{
 			"title": "Two Towns and a Boomdandy Rules (Ekin)",
@@ -57,7 +57,7 @@
 			{
 				"kind": "town-representative",
 				"movesPerDay": [3, 2, 2, 1, 1],
-				"instructions": "Each day the town nominates a representative, who decides which players to send to the other town: 3 after day 1, 2 after days 2 and 3, and 1 after days 4 and 5."
+				"instructions": "Each day the town nominates a representative, who picks who goes to the other town: 3 after day 1, 2 after days 2 and 3, then 1."
 			}
 		],
 		"winConditions": {
@@ -67,7 +67,7 @@
 				"together": ["boomdandy", "mayor"],
 				"winner": "evil"
 			},
-			"instructions": "The game ends when both Demons are dead, and good wins, or after day 5. Then evil wins if both Demons are alive, or if one is and the living Boomdandy is in the same town as the living Mayor; otherwise good wins."
+			"instructions": "Good wins when both Demons are dead. After day 5, evil wins if both live, or one does with the living Boomdandy in the living Mayor's town. Otherwise, good wins."
 		},
 		"towns": {
 			"count": 2,

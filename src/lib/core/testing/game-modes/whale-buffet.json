@@ -8,7 +8,7 @@
 			"version": 15
 		}
 	],
-	"about": "Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.",
+	"about": "Every character is on the script. Draw a character type, then choose any character of that type.",
 	"aliases": ["Whalebuffet", "Whale Bucket", "Whalebucket"],
 	"sources": [
 		{

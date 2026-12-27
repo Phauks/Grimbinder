@@ -15,7 +15,7 @@ const SEAT_7_RISE_UP =
 const SEAT_7_AT_HOME =
 	'If a new player sits in the seat during the game, you may let them stay and speak for it. Don’t tell them its character or anything it learned.';
 const SEAT_7_PROTECTOR =
-	'Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too.';
+	"Wake one player and tell them they're protecting the seat no one plays. If it's executed, you may have them die too.";
 
 /** The rule as its file has it, with no switches left to flip, as a game keeps it. */
 function plain(rule: SpecialRule): SpecialRule {

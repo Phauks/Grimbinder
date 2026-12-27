@@ -5,7 +5,7 @@
 	"id": "wildheart-pie-thief",
 	"name": "The Pie Thief",
 	"sources": [],
-	"about": "Everyone rolls a die in secret and wakes at the hour it shows. The Pie Thief takes the pie at theirs, and anyone awake at the same hour sees it go. The table talks, then votes once: catch the Pie Thief and the Farmhands win.",
+	"about": "One player steals the pie at night, and whoever's awake then sees it. You get one vote to catch them.",
 	"version": 1,
 	"categories": ["One-night games"],
 	"game": {
