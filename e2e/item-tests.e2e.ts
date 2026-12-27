@@ -105,7 +105,7 @@ test('a game made here publishes with its tests, which follow the account and th
 	const publish = author.getByRole('dialog', { name: `Publish ${name}` });
 	await expect(publish.getByTestId('publish-tests')).toContainText('1 of 2 pass');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
