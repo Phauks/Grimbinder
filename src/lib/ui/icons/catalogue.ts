@@ -49,6 +49,14 @@ export const ICON_SLOTS = {
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
+	/**
+	 * Whose a download is, always beside its name (Trevor, 2026-12-27: "download versions should
+	 * use os icon"). A window and the command key, as Apple's and Microsoft's rules keep others
+	 * from using their logos; Linux's penguin is free to use (kernel.org, COPYING-logo).
+	 */
+	windows: { label: 'Windows', choices: ['ph:app-window'], later: true },
+	mac: { label: 'Mac', choices: ['ph:command'], later: true },
+	linux: { label: 'Linux', choices: ['ph:linux-logo'], later: true },
 	download: { label: 'Download', choices: ['ph:download-simple', 'ph:file-arrow-down'] },
 	open: { label: 'Open', choices: ['ph:folder-open', 'ph:folder'] },
 	notes: { label: 'Notes', choices: ['ph:note-pencil', 'ph:notepad', 'ph:feather'] },
