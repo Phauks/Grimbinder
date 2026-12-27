@@ -48,7 +48,7 @@
 	const rows = $derived.by<Row[]>(() => {
 		const names = new Map([
 			[NO_ACCOUNT, t('account.usage.noAccount')] as const,
-			...accounts.map((a) => [a.id, a.username ?? a.email] as const)
+			...accounts.map((a) => [a.id, a.username ?? t('reports.noUsername')] as const)
 		]);
 		return (list?.rows ?? []).flatMap(({ account, numbers }) => {
 			const name = names.get(account);

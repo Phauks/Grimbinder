@@ -70,7 +70,7 @@
 	const reasons = $derived(givenGroups(accounts ?? []).map(({ reason }) => reason));
 
 	const none = t('common.none');
-	const nameOf = (account: AdminAccount) => account.username ?? account.email;
+	const nameOf = (account: AdminAccount) => account.username ?? t('reports.noUsername');
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
