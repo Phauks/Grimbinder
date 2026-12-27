@@ -41,9 +41,7 @@
 	const game = $derived(designer.wordParts);
 	const once = $derived(game.vote.until === 'once');
 	/** Two words of the game's own list, as its cards would show them. */
-	const list = $derived(
-		wordSources.wordLists.find(({ id }) => id === game.word.list) ?? wordSources.wordLists[0]!
-	);
+	const list = $derived(wordSources.shownList(game.word.list));
 
 	let chosen = $state<string>();
 	const at = $derived.by(() => {

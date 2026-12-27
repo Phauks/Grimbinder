@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Credit } from '#lib/core/data/credits.ts';
+	import { withProfile, type CreditedAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import {
 		creditableParts,
 		creditsByWork,
@@ -16,6 +16,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import PictureDialog from './PictureDialog.svelte';
+	import YourCredit from './YourCredit.svelte';
 	import { fetchItemFile } from './workshop-api.ts';
 
 	/**
@@ -23,7 +24,16 @@
 	 * person once for each kind of work, with the parts they did it on, and an artist's pictures,
 	 * which open full size. An item that credits nobody has no section.
 	 */
-	let { item, hidden }: { item: WorkshopItem; hidden: boolean } = $props();
+	interface Props {
+		item: WorkshopItem;
+		hidden: boolean;
+		/** Whose account each name is. */
+		accounts: readonly CreditedAccount[];
+		/** The reader accepted being credited here, and may take it back. */
+		you: boolean;
+		onChanged: () => Promise<void>;
+	}
+	let { item, hidden, accounts, you, onChanged }: Props = $props();
 
 	/** The credits of what the item still has: a picture taken out leaves its own behind. */
 	const credits = $derived.by(() => {
@@ -85,7 +95,11 @@
 
 	let open = $state(false);
 	let shown = $state.raw<PartCredits>();
-	const artists = $derived<Credit[]>(shown?.people.filter((credit) => credit.work === 'art') ?? []);
+	const artists = $derived(
+		(shown?.people ?? [])
+			.filter((credit) => credit.work === 'art')
+			.map((person) => withProfile(accounts, person))
+	);
 </script>
 
 {#if work.length}
@@ -100,7 +114,7 @@
 							{@const note = on(person, art)}
 							<div class="person">
 								<span class="who">
-									<span class="name"><CreditNames people={[person]} /></span>
+									<span class="name"><CreditNames people={[withProfile(accounts, person)]} /></span>
 									{#if note}<span class="note">{note}</span>{/if}
 								</span>
 								{#if art && person.parts.length}
@@ -127,6 +141,7 @@
 				</div>
 			{/each}
 		</dl>
+		{#if you}<YourCredit {item} {onChanged} />{/if}
 	</PageSection>
 	<PictureDialog
 		bind:open

@@ -8,6 +8,8 @@
 		type Credit,
 		type CreditWork
 	} from '#lib/core/data/credits.ts';
+	import { USERNAME_MAX } from '#lib/core/protocol/account/account-protocol.ts';
+	import { accountOf, type CreditAccount } from '#lib/core/workshop/credited-accounts.ts';
 	import { groupOf, WORKS_ON } from '#lib/core/workshop/item-credits.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
@@ -27,12 +29,15 @@
 		/** The part's name. */
 		part: string;
 		people: readonly { name: string; link?: string }[];
-		onAdd: (credits: Credit[]) => void;
+		/** Whose account each name is. */
+		accounts: readonly CreditAccount[];
+		onAdd: (credits: Credit[], user: string) => void;
 	}
-	let { open = $bindable(), place, part, people, onAdd }: Props = $props();
+	let { open = $bindable(), place, part, people, accounts, onAdd }: Props = $props();
 
 	const works = $derived<readonly CreditWork[]>(WORKS_ON[groupOf(place) ?? 'item']);
 	let name = $state('');
+	let user = $state('');
 	let link = $state('');
 	let detail = $state('');
 	let picked = $state<CreditWork[]>([]);
@@ -42,11 +47,13 @@
 		name = value;
 		const known = people.find((person) => person.name === value);
 		if (known) link = known.link ?? '';
+		user = accountOf(accounts, value)?.user ?? (known ? '' : user);
 	}
 
 	/** Most people leave out the https. */
 	const address = $derived.by(() => {
-		const typed = link.trim();
+		// Their profile is their link.
+		const typed = user.trim() ? '' : link.trim();
 		return typed && !/^[a-z]+:/i.test(typed) ? `https://${typed}` : typed;
 	});
 	const linkOk = $derived(!address || creditLink(address) !== undefined);
@@ -70,7 +77,7 @@
 
 	function add() {
 		if (!ok) return;
-		onAdd(credits);
+		onAdd(credits, user.trim());
 		open = false;
 	}
 </script>
@@ -84,8 +91,11 @@
 			options={people.map((person) => ({ value: person.name, label: person.name }))}
 			onChange={(value) => named(value.slice(0, MAX_CREDIT_NAME))}
 		/>
+		<TextField label={t('credits.username')} bind:value={user} maxlength={USERNAME_MAX} />
+		<p>{t('credits.usernameNote')}</p>
 		<TextField
 			label={t('credits.link')}
+			disabled={!!user.trim()}
 			bind:value={link}
 			type="url"
 			placeholder="https://"
@@ -120,6 +130,10 @@
 	.form {
 		display: grid;
 		gap: var(--space-3);
+	}
+	p {
+		margin: 0;
+		color: var(--on-surface-muted);
 	}
 	fieldset {
 		border: 0;

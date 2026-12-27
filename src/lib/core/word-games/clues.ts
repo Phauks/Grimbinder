@@ -128,6 +128,7 @@ export function setupProblem(rules: WordParts, setup: ClueSetup): ClueProblem | 
 	const players = playersProblem(setup.players, leastPlayers(rules, list), rules.setup.max);
 	if (players) return players;
 	const master = list === MASTER && !!rules.word.master;
+	if (list === MASTER && !master) return 'list';
 	if (!master) {
 		const words = sourceWords(list, setup.ownWords, setup.pack);
 		if (!words) return 'list';

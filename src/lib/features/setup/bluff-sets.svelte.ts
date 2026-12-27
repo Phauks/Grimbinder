@@ -1,8 +1,10 @@
+import { untrack } from 'svelte';
 import type { Character, CharacterId } from '#lib/core/data/index.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import type { BluffsFor } from '#lib/core/rules/setup/bluffs-for.ts';
 import {
+	aroundLocked,
 	believerAmong,
 	bluffSetFor,
 	bluffSetLabel,
@@ -13,6 +15,7 @@ import {
 	setBluffs,
 	toggleBluff
 } from '#lib/features/bluffs/bluffs.ts';
+import { setupSelection } from './selection.svelte.ts';
 
 export interface BluffSetsContext {
 	game: Game | undefined;
@@ -30,6 +33,8 @@ export interface BluffSetsContext {
 	send: (command: Command) => boolean;
 	/** A set is full: what was tapped can't go in. */
 	onFull: () => void;
+	/** A locked bluff stays in until it is unlocked. */
+	onHeld: () => void;
 }
 
 export interface BluffSet {
@@ -52,6 +57,8 @@ const canBluff = (c: Character) => c.type === 'townsfolk' || c.type === 'outside
 export class BluffSets {
 	#context: () => BluffSetsContext;
 	#at = $state(DEMON_SET);
+	/** The list shows only the open set's bluffs. */
+	onlySelected = $state(false);
 
 	constructor(context: () => BluffSetsContext) {
 		this.#context = context;
@@ -62,7 +69,8 @@ export class BluffSets {
 			const { game, send } = this.#context();
 			const has = this.#believer;
 			if (had && !has && game && game.bluffs.length > LUNATIC_SET && !game.bluffNames[LUNATIC_SET])
-				send({ type: 'RemoveBluffSet', set: LUNATIC_SET });
+				if (send({ type: 'RemoveBluffSet', set: LUNATIC_SET }))
+					untrack(() => setupSelection.removeBluffSet(LUNATIC_SET));
 			had = has;
 		});
 	}
@@ -129,34 +137,59 @@ export class BluffSets {
 		if (game) for (const command of setBluffs(game, index, ids)) if (!send(command)) return;
 	}
 
-	/** A character tapped, in the list or the set: added, or taken out. */
+	#ids(index: number): CharacterId[] {
+		return this.sets[index]?.bluffs.map((c) => c.id) ?? [];
+	}
+
+	/** The open set's locked bluffs: only ever ones it holds. */
+	readonly locked: CharacterId[] = $derived.by(() => {
+		const held = setupSelection.bluffLocks(this.at);
+		return this.#ids(this.at).filter((id) => held.includes(id));
+	});
+
+	/** A character tapped, in the list or the set: added, or taken out unless it is locked. */
 	toggle(id: CharacterId): void {
-		const next = toggleBluff(this.sets[this.at]?.bluffs.map((c) => c.id) ?? [], id, this.perSet);
+		if (this.locked.includes(id)) return this.#context().onHeld();
+		const next = toggleBluff(this.#ids(this.at), id, this.perSet);
 		if (next) this.#set(this.at, next);
 		else this.#context().onFull();
 	}
 
-	/** Every place at random for one set: the open one, or `index`. */
-	random(index = this.at): void {
-		const { script, characters, chosen } = this.#context();
-		const set = this.sets[index];
-		if (!set || !characters) return;
-		const good = script.filter(canBluff).map((c) => c.id);
-		if (set.off) {
-			if (set.bluffs.length) this.#set(index, []);
-		} else
-			this.#set(
-				index,
-				index === DEMON_SET
-					? // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once
-						randomBluffs(good, new Set(chosen), this.perSet, Math.random)
-					: randomBelieverBluffs(good, characters, this.perSet, Math.random)
+	/** Locks or unlocks a bluff, choosing it first, as a character's lock does. */
+	toggleLock(id: CharacterId): void {
+		const locked = this.locked;
+		if (locked.includes(id))
+			return setupSelection.setBluffLocks(
+				this.at,
+				locked.filter((x) => x !== id)
 			);
+		if (!this.#ids(this.at).includes(id)) this.toggle(id);
+		if (this.#ids(this.at).includes(id)) setupSelection.setBluffLocks(this.at, [...locked, id]);
 	}
 
-	/** Random selection's: new bluffs for the Demon and the Lunatic (Trevor, 2026-10-23; M38). */
-	randomForAll(): void {
-		for (let index = 0; index < this.#fixed; index++) this.random(index);
+	/** Takes out the open set's bluffs, but the locked ones. */
+	clear(): void {
+		this.#set(this.at, this.locked);
+	}
+
+	/** Every unlocked place of the open set at random. */
+	random(): void {
+		const { script, characters, chosen } = this.#context();
+		const set = this.sets[this.at];
+		if (!set || set.off || !characters) return;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once
+		const locked = new Set(this.locked);
+		const good = script
+			.filter(canBluff)
+			.map((c) => c.id)
+			.filter((id) => !locked.has(id));
+		const count = this.perSet - locked.size;
+		const picked =
+			set.index === DEMON_SET
+				? // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once
+					randomBluffs(good, new Set(chosen), count, Math.random)
+				: randomBelieverBluffs(good, characters, count, Math.random);
+		this.#set(set.index, aroundLocked(this.#ids(set.index), locked, picked));
 	}
 
 	/** Another set, opened to fill. */
@@ -173,7 +206,8 @@ export class BluffSets {
 	}
 
 	remove(index: number): void {
-		if (this.#context().send({ type: 'RemoveBluffSet', set: index }))
-			this.#at = Math.max(0, index - 1);
+		if (!this.#context().send({ type: 'RemoveBluffSet', set: index })) return;
+		setupSelection.removeBluffSet(index);
+		this.#at = Math.max(0, index - 1);
 	}
 }

@@ -16,6 +16,7 @@ import sketchyCharacter from '../src/lib/core/testing/games/sketchy-character.ga
 import twoCabins from '../src/lib/core/testing/games/two-cabins.game.json' with { type: 'json' };
 import underYourHat from '../src/lib/core/testing/games/under-your-hat.game.json' with { type: 'json' };
 import werewolf from '../src/lib/core/testing/games/werewolf.game.json' with { type: 'json' };
+import { QUESTION_PACK, WORD_PACK } from '../src/lib/core/testing/word-games/packs.ts';
 
 /** Werewolf's file, for a test that makes something of its parts. */
 export const WEREWOLF_FILE = werewolf;
@@ -40,6 +41,28 @@ const FILES = {
 	'two-cabins': twoCabins
 };
 
+/** The games that draw their words or questions from data packs, which they need on the Workshop. */
+const DRAWS = [
+	'imposter',
+	'crossed-wires',
+	'fools-gold',
+	'sketchy-character',
+	'leading-question',
+	'moonword',
+	'under-your-hat'
+];
+
+/** Puts the word lists and questions in the Library before the page's first load. */
+export async function addDataPacks(page: Page): Promise<void> {
+	await page.addInitScript(
+		(packs) => {
+			const key = 'grim-games:data-packs:v1';
+			if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(packs));
+		},
+		[WORD_PACK, QUESTION_PACK]
+	);
+}
+
 /** The Workshop item each was downloaded as; no such items are on the test server. */
 const itemOf = (game: keyof typeof FILES): string =>
 	game.replaceAll('-', '').padEnd(10, '0').slice(0, 10);
@@ -48,11 +71,13 @@ const itemOf = (game: keyof typeof FILES): string =>
  * Puts a game that comes from the Workshop (Trevor, 2026-12-23: "Werewolf and Mafia should not
  * be built into the app") in the Library before the page's first load, as a download leaves it.
  */
-export const addGameFiles = (page: Page, ...games: (keyof typeof FILES)[]): Promise<void> =>
-	addToLibrary(
+export async function addGameFiles(page: Page, ...games: (keyof typeof FILES)[]): Promise<void> {
+	if (games.some((game) => DRAWS.includes(game))) await addDataPacks(page);
+	await addToLibrary(
 		page,
 		games.map((game) => ({ file: FILES[game], item: itemOf(game) }))
 	);
+}
 
 /** Classic Mafia keeping numbers for each player (its `playerStats` part). */
 export const addMafiaWithStats = (page: Page, playerStats: readonly object[]): Promise<void> =>

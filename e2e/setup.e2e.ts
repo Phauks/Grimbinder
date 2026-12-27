@@ -1488,29 +1488,90 @@ test('In play lines up at the end of every bluff row’s band', async ({ page })
 	}
 });
 
-test(
-	'Random selection picks new bluffs too, the Lunatic’s as well (M38)',
-	{ tag: '@rule-check' },
-	async ({ page }) => {
-		// Trevor, 2026-10-23: Random takes in the bluffs, never one it just chose for the bag.
-		await selectionFor(page, 8, 'Bad Moon Rising');
-		await select(page, 'Lunatic');
-		await page.getByRole('button', { name: 'Lock Lunatic' }).tap();
-		for (let i = 0; i < 3; i++) {
-			await openStep(page, 'Characters');
-			await page.getByRole('button', { name: 'Random selection' }).tap();
-			await expect(page.getByTestId('setup-check')).not.toContainText('is a Demon bluff');
-			await openStep(page, 'Bluffs');
-			await expect(page.getByRole('tab', { name: /^Bluffs/ })).toHaveText('Bluffs 6/6');
-			await expect(bluffSet(page, 0).locator('[data-in-play]')).toHaveCount(0);
-		}
-		// Random in the step is for the open set; never the Lunatic's own token.
-		await bluffSet(page, 1).tap();
-		await page.getByRole('button', { name: 'Random bluffs' }).tap();
-		await expect(bluffSet(page, 1).locator('button[data-character-id]')).toHaveCount(3);
-		await expect(bluffSet(page, 1).locator('[data-character-id="lunatic"].place')).toHaveCount(0);
+test('Characters and Bluffs have the same buttons, each changing only its own list', async ({
+	page
+}) => {
+	// Trevor, 2026-12-26: "Random in build the bag should only randomize that portion", and
+	// "Characters and bluffs should have identical button controls".
+	await selectionFor(page, 8, 'Bad Moon Rising');
+	await select(page, 'Lunatic');
+	await page.getByRole('button', { name: 'Lock Lunatic' }).tap();
+	const tab = page.getByRole('tab', { name: /^Bluffs/ });
+	const random = page.getByRole('button', { name: 'Random selection' });
+	const onlySelected = page.getByRole('button', { name: 'Show only selected' });
+	const clear = page.getByRole('button', { name: 'Clear selection' });
+	const inBag = () =>
+		page
+			.locator('.ring-row[data-chosen] .main')
+			.evaluateAll((rows) => rows.map((r) => r.getAttribute('data-character-id')).sort());
+	const held = (set: number) =>
+		bluffSet(page, set)
+			.locator('button[data-character-id]')
+			.evaluateAll((places) => places.map((p) => p.getAttribute('data-character-id')));
+
+	// The characters' Random leaves the bluffs alone.
+	await random.tap();
+	await expect(tab).toHaveText('Bluffs 0/6');
+	const characters = await inBag();
+
+	// The bluffs' Random fills the open set alone.
+	await openStep(page, 'Bluffs');
+	await expect(clear).toBeDisabled();
+	await random.tap();
+	await expect(tab).toHaveText('Bluffs 3/6');
+	await expect(bluffSet(page, 0).locator('[data-in-play]')).toHaveCount(0);
+	const [kept] = await held(0);
+
+	// A locked bluff holds against Random, taps and Clear, as a locked character does.
+	// The Characters step's list stays on the page, hidden, so only what shows.
+	const main = page.locator(`.main[data-character-id="${kept}"]:visible`);
+	const lock = page.locator('.ring-row:visible', { has: main }).getByTestId('lock-character');
+	await lock.tap();
+	await expect(lock).toHaveAttribute('aria-pressed', 'true');
+	for (let i = 0; i < 3; i++) {
+		await random.tap();
+		await expect(bluffSet(page, 0).locator(`[data-character-id="${kept}"]`)).toHaveCount(1);
+		await expect(tab).toHaveText('Bluffs 3/6');
 	}
-);
+	await main.tap();
+	await expect(page.getByText('Unlock this character to remove it.')).toBeVisible();
+	await clear.tap();
+	const confirm = page.getByRole('alertdialog', { name: 'Clear the selection?' });
+	await expect(confirm).toContainText('This removes 2 characters. Locked characters will stay.');
+	await confirm.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(tab).toHaveText('Bluffs 1/6');
+	await expect(clear).toBeDisabled();
+
+	// Show only selected keeps to the open set.
+	await onlySelected.tap();
+	await expect(page.locator('.ring-row:visible')).toHaveCount(1);
+	await onlySelected.tap();
+
+	// The Lunatic's set: never their own token.
+	await bluffSet(page, 1).tap();
+	await random.tap();
+	await expect(bluffSet(page, 1).locator('button[data-character-id]')).toHaveCount(3);
+	await expect(bluffSet(page, 1).locator('[data-character-id="lunatic"].place')).toHaveCount(0);
+
+	// The characters are as they were, and another Random leaves every bluff where it was,
+	// never putting a Demon bluff in the bag.
+	await openStep(page, 'Characters');
+	expect(await inBag()).toEqual(characters);
+	await openStep(page, 'Bluffs');
+	// The Lunatic's set is still the open one.
+	const lunatics = await held(1);
+	expect(lunatics).toHaveLength(3);
+	await openStep(page, 'Characters');
+	for (let i = 0; i < 3; i++) {
+		await random.tap();
+		await expect(page.getByTestId('setup-check')).not.toContainText('is a Demon bluff');
+	}
+	await openStep(page, 'Bluffs');
+	expect(await held(1)).toEqual(lunatics);
+	await bluffSet(page, 0).tap();
+	expect(await held(0)).toEqual([kept]);
+	await noSidewaysScroll(page);
+});
 
 test(
 	'the Bluffs step says why nobody is shown any, and the main button skips it',
@@ -1522,7 +1583,7 @@ test(
 		await expect(page.getByTestId('setup-next')).toHaveText('Build bag');
 		await openStep(page, 'Bluffs');
 		await expect(page.getByTestId('bluffs-none')).toHaveText('None under 7 players');
-		await expect(page.getByRole('button', { name: 'Random bluffs' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Random selection' })).toBeDisabled();
 		await setPlayers(page, 7);
 		await expect(page.getByTestId('setup-next')).toHaveText('Bluffs');
 		await openStep(page, 'Bluffs');

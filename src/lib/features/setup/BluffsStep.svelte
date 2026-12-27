@@ -8,6 +8,7 @@
 	import BluffSetList from './BluffSetList.svelte';
 	import CharacterChoice from './CharacterChoice.svelte';
 	import SelectionList from './SelectionList.svelte';
+	import SelectionTools from './SelectionTools.svelte';
 	import type { BluffSets } from './bluff-sets.svelte.ts';
 
 	interface Props {
@@ -18,7 +19,11 @@
 
 	let { bluffs, chosen }: Props = $props();
 	let query = $state('');
-	const selected = $derived(bluffs.sets[bluffs.at]?.bluffs.map((c) => c.id) ?? []);
+	const set = $derived(bluffs.sets[bluffs.at]);
+	const selected = $derived(set?.bluffs.map((c) => c.id) ?? []);
+	const listed = $derived(
+		bluffs.onlySelected ? bluffs.choices.filter((c) => selected.includes(c.id)) : bluffs.choices
+	);
 	const demons = $derived(bluffs.sets[0]?.bluffs.map((c) => c.id) ?? []);
 	function note(id: CharacterId): string | undefined {
 		if (chosen.includes(id)) return t('bluffs.inPlay');
@@ -29,7 +34,7 @@
 <!-- One box, so the characters sit right under the search as on the Characters step. -->
 <div>
 	<SelectionList
-		characters={bluffs.choices}
+		characters={listed}
 		{selected}
 		bind:query
 		collapsibleKey="setup-bluffs"
@@ -38,12 +43,24 @@
 		onSelect={(id) => bluffs.toggle(id)}
 	>
 		{#snippet head()}<BluffSetList {bluffs} {chosen} />{/snippet}
+		{#snippet tools()}
+			<SelectionTools
+				bind:onlySelected={bluffs.onlySelected}
+				onRandom={() => bluffs.random()}
+				clearable={selected.length - bluffs.locked.length}
+				total={selected.length}
+				onClear={() => bluffs.clear()}
+				disabled={!set || set.off}
+			/>
+		{/snippet}
 		{#snippet item(character)}
 			<CharacterChoice
 				{character}
 				copies={selected.includes(character.id) ? 1 : 0}
 				note={note(character.id)}
 				onToggle={() => bluffs.toggle(character.id)}
+				locked={bluffs.locked.includes(character.id)}
+				onLock={() => bluffs.toggleLock(character.id)}
 			/>
 		{/snippet}
 	</SelectionList>

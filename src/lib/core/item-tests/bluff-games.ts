@@ -60,6 +60,17 @@ interface BluffProbe {
 /** The cast's word for the one guessing. */
 export const GUESSER = 'guesser';
 const QUESTION = { question: 'What is it?', answer: 'The truth', item: 'Q1', article: 'Truth' };
+/** What a test's game asks from: the app has no questions of its own, and each turn needs one. */
+const PACKS = [
+	{
+		id: 'test',
+		name: 'Test',
+		questions: Array.from({ length: 40 }, (_, i) => ({
+			question: `Question ${i + 1}?`,
+			answer: `Answer ${i + 1}`
+		}))
+	}
+];
 
 const seatOf = ({ game }: Table, ref: SeatRef): number =>
 	castSeat(
@@ -134,7 +145,8 @@ const inPlay = (at: Table | undefined): Table => {
 const setupOf = (rules: BluffRules, players: string[]) => ({
 	players,
 	turns: usualTurns(rules, players.length),
-	kind: ALL_KINDS
+	kind: ALL_KINDS,
+	packs: PACKS
 });
 
 const BLUFF_PROBES = {

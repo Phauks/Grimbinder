@@ -175,3 +175,59 @@ test('an admin takes a name off every version, and the author can’t put it bac
 		reason: 'taken-off'
 	});
 });
+
+// Trevor, 2026-12-26: "Allow credits to by tied to user accounts as well"; "They accept first, as
+// drawn".
+test('someone credited with their account accepts, then takes their link off', async ({
+	browser
+}) => {
+	const { page: person, username } = await signedIn(browser, 'artist');
+	const { page } = await signedIn(browser, 'crediter');
+	const name = `Harbour ${Date.now().toString(36)}`;
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'harbour.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name }, 'imp', 'chef']))
+	});
+	await (await itemAction(libraryItem(page, name), 'Publish to the Workshop')).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByRole('button', { name: 'Edit credits' }).tap();
+	const window = page.getByRole('dialog', { name: 'Credits', exact: true });
+	await window.getByRole('button', { name: `Add a credit for ${name}` }).tap();
+	const add = page.getByRole('dialog', { name: `Add a credit for ${name}` });
+	await add.getByRole('combobox', { name: 'Person' }).fill('Mei Okafor');
+	await add.getByLabel('Username').fill(username);
+	await expect(add.getByLabel('Link')).toBeDisabled();
+	await add.getByRole('button', { name: 'Art', exact: true }).tap();
+	await add.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(window.getByTestId('credit')).toContainText('Art · Asked');
+	await window.getByRole('button', { name: 'Confirm' }).tap();
+	await sayNoAi(publish);
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	const itemPage = new URL(page.url()).pathname;
+	const profile = person.getByTestId('item-credits').getByRole('link', { name: 'Mei Okafor' });
+
+	// Only text until they accept.
+	await person.goto(itemPage);
+	await expect(person.getByTestId('item-credits')).toContainText('Mei Okafor');
+	await expect(profile).toHaveCount(0);
+	await person.goto('/workshop/mine');
+	const asked = person.getByTestId('workshop-invitations').getByRole('listitem');
+	await expect(asked).toContainText('credits you as Mei Okafor on this script: Art.');
+	await asked.getByRole('button', { name: 'Accept' }).tap();
+	await expect(asked).toHaveCount(0);
+
+	await person.goto(itemPage);
+	await expect(profile).toHaveAttribute('href', `/u/${username}`);
+	await person.getByRole('button', { name: 'Remove my link' }).tap();
+	await person
+		.getByRole('alertdialog', { name: 'Remove my link' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(profile).toHaveCount(0);
+	await expect(person.getByTestId('item-credits')).toContainText('Mei Okafor');
+	await expect(person.getByRole('button', { name: 'Take my name off' })).toHaveCount(0);
+});

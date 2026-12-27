@@ -21,6 +21,13 @@ import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { readConverterFile } from '#lib/core/converters/converter-file.ts';
 import { readUpdate, type VersionUpdate } from './workshop-version.ts';
 import {
+	readCreditAccounts,
+	type CreditAccount,
+	type CreditedAccount,
+	type CreditRequest
+} from './credited-accounts.ts';
+import {
+	foldName,
 	holdsCredits,
 	MAX_CREDITS_CHARS,
 	readItemCredits,
@@ -204,6 +211,8 @@ export interface WorkshopPublish {
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
 export interface WorkshopPublishRequest extends WorkshopPublish {
 	checksum: string;
+	/** Whose account each credited name is; left out, they stay as they were. */
+	accounts?: CreditAccount[];
 	/** A new item goes up as this team, which the account is on; as the account when left out. */
 	as?: string;
 }
@@ -284,6 +293,10 @@ export interface WorkshopPage {
 	role?: WorkshopRole;
 	/** Its collaborators; whoever may invite also sees those who haven't accepted, and everyone else added. */
 	people: WorkshopPerson[];
+	/** The accounts of people it credits who accepted; whoever works on it also sees those asked. */
+	credited: CreditedAccount[];
+	/** The signed-in account is one of them. */
+	creditsYou?: true;
 	/** The reader gets its beta versions: they work on it, were added as a tester or have its code. */
 	tester: boolean;
 	/** It has a beta code, so whoever was given one can enter it here. */
@@ -334,11 +347,13 @@ export interface WorkshopMine {
 	favourites: string[];
 	/** The teams it is on, by username, which it may publish as. */
 	teams: string[];
-	invitations: WorkshopInvitation[];
+	invitations: (WorkshopInvitation | CreditRequest)[];
 	/** The newest beta version waiting for its release, by the id of an item it works on. */
 	betas: Record<string, number>;
 	/** Who accepted working on each published item, by item id: whom it can be handed over to. */
 	collaborators: Record<string, string[]>;
+	/** The accounts on the credits of each item it works on, asked ones too, by item id. */
+	credited: Record<string, CreditedAccount[]>;
 }
 
 export type WorkshopPublishResult =
@@ -359,7 +374,9 @@ export type WorkshopPublishResult =
 				| 'picture'
 				/** It credits someone whose name was taken off it. */
 				| 'taken-off';
-	  };
+	  }
+	/** `who` isn't a username it can credit: nobody's, or someone who can't be asked. */
+	| { ok: false; reason: 'who'; who: string };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
 export function newestFor(page: WorkshopPage, beta: boolean): number {
@@ -643,6 +660,12 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (body.pictures !== undefined && !pictures) return undefined;
 	const credits = body.credits === undefined ? undefined : readItemCredits(body.credits);
 	if ((body.credits !== undefined && !credits) || holdsCredits(body.file)) return undefined;
+	const accounts = body.accounts === undefined ? undefined : readCreditAccounts(body.accounts);
+	// An account is only ever one of the people credited.
+	const named = new Set(credits?.flatMap(({ people }) => people.map((p) => foldName(p.name))));
+	if (body.accounts !== undefined && !accounts?.every((a) => named.has(foldName(a.name)))) {
+		return undefined;
+	}
 	const languages = body.languages === undefined ? undefined : readItemLanguages(body.languages);
 	if (body.languages !== undefined && !languages) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
@@ -668,6 +691,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		...(body.tests === undefined ? {} : { tests: body.tests }),
 		...(pictures ? { pictures } : {}),
 		...(credits ? { credits } : {}),
+		...(accounts ? { accounts } : {}),
 		...(languages ? { languages } : {}),
 		checksum: body.checksum,
 		...(as ? { as } : {})
