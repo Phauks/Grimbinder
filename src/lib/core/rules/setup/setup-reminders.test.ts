@@ -465,7 +465,7 @@ describe('setupPrep', () => {
 		]);
 		// Tempter: a secret word, no token.
 		expect(setupPrep('tempter', 'Tempter', testGameCharacters())).toEqual([
-			{ text: 'Choose the Tempter’ secret word', tokens: [] }
+			{ text: 'Choose the Tempter’s secret word', tokens: [] }
 		]);
 		expect(setupPrep('cardcounter', 'Card Counter', testGameCharacters())).toEqual([]);
 	});

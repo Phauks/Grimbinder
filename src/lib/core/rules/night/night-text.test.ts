@@ -44,23 +44,6 @@ const plain = (id: string, night: 'first' | 'other' = 'other') => {
 	);
 };
 
-/** Texts whose `:reminder:` the game's file doesn't say the token of yet; this list only shrinks. */
-const UNMAPPED_TODO = [
-	'almanacseller:other',
-	'mailcarrier:other',
-	'bountyposter:other',
-	'musicalchairs:first',
-	'musicalchairs:other',
-	'crossexaminer:other',
-	'catwithninelives:other',
-	'domino:other',
-	'mailrobber:first',
-	'mailrobber:other',
-	'debtor:other',
-	'closequarters:other',
-	'hostagetaker:other'
-];
-
 const placeholderCount = (text: string | undefined) => text?.match(/:reminder:/g)?.length ?? 0;
 
 describe('nightTextSegments', () => {
@@ -161,7 +144,7 @@ describe('nightTextSegments', () => {
 		for (const c of data.characters) {
 			for (const night of ['first', 'other'] as const) {
 				const text = night === 'first' ? c.firstNightReminder : c.otherNightReminder;
-				if (!text || UNMAPPED_TODO.includes(`${c.id}:${night}`)) continue;
+				if (!text) continue;
 				const placeholders = placeholdersFor(c, night);
 				const out = nightTextPlain(
 					nightTextSegments(text, c, { names, ...(placeholders ? { placeholders } : {}) })
@@ -178,14 +161,11 @@ describe('reminderPlaceholders', () => {
 		for (const c of data.characters) {
 			for (const night of ['first', 'other'] as const) {
 				const n = placeholderCount(night === 'first' ? c.firstNightReminder : c.otherNightReminder);
-				if (n > 0 && !UNMAPPED_TODO.includes(`${c.id}:${night}`))
-					expected.set(`${c.id}:${night}`, n);
+				if (n > 0) expected.set(`${c.id}:${night}`, n);
 			}
 		}
 		const mapped = new Map(
-			Object.entries(REMINDER_PLACEHOLDERS)
-				.filter(([key]) => !UNMAPPED_TODO.includes(key))
-				.map(([key, list]) => [key, list.length])
+			Object.entries(REMINDER_PLACEHOLDERS).map(([key, list]) => [key, list.length])
 		);
 		expect(mapped).toEqual(expected);
 		expect(expected.size).toBeGreaterThan(100);
