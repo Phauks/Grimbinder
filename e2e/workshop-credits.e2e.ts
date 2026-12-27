@@ -80,7 +80,7 @@ test('a creator credits several people on each part, and they show wherever the 
 	await expect(row).toContainText('Ana Ruiz, Mei Okafor, Tomas Lind and 2 more');
 
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemPage = new URL(page.url()).pathname;
@@ -204,7 +204,7 @@ test('someone credited with their account accepts, then takes their link off', a
 	await expect(window.getByTestId('credit')).toContainText('Art · Asked');
 	await window.getByRole('button', { name: 'Confirm' }).tap();
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemPage = new URL(page.url()).pathname;
