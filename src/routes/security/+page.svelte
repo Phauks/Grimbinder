@@ -3,6 +3,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import FactList from '#lib/ui/layout/FactList.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import PageDate from '#lib/ui/layout/PageDate.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -24,7 +25,6 @@
 </svelte:head>
 
 <Page title="Security and rules" legal>
-	{#snippet subtitle()}Last checked {checked}{/snippet}
 	<Panel first>
 		<PageSection title="What protects you" card><FactList facts={PROTECTS} /></PageSection>
 		<PageSection title="What we don't claim" card>
@@ -48,6 +48,7 @@
 			</PageSection>
 		{/snippet}
 	</Panel>
+	<PageDate>Last checked {checked}</PageDate>
 </Page>
 
 <style>
