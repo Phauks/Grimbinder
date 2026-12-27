@@ -27,6 +27,9 @@ async function followsScrolling(box: Locator) {
 test('Settings glows where there is more above or below, and takes taps through the line', async ({
 	page
 }) => {
+	// Short enough that a phone's list of sections scrolls.
+	const { width, height } = page.viewportSize()!;
+	await page.setViewportSize({ width, height: Math.round(height * 0.75) });
 	await page.goto('/scripts');
 	const dialog = await openSettingsDialog(page);
 	// A phone shows the list of sections, a tablet the open section beside it.
@@ -68,7 +71,7 @@ test("the sidebar's places glow, and a bar pinned to the foot hides none of them
 // taller than its line, and counted as more to scroll to.
 test("an ended game's History glows only for words that are past an edge", async ({ page }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -79,7 +82,7 @@ test("an ended game's History glows only for words that are past an edge", async
 	await page.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: /^Character for/ })
-		.getByRole('button', { name: 'Scarlet Woman', exact: true })
+		.getByRole('button', { name: 'Right Hand', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await paneButton(page, 'Session', 'End game');
@@ -89,11 +92,11 @@ test("an ended game's History glows only for words that are past an edge", async
 	// One change with a badge in it: nothing to scroll to, and no line.
 	const strip = page.getByTestId('history-strip');
 	const line = strip.locator('.line');
-	await expect(line).toContainText('Scarlet Woman');
+	await expect(line).toContainText('Right Hand');
 	await expect.poll(() => glowOf(line)).toEqual({ above: false, below: false });
 
 	const history = (await openPane(page, 'History')).getByTestId('history').locator('.history');
-	await expect(history).toContainText('Scarlet Woman');
+	await expect(history).toContainText('Right Hand');
 	await expect.poll(() => glowOf(history)).toEqual({ above: false, below: false });
 });
 
@@ -101,7 +104,7 @@ test("History's line under the board glows at the strip's foot when a change is 
 	page
 }) => {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await paneButton(page, 'Session', 'End game');
