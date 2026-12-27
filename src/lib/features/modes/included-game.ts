@@ -6,12 +6,13 @@
 import fileUrl from '#lib/core/data/games/last-orders.game.json?url';
 import type { GameFile } from '#lib/core/modes/index.ts';
 import { readGameFile } from '#lib/core/modes/kept-files.ts';
+import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { customGames } from './custom-games.svelte.ts';
 
 let loading: Promise<GameFile> | undefined;
 
 async function read(): Promise<GameFile> {
-	const answer = await fetch(fileUrl);
+	const answer = await fetchWithTimeout(fileUrl, { timeoutMs: SLOW_FETCH_TIMEOUT_MS });
 	if (!answer.ok) throw new Error(`${fileUrl}: ${answer.status}`);
 	const parsed = readGameFile(await answer.json());
 	if (!parsed.ok) throw new Error(parsed.issues.join('; '));
