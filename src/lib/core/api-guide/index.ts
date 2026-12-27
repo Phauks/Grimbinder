@@ -101,6 +101,7 @@ export const API_STATUSES: readonly (readonly [status: number, means: string])[]
 	[401, 'The key doesn’t work, or isn’t allowed to do this.'],
 	[403, 'The key, or its account, isn’t allowed to do this.'],
 	[404, 'It isn’t there, or it isn’t yours.'],
+	[405, 'That address doesn’t take this method.'],
 	[409, 'It can’t be done as things are now: it changed, or it’s full.'],
 	[413, 'It’s too large, or there’s no room left for it.'],
 	[422, 'It has words that aren’t allowed in public.'],
