@@ -16,7 +16,7 @@ import {
 	type ChannelServerMessage
 } from '../../src/lib/core/sync/voice-channel.ts';
 import { chatAndChannel } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { isAdult, isSuspended, userStub } from '../account/objects.ts';
+import { isAdult, userStub } from '../account/objects.ts';
 import { DeviceSockets } from '../device-sockets.ts';
 import { friendBook } from '../friends/routes.ts';
 import { lineOf, tellAll, type MessagesRoutesEnv } from '../messages/lines.ts';
@@ -125,16 +125,15 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 	private async come(ws: WebSocket, account: string): Promise<ChannelClosed | undefined> {
 		const opened = await this.kept();
 		if (!opened) return 'gone';
-		const [place, profile, apart, suspended, { level }, id] = await Promise.all([
+		const [place, profile, apart, { level }, id] = await Promise.all([
 			this.env.DATA?.voicePlace(opened.channel),
 			userStub(this.env, account).profile(),
 			friendBook(this.env, account).apart(),
-			isSuspended(this.env, account),
 			voiceBudget(this.host.env),
 			speakerId(opened.salt, account)
 		]);
 		if (!profile?.username || !place?.joined.includes(account)) return 'gone';
-		if (suspended) return 'suspended';
+		if (profile.suspended) return 'suspended';
 		if (level === 'stop') return 'budget';
 		const person: ChannelPerson = {
 			id,
@@ -333,11 +332,11 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		const place = await this.env.DATA?.voicePlace(kept.channel);
 		const looks = await Promise.all(
 			kept.people.map(async ({ account }) => {
-				const [apart, suspended] = await Promise.all([
+				const [apart, profile] = await Promise.all([
 					friendBook(this.env, account).apart(),
-					isSuspended(this.env, account)
+					userStub(this.env, account).profile()
 				]);
-				return { account, apart, suspended };
+				return { account, apart, open: !!profile, suspended: !!profile?.suspended };
 			})
 		);
 		const next = await this.change((now) => ({
@@ -350,7 +349,8 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		if (!next) return;
 		const accounts = (goes: (look: (typeof looks)[number]) => boolean) =>
 			looks.filter(goes).map((look) => look.account);
-		const mayStay = ({ account }: { account: string }) => !!place?.joined.includes(account);
+		const mayStay = ({ account, open }: (typeof looks)[number]) =>
+			open && !!place?.joined.includes(account);
 		await this.follow(next);
 		await this.remove(
 			accounts((look) => !mayStay(look)),

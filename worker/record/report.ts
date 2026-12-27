@@ -34,6 +34,14 @@ export async function reportedRecording(
 	return `${new Date(people.startedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
+/** The account a recording was kept for, while there is one. */
+export async function ownerOfRecording(
+	bucket: R2Bucket | undefined,
+	id: string
+): Promise<string | undefined> {
+	return bucket && (await peopleOf(bucket, id))?.ownerAccount;
+}
+
 /**
  * Takes a reported recording down: a game still recording it drops it first (room-record.ts
  * recordTakenDown), then every file of it goes, as when its owner deletes it. Fails with nothing

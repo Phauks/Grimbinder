@@ -59,6 +59,7 @@
 	} as const satisfies Record<CopyReason, string>;
 	const PROBLEMS = {
 		'email-taken': 'server.copies.emailTaken',
+		closed: 'server.copies.closed',
 		'no-author': 'server.copies.noAuthor',
 		'not-in-copy': 'server.copies.notInCopy'
 	} as const satisfies Record<RestoreProblem, string>;

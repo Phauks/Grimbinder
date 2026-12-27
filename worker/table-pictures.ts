@@ -66,6 +66,8 @@ export async function handleTablePicture(
 	const found = await findTablePicture(env, wanted);
 	const type = found && tablePictureType(new Uint8Array(found.bytes));
 	if (!type) return gone();
+	const owner = found.account && (await userStub(env, found.account).standing());
+	if (owner && owner.state === 'closed') return gone();
 	// Checked each time it is served too, as an admin may have said no to it since.
 	const state = await pictureState(env, found.bytes, wanted.hash);
 	if (state !== 'fine') {

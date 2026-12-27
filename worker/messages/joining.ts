@@ -12,6 +12,7 @@ import {
 	normaliseChatName,
 	type StartedChat
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import { userStub } from '../account/objects.ts';
 import { eitherBlocks, friendBook } from '../friends/routes.ts';
 import type { ChatMember } from './chat.ts';
 import {
@@ -59,7 +60,13 @@ function idsIn(value: unknown, me: string): string[] {
 async function allFriends(env: MessagesEnv, me: string, ids: string[]): Promise<boolean> {
 	const book = friendBook(env, me);
 	const each = await Promise.all(
-		ids.map(async (id) => (await book.relationTo(id)).friend && !(await eitherBlocks(env, me, id)))
+		ids.map(
+			async (id) =>
+				(await book.relationTo(id)).friend &&
+				!(await eitherBlocks(env, me, id)) &&
+				// Not while their account is closed.
+				(await userStub(env, id).profile()) !== undefined
+		)
 	);
 	return each.every(Boolean);
 }

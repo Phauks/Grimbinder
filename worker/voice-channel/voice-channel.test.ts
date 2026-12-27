@@ -22,6 +22,7 @@ import {
 } from '../../src/lib/core/sync/voice-channel.ts';
 import type { ModerationView } from '../../src/lib/core/sync/room-voice-moderation.ts';
 import type { SfuState } from '../room-voice-sync.ts';
+import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { Device, RoomPhone, signedIn, SITE, testEnv } from '../testing/client.ts';
 
 /**
@@ -417,5 +418,28 @@ describe('what a channel keeps and refuses', () => {
 		expect(await stored()).toEqual(before);
 		expect(phone.last('voice-view')!.on).toBe(true);
 		expect(phone.messages.some((m) => m.type === 'voice-chat')).toBe(false);
+	});
+
+	it('lets go of an account an admin closes, and of everyone when it is their group', async () => {
+		const [ann, bob, cat] = await people(3);
+		const { code, channel } = await lounge(ann, [bob, cat]);
+		const [a, b, c] = [
+			await join(ann, channel),
+			await join(bob, channel),
+			await join(cat, channel)
+		];
+		const admin = await signedIn('admin-1@example.com');
+		const spam = { rule: 'spam', reason: 'Adverts.' };
+		await post(admin, ADMIN_ACT_API, { action: 'delete-account', account: bob.id, ...spam });
+		await b.until(() => why(b), 'the end');
+		expect(why(b)).toBe('gone');
+		await a.until(() => named(a).length === 2, 'the two left');
+		expect(why(a)).toBeUndefined();
+
+		await post(admin, ADMIN_ACT_API, { action: 'delete-group', group: code, ...spam });
+		for (const phone of [a, c]) {
+			await phone.until(() => why(phone), 'the end');
+			expect(why(phone)).toBe('gone');
+		}
 	});
 });

@@ -21,13 +21,19 @@ import { givenUntil, type GivenDays } from '../src/lib/core/payments/given-plan.
 import { usernameKey } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { type NewNotice, type ToldAction } from '../src/lib/core/protocol/account/notices.ts';
 import { isReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
-import { reportedThing } from '../src/lib/core/protocol/reports/reports-protocol.ts';
-import { deleteAccount } from './account/delete.ts';
+import {
+	isClosedStatus,
+	reportedThing
+} from '../src/lib/core/protocol/reports/reports-protocol.ts';
+import { erasedAt } from '../src/lib/core/protocol/account/closing.ts';
+import { closeAccount, reopenAccount } from './account/closed.ts';
+import { readyToGo } from './account/delete.ts';
 import {
 	adminDeletedEmail,
 	adminStoppedEmail,
 	deletedEmail,
 	emailSender,
+	keptEmail,
 	suspendedEmail,
 	type Email
 } from './account/email.ts';
@@ -39,7 +45,7 @@ import { isAdmin, isAdminAccount } from './admins.ts';
 import { giveLicenses, takeLicenses } from './friends/licenses.ts';
 import { forum } from './forum/api.ts';
 import { tellDiscord } from './discord/group-posts.ts';
-import { eraseGroup, friendGroup } from './friends/groups.ts';
+import { closeGroup, friendGroup, reopenGroup } from './friends/groups.ts';
 import { friendBook } from './friends/routes.ts';
 import { noStore, text } from './http.ts';
 import { endMaintenance, planMaintenance, tellRooms } from './maintenance.ts';
@@ -51,15 +57,17 @@ import {
 import { tellAll, type MessagesRoutesEnv } from './messages/lines.ts';
 import { lookAgainFor } from './voice-channel/look.ts';
 import { endReportedStream } from './stream-report.ts';
-import { takeDownRecording, type RecordingReportEnv } from './record/report.ts';
+import { ownerOfRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
+import { asAdmin } from './workshop-log.ts';
 import type { RoomEnv } from './room-env.ts';
 
 export type ActEnv = Env & MessagesRoutesEnv & RoomEnv & RecordingReportEnv;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GONE = 'That no longer exists.';
+const NOT_CLOSED = 'It’s already open again.';
 
 /** Something that stopped an action, in words for the admin; nothing was done. */
 class Refused extends Error {
@@ -75,6 +83,8 @@ interface Acting {
 	env: ActEnv;
 	url: URL;
 	now: number;
+	/** The admin's account. */
+	admin: string;
 	act: ActRequest;
 	/** The forum's post or reply it is about, named itself or by the report it answers. */
 	post?: ForumPlace;
@@ -120,23 +130,110 @@ async function onRoom({ env, act }: Acting): Done {
 	return done.account;
 }
 
-/** Renames or deletes a reported group; its owner is the account acted on. */
-async function onGroup({ env, now, act }: Acting): Done {
-	const group = friendGroup(env, act.group!);
-	const info = await group.info();
-	if (!info) throw new Refused(GONE, 404);
+/** Renames, deletes or keeps a reported group; its owner is the account acted on. */
+async function onGroup({ env, now, admin, act }: Acting): Done {
+	const code = act.group!;
+	const group = friendGroup(env, code);
+	const held = await group.standing();
+	if (!held || (held.closing && act.action !== 'keep-group')) throw new Refused(GONE, 404);
+	const { owner, name } = held.info;
+	if (act.action === 'keep-group') {
+		if (!held.closing) throw new Refused(NOT_CLOSED, 409);
+		await reopenGroup(env, code);
+		return owner;
+	}
 	if (act.action === 'rename-group') {
 		await group.rename(act.name!);
-		await tellDiscord(env, [act.group!]);
-		return info.owner;
+		await tellDiscord(env, [code]);
+		return owner;
 	}
-	const others = (await group.members()).filter((id) => id !== info.owner);
-	await eraseGroup(env, act.group!);
+	const others = (await group.members()).filter((id) => id !== owner);
+	await closeGroup(env, code, { at: now, until: erasedAt(now), by: admin, rule: act.rule });
 	// The members hear it closed; which rule, and why, is told to the owner alone.
 	await Promise.all(
-		others.map((id) => userStub(env, id).moderate({ tell: { at: now, closedGroup: info.name } }))
+		others.map((id) => userStub(env, id).moderate({ tell: { at: now, closedGroup: name } }))
 	);
-	return info.owner;
+	return owner;
+}
+
+/** The open reports of an account's Workshop items and of the call recordings kept for it. */
+async function theirThings(env: ActEnv, account: string) {
+	const open = await reportBox(env).openThings();
+	const items = open.flatMap(({ item }) => item ?? []);
+	const theirs = new Set(
+		(items.length ? ((await workshop(env)?.named(items)) ?? []) : [])
+			.filter(({ author }) => author === account)
+			.map(({ id }) => id)
+	);
+	const recordings: number[] = [];
+	for (const { report, recording } of open) {
+		if (recording && (await ownerOfRecording(env.RECORDINGS, recording)) === account)
+			recordings.push(report);
+	}
+	return { items: [...theirs], recordings };
+}
+
+/** Deletes a reported message, or the whole recording, which must be gone before the rest. */
+async function takeDownReported(acting: Acting, report: number, account: string): Promise<void> {
+	const one = { ...acting, act: { ...acting.act, report } };
+	const message = await reportBox(acting.env).message(report);
+	if (!message || message.deleted || reportedThing(message) !== 'recording')
+		return deleteReported(one, account);
+	await deleteRecording(one);
+	await reportBox(acting.env).addLog({
+		...lineOf(one, account),
+		action: 'delete-recording',
+		reason: one.act.reason
+	});
+}
+
+/**
+ * Closes an account, which is erased a week later. What it was reported for is deleted for good
+ * first, and for the worst rules everything still reported, its profile and its pictures online
+ * too, so that an undo never brings that back. Other reported Workshop items come back hidden,
+ * for an admin to decide about.
+ */
+async function closeOne(acting: Acting): Done {
+	const { env, url, now, admin, act } = acting;
+	const id = act.account!;
+	await refuseAdmin(env, url, id, 'Admin accounts can’t be deleted here.');
+	const kept = await readyToGo(env, url, id);
+	if (kept) throw new Refused(kept, 502);
+	const worst = act.rule === 'minors' || act.rule === 'intimate';
+	const open = (await reportBox(env).aboutAccount(id)).filter((r) => !isClosedStatus(r.status));
+	const { items, recordings } = await theirThings(env, id);
+	const reported = new Set([
+		act.report,
+		...(worst ? [...open.map((r) => r.id), ...recordings] : [])
+	]);
+	for (const report of reported) {
+		if (report !== undefined) await takeDownReported(acting, report, id);
+	}
+	const store = workshop(env);
+	for (const item of store ? items : []) {
+		await asAdmin(env, store!, admin, item, worst ? 'item-removed' : 'item-hidden', () =>
+			worst ? store!.remove(admin, item, true) : store!.hide(item, true)
+		);
+	}
+	if (worst) {
+		await clearProfile(acting);
+		await userStub(env, id).clearTablePictures();
+	}
+	await closeAccount(env, id, { at: now, until: erasedAt(now), by: admin, rule: act.rule });
+	return id;
+}
+
+async function keepAccount({ env, now, act }: Acting): Done {
+	if ((await userStub(env, act.account!).standing()).state !== 'closed')
+		throw new Refused(NOT_CLOSED, 409);
+	await reopenAccount(env, act.account!, now);
+	return act.account;
+}
+
+async function clearProfile({ env, now, act }: Acting): Done {
+	await userStub(env, act.account!).clearLook(now);
+	await directoryStub(env)?.setCredit(act.account!, null);
+	return act.account;
 }
 
 /** Takes down the message a report is about, for everyone. */
@@ -146,11 +243,15 @@ async function deleteMessage({ env, act }: Acting): Done {
 	const thing = message && reportedThing(message);
 	if (!message || message.deleted || thing === 'recording' || thing === 'stream' || !env.DATA)
 		throw new Refused(GONE, 404);
+	// Set aside with the rest of it, so there is nothing to take down until it is back.
+	const writer = (await box.answering(act.report!))?.about?.account;
+	if (writer && (await userStub(env, writer).standing()).state === 'closed')
+		throw new Refused('Their account is closed, so nobody can see it.', 409);
 	const told = await env.DATA.takeDownMessage(message.chat, message.line);
 	await box.messageDeleted(act.report!);
 	// One, not a list, while the shared data Worker is older than this app.
 	for (const each of [told].flat()) await tellAll(env, each);
-	return (await box.answering(act.report!))?.account;
+	return writer;
 }
 
 /** Takes down the call recording a report is about; its account is the one it was kept for. */
@@ -177,7 +278,7 @@ async function endStream({ env, act }: Acting): Done {
 	if (!(await endReportedStream(env, message.line)))
 		throw new Refused('That stream is over, or on another site', 409);
 	await box.messageDeleted(act.report!);
-	return (await box.answering(act.report!))?.account;
+	return (await box.answering(act.report!))?.about?.account;
 }
 
 async function givePro({ env, now, act }: Acting): Done {
@@ -250,11 +351,7 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 		await userStub(env, act.account!).moderate({ lift: true });
 		return act.account;
 	},
-	'clear-profile': async ({ env, now, act }) => {
-		await userStub(env, act.account!).clearLook(now);
-		await directoryStub(env)?.setCredit(act.account!, null);
-		return act.account;
-	},
+	'clear-profile': clearProfile,
 	'remove-username': async ({ env, act }) => {
 		const { old } = await userStub(env, act.account!).clearUsername();
 		if (old !== null) await nameStub(env, usernameKey(old)).release(act.account!);
@@ -271,16 +368,13 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 		await reportBox(env).groupLicensed(act.group!, false);
 		return undefined;
 	},
-	'delete-account': async ({ env, url, act }) => {
-		await refuseAdmin(env, url, act.account!, 'Admin accounts can’t be deleted here.');
-		const kept = await deleteAccount(env, url, act.account!);
-		if (kept) throw new Refused(kept, 502);
-		return act.account;
-	},
+	'delete-account': closeOne,
+	'keep-account': keepAccount,
 	'end-listing': onRoom,
 	'close-room': onRoom,
 	'rename-group': onGroup,
 	'delete-group': onGroup,
+	'keep-group': onGroup,
 	'delete-message': deleteMessage,
 	'delete-recording': deleteRecording,
 	'end-stream': endStream,
@@ -296,7 +390,9 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 function noticeOf({ act, now, reports }: Acting): NewNotice | undefined {
 	const { action, rule, reason } = act;
 	// They asked for it, so they know.
-	if (action === 'delete-account' || action === 'nothing' || rule === 'asked') return undefined;
+	if (action === 'nothing' || rule === 'asked') return undefined;
+	// Emailed: a closed account opens no app, and one that is open again may not know to.
+	if (action === 'delete-account' || action === 'keep-account') return undefined;
 	// Whoever holds a license hears of it from the group (friends/licenses.ts).
 	if (action === 'give-group' || action === 'take-group') return undefined;
 	return {
@@ -316,7 +412,10 @@ function emailOf({ act, now }: Acting, to: string): Email | undefined {
 	if (action === 'suspend' && isReportRule(rule)) {
 		return suspendedEmail(to, { until: endOf(act, now), rule, reason }, reported);
 	}
-	return action === 'delete-account' ? deletedEmail(to, rule, reason, reported) : undefined;
+	if (action === 'keep-account') return keptEmail(to);
+	return action === 'delete-account'
+		? deletedEmail(to, rule, reason, reported, erasedAt(now))
+		: undefined;
 }
 
 /** Closes the reports this answers and tells each one's sender, the first time only. */
@@ -337,17 +436,46 @@ async function answerReports(
 	}
 }
 
+/** An account as it is, or, with `closed`, as it was when an admin closed it. */
+async function profileNow(env: ActEnv, id: string, closed: boolean) {
+	const standing = await userStub(env, id).standing();
+	return standing.state === 'open' || (closed && standing.state === 'closed')
+		? standing.user
+		: undefined;
+}
+
+const lineOf = ({ now, admin, act }: Acting, account: string | undefined) => ({
+	at: now,
+	admin,
+	...(account && { account }),
+	report: act.report,
+	rule: act.rule
+});
+
+/** Deletes the reported words as well as what else is done; gone already is as good. */
+async function deleteReported(acting: Acting, account: string | undefined): Promise<void> {
+	try {
+		await deleteMessage(acting);
+	} catch (error) {
+		if (error instanceof Refused) return;
+		throw error;
+	}
+	await reportBox(acting.env).addLog({
+		...lineOf(acting, account),
+		action: 'delete-message',
+		reason: acting.act.reason
+	});
+}
+
 /** Does it, writes it down, then tells everyone who should hear. */
-async function perform(acting: Acting, { userId: admin, user }: AdminSession): Promise<ActDone> {
+async function perform(acting: Acting, { user }: AdminSession): Promise<ActDone> {
 	const { env, url, now, act } = acting;
-	const profile = act.account ? await userStub(env, act.account).profile() : undefined;
+	const profile =
+		act.account && (await profileNow(env, act.account, act.action === 'keep-account'));
 	if (act.account && !profile) throw new Refused(GONE, 404);
-	// Read now, because a deleted group has no name.
-	const group =
-		act.action === 'delete-group' ? await friendGroup(env, act.group!).info() : undefined;
 	const account = await PERFORM[act.action](acting);
 
-	const line = { at: now, admin, ...(account && { account }), report: act.report, rule: act.rule };
+	const line = lineOf(acting, account);
 	const box = reportBox(env);
 	await box.addLog({
 		...line,
@@ -358,15 +486,8 @@ async function perform(acting: Acting, { userId: admin, user }: AdminSession): P
 		reason: act.reason,
 		days: act.days
 	});
-	if (act.deleteMessage) {
-		// The suspension's own notice covers it; gone already is as good.
-		await deleteMessage(acting).then(
-			() => box.addLog({ ...line, action: 'delete-message', reason: act.reason }),
-			(error: unknown) => {
-				if (!(error instanceof Refused)) throw error;
-			}
-		);
-	}
+	// The suspension's own notice covers it.
+	if (act.deleteMessage && !isDeletion(act.action)) await deleteReported(acting, account);
 
 	if (act.action === 'nothing' && acting.post) {
 		// No rule broken, so what reports hid shows again; not hidden is as good.
@@ -392,10 +513,11 @@ async function perform(acting: Acting, { userId: admin, user }: AdminSession): P
 			});
 	}
 	if (isDeletion(act.action)) {
-		const what = group
-			? ({ kind: 'group', name: group.name } as const)
-			: ({ kind: 'account', name: profile?.username ?? null } as const);
-		await emailAdmins(env, url, (to) => adminDeletedEmail(to, what, user.username, act.rule));
+		// Only the id: a name in every admin's mailbox would outlast what was erased. Theirs shows it.
+		const what = act.group ? { group: act.group } : { account: act.account! };
+		await emailAdmins(env, url, (to) =>
+			adminDeletedEmail(to, what, user.username, act.rule, erasedAt(now))
+		);
 	}
 	await answerReports(acting, account);
 	return { emailed };
@@ -462,7 +584,7 @@ async function log(env: ActEnv): Promise<AdminLog> {
 	const names = new Map(
 		await Promise.all(
 			[...ids].map(async (id): Promise<[string, string | null]> => {
-				const profile = await userStub(env, id).profile();
+				const profile = await profileNow(env, id, true);
 				return [id, profile ? (profile.username ?? '') : null];
 			})
 		)
@@ -472,7 +594,7 @@ async function log(env: ActEnv): Promise<AdminLog> {
 		await Promise.all(
 			[...codes].map(async (code): Promise<[string, string | null]> => [
 				code,
-				(await friendGroup(env, code).info())?.name ?? null
+				(await friendGroup(env, code).standing())?.info.name ?? null
 			])
 		)
 	);
@@ -525,7 +647,10 @@ export async function handleAdminAct(
 		if (first) return first;
 	}
 	try {
-		const work = async () => perform({ env, url, now, act, ...(await answers(env, act)) }, auth);
+		const work = async () => {
+			const acting = { env, url, now, admin: auth.userId, act, ...(await answers(env, act)) };
+			return perform(acting, auth);
+		};
 		const done = await (isDeletion(act.action) ? inTurn(env, url, auth, now, work) : work());
 		return Response.json(done, { headers: noStore });
 	} catch (error) {

@@ -38,6 +38,7 @@ import {
 	type UserResponse,
 	usernameKey
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { BRAND } from '../../src/lib/core/brand.ts';
 import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
 import {
 	bearerKey,
@@ -172,6 +173,9 @@ function privacyRequired(creating: boolean): Response {
 	);
 }
 
+/** Said only to someone who has proved that the account is theirs. */
+const ACCOUNT_CLOSED = `This account is closed. If you think that’s wrong, write to ${BRAND.supportEmail}.`;
+
 /** Starts a session for `userId` and answers with the signed-in user and its cookie. */
 async function signIn(
 	request: Request,
@@ -183,6 +187,7 @@ async function signIn(
 	by: 'code' | 'link' | 'password'
 ): Promise<Response> {
 	const user = userStub(env, userId);
+	if ((await user.standing()).state === 'closed') return fail(403, ACCOUNT_CLOSED);
 	const before = await getUser(request, env);
 	const cookie = await user.createSession(
 		describeDevice(request.headers.get('User-Agent')),

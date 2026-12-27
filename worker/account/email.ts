@@ -230,28 +230,38 @@ const openAccounts: EmailBlock = {
 	lead: 'Open Accounts:'
 };
 
-/** To every admin: one of them deleted an account or a group. */
+/**
+ * To every admin: one of them deleted an account or a group, which any of them can undo until
+ * `until`. It names the id alone, so no mailbox keeps a name once that is erased.
+ */
 export function adminDeletedEmail(
 	to: string,
-	{ kind, name }: { kind: 'account' | 'group'; name: string | null },
+	what: { account: string } | { group: string },
 	by: string | null,
-	rule: ActReason | undefined
+	rule: ActReason | undefined,
+	until: number
 ): Email {
-	const what = kind === 'account' ? 'An account' : 'A group';
+	const thing = 'group' in what ? 'A group' : 'An account';
 	return designed(to, {
-		subject: `${APP_NAME}: ${what.toLowerCase()} was deleted`,
-		preview: `By ${byline(by)}.`,
-		heading: `${what} was deleted`,
+		subject: `${APP_NAME}: ${thing.toLowerCase()} was deleted`,
+		preview: `By ${byline(by)}. Any admin can undo it.`,
+		heading: `${thing} was deleted`,
 		blocks: [
 			{
 				facts: [
-					kind === 'account'
-						? ['Account', name ? `@${name}` : 'No username']
-						: ['Group', name ?? 'None'],
+					'group' in what ? ['Group code', what.group] : ['Account ID', what.account],
 					['Deleted by', byline(by)],
-					['Rule broken', rule && rule !== 'asked' ? ruleText(rule) : 'None, they asked for it']
+					['Rule broken', rule && rule !== 'asked' ? ruleText(rule) : 'None, they asked for it'],
+					['Erased on', new Date(until).toUTCString()]
 				]
 			},
+			'group' in what
+				? {
+						text: 'Any admin can keep the group until then, from its report.'
+					}
+				: {
+						text: 'Any admin can keep the account until then, in Accounts.'
+					},
 			openAccounts,
 			notThem(by)
 		]
@@ -367,35 +377,57 @@ export function suspendedEmail(
 	});
 }
 
-/** An admin deleted the account, for a rule it broke or because its person asked. */
+/**
+ * An admin deleted the account, for a rule it broke or because its person asked: it is closed now
+ * and erased at `until`.
+ */
 export function deletedEmail(
 	to: string,
 	rule: ActReason | undefined,
 	reason: string,
-	reported: boolean
+	reported: boolean,
+	until: number
 ): Email {
 	const broken = rule && rule !== 'asked' ? rule : undefined;
+	const erased: [string, string] = ['Erased on', new Date(until).toUTCString()];
 	return designed(to, {
 		subject: `Your ${APP_NAME} account was deleted`,
 		preview: broken ? 'What happened, and how to ask us to look again.' : 'As you asked.',
 		heading: 'Your account was deleted',
 		blocks: broken
 			? [
-					{ text: `We deleted your ${APP_NAME} account, with everything saved to it.` },
 					{
-						facts: [
-							['Rule broken', ruleText(broken)],
-							['What happened', reason]
-						]
+						text: `Your ${APP_NAME} account is closed, and everything saved to it will be erased.`
 					},
+					{ facts: [['Rule broken', ruleText(broken)], ['What happened', reason], erased] },
 					lookAgain(reported)
 				]
 			: [
 					{
-						text: `We deleted your ${APP_NAME} account, with everything saved to it, as you asked.`
+						text: `Your ${APP_NAME} account is closed, as you asked, and everything saved to it will be erased.`
 					},
-					{ text: `If you didn’t ask for this, write to us at ${BRAND.supportEmail}.` }
+					{ facts: [erased] },
+					{
+						text: `If you didn’t ask for this, or want to keep it, write to ${BRAND.supportEmail} before then.`
+					}
 				]
+	});
+}
+
+/** An admin undid the deletion before the account was erased. */
+export function keptEmail(to: string): Email {
+	return designed(to, {
+		subject: `Your ${APP_NAME} account is open again`,
+		preview: 'You can sign in again.',
+		heading: 'Your account is open again',
+		blocks: [
+			{ text: 'We looked again and kept your account. You can sign in and use it as before.' },
+			{
+				text: 'Some things didn’t come back: your paid plan, scheduled games, rulings, alerts, notifications and slow game chat.'
+			},
+			{ text: 'Please set up again what you need.' },
+			{ button: 'Open the app', url: SITE_URL, lead: 'Open the app:' }
+		]
 	});
 }
 

@@ -22,6 +22,7 @@ import { getUser } from './account/routes.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { forum } from './forum/api.ts';
+import { friendGroup } from './friends/groups.ts';
 import { mayReadForum } from './forum/routes.ts';
 import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { reportedStream } from './stream-report.ts';
@@ -51,14 +52,20 @@ async function subject(
 	report: StoredReport,
 	all: readonly StoredReport[]
 ): Promise<ReportSubject> {
-	const profile = account ? await userStub(env, account).profile() : undefined;
-	if (!account || !profile) return about;
+	const [standing, group] = await Promise.all([
+		account ? userStub(env, account).standing() : undefined,
+		about.kind === 'group' ? friendGroup(env, about.id).standing() : undefined
+	]);
+	const seen: ReportSubject = { ...about, ...(group?.closing && { closed: group.closing.until }) };
+	if (!account || !standing || standing.state === 'gone') return seen;
+	const { user } = standing;
 	return {
-		...about,
+		...seen,
 		account: {
 			id: account,
-			...(profile.username ? { username: profile.username } : {}),
-			createdAt: profile.createdAt,
+			...(user.username ? { username: user.username } : {}),
+			createdAt: user.createdAt,
+			...(standing.state === 'closed' && { closed: true as const }),
 			earlier: all.filter(
 				(r) => r.about?.account === account && r.id < report.id && r.kind !== 'picture'
 			).length

@@ -28,6 +28,7 @@ import {
 } from '../../src/lib/core/forum/forum.ts';
 
 import { like } from '../requests.ts';
+import { ASIDE_TABLE, bringBack, dropAside, keepAside } from '../set-aside.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -199,7 +200,7 @@ export class Forum extends DurableObject {
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
-		this.sql.exec(TABLES);
+		this.sql.exec(TABLES + ASIDE_TABLE);
 		for (const table of ['post', 'reply']) {
 			const columns = this.sql.exec<{ name: string }>(`PRAGMA table_info(${table})`).toArray();
 			if (columns.some(({ name }) => name === 'review')) continue;
@@ -531,8 +532,65 @@ export class Forum extends DurableObject {
 		};
 	}
 
+	/** An admin closed the account: what `forget` clears goes, until `on` brings it back. */
+	async show(account: string, on: boolean): Promise<void> {
+		if (on) return this.bringBack(account);
+		const own = 'SELECT n FROM post WHERE account = ?';
+		const replies = 'SELECT id FROM reply WHERE account = ?';
+		const around = 'SELECT post FROM reply WHERE account = ?';
+		// With the deleted ones round them, which go when nothing is left under them.
+		keepAside(
+			this.sql,
+			account,
+			'post',
+			`account = ? OR (account IS NULL AND n IN (${around}))`,
+			account,
+			account
+		);
+		keepAside(
+			this.sql,
+			account,
+			'reply',
+			`account = ? OR (account IS NULL AND post IN (${own} UNION ${around}))`,
+			account,
+			account,
+			account
+		);
+		keepAside(
+			this.sql,
+			account,
+			'flagged',
+			`account = ? OR reply IN (${replies}) OR (reply = '' AND post IN (${own}))`,
+			account,
+			account,
+			account
+		);
+		keepAside(this.sql, account, 'accepted', 'account = ?', account);
+		this.takeOut(account);
+	}
+
+	private bringBack(account: string): void {
+		const back = bringBack(this.sql, account);
+		// Others may have replied since, or deleted a post it replied in.
+		this.sql.exec('DELETE FROM reply WHERE post NOT IN (SELECT n FROM post)');
+		this.sql.exec('DELETE FROM flagged WHERE post NOT IN (SELECT n FROM post)');
+		for (const n of new Set(back.map(({ row }) => Number(row.n ?? row.post ?? 0)))) {
+			this.sql.exec(
+				`UPDATE post SET last_at = MAX(last_at,
+					COALESCE((SELECT MAX(at) FROM reply WHERE reply.post = post.n), 0)) WHERE n = ?`,
+				n
+			);
+			this.tidy(n);
+		}
+	}
+
 	/** A deleted account: its words and name go; what others wrote under them stays. */
 	async forget(account: string): Promise<void> {
+		dropAside(this.sql, account);
+		this.takeOut(account);
+	}
+
+	private takeOut(account: string): void {
 		const posts = this.sql
 			.exec<{ n: number }>('SELECT n FROM post WHERE account = ?', account)
 			.toArray();

@@ -2,6 +2,7 @@
 import type { ChatCard, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
 import { REACTIONS, type Reaction } from '../../src/lib/core/sync/room-chat.ts';
 import { ACCOUNT_SCOPE } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import { keepAside } from '../set-aside.ts';
 import type { Comings } from './comings.ts';
 
 export const CHAT_TABLES = `
@@ -96,6 +97,43 @@ export const CHAT_TABLES = `
 	-- The pinned lines. Not who pinned them: nothing shows it.
 	CREATE TABLE IF NOT EXISTS pin (line INTEGER PRIMARY KEY);
 `;
+
+/** The tables that keep something about a line, by its id in `line`. */
+const OF_LINE = ['version', 'reaction', 'pin', 'card', 'event', 'event_who'] as const;
+/** The tables that keep something of a person, by theirs in `id`. */
+const BY_ID = ['seen', 'mute', 'knows_channels', 'notify', 'notified', 'member', 'ruler'] as const;
+
+/** Deletes the lines `where` holds for, with everything kept about them. */
+export function dropLines(sql: SqlStorage, where: string, value: SqlStorageValue): void {
+	for (const table of OF_LINE) {
+		sql.exec(`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`, value);
+	}
+	sql.exec(`DELETE FROM line WHERE ${where}`, value);
+}
+
+/** Takes someone out of the chat, with everything they wrote. */
+export function dropPerson(sql: SqlStorage, comings: Comings, id: string): void {
+	dropLines(sql, 'sender = ?', id);
+	for (const line of comings.forget(id)) dropLines(sql, 'id = ?', line);
+	sql.exec('DELETE FROM reaction WHERE who = ?', id);
+	for (const table of BY_ID) sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+	sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);
+}
+
+/** Keeps all that `dropPerson` is about to delete, for an account that may come back. */
+export function keepPerson(sql: SqlStorage, id: string): void {
+	const own = 'SELECT id FROM line WHERE sender = ?';
+	// Lines that say someone asked them in, which go when they were about nobody else.
+	const about = `SELECT line FROM event_who WHERE who = ? AND line NOT IN (${own})`;
+	keepAside(sql, id, 'line', 'sender = ?', id);
+	keepAside(sql, id, 'line', `id IN (${about})`, id, id);
+	for (const table of OF_LINE) keepAside(sql, id, table, `line IN (${own})`, id);
+	keepAside(sql, id, 'event', `line IN (${about})`, id, id);
+	for (const table of ['reaction', 'event_who'])
+		keepAside(sql, id, table, `who = ? AND line NOT IN (${own})`, id, id);
+	for (const table of [...BY_ID, 'earlier', 'shares']) keepAside(sql, id, table, 'id = ?', id);
+	keepAside(sql, id, 'left_out', 'id = ? OR writer = ?', id, id);
+}
 
 /** A line as it is stored. */
 export type Row = {
