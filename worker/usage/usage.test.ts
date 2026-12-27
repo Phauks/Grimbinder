@@ -1,19 +1,32 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
-import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import {
+	ADMIN_ACT_API,
+	ADMIN_LOG_API,
+	type AdminLog
+} from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import {
+	ADMIN_CLEAR_SIGN_API,
 	ADMIN_PERSON_USAGE_API,
+	ADMIN_SIGNS_API,
 	ADMIN_USAGE_API,
 	NO_ACCOUNT,
 	usageMonth,
 	type PersonUsage,
+	type SignList,
 	type UsageList,
 	type UsageNumbers
 } from '../../src/lib/core/protocol/admin/usage-protocol.ts';
 import { directoryStub } from '../account/objects.ts';
+import {
+	ADMIN_COUNTS_API,
+	type AppCounts
+} from '../../src/lib/core/protocol/errors/counts-protocol.ts';
+import { reportBox } from '../report-box.ts';
 import { callSfu } from '../call-host.ts';
 import { dayOf } from '../day-totals.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, SITE, testEnv } from '../testing/client.ts';
+import { countCodeRefused } from './count.ts';
 import { countLimited } from './limited.ts';
 import { countNight } from './nightly.ts';
 
@@ -174,7 +187,12 @@ describe('the admins’ usage', () => {
 	it('is there for nobody else', async () => {
 		const person = await signedIn('used-visitor@example.com');
 		for (const visitor of [new Device(), person])
-			for (const path of [ADMIN_USAGE_API, ADMIN_PERSON_USAGE_API])
+			for (const path of [
+				ADMIN_USAGE_API,
+				ADMIN_PERSON_USAGE_API,
+				ADMIN_SIGNS_API,
+				ADMIN_CLEAR_SIGN_API
+			])
 				expect((await visitor.post(path, { account: person.id })).status).toBe(404);
 	});
 
@@ -196,11 +214,112 @@ describe('the admins’ usage', () => {
 			const usage = (await answer.json()) as PersonUsage;
 			expect(usage.months).toHaveLength(6);
 			expect(usage.months.at(-1)?.numbers).toMatchObject({ helper: 7, files: 0 });
-			expect(usage.reports).toEqual({ open: 0, upheld: 0 });
+			expect(usage.months.at(-1)).toMatchObject({ record: { open: 0, upheld: 0 }, signs: [] });
 		}
 		const { lines } = (await (await device.post(ADMIN_LOG_API)).json()) as AdminLog;
 		const seen = lines.filter((line) => line.account === person.id);
 		expect(seen.map(({ action }) => action)).toEqual(['usage-seen']);
 		expect((await device.post(ADMIN_PERSON_USAGE_API, { account: 'no-such' })).status).toBe(404);
+	});
+});
+
+describe('what is worth a look', () => {
+	const signs = async (account: string) => {
+		const answer = await (await theAdmin()).post(ADMIN_SIGNS_API);
+		return ((await answer.json()) as SignList).signs.filter((sign) => sign.account === account);
+	};
+	const month = usageMonth(Date.now());
+	const looksFine = async (account: string, sign: string) =>
+		expect(
+			(await (await theAdmin()).post(ADMIN_CLEAR_SIGN_API, { account, month, sign })).status
+		).toBe(204);
+
+	it('goes away once it looks fine, and comes back when it grows a lot', async () => {
+		const person = await signedIn('used-signs@example.com', 'UsedSigns');
+		await directory.addUsage(person.id, 'refused', 11, Date.now());
+		const sign = { account: person.id, name: 'UsedSigns', month, sign: 'refused', amount: 11 };
+		expect(await signs(person.id)).toEqual([sign]);
+		await looksFine(person.id, 'refused');
+		expect(await signs(person.id)).toEqual([]);
+		await directory.addUsage(person.id, 'refused', 11, Date.now());
+		expect(await signs(person.id)).toEqual([]);
+		await directory.addUsage(person.id, 'refused', 1, Date.now());
+		expect(await signs(person.id)).toEqual([{ ...sign, amount: 23 }]);
+
+		// Only the sign and how much there was is kept with the numbers; who said so is in the log.
+		expect(await numbers(person.id)).toMatchObject({ 'cleared-refused': 11 });
+		const { lines } = (await (await (await theAdmin()).post(ADMIN_LOG_API)).json()) as AdminLog;
+		const cleared = lines.filter((line) => line.account === person.id);
+		expect(cleared.map(({ action }) => action)).toEqual(['usage-cleared']);
+	});
+
+	it('counts the people who reported someone, and leaves out reports that broke no rule', async () => {
+		const [target, ...senders] = await Promise.all(
+			['target', 'one', 'two', 'three'].map((name) =>
+				signedIn(`used-${name}@example.com`, `Used${name}`)
+			)
+		);
+		const report = async (from: Device) => {
+			const sent = await from.post('/api/reports', {
+				kind: 'removal',
+				title: 'Rude',
+				body: 'They were rude.',
+				rule: 'harassment',
+				about: { kind: 'account', id: 'usedtarget', name: 'Usedtarget' }
+			});
+			return ((await sent.json()) as { id: number }).id;
+		};
+		// The same person twice is one.
+		await report(senders[0]);
+		const ids = await Promise.all(senders.slice(0, 2).map(report));
+		expect(await signs(target.id)).toEqual([]);
+		ids.push(await report(senders[2]));
+		expect(await signs(target.id)).toMatchObject([
+			{ sign: 'reported', amount: 3, open: 4, upheld: 0 }
+		]);
+
+		const act = async (body: object) =>
+			expect((await (await theAdmin()).post(ADMIN_ACT_API, body)).status).toBe(200);
+		const why = { rule: 'harassment', reason: 'Rude.' };
+		await act({ action: 'clear-profile', account: target.id, report: ids[1], ...why });
+		expect(await signs(target.id)).toMatchObject([{ amount: 3, open: 3, upheld: 1 }]);
+		await act({ action: 'nothing', report: ids[2] });
+		expect(await signs(target.id)).toEqual([]);
+	});
+
+	it('counts items an admin took down, each once', async () => {
+		const maker = await signedIn('used-maker@example.com', 'UsedMaker');
+		const at = Date.now();
+		const line = { at, admin: 'an-admin', account: maker.id } as const;
+		const box = reportBox(testEnv);
+		await box.addLog({ ...line, action: 'item-hidden', item: 'first' });
+		await box.addLog({ ...line, action: 'item-removed', item: 'first' });
+		await box.addLog({ ...line, action: 'item-picked', item: 'third' });
+		expect(await signs(maker.id)).toEqual([]);
+		await box.addLog({ ...line, action: 'item-removed', item: 'second' });
+		expect(await signs(maker.id)).toMatchObject([{ sign: 'taken-down', amount: 2 }]);
+	});
+
+	it('leaves out an account an admin closed, until it is opened again', async () => {
+		const person = await signedIn('used-closed@example.com', 'UsedClosed');
+		await directory.addUsage(person.id, 'limited', 21, Date.now());
+		await directory.close('account', person.id, Date.now() + DAY);
+		expect(await signs(person.id)).toEqual([]);
+		await directory.endClosing('account', person.id);
+		expect(await signs(person.id)).toMatchObject([{ sign: 'limited', amount: 21 }]);
+	});
+
+	it('is never about hosts with no account, together', async () => {
+		await directory.addUsage(NO_ACCOUNT, 'limited', 500, Date.now());
+		expect(await signs(NO_ACCOUNT)).toEqual([]);
+	});
+});
+
+it('counts sign-in codes refused for the whole app, by day', async () => {
+	for (let i = 0; i < 3; i++) countCodeRefused(testEnv, 20);
+	await vi.waitFor(async () => {
+		const answer = await (await theAdmin()).post(ADMIN_COUNTS_API, { days: 7 });
+		const { days } = (await answer.json()) as AppCounts;
+		expect(days.at(-1)).toMatchObject({ day: dayOf(Date.now()), refused: 3 });
 	});
 });

@@ -5,6 +5,7 @@ import { normaliseEmail } from '../../../src/lib/core/protocol/account/account-p
 import { TeamStore, type TeamEntry, type TeamList, type TeamSettings } from './team.ts';
 import {
 	NO_ACCOUNT,
+	type AccountSign,
 	type CountedUse,
 	type StoredUse,
 	type UsageNumbers,
@@ -145,6 +146,10 @@ export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 		const known = new Set(await this.ids());
 		const theirs = held.filter(([account]) => known.has(account));
 		usage.setStored(this.sql, kind, theirs, now, all);
+	}
+
+	async clearSign(month: string, account: string, sign: AccountSign): Promise<void> {
+		if (await this.counts(account)) usage.clearSign(this.sql, month, account, sign);
 	}
 
 	/** A device connected to our call service in a room `account` hosts. */

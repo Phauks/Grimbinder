@@ -5,6 +5,7 @@
 import { waitUntil } from 'cloudflare:workers';
 import { NO_ACCOUNT, type CountedUse } from '../../src/lib/core/protocol/admin/usage-protocol.ts';
 import { directoryStub, emailStub, type AccountEnv } from '../account/objects.ts';
+import { gameLedger, type GameLedgerEnv } from '../game-ledger.ts';
 import { socketAccount } from '../room-accounts.ts';
 
 const later = (counting: Promise<unknown> | undefined): void =>
@@ -24,6 +25,25 @@ export function countEmail(env: AccountEnv, address: string): void {
 			.then(async (account) => {
 				if (account) await directoryStub(env)?.addUsage(account, 'emails', 1, Date.now());
 			})
+	);
+}
+
+const TOGETHER_MS = 10_000;
+let codesRefused = 0;
+
+/**
+ * One address asked for too many sign-in codes: a sign of someone making accounts by the dozen.
+ * Only the whole app's number for the day is kept, with no address and no account. Those of a few
+ * seconds are saved together, as a script can ask many times a second.
+ */
+export function countCodeRefused(env: GameLedgerEnv, wait = TOGETHER_MS): void {
+	if (codesRefused++) return;
+	later(
+		new Promise((resolve) => setTimeout(resolve, wait)).then(() => {
+			const times = codesRefused;
+			codesRefused = 0;
+			return gameLedger(env)?.codesRefused(times, Date.now());
+		})
 	);
 }
 

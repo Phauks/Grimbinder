@@ -34,6 +34,11 @@
 	import { deleteReport, fetchReportScript, listReports, setReportStatus } from './reports-api.ts';
 	import { downloadSentGame, openSentGame, sentScript } from './report-files.ts';
 	import { byDue, reportDue } from '#lib/core/protocol/reports/report-rules.ts';
+	import AccountUsageDialog from '#lib/features/admin/AccountUsageDialog.svelte';
+	import SignsPanel from '#lib/features/admin/SignsPanel.svelte';
+	import { loadSigns } from '#lib/features/admin/account-usage-api.ts';
+	import type { SignRow } from '#lib/core/protocol/admin/usage-protocol.ts';
+	import { goto } from '$app/navigation';
 	import ActSheet from '#lib/features/admin/ActSheet.svelte';
 	import ReportAbout from './ReportAbout.svelte';
 	import ReportActions from './ReportActions.svelte';
@@ -190,9 +195,20 @@
 	]);
 
 	// Done and Won't fix ones are under Closed (Trevor, 2026-11-16), not among those to work on.
-	type Tab = 'open' | 'closed';
-	const TABS: readonly Tab[] = ['open', 'closed'];
+	// What stands out in what people use is between them, for admins (Trevor, 2026-12-27).
+	type Tab = 'open' | 'look' | 'closed';
+	const TABS = $derived<readonly Tab[]>(allowed ? ['open', 'look', 'closed'] : ['open', 'closed']);
 	let tab = $state<Tab>('open');
+	/** Undefined until they are read. */
+	let signs = $state.raw<SignRow[]>();
+	let using = $state.raw<{ account: string; name: string; month: string }>();
+	async function readSigns() {
+		try {
+			signs = await loadSigns();
+		} catch {
+			toast(t('account.sign.loadFailed'), t('reports.sendFailedDetail'));
+		}
+	}
 	const tabOf = (report: Report): Tab => (isClosedStatus(report.status) ? 'closed' : 'open');
 	const inTab = (which: Tab) => (reports ?? []).filter((r) => tabOf(r) === which);
 	const listed = $derived(tab === 'open' ? byDue(inTab(tab)) : inTab(tab));
@@ -200,13 +216,14 @@
 		TABS.map((value) => ({
 			value,
 			label: t(`reports.tab.${value}`),
-			count: inTab(value).length,
-			warn: value === 'open'
+			count: value === 'look' ? (signs?.length ?? 0) : inTab(value).length,
+			warn: value !== 'closed'
 		}))
 	);
 	/** Each tab keeps its own filters, as their columns differ. */
 	let filters = $state<Record<Tab, Partial<Record<Column, ColumnFilter>>>>({
 		open: {},
+		look: {},
 		closed: {}
 	});
 	const tabColumns = $derived(tab === 'open' ? openColumns : columns);
@@ -304,6 +321,7 @@
 			reports = list?.reports;
 			failed = false;
 			access = list === undefined ? 'none' : list.admin ? 'account' : 'reader';
+			if (allowed) void readSigns();
 			// Everyone starts on every report, with no filter on (Trevor, 2026-10-27).
 		} catch {
 			if (reports) toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
@@ -394,7 +412,13 @@
 			{#snippet panel(shownTab)}
 				<!-- One table at a time: a tab seen before keeps its panel, which would list the
 				     other tab's rows. -->
-				{#if shownTab === tab}
+				{#if shownTab === 'look'}
+					<SignsPanel
+						{signs}
+						onPick={({ account, name, month }) =>
+							(using = { account, name: name ?? t('reports.noUsername'), month })}
+					/>
+				{:else if shownTab === tab}
 					<DataTable
 						label={t('reports.inbox')}
 						columns={tabColumns}
@@ -445,6 +469,11 @@
 	{/if}
 </Page>
 
+<AccountUsageDialog
+	bind:picked={using}
+	onAccount={(id) => void goto(resolve(`/accounts#${id}`))}
+	onCleared={() => void readSigns()}
+/>
 <PictureByLink bind:open={linking} onopened={(id) => void showNew(id)} />
 
 <Dialog

@@ -33,7 +33,7 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'pictures/routes.ts': { logs: 2 },
 	'reports.ts': { logs: 1 },
 	'team.ts': { logs: 1 },
-	// Opening one person's usage.
+	// Opening one person's usage, and clearing a sign.
 	'usage/routes.ts': { logs: 1 },
 	// Changed: a review, taking down, hiding, credits, picking, the AI statement and issues.
 	// Read: a hidden item's page, numbers, contents and pictures.

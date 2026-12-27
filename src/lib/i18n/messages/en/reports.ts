@@ -103,6 +103,7 @@ export const reports = {
 	'reports.pageTitle': `Reports · ${APP_NAME}`,
 	'reports.tabs': 'Which reports',
 	'reports.tab.open': 'Open',
+	'reports.tab.look': 'Worth a look',
 	'reports.tab.closed': 'Closed',
 	'reports.due': 'Time left',
 	'reports.due.hours': { one: '{count} hour', other: '{count} hours' },
