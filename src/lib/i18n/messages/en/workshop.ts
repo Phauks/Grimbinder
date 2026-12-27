@@ -51,7 +51,7 @@ export const workshop = {
 	'workshop.kinds.connector': 'Connectors',
 	'workshop.kinds.converter': 'Converters',
 	// The File guide (Trevor, 2026-12-22): how to write a file of each kind, a page per kind.
-	'workshop.guide.title': 'File guide',
+	'workshop.guide.title': 'File Guide',
 	'workshop.guide.play': 'To play',
 	'workshop.guide.looks': 'Looks and sounds',
 	'workshop.guide.extras': 'Extras',
@@ -372,7 +372,7 @@ export const workshop = {
 	'workshop.age.week': 'New this week',
 	'workshop.age.month': 'New this month',
 	'workshop.age.year': 'New this year',
-	'workshop.mine.title': 'My items',
+	'workshop.mine.title': 'My Items',
 	'workshop.numbers': 'Numbers',
 	'workshop.numbers.title': 'Your numbers',
 	'workshop.numbers.item': 'Item',

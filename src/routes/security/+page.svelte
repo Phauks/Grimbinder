@@ -21,10 +21,10 @@
 </script>
 
 <svelte:head>
-	<title>Security and rules · {APP_NAME}</title>
+	<title>Security and Rules · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Security and rules" legal>
+<Page title="Security and Rules" legal>
 	<Panel first>
 		<PageSection title="What protects you" card><FactList facts={PROTECTS} /></PageSection>
 		<PageSection title="What we don't claim" card>
