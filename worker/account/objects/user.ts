@@ -4,6 +4,7 @@ import {
 	maxDocs,
 	CONFIRMED_MS,
 	MAX_SESSION_MS,
+	PRIVACY_VERSION,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -156,7 +157,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				adult: row.adult_at !== null,
 				adultAt: row.adult_at,
 				createdAt: row.created_at,
-				...moderationOf(this.sql, Date.now())
+				...moderationOf(this.sql, Date.now()),
+				...(this.privacy()?.version !== PRIVACY_VERSION && { policyDue: PRIVACY_VERSION })
 			}
 		);
 	}
@@ -281,13 +283,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.privacy()?.version;
 	}
 
-	async acceptPrivacy(version: string, now: number): Promise<void> {
+	async acceptPrivacy(version: string, now: number): Promise<User | undefined> {
 		this.sql.exec(
 			`INSERT INTO privacy (id, version, accepted_at) VALUES (1, ?, ?)
 			 ON CONFLICT (id) DO UPDATE SET version = excluded.version, accepted_at = excluded.accepted_at`,
 			version,
 			now
 		);
+		return this.user();
 	}
 
 	private privacy(): { version: string; acceptedAt: number } | undefined {

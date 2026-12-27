@@ -1,6 +1,7 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	ACCEPT_POLICY_API,
 	CODE_TTL_MS,
 	MAX_CODE_ATTEMPTS,
 	MAX_CODES_PER_HOUR,
@@ -11,7 +12,9 @@ import {
 	readSignInHash,
 	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
-	SHORT_SESSION_IDLE_MS
+	SHORT_SESSION_IDLE_MS,
+	type SessionInfo,
+	type UserResponse
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { CANCEL_API, MANAGE_API } from '../../src/lib/core/payments/payments-api.ts';
 import { Device, FIRST_PASSWORD, signedIn, testEnv } from '../testing/client.ts';
@@ -135,6 +138,30 @@ describe('signing in with a code', () => {
 		});
 		expect(old.status).toBe(403);
 		expect((await verify(device, email, code)).status).toBe(200);
+	});
+
+	it('asks someone still signed in to accept policies that changed', async () => {
+		const device = new Device();
+		const id = await device.signIn('stays@example.com');
+		const due = async () =>
+			((await (await device.get('/api/auth/session')).json()) as SessionInfo).user?.policyDue;
+		expect(await due()).toBeUndefined();
+		// What they accepted, before the policies changed.
+		await localAccounts(testEnv).user(id).acceptPrivacy('2020-01-01', Date.now());
+		expect(await due()).toBe(PRIVACY_VERSION);
+
+		// An older version, or none, leaves them to accept.
+		for (const body of [{ acceptPrivacy: '2020-01-01' }, {}]) {
+			const { user } = (await (await device.put(ACCEPT_POLICY_API, body)).json()) as UserResponse;
+			expect(user.policyDue).toBe(PRIVACY_VERSION);
+		}
+		const { user } = (await (
+			await device.put(ACCEPT_POLICY_API, { acceptPrivacy: PRIVACY_VERSION })
+		).json()) as UserResponse;
+		expect(user).toMatchObject({ id });
+		expect(user.policyDue).toBeUndefined();
+		expect(await due()).toBeUndefined();
+		expect((await new Device().put(ACCEPT_POLICY_API, {})).status).toBe(401);
 	});
 
 	it('keeps codes and session secrets only as hashes', async () => {

@@ -22,6 +22,7 @@
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
+	import { asksAboutPolicy } from '#lib/features/account/policy-due.ts';
 	import { privacyConsent } from '#lib/features/account/privacy-consent.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
@@ -331,6 +332,23 @@
 			!account.admin &&
 			window.parent === window
 	);
+
+	// The Terms or privacy policy changed while this account was signed in: asked on the first
+	// page that nothing else covers, and never during a game, on this page or in a room.
+	const policyChanged = $derived(
+		!!account.user?.policyDue &&
+			shell &&
+			!maintenance.playing &&
+			!closed &&
+			!signIn &&
+			!atSignIn() &&
+			!moving.stage &&
+			!launchUpdate.showing &&
+			!account.user.notices?.length &&
+			!firstSignIn.offer &&
+			asksAboutPolicy(page.route.id) &&
+			window.parent === window
+	);
 </script>
 
 <svelte:head>
@@ -428,6 +446,10 @@
 	<LazyDialog
 		load={() => import('#lib/features/account/NoticeDialog.svelte')}
 		open={!!account.user?.notices?.length}
+	/>
+	<LazyDialog
+		load={() => import('#lib/features/account/PolicyChanged.svelte')}
+		open={policyChanged}
 	/>
 	<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 	<LazyDialog
