@@ -6,6 +6,7 @@
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import PageDate from '#lib/ui/layout/PageDate.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 
@@ -20,7 +21,6 @@
 </svelte:head>
 
 <Page title="Terms" legal>
-	{#snippet subtitle()}Last updated {lastUpdated('terms')}{/snippet}
 	<PageSection title="Using the app">
 		<p>
 			{APP_NAME} is free. You can run and join games without an account. Using it means you agree to these
@@ -198,7 +198,7 @@
 	</PageSection>
 	<PageSection title="Changes and leaving">
 		<p>
-			When these terms change in a way that matters, the date above changes and we ask everyone with
+			When these terms change in a way that matters, the date below changes and we ask everyone with
 			an account to accept them again. You can stop at any time, and delete your account on the
 			<a href={resolve('/account')}>Account</a> page.
 		</p>
@@ -210,4 +210,5 @@
 			answer.
 		</p>
 	</PageSection>
+	<PageDate>Last updated {lastUpdated('terms')}</PageDate>
 </Page>

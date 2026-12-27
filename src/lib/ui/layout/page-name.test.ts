@@ -29,17 +29,11 @@ const ONE_THING = [
 	'src/lib/features/workshop/NumbersPage.svelte',
 	'src/lib/features/workshop/file-guide/KindGuidePage.svelte'
 ];
-/** The app's own pages that still say their date there. Only shrinks. */
-const DATED_TODO = [
-	'src/routes/privacy/+page.svelte',
-	'src/routes/security/+page.svelte',
-	'src/routes/terms/+page.svelte'
-];
 
 it("puts no text under the name of the app's own pages", () => {
 	const found = globSync('src/**/*.svelte').filter((file) => {
 		const source = readFileSync(file, 'utf8');
 		return /<Page\s/.test(source) && /\{#snippet subtitle\(|\bsubtitle=|\{subtitle\}/.test(source);
 	});
-	expect(found.sort()).toEqual([...ONE_THING, ...DATED_TODO].sort());
+	expect(found.sort()).toEqual([...ONE_THING].sort());
 });
