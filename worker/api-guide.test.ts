@@ -71,8 +71,9 @@ async function scheduled(owner: Device, change: object = {}): Promise<Named> {
 	const { code } = (await made.json()) as { code: string };
 	const at = Date.now() + 48 * HOUR;
 	const draft = { ...SCHEDULED, at, visibility: [code], ...change };
-	const posted = (await (await owner.post('/api/scheduled', { draft })).json()) as ScheduleChange;
-	if (!posted.ok) throw new Error(posted.reason);
+	const answer = await owner.post('/api/scheduled', { draft });
+	const posted = (await answer.json()) as ScheduleChange;
+	if (!posted.ok) throw new Error(`${answer.status}: ${JSON.stringify(posted)}`);
 	return {
 		[EXAMPLE_GAME]: posted.id,
 		[SCHEDULED.visibility[0]]: code,

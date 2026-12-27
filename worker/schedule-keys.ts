@@ -9,6 +9,7 @@ import type {
 	KeyedGames
 } from '../src/lib/core/schedule/schedule-api.ts';
 import {
+	draftWords,
 	MAX_POSTED_GAMES,
 	parseSchedulePath,
 	SCHEDULE_API,
@@ -142,7 +143,7 @@ export async function handleKeySchedule(
 	// Hosting, opening the room, being here and reminders stay with a signed-in person.
 	if (!going && !posts) return fail(403, 'An API key can’t do this.');
 	if (!may(going ? 'scheduled.going:write' : 'scheduled.posted:write')) return refuse();
-	const refused = refuseWords(body?.draft);
+	const refused = refuseWords(...draftWords(body?.draft));
 	if (refused) return refused;
 	const change = target?.action
 		? ((await (
