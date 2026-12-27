@@ -15,9 +15,13 @@ export const usd = (amount: number): string =>
 export const monthName = (month: string): string =>
 	intl.date(new Date(`${month}-01`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+export const sizeWords = (bytes: number): string => (bytes ? formatBytes(bytes) : t('common.none'));
+
 /** Call data: whole gigabytes from 10 up, as the numbers are only close. */
 export const callSize = (bytes: number): string =>
-	gbOf(bytes) < 10 ? formatBytes(bytes) : formatBytes(Math.round(gbOf(bytes)) * 1e9);
+	sizeWords(gbOf(bytes) < 10 ? bytes : Math.round(gbOf(bytes)) * 1e9);
 
-export const roomsWords = ({ rooms = 0, calls = 0 }: UsageNumbers): string =>
-	t('account.usage.roomsAnd', { count: rooms, size: callSize(calls) });
+export const roomsWords = ({ rooms = 0, calls = 0 }: UsageNumbers): string => {
+	if (calls) return t('account.usage.roomsAnd', { count: rooms, size: callSize(calls) });
+	return rooms ? t('account.usage.roomCount', { count: rooms }) : t('common.none');
+};

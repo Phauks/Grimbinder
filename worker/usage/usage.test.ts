@@ -1,3 +1,4 @@
+import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_LOG_API, type AdminLog } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import {
@@ -10,6 +11,7 @@ import {
 	type UsageNumbers
 } from '../../src/lib/core/protocol/admin/usage-protocol.ts';
 import { directoryStub } from '../account/objects.ts';
+import { callSfu } from '../call-host.ts';
 import { dayOf } from '../day-totals.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, SITE, testEnv } from '../testing/client.ts';
 import { countLimited } from './limited.ts';
@@ -62,6 +64,24 @@ describe('what an account uses', () => {
 		const before = (await numbers(NO_ACCOUNT)).rooms ?? 0;
 		await openRoom();
 		await vi.waitFor(async () => expect((await numbers(NO_ACCOUNT)).rooms).toBe(before + 1));
+	});
+
+	it("knows whose room a device's connection to our call service is in", async () => {
+		const host = await signedIn('used-caller@example.com');
+		const { code } = await openRoom(host);
+		vi.stubGlobal('fetch', async () => Response.json({ sessionId: 'theirs' }));
+		const env = { ...testEnv, REALTIME_APP_ID: 'app', REALTIME_APP_SECRET: 'secret' };
+		await runInDurableObject(testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)), (_room, ctx) =>
+			callSfu({ ctx, env })!.newSession()
+		);
+		vi.unstubAllGlobals();
+		// Noted a moment later. A day counts once, so each try is another.
+		let day = Date.UTC(2030, 0, 1);
+		await vi.waitFor(async () => {
+			await directory.countDay(dayOf((day += DAY)), [['theirs', 1e9]]);
+			expect((await numbers(host.id, '2030-01')).calls).toBe(1e9);
+		});
+		await vi.waitFor(async () => expect((await numbers(host.id)).rooms).toBe(1));
 	});
 
 	it('goes with the account, and nothing is counted for one that is gone', async () => {

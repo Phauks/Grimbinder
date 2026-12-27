@@ -8,7 +8,6 @@
 		type UsageNumbers
 	} from '#lib/core/protocol/admin/usage-protocol.ts';
 	import { FREE_GB_PER_MONTH } from '#lib/core/sync/voice-limits.ts';
-	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -16,7 +15,7 @@
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { loadUsage } from './account-usage-api.ts';
-	import { callSize, monthName, usd } from './usage-words.ts';
+	import { callSize, monthName, sizeWords, usd } from './usage-words.ts';
 
 	/**
 	 * What each account used in a month and what that cost, the dearest first (plan M217; Trevor,
@@ -146,7 +145,7 @@
 		if (column === 'name') return row.name;
 		if (column === 'cost') return usd(row.cost);
 		if (column === 'calls') return callSize(row.numbers.calls ?? 0);
-		if (column === 'stored') return formatBytes(allBytes(row.numbers));
+		if (column === 'stored') return sizeWords(allBytes(row.numbers));
 		return intl.number(row.numbers[column] ?? 0);
 	};
 </script>

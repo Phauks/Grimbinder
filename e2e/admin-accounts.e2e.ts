@@ -352,7 +352,14 @@ test('an admin sees what each account used and what it cost', async ({
 	page,
 	browser
 }, testInfo) => {
-	const { name } = await someone(page, testInfo);
+	const { email, name } = await someone(page, testInfo);
+	// The first code went to an address with no account yet; this one is the account's.
+	const origin = new URL(page.url()).origin;
+	const asked = await page.request.post('/api/auth/start', {
+		headers: { Origin: origin },
+		data: { email }
+	});
+	expect(asked.ok()).toBe(true);
 	const admin = await adminPage(browser, testInfo);
 	await signIn(admin, listedAdmin(testInfo, 17));
 	await admin.goto('/accounts');
@@ -360,7 +367,6 @@ test('an admin sees what each account used and what it cost', async ({
 	const usage = admin.getByTestId('account-usage');
 	expect(await crampedTables(admin)).toEqual([]);
 
-	// Its sign-in email was counted, and little else: under a cent.
 	await usage.getByRole('button', { name, exact: true }).tap();
 	const details = admin.getByRole('dialog', { name });
 	await expect(details).toContainText('Usage in ');

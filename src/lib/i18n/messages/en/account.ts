@@ -318,6 +318,7 @@ export const account = {
 	'account.usage.files': 'Files and Workshop',
 	'account.usage.recordings': 'Recordings',
 	'account.usage.emailsTo': 'Emails to them',
+	'account.usage.roomCount': { one: '{count} room', other: '{count} rooms' },
 	'account.usage.roomsAnd': {
 		one: '{count} room, {size} of calls',
 		other: '{count} rooms, {size} of calls'
