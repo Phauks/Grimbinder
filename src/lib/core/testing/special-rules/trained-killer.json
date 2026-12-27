@@ -20,7 +20,7 @@
 		],
 		"ruleChanges": [
 			{
-				"instructions": "Each night after the first, the Demon attacks the next living in-play character in script order, carrying on from the last one it killed. You decide whether a survivor is attacked again or passed over."
+				"instructions": "After night 1, the Demon attacks the next living in-play character in script order. You decide whether a survivor is attacked again or skipped."
 			}
 		]
 	},

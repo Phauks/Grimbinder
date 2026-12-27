@@ -31,7 +31,8 @@ import { jinxNoOps, type NoOpContext } from './jinx-no-ops.ts';
 import type { JinxRules } from './jinx-rules.ts';
 import { readJinxRules } from './jinx-read.ts';
 import type { Character, CharacterId, Jinx } from './types.ts';
-import { Issues, isObject, type Json } from './validate.ts';
+import { normaliseCharacterId } from './parse.ts';
+import { coerceString, Issues, isObject, type Json } from './validate.ts';
 
 /** A jinx read from a script entry, with its `rules` not yet checked. */
 export interface PendingJinx {
@@ -42,6 +43,37 @@ export interface PendingJinx {
 }
 
 type Warn = (where: string, message: string) => void;
+
+/** The jinxes in a script entry, their rules not yet checked. */
+export function readHomebrewJinxes(
+	raw: Json,
+	id: CharacterId,
+	where: string,
+	warn: Warn
+): PendingJinx[] {
+	if (raw.jinxes === undefined) return [];
+	if (!Array.isArray(raw.jinxes)) {
+		warn(where, 'Ignored jinxes: expected a list.');
+		return [];
+	}
+	const out: PendingJinx[] = [];
+	for (const item of raw.jinxes) {
+		const other = isObject(item) ? coerceString(item.id) : undefined;
+		const reason = isObject(item) ? coerceString(item.reason) : undefined;
+		const otherId = other ? normaliseCharacterId(other) : '';
+		if (!otherId || reason === undefined) {
+			warn(where, 'Ignored a jinx without both an id and a reason.');
+			continue;
+		}
+		const jinx: Jinx = { characters: [id, otherId], reason };
+		out.push({
+			jinx,
+			where,
+			...(isObject(item) && item.rules !== undefined ? { rules: item.rules } : {})
+		});
+	}
+	return out;
+}
 
 /** `obj` without its `key`. */
 function without<T extends object>(obj: T, key: string): T {

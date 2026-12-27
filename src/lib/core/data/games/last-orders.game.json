@@ -5,7 +5,7 @@
 	"id": "wildheart-last-orders",
 	"name": "Last Orders",
 	"sources": [],
-	"about": "Proof of concept: this isn't a final design, and another game may replace it entirely. A social deduction game for 5 to 15 players in a frontier town, run by a Storyteller. Everyone has a character with its own ability: the good team hunts the Beast, while the evil team hides it and bluffs.",
+	"about": "Proof of concept: this isn't a final design, and another game may replace it entirely. A frontier town hunts the Beast, while evil hides it and bluffs. Everyone has a character with an ability.",
 	"version": 1,
 	"categories": ["Execution games"],
 	"game": {
@@ -178,7 +178,7 @@
 				"id": "drunk",
 				"term": "Drunk",
 				"variants": ["drunkenness"],
-				"text": "Like poisoned: the ability does nothing and its information may be false, and the player is not told. A character that is drunk for the whole game thinks it is something else."
+				"text": "The ability does nothing and its information may be false, but the player isn't told. Some drunk characters think they're something else."
 			},
 			{
 				"id": "sober",
@@ -189,7 +189,7 @@
 				"id": "mad",
 				"term": "Bluffing",
 				"variants": ["bluff", "bluffs"],
-				"text": "Trying to convince the group of something. A player who must be bluffing about a claim has to act as if it is true, or the Storyteller may punish them as their ability says."
+				"text": "Trying to convince the group of something. A player who must bluff has to act as if it's true, or the Storyteller may punish them."
 			},
 			{
 				"id": "might",
@@ -200,7 +200,7 @@
 				"id": "register",
 				"term": "Register",
 				"variants": ["registers", "registered", "registering"],
-				"text": "How a player shows up to other abilities. A player can register as a different character, character type or alignment than they are, as the Storyteller chooses, while their ability allows it."
+				"text": "How a player shows up to other abilities. Some can register as a different character, type or alignment, as the Storyteller chooses."
 			},
 			{
 				"id": "alive-neighbors",
@@ -262,7 +262,7 @@
 			{
 				"id": "dead",
 				"term": "Dead",
-				"text": "A dead player has no ability, cannot nominate, and has one vote left for the rest of the game. They are still in the game and win or lose with their team."
+				"text": "A dead player has no ability, can't nominate, and has one vote left. They still win or lose with their team."
 			},
 			{
 				"id": "execution",
@@ -606,7 +606,7 @@
 						"info": true,
 						"seat": "any",
 						"types": ["townsfolk", "outsider", "minion", "traveller"],
-						"note": "Two non-Beast players shown to the Clear Conscience at setup; with the Liar King in play one of them may be the Beast."
+						"note": "Both shown to the Clear Conscience at setup. Neither is the Beast, unless the Liar King is in play."
 					}
 				},
 				"learns": {
@@ -965,7 +965,7 @@
 						"info": true,
 						"seat": "other",
 						"alignment": "good",
-						"note": "A good player other than the Godparent, chosen at setup; any character type, since a Henchman or Beast may be good."
+						"note": "Any good player but the Godparent, chosen at setup, even a good Henchman or Beast."
 					},
 					"Dead": {
 						"seat": "self",
@@ -1250,7 +1250,7 @@
 						"info": true,
 						"seat": "any",
 						"alignment": "evil",
-						"note": "The evil player the Pathfinder currently knows, who may be the Pathfinder; moves to a new evil player when they die.",
+						"note": "The evil player the Pathfinder knows, maybe the Pathfinder. Moves to a new evil player when they die.",
 						"differsFrom": {
 							"by": "player",
 							"from": "every"
@@ -1620,8 +1620,8 @@
 			"name": "Temperance Speaker",
 			"team": "townsfolk",
 			"ability": "Every night: Pick 1 player. If they are a Henchman, they learn it. Every Henchman you have picked has no ability.",
-			"firstNightReminder": "The Temperance Speaker picks a player. :reminder: If that player is a Henchman: Let the Temperance Speaker sleep. Wake the Henchman. Show them *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
-			"otherNightReminder": "The Temperance Speaker picks a player. :reminder: If that player is a Henchman: Let the Temperance Speaker sleep. Wake the Henchman. Show them *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
+			"firstNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman, let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
+			"otherNightReminder": "The Temperance Speaker picks a player. :reminder: If it's a Henchman, let the Temperance Speaker sleep. Wake the Henchman and show *THIS CHARACTER SELECTED YOU* and the Temperance Speaker token.",
 			"reminders": ["No Ability", "No Ability", "No Ability"],
 			"firstNight": 27,
 			"otherNight": 16,
@@ -1825,8 +1825,8 @@
 			"name": "Rattlesnake Handler",
 			"team": "townsfolk",
 			"ability": "Every night: Pick 1 living player. If they are the Beast, you swap characters and alignments, and they are then poisoned.",
-			"firstNightReminder": "They pick a player. If it's the Beast: Show *YOU ARE*, the Beast token and a thumbs-down. Trade the two tokens. Let the new Beast sleep. Wake the old one and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
-			"otherNightReminder": "They pick a player. If it's the Beast: Show *YOU ARE*, the Beast token and a thumbs-down. Trade the two tokens. Let the new Beast sleep. Wake the old one and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
+			"firstNightReminder": "They pick a player. If it's the Beast, trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
+			"otherNightReminder": "They pick a player. If it's the Beast, trade the two tokens. Show *YOU ARE*, the Beast token and a thumbs-down. Let them sleep. Wake the old Beast and show *YOU ARE*, the Rattlesnake Handler token and a thumbs-up. :reminder:",
 			"reminders": ["Poisoned"],
 			"firstNight": 38,
 			"otherNight": 27,
@@ -1844,7 +1844,7 @@
 						"seat": "other",
 						"types": ["demon"],
 						"life": "alive",
-						"note": "Put on the living Beast the Rattlesnake Handler chose: that player and the Rattlesnake Handler then swap, so the token ends on the old Beast, now the Rattlesnake Handler."
+						"note": "Goes on the old Beast, now the Rattlesnake Handler, after the two swap."
 					}
 				},
 				"setupPrep": {
@@ -2169,7 +2169,7 @@
 			"id": "tentrevivalist",
 			"name": "Tent Revivalist",
 			"team": "townsfolk",
-			"ability": "Every night: You take the alignment of one of your living neighbours. Every day: If all good players choose to join your cult, your team wins.",
+			"ability": "Every night: You take a living neighbour's alignment. Every day: If all good players choose to join your cult, your team wins.",
 			"firstNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
 			"otherNightReminder": "Decide whether they join a living neighbor's side. If they change, show *YOU ARE* with a thumbs-up for good or a thumbs-down for evil.",
 			"firstNight": 86,
@@ -2722,7 +2722,7 @@
 			"name": "Jailer",
 			"team": "townsfolk",
 			"ability": "Nights 2+: Pick 1 player, not last night's. If they are the Beast, they learn who you are and do not wake tonight.",
-			"otherNightReminder": "They pick a player they didn't pick last night. :reminder: Let the Jailer sleep. If it's the Beast: Wake the Beast. Show *THIS CHARACTER SELECTED YOU* and the Jailer token, then who holds it. Don't wake the Beast again tonight.",
+			"otherNightReminder": "They pick a player they didn't pick last night. :reminder: Let them sleep. If it's the Beast, wake them, show *THIS CHARACTER SELECTED YOU*, the Jailer token and who holds it, and don't wake them again tonight.",
 			"reminders": ["Chosen"],
 			"otherNight": 43,
 			"rules": {
@@ -2788,7 +2788,7 @@
 			"id": "coyote",
 			"name": "Coyote",
 			"team": "townsfolk",
-			"ability": "Nights 2+: Pick 1 living player. If they are good, they die and the Beast does not kill tonight. Setup: One good player reads as evil.",
+			"ability": "Nights 2+: Pick 1 living player. If they're good, they die and the Beast doesn't kill tonight. Setup: One good player reads as evil.",
 			"otherNightReminder": "They pick a living player. If that player is good, they die, and the Beast kills nobody tonight. :reminder:",
 			"reminders": ["Faux Paw", "Dead"],
 			"otherNight": 44,
@@ -2893,7 +2893,7 @@
 				"reminderTargets": {
 					"Dead": {
 						"seat": "any",
-						"note": "On any player the Storyteller picks to die that night after a true statement; parked by the Binder's left side during the day."
+						"note": "On the player you pick to die tonight after a true statement. Kept by the Binder's left side by day."
 					}
 				},
 				"answers": {
@@ -3041,8 +3041,8 @@
 			"name": "Train Dispatcher",
 			"team": "townsfolk",
 			"ability": "Once, at night: Pick which Henchmen or which Beast are in play.",
-			"firstNightReminder": "They may pick new Henchman characters or a new Beast. Let the Train Dispatcher sleep. Wake each changed player on their own and show *YOU ARE* with their new token. :reminder:",
-			"otherNightReminder": "They may pick new Henchman characters or a new Beast. Let the Train Dispatcher sleep. Wake each changed player on their own and show *YOU ARE* with their new token. :reminder:",
+			"firstNightReminder": "They may pick new Henchman characters or a new Beast. Let them sleep. Wake each changed player alone and show *YOU ARE* and their new token. :reminder:",
+			"otherNightReminder": "They may pick new Henchman characters or a new Beast. Let them sleep. Wake each changed player alone and show *YOU ARE* and their new token. :reminder:",
 			"reminders": ["No Ability"],
 			"firstNight": 26,
 			"otherNight": 15,
@@ -3498,7 +3498,7 @@
 			"id": "ponyexpressrider",
 			"name": "Pony Express Rider",
 			"team": "townsfolk",
-			"ability": "Once, at night: Pick 1 living player. If they are the Runaway Heiress, they become a Citizen not in play. Setup: The Runaway Heiress is added.",
+			"ability": "Once, at night: Pick 1 living player. If they're the Runaway Heiress, they become a Citizen not in play. Setup: The Runaway Heiress is added.",
 			"firstNightReminder": "They may pick a player. :reminder: If it's the Runaway Heiress: Let the Pony Express Rider sleep. Wake the Runaway Heiress and show *YOU ARE* with their new token.",
 			"otherNightReminder": "They may pick a player. :reminder: If it's the Runaway Heiress: Let the Pony Express Rider sleep. Wake the Runaway Heiress and show *YOU ARE* with their new token.",
 			"reminders": ["No Ability"],
@@ -3907,7 +3907,7 @@
 				"reminderTargets": {
 					"Correct": {
 						"seat": "any",
-						"note": "One per correct guess, on the guessed player or on the Tipster. A player guessed right more than once carries more than one."
+						"note": "One for each correct guess, on the guessed player or the Tipster. A player can have several."
 					}
 				},
 				"answers": {
@@ -4146,7 +4146,7 @@
 				},
 				{
 					"id": "peepingtom",
-					"reason": "Setup: An Assayer-Peeping Tom has no Peeping Tom ability, and a Peeping Tom is in play. After each execution: A living Assayer-Peeping Tom may publicly guess a living player as the Peeping Tom. If right, the Beast must pick the Peeping Tom tonight."
+					"reason": "Setup: A Peeping Tom is in play, and an Assayer-Peeping Tom doesn't have its ability. After each execution: While alive, they may publicly guess the living Peeping Tom. If right, the Beast must pick them tonight."
 				},
 				{
 					"id": "rainmaker",
@@ -4154,11 +4154,11 @@
 				},
 				{
 					"id": "blacklace",
-					"reason": "Setup: An Assayer-Black Lace has no Black Lace ability, and a Black Lace is in play. After each execution: A living Assayer-Black Lace may publicly guess a living player as the Black Lace. If right, the Beast must pick the Black Lace tonight."
+					"reason": "Setup: A Black Lace is in play, and an Assayer-Black Lace doesn't have its ability. After each execution: While alive, they may publicly guess the living Black Lace. If right, the Beast must pick them tonight."
 				},
 				{
 					"id": "nightowl",
-					"reason": "Setup: An Assayer-Night Owl has no Night Owl ability, and a Night Owl is in play. After each execution: A living Assayer-Night Owl may publicly guess a living player as the Night Owl. If right, the Beast must pick the Night Owl tonight."
+					"reason": "Setup: A Night Owl is in play, and an Assayer-Night Owl doesn't have its ability. After each execution: While alive, they may publicly guess the living Night Owl. If right, the Beast must pick them tonight."
 				}
 			],
 			"image": "/data/icons/emoji/balance-scale.svg",
@@ -4168,7 +4168,7 @@
 			"id": "buzzard",
 			"name": "Buzzard",
 			"team": "townsfolk",
-			"ability": "Always: You have the ability of the last executed player who died. If they were evil, you are poisoned until a good player is executed and dies.",
+			"ability": "Always: You have the ability of the last executed player who died. If they were evil, you're poisoned until a good player dies by execution.",
 			"reminders": ["Poisoned", "Lunch"],
 			"rules": {
 				"reminderTargets": {
@@ -4722,7 +4722,7 @@
 			"id": "saloonowner",
 			"name": "Saloon Owner",
 			"team": "townsfolk",
-			"ability": "At dusk: If only 3 players are alive and no one was executed today, your team wins. If you die at night: Another player may die instead.",
+			"ability": "At dusk: If 3 players are alive and nobody was executed today, your team wins. If you die at night: Another player may die instead.",
 			"rules": {
 				"actsWhenDead": true,
 				"redirectsKill": {
@@ -4949,7 +4949,7 @@
 			"team": "townsfolk",
 			"ability": "Always: Henchmen and the Beast do not learn each other. When you die: They learn each other that night.",
 			"firstNightReminder": "Leave out the steps where evil players meet. Wake only the Beast. Show *THESE CHARACTERS ARE NOT IN PLAY* and three good characters nobody has.",
-			"otherNightReminder": "Has the Fog Bank died since last night? Then evil players meet now. Wake the Henchman players and show *THIS IS THE DEMON*, then who it is. Let them sleep. Wake the Beast and show *THESE ARE YOUR MINIONS*, then who they are.",
+			"otherNightReminder": "If the Fog Bank died since last night, evil players meet now. Wake the Henchmen and show *THIS IS THE DEMON*, then who. Let them sleep. Wake the Beast and show *THESE ARE YOUR MINIONS*, then who.",
 			"reminders": ["Evil Wakes"],
 			"firstNight": 15,
 			"otherNight": 13,
@@ -5629,7 +5629,7 @@
 			"id": "mailcarrier",
 			"name": "Mail Carrier",
 			"team": "townsfolk",
-			"ability": "Every day: Publicly name a character. Tonight, learn if it is in play. Once you have heard both a yes and a no, you lose this ability.",
+			"ability": "Every day: Publicly name a character, and tonight learn if it's in play. Once you've heard a yes and a no, you lose this ability.",
 			"otherNightReminder": "Nod if the character they named today is in play. :reminder: If they have now heard both answers: :reminder:",
 			"reminders": ["Heard Yes", "Heard No", "No Ability"],
 			"rules": {
@@ -6443,15 +6443,15 @@
 				"reminderTargets": {
 					"1": {
 						"seat": "any",
-						"note": "Stands in for a reminder of an in-play Outcast whose ability the Mountain Man duplicates. Not offered: the Mountain Man has its own copies of the real tokens (standIns)."
+						"note": "Stands in for an Outcast's reminder the Mountain Man copies. Not offered: it has its own copies of the tokens."
 					},
 					"2": {
 						"seat": "any",
-						"note": "Stands in for a reminder of an in-play Outcast whose ability the Mountain Man duplicates. Not offered: the Mountain Man has its own copies of the real tokens (standIns)."
+						"note": "Stands in for an Outcast's reminder the Mountain Man copies. Not offered: it has its own copies of the tokens."
 					},
 					"3": {
 						"seat": "any",
-						"note": "Stands in for a reminder of an in-play Outcast whose ability the Mountain Man duplicates. Not offered: the Mountain Man has its own copies of the real tokens (standIns)."
+						"note": "Stands in for an Outcast's reminder the Mountain Man copies. Not offered: it has its own copies of the tokens."
 					}
 				},
 				"givesAbility": {
@@ -6734,8 +6734,8 @@
 			"name": "Pretender",
 			"team": "outsider",
 			"ability": "Setup: You believe you are a Beast, but you are not. Always: The Beast knows who you are and whom you pick at night.",
-			"firstNightReminder": "With seven or more players, wake the Pretender as if they were the Beast. Show *THESE ARE YOUR MINIONS* and any players you like. Show *THESE CHARACTERS ARE NOT IN PLAY* and any three good characters. Let the Pretender sleep. Wake the real Beast. Show *YOU ARE* and their token. Show *THIS PLAYER IS* and the Pretender token, then who holds it.",
-			"otherNightReminder": "Run the Pretender's turn as if they were the Beast. Let the Pretender sleep. Wake the real Beast, show them the Pretender token and its player, then whoever the Pretender picked.",
+			"firstNightReminder": "With seven or more players, wake the Pretender as the Beast: show *THESE ARE YOUR MINIONS* and any players, then *THESE CHARACTERS ARE NOT IN PLAY* and any three good characters. Let them sleep. Wake the real Beast: show *YOU ARE* and their token, then *THIS PLAYER IS*, the Pretender token and who holds it.",
+			"otherNightReminder": "Run the Pretender's turn as the Beast's. Let them sleep. Wake the real Beast and show the Pretender token, who holds it, then whoever the Pretender picked.",
 			"reminders": ["Chosen", "Chosen", "Chosen"],
 			"firstNight": 21,
 			"otherNight": 42,
@@ -6749,7 +6749,7 @@
 				"setupPrep": {
 					"notes": [
 						{
-							"text": "Choose the Beast the Pretender thinks they are; with 7 or more players, also choose fake Henchmen and 3 bluffs to show them"
+							"text": "Choose the Beast the Pretender thinks they are. With 7 or more players, also choose fake Henchmen and 3 bluffs"
 						}
 					],
 					"none": "the Pretender’s character token is in the binder; Chosen marks their later night attacks"
@@ -6834,7 +6834,7 @@
 					"reminders": [
 						{
 							"label": "Is The Impostor",
-							"text": "Put [Is The Impostor] on the Impostor; choose a not-in-play Citizens they think they are",
+							"text": "Put [Is The Impostor] on the Impostor; choose a not-in-play Citizen they think they are",
 							"target": {
 								"self": true
 							},
@@ -7436,7 +7436,7 @@
 			"name": "Dentist",
 			"team": "outsider",
 			"ability": "If you died today or tonight: The Beast may pick 2 players, not another Beast, to swap characters.",
-			"otherNightReminder": "Has the Dentist died since last night? Then wake the Beast and show *THIS CHARACTER SELECTED YOU* and the Dentist token. They may pick two players, who trade characters. Wake each of the two on their own and show *YOU ARE* with their new token.",
+			"otherNightReminder": "If the Dentist died since last night, wake the Beast and show *THIS CHARACTER SELECTED YOU* and the Dentist token. They may pick two players to trade characters. Wake each alone and show *YOU ARE* and their new token.",
 			"reminders": ["Haircuts Tonight"],
 			"otherNight": 79,
 			"rules": {
@@ -7507,7 +7507,7 @@
 			"name": "Tailor",
 			"team": "outsider",
 			"ability": "If you died today or tonight: The Henchman and Beast players may pick new Henchman and Beast characters.",
-			"otherNightReminder": "Did the Tailor die? Then wake the Henchman and Beast players. Any of them may switch to another character of their type. Show each one who does *YOU ARE* and their new token.",
+			"otherNightReminder": "If the Tailor died, wake the Henchmen and Beast. Any may switch to another character of their type. Show each who does *YOU ARE* and their new token.",
 			"reminders": ["Tea Party Tonight"],
 			"otherNight": 78,
 			"rules": {
@@ -7748,7 +7748,7 @@
 			"name": "Runaway Heiress",
 			"team": "outsider",
 			"ability": "Always: Every Henchman knows a Runaway Heiress is in play. If a Henchman publicly guesses you (once), your team loses.",
-			"firstNightReminder": "Have the Henchman players seen the Runaway Heiress token yet? If not, wake them and show it now. If the Pony Express Rider found the Runaway Heiress, show *YOU ARE* and their new token.",
+			"firstNightReminder": "If the Henchmen haven't seen the Runaway Heiress token, wake them and show it. If the Pony Express Rider found the Runaway Heiress, show *YOU ARE* and their new token.",
 			"otherNightReminder": "If the Pony Express Rider found the Runaway Heiress, show *YOU ARE* and their new token.",
 			"reminders": ["Guess Used"],
 			"firstNight": 56,
@@ -7942,7 +7942,7 @@
 			"id": "puzzlebox",
 			"name": "Puzzle Box",
 			"team": "outsider",
-			"ability": "Always: One player is drunk, even if you die. Once, by day: Guess who it is. If right, learn the Beast. If wrong, you get false information.",
+			"ability": "Always: One player is drunk, even if you die. Once, by day: Guess who. If right, learn the Beast. If wrong, get false information.",
 			"reminders": ["Drunk", "Guess Used"],
 			"rules": {
 				"impairs": {
@@ -9028,8 +9028,8 @@
 			"name": "Finger Pointer",
 			"team": "minion",
 			"ability": "Every night: Pick 2 players. Tomorrow, the first must be \"bluffing\" that the second is evil, or one or both may die.",
-			"firstNightReminder": "They pick two players, in order. :reminder: :reminder: Let the Finger Pointer sleep. Wake the first. Show *THIS CHARACTER SELECTED YOU* and the Finger Pointer token, then who the second is.",
-			"otherNightReminder": "They pick two players, in order. :reminder: :reminder: Let the Finger Pointer sleep. Wake the first. Show *THIS CHARACTER SELECTED YOU* and the Finger Pointer token, then who the second is.",
+			"firstNightReminder": "They pick two players, in order. :reminder: :reminder: Let them sleep. Wake the first and show *THIS CHARACTER SELECTED YOU*, the Finger Pointer token, then who the second is.",
+			"otherNightReminder": "They pick two players, in order. :reminder: :reminder: Let them sleep. Wake the first and show *THIS CHARACTER SELECTED YOU*, the Finger Pointer token, then who the second is.",
 			"reminders": ["Bluffing", "2nd"],
 			"firstNight": 49,
 			"otherNight": 38,
@@ -9251,8 +9251,8 @@
 			"name": "Stage Manager",
 			"team": "minion",
 			"ability": "Every night: Pick 1 player and a good character. Tomorrow they must be \"bluffing\" that they are it, or they may be executed.",
-			"firstNightReminder": "They pick a player and a good character. :reminder: Let the Stage Manager sleep. Wake that player. Show *THIS CHARACTER SELECTED YOU* and the Stage Manager token, then the character they must claim to be.",
-			"otherNightReminder": "They pick a player and a good character. :reminder: Let the Stage Manager sleep. Wake that player. Show *THIS CHARACTER SELECTED YOU* and the Stage Manager token, then the character they must claim to be.",
+			"firstNightReminder": "They pick a player and a good character. :reminder: Let them sleep. Wake that player and show *THIS CHARACTER SELECTED YOU*, the Stage Manager token, then the character they must claim to be.",
+			"otherNightReminder": "They pick a player and a good character. :reminder: Let them sleep. Wake that player and show *THIS CHARACTER SELECTED YOU*, the Stage Manager token, then the character they must claim to be.",
 			"reminders": ["Bluffing"],
 			"firstNight": 44,
 			"otherNight": 32,
@@ -9781,7 +9781,7 @@
 			"name": "Black Lace",
 			"team": "minion",
 			"ability": "Night 1: See the binder and pick 1 player. They are poisoned. One good player learns a Black Lace is in play.",
-			"firstNightReminder": "Let them look at the whole binder until they're done, then pick a player to poison. :reminder: Let the Black Lace sleep. Wake the player marked *KNOW* and show them the Black Lace token. :reminder:",
+			"firstNightReminder": "Show them the binder until they're done, then they pick a player to poison. :reminder: Let them sleep. Wake the player marked *KNOW* and show the Black Lace token. :reminder:",
 			"reminders": ["Poisoned", "Know"],
 			"special": [
 				{
@@ -10094,7 +10094,7 @@
 							"ofType": "demon",
 							"alignment": "good"
 						},
-						"note": "The nearest good player each side of the Beast, skipping evil players, who was dealt a good character token; placing it makes them evil. A player who may register as the Beast (the Loner) counts as the Beast."
+						"note": "The nearest good player each side of the Beast with a good token. Placing it makes them evil. The Loner may count as the Beast."
 					}
 				},
 				"setupPrep": {
@@ -10122,7 +10122,7 @@
 					"notes": [
 						"Put a Citizen in the bag instead of the Patsy.",
 						"Seat the Patsy next to the Beast.",
-						"With three Henchmen, put one more Citizens in the bag instead of a Henchman; on the first night a good player becomes that Henchman."
+						"With three Henchmen, bag a Citizen instead of one. A good player becomes that Henchman on night 1."
 					]
 				},
 				"changesCharacter": {
@@ -10254,7 +10254,7 @@
 			"team": "minion",
 			"ability": "Night 1: You get 3 bluffs. Night 3: Pick 1 player. They become an evil Beast of your choice. Setup: No Beast.",
 			"firstNightReminder": "Show *THESE CHARACTERS ARE NOT IN PLAY* and three good characters nobody has.",
-			"otherNightReminder": "Move the night count on by one. :reminder: On night 3, they pick a player and a Beast. Let the Rainmaker sleep. Wake that player and show *YOU ARE*, the Beast token and a thumbs-down.",
+			"otherNightReminder": "Add one to the night count. :reminder: On night 3, they pick a player and a Beast. Let them sleep. Wake that player and show *YOU ARE*, the Beast token and a thumbs-down.",
 			"reminders": ["Night 1", "Night 2", "Night 3"],
 			"setup": true,
 			"firstNight": 22,
@@ -10467,7 +10467,7 @@
 			"id": "rival",
 			"name": "Rival",
 			"team": "minion",
-			"ability": "Night 1: You and a player of the other team learn each other. Always: If the good twin is executed, evil wins. Good cannot win while you both live.",
+			"ability": "Night 1: You and an opposing player learn each other. Always: If the good twin is executed, evil wins. Good can't win while both live.",
 			"firstNightReminder": "Wake both twins together and let them see each other. Show each of them the other's token.",
 			"reminders": ["Twin"],
 			"firstNight": 42,
@@ -12060,8 +12060,8 @@
 			"name": "Baby in the Basket",
 			"team": "demon",
 			"ability": "Every night: The Henchmen pick who holds Baby in the Basket and \"is the Beast\". Nights 2+: A player may die. Setup: +1 Henchman.",
-			"firstNightReminder": "Wake all Henchman players. Together they pick who holds the Baby in the Basket. :reminder: Let them sleep. Wake that player and show *YOU ARE* with the Baby in the Basket token.",
-			"otherNightReminder": "Wake all Henchman players. Together they pick who holds the Baby in the Basket. :reminder: Let them sleep. Wake that player and show *YOU ARE* with the Baby in the Basket token. You may choose a player to die. :reminder:",
+			"firstNightReminder": "Wake the Henchmen. Together they pick who holds the Baby in the Basket. :reminder: Let them sleep. Wake that player and show *YOU ARE* and its token.",
+			"otherNightReminder": "Wake the Henchmen. Together they pick who holds the Baby in the Basket. :reminder: Let them sleep. Wake that player and show *YOU ARE* and its token. You may choose a player to die. :reminder:",
 			"remindersGlobal": ["Is The Beast", "Dead"],
 			"setup": true,
 			"special": [
@@ -12329,7 +12329,7 @@
 			"name": "Outlaw",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. If you pick yourself, a Henchman becomes the Outlaw.",
-			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves: Give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* with the Outlaw token.",
+			"otherNightReminder": "They pick a player to die. :reminder: If they picked themselves, give one living Henchman the spare Outlaw token. Let the old Outlaw sleep. Wake the new one and show *YOU ARE* and that token.",
 			"reminders": ["Dead"],
 			"otherNight": 47,
 			"rules": {
@@ -12546,7 +12546,7 @@
 			"name": "Recruiter",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. Setup: You pick which players are which Henchmen. Outcasts may change.",
-			"firstNightReminder": "They pick a player for each Henchman, and which one each becomes. Let the Recruiter sleep. Wake each of those players and show *YOU ARE*, their Henchman token and a thumbs-down.",
+			"firstNightReminder": "They pick a player for each Henchman, and which one each becomes. Let them sleep. Wake each player and show *YOU ARE*, their Henchman token and a thumbs-down.",
 			"otherNightReminder": "They pick a player to die. :reminder:",
 			"reminders": ["Dead"],
 			"setup": true,
@@ -12879,7 +12879,7 @@
 							"of": "Has Ability",
 							"type": "townsfolk"
 						},
-						"note": "The nearest Citizens either way round from that dead Henchman; it may be dead, and the Storyteller picks if both sides tie."
+						"note": "The nearest Citizen either way from that dead Henchman, even a dead one. On a tie, the Storyteller picks."
 					}
 				},
 				"keepsAbility": {
@@ -13061,7 +13061,7 @@
 			"id": "theposse",
 			"name": "The Posse",
 			"team": "demon",
-			"ability": "Nights 2+: A player may die. Always: Executions fail if only evil players voted. You also read as a Henchman. Setup: Most players are The Posse.",
+			"ability": "Nights 2+: A player may die. Always: Executions fail if only evil voted. You also read as a Henchman. Setup: Most players are The Posse.",
 			"otherNightReminder": "You may choose a player to die. :reminder:",
 			"reminders": ["Dead", "About To Die"],
 			"setup": true,
@@ -13210,7 +13210,7 @@
 			"name": "Body Hopper",
 			"team": "demon",
 			"ability": "Nights 2+: Pick 1 player. They die. The first Outcast you kill becomes an evil Body Hopper instead, and you die. Setup: +1 Outcast.",
-			"otherNightReminder": "They pick a player to die. :reminder: The first Outcast they pick lives instead: Give that player the spare Body Hopper token. The Body Hopper dies. Let the Body Hopper sleep. Wake the new one and show *YOU ARE*, the Body Hopper token and a thumbs-down. :reminder:",
+			"otherNightReminder": "They pick a player to die. :reminder: The first Outcast picked takes the spare Body Hopper token instead, and the old Body Hopper dies. Let them sleep. Wake the new one and show *YOU ARE*, that token and a thumbs-down. :reminder:",
 			"reminders": ["Dead", "Once"],
 			"setup": true,
 			"otherNight": 52,
@@ -13543,7 +13543,7 @@
 			"name": "Deal Maker",
 			"team": "demon",
 			"ability": "Nights 2+: You may pick 3 players, and everyone learns who. Each secretly chooses to live or die, but if all live, all die.",
-			"otherNightReminder": "They pick three players, in order. :reminder: :reminder: :reminder: Wake each of the three on their own. They nod to live or shake their head to die. Let each one sleep before you wake the next.",
+			"otherNightReminder": "They pick three players, in order. :reminder: :reminder: :reminder: Wake each alone. They nod to live or shake their head to die. Let them sleep before waking the next.",
 			"reminders": ["1", "2", "3"],
 			"otherNight": 67,
 			"rules": {
@@ -14874,7 +14874,7 @@
 			"id": "highnoondevil",
 			"name": "High Noon Devil",
 			"team": "demon",
-			"ability": "Always: If a player nominates someone on the other team and that player is executed, the nominator's team wins. If you are alive when day 4 ends, evil wins.",
+			"ability": "Always: If a player nominates and executes an opponent, the nominator's team wins. If you're alive when day 4 ends, evil wins.",
 			"rules": {
 				"gameEnd": {
 					"ends": [
@@ -15228,7 +15228,7 @@
 			"name": "Late Caller",
 			"team": "traveller",
 			"ability": "Nights 2+: Pick 1 living player. If they agree, learn their character, but you may both die.",
-			"otherNightReminder": "They pick a living player. Let the Late Caller sleep. Wake that player and show *THIS CHARACTER SELECTED YOU* with the Late Caller token. If they nod: Wake the Late Caller and show them that player's token. You may decide that both die. :reminder: :reminder:",
+			"otherNightReminder": "They pick a living player. Let them sleep. Wake that player and show *THIS CHARACTER SELECTED YOU* and the Late Caller token. If they nod, wake the Late Caller and show that player's token. Both may die. :reminder: :reminder:",
 			"reminders": ["Dead", "Dead"],
 			"otherNight": 8,
 			"rules": {
@@ -15702,7 +15702,7 @@
 			"id": "panhandler",
 			"name": "Panhandler",
 			"team": "traveller",
-			"ability": "Always: You need a vote token to vote. You are never drunk or poisoned. When given a token: If a dead player gives you theirs, learn their alignment.",
+			"ability": "Always: You need a vote token to vote, and can't be drunk or poisoned. When given a token: Learn the dead giver's alignment.",
 			"rules": {
 				"voter": {
 					"needsToken": true,
@@ -16218,7 +16218,7 @@
 			"name": "Tea Party",
 			"team": "fabled",
 			"ability": "Every day: 3 players may visit you. Nights 2+: Each visitor learns how many visitors are evil, but one gets false information.",
-			"otherNightReminder": "Wake each player marked *VISITOR* or *FALSE INFO* on their own. Show *THIS CHARACTER SELECTED YOU* and the Tea Party token, then hold up fingers for how many visitors are evil.",
+			"otherNightReminder": "Wake each player marked *VISITOR* or *FALSE INFO* alone. Show *THIS CHARACTER SELECTED YOU* and the Tea Party token, then hold up fingers for how many visitors are evil.",
 			"reminders": ["Visitor", "Visitor", "False Info"],
 			"otherNight": 1,
 			"rules": {
@@ -16639,7 +16639,7 @@
 			"id": "defencecounsel",
 			"name": "Defence Counsel",
 			"team": "loric",
-			"ability": "Each nomination: The nominee picks a player. Until the vote, only that player may speak, and they must be \"bluffing\" the nominee is good or may die.",
+			"ability": "Each nomination: The nominee picks the only player who may speak until the vote. They must be \"bluffing\" the nominee is good, or may die.",
 			"firstNightReminder": "",
 			"otherNightReminder": "",
 			"rules": {
@@ -16973,7 +16973,7 @@
 			"name": "Marked for Mercy",
 			"team": "loric",
 			"ability": "Setup: Name a good character. If it is in play, its player can only die by execution, but evil players learn who it is.",
-			"firstNightReminder": "Tell everyone which character is safe in the storm. If a player has it: Mark them *STORMCAUGHT*. Wake each evil player and show that token, then who holds it. If nobody has it: Wake each evil player and show *THESE CHARACTERS ARE NOT IN PLAY* and that token.",
+			"firstNightReminder": "Tell everyone which character is safe in the storm. Wake each evil player and show that token. If a player has it, mark them *STORMCAUGHT* and show who. If not, show *THESE CHARACTERS ARE NOT IN PLAY*.",
 			"reminders": ["Stormcaught"],
 			"firstNight": 4,
 			"rules": {

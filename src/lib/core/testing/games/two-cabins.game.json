@@ -5,7 +5,7 @@
 	"id": "wildheart-two-cabins",
 	"name": "Two Cabins",
 	"sources": [],
-	"about": "The players split between two rooms, each with a leader. When a round’s time is up, the leaders send hostages across. Red wins if the Dynamiter ends in the Mayor’s room, and Blue wins if they end apart.",
+	"about": "Two rooms swap hostages each round. Red wins if the Dynamiter ends in the Mayor's room, and Blue if not.",
 	"version": 1,
 	"categories": ["Party games"],
 	"game": {
