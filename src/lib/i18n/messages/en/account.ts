@@ -103,6 +103,9 @@ export const account = {
 	'account.privacy.joinTitle': 'Before you join',
 	'account.privacy.guest':
 		'You don’t need an account to play. We’ll only ask this once on this device.',
+	'account.privacy.changed':
+		'We changed our Terms and Privacy policy. Accept them to stay signed in, or cancel to sign out.',
+	'account.privacy.yours': 'Download or delete your account',
 	'account.privacy.read': 'Read the Privacy policy',
 	'account.privacy.readTerms': 'Read the Terms',
 	'account.privacy.accept': 'I’m {age} or over and accept the Terms and Privacy policy',

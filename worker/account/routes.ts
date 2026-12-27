@@ -7,6 +7,7 @@
  * Nothing private is read from the URL: codes, tokens and documents travel in bodies.
  */
 import {
+	ACCEPT_POLICY_API,
 	ACCOUNT_HEADER,
 	describeDevice,
 	readPlace,
@@ -144,6 +145,19 @@ export function fail(status: number, error: string): Response {
 /** The policy version the request accepted: only the current one counts. */
 function acceptedPrivacy(body: Record<string, unknown> | undefined): string | undefined {
 	return body?.acceptPrivacy === PRIVACY_VERSION ? PRIVACY_VERSION : undefined;
+}
+
+/** The policies changed while this account was signed in. An older version leaves them to accept. */
+async function acceptPolicy(
+	request: Request,
+	env: Env,
+	auth: Authenticated & { userId: string }
+): Promise<Response> {
+	const accepted = acceptedPrivacy(await readBody(request));
+	const user = accepted
+		? (await userStub(env, auth.userId).acceptPrivacy(accepted, Date.now()))!
+		: auth.user;
+	return json({ user: await withGiverNames(env, user) } satisfies UserResponse);
 }
 
 /** Signing in waits for the privacy policy to be accepted (Trevor, 2026-10-18). */
@@ -631,6 +645,7 @@ export async function handleAccount(
 			user: await withGiverNames(env, (await user.setIcon(icon))!)
 		} satisfies UserResponse);
 	}
+	if (path === ACCEPT_POLICY_API && method === 'PUT') return acceptPolicy(request, env, auth);
 	if (path === '/api/account/adult' && method === 'PUT') return setAdult(request, env, auth.userId);
 	if (path === NOTICE_SEEN_API && method === 'POST') {
 		const id = (await readBody(request))?.id;
