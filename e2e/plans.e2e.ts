@@ -19,7 +19,7 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 	await expect(table.getByRole('columnheader', { name: 'Free Forever' })).toContainText('$0');
 	await expect(table.getByRole('columnheader', { name: 'Pro' })).toContainText('$5');
 	await expect(row('Anyone you enlarge').getByRole('cell')).toHaveText([
-		'Standard',
+		'Up to 480p',
 		'Up to 720p for the whole game'
 	]);
 	await expect(row('Record your games').getByRole('cell')).toHaveText(['No', 'Kept for 30 days']);
