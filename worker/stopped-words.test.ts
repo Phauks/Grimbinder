@@ -32,6 +32,10 @@ describe('a stopped word', () => {
 		await refused(await ann.put('/api/account/username', { username: 'f4ggot' }), 'username');
 		await refused(await ann.post(messageActionApi('send'), { chat: 'x', text: BAD }), 'message');
 		await refused(await ann.post(messageActionApi('start'), { ids: [], name: BAD }), 'chat name');
+		await refused(
+			await ann.post(messageActionApi('add-heading'), { chat: 'x', name: BAD }),
+			'heading'
+		);
 		await refused(await ann.post(`${RULINGS_API}/ask`, { question: BAD, to: {} }), 'ruling');
 		await refused(await ann.post(`${RULINGS_API}/answer`, { id: 1, why: BAD }), 'ruling answer');
 		await refused(await ann.post(SCHEDULE_API, { draft: { name: BAD } }), 'scheduled game');

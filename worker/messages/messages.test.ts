@@ -1,6 +1,7 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	chatAndChannel,
 	groupChatId,
 	groupOfChat,
 	HISTORY_FROM,
@@ -8,6 +9,7 @@ import {
 	MESSAGES_API,
 	MESSAGES_LIVE_API,
 	messageActionApi,
+	MAX_HEADINGS,
 	MAX_PINS,
 	type LiveEvent,
 	type MessageAction,
@@ -17,7 +19,10 @@ import {
 	type StartedChat
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { REPORT_RULES } from '../../src/lib/core/protocol/reports/report-rules.ts';
-import { CHANNEL_NAME_LINE } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
+import {
+	CHANNEL_NAME_LINE,
+	headingLine
+} from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
 import type { MessagesEnv } from './places.ts';
 import { pushDevices, type NewLine } from './push.ts';
@@ -829,6 +834,103 @@ describe("a group's channels", () => {
 		await testEnv.DATA!.takeDownMessage(games, CHANNEL_NAME_LINE);
 		expect((await list(ben))[0].channels).toMatchObject([{ id: chat }, { id: games, name: '' }]);
 		expect(await texts(ben, games)).toEqual(['Still here']);
+	});
+});
+
+describe("a group's headings", () => {
+	/** Ann's group with Ben in its chat, a second channel, and two headings. */
+	async function withHeadings() {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		await done(ann, 'add-channel', { chat, name: 'games' });
+		await done(ann, 'add-heading', { chat, name: 'Play' });
+		await done(ann, 'add-heading', { chat, name: 'Talk' });
+		const [{ channels, headings }] = await list(ben);
+		return { ann, ben, chat, games: channels![1].id, play: headings![0].id, talk: headings![1].id };
+	}
+	const layout = async (who: Device) => {
+		const [{ channels, headings = [] }] = await list(who);
+		return [
+			headings.map(({ name }) => name),
+			channels!.map(({ id, heading }) => [chatAndChannel(id).channel, heading])
+		];
+	};
+
+	it('are added, renamed, arranged and deleted by the owner alone', async () => {
+		const { ann, ben, chat, games, play, talk } = await withHeadings();
+		const order = [
+			{ heading: talk, channels: [games, chat] },
+			{ heading: play, channels: [] }
+		];
+		for (const [action, body] of [
+			['add-heading', { name: 'Mine' }],
+			['rename-heading', { heading: play, name: 'Mine' }],
+			['delete-heading', { heading: play }],
+			['arrange', { layout: order }]
+		] as const) {
+			expect((await act(ben, action, { chat, ...body })).status, action).toBe(404);
+		}
+		expect(await layout(ben)).toEqual([
+			['Play', 'Talk'],
+			[
+				[0, undefined],
+				[1, undefined]
+			]
+		]);
+		expect((await act(ann, 'add-heading', { chat, name: ' play ' })).status).toBe(409);
+		expect((await act(ann, 'add-heading', { chat, name: ' ' })).status).toBe(404);
+		expect((await act(ann, 'rename-heading', { chat, heading: talk, name: 'Play' })).status).toBe(
+			409
+		);
+		expect((await act(ann, 'rename-heading', { chat, heading: 99, name: 'New' })).status).toBe(404);
+		expect((await act(ann, 'arrange', { chat, layout: 'x' })).status).toBe(404);
+		await done(ann, 'rename-heading', { chat, heading: talk, name: 'Chatter' });
+		await done(ann, 'arrange', { chat, layout: order });
+		expect(await layout(ben)).toEqual([
+			['Chatter', 'Play'],
+			[
+				[1, talk],
+				[0, talk]
+			]
+		]);
+		// A deleted heading leaves its channels, and a new one goes last.
+		await done(ann, 'delete-heading', { chat, heading: talk });
+		await done(ann, 'add-channel', { chat, name: 'later' });
+		await done(ann, 'add-heading', { chat, name: 'Last' });
+		expect(await layout(ben)).toEqual([
+			['Play', 'Last'],
+			[
+				[1, undefined],
+				[0, undefined],
+				[2, undefined]
+			]
+		]);
+	});
+
+	it('are only so many, and go with the group', async () => {
+		const { ann, chat } = await withHeadings();
+		for (let n = 3; n <= MAX_HEADINGS; n++) await done(ann, 'add-heading', { chat, name: `H${n}` });
+		expect((await act(ann, 'add-heading', { chat, name: 'More' })).status).toBe(409);
+		const code = groupOfChat(chat)!;
+		expect((await ann.post('/api/friends/groups/delete', { code })).status).toBe(200);
+		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+		await runInDurableObject(stub, (_room: AccountChatRoom, state) =>
+			expect(state.storage.sql.exec('SELECT 1 FROM heading').toArray()).toEqual([])
+		);
+	});
+
+	it('can be reported by name, which an admin takes down', async () => {
+		const { ben, chat, play } = await withHeadings();
+		const line = headingLine(play);
+		expect(await testEnv.DATA!.messageSeenBy(ben.id, chat, line)).toBe('Play');
+		const stranger = await newPerson();
+		expect(await testEnv.DATA!.messageSeenBy(stranger.id, chat, line)).toBeUndefined();
+		expect(await testEnv.DATA!.messageAuthor(chat, line)).toBeUndefined();
+		await testEnv.DATA!.takeDownMessage(chat, line);
+		expect((await list(ben))[0].headings).toEqual([
+			{ id: play, name: '' },
+			{ id: expect.any(Number), name: 'Talk' }
+		]);
 	});
 });
 

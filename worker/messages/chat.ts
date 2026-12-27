@@ -7,6 +7,7 @@ import { MESSAGE_PUSH_AGAIN_MS } from '../../src/lib/core/sync/message-push.ts';
 import {
 	LINES_PER_PAGE,
 	MESSAGE_TTL_MS,
+	type ChatHeading,
 	type ChatKind
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { CHAT_TABLES, withDetails, type Row } from './chat-details.ts';
@@ -46,6 +47,8 @@ export interface Channel {
 	id: number;
 	/** Empty for none: the app then calls it by a name of its own. */
 	name: string;
+	/** The heading it is under. */
+	heading?: number;
 }
 
 /** A channel as one account's list shows it. */
@@ -59,8 +62,9 @@ export interface ChatInfo {
 	name: string;
 	/** A group's owner turned its chat off. */
 	off: boolean;
-	/** A group's channels, the first (0) first. Other chats have just that one. */
+	/** A group's channels in order, 0 its first. Other chats have just that one. */
 	channels: Channel[];
+	headings: ChatHeading[];
 	/** Empty for a group: its members are the group's own (worker/friends/group.ts). */
 	members: ChatMember[];
 }
@@ -269,15 +273,68 @@ export class AccountChatRoom extends DurableObject {
 			name: row.name,
 			off: row.off === 1,
 			channels: this.channels(),
+			headings: this.headings(),
 			members: this.members()
 		};
 	}
 
+	/** As the owner put them in order; those never placed come after, the oldest first. */
 	private channels(): Channel[] {
-		const named = this.sql
-			.exec<{ id: number; name: string }>('SELECT id, name FROM channel ORDER BY id')
+		return this.sql
+			.exec<{ id: number; name: string; heading: number | null }>(
+				`SELECT every.id, every.name, placed.heading FROM (
+					SELECT id, name FROM channel
+					UNION ALL SELECT 0, '' WHERE NOT EXISTS (SELECT 1 FROM channel WHERE id = 0)
+				) AS every LEFT JOIN placed ON placed.channel = every.id
+				ORDER BY placed.position IS NULL, placed.position, every.id`
+			)
+			.toArray()
+			.map(({ id, name, heading }) => ({ id, name, ...(heading === null ? {} : { heading }) }));
+	}
+
+	private headings(): ChatHeading[] {
+		return this.sql
+			.exec<{ id: number; name: string }>('SELECT id, name FROM heading ORDER BY position, id')
 			.toArray();
-		return named[0]?.id === 0 ? named : [{ id: 0, name: '' }, ...named];
+	}
+
+	/** Adds a heading after the others; false when there are `most` already. */
+	async addHeading(name: string, most: number): Promise<boolean> {
+		if (this.headings().length >= most) return false;
+		this.sql.exec(
+			`INSERT INTO heading (name, position)
+			VALUES (?, (SELECT COALESCE(MAX(position), 0) + 1 FROM heading))`,
+			name
+		);
+		return true;
+	}
+
+	async nameHeading(heading: number, name: string): Promise<void> {
+		this.sql.exec('UPDATE heading SET name = ? WHERE id = ?', name, heading);
+	}
+
+	/** A heading goes; the channels under it stay, with none. */
+	async deleteHeading(heading: number): Promise<void> {
+		this.sql.exec('UPDATE placed SET heading = NULL WHERE heading = ?', heading);
+		this.sql.exec('DELETE FROM heading WHERE id = ?', heading);
+	}
+
+	/** Puts channels and headings in the order, and under the headings, of `sections`. */
+	async arrange(sections: { heading: number | null; channels: number[] }[]): Promise<void> {
+		this.sql.exec('DELETE FROM placed');
+		let position = 0;
+		for (const { heading, channels } of sections) {
+			position++;
+			this.sql.exec('UPDATE heading SET position = ? WHERE id = ?', position, heading);
+			for (const channel of channels) {
+				this.sql.exec(
+					'INSERT INTO placed (channel, heading, position) VALUES (?, ?, ?)',
+					channel,
+					heading,
+					++position
+				);
+			}
+		}
 	}
 
 	/** Adds a channel; undefined when there are `most` already. */
@@ -303,6 +360,7 @@ export class AccountChatRoom extends DurableObject {
 		for (const table of ['seen', 'mute', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
 		}
+		this.sql.exec('DELETE FROM placed WHERE channel = ?', channel);
 		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
 	}
 
@@ -473,14 +531,15 @@ export class AccountChatRoom extends DurableObject {
 				.toArray()
 				.map(({ channel }) => channel)
 		);
-		const channels = this.channels().map(({ id, name }): ChannelSummary => {
+		const channels = this.channels().map((channel): ChannelSummary => {
+			const { id } = channel;
 			this.sql.exec(
 				'INSERT OR IGNORE INTO seen (id, channel, at) VALUES (?, ?, ?)',
 				me,
 				id,
 				since - 1
 			);
-			if (muted.has(id)) return { id, name, unread: 0, muted: true };
+			if (muted.has(id)) return { ...channel, unread: 0, muted: true };
 			const { n } = this.sql
 				.exec<{ n: number }>(
 					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
@@ -494,7 +553,7 @@ export class AccountChatRoom extends DurableObject {
 					out
 				)
 				.one();
-			return { id, name, unread: n, muted: false };
+			return { ...channel, unread: n, muted: false };
 		});
 		const heard = channels.filter((channel) => !channel.muted);
 		const last = (heard.length ? heard : channels)
