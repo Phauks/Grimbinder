@@ -16,7 +16,7 @@ export const downloads = {
 	'downloads.browserLine': 'Install it from your browser',
 	'downloads.host': '{program}, for calls',
 	'downloads.hostWhat':
-		'Your computer carries the call, so everyone gets HD for free. Nobody else has to install anything.',
+		'Your computer carries the call, so everyone gets video up to 720p for free. Nobody else has to install anything.',
 	'downloads.onlyComputer': 'Open this page on a computer to download it.',
 	'downloads.windows': 'Windows',
 	'downloads.macName': 'Mac',

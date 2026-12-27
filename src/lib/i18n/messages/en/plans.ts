@@ -18,8 +18,8 @@ export const plans = {
 	'plans.groups': 'Groups and scheduled games',
 	'plans.devices': 'Your games on every device',
 	'plans.video': 'Anyone you enlarge in a call',
-	'plans.video.free': 'Standard',
-	'plans.video.pro': 'HD for the whole game',
+	'plans.video.free': 'Up to 480p',
+	'plans.video.pro': 'Up to 720p for the whole game',
 	'plans.record': 'Record your games',
 	'plans.record.pro': 'Kept for 30 days',
 	'plans.helper': 'AI Helper for characters and games, {age} or over',
@@ -52,7 +52,7 @@ export const plans = {
 	'plans.buy.who': 'Who it’s for',
 	'plans.buy.me': 'Just me',
 	'plans.buy.people': '{count} people',
-	'plans.buy.forMe': 'Everyone in your games gets HD while you’re playing.',
+	'plans.buy.forMe': 'Everyone in your games gets video up to 720p while you’re playing.',
 	'plans.buy.eachMonth':
 		'You and up to {count} friends, {price} a month each. Everyone gets their own Pro.',
 	'plans.buy.eachYear':
@@ -70,7 +70,7 @@ export const plans = {
 	},
 	'plans.trial.full': 'No free trials left this month',
 	'plans.trial.video': 'Video',
-	'plans.trial.videoFor': 'HD, for everyone in your games',
+	'plans.trial.videoFor': 'Up to 720p, for everyone in your games',
 	'plans.trial.record': 'Recording',
 	'plans.trial.helper': 'AI Helper, {age} or over',
 	'plans.trial.asks': { one: '{count} ask', other: '{count} asks' },
