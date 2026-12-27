@@ -41,18 +41,31 @@ case $on in
 		}
 		;;
 	computer)
+		# Stands in for our site's end of notifications (news-probe.ts).
+		node news-probe.ts 8899 &
+		export PROBE_NEWS=http://127.0.0.1:8899
+		send() { curl -sS -m 20 "$PROBE_NEWS/send" > "$out/news.txt" 2>&1; }
 		case $(uname) in
 			Linux)
-				xvfb-run -a -s '-screen 0 1280x900x24' bash -c '
+				dbus-run-session xvfb-run -a -s '-screen 0 1280x900x24' bash -c '
+					dunst > /dev/null 2>&1 &
 					target/debug/saloon-app > "$1/said.txt" 2>&1 &
 					for i in $(seq 90); do grep -q "^PROBE" "$1/said.txt" && break; sleep 1; done
 					import -window root "$1/window.png"
-					kill %1' - "$out" || true
+					curl -sS -m 20 "$PROBE_NEWS/send" > "$1/news.txt" 2>&1
+					sleep 1
+					import -window root "$1/news.png"
+					kill %1 %2' - "$out" || true
 				picture() { true; }
 				;;
 			Darwin)
-				target/debug/saloon-app > "$said" 2>&1 &
-				picture() { screencapture -x "$out/window.png"; }
+				# In the app the workflow has built, as a Mac shows notifications for an app only.
+				app="$RUNNER_TEMP/$(basename "$(ls -d target/*/release/bundle/macos/*.app)")"
+				ditto target/*/release/bundle/macos/*.app "$app"
+				cp target/debug/saloon-app "$app/Contents/MacOS/saloon-app"
+				codesign --force --deep --sign - "$app"
+				"$app/Contents/MacOS/saloon-app" > "$said" 2>&1 &
+				picture() { screencapture -x "$out/${1:-window}.png"; }
 				;;
 			*)
 				target/debug/saloon-app.exe > "$said" 2>&1 &
@@ -61,7 +74,7 @@ case $on in
 						\$s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 						\$b = New-Object Drawing.Bitmap \$s.Width, \$s.Height
 						[Drawing.Graphics]::FromImage(\$b).CopyFromScreen(0, 0, 0, 0, \$b.Size)
-						\$b.Save('$(cygpath -w "$out")\\window.png')"
+						\$b.Save('$(cygpath -w "$out")\\${1:-window}.png')"
 				}
 				;;
 		esac
@@ -80,7 +93,19 @@ done
 picture || echo 'No picture could be taken'
 [ "$on" = android ] && adb logcat -d > "$out/log.txt" || true
 [ "$on" = android ] && adb shell dumpsys activity services "$id" | grep -A8 CallService || true
-kill %1 2> /dev/null || true
+
+# The page has closed the window by now (probe.js), and the app should still show one.
+if [ "$on" = computer ] && [ "$(uname)" != Linux ]; then
+	sleep 25
+	send || true
+	sleep 2
+	picture news
+	jobs -r > "$out/running.txt"
+	if [ "$(uname)" != Darwin ]; then
+		powershell -Command "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]::History.GetHistory('$id') | ForEach-Object { \$_.Content.GetXml() }" > "$out/kept.txt" 2>&1 || true
+	fi
+fi
+kill %1 %2 2> /dev/null || true
 
 # The page goes in with no slash in front: Git's shell on Windows would make a folder of it.
 node -e '
@@ -94,6 +119,12 @@ node -e '
 	if (probe.page !== wanted) throw new Error(`It opened ${probe.page}, not ${wanted}`);
 	if (!probe.buttons) throw new Error("The site opened with nothing on it");
 ' "$said" "$out/probe.json" "${wanted:-}"
+
+if [ "$on" = computer ]; then
+	cat "$out"/{news,running,kept}.txt 2> /dev/null || true
+	grep -q 'has shown it' "$out/news.txt"
+	[ "$(uname)" = Linux ] || grep -q saloon-app "$out/running.txt"
+fi
 
 # A real notification, sent through Google the way the site's Worker sends one.
 if [ -n "${PROBE_PUSH_KEYS:-}" ]; then

@@ -7,6 +7,7 @@
 export { default } from '../index.ts';
 export {
 	AccountLine,
+	AppLine,
 	DiscordGroup,
 	DiscordServerGroups,
 	LiveGameIndex,

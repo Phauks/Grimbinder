@@ -50,4 +50,7 @@ if (window === window.top && location.origin === window.saloonApp?.site)
 				(e) => (e.name === 'Error' ? e.message : e.name)
 			);
 		location.href = `saloon-probe://said/${encodeURIComponent(JSON.stringify(said))}`;
+		// Time for the workflow's picture. Then the window closes, and news should still come.
+		if (said.can.includes('push') && ['windows', 'macos'].includes(said.system))
+			setTimeout(() => window.__TAURI_INTERNALS__.invoke('plugin:saloon|close_app'), 20_000);
 	});
