@@ -82,7 +82,7 @@ import { isSuspended, type AccountEnv } from './account/objects.ts';
 import type { FriendsEnv } from './friends/routes.ts';
 import type { PushEnv } from './push.ts';
 import { socketAccount } from './room-accounts.ts';
-import { proPayer, sendsHd } from './room-pro.ts';
+import { largestPicture, proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import type { Attachment } from './room-sockets.ts';
 import {
@@ -104,7 +104,7 @@ import {
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
 import { recordTakenDown as recordStopped, type TakenDown } from './room-record.ts';
-import { voiceBudget } from './voice-budget.ts';
+import { LEVEL_MESSAGE, voiceBudget } from './voice-budget.ts';
 /** A recording still going ends with its room (room.ts forget), opening its owner's download. */
 export { recordGone } from './room-record.ts';
 
@@ -134,7 +134,12 @@ export function callRoom(host: VoiceHost, room?: RoomState): CallRoom {
 		ctx: host.ctx,
 		load,
 		moved: () => later((now) => callMoved(host, now)),
-		changed: () => later(() => tellServers(live))
+		changed: () =>
+			later((now) => {
+				// A call on it may have room for larger faces now, or less.
+				if (callHostId(host.ctx)) retryLater(host, now, Date.now());
+				return tellServers(live);
+			})
 	};
 	return live;
 }
@@ -203,13 +208,6 @@ async function tellViews(
 	}
 }
 
-/** What a device in the call is told of the data limit: it opens or lets go of its camera. */
-const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
-	ok: { type: 'voice-cameras-on' },
-	'audio-only': { type: 'voice-cameras-off' },
-	stop: { type: 'voice-unavailable', reason: 'budget' }
-};
-
 const LEVEL_KEY = 'voice-level';
 
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
@@ -253,8 +251,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 			})
 		);
 		const big = facesShownBig(state, { voice, roster, mod, level });
-		const pro = await sendsHd(host.ctx);
-		syncLarge(state, big, pro, (speaker, message) => toSpeaker(host.ctx, speaker, message));
+		syncLarge(state, big, await largestPicture(host.ctx, Object.keys(state.pubs).length), tell);
 		pagesRetry = await syncStreamPages(host.ctx, sfu, state, { voice, roster, mod, level }, room);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);

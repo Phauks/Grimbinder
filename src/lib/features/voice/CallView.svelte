@@ -8,6 +8,7 @@
 	import CallSwitch from './CallSwitch.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import Servers from './Servers.svelte';
+	import VideoQuality from './quality/VideoQuality.svelte';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
 	import OwnStreamSwitches from './streaming/OwnStreamSwitches.svelte';
 	import StreamThis from './streaming/StreamThis.svelte';
@@ -91,6 +92,7 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
+			<VideoQuality {call} />
 			{#if call?.stream}<StreamThis {call} />{/if}
 			{#if callFloat.possible}
 				<Button

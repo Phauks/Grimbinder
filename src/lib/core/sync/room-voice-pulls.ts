@@ -4,6 +4,7 @@
  * camera there, and the room adds and closes the other people's tracks on it as people move,
  * night falls or the Storyteller calls someone. A phone never names what it receives.
  */
+import type { Lines } from './call-upload.ts';
 import { screenOf } from './room-screens.ts';
 import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './room-voice.ts';
 
@@ -94,7 +95,7 @@ export interface Publication {
 	 */
 	empty?: Record<string, Retry>;
 	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
-	large?: { hd: boolean; sending?: true };
+	large?: { lines: Lines; sending?: true };
 	/** Its connection is too slow (`voice-slow`), so only its small picture is asked of it. */
 	slow?: true;
 	/** It sends its screen now. */
