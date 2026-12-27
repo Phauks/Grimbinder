@@ -6,7 +6,7 @@ import { keepGrimoire } from '#lib/features/room/board-notes.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { downloadJson } from '#lib/ui/download.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
-import { fetchReportGame, fetchReportScript } from './reports-api.ts';
+import { fetchReportDraft, fetchReportGame, fetchReportScript } from './reports-api.ts';
 
 /** What was fetched, or undefined after saying why there is nothing. */
 async function fetched<T>(file: Promise<T | undefined>): Promise<T | undefined> {
@@ -21,6 +21,12 @@ export const sentScript = (id: number) => fetched(fetchReportScript(id));
 export async function downloadSentGame(id: number): Promise<void> {
 	const file = await fetched(fetchReportGame(id));
 	if (file !== undefined) downloadJson(`report-${id}-game.json`, file);
+}
+
+/** The draft people were editing together, as it was when it was reported. */
+export async function downloadSentDraft(id: number): Promise<void> {
+	const file = await fetched(fetchReportDraft(id));
+	if (file !== undefined) downloadJson(`report-${id}-draft.json`, file);
 }
 
 /**

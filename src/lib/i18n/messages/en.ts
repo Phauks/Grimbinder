@@ -60,6 +60,7 @@ import { roundPages } from '#lib/i18n/messages/en/round-pages.ts';
 import { roomsDesigner } from '#lib/i18n/messages/en/rooms-designer.ts';
 import { roundTests } from '#lib/i18n/messages/en/round-tests.ts';
 import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
+import { together } from '#lib/i18n/messages/en/together.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { openTable } from '#lib/i18n/messages/en/open-table.ts';
@@ -165,6 +166,7 @@ export const en = {
 	...roundTests,
 	...dealDesigner,
 	...tableDesigner,
+	...together,
 	...elections,
 	...openTable,
 	...nominationVote,

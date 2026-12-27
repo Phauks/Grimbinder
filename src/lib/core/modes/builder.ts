@@ -215,6 +215,12 @@ export function pathText(path: Path): string {
 	);
 }
 
+/** The path that `text` writes, the other way round. */
+export const pathParts = (text: string): (string | number)[] =>
+	[...text.matchAll(/\[(\d+)\]|[^.[\]]+/g)].map(([key, at]) =>
+		at === undefined ? key : Number(at)
+	);
+
 /**
  * The value with `value` set at `path`, copying only what changes; `undefined` removes the
  * key (an optional field left empty is left out of the file).

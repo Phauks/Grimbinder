@@ -6,6 +6,7 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
+	import { downloadSentDraft } from './report-files.ts';
 	import { subjectName } from './report-subject.ts';
 	import type {
 		Report,
@@ -61,9 +62,16 @@
 			{:else}<Icon name={ICONS[about.kind]} />{/if}
 		</span>
 		<div class="who"><strong>{name}</strong><span class="line">{line}</span></div>
-		<Button variant="quiet" icon="open" {href} disabled={!href}>
-			{t(`reports.about.open.${about.kind}`)}
-		</Button>
+		<div class="actions">
+			{#if about.draft}
+				<Button variant="quiet" icon="download" onclick={() => void downloadSentDraft(report.id)}
+					>{t('reports.downloadDraft')}</Button
+				>
+			{/if}
+			<Button variant="quiet" icon="open" {href} disabled={!href}>
+				{t(`reports.about.open.${about.kind}`)}
+			</Button>
+		</div>
 	</div>
 {/if}
 {#if report.message}
@@ -92,6 +100,11 @@
 		block-size: 2.75rem;
 		font-size: 1.6rem;
 		color: var(--heading);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: end;
 	}
 	.who {
 		display: grid;

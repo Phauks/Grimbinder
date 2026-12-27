@@ -1,0 +1,27 @@
+/** Several people editing one Workshop item's draft at once (plan M214). */
+export const together = {
+	'together.edit': 'Edit together',
+	'together.startTitle': 'Edit {name} together?',
+	'together.startText': 'Everyone who works on this item will see the draft as you type.',
+	'together.people': 'Editing now',
+	'together.goTo': 'Go to {name}, in {section}',
+	'together.you': '{name} (you)',
+	'together.addPeople': 'People on this item',
+	'together.leave': 'Stop editing together',
+	'together.opening': 'Opening the draft',
+	'together.offline': 'You’re offline. Your changes go up when you’re back.',
+	'together.reads': 'Your account is suspended, so you can only read.',
+	'together.published': '{name} published {version}',
+	'together.helper': 'The Helper is sent the whole draft, including what the others wrote.',
+	'together.report': 'Report this draft',
+	'together.refused': 'Couldn’t make that change',
+	'together.refused.taken': 'Someone else is typing there.',
+	'together.refused.suspended': 'Your account is suspended.',
+	'together.refused.full': 'The draft would be too large.',
+	'together.refused.picture': 'That picture didn’t pass our check.',
+	'together.refused.bad': 'Refresh the app, then try again.',
+	'together.ended': 'You can’t edit this draft',
+	'together.ended.out': 'You don’t work on this item any more.',
+	'together.ended.gone': 'It’s no longer in the Workshop, or nobody else works on it.',
+	'together.ended.full': 'Too many people have it open.'
+} as const;

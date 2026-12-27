@@ -86,6 +86,7 @@ export const reports = {
 	'reports.game': 'Game',
 	'reports.openGame': 'Open game',
 	'reports.downloadGame': 'Download game',
+	'reports.downloadDraft': 'Download draft',
 	'reports.gameUnreadable': 'A newer version saved this game. Refresh to open it.',
 	'reports.whatIsSent': 'See what’s sent',
 	'reports.build': 'Build',

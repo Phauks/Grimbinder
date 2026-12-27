@@ -1,4 +1,5 @@
 import { usernameKey } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import { checkDrafts, endDrafts } from '../drafts/routes.ts';
 import { forgetFriends } from '../friends/routes.ts';
 import { forgetShared } from '../friends/shared-plan.ts';
 import { endSubscriptions } from '../payments/providers.ts';
@@ -57,7 +58,11 @@ export async function deleteAccount(
 	// The public games it wanted to hear about.
 	await liveGameIndex(env).setAlert(userId, null);
 	// What it published in the Workshop goes too, and its favourites stop counting.
+	const works = await workshop(env)?.mine(userId, null);
 	await workshop(env)?.forget(userId);
+	// With the drafts of those items; it is out of the drafts of others' at once.
+	await endDrafts(env, works?.published.map(({ id }) => id) ?? []);
+	await checkDrafts(env, works?.shared.map(({ id }) => id) ?? []);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
 	// A game still recording or streaming it stops: its yes goes, and a recording it owns or a

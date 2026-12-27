@@ -9,7 +9,8 @@ import {
 	type PeopleChange,
 	type PeopleRefusal,
 	type PeopleResult,
-	type WorkshopPerson
+	type WorkshopPerson,
+	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
 import type { ShareRole } from '../src/lib/core/workshop/workshop-share.ts';
 
@@ -79,6 +80,22 @@ export function peopleAt(sql: SqlStorage, place: Place, all: boolean): WorkshopP
 		.toArray()
 		.map(({ name, accepted, role }) => ({ name, accepted: accepted === 1, role }));
 }
+
+/** What `account` is to an item; undefined for anyone who doesn't work on it. */
+export function roleOf(
+	sql: SqlStorage,
+	{ id, author }: { id: string; author: string },
+	account: string | undefined
+): WorkshopRole | undefined {
+	if (account === undefined) return undefined;
+	if (author === account) return 'owner';
+	if (worksAt(sql, teamPlace(author), account)) return 'member';
+	return worksAt(sql, itemPlace(id), account) ? 'collaborator' : undefined;
+}
+
+/** Whether more people than its author work on an item. */
+export const isShared = (sql: SqlStorage, { id, author }: { id: string; author: string }) =>
+	[itemPlace(id), teamPlace(author)].some((place) => peopleAt(sql, place, false).length > 0);
 
 /** The account that accepted working at `place` under `name`. */
 export function personAt(sql: SqlStorage, place: Place, name: string): Named | undefined {

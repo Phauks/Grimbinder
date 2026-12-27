@@ -3,6 +3,7 @@ import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import type {
 	WorkshopDownload,
 	WorkshopItem,
+	WorkshopKind,
 	WorkshopMine,
 	WorkshopPage,
 	WorkshopPublishRequest,
@@ -65,6 +66,15 @@ export interface WorkshopWritten {
 	countedAchievements: Counted & { sets: CountedSets };
 }
 
+/** An item someone works on: its author, their team, or a collaborator who accepted. */
+export interface WorksOn {
+	kind: WorkshopKind;
+	/** Its newest version, a beta that waits for its release or not. */
+	newest: number;
+	/** Whether anyone else works on it too. */
+	others: boolean;
+}
+
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
@@ -73,6 +83,8 @@ export interface WorkshopApi {
 	/** Other makers' games and script sites; missing from an older data Worker. */
 	outside(): Promise<WorkshopOutside>;
 	opens(id: string, reader: Reader): Promise<boolean>;
+	/** What `account` works on it as; undefined for anyone else. Missing from an older data Worker. */
+	worksOn(account: string, id: string): Promise<WorksOn | undefined>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(
 		id: string,

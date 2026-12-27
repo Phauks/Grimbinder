@@ -148,6 +148,8 @@ export interface ReportTarget {
 	id: string;
 	/** Someone in that game rather than the game: their seat, their member id or STORYTELLER. */
 	person?: string;
+	/** The item's unpublished draft (core/drafts/), from someone who works on it. */
+	draft?: true;
 }
 
 /** What a report turned out to be about; a post comes from the words reported (`MessageRef`). */
@@ -159,6 +161,8 @@ export interface ReportSubject {
 	id: string;
 	/** Its name when the report came; empty when it has none. */
 	name: string;
+	/** An item's draft: the report has a copy of it as it was then (`reportDraftPath`). */
+	draft?: true;
 	/**
 	 * The account it is, or that answers for it: a group's owner, a game's host. Left out when
 	 * nobody signed in does, or that account is gone.
@@ -345,12 +349,17 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 }
 
 function parseTarget(value: unknown): ReportTarget | undefined {
-	const { kind, id, person } = value as Record<string, unknown>;
+	const { kind, id, person, draft } = value as Record<string, unknown>;
 	const short = (text: unknown): text is string =>
 		typeof text === 'string' && text !== '' && text.length <= 80;
 	if (!(REPORT_TARGETS as readonly unknown[]).includes(kind) || !short(id)) return undefined;
 	if (person !== undefined && !short(person)) return undefined;
-	return { kind: kind as ReportTargetKind, id, ...(person === undefined ? {} : { person }) };
+	return {
+		kind: kind as ReportTargetKind,
+		id,
+		...(person === undefined ? {} : { person }),
+		...(kind === 'item' && draft === true ? { draft } : {})
+	};
 }
 
 /** A send id as the app makes them: a random UUID, or other short letters, digits and dashes. */
@@ -400,6 +409,17 @@ export function reportGamePath(id: number): string {
 /** `/api/reports/<id>/game` -> id, else undefined. */
 export function parseReportGamePath(pathname: string): number | undefined {
 	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/game$/);
+	return match ? Number(match[1]) : undefined;
+}
+
+/** Where the copy of a reported draft is read, by admins alone: it is several people's words. */
+export function reportDraftPath(id: number): string {
+	return `${REPORTS_API}/${id}/draft`;
+}
+
+/** `/api/reports/<id>/draft` -> id, else undefined. */
+export function parseReportDraftPath(pathname: string): number | undefined {
+	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/draft$/);
 	return match ? Number(match[1]) : undefined;
 }
 

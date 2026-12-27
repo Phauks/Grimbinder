@@ -176,6 +176,7 @@
 	{:else if ctl.kind === 'texts'}
 		<TextListField
 			{label}
+			{path}
 			values={list(value).map(text)}
 			onChange={(vs) => onChange(vs.length ? vs : field.required ? [] : undefined)}
 			rowLabel={(n) => t('modes.builder.line', { number: n })}
