@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
+import packageJson from '../package.json' with { type: 'json' };
+import { shownVersion } from '../build-info.ts';
 import { APP_NAME, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { menuButton, openSettingsDialog, theMenu, menuAt, goTo, noNews } from './shell.ts';
 
@@ -74,7 +76,8 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 	}
 	menu = menu!;
 	const build = menu.getByTestId('build-info');
-	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
+	await expect(build).toContainText(`v${shownVersion(packageJson.version)} · `);
+	await expect(build).toContainText(/ · [0-9a-f]{7}/);
 	const commit = build.getByRole('link', { name: /^[0-9a-f]{7}$/ });
 	expect(await commit.getAttribute('href')).toMatch(/\/commit\/[0-9a-f]{40}$/);
 	// No Community Created Content logo: the app is not a Last Orders product

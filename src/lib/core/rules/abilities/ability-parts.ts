@@ -1,16 +1,18 @@
 /**
- * The standard parts of an ability, for the Character builder (Trevor, 2026-10-18: "use [the
- * Standard Amy Order] as a basis so that creating ability has certain standard parts, rather
- * than being full custom (although still allow that)").
+ * The standard parts of an ability, for the Character builder (Trevor, 2026-10-18: "creating
+ * ability has certain standard parts, rather than being full custom (although still allow
+ * that)").
  *
- * An ability is still one piece of TPI-format text. This reads it as:
- * - its opening: the Sort Order phrase it starts with ("Each night*", "You start knowing"),
- *   from `SORT_ORDER_PHRASES`;
+ * An ability is one piece of text. This reads it as:
+ * - its opening: when it acts ("Every night", "Once, by day"), from `SORT_ORDER_PHRASES`;
  * - the rest of the sentence, the user's own;
- * - its setup changes: the [bracketed] clauses, written as TPI writes them ("+2 Outsiders",
- *   "-1 or +1 Outsider", "No Demon", "+the King"), so `modifierFromText` reads them back
- *   for setup and the bag.
+ * - its setup changes: the [bracketed] clauses ("+2 Outcasts", "-1 or +1 Outcast", "No Beast",
+ *   "+the Cattle Baron"), so `modifierFromText` reads them back for setup and the bag.
  * Changing a part rewrites only that part of the text; anything typed by hand stays.
+ *
+ * It writes as the main game does, "Every night: Pick 1 player. They are poisoned.", and also
+ * reads and keeps the other common way, "Each night, choose a player: they are poisoned.",
+ * which scripts from elsewhere use (`Wording`).
  */
 import { SORT_ORDER_PHRASES } from '#lib/core/data/sort-order.ts';
 import type { Chooses } from '#lib/core/data/parts/chooses.ts';
@@ -22,17 +24,17 @@ import { TYPE_WORDS } from '#lib/core/rules/setup/setup-modifiers.ts';
 
 /** One clause of the setup bracket. */
 export type SetupPart =
-	/** "+2 Outsiders", "-1 or +1 Outsider", "+0 to +2 Townsfolk". `to` is the second number. */
+	/** "+2 Outcasts", "-1 or +1 Outcast", "+0 to +2 Citizens". `to` is the second number. */
 	| { kind: 'count'; type: SeatedType; from: number; to?: number; join?: 'or' | 'to' }
-	/** "-? to +? Outsiders": the Storyteller picks how many. */
+	/** "-? to +? Outcasts": the Storyteller picks how many. */
 	| { kind: 'any'; type: SeatedType }
-	/** "No Demon". */
+	/** "No Beast". */
 	| { kind: 'none'; type: SeatedType }
-	/** "+0 to +2 Village Idiots": more copies of this same character. */
+	/** "+0 to +2 Tumbleweeds": more copies of this same character. */
 	| { kind: 'copies'; from: number; to: number }
-	/** "+the King": another character that must be in play. */
+	/** "+the Cattle Baron": another character that must be in play. */
 	| { kind: 'character'; id: CharacterId; name: CharacterName }
-	/** Any other clause, kept as typed ("1 Townsfolk is evil"). */
+	/** Any other clause, kept as typed ("1 Citizen is evil"). */
 	| { kind: 'text'; text: string };
 
 export type SetupPartKind = SetupPart['kind'];
@@ -41,7 +43,7 @@ export type SetupPartKind = SetupPart['kind'];
 const nameOf = (type: SeatedType, many: boolean): string =>
 	typeWord(MAIN_GAME, type)[many ? 'many' : 'one'];
 
-/** TPI writes curly quotes and true minus signs in places; compare them as plain ones. */
+/** Some scripts have curly quotes and true minus signs; compare them as plain ones. */
 const plain = (text: string) => text.replace(/[“”]/g, '"').replace(/[−–]/g, '-');
 
 /** "+2", "-1"; a zero takes the sign of the number it is paired with ("-0 or -1"). */
@@ -55,7 +57,7 @@ function plural(name: string): string {
 	return /[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`;
 }
 
-/** One clause as TPI writes it. `self` is this character's name, for copies. */
+/** One clause as an ability writes it. `self` is this character's name, for copies. */
 export function setupPartText(part: SetupPart, self: string): string {
 	switch (part.kind) {
 		case 'count': {
@@ -129,17 +131,40 @@ function isSelf(self: string, text: string): boolean {
 	return !!own && (t === own || t === plural(own));
 }
 
+/** The openings the Character builder offers, as the main game writes them. */
+export const OPENINGS: readonly string[] = [
+	'Night 1',
+	'Every night',
+	'Nights 2+',
+	'Every day',
+	'Once, at night',
+	'Once, nights 2+',
+	'Once, by day',
+	'Once',
+	'Your first day',
+	'When you die',
+	'If you die at night',
+	'If executed',
+	'Always'
+];
+
+/**
+ * How an ability is worded: `short`, "Every night: Pick 1 player. They die.", as the main game
+ * writes; or `long`, "Each night, choose a player: they die.".
+ */
+type Wording = 'short' | 'long';
+
 const BRACKET = /\s*\[([^\]]*)\]\s*$/;
 
 export interface AbilityParts {
-	/** The Sort Order phrase it opens with; '' when it opens with none of them. */
+	/** The phrase it opens with, one of `SORT_ORDER_PHRASES`; '' when it opens with none of them. */
 	opening: string;
 	/** Everything after the opening, before the setup bracket. */
 	rest: string;
 	setup: SetupPart[];
 }
 
-/** The longest Sort Order phrase the text starts with, ending at a word boundary. */
+/** The longest of `SORT_ORDER_PHRASES` the text starts with, ending at a word boundary. */
 export function openingPhrase(text: string): string {
 	const t = plain(text);
 	let best = '';
@@ -178,9 +203,23 @@ export function writeAbility(parts: AbilityParts, self: string): string {
 	return `${body}${body ? ' ' : ''}[${clauses.join('. ')}]`;
 }
 
-/** The ability with a new opening phrase ('' removes it), the rest kept. */
+/**
+ * The ability with a new opening phrase ('' removes it), the rest kept. With one of `OPENINGS`
+ * its choice and result are worded to match.
+ */
 export function withOpening(ability: string, opening: string, self: string): string {
-	return writeAbility({ ...readAbility(ability, self), opening }, self);
+	const parts = readAbility(ability, self);
+	const { wording, ...action } = readAction(parts.rest, !!parts.opening);
+	const next = opening && !OPENINGS.includes(opening) ? wording : 'short';
+	if (next !== wording) {
+		const choice = readChoice(action.choice);
+		if (choice) action.choice = choiceText(choice, next);
+		if (action.result) action.result = inWording(action.result, next);
+	}
+	return writeAbility(
+		{ ...parts, opening, rest: writeAction({ ...action, wording: next }, !!opening) },
+		self
+	);
 }
 
 /** The ability with new setup parts, the text kept. */
@@ -217,30 +256,32 @@ const SHARE_WORDS: Readonly<Record<Exclude<Chooses['count'], number>, string>> =
 
 const SHARES = Object.keys(SHARE_WORDS) as (keyof typeof SHARE_WORDS)[];
 
-/** "a player", "2 alive players (not yourself)", "half the alive players (rounded up)". */
+/** "pick 1 player", "pick 2 other living players", "choose half the alive players (rounded up)". */
 const CHOICE = new RegExp(
-	`^choose (an?|[1-9]\\d?|${SHARES.map((share) => SHARE_WORDS[share]).join('|')}) ` +
-		'(?:(alive|living|dead) )?(player|character)s?' +
+	`^(?:pick|choose) (an?|[1-9]\\d?|${SHARES.map((share) => SHARE_WORDS[share]).join('|')}) ` +
+		'(other )?(?:(alive|living|dead) )?(player|character)s?' +
 		'(?: \\((?:rounded (up|down)(, not yourself)?|(not yourself))\\))?(?![A-Za-z0-9])',
 	'i'
 );
 
-/** Reads "choose 2 alive players" at the start of `text`; undefined when it says no such thing. */
+/** Reads "pick 2 living players" at the start of `text`; undefined when it says no such thing. */
 export function readChoice(text: string): (Choice & { text: string }) | undefined {
 	const m = CHOICE.exec(text);
 	if (!m) return undefined;
-	const [said, many, state, noun, rounded, notSelfToo, notSelf] = m.map((g) => g?.toLowerCase());
+	const [said, many, other, state, noun, rounded, notSelfToo, notSelf] = m.map((g) =>
+		g?.toLowerCase()
+	);
 	const share = SHARES.find((s) => SHARE_WORDS[s] === many);
 	const characters = noun === 'character';
 	// "An alive character", "half the characters": not a choice the builder can write.
-	if (characters && (state || (share && share !== 'any'))) return undefined;
+	if (characters && (other || state || (share && share !== 'any'))) return undefined;
 	return {
 		text: text.slice(0, said.length),
 		// "A living player" means "an alive player" (Trevor, 2026-12-23: "are the same").
 		who: characters ? 'characters' : state === 'dead' ? 'dead' : state ? 'alive' : 'players',
 		count: share ?? (/^\d/.test(many) ? Number(many) : 1),
 		rounded: rounded === 'down' ? 'down' : 'up',
-		notSelf: !!(notSelfToo || notSelf)
+		notSelf: !!(other || notSelfToo || notSelf)
 	};
 }
 
@@ -248,23 +289,27 @@ export function readChoice(text: string): (Choice & { text: string }) | undefine
 export const isShare = (count: Chooses['count']): boolean =>
 	typeof count === 'string' && count !== 'any';
 
-/** The choice as an ability says it, in TPI's words where it has them. */
-export function choiceText({ who, count, rounded, notSelf }: Choice): string {
-	const noun = {
-		players: 'player',
-		alive: 'alive player',
-		dead: 'dead player',
-		characters: 'character'
-	}[who];
+/** The choice as an ability says it: "Pick 2 other living players", "choose a player". */
+export function choiceText(
+	{ who, count, rounded, notSelf }: Choice,
+	wording: Wording = 'short'
+): string {
+	const short = wording === 'short';
+	const noun = who === 'characters' ? 'character' : 'player';
+	const state = { players: '', alive: short ? 'living ' : 'alive ', dead: 'dead ', characters: '' }[
+		who
+	];
+	const what = `${short && notSelf ? 'other ' : ''}${state}${noun}`;
+	const one = short ? '1' : who === 'alive' ? 'an' : 'a';
 	const many =
 		count === 1
-			? `${who === 'alive' ? 'an' : 'a'} ${noun}`
-			: `${typeof count === 'number' ? count : SHARE_WORDS[count]} ${noun}s`;
+			? `${one} ${what}`
+			: `${typeof count === 'number' ? count : SHARE_WORDS[count]} ${what}s`;
 	const notes = [
 		...(isShare(count) ? [`rounded ${rounded}`] : []),
-		...(notSelf ? ['not yourself'] : [])
+		...(notSelf && !short ? ['not yourself'] : [])
 	];
-	return `choose ${many}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+	return `${short ? 'Pick' : 'choose'} ${many}${notes.length ? ` (${notes.join(', ')})` : ''}`;
 }
 
 /**
@@ -281,27 +326,34 @@ export function choiceRule({ who, count, rounded, notSelf }: Choice): Chooses | 
 	};
 }
 
-/*
- * What the ability does after its choice, from the clauses TPI's official abilities use most
- * (Trevor, 2026-10-18: "ability to be upgraded in character builder for common parts"). Counts
- * across the 156 official abilities in static/data/roles.json: "you learn" 19, "they are
- * poisoned" 4, "they are drunk" 3, "they are safe from the Demon" 1.
- */
-export const RESULT_PHRASES: readonly string[] = [
-	'you learn',
-	'they are poisoned',
-	'they are drunk',
-	'they are safe from the Demon'
-];
+/** What an ability most often does after its choice, by wording. */
+const RESULTS: Readonly<Record<Wording, readonly string[]>> = {
+	short: ['Learn', 'They are poisoned', 'They are drunk'],
+	long: ['you learn', 'they are poisoned', 'they are drunk']
+};
+
+/** What the Character builder offers an ability to do after its choice. */
+export const RESULT_PHRASES = RESULTS.short;
+
+/** `phrase`, one of `RESULTS`, in `wording`'s words. */
+function inWording(phrase: string, wording: Wording): string {
+	const same = (p: string) => p.toLowerCase() === phrase.toLowerCase();
+	const at = Math.max(RESULTS.short.findIndex(same), RESULTS.long.findIndex(same));
+	return RESULTS[wording][at] ?? phrase;
+}
+
+/** The one of `RESULT_PHRASES` that `result` says, or ''. */
+export const resultPhrase = (result: string): string => inWording(result, 'short');
 
 /** The part of an ability after its opening: who is chosen, what happens, and the rest. */
 export interface AbilityAction {
 	/** The choice as written (`readChoice` reads it), or ''. */
 	choice: string;
-	/** One of RESULT_PHRASES, or ''. */
+	/** One of the results (`resultPhrase`), as written, or ''. */
 	result: string;
 	/** Everything after them, as typed. */
 	tail: string;
+	wording: Wording;
 }
 
 /** The longest phrase `text` starts with (any case), ending at a word boundary. */
@@ -316,55 +368,75 @@ function longestPhrase(text: string, phrases: readonly string[]): string {
 }
 
 /**
- * Reads the text after the opening (`, choose a player: they are poisoned.`). After an
- * opening the action follows its comma; with no opening it starts the ability.
+ * Reads the text after the opening (`: Pick 1 player. They are poisoned.`). After an opening
+ * the action follows its colon or comma; with no opening it starts the ability.
  */
 export function readAction(rest: string, hasOpening: boolean): AbilityAction {
-	const lead = hasOpening ? /^,\s*/.exec(rest) : /^/.exec(rest);
-	if (!lead) return { choice: '', result: '', tail: rest };
-	let s = rest.slice(lead[0].length);
+	const lead = hasOpening ? /^[,:]\s*/.exec(rest) : /^/.exec(rest);
+	const start = lead ? rest.slice(lead[0].length) : '';
+	const wording: Wording = (hasOpening ? /^,/.test(rest) : /^(choose|you|they)\b/.test(start))
+		? 'long'
+		: 'short';
+	const unread: AbilityAction = { choice: '', result: '', tail: rest, wording };
+	if (!lead) return unread;
+	let s = start;
 	const choice = readChoice(s)?.text ?? '';
 	if (choice) {
 		s = s.slice(choice.length);
-		const colon = /^:\s*/.exec(s);
-		if (colon) s = s.slice(colon[0].length);
-		else if (/^[A-Za-z0-9]/.test(s.trimStart())) return { choice: '', result: '', tail: rest };
+		const gap = /^:\s*/.exec(s) ?? /^\.\s+/.exec(s);
+		const after = gap ? s.slice(gap[0].length) : s;
+		if (!gap && /^[A-Za-z0-9]/.test(s.trimStart())) return unread;
+		// Another sentence stays as typed, its full stop with it, unless it opens with a result.
+		if (gap && (gap[0].startsWith(':') || longestPhrase(after, RESULTS[wording]))) s = after;
 	}
-	const result = longestPhrase(s, RESULT_PHRASES);
+	const result = longestPhrase(s, RESULTS[wording]);
 	if (result) s = s.slice(result.length);
-	if (!choice && !result) return { choice: '', result: '', tail: rest };
-	return { choice, result, tail: s };
+	if (!choice && !result) return unread;
+	return { choice, result, tail: s, wording };
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Puts the action back together, as `readAction` reads it. */
 export function writeAction(action: AbilityAction, hasOpening: boolean): string {
-	const { choice, result, tail } = action;
-	let text = choice;
-	if (result) text += choice ? `: ${result}${tail}` : `${result}${tail}`;
-	// After a choice, words go after its colon; "(not yourself...)" or "." follow it directly.
-	else text += choice && /^[A-Za-z0-9]/.test(tail) ? `: ${tail}` : tail;
-	// What is left when both parts are removed keeps its place after the opening's comma.
+	const { choice, result, tail, wording } = action;
+	const gap = wording === 'short' ? '. ' : ': ';
+	const words = (text: string) => (wording === 'short' ? capital(text) : text);
+	let text = `${result}${tail}`;
+	// After a choice, words go after its full stop or colon; "(different to last night)" or "."
+	// follow it directly.
+	if (choice) text = `${choice}${/^[A-Za-z0-9]/.test(text) ? `${gap}${words(text)}` : text}`;
+	// What is left when both parts are removed keeps its place after the opening.
+	text = text.replace(/^([.,:]\s+)(?=[A-Za-z0-9])/, '');
 	if (!/^[A-Za-z0-9]/.test(text)) return text;
-	return hasOpening ? `, ${text}` : capital(text);
+	if (!hasOpening) return capital(text);
+	return wording === 'short' ? `: ${capital(text)}` : `, ${text}`;
 }
 
-function withAction(ability: string, change: Partial<AbilityAction>, self: string): string {
+function withAction(
+	ability: string,
+	change: (wording: Wording) => Partial<AbilityAction>,
+	self: string
+): string {
 	const parts = readAbility(ability, self);
 	const hasOpening = !!parts.opening;
-	const action = { ...readAction(parts.rest, hasOpening), ...change };
-	return writeAbility({ ...parts, rest: writeAction(action, hasOpening) }, self);
+	const action = readAction(parts.rest, hasOpening);
+	const next = { ...action, ...change(action.wording) };
+	return writeAbility({ ...parts, rest: writeAction(next, hasOpening) }, self);
 }
 
-/** The ability with a new choice ('' removes it), everything else kept. */
-export function withChoice(ability: string, choice: string, self: string): string {
-	return withAction(ability, { choice }, self);
+/** The ability with a new choice (none removes it), everything else kept. */
+export function withChoice(ability: string, choice: Choice | undefined, self: string): string {
+	return withAction(
+		ability,
+		(wording) => ({ choice: choice ? choiceText(choice, wording) : '' }),
+		self
+	);
 }
 
-/** The ability with a new result ('' removes it), everything else kept. */
+/** The ability with a new result, one of `RESULT_PHRASES` ('' removes it), the rest kept. */
 export function withResult(ability: string, result: string, self: string): string {
-	return withAction(ability, { result }, self);
+	return withAction(ability, (wording) => ({ result: inWording(result, wording) }), self);
 }
 
 /** The choice an ability makes after its opening, if it reads as one. */

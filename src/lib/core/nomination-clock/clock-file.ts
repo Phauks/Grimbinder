@@ -9,7 +9,7 @@
  *       "face": "data:image/webp;base64,…",
  *       "hand": { "picture": "data:image/webp;base64,…", "base": 60, "tip": 125, "width": 1.6 },
  *       "colors": { "numbers": "#1b2440", "marks": "#dfe6ff", "counted": "#ffd877" },
- *       "ticks": true }
+ *       "ticks": true, "rim": "bulbs" }
  *
  * Beyond its face and hand (Trevor, 2026-12-22: "Even more han that"; he picked "Both, A first",
  * A being every part of the clock) it may also hold, each on its own:
@@ -55,6 +55,13 @@ export const DEFAULT_CLOCK_COLORS: Readonly<Record<ClockColor, string>> = {
 	marks: '#f4e9cf',
 	counted: '#ffd877'
 };
+
+/**
+ * How a player's mark round the edge is drawn (Trevor, 2026-12-27: "Allow both as options from the
+ * workshop"): a bulb that lights, or a segment of a ring. A line when left out.
+ */
+export const CLOCK_RIMS = ['bulbs', 'segments'] as const;
+export type ClockRim = (typeof CLOCK_RIMS)[number];
 
 /** The pictures a clock may put on the seats in place of the app's own marks. */
 export const CLOCK_MARKS = ['raised', 'counted', 'nominator', 'nominated'] as const;
@@ -111,6 +118,7 @@ export interface ClockFile extends ClockExtras {
 	scene?: ClockScene;
 	/** The hand snaps from seat to seat; it glides when left out. */
 	ticks?: true;
+	rim?: ClockRim;
 }
 
 /** Why a file isn't a clock this app can use. */
@@ -255,7 +263,7 @@ function readScene(raw: unknown): ClockScene {
 /** What a clock is drawn from: its face, hand and colours, or the pictures of its scene. */
 function readDrawn(
 	raw: Record<string, unknown>
-): Pick<ClockFile, 'face' | 'hand' | 'colors' | 'scene' | 'ticks'> {
+): Pick<ClockFile, 'face' | 'hand' | 'colors' | 'scene' | 'ticks' | 'rim'> {
 	if (raw.scene !== undefined) return { scene: readScene(raw.scene) };
 	if (!isPicture(raw.face)) throw new Fault('bad-picture', 'face');
 	const hand = readHand(raw.hand);
@@ -267,7 +275,15 @@ function readDrawn(
 		if (!isColor(value)) throw new Fault('bad-color', `colors.${color}`);
 		colors[color] = value.toLowerCase();
 	}
-	return { face: raw.face, hand, colors, ...(raw.ticks === true ? { ticks: true as const } : {}) };
+	// A way of drawing it that this build doesn't know is a line.
+	const rim = CLOCK_RIMS.find((known) => known === raw.rim);
+	return {
+		face: raw.face,
+		hand,
+		colors,
+		...(raw.ticks === true ? { ticks: true as const } : {}),
+		...(rim ? { rim } : {})
+	};
 }
 
 /**

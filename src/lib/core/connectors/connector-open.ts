@@ -38,12 +38,25 @@ function decode(text: string): string | undefined {
 
 const bare = (address: string) => address.replace(/^https:\/\/(www\.)?/i, '');
 
-/** The id inside an address made from `template`, where `{name}` stands for it. */
-function idInAddress(template: string, name: string, address: string): string | undefined {
+/** The file an address ends in: `/script.json`. */
+const FILE = /\/[\w-]+\.(?:json|html?)$/;
+
+/**
+ * The id inside an address made from `template`, where `{name}` stands for it. With `anyFile`, a
+ * script kept in a folder of its own is known by any file there, or by the folder.
+ */
+function idInAddress(
+	template: string,
+	name: string,
+	address: string,
+	anyFile = false
+): string | undefined {
 	const parts = bare(template).split(`{${name}}`);
 	if (parts.length !== 2 || /[{}]/.test(parts.join(''))) return undefined;
-	const [before, after] = parts;
+	const [before, usual] = parts;
 	const at = bare(address);
+	const folder = anyFile && FILE.exec(usual)?.index === 0 && !at.endsWith(usual);
+	const after = folder ? (FILE.exec(at)?.[0] ?? '') : usual;
 	if (!at.startsWith(before) || !at.endsWith(after)) return undefined;
 	const inner = at.slice(before.length, at.length - after.length);
 	return /[?#]/.test(inner) ? undefined : cleanScriptId(decode(inner));
@@ -101,9 +114,9 @@ export function linkedScript(
 	// shorter id is the script's.
 	const [id] = [
 		fields?.id && fields.page?.startsWith('https://')
-			? idInAddress(fields.page, fields.id, address)
+			? idInAddress(fields.page, fields.id, address, true)
 			: undefined,
-		idInAddress(open, 'id', address)
+		idInAddress(open, 'id', address, true)
 	]
 		.filter((found) => found !== undefined)
 		.sort((a, b) => a.length - b.length);

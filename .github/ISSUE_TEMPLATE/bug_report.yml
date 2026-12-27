@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. If you came from **Report** in the app, it copied the error details, build and device: paste them below.
-        If the app disagrees with the wiki about a character or rule, use **Rules or character error** instead.
+        If the app disagrees with the game's rules about a character or rule, use **Rules or character error** instead.
   - type: textarea
     id: what-happened
     attributes:

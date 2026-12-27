@@ -245,7 +245,7 @@ export const FONT_ROLE_INFO: Record<FontRole, FontRoleInfo> = {
 		label: 'Character names',
 		description:
 			'Character badges, character names on reference cards and tables, and night order steps such as Dusk.',
-		sample: 'Washerwoman · Imp',
+		sample: 'Barkeep · Outlaw',
 		length: 'short'
 	},
 	reminder: {
@@ -259,15 +259,15 @@ export const FONT_ROLE_INFO: Record<FontRole, FontRoleInfo> = {
 		id: 'ability',
 		label: 'Ability and rules text',
 		description:
-			'Ability text, jinxes, Storyteller night text and pre-day reminders, on reference cards and in the game.',
-		sample: 'Each night, choose a player: they are poisoned.',
+			'Ability text, clashes, Storyteller night text and pre-day reminders, on reference cards and in the game.',
+		sample: 'Each night, choose a player: they sleep until dawn.',
 		length: 'running'
 	},
 	player: {
 		id: 'player',
 		label: 'Player names',
 		description:
-			'Seats in the grimoire and in the nomination strip, and player names next to character badges.',
+			'Seats on the board and in the nomination strip, and player names next to character badges.',
 		sample: 'Alex · Sam · Jo',
 		length: 'short'
 	},

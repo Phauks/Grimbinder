@@ -12,7 +12,6 @@ import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { scriptGame } from '#lib/core/data/script-game.ts';
 import { customGames, OWN_GAME, ownScriptJson } from './custom-games.svelte.ts';
-import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import {
 	QUICK_PLAY_ID,
 	quickPlayScript,
@@ -228,8 +227,8 @@ export function scriptChoiceSource(choice: ScriptChoice): ScriptSource {
 
 /** A mode's own script, from its link (BotC Scripts through our Worker). */
 export async function loadLinkedScript(link: SourceLink, data: GameData): Promise<LoadedScript> {
-	const { fetchLinkTarget } = await import('#lib/features/scripts/fetch-script.ts');
-	const fetched = await fetchLinkTarget(resolveLink(link.url), link.url);
+	const { fetchFromLink } = await import('#lib/features/scripts/fetch-script.ts');
+	const fetched = await fetchFromLink(link.url);
 	const result = loadScript(JSON.parse(fetched.text), data);
 	if (!result.script) throw new Error(`${link.title} could not be loaded`);
 	return result.script;

@@ -25,6 +25,10 @@ import {
 	WORKSHOP_GAME_NAMES_API,
 	type WorkshopGameNamesList
 } from '../src/lib/core/workshop/workshop-game-names.ts';
+import {
+	WORKSHOP_OUTSIDE_API,
+	type WorkshopOutside
+} from '../src/lib/core/workshop/workshop-outside.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
 import { readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
 import { foldName, readUncredit } from '../src/lib/core/workshop/item-credits.ts';
@@ -135,6 +139,11 @@ export async function handleWorkshop(
 	if (path === WORKSHOP_GAME_NAMES_API) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		return json({ games: await store.gameNames() } satisfies WorkshopGameNamesList);
+	}
+
+	if (path === WORKSHOP_OUTSIDE_API) {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		return json((await store.outside()) satisfies WorkshopOutside);
 	}
 
 	const counts = await handleAchievements(request, env, path, store);

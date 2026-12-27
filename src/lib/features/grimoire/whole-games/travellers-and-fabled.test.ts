@@ -1,5 +1,5 @@
 /**
- * Whole Trouble Brewing games with Travellers and with Fabled, night by night, through the
+ * Whole First Round games with Travellers and with Fabled, night by night, through the
  * engine (M76): an exile is not an execution, Travellers don't count for "two alive", and a
  * Fabled changes the night only once it is in play. Each character has its own tests; this finds
  * what goes wrong between them over a game (Trevor, 2026-11-09: "More whole-game run-throughs").
@@ -35,7 +35,7 @@ function wakes(s: Scenario, diedTonight: SeatId[] = []): string[] {
 const winners = (s: Scenario) =>
 	gameEnds(s.game, s.characters, { dayEnded: true }).map((e) => `${e.winner}:${e.rule}`);
 
-describe('a Trouble Brewing game with Travellers (M76)', () => {
+describe('a First Round game with Travellers (M76)', () => {
 	const travellers = ['fallguy', 'electionofficial', 'votesnatcher', 'fossilhunter', 'quickdraw'];
 	const cast = [
 		'folkhero',
@@ -81,7 +81,7 @@ describe('a Trouble Brewing game with Travellers (M76)', () => {
 	});
 });
 
-describe('a Trouble Brewing game with Fabled (M76)', () => {
+describe('a First Round game with Fabled (M76)', () => {
 	const cast = ['barkeep', 'pianoplayer', 'outlaw', 'apothecary', 'deputy'];
 	const plain = scenario(cast, { script: tb });
 

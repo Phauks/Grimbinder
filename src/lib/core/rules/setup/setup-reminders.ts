@@ -463,7 +463,7 @@ function jinxReminders(
 				label,
 				text: `Put [${label}] on the ${name}`,
 				seatId: f.seat.seatId,
-				reason: `Jinxed with the ${byName}: the ${name} ${is} while the ${byName} is or has been in play`,
+				reason: `The ${name} ${is} while the ${byName} is or has been in play`,
 				candidates: [],
 				timing: 'setup'
 			});

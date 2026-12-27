@@ -89,7 +89,7 @@ describe('player script view', () => {
 		);
 	});
 
-	it('has no jinxes on Trouble Brewing, and finds them on a script that has a pair', () => {
+	it('has no jinxes on First Round, and finds them on a script that has a pair', () => {
 		expect(playerJinxes(tb, data)).toEqual([]);
 		const pair = {
 			...tb,

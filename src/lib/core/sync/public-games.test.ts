@@ -125,7 +125,7 @@ function seatedRoom(seats: number, seated: string[]): RoomState {
 }
 
 describe('publicGame', () => {
-	const script = { meta: { name: 'Trouble Brewing' }, entries: [] } as unknown as Script;
+	const script = { meta: { name: 'First Round' }, entries: [] } as unknown as Script;
 
 	it('shows the board’s seats live, with who sits in them', () => {
 		const game = publicGame('482913', seatedRoom(5, ['Ana', 'Ben']), script, listing, {
@@ -134,7 +134,7 @@ describe('publicGame', () => {
 		});
 		expect(game).toMatchObject({
 			code: '482913',
-			script: 'Trouble Brewing',
+			script: 'First Round',
 			host: 'mira',
 			country: 'US',
 			game: { id: MAIN_GAME.id, host: 'Storyteller' }
@@ -213,7 +213,7 @@ describe('filter and sort', () => {
 			...over
 		}) as PublicGame;
 	const games = [
-		make('111111', { script: 'Bad Moon Rising' }, { startsAt: NOW + 60_000, language: 'de' }),
+		make('111111', { script: 'Bad Blood' }, { startsAt: NOW + 60_000, language: 'de' }),
 		make('222222', { playing: { kind: 'night', number: 1 } }),
 		make(
 			'333333',
@@ -224,7 +224,7 @@ describe('filter and sort', () => {
 	];
 
 	it('searches every word in the name, code, script, host and description', () => {
-		expect(filterPublicGames(games, { search: 'moon rising' }).map((g) => g.code)).toEqual([
+		expect(filterPublicGames(games, { search: 'blood bad' }).map((g) => g.code)).toEqual([
 			'111111'
 		]);
 		expect(filterPublicGames(games, { search: '3333' }).map((g) => g.code)).toEqual(['333333']);

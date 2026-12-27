@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
+import { NUMBERED_LINKS_ITEM } from '#lib/core/connectors/numbered-links.ts';
+import { outsideSites } from '#lib/core/testing/site-source.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { resolveLink } from './script-links.ts';
 
 describe('resolveLink', () => {
@@ -22,10 +24,11 @@ describe('resolveLink', () => {
 		expect(resolveLink(input)).toEqual({ kind: 'fetch', url });
 	});
 
-	it('opens a BotC Scripts link through its connector, in the Library or not', () => {
+	it('opens a script site’s link through its Workshop connector, in the Library or not', () => {
+		outside.show({ games: [], sites: [...outsideSites] });
 		expect(resolveLink('https://botcscripts.com/script/42/1.0.0')).toEqual({
 			kind: 'connector',
-			item: BOTC_SCRIPTS.item,
+			item: NUMBERED_LINKS_ITEM,
 			number: 42,
 			version: '1.0.0'
 		});

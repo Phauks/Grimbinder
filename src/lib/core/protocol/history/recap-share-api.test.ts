@@ -10,7 +10,7 @@ import {
 } from './recap-share-api.ts';
 
 const recap: GameRecap = {
-	title: 'Trouble Brewing',
+	title: 'First Round',
 	played: '19 Oct 2026',
 	result: 'Evil won',
 	storyteller: 'Sam',

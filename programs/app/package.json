@@ -1,6 +1,7 @@
 {
 	"name": "saloon-app",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"scripts": {
 		"tauri": "tauri",
 		"icons": "tauri icon icons.json"

@@ -43,7 +43,7 @@ const homebrew = (extra: Partial<Character>): Character => ({
 	...extra
 });
 
-describe('first night, Trouble Brewing', () => {
+describe('first night, First Round', () => {
 	it('runs Dusk, evil info, then characters in sheet order, then Dawn', () => {
 		const inPlay = get(
 			'apothecary',
@@ -316,7 +316,7 @@ describe('evil info left out of a custom order', () => {
 		const seer = homebrew({
 			id: 'palantirseer',
 			name: 'Palantir Seer',
-			ability: 'Once per game, at night, choose a good character: gain that ability.',
+			ability: 'Once per game, at night, pick a Citizen: you have its ability.',
 			firstNightReminder: 'The Palantir Seer may choose a character.'
 		});
 		const result = order({
@@ -367,7 +367,7 @@ describe('homebrew characters', () => {
 	// why. Worded as the Deputy is.
 	it('places homebrew by its ability text beside the official characters most like it', () => {
 		const warden = homebrew({
-			ability: 'Each night*, choose a player (not yourself): they are safe from the Demon tonight.',
+			ability: 'Each night*, choose another player: they are safe from the Demon until dawn.',
 			otherNightReminder: 'The Storm Warden chooses a player.'
 		});
 		const steps = order({
@@ -524,7 +524,7 @@ describe('night stages (the Character builder)', () => {
 	it('suggests a stage from the ability for a character with no place of its own', () => {
 		const guard = homebrew({
 			id: 'guard',
-			ability: 'Each night*, choose a player (not yourself): they are safe from the Demon tonight.',
+			ability: 'Each night*, choose another player: they are safe from the Demon until dawn.',
 			otherNightReminder: 'x'
 		});
 		const place = suggestedNightPlace(guard, 'other', data.nightSheet, data.byId);

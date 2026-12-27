@@ -52,7 +52,7 @@ describe('custom characters', () => {
 	// (Railroad Tycoon), with no bracket in its text.
 	it('change setup through their rules block', () => {
 		const warden: Character = {
-			...homebrew('There are extra Outsiders in play.'),
+			...homebrew('More Outcasts join this town.'),
 			rules: {
 				setupModifier: {
 					summary: '+1 Outsider',

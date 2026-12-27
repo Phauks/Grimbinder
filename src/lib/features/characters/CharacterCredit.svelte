@@ -4,11 +4,11 @@
 	 * 2026-12-25, layout A), and everyone its Workshop item credits for it, by what they did
 	 * (2026-12-26, plan M210).
 	 */
-	import { knownSite, knownSiteScript } from '#lib/core/connectors/known-sites.ts';
 	import { CREDIT_WORKS } from '#lib/core/data/credits.ts';
 	import type { CharacterCredit } from '#lib/core/data/types.ts';
 	import CreditNames from '#lib/features/credits/CreditNames.svelte';
 	import { creditText, workName } from '#lib/features/credits/credit-text.ts';
+	import { linkedSite } from '#lib/features/scripts/linked-scripts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	let { credit }: { credit: CharacterCredit } = $props();
@@ -24,11 +24,7 @@
 	);
 
 	/** The site's name as people know it, else its host. */
-	const site = $derived(
-		credit.page &&
-			(knownSite(knownSiteScript(credit.page)?.item ?? '')?.name ??
-				new URL(credit.page).hostname.replace(/^www\./, ''))
-	);
+	const site = $derived(credit.page && linkedSite(credit.page));
 </script>
 
 {#if credit.by || credit.page || made.length}

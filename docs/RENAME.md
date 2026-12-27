@@ -9,7 +9,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 - [ ] The logo in the app is drawn letters (`src/lib/core/logo/logo-art.ts`), so it can't say a new name by itself: until it is drawn again, the app writes the new name out as text. When it is, set `BRAND.logoSays` to the name it says. Then `npm run moons:sync`, which draws it on the loading screen in `src/app.html` (with another name, that shows the two moons alone), and `npm run brand:pictures`, which draws it at the top of the emails.
 - [ ] The app icon is the logo's two moons, drawn by `scripts/lib/brand-pictures.ts`. For a new one, change `appIcon` there, give the files new names in `BRAND.icons` (installed apps and chat apps keep the picture they have for an address they know), then run `npm run brand:sync` and `npm run brand:pictures` and delete the old files.
 - [ ] The privacy page names the sign-in sender from `BRAND`, so its text changes: change `PRIVACY_VERSION` in `src/lib/core/protocol/account/account-protocol.ts` and set `POLICY_CHANGED.privacy` in `policy-dates.ts` beside it to now.
-- [ ] By hand, for developers only: the titles of `README.md` and `CLAUDE.md`, and the "not affiliated" line at the end of the README.
+- [ ] By hand, for developers only: the titles of `README.md` and `CLAUDE.md`, the "not affiliated" line at the end of the README, its Licence part, and the names and address in `NOTICE.md`.
 - [ ] `npm run verify`. `scripts/brand-files.test.ts` also fails if code spells the name or domain out instead of reading `BRAND` (comments and test examples may).
 
 ## 2. Cloudflare (dashboard, Trevor)

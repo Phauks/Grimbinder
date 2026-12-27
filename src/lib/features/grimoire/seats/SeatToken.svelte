@@ -186,7 +186,7 @@
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
 			believes ? `believes they are the ${believes.character.name}` : '',
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
-			...madAs.map(({ character: mad }) => `mad as the ${mad.name}`),
+			...madAs.map(({ character: mad }) => `bluffing as the ${mad.name}`),
 			// eslint-disable-next-line grim/names-as-badges -- an accessible name, see above
 			pretends ? `fake ${pretends.name}` : '',
 			...custom.map((words) => `also has ${words}`),

@@ -40,7 +40,9 @@ import { readTablePicture } from './table-pictures.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
+import * as joining from './messages/joining.ts';
 import * as messages from './messages/messages.ts';
+import { listChats, type Tell } from './messages/places.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import { RulingDesk } from './rulings/desk.ts';
@@ -177,7 +179,7 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 	}
 
 	listChats(account: string) {
-		return messages.listChats(this.env, account);
+		return listChats(this.env, account);
 	}
 
 	runMessages(account: string, action: MessageAction, body: Record<string, unknown>) {
@@ -230,9 +232,9 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 	}
 
 	/** Nobody is told of a poll or a forum post that goes: its page reads them when it opens. */
-	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
+	async takeDownMessage(chat: string, line: string): Promise<Tell[]> {
 		const ruling = reportedRuling(chat);
-		if (ruling) return rulings.takeDownRuling(this.env, ruling, line);
+		if (ruling) return [await rulings.takeDownRuling(this.env, ruling, line)];
 		const post = reportedPost(chat, line);
 		const poll = reportedPoll(chat, line);
 		if (post) {
@@ -241,15 +243,15 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 			if (!post.reply) await localReports(this.env).removePost(post.n);
 		} else if (poll) await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
 		else return reported.takeDownMessage(this.env, chat, line);
-		return { to: [], event: { type: 'list' } };
+		return [];
 	}
 
 	leaveGroupChat(code: string, account: string) {
-		return messages.leaveGroupChat(this.env, code, account);
+		return joining.leaveGroupChat(this.env, code, account);
 	}
 
 	endGroupChat(code: string) {
-		return messages.endGroupChat(this.env, code);
+		return joining.endGroupChat(this.env, code);
 	}
 
 	exportMessages(account: string) {

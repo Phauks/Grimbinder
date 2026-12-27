@@ -18,6 +18,7 @@ import {
 	type WorkshopGameNames,
 	type WorkshopGameNamesList
 } from '#lib/core/workshop/workshop-game-names.ts';
+import { WORKSHOP_OUTSIDE_API, type WorkshopOutside } from '#lib/core/workshop/workshop-outside.ts';
 import { type BlockedWork, WORKSHOP_BLOCKED_API } from '#lib/core/workshop/workshop-blocked.ts';
 import type { AiPart } from '#lib/core/workshop/workshop-ai.ts';
 import {
@@ -78,6 +79,9 @@ export async function fetchItems(): Promise<WorkshopItem[]> {
 export async function fetchGameNames(): Promise<WorkshopGameNames[]> {
 	return (await call<WorkshopGameNamesList>(WORKSHOP_GAME_NAMES_API)).games;
 }
+
+/** What converters and connectors say of other makers' games and script sites. */
+export const fetchOutside = (): Promise<WorkshopOutside> => call(WORKSHOP_OUTSIDE_API);
 
 /** An item's page; undefined when it was taken down. */
 export async function fetchItemPage(id: string): Promise<WorkshopPage | undefined> {

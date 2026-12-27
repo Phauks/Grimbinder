@@ -40,7 +40,7 @@
 		bluffSetLabel,
 		charactersReallyInPlay,
 		DEMON_SET,
-		LUNATIC_SET,
+		BELIEVER_SET,
 		believerInPlay,
 		setBluffs
 	} from './bluffs.ts';
@@ -116,7 +116,7 @@
 	 * 2026-11-04: made for them, and the Storyteller can still add more). These are cleared,
 	 * never deleted.
 	 */
-	const fixedSets = $derived(believer ? LUNATIC_SET + 1 : 1);
+	const fixedSets = $derived(believer ? BELIEVER_SET + 1 : 1);
 	const fixed = (set: number) => set < fixedSets;
 	// The fixed sets, then any others the Storyteller added (Trevor, 2026-10-16).
 	const sets = $derived(

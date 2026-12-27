@@ -37,6 +37,7 @@ import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
 import { scriptGame } from './script-game.ts';
 import { withNamedCharacters } from './script-ids.ts';
+import { inTypeWords } from './ruleset/type-text.ts';
 import { MAIN_GAME } from './ruleset/main-game.ts';
 import { suggest } from './script-suggest.ts';
 import {
@@ -374,7 +375,9 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	// A Demon is needed only in a game that has one (Clocktower's or a game naming the type).
 	const hasDemonType = rulesetOf({ meta }).types.some((t) => t.id === 'demon');
 	if (hasDemonType && !characters.some((c) => c.type === 'demon')) {
-		problems.push(warn('Script', 'The script has no Demon.'));
+		problems.push(
+			warn('Script', inTypeWords('The script has no {demon_one}.', rulesetOf({ meta })))
+		);
 	}
 
 	const script: LoadedScript = {
@@ -571,7 +574,7 @@ function loadHomebrew(
 	}
 	if (character.ability.length > 250 || character.name.length > 30)
 		problems.push(
-			info(where, `${character.name}: name or ability is longer than TPI's tools allow.`)
+			info(where, `${character.name}: name or ability is longer than other tools allow.`)
 		);
 	return withSpecialParts(character);
 }

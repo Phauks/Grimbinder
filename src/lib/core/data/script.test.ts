@@ -123,7 +123,7 @@ describe('TPI script shapes', () => {
 			{ characters: ['stormwarden', 'cardreader'], reason: 'Odd.' }
 		]);
 		expect(warnings(result).map((w) => w.message)).toContain(
-			'Ignored a jinx without both an id and a reason.'
+			'Ignored an entry in "jinxes" without both an id and a reason.'
 		);
 	});
 
@@ -292,7 +292,7 @@ describe('odd homebrew shapes (PG 190, PG 195)', () => {
 
 	it('warns when a script has no Demon', () => {
 		const result = loadScript(['cardcounter', 'pianoplayer'], data);
-		expect(warnings(result).map((w) => w.message)).toContain('The script has no Demon.');
+		expect(warnings(result).map((w) => w.message)).toContain('The script has no Beast.');
 	});
 
 	it('uses the first of two _meta entries', () => {

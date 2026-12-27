@@ -62,7 +62,7 @@ export const WINS_ALONE_WORDS = {
 	},
 	'winsAlone.aliveAtMost': {
 		label: 'At most this many alive',
-		about: 'Travellers do not count.'
+		about: '{traveller_many} do not count.'
 	},
 	'winsAlone.noneAlive': {
 		label: 'No other living player is'

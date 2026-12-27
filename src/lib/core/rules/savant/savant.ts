@@ -34,7 +34,7 @@ import {
 import { reliability } from '#lib/core/rules/night/info/reliability.ts';
 
 import {
-	hasLabel,
+	mustBluff,
 	seatOf,
 	sideBySide,
 	text,
@@ -297,14 +297,8 @@ function whyOf(
 			: sideBySide(f, f.savant);
 		facts.push(seatsFact(f, [text('Beside you')], near));
 	}
-	if (/\bmad\b/i.test(words)) {
-		facts.push(
-			seatsFact(
-				f,
-				[text('Mad')],
-				f.seats.filter((s) => hasLabel(f, s, 'Mad'))
-			)
-		);
+	if (/\bbluff\b/i.test(words)) {
+		facts.push(seatsFact(f, [text('Has to bluff')], mustBluff(f)));
 	}
 	return facts;
 }

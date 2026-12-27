@@ -70,7 +70,7 @@ test('someone watching guesses who is evil, and everyone sees it once the game i
 	await page.getByTestId('game-over').tap();
 	await page.getByRole('menuitem', { name: 'Share grim' }).tap();
 	await page
-		.getByRole('alertdialog', { name: 'Share the grimoire?' })
+		.getByRole('alertdialog', { name: 'Share the binder?' })
 		.getByRole('button', { name: 'Confirm', exact: true })
 		.tap();
 	const final = theo.getByRole('dialog', { name: 'Final binder' });

@@ -455,7 +455,7 @@
 
 <Dialog
 	bind:open={choosingOpen}
-	title={choosing === 'exclude' ? t('scripts.botc.leavesOut') : t('scripts.botc.includes')}
+	title={choosing === 'exclude' ? t('scripts.site.leavesOut') : t('scripts.site.includes')}
 	size="full"
 >
 	{#if choosing}
@@ -470,7 +470,7 @@
 		/>
 	{/if}
 	{#snippet actions()}
-		<Button variant="accent" onclick={() => (choosingOpen = false)}>{t('scripts.botc.done')}</Button
+		<Button variant="accent" onclick={() => (choosingOpen = false)}>{t('scripts.site.done')}</Button
 		>
 	{/snippet}
 </Dialog>

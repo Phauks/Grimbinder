@@ -102,11 +102,10 @@ export const CHARACTERS_DECIDERS: Deciders<
 		const jinxed = jinxForbidsBecoming(game, seat.seatId, character.id, ctx.characters);
 		if (jinxed) {
 			const other = ctx.characters.get(jinxed)?.name ?? jinxed;
-			warn(
-				'jinxed-character',
-				`${character.name} and ${other} are jinxed: only one of them can be in play.`,
-				[character.id, jinxed]
-			);
+			warn('jinxed-character', `${character.name} and ${other} can’t both be in play.`, [
+				character.id,
+				jinxed
+			]);
 		}
 		// The host picks a late player's team where the game says so.
 		const typeDefault = hostPicksTeam(game, seat, character.type)
@@ -250,7 +249,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 			const via = ctx.characters.get(stays.via)?.name ?? stays.via;
 			warn(
 				'jinxed-alignment',
-				`${via} and ${ability} are jinxed: this player can't turn good by the ${ability} ability`,
+				`${via} and ${ability}: this player can't turn good by the ${ability} ability`,
 				[stays.via, stays.characterId]
 			);
 		}
@@ -276,7 +275,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 			if (barredAbilities(via.id, game.script, ctx.characters).includes(given.id))
 				warn(
 					'jinxed-ability',
-					`${via.name} and ${given.name} are jinxed: the ${via.name} cannot give that ability`,
+					`${via.name} and ${given.name}: the ${via.name} cannot give that ability`,
 					[via.id, given.id]
 				);
 			// An ability meant for the Storyteller goes to a player only by a jinx that sends it
@@ -290,7 +289,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 					given.id
 				]);
 			if (toMinion && typeOf(game, seat.seatId, ctx.characters) !== 'minion')
-				warn('not-minion', `${via.name} and ${given.name} are jinxed: {minion_a} gains it`, [
+				warn('not-minion', `${via.name} and ${given.name}: {minion_a} gains it`, [
 					via.id,
 					given.id
 				]);
@@ -319,7 +318,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 			if (givenInstead(via.id, given.id, game.script, ctx.characters))
 				warn(
 					'jinxed-ability',
-					`${via.name} and ${given.name} are jinxed: the Storyteller does not gain that ability`,
+					`${via.name} and ${given.name}: the Storyteller does not gain that ability`,
 					[via.id, given.id]
 				);
 		}

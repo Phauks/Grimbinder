@@ -22,7 +22,7 @@
 		bluffSetLabel,
 		charactersReallyInPlay,
 		DEMON_SET,
-		LUNATIC_SET,
+		BELIEVER_SET,
 		showableBluffSets
 	} from '#lib/features/bluffs/bluffs.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
@@ -185,7 +185,7 @@
 				});
 			return out;
 		}
-		const bluffs = game.bluffs[LUNATIC_SET] ?? [];
+		const bluffs = game.bluffs[BELIEVER_SET] ?? [];
 		return [
 			{
 				key: 'minions',
@@ -199,9 +199,9 @@
 				key: 'bluffs',
 				title: text('not-in-play'),
 				set: bluffSetLabel(
-					LUNATIC_SET,
+					BELIEVER_SET,
 					characters.get(believerId)?.name,
-					game.bluffNames[LUNATIC_SET]
+					game.bluffNames[BELIEVER_SET]
 				),
 				characterIds: bluffs,
 				showCharacters: bluffs,

@@ -469,7 +469,7 @@ describe('custom characters', () => {
 			id: 'decoy',
 			name: 'Decoy',
 			team: 'townsfolk',
-			ability: 'If you die at night, another player might die instead.',
+			ability: 'When you would die at night, somebody else may die for you.',
 			rules: { redirectsKill: { from: 'any' } }
 		});
 		expect(killRedirect(g, seats[0], all, 'other')).toEqual({

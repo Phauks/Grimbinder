@@ -31,5 +31,5 @@ export const bluffs = {
 	'bluffs.notDone': 'Not done',
 	'bluffs.note': 'Note',
 	'bluffs.demo': '{demon_one} bluffs',
-	'bluffs.demoLunatic': '{demon_one} bluffs (Pretender game)'
+	'bluffs.demoBeliever': '{demon_one} bluffs (Pretender game)'
 } as const;

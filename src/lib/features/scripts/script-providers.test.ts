@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botcScriptSource } from '#lib/core/testing/site-source.ts';
 import { testGameData } from '#lib/core/testing/game-data.ts';
-import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
+import { NUMBERED_LINKS_ITEM } from '#lib/core/connectors/numbered-links.ts';
 import {
 	isSpecificPage,
 	SAVED_SCRIPT_VERSION,
@@ -76,7 +76,7 @@ describe('script providers', () => {
 				haystack: '',
 				number: 42
 			},
-			target: { kind: 'connector', item: BOTC_SCRIPTS.item, number: 42, version }
+			target: { kind: 'connector', item: NUMBERED_LINKS_ITEM, number: 42, version }
 		});
 		expect(matchesSaved(saved, row('1.2.0'))).toBe(true);
 		expect(matchesSaved(saved, row('1.3.0'))).toBe(false);

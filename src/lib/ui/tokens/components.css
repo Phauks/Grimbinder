@@ -37,6 +37,12 @@
 	/* The light from below behind a game's pictures (Home's game tiles). */
 	--stage-light: color-mix(in srgb, var(--heading) 22%, transparent);
 
+	/* Brass in the light and in shadow, and the edge of a cream face: the vote's clock (SaloonFace). */
+	--brass-light: color-mix(in oklab, var(--heading) 45%, white);
+	--brass-dark: color-mix(in oklab, var(--heading) 62%, black);
+	--brass-deep: color-mix(in oklab, var(--heading) 42%, black);
+	--clock-face-edge: color-mix(in oklab, var(--token-face) 80%, var(--heading));
+
 	/* The dark side of a moon in the colour of the text round it (Spinner), solid. */
 	--moon-dark-side: color-mix(in srgb, currentColor 28%, var(--surface));
 

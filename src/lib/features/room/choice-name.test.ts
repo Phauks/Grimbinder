@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { choiceName, mixesGames } from './choice-name.ts';
 
 const parts = {
 	scripts: [
-		{ value: 'tb', label: 'Trouble Brewing' },
+		{ value: 'tb', label: 'First Round' },
 		{ value: 'collection:classic-werewolf', label: 'Classic Werewolf' }
 	],
 	modes: [{ value: 'sushi-buffet', label: 'Sushi Buffet (Beta)' }],
@@ -25,12 +26,13 @@ describe('a room vote choice’s name', () => {
 		];
 		expect(mixesGames(ballot)).toBe(false);
 		expect(ballot.map((c) => choiceName(c, parts, false))).toEqual([
-			'Trouble Brewing · +1',
+			'First Round · +1',
 			'Sushi Buffet (Beta)'
 		]);
 	});
 
 	it('names the game of a choice of only rules on a ballot of more than one game', () => {
+		outside.show({ games: [{ id: 'botc', name: 'Clocktower' }], sites: [] });
 		const ballot = [
 			{ game: 'botc', script: 'tb', rules: ['plus-one'] },
 			{ game: 'botc', mode: 'sushi-buffet', rules: [] },
@@ -40,9 +42,9 @@ describe('a room vote choice’s name', () => {
 		];
 		expect(mixesGames(ballot)).toBe(true);
 		expect(ballot.map((c) => choiceName(c, parts, true))).toEqual([
-			'Trouble Brewing · +1',
+			'First Round · +1',
 			'Sushi Buffet (Beta)',
-			'Blood on the Clocktower · +1',
+			'Clocktower · +1',
 			'Classic Werewolf',
 			'Mafia'
 		]);

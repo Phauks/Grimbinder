@@ -49,7 +49,7 @@ describe('imagePdf', () => {
 		{ jpeg: jpeg(100, 130), paperMm: [215.9, 279.4] as const, marginMm: 10 },
 		{ jpeg: jpeg(100, 140, 1), paperMm: [215.9, 279.4] as const, marginMm: 10 }
 	];
-	const file = imagePdf(pages, { title: 'Trouble Brewing', author: 'The Pandemonium Institute' });
+	const file = imagePdf(pages, { title: 'First Round', author: 'The Pandemonium Institute' });
 	const pdf = text(file);
 
 	it('is a PDF with one page per picture', () => {

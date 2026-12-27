@@ -499,7 +499,7 @@ export const THEME_GUIDE: FileGuide = {
 				focus: color('The ring round what the keyboard is on.'),
 				button: color('Every other button.'),
 				onButton: color('Words on a button.'),
-				traveller: color('The Traveller type’s band.'),
+				traveller: color('The band of players who join late.'),
 				onTraveller: color('Words on that band.'),
 				tokenRim: color('The edge of a token.'),
 				flower: color('The setup flower on a token.'),

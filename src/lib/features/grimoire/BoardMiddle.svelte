@@ -32,7 +32,9 @@
 	const seats = $derived(
 		votes.seats.map((s) => ({
 			seatId: s.seatId,
-			name: seatName(game, s.seatId)
+			name: seatName(game, s.seatId),
+			dead: s.dead,
+			notInPlay: s.notInPlay
 		}))
 	);
 	const block = $derived.by(() => {
@@ -53,6 +55,7 @@
 {#if votes.vote}<VoteOnBoard
 		vote={votes.vote}
 		{seats}
+		{block}
 		{points}
 		{size}
 		{board}

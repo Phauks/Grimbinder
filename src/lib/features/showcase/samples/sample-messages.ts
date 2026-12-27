@@ -4,6 +4,7 @@ import {
 	pinLine,
 	reactLine,
 	type ChatCard,
+	type ChatEvent,
 	type ChatLine
 } from '#lib/core/sync/chat-lines.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
@@ -29,6 +30,11 @@ const line = (from: string, before: number, text: string, extra: Extra = {}): Ch
 	scope: ACCOUNT_SCOPE,
 	...extra
 });
+/** A line that says something happened. */
+const happened = (from: string, before: number, event: ChatEvent, text = ''): ChatLine => ({
+	...line(from, before, text),
+	event
+});
 const ANA = 'sample-chat-ana';
 const TABLE = 'sample-chat-table';
 
@@ -53,10 +59,15 @@ const lines: Record<string, ChatLine[]> = {
 		line('Ana', 19 * MINUTE, 'Lanterns Out', { card: 'script' as ChatCard })
 	],
 	[TABLE]: [
+		happened('Ben', 3 * DAY, { kind: 'started', who: [you.id, idOf('Ana')] }),
+		happened(you.id, 3 * DAY - HOUR, { kind: 'joined' }),
+		happened('Ana', 3 * DAY - 2 * HOUR, { kind: 'joined' }),
 		line('Ben', 2 * DAY, 'Friday at seven, my place. Bring snacks.', {
 			pinned: true,
 			reactions: { '👍': [idOf('Ana'), idOf('Cat'), you.id] }
 		}),
+		happened('Ben', DAY + 2 * HOUR, { kind: 'asked', who: [idOf('Cat')], history: true }),
+		happened('Cat', DAY + HOUR, { kind: 'joined' }),
 		line('Cat', DAY, 'I can run the first game if nobody else wants to.'),
 		line('Ben', 3 * HOUR, 'Please do. I want to play for once.', {
 			reactions: { '❤️': [idOf('Cat')] }
@@ -66,7 +77,7 @@ const lines: Record<string, ChatLine[]> = {
 };
 
 const chat = (from: Omit<AccountChat, 'last' | 'lastFrom' | 'lastIn'>): AccountChat => {
-	const last = lines[from.id].at(-1);
+	const last = lines[from.id].findLast((one) => !one.event);
 	const lastFrom = [...from.people, you].find((one) => one.id === last?.from);
 	return { ...from, last, lastIn: from.id, ...(lastFrom ? { lastFrom } : {}) };
 };
@@ -91,6 +102,7 @@ interface Asked {
 	chat?: string;
 	ids?: string[];
 	name?: string;
+	from?: string;
 	line?: string;
 	text?: string;
 	replyTo?: string;
@@ -110,7 +122,23 @@ const update = (id: string, patch: Partial<AccountChat>): MessagesResponse => {
 	return { chats };
 };
 
-function start(ids: readonly string[], name: string): StartedChat {
+/** Your last line says what you just did; the people asked in haven't answered. */
+function say(id: string, event: ChatEvent, text = ''): void {
+	lines[id] = [...lines[id], happened(you.id, 0, event, text)];
+}
+
+function add(id: string, ids: readonly string[]): MessagesResponse {
+	const held = chats.find((one) => one.id === id);
+	say(id, { kind: 'asked', who: [...ids], history: true });
+	return update(id, {
+		people: [...(held?.people ?? []), ...ids.map((one) => person(nameOf(one)))],
+		waiting: [...(held?.waiting ?? []), ...ids]
+	});
+}
+
+function start(picked: readonly string[], name: string, from?: string): StartedChat {
+	const here = chats.find((one) => one.id === from)?.people.map((one) => one.id) ?? [];
+	const ids = [...new Set([...picked, ...here])];
 	const found =
 		ids.length === 1 && chats.find((one) => one.kind === 'pair' && one.people[0]?.id === ids[0]);
 	if (found) return { chats, chat: found.id };
@@ -118,7 +146,9 @@ function start(ids: readonly string[], name: string): StartedChat {
 	lines[id] = [];
 	const people = ids.map((one) => person(nameOf(one)));
 	const kind = ids.length === 1 ? 'pair' : 'several';
-	chats = [{ id, kind, name, people, members: ids.length + 1, unread: 0 }, ...chats];
+	if (kind === 'several') say(id, { kind: 'started', who: ids });
+	const waiting = kind === 'several' ? { waiting: ids, members: 1 } : { members: 2 };
+	chats = [{ id, kind, name, people, unread: 0, ...waiting }, ...chats];
 	return { chats, chat: id };
 }
 
@@ -127,7 +157,7 @@ export function actOnMessages(
 	action: MessageAction,
 	{ chat: id = '', line: on = '', ...asked }: Asked
 ): MessagesResponse | StartedChat | OpenedChat | SentLine | object | undefined {
-	if (action === 'start') return start(asked.ids ?? [], asked.name ?? '');
+	if (action === 'start') return start(asked.ids ?? [], asked.name ?? '', asked.from);
 	const held = lines[id];
 	if (!held) return undefined;
 	switch (action) {
@@ -153,7 +183,7 @@ export function actOnMessages(
 			return change(id, pinLine(held, on, !!asked.on), on);
 		case 'delete': {
 			lines[id] = held.filter((one) => one.id !== on);
-			const last = lines[id].at(-1);
+			const last = lines[id].findLast((one) => !one.event);
 			update(id, { last });
 			return {};
 		}
@@ -162,6 +192,11 @@ export function actOnMessages(
 			return {};
 		case 'notify':
 			return update(id, { notify: asked.on ? true : undefined });
+		case 'add':
+			return add(id, asked.ids ?? []);
+		case 'name':
+			say(id, { kind: 'named' }, asked.name);
+			return update(id, { name: asked.name ?? '' });
 		case 'leave':
 			chats = chats.filter((one) => one.id !== id);
 			return { chats };

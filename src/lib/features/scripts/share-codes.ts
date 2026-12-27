@@ -6,7 +6,7 @@
 import { toHex } from '#lib/core/codes/hash.ts';
 import { scriptToJson, type LoadedScript } from '#lib/core/data/index.ts';
 import type { SiteScript } from '#lib/core/connectors/connector-versions.ts';
-import { BOTC_SCRIPTS } from '#lib/core/connectors/known-sites.ts';
+import { NUMBERED_LINKS_ITEM } from '#lib/core/connectors/numbered-links.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson, fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -60,16 +60,16 @@ export interface ShareTarget {
 	lasting: string;
 }
 
-/** The script's number and version, when it is one on BotC Scripts, which a link can name. */
-function botcScriptOf(source: ScriptSource): SiteScript | undefined {
-	if (source.kind !== 'connector' || source.item !== BOTC_SCRIPTS.item) return undefined;
+/** The script's number and version, when it is on the site whose scripts a link can name by number. */
+function numberedScriptOf(source: ScriptSource): SiteScript | undefined {
+	if (source.kind !== 'connector' || source.item !== NUMBERED_LINKS_ITEM) return undefined;
 	const { number, version } = source;
 	return number === undefined ? undefined : { number, ...(version ? { version } : {}) };
 }
 
 /** The share hash that never expires: a code's stored copy goes after 30 days unopened. */
 export async function lastingHash(saved: Shareable): Promise<string> {
-	const onSite = botcScriptOf(saved.source);
+	const onSite = numberedScriptOf(saved.source);
 	if (onSite) return sharedRefHash({ kind: 'botcscripts', ref: onSite });
 	return sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(saved.json) });
 }
@@ -188,7 +188,7 @@ export async function shareTargetFor(
 ): Promise<ShareTarget> {
 	const link = (ref: LinkedRef) => `${origin}${path}${sharedRefHash(ref)}`;
 	const [offline, lasting] = await Promise.all([offlineCode(origin, saved), lastingHash(saved)]);
-	const onSite = botcScriptOf(saved.source);
+	const onSite = numberedScriptOf(saved.source);
 	if (onSite) return { url: link({ kind: 'botcscripts', ref: onSite }), offline, lasting };
 	try {
 		const code = await codeFor(saved);
@@ -205,7 +205,7 @@ export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 		case 'moved':
 			throw new ScriptFetchError(t('scripts.error.shareMoved'));
 		case 'botcscripts':
-			return fetchLinkTarget({ kind: 'connector', item: BOTC_SCRIPTS.item, ...ref.ref }, '');
+			return fetchLinkTarget({ kind: 'connector', item: NUMBERED_LINKS_ITEM, ...ref.ref }, '');
 		case 'code':
 			return fetchSharedCode(ref.code);
 		case 'inline':
@@ -256,7 +256,7 @@ export async function shareTargetFromHash(hash: string, origin: string): Promise
  */
 export async function printLinkFor(saved: Shareable, origin: string): Promise<string | undefined> {
 	const lasting = await printedLink(origin, {
-		botcscripts: botcScriptOf(saved.source),
+		botcscripts: numberedScriptOf(saved.source),
 		json: saved.json
 	});
 	if (lasting) return lasting;

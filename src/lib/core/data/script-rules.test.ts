@@ -149,7 +149,7 @@ describe("the script's rules block (bootleggerRules)", () => {
 		const loaded = withBlock({ demonAttack: { target: 'script-order' } }, [' ']);
 		expect(loaded.script?.meta.bootleggerRules).toBeUndefined();
 		expect(loaded.problems.map((p) => p.message)).toEqual([
-			'Ignored the homebrew rules block (bootleggerRules): it needs bootlegger lines.'
+			'Ignored "bootleggerRules": it needs "bootlegger" lines.'
 		]);
 	});
 

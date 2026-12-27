@@ -286,7 +286,7 @@ describe('Duellist', () => {
 				id: 'greataunt',
 				name: 'Great Aunt',
 				team: 'townsfolk',
-				ability: 'You start knowing a good player. If the Demon kills them, you die too.',
+				ability: 'You start knowing a nephew. When the Demon kills your nephew, you die.',
 				reminders: ['Nephew'],
 				rules: { deathCheck: { kind: 'marked-killed-by-demon', token: 'Nephew' } }
 			},

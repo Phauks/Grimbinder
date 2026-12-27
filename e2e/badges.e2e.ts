@@ -26,7 +26,7 @@ test('opening a character shows its summary and jinxes, with nothing fetched', a
 	await expect(sections.getByRole('button', { name: 'Summary' })).toBeVisible({ visible: wide });
 	// Clashes lists TPI's (the Hexer has none).
 	await sections.getByRole('button', { name: 'Clashes' }).tap();
-	await expect(dialog.getByTestId('jinx-section')).toContainText('No jinxes');
+	await expect(dialog.getByTestId('jinx-section')).toContainText('No clashes');
 	await expect(reminders).toBeInViewport();
 	expect(fetched).toEqual([]);
 });

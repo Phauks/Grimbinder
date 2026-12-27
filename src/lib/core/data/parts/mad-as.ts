@@ -21,8 +21,8 @@ export type MadAsWho = (typeof MAD_AS_WHO)[number];
 export const madAs = partWords(
 	specPart(
 		'day',
-		'Mad as',
-		'The character a player is mad as, found by its token.',
+		'Bluffing as',
+		'The character a player must say they are, found by its token.',
 		// With `mad: "carrier"`: `choose`, the types the character is chosen from, and
 		// `characters`, characters it may also be, whatever their type.
 		obj({
@@ -49,7 +49,7 @@ export const madAs = partWords(
 			label: 'Reminder'
 		},
 		mad: {
-			label: 'Who is mad',
+			label: 'Who is bluffing',
 			names: {
 				carrier: 'The player with the reminder',
 				self: 'Its own player'

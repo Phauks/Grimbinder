@@ -19,7 +19,7 @@ import type { AccountEnv } from '../account/objects.ts';
 import { fail, json, type FriendsEnv } from '../friends/routes.ts';
 import { pushToPhones, type PushEnv } from '../push.ts';
 import type { AccountLine } from './line.ts';
-import type { Tell } from './messages.ts';
+import type { Tell } from './places.ts';
 import type { NewLine } from './push.ts';
 import { refuseWords } from '../stopped-words.ts';
 
@@ -119,11 +119,16 @@ export async function handleMessages(
 		if (refused) return refused;
 		const answer = await env.DATA.runMessages(auth.userId, action, body);
 		if (!answer.ok) return fail(answer.status, answer.error);
-		const { tell, push } = answer;
+		const { tell, also = [], push } = answer;
+		// After the list: that brings the names the line is about.
+		const all = async () => {
+			if (tell) await tellAll(env, tell);
+			for (const each of also) await tellAll(env, each);
+		};
 		if (tell && push) {
 			// The message itself was sent: only the notification is missed.
 			later(tellAndPush(env, tell, push).catch((e) => console.error('Message push', e)));
-		} else if (tell) later(tellAll(env, tell));
+		} else if (tell) later(all());
 		if (action === 'open-card') return json(await whileOpen(env, answer.body as OpenedCard));
 		return json(answer.body);
 	} catch (e) {

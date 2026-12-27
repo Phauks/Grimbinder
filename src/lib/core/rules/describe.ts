@@ -6,6 +6,7 @@
  */
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import { isSeatable } from '#lib/core/data/character-type.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type {
 	DayCondition,
 	DayReminderSpec,
@@ -27,7 +28,7 @@ const KNOWN_KEYS = new Set([
 	'day'
 ]);
 
-/** "killed by the Demon", "executed", "killed by the Assassin". */
+/** "killed by the Beast", "executed", "killed by the Hired Gun". */
 export function describeCause(
 	cause: DeathCauseMatch,
 	name: (id: CharacterId) => string = (id) => id
@@ -38,7 +39,7 @@ export function describeCause(
 		case 'exile':
 			return 'exiled';
 		case 'demon':
-			return 'killed by the Demon';
+			return inTypeWords('killed by the {demon_one}');
 		case 'other':
 			return 'died some other way';
 		default:
@@ -98,7 +99,7 @@ export function describeWhen(
 	if (when.day !== undefined) parts.push(`it is day ${when.day}`);
 	if (when.minAlive !== undefined)
 		parts.push(
-			`at least ${when.minAlive} players are alive${when.notTravellers ? ', not counting Travellers' : ''}`
+			`at least ${when.minAlive} players are alive${when.notTravellers ? inTypeWords(', not counting {traveller_many}') : ''}`
 		);
 	for (const [key, value] of Object.entries(when)) {
 		if (!KNOWN_KEYS.has(key)) parts.push(`${key}: ${JSON.stringify(value)}`);

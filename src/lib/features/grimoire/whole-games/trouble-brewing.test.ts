@@ -1,10 +1,10 @@
 /**
- * A whole Trouble Brewing game, night by night, through the engine (M42): the night order the
+ * A whole First Round game, night by night, through the engine (M42): the night order the
  * board walks, who wakes, what the info steps allow, which reminders come off on time, which
  * deaths happen, and how the game ends. Each character has its own tests; this finds what goes
  * wrong between them over a game (Trevor, 2026-11-03: "Whole-game run-throughs").
  *
- * Rules: Trouble Brewing and each character's page.
+ * Rules: First Round and each character's page.
  */
 import { describe, expect, it } from 'vitest';
 import { toScript } from '#lib/core/data/index.ts';
@@ -59,7 +59,7 @@ function holders(s: Scenario, id: string): SeatId[] {
 const labels = (s: Scenario, ref: string) =>
 	s.game.seats[s.seat(ref)].reminders.map((r) => `${r.characterId}:${r.label}`);
 
-describe('a Trouble Brewing game (M42)', () => {
+describe('a First Round game (M42)', () => {
 	const setup = scenario(cast, { script }).reminder('deputy', 'cardreader', 'Red Herring');
 
 	// ── Night 1 ──
@@ -194,7 +194,7 @@ const cast2 = [
 	'outlaw'
 ];
 
-describe('a Trouble Brewing game with registration and a star pass (M42)', () => {
+describe('a First Round game with registration and a star pass (M42)', () => {
 	// The Sheriff's player is the Drunk.
 	const setup = scenario(cast2, { script }).drunk('sheriff');
 

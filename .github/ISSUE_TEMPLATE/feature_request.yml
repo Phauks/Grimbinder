@@ -27,7 +27,7 @@ body:
     id: characters
     attributes:
       label: Characters or rules involved
-      description: Character names, jinxes or wiki pages, if any.
+      description: Character names, clashes or games, if any.
   - type: input
     id: build
     attributes:

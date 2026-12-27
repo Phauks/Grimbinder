@@ -149,7 +149,7 @@ test('the Stage Manager step records whom the player is mad as, marked ! by thei
 	await placeFromStep(page, step, 2);
 	await row.getByRole('button', { name: 'Choose' }).tap();
 	await page
-		.getByRole('dialog', { name: 'Mad as' })
+		.getByRole('dialog', { name: 'Bluffing as' })
 		.getByRole('button', { name: 'Snake Oil Seller', exact: true })
 		.tap();
 	await expect(row).toContainText('Snake Oil Seller');
@@ -157,14 +157,14 @@ test('the Stage Manager step records whom the player is mad as, marked ! by thei
 	await page.keyboard.press('Escape');
 	await expect(seat(page, 2).getByTestId('mad-as-character')).toHaveAttribute(
 		'title',
-		'Mad as the Snake Oil Seller'
+		'Bluffing as the Snake Oil Seller'
 	);
-	await expect(seat(page, 2)).toHaveAttribute('aria-label', /mad as the Snake Oil Seller/);
+	await expect(seat(page, 2)).toHaveAttribute('aria-label', /bluffing as the Snake Oil Seller/);
 	// Tapping the small token says it in words (Trevor, 2026-11-03); its reminder can be held
 	// from there, as a tap on the token itself would.
 	await seat(page, 2).getByTestId('mad-as-character').tap();
 	const words = page.getByRole('dialog', { name: 'Seat 2' });
-	await expect(words.getByTestId('seat-marks')).toContainText('Is mad as this character');
+	await expect(words.getByTestId('seat-marks')).toContainText('Is bluffing as this character');
 	await expect(words.getByTestId('seat-marks')).toContainText('Snake Oil Seller');
 	await words.getByRole('button', { name: 'Hold reminder' }).tap();
 	await expect(words).toBeHidden();

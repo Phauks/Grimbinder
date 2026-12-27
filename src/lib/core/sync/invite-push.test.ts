@@ -58,16 +58,16 @@ describe('invite notification devices', () => {
 
 describe('invite push message', () => {
 	it('carries the Storyteller and script, never a room code', () => {
-		const message = invitePushMessage('ann', '  Trouble Brewing ');
-		expect(message).toEqual({ type: 'friend-invite', from: 'ann', title: 'Trouble Brewing' });
+		const message = invitePushMessage('ann', '  First Round ');
+		expect(message).toEqual({ type: 'friend-invite', from: 'ann', title: 'First Round' });
 		expect(Object.keys(message)).not.toContain('code');
 		expect(invitePushMessage(null, 'x'.repeat(500)).title).toHaveLength(100);
 	});
 
 	it('words the notification, with or without a script or username', () => {
-		expect(inviteNotification(invitePushMessage('ann', 'Trouble Brewing'), words)).toEqual({
+		expect(inviteNotification(invitePushMessage('ann', 'First Round'), words)).toEqual({
 			title: 'Game invite',
-			body: 'ann invites you to Trouble Brewing'
+			body: 'ann invites you to First Round'
 		});
 		expect(inviteNotification(invitePushMessage(null, ''), words).body).toBe(
 			'A friend invites you to their game'
@@ -88,20 +88,20 @@ describe('group game push message', () => {
 	};
 
 	it('carries the Storyteller, group and script, never a code', () => {
-		const message = groupGamePushMessage('ann', ' Board game cafe ', 'Trouble Brewing ');
+		const message = groupGamePushMessage('ann', ' Board game cafe ', 'First Round ');
 		expect(message).toEqual({
 			type: 'group-game',
 			from: 'ann',
 			group: 'Board game cafe',
-			title: 'Trouble Brewing'
+			title: 'First Round'
 		});
 		expect(Object.keys(message)).not.toContain('code');
 	});
 
 	it('titles the notification with the group, with or without a script or username', () => {
 		expect(
-			groupGameNotification(groupGamePushMessage('ann', 'Cafe', 'Trouble Brewing'), groupWords)
-		).toEqual({ title: 'Cafe', body: 'ann started Trouble Brewing' });
+			groupGameNotification(groupGamePushMessage('ann', 'Cafe', 'First Round'), groupWords)
+		).toEqual({ title: 'Cafe', body: 'ann started First Round' });
 		expect(groupGameNotification(groupGamePushMessage(null, 'Cafe', ''), groupWords).body).toBe(
 			'Someone started a game'
 		);
