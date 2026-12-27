@@ -119,7 +119,7 @@ export class RoomPlayer {
 	#keeping: Promise<unknown> = Promise.resolve();
 	readonly code: string;
 	readonly #socket: RoomSocket;
-	readonly #key = deviceKey();
+	readonly #key: string;
 	/** The look last sent, and the picture uploaded for which game, so neither repeats. */
 	#lastLook: string | undefined;
 	#uploaded: { game: string; image: Blob; hash: Promise<string> } | undefined;
@@ -170,6 +170,7 @@ export class RoomPlayer {
 
 	constructor(code: string) {
 		this.code = code;
+		this.#key = deviceKey(code);
 		setLastRoom(code);
 		/** Joining counts once: not each time this phone comes back to the room. */
 		let joining = !recentRooms().some((room) => room.code === code);
@@ -196,6 +197,8 @@ export class RoomPlayer {
 						toast(t('open-table.did.scripts-on'), undefined, 8000);
 					return this.onTable?.(m);
 				}
+				// Gone on in our app or their browser: they may come back to it as it was.
+				if (m.type === 'refused' && m.reason === 'moved') return;
 				if (m.type === 'refused' || m.type === 'closed') {
 					this.waiting = undefined;
 					heardLines.leave(code);

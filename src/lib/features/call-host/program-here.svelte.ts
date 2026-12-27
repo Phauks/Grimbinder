@@ -4,7 +4,8 @@
  */
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { programPath, type ProgramSystem } from '#lib/core/sync/call-host.ts';
-import { downloadInstaller, follow } from '#lib/ui/installer.ts';
+import { follow } from '#lib/ui/follow.ts';
+import { downloadInstaller } from '#lib/ui/installer.ts';
 import { appCan, askApp } from '#lib/ui/own-app.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 

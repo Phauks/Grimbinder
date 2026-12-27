@@ -90,6 +90,7 @@
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
+	import SwitchPlace from '#lib/features/room/move/SwitchPlace.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/hold-room.svelte.ts';
 	import { characterShowing } from './character-showing.ts';
@@ -691,6 +692,7 @@
 		{#if callRoom?.view?.lobby?.open}<Button icon="room" onclick={() => leaveWithoutAsking(toRoom)}
 				>{t('room.lobby.title')}</Button
 			>{/if}
+		{#if joinedRoom}<SwitchPlace code={joinedRoom} />{/if}
 		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
 			>{t('player.leaveGame')}</Button
 		>

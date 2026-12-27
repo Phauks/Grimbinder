@@ -35,6 +35,11 @@ export function termsAccepted(): boolean {
 	return accepted === PRIVACY_VERSION || untrack(() => !!account.user);
 }
 
+/** They accepted these in their browser or our app, and go on here (room/move). */
+export function termsAcceptedBefore(): void {
+	if (accepted !== PRIVACY_VERSION) keep();
+}
+
 /** True once this person accepted them, asking now if they haven't. */
 export function ensureTerms(): Promise<boolean> {
 	if (termsAccepted()) return Promise.resolve(true);

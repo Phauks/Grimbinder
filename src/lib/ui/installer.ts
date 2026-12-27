@@ -6,16 +6,7 @@ import {
 	type AppVersion
 } from '#lib/core/protocol/app-files.ts';
 import { fetchWithTimeout } from './fetch.ts';
-
-/** Follows a link as if it was pressed, which leaves this page where it is. */
-export function follow(href: string, download = false): void {
-	const link = document.createElement('a');
-	link.href = href;
-	if (download) link.download = '';
-	document.body.append(link);
-	link.click();
-	link.remove();
-}
+import { follow } from './follow.ts';
 
 const look = async (path: string): Promise<Response | undefined> => {
 	const there = await fetchWithTimeout(path, { method: 'HEAD' }).catch(() => undefined);

@@ -22,6 +22,7 @@
 		olderVersions,
 		type Installer
 	} from '#lib/ui/installer.ts';
+	import { appDownloaded } from '#lib/ui/app-here.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import ComparisonTable, {
 		SOON,
@@ -135,7 +136,11 @@
 		name: words(APP_ROWS[id].name),
 		short: APP_ROWS[id].short,
 		file: APP_ROWS[id].file,
-		get: () => downloadInstaller(appFilePath(id, version)),
+		get: async () => {
+			const got = await downloadInstaller(appFilePath(id, version));
+			if (got) appDownloaded();
+			return got;
+		},
 		testid: `download-app-${id}`
 	});
 	const APP_ORDER: AppRow[] =

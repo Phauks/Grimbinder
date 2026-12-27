@@ -207,6 +207,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games.share-codes': { home: 'device', why: 'share codes this device made or read' },
 	'grim-games:*-players:v1': { home: 'device', why: 'a shared election being played' },
 	'grim-games:*-shared:v1': { home: 'device', why: 'a shared election being played' },
+	'grim-games:first-open-later': {
+		home: 'device',
+		why: 'that question put off until the app opens next, after a game came in from the browser'
+	},
 	'grim-games:first-open': {
 		home: 'device',
 		why: 'our own app asked here whether to sign in or go on as a guest'
@@ -236,6 +240,18 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:call-on-host:v3': {
 		home: 'device',
 		why: "whose computers may carry this device's call in a room, and whether its address is hidden"
+	},
+	'grim-games:moved-from': {
+		home: 'device',
+		why: 'the page this tab left a game on, for the session'
+	},
+	'grim-games:moved-rooms:v1': {
+		home: 'device',
+		why: 'rooms this device went on with in our own app or the browser, to come back from'
+	},
+	'grim-games:own-app:v1': {
+		home: 'device',
+		why: 'that this computer downloaded our own app, so a room offers to open in it'
 	},
 	'grim-games:call-program:v1': {
 		home: 'device',

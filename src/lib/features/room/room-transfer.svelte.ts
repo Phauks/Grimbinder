@@ -186,7 +186,7 @@ export class RoomClaim {
 				key: this.#key,
 				protocol: ROOM_PROTOCOL,
 				builtAt: buildInfo.builtAt,
-				...(offered ? { member: deviceKey() } : {})
+				...(offered ? { member: deviceKey(roomCode) } : {})
 			},
 			(m) => void this.#heard(m),
 			// A code typed before the socket opened (or while it reconnected) is checked now.

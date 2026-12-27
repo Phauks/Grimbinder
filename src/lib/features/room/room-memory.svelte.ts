@@ -10,12 +10,19 @@ import { forgetRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import type { TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
 import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
+import { movedRooms } from './move/moved-rooms.ts';
 import { randomKey } from './room-socket.svelte.ts';
 import { forgetRecentRoom } from './recent-rooms.ts';
 
 const STORAGE_KEY = 'grim-games-room-player';
 
-export function deviceKey(): string {
+/**
+ * This device's key as a player in room `code`: its own, or, once someone moved here from their
+ * browser or our app, the one they joined with there (move/moved-rooms.ts).
+ */
+export function deviceKey(code: string): string {
+	const brought = movedRooms.of(code)?.key;
+	if (brought) return brought;
 	const stored = readStored<{ key: string }>(STORAGE_KEY);
 	if (stored?.key) return stored.key;
 	const key = randomKey();
@@ -28,7 +35,7 @@ export function deviceKey(): string {
  * hash, as the room works it out (worker/room.ts), so the room can say it removed this phone.
  */
 export async function thisPhonesRemovedProbe(code: string): Promise<string> {
-	return removedProbe(code, (await sha256Hex(deviceKey())).slice(0, 24));
+	return removedProbe(code, (await sha256Hex(deviceKey(code))).slice(0, 24));
 }
 
 /** The last name this phone asked for, to fill the field next time. */
@@ -57,6 +64,9 @@ export function savedPlayerName(): string {
 
 /** The room this phone last joined, so /play's Room tab opens it again (Trevor, 2026-10-19). */
 const LAST_ROOM_KEY = 'grim-games-room-last';
+
+/** What `/play` opens at, as stored: brought along when its person goes on in our app (move/). */
+export const keptOfRoom = (): readonly string[] => [LAST_ROOM_KEY, TABLE_KEY];
 
 export function lastRoom(): string | undefined {
 	return readStoredText(LAST_ROOM_KEY);
@@ -155,6 +165,7 @@ export function forgetRoom(code: string): void {
 	forgetRecentRoom(code);
 	forgetRoomRules(code);
 	heardLines.leave(code);
+	movedRooms.forget(code);
 	if (lastRoom() !== code) return;
 	writeStoredText(LAST_ROOM_KEY, undefined);
 	setTable(code, {});

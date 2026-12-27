@@ -107,6 +107,21 @@ export async function removePads(base: string): Promise<void> {
 	for (const { key } of await list(base)) await remove(key);
 }
 
+/** Every pad under `base` as it is stored, for the same person's other browser or app. */
+export const packPads = async (base: string): Promise<unknown[]> =>
+	(await list(base)).map(({ value }) => value);
+
+/** Puts pads that `packPads` gave in place of this device's under `base`. */
+export async function unpackPads(base: string, packed: unknown): Promise<void> {
+	if (!Array.isArray(packed)) return;
+	await removePads(base);
+	for (const raw of packed) {
+		const pad = readPad(raw);
+		const key = (raw as { key?: unknown } | null)?.key;
+		if (pad && typeof key === 'string' && key.startsWith(`${base}:`)) await write(key, pad);
+	}
+}
+
 /**
  * What ScratchCanvas draws on: a saved scratch pad (`ScratchPadState`), or any other drawing
  * kept elsewhere, such as Sketchy Character's shared drawing.

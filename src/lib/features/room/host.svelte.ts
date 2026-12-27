@@ -390,8 +390,8 @@ export class RoomHost {
 			this.grimoire.setWanted(message.on);
 		} else if (message.type === 'listing') {
 			this.listing.receive(message);
-		} else if (message.type === 'refused' && message.reason === 'too-old') {
-			// The room is still this device's: keep it for after the update.
+		} else if (message.type === 'refused' && ['too-old', 'moved'].includes(message.reason)) {
+			// The room is still this device's: kept for after the update, or for coming back.
 		} else if (['refused', 'closed', 'handed-over'].includes(message.type)) {
 			// The room expired, or this device no longer owns it (another took it over).
 			const passed = message.type === 'handed-over' && message.lobby ? this.code : undefined;
