@@ -127,7 +127,7 @@ describe('the game so far as the town saw it', () => {
 		expect(day).toMatchObject({ nominations: [{ votes: { hands: [1, 2], count: 4 } }] });
 	});
 
-	// Presiding Officer: "Only the Storyteller can nominate."
+	// Presiding Officer: nominations are the Storyteller’s alone.
 	it('names nobody for the Storyteller’s own nomination', () => {
 		const s = scenario(['presidingofficer', ...CAST]).newDay();
 		const day = of(s.do((g) => ({ type: 'Nominate', nominee: g.seat('folkhero') }))).stages.at(-1);

@@ -38,6 +38,8 @@ export interface ConnectorFile {
 	versions?: ConnectorVersions;
 	/** The address one script is loaded from when opened, for a list that only names them. */
 	open?: string;
+	/** The site's former host, whose links people still have: they open as its own do. */
+	formerly?: string;
 }
 
 /** One script a connector's list holds, before the app's script checks read it. */
@@ -88,6 +90,9 @@ export const MAX_CONNECTOR_NAMED = 10_000;
 export const MAX_CONNECTOR_BYTES = 2_000_000;
 /** The largest page of a search it reads: 50 whole scripts, homebrew abilities included. */
 export const MAX_CONNECTOR_PAGE_BYTES = 6_000_000;
+
+/** A site's name alone, without `www.`: no link, path or number. */
+const HOST = /^(?=.{4,100}$)(?!www\.)(?:[a-z0-9-]+\.)+[a-z]{2,}$/;
 
 /** Hosts a connector may not reach: our own, and numbers in place of a name. */
 function refusedHost(host: string): boolean {
@@ -167,6 +172,12 @@ export function readConnectorFile(
 			return { ok: false, where: 'open', problem: 'needs fields.id' };
 		}
 		file.open = open;
+	}
+	if (raw.formerly !== undefined) {
+		if (typeof raw.formerly !== 'string' || !HOST.test(raw.formerly)) {
+			return { ok: false, where: 'formerly', problem: 'must be a site’s name, like old.example' };
+		}
+		file.formerly = raw.formerly;
 	}
 	return { ok: true, file };
 }

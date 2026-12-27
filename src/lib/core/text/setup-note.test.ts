@@ -3,14 +3,14 @@ import { splitSetupNote } from './setup-note.ts';
 
 describe('splitSetupNote', () => {
 	it('splits a trailing setup note off', () => {
-		expect(splitSetupNote('There are extra Outsiders in play. [+2 Outsiders]')).toEqual({
-			text: 'There are extra Outsiders in play.',
-			setup: '+2 Outsiders'
+		expect(splitSetupNote('More Outcasts joined tonight. [+2 Outcasts]')).toEqual({
+			text: 'More Outcasts joined tonight.',
+			setup: '+2 Outcasts'
 		});
 	});
 
 	it('keeps an ability without a note whole', () => {
-		const text = 'You start knowing that 1 of 2 players is a particular Townsfolk.';
+		const text = 'You start knowing 2 players: one of them is a certain Citizen.';
 		expect(splitSetupNote(text)).toEqual({ text });
 	});
 

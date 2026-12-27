@@ -72,7 +72,7 @@
 		gameCharacterEntries,
 		gameCharacters
 	} from '#lib/core/data/game-characters.ts';
-	import { BOTC_SCRIPTS_GAME } from '#lib/core/workshop/other-makers-games.ts';
+	import { NUMBERED_LINKS_GAME } from '#lib/core/connectors/numbered-links.ts';
 	import CharacterBuilderDialog from '#lib/features/character-builder/CharacterBuilderDialog.svelte';
 	import type { SavedCharacter } from '#lib/features/character-builder/saved-characters.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
@@ -188,12 +188,12 @@
 	const game = $derived(d.game ?? DEFAULT_GAME);
 	const ruleset = $derived(builderRuleset(game));
 	/** The Homebrew Wiki's characters are for one game. */
-	const hasWiki = $derived(game === BOTC_SCRIPTS_GAME);
+	const hasWiki = $derived(game === NUMBERED_LINKS_GAME);
 	useGameWords(() => ruleset);
 	/** The game's own characters, as it lists them. */
 	const official = $derived(data ? gameCharacters(game, data) : []);
 	function gameChosen(next: string) {
-		if (next !== BOTC_SCRIPTS_GAME && source === 'homebrew') source = 'official';
+		if (next !== NUMBERED_LINKS_GAME && source === 'homebrew') source = 'official';
 	}
 	const json = $derived(
 		data

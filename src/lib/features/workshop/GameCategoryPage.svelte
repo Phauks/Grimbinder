@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 	import { kindTotals } from '#lib/core/workshop/workshop-categories.ts';
 	import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 	import { fitsAnyGame, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
@@ -9,6 +8,7 @@
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
+	import { outside } from './outside.svelte.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { categoryTitle } from './workshop-names.ts';
 	import { kindIcon } from './workshop-text.ts';
@@ -24,7 +24,7 @@
 	/** A game by another maker is no Workshop item itself; one from the Workshop is. */
 	function shown(kind: WorkshopKind): boolean {
 		if (game === ANY_GAME) return fitsAnyGame(kind);
-		return kind !== 'game' || !OTHER_MAKERS_GAMES.has(game);
+		return kind !== 'game' || !outside.games.includes(game);
 	}
 
 	const name = $derived(categoryTitle(game, workshopList.games));

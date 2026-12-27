@@ -68,7 +68,7 @@ describe('setup reads what the builder writes', () => {
 		const ability = writeAbility(
 			{
 				opening: 'You start knowing',
-				rest: ' 1 good player.',
+				rest: ' 2 good players.',
 				setup: [
 					{ kind: 'count', type: 'outsider', from: -1, to: 1, join: 'or' },
 					{ kind: 'count', type: 'minion', from: 1 }
@@ -76,7 +76,7 @@ describe('setup reads what the builder writes', () => {
 			},
 			'Scholar'
 		);
-		expect(ability).toBe('You start knowing 1 good player. [-1 or +1 Outcast. +1 Henchman]');
+		expect(ability).toBe('You start knowing 2 good players. [-1 or +1 Outcast. +1 Henchman]');
 		const modifier = modifierFromText(homebrew(ability));
 		expect(modifier?.ops).toEqual([
 			{ kind: 'delta', type: 'outsider', values: [-1, 1] },
@@ -245,10 +245,10 @@ describe('the action after the opening', () => {
 	});
 
 	it('leaves an ability with none of the parts as it is', () => {
-		expect(abilityAction('You start knowing 1 good player.', 'S')).toEqual({
+		expect(abilityAction('You start knowing 2 good players.', 'S')).toEqual({
 			choice: '',
 			result: '',
-			tail: ' 1 good player.',
+			tail: ' 2 good players.',
 			wording: 'short'
 		});
 	});

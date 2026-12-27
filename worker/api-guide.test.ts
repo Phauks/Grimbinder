@@ -558,8 +558,10 @@ describe('the API’s versioned addresses', () => {
 	it('take 60 calls a minute from one address', async () => {
 		const device = new Device();
 		const statuses: number[] = [];
-		for (let i = 0; i < 61; i++) statuses.push((await device.get('/api/v1/account/key')).status);
-		expect(statuses.slice(0, 60).every((status) => status !== 429)).toBe(true);
+		// The limit counts by the clock's minute: when one turns part way, the 60 start again.
+		for (let i = 0; i < 121 && statuses.at(-1) !== 429; i++)
+			statuses.push((await device.get('/api/v1/account/key')).status);
+		expect(statuses.slice(0, 60)).not.toContain(429);
 		expect(statuses.at(-1)).toBe(429);
 	});
 });

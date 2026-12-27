@@ -9,6 +9,7 @@ import type {
 	WorkshopPublishResult
 } from '../src/lib/core/workshop/workshop.ts';
 import type { WorkshopGameNames } from '../src/lib/core/workshop/workshop-game-names.ts';
+import type { WorkshopOutside } from '../src/lib/core/workshop/workshop-outside.ts';
 import type {
 	WorkshopReviewRequest,
 	WorkshopReviews
@@ -68,6 +69,8 @@ export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
 	/** Each listed game's character names; missing from an older data Worker. */
 	gameNames(): Promise<WorkshopGameNames[]>;
+	/** Other makers' games and script sites; missing from an older data Worker. */
+	outside(): Promise<WorkshopOutside>;
 	opens(id: string, reader: Reader): Promise<boolean>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(

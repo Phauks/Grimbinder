@@ -6,12 +6,12 @@
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
-import { knownSite } from '#lib/core/connectors/known-sites.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
 import type { ScriptSource } from './saved-scripts.ts';
 import { withSiteDetails } from './site-scripts.ts';
-import type { LinkTarget } from './script-links.ts';
+import { resolveLink, type LinkTarget } from './script-links.ts';
 import { ScriptFetchError } from './script-fetch-error.ts';
 import { decodeScriptToolPayload, ScriptToolLinkError } from './script-tool-link.ts';
 
@@ -69,8 +69,9 @@ async function fetchFromConnector(
 	const ref = 'id' in target ? { id: target.id } : { number: target.number };
 	const wanted = 'id' in target ? undefined : target.version;
 	const connector = libraryConnectors.get(item);
-	// A site the app knows is asked through its newest connector, in the Library or not.
-	const name = connector?.file.name ?? knownSite(item)?.name;
+	// One in the Workshop is asked through its newest version, in the Library or not.
+	if (!connector) await outside.load();
+	const name = connector?.file.name ?? outside.site(item)?.name;
 	if (name === undefined) throw new ScriptFetchError(t('scripts.error.connectorGone'));
 	const { script } = await fetchSiteScript(
 		item,
@@ -93,6 +94,18 @@ async function fetchFromConnector(
 		}
 	};
 }
+
+/** What a link opens, once the Workshop has said which sites it knows. */
+export async function linkTarget(typed: string): Promise<LinkTarget> {
+	const target = resolveLink(typed);
+	if (target.kind !== 'fetch') return target;
+	await outside.load();
+	return resolveLink(typed);
+}
+
+/** Loads the script a link names. */
+export const fetchFromLink = async (link: string): Promise<FetchedScript> =>
+	fetchLinkTarget(await linkTarget(link), link);
 
 /** Loads whatever `resolveLink` decided. */
 export function fetchLinkTarget(target: LinkTarget, typed: string): Promise<FetchedScript> {

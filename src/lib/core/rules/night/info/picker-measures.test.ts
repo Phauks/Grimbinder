@@ -123,7 +123,7 @@ describe('a custom character', () => {
 				id: 'truthseer',
 				name: 'Truth Seer',
 				team: 'townsfolk',
-				ability: 'Each night, choose a player: you learn their alignment.',
+				ability: 'Each night, pick a player and hear which team they are on.',
 				rules: { learns: { measure: 'chosen-alignment' } }
 			},
 			'[0]',

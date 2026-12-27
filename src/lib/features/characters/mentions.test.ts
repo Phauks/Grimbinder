@@ -12,10 +12,10 @@ const characters: NamedCharacter[] = [
 
 describe('mentionSegments', () => {
 	it('marks character names and keeps the text between them', () => {
-		expect(mentionSegments('The Witch chooses a player.', characters)).toEqual([
+		expect(mentionSegments('The Witch picks a player.', characters)).toEqual([
 			{ kind: 'text', text: 'The ' },
 			{ kind: 'character', characterId: 'witch', text: 'Witch' },
-			{ kind: 'text', text: ' chooses a player.' }
+			{ kind: 'text', text: ' picks a player.' }
 		]);
 	});
 
@@ -50,13 +50,13 @@ describe('mentionSegments', () => {
 	it("marks a homebrew name holding official names as one character, the game's own", () => {
 		const game = new Map([['witchking', { id: 'witchking', name: 'Witch-King' }]]);
 		const segments = mentionSegments(
-			'The Witch-King chooses a player.',
+			'The Witch-King picks a player.',
 			mentionCharacters(characters, game)
 		);
 		expect(segments).toEqual([
 			{ kind: 'text', text: 'The ' },
 			{ kind: 'character', characterId: 'witchking', text: 'Witch-King' },
-			{ kind: 'text', text: ' chooses a player.' }
+			{ kind: 'text', text: ' picks a player.' }
 		]);
 	});
 

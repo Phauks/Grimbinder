@@ -4,7 +4,7 @@
  * script on a connector's site, through our Worker. Design: 08-script-loading.md §5.2.
  */
 import { linkedScript, type SiteScriptRef } from '#lib/core/connectors/connector-open.ts';
-import { knownSiteScript } from '#lib/core/connectors/known-sites.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import { scriptToolPayload } from './script-tool-link.ts';
@@ -17,20 +17,23 @@ export type LinkTarget =
 	| { kind: 'scripttool'; payload: string; url: string }
 	| { kind: 'invalid'; message: string };
 
-/** A link to a script's page on the site of a connector in the Library, or a site the app knows. */
-function connectorScript(text: string): LinkTarget | undefined {
+/** A link to a script's page on the site of a connector in the Library. */
+function libraryScript(text: string): LinkTarget | undefined {
 	for (const { item, file } of libraryConnectors.list) {
 		const found = linkedScript(file, text);
 		if (found) return { kind: 'connector', item, ...found };
 	}
-	const known = knownSiteScript(text);
-	return known && { kind: 'connector', ...known };
+	return undefined;
 }
 
+/**
+ * What a link opens, as far as is known now: a site only the Workshop knows is a plain page until it
+ * has answered (`fetch-script.ts` waits for it).
+ */
 export function resolveLink(input: string): LinkTarget {
 	const text = input.trim();
 	if (text === '') return { kind: 'invalid', message: t('scripts.error.enterLink') };
-	const onSite = connectorScript(text);
+	const onSite = libraryScript(text);
 	if (onSite) return onSite;
 	const payload = scriptToolPayload(text);
 	if (payload) return { kind: 'scripttool', payload, url: text };
@@ -67,5 +70,6 @@ export function resolveLink(input: string): LinkTarget {
 	if (host === 'gist.github.com' && parts.length === 2) {
 		return { kind: 'fetch', url: `https://gist.githubusercontent.com/${parts[0]}/${parts[1]}/raw` };
 	}
-	return { kind: 'fetch', url: url.href };
+	const known = outside.script(text);
+	return known ? { kind: 'connector', ...known } : { kind: 'fetch', url: url.href };
 }

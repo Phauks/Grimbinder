@@ -77,7 +77,7 @@ export async function decodeSharedScript(payload: string): Promise<unknown> {
 export type SharedRef =
 	/** A script that came with a game now on the Workshop. */
 	| { kind: 'moved' }
-	/** A script on BotC Scripts, by its number there (`known-sites.ts`). */
+	/** A script on the site whose scripts links name by number (`numbered-links.ts`). */
 	| { kind: 'botcscripts'; ref: SiteScript }
 	| { kind: 'code'; code: string }
 	| { kind: 'inline'; payload: string };
