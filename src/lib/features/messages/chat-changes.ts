@@ -20,8 +20,14 @@ function putPin(pins: readonly ChatLine[], line: ChatLine): ChatLine[] {
 }
 
 /** `opened` with `line` as it is now: in its place, or at the end when it is new. */
-export function putLine(before: OpenedChat, line: ChatLine, by: ChatPerson): OpenedChat {
-	const opened = { ...before, pins: putPin(before.pins, line) };
+export function putLine(
+	before: OpenedChat,
+	line: ChatLine,
+	by: ChatPerson,
+	about: readonly ChatPerson[] = []
+): OpenedChat {
+	const people = about.reduce(withPerson, before.people);
+	const opened = { ...before, people, pins: putPin(before.pins, line) };
 	const { lines } = opened;
 	const at = lines.findIndex((other) => other.id === line.id);
 	const last = lines.at(-1);
@@ -36,7 +42,7 @@ export function putLine(before: OpenedChat, line: ChatLine, by: ChatPerson): Ope
 	};
 }
 
-const withPerson = (people: readonly ChatPerson[], by: ChatPerson) => [
+const withPerson = (people: ChatPerson[], by: ChatPerson): ChatPerson[] => [
 	...people.filter((person) => person.id !== by.id),
 	by
 ];
@@ -48,12 +54,13 @@ export function dropLine(opened: OpenedChat, id: string): OpenedChat {
 }
 
 /** What came for a chat while its lines were on their way. */
-export type Came = { line: ChatLine; by: ChatPerson } | { deleted: string };
+export type Came = { line: ChatLine; by: ChatPerson; about?: ChatPerson[] } | { deleted: string };
 
 /** A page the server read, with what `came` before it got here: a line sent at once isn't in it. */
 export const caughtUp = (page: OpenedChat, came: readonly Came[]): OpenedChat =>
 	came.reduce(
-		(now, one) => ('deleted' in one ? dropLine(now, one.deleted) : putLine(now, one.line, one.by)),
+		(now, one) =>
+			'deleted' in one ? dropLine(now, one.deleted) : putLine(now, one.line, one.by, one.about),
 		page
 	);
 
@@ -95,7 +102,7 @@ export function listRead(chats: readonly AccountChat[], id: string): AccountChat
 /**
  * The list after `line` in `chat`: a new one is its last line, counted as unread unless it is
  * `me`'s or the chat is on the screen (`shown`), and brings the chat to the top. In a channel
- * this account mutes it does neither. Lines count up through all channels of a chat.
+ * this account mutes it does neither, and an event isn't a message. Lines count up through all channels of a chat.
  */
 export function listLine(
 	chats: readonly AccountChat[],
@@ -105,7 +112,8 @@ export function listLine(
 	{ me, shown }: { me: string | undefined; shown: boolean }
 ): AccountChat[] {
 	const chat = chatOf(chats, id);
-	if (!chat || chat.channels?.find((channel) => channel.id === id)?.muted) return [...chats];
+	if (!chat || line.event || chat.channels?.find((channel) => channel.id === id)?.muted)
+		return [...chats];
 	const newest = chat.last;
 	if (newest && order(line) < order(newest)) return [...chats];
 	const isNew = !newest || order(line) > order(newest);

@@ -21,7 +21,7 @@ import type {
 } from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import type { TablePicture } from './table-pictures.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
-import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type { MessagesAnswer, Tell } from './messages/places.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
@@ -84,7 +84,7 @@ export interface DataBinding {
 	/** Who wrote it; missing from an older data Worker. */
 	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
-	takeDownMessage(chat: string, line: string): Promise<Tell>;
+	takeDownMessage(chat: string, line: string): Promise<Tell[]>;
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;

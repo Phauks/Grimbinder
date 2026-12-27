@@ -23,6 +23,7 @@ import {
 	type RequestAsk,
 	type RequestStatus
 } from '#lib/core/forum/forum.ts';
+import { groupOfChat } from '#lib/core/protocol/messages/messages-protocol.ts';
 import { isReportRule, type ReportRule } from './report-rules.ts';
 
 export const REPORTS_API = '/api/reports';
@@ -112,13 +113,13 @@ export const REPORT_LIMITS = {
  */
 export const MAX_REPORT_BYTES = 4 * (REPORT_LIMITS.script + REPORT_LIMITS.game);
 
-/** In place of a line's id in a `MessageRef`: the channel's own name. */
+/** In place of a line's id in a `MessageRef`: the name of the channel, or of the chat itself. */
 export const CHANNEL_NAME_LINE = 'name';
 /** What a group's poll has for its chat in a `MessageRef`: this, then the group's code. */
 export const POLL_CHAT = 'poll-';
 
 /**
- * A message between accounts (features/messages), as its chat counts it, or a channel's name
+ * A message between accounts (features/messages), as its chat counts it, or a channel's or chat's name
  * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line),
  * or a post or reply in the forum (core/forum/forum.ts `forumLine`).
  */
@@ -177,13 +178,14 @@ export const RECORDING_CHAT = 'recording';
 export const STREAM_CHAT = 'stream';
 
 /** What a `MessageRef` names, when it isn't a message. */
-export type ReportedThing = 'channel' | 'poll' | 'post' | 'recording' | 'stream';
+export type ReportedThing = 'channel' | 'chat' | 'poll' | 'post' | 'recording' | 'stream';
 export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
 	if (chat === FORUM_CHAT) return 'post';
 	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
-	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;
+	if (line !== CHANNEL_NAME_LINE) return undefined;
+	return groupOfChat(chat) === undefined ? 'chat' : 'channel';
 }
 
 /** What the app sends. `details` is only there when the person chose to include it. */

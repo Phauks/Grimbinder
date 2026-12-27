@@ -10,6 +10,20 @@ import { PRIVATE, type ChatMessage, type Reaction } from './room-chat.ts';
 /** What a line in an account's chat may be instead of words: its name is the line's text. */
 export type ChatCard = 'script' | 'invite' | 'workshop';
 
+/** What a line in an account's chat says happened, in place of a message. */
+export interface ChatEvent {
+	/**
+	 * `line.from` started the chat, asked others in, joined, left, or named the chat (its name is
+	 * the line's text, empty when they took it away). `history` comes from nobody: people added
+	 * later may see earlier messages.
+	 */
+	kind: 'started' | 'asked' | 'joined' | 'left' | 'named' | 'history';
+	/** Who was asked. */
+	who?: string[];
+	/** They were asked in with the messages from before. */
+	history?: true;
+}
+
 /** A line with what happened to it since it was sent. */
 export interface ChatLine extends ChatMessage {
 	/** Earlier versions, oldest first, each with when it was replaced. Empty or absent: unedited. */
@@ -27,6 +41,8 @@ export interface ChatLine extends ChatMessage {
 	report?: { picture: string; count: number };
 	/** A script, game invite or Workshop item, in an account's chat (features/messages). */
 	card?: ChatCard;
+	/** Someone came or went, or the chat got a name (features/messages): not a message. */
+	event?: ChatEvent;
 	/** From someone this device's person blocked: its words show only when asked for. */
 	covered?: true;
 }

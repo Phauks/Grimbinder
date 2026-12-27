@@ -135,7 +135,8 @@ async function deleteMessage({ env, act }: Acting): Done {
 		throw new Refused(GONE, 404);
 	const told = await env.DATA.takeDownMessage(message.chat, message.line);
 	await box.messageDeleted(act.report!);
-	await tellAll(env, told);
+	// One, not a list, while the shared data Worker is older than this app.
+	for (const each of [told].flat()) await tellAll(env, each);
 	return (await box.answering(act.report!))?.account;
 }
 

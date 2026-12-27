@@ -15,6 +15,7 @@ import {
 	type FriendScript,
 	type PublishedScript
 } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
+import { CHATS_FROM_CHAT_PER_DAY } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { GROUPS_PER_DAY, MAX_GROUPS } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import type { PushKind } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
@@ -150,6 +151,8 @@ export class FriendBook extends DurableObject {
 			-- Groups this account is in (plan F6), by join code, and when it started each of its own.
 			CREATE TABLE IF NOT EXISTS grouped (code TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS group_started (at INTEGER NOT NULL);
+			-- When it asked the people of one chat into a new one, for the day's limit.
+			CREATE TABLE IF NOT EXISTS chat_from_chat (at INTEGER NOT NULL);
 			-- Chats this account is in (worker/messages/), by id. Not listed: a group's chat, found
 			-- through the group, or one it left; kept so deleting the account reaches its messages.
 			CREATE TABLE IF NOT EXISTS chat (
@@ -450,10 +453,18 @@ export class FriendBook extends DurableObject {
 
 	/** Counts an invite this account sends against the day's limit; false when it is used up. */
 	async spendInvite(now: number): Promise<boolean> {
-		this.sql.exec('DELETE FROM invited WHERE at < ?', now - DAY_MS);
-		const sent = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM invited').one().n;
-		if (sent >= INVITES_PER_DAY) return false;
-		this.sql.exec('INSERT INTO invited (at) VALUES (?)', now);
+		return this.spend('invited', INVITES_PER_DAY, now);
+	}
+
+	private spend(
+		table: 'invited' | 'group_started' | 'chat_from_chat',
+		perDay: number,
+		now: number
+	): boolean {
+		this.sql.exec(`DELETE FROM ${table} WHERE at < ?`, now - DAY_MS);
+		const { n } = this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`).one();
+		if (n >= perDay) return false;
+		this.sql.exec(`INSERT INTO ${table} (at) VALUES (?)`, now);
 		return true;
 	}
 
@@ -731,11 +742,12 @@ export class FriendBook extends DurableObject {
 
 	/** Counts a group this account starts against the day's limit; false when it's spent. */
 	async spendGroupStart(now: number): Promise<boolean> {
-		this.sql.exec('DELETE FROM group_started WHERE at < ?', now - DAY_MS);
-		const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM group_started').one().n;
-		if (count >= GROUPS_PER_DAY) return false;
-		this.sql.exec('INSERT INTO group_started (at) VALUES (?)', now);
-		return true;
+		return this.spend('group_started', GROUPS_PER_DAY, now);
+	}
+
+	/** Counts a chat started with the people of another against the day's limit; false when spent. */
+	async spendChatFromChat(now: number): Promise<boolean> {
+		return this.spend('chat_from_chat', CHATS_FROM_CHAT_PER_DAY, now);
 	}
 
 	/** This account was deleted: returns everyone it was linked to, and keeps nothing. */

@@ -171,3 +171,16 @@ describe("a group's channels in the list", () => {
 		expect(listRead(read, 'a')[1].unread).toBe(0);
 	});
 });
+
+describe('an event', () => {
+	const joined = line(12, 'cat', { text: '', event: { kind: 'joined' } });
+
+	it('shows in the chat with the people it names, and is nobody’s message in the list', () => {
+		const asked = line(12, 'ann', { text: '', event: { kind: 'asked', who: ['dan'] } });
+		const page = putLine(opened(11), asked, person('ann'), [person('dan')]);
+		expect(ids(page)).toEqual(['11', '12']);
+		expect(page.people.map(({ id }) => id)).toEqual(['dan', 'ann']);
+		const chats = [chat('a', { last: line(11) }), chat('b')];
+		expect(listLine(chats, 'b', joined, person('cat'), { me: 'ben', shown: false })).toEqual(chats);
+	});
+});

@@ -121,8 +121,8 @@ function onEvent(event: LiveEvent): void {
 	}
 	const [line] = withoutBlocked([event.line], blocked);
 	if (!line) return;
-	came({ line, by: event.by });
-	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
+	came({ line, by: event.by, about: event.about });
+	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by, event.about) };
 	if (!chats || !chatOf(chats, event.chat)) return void messages.load();
 	chats = listLine(chats, event.chat, line, event.by, {
 		me: account.user?.id,
@@ -169,9 +169,12 @@ export const messages = {
 			if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
 		}
 	},
-	/** A chat with one friend, new or not, or a new one with several; shows it. */
-	async start(ids: string[], name = ''): Promise<void> {
-		await forNow(act<StartedChat>('start', { ids, name }), (answer) => {
+	/**
+	 * A chat with one friend, new or not, or a new one with several; shows it. `from`: a chat
+	 * whose people are asked too.
+	 */
+	async start(ids: string[], name = '', from?: string): Promise<void> {
+		await forNow(act<StartedChat>('start', { ids, name, ...(from ? { from } : {}) }), (answer) => {
 			keep(answer);
 			shown = answer.chat;
 		});
@@ -242,6 +245,11 @@ export const messages = {
 	},
 	async add(chat: string, ids: string[]): Promise<void> {
 		await forNow(act<MessagesResponse>('add', { chat, ids }), keep);
+		reopen(chat);
+	},
+	async name(chat: string, name: string): Promise<void> {
+		await forNow(act<MessagesResponse>('name', { chat, name }), keep);
+		reopen(chat);
 	},
 	async leave(chat: string): Promise<void> {
 		await forNow(act<MessagesResponse>('leave', { chat }), (answer) => {
@@ -272,6 +280,11 @@ export const messages = {
 		await forNow(act<MessagesResponse>('know-channels', { chat }), keep);
 	}
 };
+
+/** The line that says what was just done here shows even where no line is open to bring it. */
+function reopen(chat: string): void {
+	if (shown === chat) void messages.open(chat).catch(() => {});
+}
 
 /** A line written or changed here: shown from the answer, not only once the live line says so. */
 async function change(

@@ -1,20 +1,25 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { ChatCard, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
+import type { ChatCard, ChatEvent, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
 import { TypingPace } from '../../src/lib/core/sync/chat-typing.ts';
 import type { CardTarget } from '../../src/lib/core/protocol/messages/cards-protocol.ts';
-import {
-	CHAT_BURST,
-	CHAT_WINDOW_MS,
-	REACTIONS,
-	type Reaction
-} from '../../src/lib/core/sync/room-chat.ts';
+import { CHAT_BURST, CHAT_WINDOW_MS, type Reaction } from '../../src/lib/core/sync/room-chat.ts';
 import { MESSAGE_PUSH_AGAIN_MS } from '../../src/lib/core/sync/message-push.ts';
 import {
-	ACCOUNT_SCOPE,
 	LINES_PER_PAGE,
 	MESSAGE_TTL_MS,
 	type ChatKind
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
+import { CHAT_TABLES, withDetails, type Row } from './chat-details.ts';
+import {
+	asSeen,
+	Comings,
+	IN_SIGHT,
+	NOT_EVENT,
+	sightValues,
+	WHOLE,
+	type CameWith,
+	type Sight
+} from './comings.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,9 +29,18 @@ export interface ChatMember {
 	state: 'in' | 'asked';
 	/** Who asked them. */
 	by: string | null;
-	/** They see lines from here on: when they were asked. */
+	/** When they were asked: they see lines from here on, and earlier ones only with `with`. */
 	since: number;
+	/** Set for someone who came in with earlier lines, or through another chat. */
+	with?: CameWith;
 }
+
+/** What `member` sees of a chat with several people. */
+export const sightOf = ({ since, with: came }: ChatMember): Sight => ({
+	from: came?.earlier ?? since,
+	asked: since,
+	without: came?.leftOut ?? []
+});
 
 export interface Channel {
 	id: number;
@@ -51,8 +65,6 @@ export interface ChatInfo {
 	members: ChatMember[];
 }
 
-type Row = { id: number; sender: string; text: string; at: number; reply_to: number | null };
-
 /**
  * One chat between accounts (messages-protocol.ts), named by its id: who is in it, what they
  * wrote, and how far each has read. Who may call what is checked first, in messages.ts. A line
@@ -60,102 +72,57 @@ type Row = { id: number; sender: string; text: string; at: number; reply_to: num
  */
 export class AccountChatRoom extends DurableObject {
 	private readonly sql: SqlStorage;
+	private readonly comings: Comings;
 	private readonly typingPace = new TypingPace();
+	/** The names given lately, for the pace: a new one takes the line of the last with it. */
+	private namings: { by: string; at: number }[] = [];
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.comings = new Comings(this.sql);
 		this.createTables();
 	}
 
 	private createTables(): void {
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS info (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				kind TEXT NOT NULL,
-				name TEXT NOT NULL,
-				off INTEGER NOT NULL DEFAULT 0
-			);
-			CREATE TABLE IF NOT EXISTS member (
-				id TEXT PRIMARY KEY,
-				state TEXT NOT NULL,
-				asked_by TEXT,
-				since INTEGER NOT NULL
-			);
-			-- When each account last read the chat. Never shown to anyone else. By
-			-- channel, as lines are: 0 is a group's first, and every other chat's only one.
-			CREATE TABLE IF NOT EXISTS seen (
-				id TEXT NOT NULL,
-				channel INTEGER NOT NULL DEFAULT 0,
-				at INTEGER NOT NULL,
-				PRIMARY KEY (id, channel)
-			);
-			CREATE TABLE IF NOT EXISTS line (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				sender TEXT NOT NULL,
-				text TEXT NOT NULL,
-				at INTEGER NOT NULL,
-				reply_to INTEGER,
-				channel INTEGER NOT NULL DEFAULT 0
-			);
-			CREATE INDEX IF NOT EXISTS line_at ON line (at);
-			CREATE INDEX IF NOT EXISTS line_channel ON line (channel, id);
-			-- A group's channels. The first is there without a row, until it is named. A number is
-			-- never used again, so nothing kept about a deleted channel fits a later one.
-			CREATE TABLE IF NOT EXISTS channel (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				name TEXT NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS mute (
-				id TEXT NOT NULL,
-				channel INTEGER NOT NULL,
-				PRIMARY KEY (id, channel)
-			);
-			-- Who knows that their yes to a group's chat covers its channels.
-			CREATE TABLE IF NOT EXISTS knows_channels (id TEXT PRIMARY KEY);
-			-- Members who said yes to questions about a ruling (worker/rulings/), apart from the chat.
-			CREATE TABLE IF NOT EXISTS ruler (id TEXT PRIMARY KEY);
-			-- Who is notified of new lines with the app closed, and when each channel last did so.
-			CREATE TABLE IF NOT EXISTS notify (id TEXT PRIMARY KEY);
-			CREATE TABLE IF NOT EXISTS notified (
-				id TEXT NOT NULL,
-				channel INTEGER NOT NULL,
-				at INTEGER NOT NULL,
-				PRIMARY KEY (id, channel)
-			);
-			-- What an edited line said before, and when it was replaced.
-			CREATE TABLE IF NOT EXISTS version (
-				line INTEGER NOT NULL,
-				text TEXT NOT NULL,
-				at INTEGER NOT NULL
-			);
-			CREATE INDEX IF NOT EXISTS version_line ON version (line);
-			-- What a line that is a script, an invite or a Workshop item leads to.
-			CREATE TABLE IF NOT EXISTS card (
-				line INTEGER PRIMARY KEY,
-				kind TEXT NOT NULL,
-				target TEXT NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS reaction (
-				line INTEGER NOT NULL,
-				who TEXT NOT NULL,
-				emoji TEXT NOT NULL,
-				PRIMARY KEY (line, emoji, who)
-			);
-			-- The pinned lines. Not who pinned them: nothing shows it.
-			CREATE TABLE IF NOT EXISTS pin (line INTEGER PRIMARY KEY);
-		`);
+		this.comings.createTables();
+		this.sql.exec(CHAT_TABLES);
 	}
 
-	/** Opens the chat; one that is open already stays as it is. */
-	async start(kind: ChatKind, name: string, members: ChatMember[]): Promise<void> {
+	/**
+	 * Opens the chat; one that is open already stays as it is. In one with several people, a line
+	 * says who started it with whom. `shared`: the other chat that some were asked through.
+	 */
+	async start(
+		kind: ChatKind,
+		name: string,
+		members: ChatMember[],
+		shared?: { chat: string; ids: string[] }
+	): Promise<void> {
 		if (this.sql.exec('SELECT 1 FROM info').toArray().length) return;
 		this.sql.exec('INSERT INTO info (id, kind, name) VALUES (1, ?, ?)', kind, name);
-		await this.ask(members);
+		this.ask(members);
+		for (const id of shared?.ids ?? []) this.comings.share(id, shared!.chat);
+		if (kind !== 'several') return;
+		this.comings.tellOfHistory();
+		const [by, ...who] = members;
+		await this.happened(by.id, by.since, { kind: 'started', who: who.map(({ id }) => id) });
+	}
+
+	/** A line says that this happened, from `by`. */
+	private async happened(
+		by: string,
+		now: number,
+		event: ChatEvent,
+		text = ''
+	): Promise<ChatLine | undefined> {
+		const id = await this.addLine(by, text, now, null, 0);
+		this.comings.note(id, event);
+		return this.line(0, id);
 	}
 
 	/** Puts people in, or asks them; someone in it or asked already stays as they are. */
-	async ask(members: ChatMember[]): Promise<void> {
+	private ask(members: ChatMember[]): void {
 		for (const { id, state, by, since } of members) {
 			this.sql.exec(
 				'INSERT OR IGNORE INTO member (id, state, asked_by, since) VALUES (?, ?, ?, ?)',
@@ -167,22 +134,125 @@ export class AccountChatRoom extends DurableObject {
 		}
 	}
 
-	/** Someone asked joins. False when they weren't asked. */
-	async join(id: string): Promise<boolean> {
-		return (
-			this.sql.exec("UPDATE member SET state = 'in' WHERE id = ? AND state = 'asked'", id)
-				.rowsWritten > 0
-		);
+	/**
+	 * `by` asks more people in, with the lines that `sight` takes in when it is given. Returns the
+	 * line that says so, which comes before any of them can join.
+	 */
+	async invite(
+		by: string,
+		ids: string[],
+		now: number,
+		sight?: Sight
+	): Promise<ChatLine | undefined> {
+		this.ask(ids.map((id) => ({ id, state: 'asked', by, since: now })));
+		if (sight) for (const id of ids) this.comings.letSee(id, sight.from, sight.without);
+		return this.happened(by, now, {
+			kind: 'asked',
+			who: ids,
+			...(sight ? { history: true as const } : {})
+		});
+	}
+
+	/** Who wrote the earlier lines that `id` was asked in with, or reacted to one. */
+	async writersFor(id: string): Promise<string[]> {
+		const member = this.member(id);
+		if (member?.with?.earlier === undefined) return [];
+		return this.sql
+			.exec<{ who: string }>(
+				`WITH before AS (SELECT id, sender FROM line WHERE at >= ? AND at < ? AND ${NOT_EVENT})
+				SELECT sender AS who FROM before
+				UNION SELECT who FROM reaction WHERE line IN (SELECT id FROM before)`,
+				member.with.earlier,
+				member.since
+			)
+			.toArray()
+			.map(({ who }) => who);
+	}
+
+	/** Someone asked joins, without `leftOut`'s earlier lines. Undefined when they weren't asked. */
+	async join(id: string, leftOut: string[], now: number): Promise<ChatLine | undefined> {
+		const joined = this.sql.exec(
+			"UPDATE member SET state = 'in' WHERE id = ? AND state = 'asked'",
+			id
+		).rowsWritten;
+		if (!joined) return undefined;
+		this.comings.leaveOut(id, leftOut);
+		return this.happened(id, now, { kind: 'joined' });
+	}
+
+	/** A group's member comes into its chat; undefined when they are in it. */
+	async comeIn(id: string, now: number): Promise<ChatLine | undefined> {
+		if (this.member(id)) return undefined;
+		this.ask([{ id, state: 'in', by: null, since: now }]);
+		return this.happened(id, now, { kind: 'joined' });
+	}
+
+	/**
+	 * The chat gets a name, or none; undefined when it has that one, and `slow` when `me` has just
+	 * sent or changed too much.
+	 */
+	async rename(me: string, name: string, now: number): Promise<ChatLine | 'slow' | undefined> {
+		const { name: before } = this.sql.exec<{ name: string }>('SELECT name FROM info').one();
+		if (before === name) return undefined;
+		if (this.tooFast(me, now)) return 'slow';
+		// Only the newest name is said in the chat, so that a report of the name reaches all of it.
+		this.dropNamings();
+		this.namings = [
+			...this.namings.filter(({ at }) => at > now - CHAT_WINDOW_MS),
+			{ by: me, at: now }
+		];
+		this.sql.exec('UPDATE info SET name = ?', name);
+		return this.happened(me, now, { kind: 'named' }, name);
+	}
+
+	/** An admin takes the chat's name down, with the lines that say it. Returns those lines. */
+	async dropName(): Promise<string[]> {
+		this.sql.exec("UPDATE info SET name = ''");
+		return this.dropNamings();
+	}
+
+	/** Deletes the lines that say someone named the chat; returns their ids. */
+	private dropNamings(): string[] {
+		const lines = this.sql
+			.exec<{ line: number }>("SELECT line FROM event WHERE kind = 'named'")
+			.toArray()
+			.map(({ line }) => line);
+		for (const line of lines) this.dropLines('id = ?', line);
+		return lines.map(String);
 	}
 
 	/**
 	 * Someone leaves, or says no. What they wrote stays; what they muted or are notified of goes,
-	 * and their yes to its members' questions.
+	 * and their yes to its members' questions. A line says that someone who was in it left; in a
+	 * group's chat, only when one said that they joined.
 	 */
-	async leave(id: string): Promise<void> {
+	async leave(id: string, now: number): Promise<ChatLine | undefined> {
+		const was = this.member(id);
+		this.comings.left(id);
 		for (const table of ['member', 'mute', 'notify', 'notified', 'ruler']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
+		if (was?.state !== 'in') return undefined;
+		const { kind } = this.sql.exec<{ kind: ChatKind }>('SELECT kind FROM info').one();
+		if (kind === 'group' && !this.comings.saysJoined(id)) return undefined;
+		return this.happened(id, now, { kind: 'left' });
+	}
+
+	private member(id: string): ChatMember | undefined {
+		return this.members().find((member) => member.id === id);
+	}
+
+	private members(): ChatMember[] {
+		const came = this.comings.all();
+		return this.sql
+			.exec<{ id: string; state: 'in' | 'asked'; asked_by: string | null; since: number }>(
+				'SELECT id, state, asked_by, since FROM member ORDER BY since, rowid'
+			)
+			.toArray()
+			.map(({ id, state, asked_by: by, since }) => {
+				const how = came.get(id);
+				return { id, state, by, since, ...(how ? { with: how } : {}) };
+			});
 	}
 
 	async info(): Promise<ChatInfo | undefined> {
@@ -190,18 +260,16 @@ export class AccountChatRoom extends DurableObject {
 			.exec<{ kind: ChatKind; name: string; off: number }>('SELECT kind, name, off FROM info')
 			.toArray()[0];
 		if (!row) return undefined;
-		const members = this.sql
-			.exec<{ id: string; state: 'in' | 'asked'; asked_by: string | null; since: number }>(
-				'SELECT id, state, asked_by, since FROM member ORDER BY since, rowid'
-			)
-			.toArray()
-			.map(({ id, state, asked_by: by, since }) => ({ id, state, by, since }));
+		// A chat from before history could be shared says once that it can.
+		if (row.kind === 'several' && this.comings.tellOfHistory()) {
+			await this.happened('', Date.now(), { kind: 'history' });
+		}
 		return {
 			kind: row.kind,
 			name: row.name,
 			off: row.off === 1,
 			channels: this.channels(),
-			members
+			members: this.members()
 		};
 	}
 
@@ -316,57 +384,7 @@ export class AccountChatRoom extends DurableObject {
 	}
 
 	private withDetails(rows: Row[]): ChatLine[] {
-		if (!rows.length) return [];
-		// As one JSON value: a statement takes only so many bound values.
-		const ids = JSON.stringify(rows.map((row) => row.id));
-		const lines = new Map(
-			rows.map(({ id, sender, text, at, reply_to: replyTo }): [number, ChatLine] => [
-				id,
-				{
-					id: String(id),
-					from: sender,
-					text,
-					at,
-					scope: ACCOUNT_SCOPE,
-					...(replyTo === null ? {} : { replyTo: String(replyTo) })
-				}
-			])
-		);
-		for (const { line, text, at } of this.sql.exec<{ line: number; text: string; at: number }>(
-			'SELECT line, text, at FROM version WHERE line IN (SELECT value FROM json_each(?)) ORDER BY rowid',
-			ids
-		)) {
-			const of = lines.get(line);
-			if (of) of.history = [...(of.history ?? []), { text, at }];
-		}
-		for (const { line, kind } of this.sql.exec<{ line: number; kind: ChatCard }>(
-			'SELECT line, kind FROM card WHERE line IN (SELECT value FROM json_each(?))',
-			ids
-		)) {
-			const of = lines.get(line);
-			if (of) of.card = kind;
-		}
-		for (const { line, who, emoji } of this.sql.exec<{
-			line: number;
-			who: string;
-			emoji: string;
-		}>(
-			'SELECT line, who, emoji FROM reaction WHERE line IN (SELECT value FROM json_each(?)) ORDER BY rowid',
-			ids
-		)) {
-			const of = lines.get(line);
-			if (!of || !REACTIONS.includes(emoji as Reaction)) continue;
-			const key = emoji as Reaction;
-			of.reactions = { ...of.reactions, [key]: [...(of.reactions?.[key] ?? []), who] };
-		}
-		for (const { line } of this.sql.exec<{ line: number }>(
-			'SELECT line FROM pin WHERE line IN (SELECT value FROM json_each(?))',
-			ids
-		)) {
-			const of = lines.get(line);
-			if (of) of.pinned = true;
-		}
-		return [...lines.values()];
+		return withDetails(this.sql, this.comings, rows);
 	}
 
 	/** One line as it is now, if it is in that channel. */
@@ -382,41 +400,51 @@ export class AccountChatRoom extends DurableObject {
 		)[0];
 	}
 
+	/** A message, not an event: what can be changed, reacted to, reported or deleted. */
+	private message(channel: number, id: number, sight = WHOLE): ChatLine | undefined {
+		const line = this.line(channel, id);
+		if (!line || line.event) return undefined;
+		const { from, asked, without } = sight;
+		const seen = line.at >= asked || (line.at >= from && !without.includes(line.from));
+		return seen ? line : undefined;
+	}
+
 	/**
-	 * A channel's newest page of lines sent from `since` on, oldest first; `before` a line, the
-	 * page before it.
+	 * A channel's newest page of the lines in sight, oldest first; `before` a line, the page
+	 * before it.
 	 */
 	async lines(
 		channel: number,
-		since: number,
+		sight: Sight,
 		before?: number
 	): Promise<{ lines: ChatLine[]; more: boolean }> {
 		const rows = this.sql
 			.exec<Row>(
 				`SELECT id, sender, text, at, reply_to FROM line
-				WHERE channel = ? AND at >= ? AND id < ? ORDER BY id DESC LIMIT ?`,
+				WHERE channel = ? AND ${IN_SIGHT} AND id < ? ORDER BY id DESC LIMIT ?`,
 				channel,
-				since,
+				...sightValues(sight),
 				before ?? Number.MAX_SAFE_INTEGER,
 				LINES_PER_PAGE + 1
 			)
 			.toArray();
 		const more = rows.length > LINES_PER_PAGE;
-		return { lines: this.withDetails(rows.slice(0, LINES_PER_PAGE).reverse()), more };
+		const lines = this.withDetails(rows.slice(0, LINES_PER_PAGE).reverse());
+		return { lines: lines.map((line) => asSeen(line, sight)), more };
 	}
 
-	/** A channel's pinned lines sent from `since` on, oldest first. */
-	async pins(channel: number, since: number): Promise<ChatLine[]> {
+	/** A channel's pinned lines in sight, oldest first. */
+	async pins(channel: number, sight: Sight): Promise<ChatLine[]> {
 		return this.withDetails(
 			this.sql
 				.exec<Row>(
 					`SELECT id, sender, text, at, reply_to FROM line JOIN pin ON pin.line = line.id
-					WHERE channel = ? AND at >= ? ORDER BY id`,
+					WHERE channel = ? AND ${IN_SIGHT} ORDER BY id`,
 					channel,
-					since
+					...sightValues(sight)
 				)
 				.toArray()
-		);
+		).map((line) => asSeen(line, sight));
 	}
 
 	/**
@@ -428,7 +456,7 @@ export class AccountChatRoom extends DurableObject {
 	async summary(
 		me: string,
 		hidden: string[],
-		visibleFrom: number,
+		sight: Sight,
 		since: number
 	): Promise<{
 		last?: ChatLine;
@@ -455,11 +483,11 @@ export class AccountChatRoom extends DurableObject {
 			if (muted.has(id)) return { id, name, unread: 0, muted: true };
 			const { n } = this.sql
 				.exec<{ n: number }>(
-					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND at >= ?
+					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
 					AND at > (SELECT at FROM seen WHERE id = ? AND channel = ?)
 					AND sender != ? AND sender NOT IN (SELECT value FROM json_each(?))`,
 					id,
-					visibleFrom,
+					...sightValues(sight),
 					me,
 					id,
 					me,
@@ -474,10 +502,11 @@ export class AccountChatRoom extends DurableObject {
 				this.sql
 					.exec<Row>(
 						`SELECT id, sender, text, at, reply_to FROM line
-						WHERE channel = ? AND at >= ? AND sender NOT IN (SELECT value FROM json_each(?))
+						WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
+						AND sender NOT IN (SELECT value FROM json_each(?))
 						ORDER BY id DESC LIMIT 1`,
 						channel,
-						visibleFrom,
+						...sightValues(sight),
 						out
 					)
 					.toArray()
@@ -488,7 +517,7 @@ export class AccountChatRoom extends DurableObject {
 				undefined
 			);
 		return {
-			...(last ? { last: this.withDetails([last.row])[0] } : {}),
+			...(last ? { last: asSeen(this.withDetails([last.row])[0], sight) } : {}),
 			lastIn: last?.channel ?? 0,
 			channels,
 			knowsChannels:
@@ -533,25 +562,8 @@ export class AccountChatRoom extends DurableObject {
 		now: number,
 		card?: CardTarget
 	): Promise<ChatLine | undefined> {
-		const { n } = this.sql
-			.exec<{ n: number }>(
-				'SELECT COUNT(*) AS n FROM line WHERE at > ? AND sender = ?',
-				now - CHAT_WINDOW_MS,
-				me
-			)
-			.one();
-		if (n >= CHAT_BURST) return undefined;
-		const { id } = this.sql
-			.exec<{ id: number }>(
-				`INSERT INTO line (sender, text, at, reply_to, channel) VALUES (?, ?, ?, ?, ?)
-				RETURNING id`,
-				me,
-				text,
-				now,
-				replyTo ?? null,
-				channel
-			)
-			.one();
+		if (this.tooFast(me, now)) return undefined;
+		const id = await this.addLine(me, text, now, replyTo ?? null, channel);
 		if (card) {
 			this.sql.exec(
 				'INSERT INTO card (line, kind, target) VALUES (?, ?, ?)',
@@ -561,10 +573,44 @@ export class AccountChatRoom extends DurableObject {
 			);
 		}
 		await this.read(me, channel, now);
+		return this.line(channel, id);
+	}
+
+	/** Whether `me` has just sent, or changed the chat, too many times. */
+	private tooFast(me: string, now: number): boolean {
+		const { n } = this.sql
+			.exec<{ n: number }>(
+				`SELECT COUNT(*) AS n FROM line WHERE at > ? AND sender = ? AND ${NOT_EVENT}`,
+				now - CHAT_WINDOW_MS,
+				me
+			)
+			.one();
+		const named = this.namings.filter(({ by, at }) => by === me && at > now - CHAT_WINDOW_MS);
+		return n + named.length >= CHAT_BURST;
+	}
+
+	private async addLine(
+		from: string,
+		text: string,
+		now: number,
+		replyTo: number | null,
+		channel: number
+	): Promise<number> {
+		const { id } = this.sql
+			.exec<{ id: number }>(
+				`INSERT INTO line (sender, text, at, reply_to, channel) VALUES (?, ?, ?, ?, ?)
+				RETURNING id`,
+				from,
+				text,
+				now,
+				replyTo,
+				channel
+			)
+			.one();
 		if ((await this.ctx.storage.getAlarm()) === null) {
 			await this.ctx.storage.setAlarm(now + MESSAGE_TTL_MS);
 		}
-		return this.line(channel, id);
+		return id;
 	}
 
 	/** Changes `me`'s own words, keeping what they said; undefined for anyone else's, and for a card. */
@@ -575,7 +621,7 @@ export class AccountChatRoom extends DurableObject {
 		text: string,
 		now: number
 	): Promise<ChatLine | undefined> {
-		const line = this.line(channel, id);
+		const line = this.message(channel, id);
 		if (line?.from !== me || line.card) return undefined;
 		if (line.text === text) return line;
 		this.sql.exec('INSERT INTO version (line, text, at) VALUES (?, ?, ?)', id, line.text, now);
@@ -583,44 +629,43 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(channel, id);
 	}
 
-	/** What a card sent from `since` on leads to. */
+	/** What a card in sight leads to. */
 	async card(
 		channel: number,
 		id: number,
-		since: number
+		sight: Sight
 	): Promise<(CardTarget & { at: number }) | undefined> {
 		return this.sql
 			.exec<{ kind: ChatCard; target: string; at: number }>(
 				`SELECT kind, target, at FROM card JOIN line ON line.id = card.line
-				WHERE line.id = ? AND channel = ? AND at >= ?`,
+				WHERE line.id = ? AND channel = ? AND ${IN_SIGHT}`,
 				id,
 				channel,
-				since
+				...sightValues(sight)
 			)
 			.toArray()[0];
 	}
 
-	/** Who wrote a line sent from `since` on, and what it says. */
+	/** Who wrote a message in sight, and what it says. */
 	async wrote(
 		channel: number,
 		id: number,
-		since: number
+		sight: Sight
 	): Promise<{ from: string; text: string } | undefined> {
-		const line = this.line(channel, id);
-		return line && line.at >= since ? { from: line.from, text: line.text } : undefined;
+		const line = this.message(channel, id, sight);
+		return line && { from: line.from, text: line.text };
 	}
 
 	/** Deletes a line, `me`'s own unless they may delete `any`. False when there was none. */
 	async deleteLine(me: string, channel: number, id: number, any: boolean): Promise<boolean> {
-		const line = this.line(channel, id);
+		const line = this.message(channel, id);
 		if (!line || (line.from !== me && !any)) return false;
 		this.dropLines('id = ?', id);
 		return true;
 	}
 
 	/**
-	 * Adds or takes back a reaction; undefined when there is no such line, or it was sent before
-	 * `since`, when `me` wasn't there to read it.
+	 * Adds or takes back a reaction; undefined when there is no such message in sight.
 	 */
 	async react(
 		me: string,
@@ -628,9 +673,9 @@ export class AccountChatRoom extends DurableObject {
 		id: number,
 		emoji: Reaction,
 		on: boolean,
-		since: number
+		sight: Sight
 	): Promise<ChatLine | undefined> {
-		if ((this.line(channel, id)?.at ?? -1) < since) return undefined;
+		if (!this.message(channel, id, sight)) return undefined;
 		if (on) {
 			this.sql.exec(
 				'INSERT OR IGNORE INTO reaction (line, who, emoji) VALUES (?, ?, ?)',
@@ -645,18 +690,17 @@ export class AccountChatRoom extends DurableObject {
 	}
 
 	/**
-	 * Pins a line or unpins it; undefined when there is no such line, or it was sent before
-	 * `since`, and `full` when its channel has `most` pinned already.
+	 * Pins a line or unpins it; undefined when there is no such message in sight, and `full` when its channel has `most` pinned already.
 	 */
 	async pin(
 		channel: number,
 		id: number,
 		on: boolean,
-		since: number,
+		sight: Sight,
 		most: number
 	): Promise<ChatLine | 'full' | undefined> {
-		const line = this.line(channel, id);
-		if (!line || line.at < since) return undefined;
+		const line = this.message(channel, id, sight);
+		if (!line) return undefined;
 		if (!!line.pinned === on) return line;
 		if (on) {
 			const { n } = this.sql
@@ -673,7 +717,7 @@ export class AccountChatRoom extends DurableObject {
 
 	/** Deletes the lines `where` holds for, with everything kept about them. */
 	private dropLines(where: string, value: SqlStorageValue): void {
-		for (const table of ['version', 'reaction', 'pin', 'card']) {
+		for (const table of ['version', 'reaction', 'pin', 'card', 'event', 'event_who']) {
 			this.sql.exec(
 				`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`,
 				value
@@ -686,12 +730,14 @@ export class AccountChatRoom extends DurableObject {
 	async sentBy(me: string): Promise<{
 		lines: (ChatLine & { channel: string; target?: string })[];
 		reactions: { to: number; emoji: string }[];
+		events: ReturnType<Comings['about']>;
 	}> {
 		const rows = this.sql
 			.exec<Row & { channel: string; target: string | null }>(
 				`SELECT line.id, sender, text, at, reply_to, COALESCE(channel.name, '') AS channel, target
 				FROM line LEFT JOIN channel ON channel.id = line.channel
-				LEFT JOIN card ON card.line = line.id WHERE sender = ? ORDER BY line.id`,
+				LEFT JOIN card ON card.line = line.id
+				WHERE sender = ? AND line.${NOT_EVENT} ORDER BY line.id`,
 				me
 			)
 			.toArray();
@@ -707,12 +753,13 @@ export class AccountChatRoom extends DurableObject {
 			)
 			.toArray()
 			.map(({ to, emoji }) => ({ to, emoji }));
-		return { lines, reactions };
+		return { lines, reactions, events: this.comings.about(me) };
 	}
 
 	/** `id`'s account was deleted: everything they wrote goes. Returns who is left. */
 	async forget(id: string): Promise<ChatMember[]> {
 		this.dropLines('sender = ?', id);
+		for (const line of this.comings.forget(id)) this.dropLines('id = ?', line);
 		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
 		const tables = ['seen', 'mute', 'knows_channels', 'notify', 'notified', 'member', 'ruler'];
 		for (const table of tables) {
