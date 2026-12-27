@@ -9,6 +9,7 @@ import type {
 	VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { CallLocks } from '../src/lib/core/sync/call-locks.ts';
+import type { Lines } from '../src/lib/core/sync/call-upload.ts';
 import {
 	CAMERA,
 	canReceive,
@@ -134,21 +135,21 @@ export async function syncStarted(sfu: Sfu, pub: Publication): Promise<void> {
 }
 
 /**
- * Asks for the large picture of exactly those whose face someone shows big (`big`), in HD while
- * the game has `pro`: a phone nobody enlarges is spared the work of making it (Trevor,
+ * Asks for the large picture of exactly those whose face someone shows big (`big`), of at most
+ * `lines` (largestPicture in room-pro.ts): a phone nobody enlarges is spared the work of making it (Trevor,
  * 2026-12-23: "Only when enlarged").
  */
 export function syncLarge(
 	state: SfuState,
 	big: ReadonlySet<string>,
-	pro: boolean,
+	lines: Lines,
 	tell: (speaker: string, message: VoiceServerMessage) => void
 ): void {
 	for (const [speaker, pub] of Object.entries(state.pubs)) {
 		if (big.has(speaker)) {
-			if (pub.large?.hd === pro) continue;
-			pub.large = { ...pub.large, hd: pro };
-			tell(speaker, { type: 'voice-large', on: true, ...(pro && { hd: true as const }) });
+			if (pub.large?.lines === lines) continue;
+			pub.large = { ...pub.large, lines };
+			tell(speaker, { type: 'voice-large', on: true, lines });
 		} else if (pub.large) {
 			delete pub.large;
 			tell(speaker, { type: 'voice-large', on: false });

@@ -43,6 +43,12 @@ type upload struct {
 	Up   float64 `json:"up"`
 }
 
+// How many people in the call take none of this computer's internet. Only the number, never who.
+type near struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
 var roomCode = regexp.MustCompile(`^[0-9A-Za-z]{4,12}$`)
 
 // Where the room `code` listens for its program. The link that opened the program could come from
@@ -161,6 +167,7 @@ func (h *host) serve(ctx context.Context, c *websocket.Conn, code string) error 
 			h.call.end()
 			h.mu.Lock()
 			h.game = roomSays{}
+			h.near = 0 // the room forgot it with the call
 			h.mu.Unlock()
 			h.w.tell(event{Type: "status", Status: connected, Code: code})
 		case "people":

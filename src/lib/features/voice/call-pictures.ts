@@ -1,6 +1,7 @@
 /**
  * The pictures of its camera a device sends in a call, and how much each is scaled down.
  */
+import type { Lines } from '#lib/core/sync/call-upload.ts';
 import { fastestFramerate } from '#lib/core/sync/quiet-picture.ts';
 import { CAMERA } from '#lib/core/sync/room-voice-pulls.ts';
 
@@ -32,11 +33,23 @@ export const PICTURES = [
  */
 export const HD = { width: 960, height: 720, maxBitrate: 600_000, fps: 30 } as const;
 
+/**
+ * The largest picture there is, on someone's own computer only (Trevor, 2026-12-27: "Allow up to
+ * 1080p"). Twice the data of HD, or the extra lines would show nothing more (measured that day).
+ */
+export const FULL = { width: 1440, height: 1080, maxBitrate: 1_200_000, fps: 30 } as const;
+
+/** The large picture with this many lines. */
+export const LARGE_PICTURES = { 480: PICTURES[1], 720: HD, 1080: FULL } as const satisfies Record<
+	Lines,
+	unknown
+>;
+
 const LARGE = PICTURES.findIndex((picture) => picture.name === CAMERA.large);
 
-/** What a camera is asked for: the largest picture it may have to send, and the fastest. */
-export function cameraSize(pro: boolean): Size & { fps: number } {
-	const { width, height, fps } = pro ? HD : PICTURES[1];
+/** What a camera is asked for to send a large picture of `lines`, and the fastest small one. */
+export function cameraSize(lines: Lines): Size & { fps: number } {
+	const { width, height, fps } = LARGE_PICTURES[lines];
 	return { width, height, fps: Math.max(fps, fastestFramerate(PICTURES[0].fps)) };
 }
 
@@ -56,18 +69,18 @@ export function scaleTo(camera: Partial<Size> | undefined, box: Size): number {
 /**
  * Sets the scales again for the camera now on `senders`, one for each of PICTURES in its order:
  * one turned on or switched mid-call is seldom the size the call was joined with. The large one
- * is HD when `hd`; the small one's limits are own-picture.ts's to set. A browser that refuses
+ * has `lines`; the small one's limits are own-picture.ts's to set. A browser that refuses
  * keeps what it has.
  */
 export async function fitPictures(
 	senders: readonly Pick<RTCRtpSender, 'getParameters' | 'setParameters'>[],
 	track: MediaStreamTrack,
-	hd = false
+	lines: Lines = 480
 ): Promise<void> {
 	await Promise.all(
 		senders.map(async (sender, i) => {
 			try {
-				const picture = i === LARGE && hd ? HD : PICTURES[i];
+				const picture = i === LARGE ? LARGE_PICTURES[lines] : PICTURES[i];
 				const parameters = sender.getParameters();
 				for (const encoding of parameters.encodings) {
 					encoding.scaleResolutionDownBy = scaleTo(track.getSettings(), picture);

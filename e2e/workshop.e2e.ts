@@ -308,7 +308,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
 	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -333,7 +333,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await who.getByText('Only the Storyteller').tap();
 	await expect(publish).toContainText('Version 1.1 (was 1.0)');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('Whispers allowed.');
+	await publish.getByLabel('Updates', { exact: true }).fill('Whispers allowed.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
 	await expect(page.getByTestId('workshop-version')).toHaveText('1.1');
@@ -551,7 +551,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -608,7 +608,7 @@ test('an achievements set is published, lists its achievements and downloads', a
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -646,7 +646,7 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -697,7 +697,7 @@ test('a laurel motion is published and used on another player’s laurel', async
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
@@ -743,7 +743,7 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	const itemUrl = new URL(author.page.url()).pathname;
@@ -785,7 +785,7 @@ test('Settings finds more sounds in the Workshop', async ({ page }) => {
 	await expect(page).toHaveURL(/\/scripts#kind=sound-pack$/);
 });
 
-// A download keeps its version until Update, which shows What's new first and replaces the
+// A download keeps its version until Update, which shows what changed first and replaces the
 // Library's copy (Trevor, 2026-12-17, from Tabletop Simulator's Workshop).
 test('Update shows what is new, then replaces the copy in the Library', async ({ browser }) => {
 	const author = await signedIn(browser, 'versioner');
@@ -2172,7 +2172,7 @@ test('a collector writes a note on each item, and others read only the public on
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const dialog = page.getByRole('dialog', { name: /^Publish / });
 	await sayNoAi(dialog);
-	await dialog.getByLabel("What's new").fill('First version.');
+	await dialog.getByLabel('Updates', { exact: true }).fill('First version.');
 	await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
@@ -2218,7 +2218,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 		await (await itemAction(opened, 'Publish to the Workshop')).tap();
 		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
 		await sayNoAi(dialog);
-		await dialog.getByLabel("What's new").fill(notes);
+		await dialog.getByLabel('Updates', { exact: true }).fill(notes);
 		await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	};
@@ -2655,7 +2655,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	await expect(publish.getByRole('combobox', { name: 'Release to' })).toBeDisabled();
 	await pickNoted(publish, 'Who can see it', 'Anyone with the link');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page.getByTestId('workshop-access')).toHaveText('Anyone with the link');
 	const id = page.url().split('/').at(-1) ?? '';
@@ -2671,7 +2671,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	publish = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await pickNoted(publish, 'Release to', 'Beta testers only');
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('For testers.');
+	await publish.getByLabel('Updates', { exact: true }).fill('For testers.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await openTab(page, 'Versions');
 	const newest = page.getByTestId('workshop-versions').getByRole('listitem').first();
@@ -2717,7 +2717,7 @@ test('a team member publishes as the team, and manages what it published', async
 	await expect(as).toHaveText(new RegExp(username));
 	await pickOption(page, as, team.username);
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -2831,7 +2831,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await page.getByRole('button', { name: `Publish ${friday} to the Workshop` }).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${friday}` });
 	await sayNoAi(publish);
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await page.goto(`/u/${username}`);
@@ -2859,7 +2859,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
-	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	// It waits for an answer, and AI helped create it for what AI made.
 	const send = publish.getByRole('button', { name: 'Publish', exact: true });
 	const words = publish.getByRole('button', { name: 'Words', exact: true });

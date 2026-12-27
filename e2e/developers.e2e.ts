@@ -6,7 +6,7 @@ import { goTo } from './shell.ts';
 // list of calls, one shown at a time"): the calls in a list, each with a page of its own holding
 // its fields and an example. What the examples answer is worker/api-guide.test.ts.
 
-test('the API page lists every call and shows one at a time', async ({ page }) => {
+test('the API page lists every call and shows one at a time', async ({ page }, testInfo) => {
 	await page.goto('/');
 	await goTo(page, 'App', 'API');
 	await expect(page).toHaveURL(/\/developers$/);
@@ -25,7 +25,10 @@ test('the API page lists every call and shows one at a time', async ({ page }) =
 		'"Friday night, new players welcome"'
 	);
 
-	await main.getByRole('button', { name: 'All calls' }).tap();
+	// A phone goes back to the list; on a tablet it stayed beside the call.
+	const back = main.getByRole('button', { name: 'All calls' });
+	if (testInfo.project.name === 'phone') await back.tap();
+	else await expect(back).toBeHidden();
 	await calls.getByRole('link', { name: 'Start here' }).tap();
 	await main.getByRole('link', { name: 'API keys' }).tap();
 	await expect(page).toHaveURL(/\/account\/api-keys$/);
@@ -64,6 +67,26 @@ test('a laptop shows the list, the call and its example side by side', async ({ 
 	// The list opens at the chosen call, even its last.
 	await page.goto('/developers/ai-statement');
 	await expect(calls.getByRole('link', { name: 'Change the AI statement' })).toBeInViewport();
+});
+
+// Trevor, 2026-12-27: "when left sidebar is open on api, i cannot see sub--pages".
+test('a small laptop keeps the list beside the call with the sidebar open', async ({ page }) => {
+	for (const width of [1280, 1024]) {
+		await page.setViewportSize({ width, height: 720 });
+		await page.goto('/developers/publish');
+		const main = page.getByRole('main');
+		await expect(page.getByRole('navigation', { name: 'Menu' })).toBeVisible();
+		await expect(main.getByTestId('api-calls')).toBeVisible();
+		await expect(main.getByTestId('api-call')).toBeVisible();
+		await expect(main.getByTestId('api-example')).toBeVisible();
+		await expect(main.getByRole('button', { name: 'All calls' })).toBeHidden();
+	}
+	// Another call opens at its top, however far down the last one was.
+	const read = page.locator('main [data-main]');
+	await read.evaluate((el) => el.scrollTo(0, 600));
+	await page.getByTestId('api-calls').getByRole('link', { name: 'Release a beta' }).click();
+	await expect(page.getByTestId('api-call')).toContainText('Release a beta');
+	await expect.poll(() => read.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
 // Trevor, 2026-12-27, picked "A: built into the API page"; what they answer is
