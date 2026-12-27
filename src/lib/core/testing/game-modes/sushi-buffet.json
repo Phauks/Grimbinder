@@ -8,7 +8,7 @@
 			"version": 15
 		}
 	],
-	"about": "Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.",
+	"about": "Draft your character: keep one of three, or swap for two more, then one. The Demon gets no bluffs.",
 	"aliases": ["Draft Buffet"],
 	"sources": [
 		{
@@ -36,7 +36,7 @@
 			"offers": [3, 2, 1],
 			"recycleUnchosen": false,
 			"oneTypePerOffer": false,
-			"instructions": "Each player is offered 3 characters, of any types, and keeps one, or refuses them for 2 new ones, then for a last one. Characters not selected may be recycled; that is the Storyteller’s choice."
+			"instructions": "Offer each player 3 characters of any type. They keep one, or swap for 2 new ones, then for a last one. You may recycle the rest."
 		}
 	},
 	"revision": 50

@@ -26,17 +26,12 @@ import {
 	connectorNamedRow,
 	filterRows,
 	pickerRow,
+	unknownRow,
 	workshopRow,
 	type PickerRow,
 	type PickerSource
 } from './picker-rows.ts';
-import {
-	reloadSavedScript,
-	sameScript,
-	sourcePage,
-	type SavedScript,
-	type ScriptSource
-} from './saved-scripts.ts';
+import { sameScript, sourcePage, type SavedScript, type ScriptSource } from './saved-scripts.ts';
 
 /** How a row's script is loaded when the Storyteller taps Load. */
 export type LoadTarget =
@@ -131,6 +126,24 @@ const workshopProvider: LocalProvider = {
 			.map((item) => ({ row: workshopRow(item), target: { kind: 'workshop', id: item.id } }))
 };
 
+/** A script's row and what it is, whether or not a game on this device has its characters. */
+function listedJson(
+	json: unknown[],
+	data: GameData,
+	key: string,
+	source: PickerSource,
+	note?: string
+): Required<Pick<ScriptListing, 'row' | 'identity'>> | undefined {
+	const { script, unknown } = loadScript(json, data);
+	if (unknown) return { row: unknownRow(json, key, source, note), identity: { json } };
+	return (
+		script && {
+			row: pickerRow(script, key, source, note),
+			identity: { json: scriptToJson(script) }
+		}
+	);
+}
+
 /**
  * One script a connector brought back, read by the app's own script checks like any other;
  * undefined when it isn't a script. The name and author the site gives are kept in it.
@@ -152,10 +165,10 @@ function connectorListing(
 		);
 	}
 	const json = withSiteDetails({ ...entry, content: entry.json }) as unknown[];
-	const script = loadScript(json, data).script;
-	if (!script) return undefined;
+	const listed = listedJson(json, data, `connector:${connector.item}:${key}`, 'connector');
+	if (!listed) return undefined;
 	const { page, version, likes, number, type } = entry;
-	const row = pickerRow(script, `connector:${connector.item}:${key}`, 'connector');
+	const { row, identity } = listed;
 	return {
 		row: {
 			...row,
@@ -178,7 +191,7 @@ function connectorListing(
 				...(page ? { page } : {})
 			}
 		},
-		identity: { json: scriptToJson(script) }
+		identity
 	};
 }
 
@@ -242,12 +255,13 @@ export const recentProvider: LocalProvider = {
 	listings: ({ data, recent, describe }) =>
 		recent.flatMap((saved) => {
 			if (saved.edition) return [];
-			const script = reloadSavedScript(saved, data);
-			return script
+			const note = describe(saved.source);
+			const listed = listedJson(saved.json, data, `recent:${saved.scriptId}`, 'recent', note);
+			return listed
 				? [
 						{
 							row: {
-								...pickerRow(script, `recent:${saved.scriptId}`, 'recent', describe(saved.source)),
+								...listed.row,
 								page: sourcePage(saved.source)
 							},
 							target: { kind: 'saved', saved },
@@ -264,21 +278,17 @@ export const profileProvider: LocalProvider = {
 	id: 'profile',
 	listings: ({ data, profile, describe }) =>
 		profile.flatMap((entry) => {
-			const script = loadScript(entry.script.json, data).script;
-			return script
+			const { json, source } = entry.script;
+			const listed = listedJson(json, data, `profile:${entry.id}`, 'profile', describe(source));
+			return listed
 				? [
 						{
 							row: {
-								...pickerRow(
-									script,
-									`profile:${entry.id}`,
-									'profile',
-									describe(entry.script.source)
-								),
-								page: sourcePage(entry.script.source)
+								...listed.row,
+								page: sourcePage(source)
 							},
-							target: { kind: 'json', json: entry.script.json, source: entry.script.source },
-							identity: { json: scriptToJson(script) }
+							target: { kind: 'json', json, source },
+							identity: listed.identity
 						}
 					]
 				: [];

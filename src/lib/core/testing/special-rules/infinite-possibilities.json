@@ -8,7 +8,7 @@
 			"version": 14
 		}
 	],
-	"about": "Any script, with 1-4 hidden extra characters from off the script that only their players know about. The Storyteller may tell the table a range of how many custom characters are in play.",
+	"about": "Any script, plus 1 to 4 hidden characters from off it. Only their players know.",
 	"aliases": ["Trouble Bucket", "Infinite Impossibilities"],
 	"sources": [
 		{

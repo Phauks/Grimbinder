@@ -17,7 +17,7 @@
 	],
 	"setup": {
 		"text": [
-			"One seat is dealt a character but has no player. Its choices are arbitrary. Once per game, the Storyteller may speak on its behalf."
+			"One seat has a character but no player. Its choices are arbitrary, and the Storyteller may speak for it once."
 		],
 		"seats": {
 			"kind": "storyteller-seat",
@@ -80,7 +80,7 @@
 							"when": "one-night",
 							"night": 1,
 							"chosen": true,
-							"text": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
+							"text": "Wake one player and tell them they're protecting the seat no one plays. If it's executed, you may have them die too."
 						}
 					]
 				}

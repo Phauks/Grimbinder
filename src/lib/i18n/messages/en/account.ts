@@ -372,7 +372,7 @@ export const account = {
 	'account.notice.close-roomText': 'The game has ended for everyone in it.',
 	'account.notice.give-pro': 'You have Pro, on us',
 	'account.notice.give-proText':
-		'Everyone in your games gets HD, and you have {size} for your files. There’s nothing to pay.',
+		'Everyone in your games gets video up to 720p, and you have {size} for your files. There’s nothing to pay.',
 	'account.notice.give-proGroup': 'You have Pro from {group}',
 	'account.notice.give-proGroupHow':
 		'The group’s owner and our admins can see that you have it. You can give it back on the group’s page.',

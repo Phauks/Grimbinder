@@ -3,6 +3,7 @@ import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
+import { withoutOfficialData } from './without-official-data.ts';
 
 // Trevor, 2026-12-24: "We will need a workshop item that allows converting Botc scripts to our
 // botc replacement". What becomes of each character is converters.test.ts's; this is the flow.
@@ -114,6 +115,57 @@ test('the same converter turns a script back, and every character in the window 
 	await expect(made.getByTestId('type-counts')).toContainText('1 Demon');
 	await expect(made).toContainText('Washerwoman');
 	await expect(made).toContainText('Lamplighter');
+});
+
+// Trevor, 2026-12-27: official Clocktower characters leave the app, and its scripts can still come in.
+test('a script of a game that isn’t here offers to convert, new or already in the Library', async ({
+	page
+}) => {
+	await addGameFiles(page, 'werewolf');
+	await page.goto('/library');
+	await addFile(page, 'Storm Front', script);
+	await withoutOfficialData(page);
+	await page.reload();
+
+	// Kept in the Library, by its own details: nothing here can play it.
+	const list = page.getByTestId('library-table');
+	await list.getByRole('button', { name: /^Storm Front/ }).tap();
+	const kept = libraryItem(page, 'Storm Front');
+	await expect(kept).toContainText('Ana');
+	await expect(kept.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+	await kept.getByRole('button', { name: 'Close' }).tap();
+
+	// Imported again, it asks for a converter, and one from the Workshop can be added there.
+	const again = script.with(0, { id: '_meta', name: 'Still Water', author: 'Ana' });
+	const bring = () =>
+		page.getByLabel('Script file').setInputFiles({
+			name: 'script.json',
+			mimeType: 'application/json',
+			buffer: Buffer.from(JSON.stringify(again))
+		});
+	await bring();
+	const check = page.getByRole('dialog', { name: 'Script check' });
+	await expect(check).toContainText('None of your games has this script’s characters.');
+	await expect(check.getByTestId('converter-offers')).toBeVisible();
+	await expect(check.getByRole('button', { name: 'Convert', exact: true })).toBeDisabled();
+	await check.getByRole('button', { name: 'Cancel' }).tap();
+
+	// With one in the Library it converts straight away, and what it became is saved.
+	const item = await addFile(page, 'Village converter', converter);
+	await item.getByRole('button', { name: 'Close' }).tap();
+	await bring();
+	await check.getByRole('button', { name: 'Convert', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Convert Still Water' });
+	await expect(dialog.getByTestId('converter-pairs').getByRole('listitem')).toHaveCount(3);
+	await dialog.getByRole('button', { name: 'Convert', exact: true }).tap();
+	const made = libraryItem(page, 'Still Water (Werewolf)');
+	await expect(made.getByTestId('type-counts')).toContainText('1 Werewolf');
+	await made.getByRole('button', { name: 'Close' }).tap();
+
+	// The one already there has Convert in Play's place.
+	await list.getByRole('button', { name: /^Storm Front/ }).tap();
+	await kept.getByRole('button', { name: 'Convert', exact: true }).tap();
+	await expect(page.getByRole('dialog', { name: 'Convert Storm Front' })).toBeVisible();
 });
 
 test('a script’s Convert waits for the game it converts to', async ({ page }) => {

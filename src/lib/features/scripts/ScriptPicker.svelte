@@ -484,10 +484,8 @@
 <ScriptCheckDialog
 	bind:open={checkOpen}
 	result={checking?.result}
-	onconfirm={() => {
-		const script = checking?.result.script;
-		if (script && checking) void use(script, checking.source);
-	}}
+	source={checking?.source}
+	onconfirm={(script, source) => void use(script, source)}
 />
 
 <style>
