@@ -5,6 +5,7 @@
 		CLOCK_FORMAT,
 		CLOCK_KIND,
 		CLOCK_MARKS,
+		CLOCK_RIMS,
 		CLOCK_SOUNDS,
 		DEFAULT_CLOCK_COLORS,
 		HAND_WIDTH,
@@ -68,6 +69,7 @@
 	const COLORS = [...CLOCK_COLORS, 'plate', 'enough'] as const;
 	const defaultColor = (color: (typeof COLORS)[number]) =>
 		DEFAULT_CLOCK_COLORS[color === 'plate' || color === 'enough' ? 'numbers' : color];
+	const RIMS = ['lines', ...CLOCK_RIMS] as const;
 	const STYLES = ['clock', 'scene'] as const;
 	/** How far the preview's count is at each stage of a scene (SCENE_STAGES). */
 	const STAGE_IN_PREVIEW = [0, 3, 4, 6];
@@ -86,6 +88,7 @@
 	let style = $state<'clock' | 'scene'>(start?.scene ? 'scene' : 'clock');
 	let scene = $state.raw<Partial<ClockScene>>(start?.scene ?? {});
 	let ticks = $state(start?.ticks ?? false);
+	let rim = $state<(typeof RIMS)[number]>(start?.rim ?? 'lines');
 	let width = $state<number>(start?.hand?.width ?? HAND_WIDTH.default);
 	let face = $state.raw(start?.face);
 	let hand = $state.raw<StretchedPicture | undefined>(start?.hand);
@@ -103,6 +106,7 @@
 	const parts = $derived<ClockLook>({
 		colors: { numbers: colors.numbers, marks: colors.marks, counted: colors.counted },
 		...(ticks ? { ticks: true } : {}),
+		...(rim === 'lines' ? {} : { rim }),
 		...(face ? { face } : {}),
 		...(hand ? { hand: { ...hand, width } } : {}),
 		...(behind ? { behind } : {}),
@@ -242,6 +246,18 @@
 				checked={ticks}
 				onChange={(on) => (ticks = on)}
 			/>
+			<SettingRow label={t('nomination-clock.rim')} layout="stacked">
+				{#snippet control(labelId)}
+					<ChoiceGroup
+						label={t('nomination-clock.rim')}
+						labelledBy={labelId}
+						layout="joined"
+						value={rim}
+						options={RIMS.map((value) => ({ value, label: t(`nomination-clock.rim.${value}`) }))}
+						onChange={(next) => (rim = next)}
+					/>
+				{/snippet}
+			</SettingRow>
 			<ClockPartRow
 				part="behind"
 				label={t('nomination-clock.behind')}

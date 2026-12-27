@@ -97,7 +97,12 @@
 			<div class="votes">
 				<VoteOnBoard
 					vote={view.vote}
-					seats={seats.map((s) => ({ seatId: s.key, name: s.name, votes: s.seat.votes }))}
+					seats={seats.map((s) => ({
+						seatId: s.key,
+						name: s.name,
+						dead: s.seat.dead,
+						notInPlay: s.seat.notInPlay
+					}))}
 					{points}
 					{size}
 					{board}

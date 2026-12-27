@@ -82,7 +82,14 @@
 	const character = $derived(!!showing && showing !== closed);
 	boardFirst(() => !!vote || night || character);
 
-	const seats = $derived(ring.seats.map((s) => ({ seatId: s.seatId, name: nameOf(s) })));
+	const seats = $derived(
+		ring.seats.map((s) => ({
+			seatId: s.seatId,
+			name: nameOf(s),
+			dead: s.dead,
+			notInPlay: s.notInPlay
+		}))
+	);
 </script>
 
 <OnTheBlock
@@ -97,6 +104,7 @@
 	<VoteOnBoard
 		{vote}
 		{seats}
+		{block}
 		points={ring.points}
 		size={ring.size}
 		{board}

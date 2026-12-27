@@ -81,6 +81,13 @@ describe('nomination clock files', () => {
 		);
 	});
 
+	it('may light a bulb or a segment for each player; anything else is a line', () => {
+		for (const rim of ['bulbs', 'segments'])
+			expect(readClockFile({ ...moon, rim })).toEqual({ ok: true, clock: { ...moon, rim } });
+		for (const rim of ['candles', true, null])
+			expect(readClockFile({ ...moon, rim })).toEqual({ ok: true, clock: moon });
+	});
+
 	it('may be a scene, a picture for each stage of the vote, in place of a clock', () => {
 		const { face, hand, colors, ticks, ...named } = moon;
 		const scene = { none: face, enough: hand.picture };
