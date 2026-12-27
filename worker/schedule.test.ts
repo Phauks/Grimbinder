@@ -60,6 +60,15 @@ const ringer = (id: string) =>
 const ringsAt = (id: string) =>
 	runInDurableObject(ringer(id), (_, state) => state.storage.getAlarm());
 
+describe('a new scheduled game', () => {
+	it('is never turned down for what its group’s random code spells', async () => {
+		// Not Ann's group, so it is refused, but for that and not for a stopped word.
+		await expect(schedule(await person(), { visibility: ['7FAG2345'] })).rejects.toThrow(
+			'not-member'
+		);
+	});
+});
+
 describe('a full scheduled game', () => {
 	it('has a waiting list, whose first gets the next free seat', async () => {
 		const { id, ann, cat, dev } = await fullGame();
