@@ -110,7 +110,6 @@ export class LaunchUpdate {
 	/** Counts the openings, so an old answer never opens a later one. */
 	#opening = 0;
 	#timer: ReturnType<typeof setTimeout> | undefined;
-	#itemsTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/** Begins watching as the app opens, and as it comes back; returns the cleanup. */
 	start(place: LaunchPlace): () => void {
@@ -178,8 +177,7 @@ export class LaunchUpdate {
 			this.checking = true;
 			items = startItems.start();
 			this.withItems = true;
-			clearTimeout(this.#itemsTimer);
-			this.#itemsTimer = setTimeout(() => {
+			setTimeout(() => {
 				if (!startItems.checked) this.withItems = false;
 			}, LAUNCH_MS);
 		}
@@ -211,7 +209,7 @@ export class LaunchUpdate {
 		if (on && this.held) this.update();
 	}
 
-	/** "Update now", on a build that is in; "Open", once the items alone are. */
+	/** "Update now", on a build that is in; "Open now", once the items alone are. */
 	update(): void {
 		if (this.only) return this.open();
 		this.held = false;
@@ -269,7 +267,7 @@ export class LaunchUpdate {
 			return;
 		}
 		// The items finish first: the new build's page would start them over.
-		if (this.withItems && !startItems.finished) {
+		if (this.withItems) {
 			this.taking = false;
 			const opening = this.#opening;
 			await startItems.start().done;

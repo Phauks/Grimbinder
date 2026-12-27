@@ -146,7 +146,6 @@ export const shell = {
 	'shell.updateNow': 'Update now',
 	'shell.updateGroupApp': 'App',
 	'shell.updateDone': 'Updated',
-	'shell.updateOpen': 'Open',
 	'shell.updateOpenEarly': 'Open now',
 	'shell.updateOpenWhenReady': 'Open when ready',
 	'shell.updating': 'Updating',

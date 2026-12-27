@@ -227,6 +227,8 @@
 		return whenIdle(warm, { within: 5000, fallback: 3000 });
 	});
 
+	// Before the update screen, which is a child and asks as it mounts.
+	startItems.from(() => import('#lib/features/workshop/start-update.ts'));
 	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19), or
 	// sooner under the update screen (start-items.svelte.ts). Asked once, at the start: an item
 	// set to Latest on Updates waits for its Update button.
@@ -239,9 +241,12 @@
 		const updated = startItems.untold;
 		if (!updated || launchUpdate.showing) return;
 		untrack(() => {
-			startItems.tell();
-			if (updated === 1) toast(t('workshop.updates.autoOne'));
-			else toast(t('workshop.updates.autoMany', { count: updated }));
+			startItems.untold = 0;
+			toast(
+				updated === 1
+					? t('workshop.updates.autoOne')
+					: t('workshop.updates.autoMany', { count: updated })
+			);
 		});
 	});
 

@@ -7,6 +7,7 @@
  */
 import type { Component } from 'svelte';
 import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
+import type * as StartUpdate from '#lib/features/workshop/start-update.ts';
 import type { UpdateRow } from '#lib/features/workshop/workshop-updates.svelte.ts';
 
 export type StartItem = UpdateRow & { state: 'waiting' | 'done' | 'failed' };
@@ -21,28 +22,27 @@ export interface StartRun {
 class StartItems {
 	items = $state.raw<readonly StartItem[]>([]);
 	/** The list's component, loaded with the Workshop's code. */
-	List = $state.raw<Component<{ items: readonly StartItem[] }>>();
+	List = $state.raw<Component<{ items: readonly StartItem[]; app: boolean }>>();
 	/** `items` is what there is to update. */
 	checked = $state(false);
-	finished = $state(false);
-	#listed = $state(false);
-	#told = $state(false);
+	/** How many updated that the person wasn't shown, for the popup to tell and clear. */
+	untold = $state(0);
+	#listed = false;
 	#run: StartRun | undefined;
+	#code: (() => Promise<typeof StartUpdate>) | undefined;
 
-	/** How many updated that the person wasn't shown, once all are done. */
-	get untold(): number {
-		if (!this.finished || this.#listed || this.#told) return 0;
-		return this.items.filter((item) => item.state === 'done').length;
+	/**
+	 * The layout says where the code is: a file that imports on demand carries the list of what
+	 * to fetch with it, and the layout's already names these (check:load-size).
+	 */
+	from(code: () => Promise<typeof StartUpdate>): void {
+		this.#code = code;
 	}
 
 	/** The update screen shows the items. */
 	list(): void {
 		this.#listed = true;
-	}
-
-	/** The popup has told of them. */
-	tell(): void {
-		this.#told = true;
+		this.untold = 0;
 	}
 
 	start(): StartRun {
@@ -51,30 +51,21 @@ class StartItems {
 		const found = new Promise<void>((resolve) => (known = resolve));
 		const done = this.#update(() => known()).finally(() => {
 			this.checked = true;
-			this.finished = true;
+			if (!this.#listed) this.untold = this.items.filter((item) => item.state === 'done').length;
 			known();
 		});
 		return (this.#run = { found, done });
 	}
 
 	async #update(known: () => void): Promise<void> {
-		if (!hasWorkshopDownloads()) return;
+		if (!hasWorkshopDownloads() || !this.#code) return;
 		try {
-			const [{ updateLatest }, list] = await Promise.all([
-				import('#lib/features/workshop/workshop-updates.svelte.ts'),
-				import('#lib/features/workshop/UpdatedItems.svelte')
-			]);
-			this.List = list.default;
-			await updateLatest({
-				found: (rows) => {
-					this.items = rows.map((row) => ({ ...row, state: 'waiting' }));
-					this.checked = true;
-					known();
-				},
-				done: (id, updated) => {
-					const state = updated ? 'done' : 'failed';
-					this.items = this.items.map((item) => (item.id === id ? { ...item, state } : item));
-				}
+			const code = await this.#code();
+			this.List = code.List;
+			await code.updateShowing((items) => {
+				this.items = items;
+				this.checked = true;
+				known();
 			});
 		} catch {
 			// Offline, or the Workshop is away: Updates checks again when opened.

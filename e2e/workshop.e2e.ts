@@ -1858,7 +1858,7 @@ test('the update screen lists the items that update as the app opens', async ({ 
 	await expect(screen.getByText('Version 2.0 to 3.0 · Third.')).toBeVisible();
 	await expect(screen.getByRole('heading', { name: 'App' })).toHaveCount(0);
 	await expect(screen.getByRole('status')).toHaveText('Updated');
-	await screen.getByRole('button', { name: 'Open', exact: true }).tap();
+	await screen.getByRole('button', { name: 'Open now', exact: true }).tap();
 	await expect(screen).toHaveCount(0);
 	await expect(menuButton(page)).toBeVisible();
 	await expect(page.getByText('Updated a Workshop item')).toHaveCount(0);

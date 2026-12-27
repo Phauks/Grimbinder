@@ -29,27 +29,19 @@
 
 	const only = $derived(launchUpdate.only);
 	const items = $derived(launchUpdate.withItems ? startItems.items : []);
-	const percent = $derived.by(() => {
-		if (launchUpdate.taking || launchUpdate.held) return 100;
-		if (only) {
-			const done = items.filter((item) => item.state !== 'waiting').length;
-			return Math.round((100 * done) / Math.max(items.length, 1));
-		}
-		return updateCheck.ready ? 100 : (updateCheck.percent ?? 0);
-	});
-	const bytes = $derived(only ? undefined : updateCheck.bytes);
+	const percent = $derived(
+		launchUpdate.taking || launchUpdate.held || updateCheck.ready ? 100 : (updateCheck.percent ?? 0)
+	);
+	const bytes = $derived(updateCheck.bytes);
 	const news = $derived(launchUpdate.news);
 	// The list comes whole, so no row is pushed down by one that arrives later.
 	const listed = $derived(
 		(only || news !== undefined) && (!launchUpdate.withItems || startItems.checked)
 	);
+	// No build is downloading where the items are alone, so `news` and `bytes` are empty.
 	const count = $derived(
-		only || news?.complete ? items.length + (only ? 0 : (news?.commits.length ?? 0)) : undefined
+		only || news?.complete ? items.length + (news?.commits.length ?? 0) : undefined
 	);
-	$effect(() => {
-		if (launchUpdate.showing && !launchUpdate.checking && listed && items.length > 0)
-			startItems.list();
-	});
 </script>
 
 <!-- Over the whole page while the app asks about, then downloads, a new build at launch
@@ -106,15 +98,11 @@
 					<div class="list" {@attach moreGlow}>
 						{#if listed}
 							{#if items.length > 0 && startItems.List}
-								<h3>{t('shell.navSectionWorkshop')}</h3>
-								<startItems.List {items} />
-								{#if !only}<h3>{t('shell.updateGroupApp')}</h3>{/if}
+								<startItems.List {items} app={!only} />
 							{/if}
-							{#if only}
-								<!-- No newer build: the items are the whole list. -->
-							{:else if news}
+							{#if news}
 								<UpdateChanges changes={news} />
-							{:else}
+							{:else if !only}
 								<NoneState icon="changes" text={t('shell.updateNewsFailed')} />
 							{/if}
 						{/if}
@@ -131,7 +119,7 @@
 			</div>
 			{#if launchUpdate.held}
 				<Button variant="accent" data-way-back onclick={() => launchUpdate.update()}
-					>{only ? t('shell.updateOpen') : t('shell.updateNow')}</Button
+					>{t(only ? 'shell.updateOpenEarly' : 'shell.updateNow')}</Button
 				>
 			{:else}
 				<Button
@@ -139,7 +127,7 @@
 					data-way-back
 					disabled={launchUpdate.taking}
 					onclick={() => launchUpdate.open()}
-					>{only ? t('shell.updateOpenEarly') : t('shell.updateOpenNow')}</Button
+					>{t(only ? 'shell.updateOpenEarly' : 'shell.updateOpenNow')}</Button
 				>
 			{/if}
 		</div>
@@ -233,13 +221,6 @@
 		from {
 			visibility: hidden;
 		}
-	}
-	h3 {
-		margin: 0;
-		padding-block: var(--space-2) var(--space-1);
-		color: var(--on-surface-muted);
-		font-size: 0.85rem;
-		letter-spacing: 0.04em;
 	}
 	.auto {
 		width: 100%;
