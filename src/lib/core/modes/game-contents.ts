@@ -75,7 +75,7 @@ export function readGameContents(
 	const characters = listOf(value.characters, 'characters', add);
 	characters?.forEach((raw, i) => {
 		const path = `characters[${i}]`;
-		parseCharacter(raw, path, read, { strict: false, scriptFields: true, types: [...types] });
+		parseCharacter(raw, path, read, { scriptFields: true, types: [...types] });
 		if (!isObject(raw) || typeof raw.id !== 'string') return;
 		if (ids.has(raw.id)) read.add(`${path}.id`, `names ${raw.id} twice`);
 		ids.add(raw.id);

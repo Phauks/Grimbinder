@@ -8,18 +8,17 @@
 	import AbilityText from './AbilityText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
-	import { EDITION_LABELS } from '#lib/features/reference/labels.ts';
 	import CharacterPiece from './CharacterPiece.svelte';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import ReminderTokenRow from '#lib/features/board/ReminderTokenRow.svelte';
 	import CharacterGroupDialog from './CharacterGroupDialog.svelte';
-	import { groupSourceOf } from '#lib/core/data/index.ts';
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 
 	/**
 	 * A character at a glance: the standard character row (icon, name, ability), then its
 	 * character type and where it comes from, then its reminder tokens (Trevor, 2026-11-02:
-	 * the character's page opens with the standard row, the type and edition lower). The top
+	 * the character's page opens with the standard row, the type and game lower). The top
 	 * of the character dialog and the Library's character pane.
 	 */
 	interface Props {
@@ -39,15 +38,16 @@
 
 	// In the game's words: a Werewolf game's Seer is a Villager.
 	const typeLabel = $derived(gameTypeLabel(character.type));
-	// Where the character comes from, as in the Reference: TPI's edition, or Homebrew for a
-	// script's own character. Fabled and Loric are their own edition, so it is not repeated.
+	// Where the character comes from: its game, or Homebrew for a script's own character.
 	const source = $derived(
-		character.edition
-			? (EDITION_LABELS[character.edition] ?? character.edition)
-			: character.game
-				? (knownGameName(character.game) ??
+		character.game
+			? (knownGameName(character.game) ??
 					(gameRuleset().id === character.game ? gameRuleset().name : character.game))
-				: t('characters.homebrew')
+			: t('characters.homebrew')
+	);
+	/** Its game, when this device has it to list the others of its type. */
+	const listed = $derived(
+		character.game && rulesetById(character.game) ? character.game : undefined
 	);
 	/**
 	 * TPI's reminder tokens, then the global ones, as in the Reference; never a stand-in the app
@@ -62,9 +62,8 @@
 				]
 			: []
 	);
-	// The type and source open every character of that type from that source (Trevor,
-	// 2026-10-20); a homebrew character's has no official group.
-	const typeLine = $derived(source === typeLabel ? typeLabel : `${typeLabel} · ${source}`);
+	// The type and source open every character of that type in that game (Trevor, 2026-10-20).
+	const typeLine = $derived(`${typeLabel} · ${source}`);
 	let groupOpen = $state(false);
 	let groupUsed = $state(false);
 </script>
@@ -85,7 +84,7 @@
 				})}
 			</p>{/if}
 		<p class="type">
-			{#if character.edition}<button
+			{#if listed}<button
 					type="button"
 					class="group"
 					aria-haspopup="dialog"
@@ -96,9 +95,9 @@
 					}}>{typeLine}</button
 				>{:else}{typeLine}{/if}
 		</p>
-		{#if groupUsed}<CharacterGroupDialog
+		{#if groupUsed && listed}<CharacterGroupDialog
 				bind:open={groupOpen}
-				source={groupSourceOf(character)}
+				game={listed}
 				type={character.type}
 			/>{/if}
 		<!-- Every reminder token, beside the ability on every section (Trevor, 2026-10-16), as

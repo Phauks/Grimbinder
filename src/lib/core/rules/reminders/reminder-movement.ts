@@ -41,7 +41,7 @@ export function fixedReminderReason(
  * stay-put mark, so it reads the rules block the character carries.
  */
 export function isFixedLabel(
-	character: { id: CharacterId; edition?: string; rules?: CharacterRules },
+	character: { id: CharacterId; rules?: CharacterRules },
 	label: ReminderLabel
 ): boolean {
 	const rule = character.rules?.reminderMovement;

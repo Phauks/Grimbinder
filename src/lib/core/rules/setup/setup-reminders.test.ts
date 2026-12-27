@@ -8,15 +8,13 @@ import {
 	run,
 	testCharacters,
 	testContext
-} from '#lib/core/testing/official-fixtures.test-support.ts';
+} from '#lib/core/model/fixtures.test-support.ts';
 import type { Command } from '#lib/core/engine/commands.ts';
 import { dispatch, redo, undo, type GameSession } from '#lib/core/engine/log.ts';
 import type { EngineContext } from '#lib/core/engine/context.ts';
-import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import { testGameCharacters, testGameData, testGameRules } from '#lib/core/testing/game-data.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import { Issues } from '#lib/core/data/validate.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import { characterNames } from '#lib/core/rules/character-names.ts';
 import {
 	choiceOf,
@@ -29,13 +27,13 @@ import {
 	type SetupReminderOptions
 } from './setup-reminders.ts';
 
-const data = committedGameData();
+const data = testGameData();
 
-const PREP = [...OFFICIAL_RULES].flatMap(([id, r]) =>
+const PREP = [...testGameRules()].flatMap(([id, r]) =>
 	r.setupPrep ? [{ id, ...r.setupPrep }] : []
 );
 const SETUP_REMINDER_ENTRIES = PREP.flatMap((p) =>
-	p.reminders ? [{ id: p.id, wiki: wikiUrl(data.byId.get(p.id)!), reminders: p.reminders }] : []
+	p.reminders ? [{ id: p.id, reminders: p.reminders }] : []
 );
 const SETUP_NOTES = Object.fromEntries(PREP.flatMap((p) => (p.notes ? [[p.id, p.notes]] : [])));
 const NO_SETUP_REMINDERS = Object.fromEntries(
@@ -43,8 +41,8 @@ const NO_SETUP_REMINDERS = Object.fromEntries(
 );
 
 /**
- * A game whose seats hold these characters, in order. A `drunk:empath` entry is the Drunk
- * shown the Empath; `+x` gives the seat that alignment.
+ * A game whose seats hold these characters, in order. A `impostor:pianoplayer` entry is the Drunk
+ * shown the Piano Player; `+x` gives the seat that alignment.
  */
 function grimoire(
 	characters: string[],
@@ -107,9 +105,8 @@ describe('coverage', () => {
 		}
 	});
 
-	it('cites a wiki page, a reason and, for a choice, what to choose', () => {
+	it('gives a reason and, for a choice, what to choose', () => {
 		for (const entry of SETUP_REMINDER_ENTRIES) {
-			expect(entry.wiki, entry.id).toMatch(/^https:\/\/wiki\.bloodontheclocktower\.com\/\S+$/);
 			for (const spec of entry.reminders) {
 				expect(spec.reason, entry.id).toBeTruthy();
 				if ('choose' in spec.target) expect(spec.target.choice, entry.id).toBeTruthy();
@@ -152,138 +149,149 @@ describe('coverage', () => {
 });
 
 describe('tokens on the character’s own seat', () => {
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk thinks they are a Townsfolk,
+	// Drunk: the Drunk thinks they are a Townsfolk,
 	// and the Storyteller marks the real Drunk with IS THE DRUNK.
 	it('marks the Drunk, unless the token is already there', () => {
-		expect(brief(['drunk', 'chef', 'imp'])).toEqual(['drunk: Is The Drunk → 0']);
-		expect(brief(['drunk:empath', 'chef', 'imp'])).toEqual([]);
+		expect(brief(['impostor', 'cardcounter', 'outlaw'])).toEqual(['impostor: Is The Impostor → 0']);
+		expect(brief(['impostor:pianoplayer', 'cardcounter', 'outlaw'])).toEqual([]);
 	});
 
-	// Trevor, 2026-10-27: "Is The Drunk" is very important, so it comes first.
+	// Trevor, 2026-10-27: "Is The Impostor" is very important, so it comes first.
 	it('lists the Drunk’s token before every other, wherever the Drunk sits', () => {
-		const list = brief(['washerwoman', 'chef', 'drunk', 'imp']);
-		expect(list[0]).toBe('drunk: Is The Drunk → 2');
-		expect(list.slice(1).some((r) => r.startsWith('washerwoman:'))).toBe(true);
+		const list = brief(['barkeep', 'cardcounter', 'impostor', 'outlaw']);
+		expect(list[0]).toBe('impostor: Is The Impostor → 2');
+		expect(list.slice(1).some((r) => r.startsWith('barkeep:'))).toBe(true);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Marionette: the Marionette thinks they are good.
-	it('marks the Marionette', () => {
-		expect(brief(['chef', 'marionette', 'imp'])).toEqual(['marionette: Is The Marionette → 1']);
-		expect(brief(['chef', 'marionette:empath', 'imp'])).toEqual([]);
+	// Patsy: the Patsy thinks they are good.
+	it('marks the Patsy', () => {
+		expect(brief(['cardcounter', 'patsy', 'outlaw'])).toEqual(['patsy: Is The Patsy → 1']);
+		expect(brief(['cardcounter', 'patsy:pianoplayer', 'outlaw'])).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Xaan: night X is the number of Outsiders, and the
+	// Bad Batch: night X is the number of Outsiders, and the
 	// nights are counted from NIGHT 1.
-	it('starts the Xaan’s night count, and marks night X when there is 1 Outsider', () => {
-		expect(brief(['xaan', 'chef', 'imp'])).toEqual(['xaan: Night 1 → 0']);
-		expect(brief(['xaan', 'saint', 'imp'])).toEqual(['xaan: Night 1 → 0', 'xaan: X → 0']);
-		expect(brief(['xaan', 'saint', 'recluse', 'imp'])).toEqual(['xaan: Night 1 → 0']);
+	it('starts the Bad Batch’s night count, and marks night X when there is 1 Outsider', () => {
+		expect(brief(['badbatch', 'cardcounter', 'outlaw'])).toEqual(['badbatch: Night 1 → 0']);
+		expect(brief(['badbatch', 'folkhero', 'outlaw'])).toEqual([
+			'badbatch: Night 1 → 0',
+			'badbatch: X → 0'
+		]);
+		expect(brief(['badbatch', 'folkhero', 'loner', 'outlaw'])).toEqual(['badbatch: Night 1 → 0']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Riot and
-	// https://wiki.bloodontheclocktower.com/Leviathan: the day count starts on the first day.
-	it('puts DAY 1 on the Riot and the Leviathan for the first day', () => {
-		expect(brief(['riot', 'chef'])).toEqual(['riot: Day 1 → 0']);
-		expect(brief(['chef', 'leviathan'])).toEqual(['leviathan: Day 1 → 1']);
-		expect(brief(['riot', 'chef'], { timings: ['setup'] })).toEqual([]);
-		expect(brief(['riot', 'drunk'], { timings: ['first-day'] })).toEqual(['riot: Day 1 → 0']);
+	// Stampede and
+	// Doomsday Train: the day count starts on the first day.
+	it('puts DAY 1 on the Stampede and the Doomsday Train for the first day', () => {
+		expect(brief(['stampede', 'cardcounter'])).toEqual(['stampede: Day 1 → 0']);
+		expect(brief(['cardcounter', 'doomsdaytrain'])).toEqual(['doomsdaytrain: Day 1 → 1']);
+		expect(brief(['stampede', 'cardcounter'], { timings: ['setup'] })).toEqual([]);
+		expect(brief(['stampede', 'impostor'], { timings: ['first-day'] })).toEqual([
+			'stampede: Day 1 → 0'
+		]);
 	});
 });
 
 describe('tokens on a player the Storyteller picks', () => {
-	// https://wiki.bloodontheclocktower.com/Washerwoman: TOWNSFOLK by a Townsfolk, WRONG by
-	// any player but that one (the Washerwoman herself too, Trevor 2026-10-18).
-	it('pre-fills the Washerwoman’s Townsfolk when only one player fits', () => {
-		const { list, seats } = suggest(['washerwoman', 'chef', 'saint', 'imp']);
+	// Barkeep: TOWNSFOLK by a Townsfolk, WRONG by
+	// any player but that one (the Barkeep herself too, Trevor 2026-10-18).
+	it('pre-fills the Barkeep’s Townsfolk when only one player fits', () => {
+		const { list, seats } = suggest(['barkeep', 'cardcounter', 'folkhero', 'outlaw']);
 		expect(list.map((s) => [s.label, s.seatId, s.choice])).toEqual([
-			['Townsfolk', seats[1], undefined],
+			['Citizen', seats[1], undefined],
 			['Wrong', undefined, 'any player']
 		]);
 		// Wrong is any player but the Townsfolk player.
 		expect(list[1].candidates).toEqual([seats[0], seats[2], seats[3]]);
 	});
 
-	it('leaves the Washerwoman’s Townsfolk to the Storyteller when several fit', () => {
-		const { list, seats } = suggest(['washerwoman', 'chef', 'empath', 'imp']);
+	it('leaves the Barkeep’s Townsfolk to the Storyteller when several fit', () => {
+		const { list, seats } = suggest(['barkeep', 'cardcounter', 'pianoplayer', 'outlaw']);
 		expect(list[0]).toMatchObject({
-			label: 'Townsfolk',
-			choice: 'a Townsfolk player',
+			label: 'Citizen',
+			choice: 'a Citizen player',
 			candidates: [seats[1], seats[2]]
 		});
 		expect(list[0].seatId).toBeUndefined();
 	});
 
-	// https://wiki.bloodontheclocktower.com/Washerwoman and
-	// https://wiki.bloodontheclocktower.com/Drunk: the Drunk is not a Townsfolk, and a Drunk
-	// who thinks they are the Washerwoman still gets information.
-	it('reads true characters: a Drunk is not a Townsfolk and still gets Washerwoman tokens', () => {
-		expect(brief(['drunk:washerwoman', 'drunk:chef', 'empath', 'imp'])).toEqual([
-			'washerwoman: Townsfolk → 2',
-			'washerwoman: Wrong ?'
+	// Barkeep and
+	// Drunk: the Drunk is not a Townsfolk, and a Drunk
+	// who thinks they are the Barkeep still gets information.
+	it('reads true characters: a Drunk is not a Townsfolk and still gets Barkeep tokens', () => {
+		expect(brief(['impostor:barkeep', 'impostor:cardcounter', 'pianoplayer', 'outlaw'])).toEqual([
+			'barkeep: Citizen → 2',
+			'barkeep: Wrong ?'
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/No_Dashii: while preparing the first night, the
+	// Plague Rider: while preparing the first night, the
 	// nearest Townsfolk each way (skipping other types) are poisoned.
-	it('poisons the No Dashii’s nearest Townsfolk each way', () => {
-		expect(brief(['nodashii', 'saint', 'chef', 'empath', 'baron', 'monk'])).toEqual([
-			'nodashii: Poisoned → 5',
-			'nodashii: Poisoned → 2'
-		]);
+	it('poisons the Plague Rider’s nearest Townsfolk each way', () => {
+		expect(
+			brief(['plaguerider', 'folkhero', 'cardcounter', 'pianoplayer', 'railroadtycoon', 'deputy'])
+		).toEqual(['plaguerider: Poisoned → 5', 'plaguerider: Poisoned → 2']);
 		// One Townsfolk nearest both ways gets one token; the other is left to the Storyteller.
-		expect(brief(['nodashii', 'chef', 'saint'])).toEqual([
-			'nodashii: Poisoned → 1',
-			'nodashii: Poisoned ?'
+		expect(brief(['plaguerider', 'cardcounter', 'folkhero'])).toEqual([
+			'plaguerider: Poisoned → 1',
+			'plaguerider: Poisoned ?'
 		]);
 	});
 
 	// A placed Poisoned covers the suggestion for its own side, in either order.
-	it('a placed No Dashii Poisoned leaves the other side’s suggestion', () => {
-		const cast = ['nodashii', 'saint', 'chef', 'empath', 'baron', 'monk'];
+	it('a placed Plague Rider Poisoned leaves the other side’s suggestion', () => {
+		const cast = [
+			'plaguerider',
+			'folkhero',
+			'cardcounter',
+			'pianoplayer',
+			'railroadtycoon',
+			'deputy'
+		];
 		const poison =
 			(i: number) =>
 			(s: string[]): Command => ({
 				type: 'AddReminder',
 				seatId: s[i],
-				reminder: { characterId: 'nodashii', label: 'Poisoned' }
+				reminder: { characterId: 'plaguerider', label: 'Poisoned' }
 			});
 		const after = (i: number) => {
 			const { seats } = grimoire(cast);
 			return brief(cast, undefined, [poison(i)(seats)]);
 		};
-		// Clockwise (the Chef, seat 2) first: the anticlockwise Monk is left.
-		expect(after(2)).toEqual(['nodashii: Poisoned → 5']);
-		// Anticlockwise (the Monk, seat 5) first: the clockwise Chef is left.
-		expect(after(5)).toEqual(['nodashii: Poisoned → 2']);
+		// Clockwise (the Card Counter, seat 2) first: the anticlockwise Deputy is left.
+		expect(after(2)).toEqual(['plaguerider: Poisoned → 5']);
+		// Anticlockwise (the Deputy, seat 5) first: the clockwise Card Counter is left.
+		expect(after(5)).toEqual(['plaguerider: Poisoned → 2']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Librarian: with no Outsiders in play the
-	// Librarian learns 0, so there are no tokens; the Drunk is an Outsider.
-	it('gives the Librarian tokens only when an Outsider is in play', () => {
-		expect(brief(['librarian', 'chef', 'imp'])).toEqual([]);
-		expect(brief(['librarian', 'drunk:chef', 'empath', 'imp'])).toEqual([
-			'librarian: Outsider → 1',
-			'librarian: Wrong ?'
+	// Bookkeeper: with no Outsiders in play the
+	// Bookkeeper learns 0, so there are no tokens; the Drunk is an Outsider.
+	it('gives the Bookkeeper tokens only when an Outsider is in play', () => {
+		expect(brief(['bookkeeper', 'cardcounter', 'outlaw'])).toEqual([]);
+		expect(brief(['bookkeeper', 'impostor:cardcounter', 'pianoplayer', 'outlaw'])).toEqual([
+			'bookkeeper: Outcast → 1',
+			'bookkeeper: Wrong ?'
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Investigator
-	it('pre-fills the Investigator’s Minion when there is one Minion', () => {
-		expect(brief(['investigator', 'poisoner', 'chef', 'imp'])).toEqual([
-			'investigator: Minion → 1',
-			'investigator: Wrong ?'
+	// Private Eye
+	it('pre-fills the Private Eye’s Minion when there is one Minion', () => {
+		expect(brief(['privateeye', 'apothecary', 'cardcounter', 'outlaw'])).toEqual([
+			'privateeye: Henchman → 1',
+			'privateeye: Wrong ?'
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Fortune_Teller: any good player, even the
-	// Fortune Teller.
-	it('offers every good player, the Fortune Teller too, as the red herring', () => {
-		const { list, seats } = suggest(['fortuneteller', 'chef', 'poisoner', 'imp']);
+	// Card Reader: any good player, even the
+	// Card Reader.
+	it('offers every good player, the Card Reader too, as the red herring', () => {
+		const { list, seats } = suggest(['cardreader', 'cardcounter', 'apothecary', 'outlaw']);
 		expect(list).toEqual([
 			expect.objectContaining({
-				characterId: 'fortuneteller',
+				characterId: 'cardreader',
 				label: 'Red Herring',
-				choice: 'any good player, even the Fortune Teller',
+				choice: 'any good player, even the Card Reader',
 				candidates: [seats[0], seats[1]],
 				timing: 'setup'
 			})
@@ -291,95 +299,97 @@ describe('tokens on a player the Storyteller picks', () => {
 	});
 
 	it('does not suggest a token already in the grimoire', () => {
-		const { seats } = grimoire(['fortuneteller', 'chef', 'imp']);
+		const { seats } = grimoire(['cardreader', 'cardcounter', 'outlaw']);
 		const placed: Command = {
 			type: 'AddReminder',
 			seatId: seats[1],
-			reminder: { characterId: 'fortuneteller', label: 'Red Herring' }
+			reminder: { characterId: 'cardreader', label: 'Red Herring' }
 		};
-		expect(brief(['fortuneteller', 'chef', 'imp'], undefined, [placed])).toEqual([]);
+		expect(brief(['cardreader', 'cardcounter', 'outlaw'], undefined, [placed])).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Grandmother: the grandchild is a good player.
+	// Godparent: the grandchild is a good player.
 	it('pre-fills the Grandchild when one other good player is in play', () => {
-		expect(brief(['grandmother', 'chef', 'poisoner', 'imp'])).toEqual([
-			'grandmother: Grandchild → 1'
+		expect(brief(['godparent', 'cardcounter', 'apothecary', 'outlaw'])).toEqual([
+			'godparent: Grandchild → 1'
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Evil_Twin: the good twin is a good player.
-	it('offers the good players as the Evil Twin’s twin', () => {
-		const { list, seats } = suggest(['eviltwin', 'chef', 'empath', 'imp']);
+	// Rival: the good twin is a good player.
+	it('offers the good players as the Rival’s twin', () => {
+		const { list, seats } = suggest(['rival', 'cardcounter', 'pianoplayer', 'outlaw']);
 		expect(list).toEqual([
 			expect.objectContaining({ label: 'Twin', candidates: [seats[1], seats[2]] })
 		]);
-		expect(brief(['eviltwin', 'chef', 'imp'])).toEqual(['eviltwin: Twin → 1']);
+		expect(brief(['rival', 'cardcounter', 'outlaw'])).toEqual(['rival: Twin → 1']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Village_Idiot: with extra Village Idiots, one is
+	// Tumbleweed: with extra Village Idiots, one is
 	// drunk.
 	it('marks one of several Village Idiots as drunk', () => {
-		expect(brief(['villageidiot', 'chef', 'imp'])).toEqual([]);
-		const { list, seats } = suggest(['villageidiot', 'chef', 'villageidiot', 'imp']);
+		expect(brief(['tumbleweed', 'cardcounter', 'outlaw'])).toEqual([]);
+		const { list, seats } = suggest(['tumbleweed', 'cardcounter', 'tumbleweed', 'outlaw']);
 		expect(list).toEqual([
 			expect.objectContaining({ label: 'Drunk', candidates: [seats[0], seats[2]] })
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Bounty_Hunter: KNOW on an evil player.
-	it('points the Bounty Hunter at an evil player', () => {
-		expect(brief(['bountyhunter', 'chef', 'imp'])).toEqual(['bountyhunter: Know → 2']);
-		expect(brief(['bountyhunter', 'poisoner', 'imp'])).toEqual(['bountyhunter: Know ?']);
+	// Pathfinder: KNOW on an evil player.
+	it('points the Pathfinder at an evil player', () => {
+		expect(brief(['pathfinder', 'cardcounter', 'outlaw'])).toEqual(['pathfinder: Know → 2']);
+		expect(brief(['pathfinder', 'apothecary', 'outlaw'])).toEqual(['pathfinder: Know ?']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Steward,
-	// https://wiki.bloodontheclocktower.com/Knight and
-	// https://wiki.bloodontheclocktower.com/Noble
-	it('gives the Steward, Knight and Noble their KNOW tokens', () => {
-		expect(brief(['steward', 'chef', 'imp'])).toEqual(['steward: Know → 1']);
+	// Old Friend,
+	// Clear Conscience and
+	// Hotelier
+	it('gives the Old Friend, Clear Conscience and Hotelier their KNOW tokens', () => {
+		expect(brief(['oldfriend', 'cardcounter', 'outlaw'])).toEqual(['oldfriend: Know → 1']);
 		// Two different players who aren't the Demon.
-		expect(brief(['knight', 'chef', 'poisoner', 'imp'])).toEqual([
-			'knight: Know ?',
-			'knight: Know ?'
+		expect(brief(['clearconscience', 'cardcounter', 'apothecary', 'outlaw'])).toEqual([
+			'clearconscience: Know ?',
+			'clearconscience: Know ?'
 		]);
-		const { list, seats } = suggest(['knight', 'chef', 'imp']);
+		const { list, seats } = suggest(['clearconscience', 'cardcounter', 'outlaw']);
 		expect(list.map((s) => s.seatId)).toEqual([seats[1], undefined]);
 		expect(list[1].candidates).toEqual([]);
 		// 1 evil and 2 good.
-		expect(brief(['noble', 'chef', 'empath', 'imp'])).toEqual([
-			'noble: Know → 3',
-			'noble: Know ?',
-			'noble: Know ?'
+		expect(brief(['hotelier', 'cardcounter', 'pianoplayer', 'outlaw'])).toEqual([
+			'hotelier: Know → 3',
+			'hotelier: Know ?',
+			'hotelier: Know ?'
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Gnome: AMIGO on a player of the Gnome's alignment.
-	it('offers the Gnome’s Amigo among players of the Gnome’s alignment', () => {
-		expect(brief(['gnome+evil', 'chef', 'imp'])).toEqual(['gnome: Amigo → 2']);
+	// Loyal Hound: AMIGO on a player of the Loyal Hound's alignment.
+	it('offers the Loyal Hound’s Amigo among players of the Loyal Hound’s alignment', () => {
+		expect(brief(['loyalhound+evil', 'cardcounter', 'outlaw'])).toEqual(['loyalhound: Amigo → 2']);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Revolutionary: a Fabled, so not on a seat; the
+	// Sworn Partners: a Fabled, so not on a seat; the
 	// Storyteller marks the two Revolutionaries.
 	it('covers Fabled and Loric in play', () => {
-		const { list } = suggest(['chef', 'imp'], undefined, [
-			{ type: 'AddRuleCharacter', characterId: 'revolutionary' }
+		const { list } = suggest(['cardcounter', 'outlaw'], undefined, [
+			{ type: 'AddRuleCharacter', characterId: 'swornpartners' }
 		]);
 		expect(list).toEqual([
-			expect.objectContaining({ characterId: 'revolutionary', label: 'Register Falsely?' })
+			expect.objectContaining({ characterId: 'swornpartners', label: 'Register Falsely?' })
 		]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Lunatic and
-	// https://wiki.bloodontheclocktower.com/Sailor: no tokens before the first night.
+	// Pretender and
+	// Riverboat Captain: no tokens before the first night.
 	it('suggests nothing for characters that need no setup tokens', () => {
-		expect(brief(['lunatic', 'sailor', 'huntsman', 'damsel', 'imp'])).toEqual([]);
-		expect(NO_SETUP_REMINDERS.lunatic).toBeDefined();
+		expect(
+			brief(['pretender', 'riverboatcaptain', 'ponyexpressrider', 'runawayheiress', 'outlaw'])
+		).toEqual([]);
+		expect(NO_SETUP_REMINDERS.pretender).toBeDefined();
 	});
 });
 
 describe('custom characters', () => {
-	// A homebrew Townsfolk told about a Minion at setup, as the Investigator is
-	// (https://wiki.bloodontheclocktower.com/Investigator).
+	// A homebrew Townsfolk told about a Minion at setup, as the Private Eye is
+	// (Private Eye).
 	it('get setup tokens and prep notes from their rules block', () => {
 		const issues = new Issues();
 		const scout = parseCharacter(
@@ -405,7 +415,7 @@ describe('custom characters', () => {
 			},
 			'[0]',
 			issues,
-			{ strict: false, scriptFields: true }
+			{ scriptFields: true }
 		);
 		expect(issues.list).toEqual([]);
 		const all = new Map([...testCharacters, [scout!.id, scout!]]);
@@ -413,7 +423,7 @@ describe('custom characters', () => {
 		const game = run(
 			session,
 			ctx,
-			...['scout', 'poisoner', 'imp'].map((characterId, i): Command => ({
+			...['scout', 'apothecary', 'outlaw'].map((characterId, i): Command => ({
 				type: 'AssignCharacter',
 				seatId: seats[i],
 				characterId
@@ -430,51 +440,51 @@ describe('custom characters', () => {
 });
 
 describe('setupPrep', () => {
-	// https://wiki.bloodontheclocktower.com/Drunk and https://wiki.bloodontheclocktower.com/Knight
+	// Drunk and Clear Conscience
 	it('lists each character’s preparation, one step per text', () => {
-		expect(setupPrep('drunk', 'Drunk', committedCharacters())).toEqual([
+		expect(setupPrep('impostor', 'Impostor', testGameCharacters())).toEqual([
 			{
-				text: 'Put [Is The Drunk] on the Drunk; choose a not-in-play Townsfolk they think they are',
-				tokens: ['Is The Drunk'],
-				target: 'the Drunk'
+				text: 'Put [Is The Impostor] on the Impostor; choose a not-in-play Citizen they think they are',
+				tokens: ['Is The Impostor'],
+				target: 'the Impostor'
 			}
 		]);
-		expect(setupPrep('knight', 'Knight', committedCharacters())).toEqual([
+		expect(setupPrep('clearconscience', 'Clear Conscience', testGameCharacters())).toEqual([
 			{
-				text: 'Choose 2 players who aren’t the Demon: put [Know] on each',
+				text: 'Choose 2 players who aren’t the Beast: put [Know] on each',
 				tokens: ['Know', 'Know'],
-				target: 'a player who isn’t the Demon'
+				target: 'a player who isn’t the Beast'
 			}
 		]);
-		// https://wiki.bloodontheclocktower.com/Noble: 1 evil and 2 good, so no single target.
-		expect(setupPrep('noble', 'Noble', committedCharacters())).toEqual([
+		// Hotelier: 1 evil and 2 good, so no single target.
+		expect(setupPrep('hotelier', 'Hotelier', testGameCharacters())).toEqual([
 			{
-				text: 'Choose 3 players for the Noble, exactly 1 evil: put [Know] on each',
+				text: 'Choose 3 players for the Hotelier, exactly 1 evil: put [Know] on each',
 				tokens: ['Know', 'Know', 'Know']
 			}
 		]);
-		// https://wiki.bloodontheclocktower.com/Mezepheles: a secret word, no token.
-		expect(setupPrep('mezepheles', 'Mezepheles', committedCharacters())).toEqual([
-			{ text: 'Choose the Mezepheles’ secret word', tokens: [] }
+		// Tempter: a secret word, no token.
+		expect(setupPrep('tempter', 'Tempter', testGameCharacters())).toEqual([
+			{ text: 'Choose the Tempter’ secret word', tokens: [] }
 		]);
-		expect(setupPrep('chef', 'Chef', committedCharacters())).toEqual([]);
+		expect(setupPrep('cardcounter', 'Card Counter', testGameCharacters())).toEqual([]);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Grandmother, /Village_Idiot (Trevor’s review)
-	it('uses the reviewed wording for the Grandmother and Village Idiot', () => {
-		expect(setupPrep('grandmother', 'Grandmother', committedCharacters())[0].text).toBe(
+	// Godparent, /Village_Idiot (Trevor’s review)
+	it('uses the reviewed wording for the Godparent and Tumbleweed', () => {
+		expect(setupPrep('godparent', 'Godparent', testGameCharacters())[0].text).toBe(
 			'Choose a good player: put [Grandchild] on them'
 		);
-		expect(setupPrep('villageidiot', 'Village Idiot', committedCharacters())[0].text).toBe(
-			'If multiple Village Idiots, mark one as [Drunk] on them'
+		expect(setupPrep('tumbleweed', 'Tumbleweed', testGameCharacters())[0].text).toBe(
+			'If multiple Tumbleweeds, mark one as [Drunk] on them'
 		);
 	});
 
-	// https://wiki.bloodontheclocktower.com/Yaggababble: the Storyteller picks the phrase.
+	// Whispering Canyon: the Storyteller picks the phrase.
 	it('asks for a value where the Storyteller chooses one', () => {
-		expect(setupPrep('yaggababble', 'Yaggababble', committedCharacters())).toEqual([
+		expect(setupPrep('whisperingcanyon', 'Whispering Canyon', testGameCharacters())).toEqual([
 			{
-				text: 'Choose the Yaggababble’s secret phrase',
+				text: 'Choose the Whispering Canyon’s secret phrase',
 				tokens: [],
 				value: { key: 'phrase', label: 'Secret phrase' }
 			}
@@ -486,30 +496,36 @@ describe('prepTextSegments', () => {
 	it('draws [Token] as a reminder and character names as badges', () => {
 		const names = characterNames(data.characters);
 		expect(
-			prepTextSegments('If multiple Village Idiots, put [Drunk] on the Fortune Teller', names)
+			prepTextSegments('If multiple Village Idiots, put [Drunk] on the Card Reader', names)
 		).toEqual([
 			{ kind: 'text', text: 'If multiple Village Idiots, put ' },
 			{ kind: 'reminder', label: 'Drunk' },
 			{ kind: 'text', text: ' on the ' },
-			{ kind: 'character', id: 'fortuneteller' }
+			{ kind: 'character', id: 'cardreader' }
 		]);
 	});
 });
 
 describe('ApplySetupReminders', () => {
 	it('places the pre-filled suggestions as normal reminders, undone in one step', () => {
-		const { session, ctx, seats } = grimoire(['drunk', 'washerwoman', 'chef', 'saint', 'imp']);
+		const { session, ctx, seats } = grimoire([
+			'impostor',
+			'barkeep',
+			'cardcounter',
+			'folkhero',
+			'outlaw'
+		]);
 		const placements = placeableSetupReminders(setupReminders(session.game, testCharacters));
 		expect(placements).toEqual([
-			{ seatId: seats[0], reminder: { characterId: 'drunk', label: 'Is The Drunk' } },
-			{ seatId: seats[2], reminder: { characterId: 'washerwoman', label: 'Townsfolk' } }
+			{ seatId: seats[0], reminder: { characterId: 'impostor', label: 'Is The Impostor' } },
+			{ seatId: seats[2], reminder: { characterId: 'barkeep', label: 'Citizen' } }
 		]);
 		const applied = dispatch(session, { type: 'ApplySetupReminders', placements }, ctx);
 		if (!applied.ok) throw new Error(applied.error.message);
 		expect(applied.warnings).toEqual([]);
 		const { game } = applied.session;
-		expect(game.seats[seats[0]].reminders).toMatchObject([{ label: 'Is The Drunk' }]);
-		expect(game.seats[seats[2]].reminders).toMatchObject([{ label: 'Townsfolk' }]);
+		expect(game.seats[seats[0]].reminders).toMatchObject([{ label: 'Is The Impostor' }]);
+		expect(game.seats[seats[2]].reminders).toMatchObject([{ label: 'Citizen' }]);
 		// Placed, so no longer suggested.
 		expect(placeableSetupReminders(setupReminders(game, testCharacters))).toEqual([]);
 
@@ -524,18 +540,18 @@ describe('ApplySetupReminders', () => {
 			reminderId: townsfolk,
 			toSeatId: seats[1]
 		});
-		expect(moved.game.seats[seats[1]].reminders.map((r) => r.label)).toEqual(['Townsfolk']);
+		expect(moved.game.seats[seats[1]].reminders.map((r) => r.label)).toEqual(['Citizen']);
 		const removed = run(moved, ctx, { type: 'RemoveReminder', reminderId: townsfolk });
 		expect(removed.game.seats[seats[1]].reminders).toEqual([]);
 	});
 
 	it('refuses an unknown seat and warns when there is nothing to place', () => {
-		const { session, ctx } = grimoire(['chef', 'imp']);
+		const { session, ctx } = grimoire(['cardcounter', 'outlaw']);
 		const bad = dispatch(
 			session,
 			{
 				type: 'ApplySetupReminders',
-				placements: [{ seatId: 'nobody', reminder: { characterId: 'chef', label: 'x' } }]
+				placements: [{ seatId: 'nobody', reminder: { characterId: 'cardcounter', label: 'x' } }]
 			},
 			ctx
 		);
@@ -545,12 +561,14 @@ describe('ApplySetupReminders', () => {
 	});
 
 	it('warns, like AddReminder, about a token the character does not have', () => {
-		const { session, ctx, seats } = grimoire(['chef', 'imp']);
+		const { session, ctx, seats } = grimoire(['cardcounter', 'outlaw']);
 		const result = dispatch(
 			session,
 			{
 				type: 'ApplySetupReminders',
-				placements: [{ seatId: seats[0], reminder: { characterId: 'imp', label: 'Red Herring' } }]
+				placements: [
+					{ seatId: seats[0], reminder: { characterId: 'outlaw', label: 'Red Herring' } }
+				]
 			},
 			ctx
 		);
@@ -568,11 +586,11 @@ describe('a custom character’s setup steps, made from its parts (M84)', () => 
 		expect(
 			setupStepText({ label: 'Lit', target: { self: true } } as Parameters<typeof setupStepText>[0])
 		).toBe('Put [Lit] on its own player');
-		expect(choiceOf({ choose: 'not-demon' })).toBe('Anyone but a Demon');
+		expect(choiceOf({ choose: 'not-demon' })).toBe('Anyone but a Beast');
 	});
 
 	it('keeps an official character’s own words', () => {
-		const spec = OFFICIAL_RULES.get('washerwoman')!.setupPrep!.reminders![0]!;
+		const spec = testGameRules().get('barkeep')!.setupPrep!.reminders![0]!;
 		expect(setupStepText(spec)).toBe(spec.text);
 	});
 

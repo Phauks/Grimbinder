@@ -10,9 +10,19 @@ import { listsHave } from './script-sites.ts';
 
 const bigTown = [
 	{ id: '_meta', name: 'Big Town', author: 'Someone Big' },
-	...['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller'],
-	...['undertaker', 'monk', 'ravenkeeper', 'virgin', 'slayer', 'soldier', 'mayor'],
-	...['butler', 'drunk', 'recluse', 'saint', 'poisoner', 'spy', 'scarletwoman', 'baron', 'imp']
+	...['barkeep', 'bookkeeper', 'privateeye', 'cardcounter', 'pianoplayer', 'cardreader'],
+	...['coroner', 'deputy', 'telegraphoperator', 'newlywed', 'gunfighter', 'sheriff', 'saloonowner'],
+	...[
+		'hiredhand',
+		'impostor',
+		'loner',
+		'folkhero',
+		'apothecary',
+		'peepingtom',
+		'righthand',
+		'railroadtycoon',
+		'outlaw'
+	]
 ];
 
 test.beforeEach(async ({ page }) => {

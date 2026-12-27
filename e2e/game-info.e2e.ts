@@ -20,7 +20,7 @@ test('Game info shows the join code, the day or night, Game time and watchers; S
 }) => {
 	await page.clock.install();
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
@@ -49,7 +49,7 @@ test('Game info shows the join code, the day or night, Game time and watchers; S
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -73,25 +73,25 @@ test('Game info shows the join code, the day or night, Game time and watchers; S
 test('Theme > Board alone chooses which lines the board shows', async ({ page }) => {
 	// Trevor, 2026-12-24: "Eyeballs in game info don't matter anymore? Can we remove".
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const line = page.getByTestId('script-title');
-	await expect(line).toContainText('by The Pandemonium Institute');
+	await expect(line).toContainText('by Wildheart');
 	await expect(page.getByTestId('board-players')).toHaveCount(0);
 
 	let settings = await openBoardTheme(page, 'Board');
 	for (const name of ['Author', 'Players', 'Game phase'])
 		await settings.getByText(name, { exact: true }).tap();
 	await closePane(page);
-	await expect(line).not.toContainText('by The Pandemonium Institute');
+	await expect(line).not.toContainText('by Wildheart');
 	await expect(page.getByTestId('board-players')).toBeAttached();
 	await expect(page.getByTestId('board-phase')).toHaveCount(0);
 	await expect(page.getByTestId('board-game-clock')).toContainText('0:00');
 
 	// Game info still has what the board leaves out, and nothing there to switch.
 	const info = await openGameInfo(page);
-	await expect(info.locator('[data-field="byline"]')).toHaveText('by The Pandemonium Institute');
+	await expect(info.locator('[data-field="byline"]')).toHaveText('by Wildheart');
 	await expect(info.locator('[data-field="phase"]')).toHaveText('Setup');
 	await expect(info.locator('[aria-pressed]')).toHaveCount(0);
 
@@ -103,7 +103,7 @@ test('Theme > Board alone chooses which lines the board shows', async ({ page })
 	await settings.getByText('Author', { exact: true }).tap();
 	await expect(author).toBeChecked();
 	await closePane(page);
-	await expect(line).toContainText('by The Pandemonium Institute');
+	await expect(line).toContainText('by Wildheart');
 });
 
 test('the board and Game info name the game being played', async ({ page }) => {
@@ -119,13 +119,13 @@ test('the board and Game info name the game being played', async ({ page }) => {
 	const info = await openGameInfo(page);
 	await expect(info.locator('[data-field="game"]')).toHaveText('Werewolf');
 
-	// Blood on the Clocktower is named the same way.
+	// Last Orders is named the same way.
 	await page.keyboard.press('Escape');
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	await expect(page.getByTestId('board-game')).toHaveText('Blood on the Clocktower');
+	await expect(page.getByTestId('board-game')).toHaveText('Last Orders');
 });
 
 test('Game info sits beside the script on a wide screen, whole, and is a sheet on a phone', async ({
@@ -133,13 +133,13 @@ test('Game info sits beside the script on a wide screen, whole, and is a sheet o
 }) => {
 	// Trevor, 2026-12-24, his pick "A: One column beside the board".
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const wide = (page.viewportSize()?.width ?? 0) >= 640;
 	const info = await openGameInfo(page);
 	await expect(info).toHaveAttribute('data-scope', wide ? 'popover' : 'drawer');
-	await expect(info.getByRole('heading', { name: /Trouble Brewing$/ })).toBeVisible();
+	await expect(info.getByRole('heading', { name: /First Round$/ })).toBeVisible();
 	// Nothing is cut off at the side, and every type's box shows its name whole.
 	const cut = await info
 		.locator('[data-type] span, [data-field]')
@@ -153,7 +153,7 @@ test('Game info sits beside the script on a wide screen, whole, and is a sheet o
 // A tester couldn't tell what the numbers on the tokens are (Trevor, 2026-12-22).
 test('Game info says what the numbers on the tokens mean', async ({ page }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const info = await openGameInfo(page);

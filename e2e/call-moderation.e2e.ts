@@ -10,7 +10,7 @@ import { closePane, openPane, openPlayers, playerAction, playerRow } from './pla
 
 async function hostRoom(page: Page): Promise<string> {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -68,7 +68,7 @@ test("in the game, the Storyteller moderates from Players; a reported camera wai
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const code = await hostRoom(page);
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	const alex = await joinAs(browser, testInfo, code, 'Alex');
 	let report!: (name: string, screen?: true) => Promise<void>;
 	await joinAs(browser, testInfo, code, 'Bea', async (phone) => {

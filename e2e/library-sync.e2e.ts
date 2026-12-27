@@ -1,8 +1,8 @@
 import { libraryAdd, libraryItem, newFolder, openImport, rowAction } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { saveTheme } from './theme.ts';
-import { chooseClocktower, openModesAndRules } from './new-game.ts';
-import { BOTC_VERSION } from './shell.ts';
+import { openModesAndRules } from './new-game.ts';
+import { GAME_VERSION } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
 // The Library's folders, tags, names and character collections follow a signed-in account
@@ -90,11 +90,11 @@ test('Library folders and collections follow the account to another device', asy
 
 const stormFront = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-	'washerwoman',
-	'chef',
-	'saint',
-	'poisoner',
-	'imp'
+	'barkeep',
+	'cardcounter',
+	'folkhero',
+	'apothecary',
+	'outlaw'
 ];
 
 async function addScript(page: Page, name = 'Storm Front') {
@@ -146,7 +146,6 @@ test('a script removed from the Library on one device leaves the other too', asy
 /** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new');
-	await chooseClocktower(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -155,7 +154,7 @@ async function addMode(page: Page, id: string, name: string) {
 			format: 2,
 			id,
 			name,
-			games: [{ id: 'botc', version: BOTC_VERSION }],
+			games: [{ id: 'wildheart-last-orders', version: GAME_VERSION }],
 			sources: [],
 			setup: { assignment: { kind: 'bag' } }
 		})
@@ -168,7 +167,6 @@ async function addMode(page: Page, id: string, name: string) {
 async function modeOffered(page: Page, name: string) {
 	await expect(async () => {
 		await page.goto('/new');
-		await chooseClocktower(page);
 		const picks = await openModesAndRules(page);
 		await expect(
 			picks.getByTestId('game-modes').getByText(`${name} (Beta)`, { exact: true })

@@ -7,7 +7,7 @@ describe('TypeCounts', () => {
 		const screen = render(TypeCounts, { counts: { demon: 1, townsfolk: 13, outsider: 4 } });
 		const line = screen.getByTestId('type-counts').element();
 		expect(line.textContent?.replace(/\s+/g, ' ').replace(/ ?· ?/g, ' · ').trim()).toBe(
-			'13 Townsfolk · 4 Outsiders · 1 Demon'
+			'13 Citizens · 4 Outcasts · 1 Beast'
 		);
 		expect(line.querySelector('[data-type="outsider"]')?.textContent).toBe('4');
 		expect(line.querySelector('[data-type="minion"]')).toBeNull();

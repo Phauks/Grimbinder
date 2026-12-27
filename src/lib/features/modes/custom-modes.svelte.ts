@@ -15,6 +15,7 @@ import {
 	type GameMode
 } from '#lib/core/modes/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { knownFor } from '#lib/core/modes/games.ts';
 import { readGameModeFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { betaName } from './game-fit.ts';
 import { heldModes } from './held-picks.ts';
@@ -60,7 +61,7 @@ export const customModes = {
 		} catch (e) {
 			return { ok: false, issues: [`(file): ${e instanceof Error ? e.message : 'not JSON'}`] };
 		}
-		const parsed = readGameModeFile(value, known);
+		const parsed = readGameModeFile(value, knownFor(value, known));
 		if (!parsed.ok) return parsed;
 		if (gameModeById(parsed.mode.id))
 			return { ok: false, issues: ['id: is a built-in mode; give your mode its own id'] };

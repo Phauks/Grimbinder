@@ -1,6 +1,6 @@
 /**
  * The special rules our Wildheart account has in the Workshop, as the tests play them: each is
- * the file as it was published (Trevor, 2026-12-23: "Workshop only, once published"). The app
+ * the file as it was published, on Last Orders' characters (Trevor, 2026-12-23: "Workshop only, once published"). The app
  * ships none and knows none by its id; e2e tests add them to a device with `addSpecialRules`.
  */
 import type { SpecialRule } from '#lib/core/modes/types.ts';

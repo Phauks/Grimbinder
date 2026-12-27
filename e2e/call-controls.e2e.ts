@@ -17,7 +17,7 @@ test.use({
 /** The Storyteller's board, its room open and the call's voice and video on. */
 async function gameWithCall(page: Page) {
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -39,7 +39,7 @@ async function gameWithCall(page: Page) {
 test("the Storyteller's top bar ends on the board with the call on", async ({ page }, testInfo) => {
 	test.skip(testInfo.project.name === 'phone', 'the pane is beside the board on a tablet');
 	await gameWithCall(page);
-	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const bar = page.getByRole('toolbar', { name: 'Binder' });
 	await expect(bar.getByTestId('call-mic')).toBeVisible();
 	for (const width of [800, 820, 900, 1024, 1240, 1277, 1400]) {
 		await page.setViewportSize({ width, height: 1000 });
@@ -254,14 +254,14 @@ test('on a laptop, the top bar runs to the pane over the faces beside the board'
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await withCallService(page);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	await page.goto(board);
-	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const bar = page.getByRole('toolbar', { name: 'Binder' });
 	const timer = bar.getByTestId('day-timer');
 	const pane = await openPane(page, 'Call');
 	const before = { timer: await timer.boundingBox(), bar: await bar.boundingBox() };

@@ -93,14 +93,14 @@ const NO_TOKENS = { reminders: [], remindersGlobal: [] };
  * own), else our overlay file's for TPI's text.
  */
 export function placeholderRulesOf(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>
+	character: Pick<Character, 'id' | 'rules'>
 ): ReminderPlaceholderRules | undefined {
 	return rulesOfCharacter(character)?.reminderPlaceholders;
 }
 
 /** The mapping for each `:reminder:` in the character's own text for this night, in text order. */
 export function placeholdersFor(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	night: NightName
 ): readonly ReminderPlaceholder[] | undefined {
 	return placeholderRulesOf(character)?.[night];
@@ -112,7 +112,7 @@ export function placeholdersFor(
  * character's does.
  */
 export function nightTextOverride(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	night: NightName,
 	full: boolean = FULL_NIGHT_INSTRUCTIONS
 ): NightTextOverride | undefined {
@@ -141,10 +141,7 @@ const placeholderCount = (text: string) => text.match(/:reminder:/g)?.length ?? 
  * own `nightText` and `reminderPlaceholders` apply to its own text in the same way.
  */
 export function nightTextFor(
-	character: Pick<
-		Character,
-		'id' | 'edition' | 'rules' | 'firstNightReminder' | 'otherNightReminder'
-	>,
+	character: Pick<Character, 'id' | 'rules' | 'firstNightReminder' | 'otherNightReminder'>,
 	night: NightName,
 	options: { text?: string; full?: boolean } = {}
 ): ResolvedNightText | undefined {
@@ -244,7 +241,6 @@ export function nightTextSegmentsFor(
 		| Pick<
 				Character,
 				| 'id'
-				| 'edition'
 				| 'rules'
 				| 'firstNightReminder'
 				| 'otherNightReminder'

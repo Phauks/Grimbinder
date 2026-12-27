@@ -4,8 +4,8 @@
 	"name": "The Phantom Detectives",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"aliases": ["Phantom Detectives"],
@@ -17,12 +17,12 @@
 	],
 	"setup": {
 		"text": [
-			"Dead players (not Demons) keep their abilities.",
-			"Each Townsfolk loses their ability at the start of night 1, then regains it on death."
+			"Dead players (not Beasts) keep their abilities.",
+			"Each Citizen loses their ability at the start of night 1, then regains it on death."
 		],
 		"ruleChanges": [
 			{
-				"instructions": "Living Townsfolk don't wake or have abilities, except in setup. A Townsfolk who dies gains theirs and wakes as usual. Other dead players keep waking, except a dead Demon."
+				"instructions": "Living Citizens don't wake or have abilities, except in setup. A Citizen who dies gains theirs and wakes as usual. Other dead players keep waking, except a dead Beast."
 			}
 		]
 	},

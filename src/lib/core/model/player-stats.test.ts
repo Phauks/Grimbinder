@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { readGame } from '#lib/core/data/ruleset/read.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { ownStats, seatStats, statOf } from './player-stats.ts';
@@ -42,7 +42,7 @@ const MANA = {
 const dealt = ['cardcounter', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
 
 function statGame(playerStats: Ruleset['playerStats'] = [LIVES, MONEY, MANA]) {
-	const game: Ruleset = { ...BOTC, playerStats };
+	const game: Ruleset = { ...MAIN_GAME, playerStats };
 	const script = {
 		...testScript,
 		meta: { ...testScript.meta, id: '_meta' as const, name: 'S', game }
@@ -128,7 +128,7 @@ describe('player stats', () => {
 
 describe('reading them from a game’s file', () => {
 	const problems = (playerStats: unknown[]) => {
-		const read = readGame({ ...BOTC, playerStats });
+		const read = readGame({ ...MAIN_GAME, playerStats });
 		return 'issues' in read ? JSON.stringify(read.issues) : '';
 	};
 	it('takes good ones and names what is wrong with others', () => {

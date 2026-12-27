@@ -249,7 +249,7 @@ export type PlacedCharacter = Pick<Character, 'id' | 'rules'>;
  * (M59): right after the step it names, following chains through characters that aren't in
  * play; else, when that step is unknown, at the end of its stage of the night. `known` is every
  * character that may be named. One with neither is left off. Several placed after the same
- * step keep the order they come in.
+ * step keep the order they come in, those that others follow last.
  */
 export function sheetWithOwnPlaces(
 	list: readonly string[],
@@ -262,24 +262,25 @@ export function sheetWithOwnPlaces(
 	let waiting = [...known].flatMap((c) => {
 		const place = rulesOfCharacter(c)?.nightOrder?.[night];
 		if (place?.stage) stages.set(c.id, place.stage);
-		return listed.has(c.id) || !place ? [] : [{ id: c.id, ...place }];
+		if (listed.has(c.id) || !place) return [];
+		listed.add(c.id);
+		return [{ id: c.id, ...place }];
 	});
-	const placedAfter = new Map<string, number>();
-	const insertAfter = (id: string, after: string) => {
-		const at = out.indexOf(after) + 1 + (placedAfter.get(after) ?? 0);
-		out.splice(at, 0, id);
-		placedAfter.set(after, (placedAfter.get(after) ?? 0) + 1);
+	/** Every character that follows `id`, directly or through others, in order. */
+	const followers = (id: string, seen: Set<string>): string[] => {
+		const lines = waiting
+			.filter((w) => w.after === id && !seen.has(w.id))
+			.map((w) => [w.id, ...followers(w.id, new Set(seen).add(w.id))]);
+		// One with nothing after it stays right behind the step it names, before the one that
+		// carries the rest of the night.
+		return lines.sort((x, y) => x.length - y.length).flat();
 	};
+	const insert = (at: number, ids: readonly string[]) => {
+		out.splice(at, 0, ...ids);
+		waiting = waiting.filter((w) => !ids.includes(w.id));
+	};
+	for (const id of list) insert(out.indexOf(id) + 1, followers(id, new Set(list)));
 	for (;;) {
-		const left = waiting.filter(({ id, after }) => {
-			if (out.includes(id)) return false;
-			if (after === undefined || !out.includes(after)) return true;
-			insertAfter(id, after);
-			return false;
-		});
-		const stuck = left.length === waiting.length;
-		waiting = left;
-		if (!stuck) continue;
 		// Nothing more places by its neighbour: the first one with a stage goes at its end, one
 		// not waiting on another still to be placed first (Ultimate Werewolf's Sorceress after
 		// its Seer, both custom).
@@ -295,8 +296,7 @@ export function sheetWithOwnPlaces(
 			const stage = MARKERS.includes(id) ? id : stages.get(id);
 			return stage !== undefined && bands.indexOf(stage) > rank;
 		});
-		out.splice(later < 0 ? out.length : later, 0, next.id);
-		waiting = waiting.filter((w) => w !== next);
+		insert(later < 0 ? out.length : later, [next.id, ...followers(next.id, new Set([next.id]))]);
 	}
 	return out;
 }

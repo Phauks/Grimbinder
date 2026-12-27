@@ -10,7 +10,6 @@ import { resolve } from '$app/paths';
 import type { GameId } from '#lib/core/model/index.ts';
 import { scriptLogo } from '#lib/core/data/script-logo.ts';
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { storytellerGameLine, storytellerGames } from '#lib/features/game/storyteller-games.ts';
 import { localTownVisits } from '#lib/features/player/local-town-visits.svelte.ts';
@@ -62,13 +61,14 @@ async function localCandidates(): Promise<LastGame[]> {
 	const visits = localTownVisits();
 	// Every screen asks this, so the towns only download on a device that has opened one.
 	if (!visits.length) return [];
-	const [{ keptLocalTown }, { playersOnlyGames, playersOnlyLine }] = await Promise.all([
-		import('#lib/features/player/local-town.svelte.ts'),
-		import('#lib/features/player/players-only-games.svelte.ts')
-	]);
-	// The character data is only fetched when there is a town to name.
+	const [{ keptLocalTown }, { playersOnlyGames, playersOnlyLine, readPlayersOnlyGames }] =
+		await Promise.all([
+			import('#lib/features/player/local-town.svelte.ts'),
+			import('#lib/features/player/players-only-games.svelte.ts')
+		]);
+	// The scripts and characters are only read when there is a town to name.
 	if (!visits.some((v) => keptLocalTown(v.key)?.seats.length)) return [];
-	await loadOfficialData();
+	await readPlayersOnlyGames();
 	return playersOnlyGames().map((game) => ({
 		kind: 'local',
 		at: game.visit.at,

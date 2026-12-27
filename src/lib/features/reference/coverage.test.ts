@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseRoles } from '#lib/core/data/parse.ts';
+import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import { testGameData } from '#lib/core/testing/game-data.ts';
 import {
 	CHARACTER_COVERAGE,
 	DERIVED_FIELDS,
@@ -14,9 +14,10 @@ const columns = (map: Record<string, Shown>) =>
 		(shown): shown is (typeof FIELD_IDS)[number] => typeof shown === 'string'
 	);
 
-// TPI's data as shipped; `team` is read into `type`.
-const raw = JSON.parse(readFileSync('static/data/roles.json', 'utf8')) as Record<string, unknown>[];
-const RAW_TO_CHARACTER: Record<string, string> = { team: 'type' };
+// Last Orders' characters as its file has them; `team` is read into `type`.
+const raw = lastOrders.characters as Record<string, unknown>[];
+// Its jinxes are the reference entry's own.
+const RAW_TO_CHARACTER: Record<string, string> = { team: 'type', jinxes: 'rules' };
 
 describe('Character reference table coverage', () => {
 	it('names only real table columns', () => {
@@ -38,7 +39,7 @@ describe('Character reference table coverage', () => {
 		expect(FIELD_IDS.filter((id) => !used.has(id))).toEqual([]);
 	});
 
-	it("covers every key in TPI's character data", () => {
+	it("covers every key in the game's character data", () => {
 		const keys = new Set(raw.flatMap((role) => Object.keys(role)));
 		const missing = [...keys]
 			.map((key) => RAW_TO_CHARACTER[key] ?? key)
@@ -47,7 +48,7 @@ describe('Character reference table coverage', () => {
 	});
 
 	it('covers every key the parsed characters carry', () => {
-		const keys = new Set(parseRoles(raw).flatMap((character) => Object.keys(character)));
+		const keys = new Set(testGameData().characters.flatMap((character) => Object.keys(character)));
 		expect([...keys].filter((key) => !(key in CHARACTER_COVERAGE))).toEqual([]);
 	});
 });

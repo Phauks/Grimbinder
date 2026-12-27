@@ -4,11 +4,11 @@
 	"name": "Sushi Buffet",
 	"games": [
 		{
-			"id": "botc",
-			"version": 15
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
-	"about": "Draft your character: keep one of three, or swap for two more, then one. The Demon gets no bluffs.",
+	"about": "Draft your character: keep one of three, or swap for two more, then one. The Beast gets no bluffs.",
 	"aliases": ["Draft Buffet"],
 	"sources": [
 		{
@@ -23,7 +23,7 @@
 	"setup": {
 		"bluffs": {
 			"count": 0,
-			"instructions": "The Demon receives no bluffs."
+			"instructions": "The Beast receives no bluffs."
 		},
 		"pool": {
 			"kind": "all-characters"

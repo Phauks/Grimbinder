@@ -39,10 +39,6 @@ describe('libraryKey', () => {
 		expect(a).toBe(b);
 		expect(a).not.toBe(c);
 	});
-
-	it('keys an official edition by its id', () => {
-		expect(libraryKey({ edition: 'tb', json: [] })).toBe('edition:tb');
-	});
 });
 
 describe('labels', () => {

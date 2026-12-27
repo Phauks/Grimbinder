@@ -28,7 +28,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 
 	// A game started before signing in joins the account when the first sign-in sheet says so.
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await nameSeat(page, 1, 'Ana');
@@ -98,7 +98,7 @@ async function savedGame(page: Page): Promise<string> {
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
 	await signIn(page, `games-${Date.now()}-${part()}@example.com`);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	return new URL(page.url()).pathname;

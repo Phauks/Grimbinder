@@ -1,9 +1,7 @@
-/** Rules terms marked in game text, from the BotC ruleset's rulebook. */
+/** Rules terms marked in game text, from the main game's rulebook. */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { testGameData, testGameRules } from '#lib/core/testing/game-data.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	glossaryBlock,
 	glossarySegments,
@@ -13,9 +11,9 @@ import {
 } from './glossary.ts';
 import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
-const GLOSSARY = rulebookTerms(BOTC);
+const GLOSSARY = rulebookTerms(MAIN_GAME);
 
-const data = committedGameData();
+const data = testGameData();
 const names = data.characters.map((c) => c.name);
 
 /** Everything the app shows that the glossary marks: ability, night and jinx text, day reminders. */
@@ -26,7 +24,7 @@ const blocks: string[] = [
 		c.otherNightReminder ?? ''
 	]),
 	...data.jinxes.all.map((j) => j.reason),
-	...[...OFFICIAL_RULES.values()].flatMap((rules) =>
+	...[...testGameRules().values()].flatMap((rules) =>
 		(rules.dayReminders?.reminders ?? []).flatMap((r) =>
 			r.template.flatMap((s) => ('text' in s ? [s.text] : []))
 		)
@@ -47,13 +45,28 @@ describe('glossary terms', () => {
 		expect(new Set(spellings).size).toBe(spellings.length);
 	});
 
-	it('every term occurs in some official game text', () => {
+	it('every term occurs in some text of the game, or in the app’s own words', () => {
 		const found = new Set(
 			blocks.flatMap((text) => terms(glossarySegments(text, { exclude: names })))
 		);
 		const missing = GLOSSARY.filter((t) => !found.has(t.id)).map((t) => t.term);
-		// Fabled is a character type the app shows, though no game text names it.
-		expect(missing).toEqual(['Fabled']);
+		// The rest are words the app shows, or that scripts for this game use in their own text.
+		expect(missing).toEqual([
+			'Might',
+			'Register',
+			'Each night*',
+			'Once per game',
+			'Resurrected',
+			'True info',
+			'Info token',
+			'Reminder token',
+			'Omen',
+			'Henchman info',
+			'Beast info',
+			'Each night',
+			'Info',
+			'Declare'
+		]);
 	});
 
 	it('defines every term in a sentence of its own', () => {
@@ -67,9 +80,9 @@ describe('glossarySegments', () => {
 		const segments = glossarySegments(text);
 		expect(terms(segments)).toEqual(['each-night', 'choose', 'player', 'poisoned']);
 		expect(segments.map((s) => s.text).join('')).toBe(text);
-		expect(terms(glossarySegments('The Poisoner is deadly; the mad hatter made it.'))).toEqual([
-			'mad'
-		]);
+		expect(
+			terms(glossarySegments('The Apothecary is deadly; the bluffing hatter made it.'))
+		).toEqual(['mad']);
 	});
 
 	it('marks each term at its first use only', () => {
@@ -107,12 +120,12 @@ describe('glossarySegments', () => {
 		}
 	});
 
-	it('marks character types, the Demon and alignments', () => {
+	it('marks character types, the Beast and alignments', () => {
 		expect(
-			terms(glossarySegments('A Townsfolk, Outsiders, a Minion and Demons (except Travellers)'))
+			terms(glossarySegments('A Citizen, Outcasts, a Henchman and Beasts (except Strangers)'))
 		).toEqual(['townsfolk', 'outsider', 'minion', 'demon', 'traveller']);
-		expect(terms(glossarySegments('One Fabled is in play'))).toEqual(['fabled', 'in-play']);
-		expect(terms(glossarySegments('2 players that are not the Demon'))).toEqual([
+		expect(terms(glossarySegments('One Omen is in play'))).toEqual(['fabled', 'in-play']);
+		expect(terms(glossarySegments('2 players that are not the Beast'))).toEqual([
 			'player',
 			'the-demon'
 		]);
@@ -124,8 +137,8 @@ describe('glossarySegments', () => {
 	});
 
 	it('does not mark character names', () => {
-		const drunk = data.byId.get('drunk')!;
-		expect(terms(glossarySegments(drunk.ability, { exclude: names }))).not.toContain('drunk');
+		const drunk = data.byId.get('impostor')!;
+		expect(terms(glossarySegments(drunk.ability, { exclude: names }))).not.toContain('impostor');
 		expect(terms(glossarySegments('The Drunk is drunk.', { exclude: ['Drunk'] }))).toEqual([
 			'drunk'
 		]);
@@ -133,7 +146,7 @@ describe('glossarySegments', () => {
 });
 
 describe('each game marks its own rulebook', () => {
-	it('marks nothing in a game with no rulebook, rather than Clocktower terms', () => {
+	it('marks nothing in a game with no rulebook, rather than the main game’s terms', () => {
 		expect(WEREWOLF.rulebook).toEqual([]);
 		expect(glossarySegments('You are drunk tonight.', { ruleset: WEREWOLF })).toEqual([
 			{ kind: 'text', text: 'You are drunk tonight.' }
@@ -141,7 +154,7 @@ describe('each game marks its own rulebook', () => {
 	});
 
 	it("marks a game's own terms", () => {
-		const game = { ...BOTC, rulebook: [{ id: 'lynch', term: 'Lynch', text: 'The vote.' }] };
+		const game = { ...MAIN_GAME, rulebook: [{ id: 'lynch', term: 'Lynch', text: 'The vote.' }] };
 		const marked = glossarySegments('Then a lynch.', { ruleset: game });
 		expect(marked.map((s) => s.kind)).toEqual(['text', 'term', 'text']);
 	});
@@ -152,10 +165,15 @@ describe('what a character type is for', () => {
 		expect(typeAbout(WEREWOLF, 'werewolf')).toBe(
 			WEREWOLF.types.find((t) => t.id === 'werewolf')?.about
 		);
-		expect(typeAbout(BOTC, 'minion')).toBe(BOTC.rulebook.find((e) => e.id === 'minion')?.text);
+		expect(typeAbout(MAIN_GAME, 'minion')).toBe(
+			MAIN_GAME.rulebook.find((e) => e.id === 'minion')?.text
+		);
 	});
 
-	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))('%s says it of every type', (_, game) => {
-		expect(game.types.filter((t) => !typeAbout(game, t.id)).map((t) => t.id)).toEqual([]);
-	});
+	it.each([MAIN_GAME, WEREWOLF].map((r) => [r.id, r] as const))(
+		'%s says it of every type',
+		(_, game) => {
+			expect(game.types.filter((t) => !typeAbout(game, t.id)).map((t) => t.id)).toEqual([]);
+		}
+	);
 });

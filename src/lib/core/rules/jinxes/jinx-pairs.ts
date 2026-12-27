@@ -17,7 +17,7 @@ import { flipCondition, subjectOf } from '#lib/core/data/jinx-needs.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
 import type { CharacterId, Jinx } from '#lib/core/data/types.ts';
 
-export type RulesLookup = ReadonlyMap<CharacterId, { rules?: CharacterRules; edition?: string }>;
+export type RulesLookup = ReadonlyMap<CharacterId, { rules?: CharacterRules; comesWithApp?: true }>;
 
 /** Where a reader finds the script's own jinxes: the game's `Script`, or a loaded list. */
 export interface JinxScope {
@@ -82,10 +82,10 @@ export function rulesForJinx(
 	const own = scriptJinxFor(scope, a, b);
 	if (!own) return jinxRulesBetween(a, b, characters);
 	const side = (x: CharacterId, y: CharacterId): JinxRules | undefined => {
-		// A script's jinx replaces TPI's for the pair, so an official character's file says
-		// nothing here; a custom character's own `rules.jinxes` still adds to it.
+		// It replaces what the app's own game says for the pair. A character the script writes out,
+		// custom or a Workshop game's, brings its `rules.jinxes` along with the wording.
 		const character = characters.get(x);
-		const custom = character?.edition === undefined ? character?.rules?.jinxes?.[y] : undefined;
+		const custom = character?.comesWithApp ? undefined : character?.rules?.jinxes?.[y];
 		const written = own.characters[0] === x ? own.rules : undefined;
 		return custom && written ? { ...custom, ...written } : (written ?? custom);
 	};

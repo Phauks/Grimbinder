@@ -4,8 +4,8 @@
 	"name": "Flesh and Bone",
 	"games": [
 		{
-			"id": "botc",
-			"version": 15
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"about": "A campaign with the Flesh and Bone Fabled. Characters executed in one game are out for the rest.",
@@ -42,9 +42,9 @@
 		},
 		"ruleChanges": [
 			{
-				"characters": ["choirboy", "huntsman"],
+				"characters": ["bellringer", "ponyexpressrider"],
 				"cite": "https://fleshandbone.app/rules.php",
-				"instructions": "The Choirboy and Huntsman work differently once the King or Damsel is out of the campaign. The rules page says how."
+				"instructions": "The Bell Ringer and Pony Express Rider work differently once the Cattle Baron or Runaway Heiress is out of the campaign. The rules page says how."
 			}
 		],
 		"betweenGames": {

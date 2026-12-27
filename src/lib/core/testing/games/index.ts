@@ -1,12 +1,14 @@
 /**
  * Werewolf, Mafia and Bar the Doors, as the Workshop has them, for tests that need a game other
- * than Blood on the Clocktower. The app brings none of them (Trevor, 2026-12-23), so no app code imports this.
+ * than the main one. The app brings none of them (Trevor, 2026-12-23), so no app code imports this.
  */
 import { setLibraryGames, type LibraryGame } from '#lib/core/data/ruleset/moved-games.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { gameFileRuleset, gameScriptJson, gameScripts } from '#lib/core/modes/index.ts';
 import type { GameFile } from '#lib/core/modes/index.ts';
 import { readGameFile } from '#lib/core/modes/kept-files.ts';
+import lastOrdersFile from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import barTheDoorsFile from './bar-the-doors.game.json' with { type: 'json' };
 import mafiaFile from './mafia.game.json' with { type: 'json' };
 import werewolfFile from './werewolf.game.json' with { type: 'json' };
@@ -52,7 +54,12 @@ const LIBRARY = [
 	inLibrary(BAR_THE_DOORS_FILE, BAR_THE_DOORS)
 ];
 
-/** Puts the three games in the Library, so the ids they had in the app play them. */
-export function addTestGames(): void {
-	setLibraryGames(() => LIBRARY);
+/**
+ * Puts the three games in the Library, so the ids they had in the app play them; `withMain` adds
+ * the main game, which joins them on a device once its file has loaded.
+ */
+export function addTestGames(withMain = false): void {
+	const main = withMain ? [inLibrary(read(lastOrdersFile), MAIN_GAME)] : [];
+	const games = [...main, ...LIBRARY];
+	setLibraryGames(() => games);
 }

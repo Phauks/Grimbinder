@@ -176,9 +176,9 @@ test('Read aloud, once switched on, reads a character', async ({ page }) => {
 	const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
 	const speaker = page.getByRole('button', { name: 'Read aloud', exact: true });
 	const details = async () => {
-		await page.goto('/character-analyzer#washerwoman');
-		await page.getByRole('button', { name: 'About the Washerwoman' }).tap();
-		const dialog = page.getByRole('dialog', { name: 'Washerwoman' });
+		await page.goto('/character-analyzer#barkeep');
+		await page.getByRole('button', { name: 'About the Barkeep' }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Barkeep' });
 		await expect(dialog.getByTestId('own-summary')).toBeVisible();
 		return dialog;
 	};
@@ -196,11 +196,11 @@ test('Read aloud, once switched on, reads a character', async ({ page }) => {
 
 	const dialog = await details();
 	await speaker.tap();
-	expect(await said()).toEqual(['Washerwoman']);
+	expect(await said()).toEqual(['Barkeep']);
 	await dialog.getByRole('button', { name: 'Stop reading' }).tap();
-	expect(await said()).toEqual(['Washerwoman', '(stopped)']);
+	expect(await said()).toEqual(['Barkeep', '(stopped)']);
 	// Closing the card stops it too.
 	await speaker.tap();
 	await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
-	await expect.poll(said).toEqual(['Washerwoman', '(stopped)', 'Washerwoman', '(stopped)']);
+	await expect.poll(said).toEqual(['Barkeep', '(stopped)', 'Barkeep', '(stopped)']);
 });

@@ -177,7 +177,7 @@ test('a signed-in account that is not an admin reads its own reports alone', asy
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Drunk.');
+	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Impostor.');
 	await form.getByRole('textbox', { name: 'Contact (optional)' }).fill('sender on Discord');
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
@@ -220,7 +220,7 @@ test('reports copy and download as Markdown, to hand off @data-check', async ({
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
-	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Drunk.');
+	await form.getByRole('textbox', { name: 'Description' }).fill('The bag forgets the Impostor.');
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
 
@@ -234,7 +234,7 @@ test('reports copy and download as Markdown, to hand off @data-check', async ({
 		.toMatch(new RegExp(`^## #\\d+ ${title}\\n`));
 	const copied = await page.evaluate(() => navigator.clipboard.readText());
 	// Its own report, so what it was sent with is there.
-	expect(copied).toContain('The bag forgets the Drunk.');
+	expect(copied).toContain('The bag forgets the Impostor.');
 	expect(copied).toContain('- Build: ');
 	expect(copied).toContain('- Device: ');
 	// Each report also downloads on its own (Trevor, 2026-10-27).

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { editionScript, toScript, type Script } from '#lib/core/data/index.ts';
+import { toScript, type Script } from '#lib/core/data/index.ts';
 import { createGame, type EngineContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type GenericLook } from '#lib/core/model/index.ts';
-import { testGameData } from '#lib/core/testing/game-data.ts';
+import { testGameData, testGameScript } from '#lib/core/testing/game-data.ts';
 import { parsePlayerReminders, parsePlayerTokens } from '#lib/features/player/player-reminders.ts';
 import { bankItems, playerBankItems } from '#lib/features/board/bank-items.ts';
 
@@ -64,7 +64,7 @@ describe("a player's reminder tray and the Storyteller's bank", () => {
 		expect(bankItemsSource).toMatch(/function playerBankItems[^]*genericStretch\(tokens\)/);
 		expect(bankItemsSource).toMatch(/function playerBankItems[^]*bundledCounters\(/);
 		expect(tray).toContain('playerBankItems(');
-		const script = toScript(editionScript('tb', data)!);
+		const script = toScript(testGameScript('first-round'));
 		const characters = characterLookup(data, script);
 		const ctx: EngineContext = { characters, newId: () => 'id', now: () => 0, random: () => 0 };
 		const created = createGame({ type: 'CreateGame', script, playerCount: 5 }, ctx);

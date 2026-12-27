@@ -4,8 +4,8 @@
 	"name": "One Day More",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"aliases": ["Signal Failure"],
@@ -27,13 +27,13 @@
 		],
 		"ruleChanges": [
 			{
-				"instructions": "Work out information as normal, but give it the next night. Being drunk or poisoned counts when they receive it. Evil info, bluffs and the Artist aren't delayed."
+				"instructions": "Work out information as normal, but give it the next night. Being drunk or poisoned counts when they receive it. Evil info, bluffs and the Lawyer aren't delayed."
 			}
 		]
 	},
 	"rules": {
 		"infoDelay": {
-			"except": ["artist"]
+			"except": ["lawyer"]
 		}
 	}
 }

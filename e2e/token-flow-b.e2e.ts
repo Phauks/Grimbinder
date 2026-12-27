@@ -1,3 +1,4 @@
+import { PLAY_FIRST_ROUND } from './main-game.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -10,7 +11,7 @@ import { confirmToken, editorAction, heldAction, inHand, pickLook } from './remi
 // keyboard up: symbols in tabs, a character's icon, any colour (Trevor, 2026-11-10, Tabs).
 
 async function playerGrim(page: Page) {
-	await page.goto('/play#e=tb');
+	await page.goto(PLAY_FIRST_ROUND);
 	await openTab(page, 'Grim');
 	const tray = page.getByRole('list', { name: 'Reminder bank' });
 	const make = tray.getByRole('button', { name: 'New token' });
@@ -26,7 +27,7 @@ test("a player's new token is typed, confirmed and placed in four taps", async (
 	// Text first, ready to type.
 	const text = page.getByTestId('reminder-note');
 	await expect(text).toBeFocused();
-	await page.keyboard.type('Claims Chef');
+	await page.keyboard.type('Claims Card Counter');
 	await pickLook(page, 'Star');
 	await pickLook(page, 'Blue');
 	await confirmToken(page);
@@ -35,8 +36,8 @@ test("a player's new token is typed, confirmed and placed in four taps", async (
 	await expect(inHand(page)).toBeVisible();
 	const seat = page.getByTestId('grim-seat').nth(1);
 	await seat.tap();
-	await expect(seat).toHaveAttribute('aria-label', /your reminders: Claims Chef$/);
-	const mine = tray.getByRole('button', { name: 'Generic reminder: Claims Chef' });
+	await expect(seat).toHaveAttribute('aria-label', /your reminders: Claims Card Counter$/);
+	const mine = tray.getByRole('button', { name: 'Generic reminder: Claims Card Counter' });
 	await expect(mine).toHaveCount(1);
 	await expect(mine.locator('[data-symbol="ph:star"]')).toBeAttached();
 });
@@ -98,7 +99,7 @@ test("the Storyteller's new ∞ token goes into the hand on Confirm, and the pil
 	page
 }) => {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const bank = page.getByRole('list', { name: 'Reminder bank' });
@@ -129,7 +130,7 @@ test('the editor fits above the keyboard: tabs, a bare character icon, search, a
 }) => {
 	const { tray, make } = await playerGrim(page);
 	await make.tap();
-	await page.keyboard.type('Seamstress');
+	await page.keyboard.type('Matchmaker');
 	const editor = page.getByRole('dialog', { name: /token/ });
 	const preview = editor.getByTestId('generic-token-preview');
 	// No None: tapping the chosen symbol again takes it off.
@@ -152,19 +153,19 @@ test('the editor fits above the keyboard: tabs, a bare character icon, search, a
 	// (which also finds symbols and emoji), off it.
 	await editor.getByRole('tab', { name: 'Characters', exact: true }).tap();
 	await expect(
-		editor.getByRole('radio', { name: 'Washerwoman' }).locator('..').locator('img')
+		editor.getByRole('radio', { name: 'Barkeep' }).locator('..').locator('img')
 	).toBeVisible();
 	await editor.getByRole('tab', { name: 'Search', exact: true }).tap();
 	const search = editor.getByRole('searchbox', { name: 'Search' });
 	await search.fill('heart');
 	await expect(editor.getByRole('radio', { name: 'Heart', exact: true })).toBeVisible();
-	await search.fill('Vortox');
-	await editor.getByRole('radio', { name: 'Vortox' }).locator('..').tap();
+	await search.fill('Liar King');
+	await editor.getByRole('radio', { name: 'Liar King' }).locator('..').tap();
 	await expect(preview.locator('img')).toBeVisible();
 	await editor.getByRole('tab', { name: 'Characters', exact: true }).tap();
 	// In its own tab: for a moment after the tap, Search's panel still shows one too.
 	await expect(
-		editor.getByRole('tabpanel', { name: 'Characters' }).getByRole('radio', { name: 'Vortox' })
+		editor.getByRole('tabpanel', { name: 'Characters' }).getByRole('radio', { name: 'Liar King' })
 	).toBeChecked();
 	// Everything is on screen with the keyboard taking the lower part (a phone held upright).
 	await page.evaluate(() =>
@@ -177,7 +178,7 @@ test('the editor fits above the keyboard: tabs, a bare character icon, search, a
 	const bottom = await confirm.evaluate((el) => el.getBoundingClientRect().bottom);
 	expect(bottom).toBeLessThanOrEqual(await page.evaluate(() => innerHeight * 0.64 + 1));
 	await confirmToken(page);
-	await expect(tray.getByRole('button', { name: 'Generic reminder: Seamstress' })).toHaveCount(1);
+	await expect(tray.getByRole('button', { name: 'Generic reminder: Matchmaker' })).toHaveCount(1);
 });
 
 test("⋯ duplicates a player's token, from the pill or the editor", async ({ page }) => {

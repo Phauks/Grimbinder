@@ -4,8 +4,8 @@
 	"name": "Whale Buffet",
 	"games": [
 		{
-			"id": "botc",
-			"version": 15
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"about": "Every character is on the script. Draw a character type, then choose any character of that type.",
@@ -26,19 +26,19 @@
 			"types": ["townsfolk", "outsider", "minion", "demon", "traveller"]
 		},
 		"restricted": {
-			"banned": ["atheist", "engineer", "pithag"],
-			"notChoosable": ["drunk", "lunatic", "marionette"],
+			"banned": ["sceptic", "traindispatcher", "taxidermist"],
+			"notChoosable": ["impostor", "pretender", "patsy"],
 			"onlyFor": [
 				{
-					"characterId": "summoner",
+					"characterId": "rainmaker",
 					"type": "demon"
 				}
 			]
 		},
 		"setupModifiers": {
 			"kind": "only",
-			"characters": ["bountyhunter"],
-			"instructions": "Only the Bounty Hunter’s setup effect applies; for example, a Baron adds no Outsiders."
+			"characters": ["pathfinder"],
+			"instructions": "Only the Pathfinder’s setup effect applies; for example, a Railroad Tycoon adds no Outcasts."
 		},
 		"assignment": {
 			"kind": "choose-own",
@@ -53,7 +53,7 @@
 		},
 		"bluffs": {
 			"count": 0,
-			"instructions": "The Demon receives no bluffs."
+			"instructions": "The Beast receives no bluffs."
 		}
 	},
 	"revision": 50

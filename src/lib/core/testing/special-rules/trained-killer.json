@@ -4,8 +4,8 @@
 	"name": "Trained Killer",
 	"games": [
 		{
-			"id": "botc",
-			"version": 14
+			"id": "wildheart-last-orders",
+			"version": 1
 		}
 	],
 	"sources": [
@@ -16,11 +16,11 @@
 	],
 	"setup": {
 		"text": [
-			"Each night*, the Demon attacks the next living in-play character(s) in script order."
+			"Each night*, the Beast attacks the next living in-play character(s) in script order."
 		],
 		"ruleChanges": [
 			{
-				"instructions": "After night 1, the Demon attacks the next living in-play character in script order. You decide whether a survivor is attacked again or skipped."
+				"instructions": "After night 1, the Beast attacks the next living in-play character in script order. You decide whether a survivor is attacked again or skipped."
 			}
 		]
 	},

@@ -3,10 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
 
-// Players who swap or move seats (the Matron) take their own reminders with them, but the
-// Tea Lady's Cannot Die marks whoever sits next to her now, so it moves to her new
-// neighbour (https://wiki.bloodontheclocktower.com/Matron,
-// https://wiki.bloodontheclocktower.com/Tea_Lady).
+// Players who swap or move seats (the Seating Hostess) take their own reminders with them, but the
+// Schoolteacher's Cannot Die marks whoever sits next to her now, so it moves to her new
+// neighbour.
 
 const seatLabelled = (page: Page, start: string) =>
 	page.locator(`[data-testid="seat"][aria-label^="${start}"]`);
@@ -15,9 +14,11 @@ async function addCannotDie(page: Page, seat: number) {
 	await putReminder(page, 'Cannot Die', seat);
 }
 
-test("the Tea Lady's Cannot Die moves to her new neighbour when players move", async ({ page }) => {
+test("the Schoolteacher's Cannot Die moves to her new neighbour when players move", async ({
+	page
+}) => {
 	await page.goto('/new');
-	await pickScript(page, 'Bad Moon Rising');
+	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -25,7 +26,7 @@ test("the Tea Lady's Cannot Die moves to her new neighbour when players move", a
 	await sheet.getByRole('button', { name: 'Choose character' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Tea Lady', exact: true })
+		.getByRole('button', { name: 'Schoolteacher', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -36,7 +37,7 @@ test("the Tea Lady's Cannot Die moves to her new neighbour when players move", a
 	// The seats have no characters yet, so each token placed says so; those notes leave.
 	await expect(page.getByRole('button', { name: 'Dismiss' })).toHaveCount(0, { timeout: 15000 });
 
-	// Seat 4's player takes seat 2's place, beside the Tea Lady.
+	// Seat 4's player takes seat 2's place, beside the Schoolteacher.
 	await enterSeating(page);
 	const centre = async (n: number) => {
 		const box = (await page
@@ -58,7 +59,7 @@ test("the Tea Lady's Cannot Die moves to her new neighbour when players move", a
 	await leaveSeating(page);
 
 	await expect(
-		page.getByText('Tea Lady’s Cannot Die moved from Seat 2 to Seat 4, the new neighbour.')
+		page.getByText('Schoolteacher’s Cannot Die moved from Seat 2 to Seat 4, the new neighbour.')
 	).toBeVisible();
 	const cannotDie = (seat: number) =>
 		page.locator(`.chip-slot[data-seat="${seat}"]`).getByRole('button', {

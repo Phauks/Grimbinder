@@ -39,12 +39,12 @@ test('a player’s phone is sent and shown its own character only', async ({
 }, testInfo) => {
 	test.slow();
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
+	for (const name of ['Barkeep', 'Piano Player', 'Deputy', 'Apothecary', 'Outlaw'])
 		await choice(page, name).tap();
 	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
@@ -89,7 +89,9 @@ test('a player’s phone is sent and shown its own character only', async ({
 	const card = phone.getByRole('dialog', { name: 'Your character' });
 	const hold = card.getByTestId('role-hold');
 	await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
-	await expect(card.getByTestId('role-name')).toHaveText(/Washerwoman|Empath|Monk|Poisoner|Imp/);
+	await expect(card.getByTestId('role-name')).toHaveText(
+		/Barkeep|Piano Player|Deputy|Apothecary|Outlaw/
+	);
 	const own = (await card.getByTestId('role-name').textContent())!.trim();
 	await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 	await phone.keyboard.press('Escape');

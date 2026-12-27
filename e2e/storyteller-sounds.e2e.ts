@@ -14,10 +14,10 @@ import { recording } from './recordings.ts';
 // to turn on or off"). Asked on joining a room (his pick, B), the answer kept for later games
 // ("save setting between games"), and changed with a switch in Settings > Sound.
 
-/** Starts a Trouble Brewing game with one Imp, in a room, and says the room code. */
+/** Starts a First Round game with one Outlaw, in a room, and says the room code. */
 async function roomGame(page: Page): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
-	await pickScript(page, 'Trouble Brewing');
+	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -49,7 +49,7 @@ async function startNight(page: Page): Promise<void> {
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 	await page
 		.getByRole('dialog', { name: 'Character for Seat 1' })
-		.getByRole('button', { name: 'Imp', exact: true })
+		.getByRole('button', { name: 'Outlaw', exact: true })
 		.tap();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

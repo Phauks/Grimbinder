@@ -18,7 +18,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	// project it takes 22-29 s of its 30 s, and timed out in runs 50141410235 and 50138985935.
 	test.slow();
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
@@ -28,7 +28,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
-	await page.getByRole('link', { name: 'Grimoire' }).tap();
+	await page.getByRole('link', { name: 'Binder' }).tap();
 	await expect(page.getByTestId('cover-button')).toBeVisible();
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });

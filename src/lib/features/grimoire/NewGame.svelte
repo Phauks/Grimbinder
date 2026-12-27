@@ -11,7 +11,6 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import AboutRows from '#lib/features/modes/AboutRows.svelte';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -78,11 +77,11 @@
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
-		ownGameOf,
+		carriedGame,
 		ownGameValue,
 		FIRST_CHOICE,
 		mainScript,
-		plainScript
+		namedGame
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -201,7 +200,7 @@
 	let modeId = $state(STANDARD.id);
 	/** The special rules chosen; the room vote's own when it played them (Trevor, 2026-10-26). */
 	let ruleIds = $state<string[]>([]);
-	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
+	/** `own:<game>:<script>`, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
 	let edition = $state<ScriptChoice>(mainScript());
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
@@ -252,22 +251,22 @@
 		openSearch('game');
 	}
 	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
-	const ownGame = $derived(ownGameOf(game));
+	const ownGame = $derived(carriedGame(game));
 	const playing = (loaded: LoadedScript): LoadedScript => playedAs(loaded, ownGame);
 	function chooseGame(next: string) {
 		game = next;
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
-		// Another game's own script is no script of this one.
-		else if (gameOfChoice(edition) !== MAIN_GAME.id) edition = plainScript();
+		// Another game's own script is no script of this one: one with none lists the first game's.
+		else if (namedGame(edition) !== undefined) edition = mainScript();
 	}
 	/** Chooses a script; one made for a game in the Library brings that game with it. */
 	function pickScript(next: ScriptChoice) {
 		edition = next;
-		const made = gameOfChoice(next);
-		// One that names no game plays the game chosen, but not the one New game only opened on.
-		if (made !== MAIN_GAME.id || game === FIRST_CHOICE) game = made;
+		// One that names no game plays the game chosen, as the first game's do for one without any.
+		const lent = next.startsWith(FIRST_CHOICE) && firstChoiceOf(game) === undefined;
+		if (!lent) game = namedGame(next) ?? game;
 	}
 	/** Plays what was imported here: a game, or a script on Standard's own picker. */
 	function imported(added: ImportedForGame) {

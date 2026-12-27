@@ -5,7 +5,7 @@
  * instead (`docs/shared-components.md` first, for a shared piece that already does the job).
  *
  * Counts every line of the .ts, .js, .svelte and .css files under src and worker. Tests,
- * rules data tables (`*.data.ts`, moving to `src/lib/core/data/rules/`), i18n catalogs and
+ * rules data tables (`*.data.ts`), i18n catalogs and
  * generated files are not counted. LARGE_FILES lists the files kept over the limit on
  * purpose (Trevor, 2026-10-29: split until it gets silly, then name the exception), each with
  * why and a cap it may not grow past. The list only shrinks: a new file never goes on it, a

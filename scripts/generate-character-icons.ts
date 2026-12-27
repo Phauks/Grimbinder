@@ -1,12 +1,8 @@
 /**
- * Writes every character icon to `static/data/icons/` from Noto Emoji (Apache 2.0, Google,
- * via @iconify-json/noto): the character's emoji alone, `<edition>/<id>.svg` as
- * `characterIcon` names it (Trevor, 2026-12-17: characters are emoji only, in the Noto set;
- * no team colour around them, since a token's rim and word band show the team).
- * `generic/character.svg` is the face a homebrew character without an image of its own gets.
- * `src/lib/core/data/character-emoji.json` names each character's emoji.
- * `emoji/<name>.svg` are the ones people choose from for characters of their own
- * (`src/lib/core/data/icon-emoji.json`; Trevor, 2026-12-24).
+ * Writes the pictures characters use to `static/data/icons/` from Noto Emoji (Apache 2.0, Google,
+ * via @iconify-json/noto): `emoji/<name>.svg` are the ones a game's characters have and people
+ * choose from for their own (`src/lib/core/data/icon-emoji.json`; Trevor, 2026-12-24), and
+ * `generic/character.svg` is the face a character without an image gets.
  *
  * Usage: `npm run icons:characters` (writes). `scripts/scripts.test.ts` fails if the files on
  * disk are stale.
@@ -14,14 +10,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { characterIcon, emojiIcon, GENERIC_ICON, ICONS_PATH } from '../src/lib/core/data/index.ts';
+import { emojiIcon, GENERIC_ICON, ICONS_PATH } from '../src/lib/core/data/index.ts';
 import ICON_EMOJI from '../src/lib/core/data/icon-emoji.json' with { type: 'json' };
-import { loadGameData } from '../src/lib/core/data/game-data.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = path.join(ROOT, 'static', 'data');
-export const ICONS_DIR = path.join(DATA, 'icons');
-/** The emoji a homebrew character without an image of its own gets, whatever its type. */
+export const ICONS_DIR = path.join(ROOT, 'static', 'data', 'icons');
+/** The emoji a character without an image of its own gets, whatever its type. */
 const GENERIC_EMOJI = 'bust-in-silhouette';
 
 interface IconSet {
@@ -34,20 +28,6 @@ interface IconSet {
 function notoSet(): IconSet {
 	const file = fileURLToPath(import.meta.resolve('@iconify-json/noto/icons.json'));
 	return JSON.parse(readFileSync(file, 'utf8')) as IconSet;
-}
-
-function characterEmoji(): Record<string, string> {
-	const file = path.join(ROOT, 'src', 'lib', 'core', 'data', 'character-emoji.json');
-	return JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
-}
-
-function gameData() {
-	const read = (file: string): unknown => JSON.parse(readFileSync(path.join(DATA, file), 'utf8'));
-	return loadGameData({
-		roles: read('roles.json'),
-		jinxes: read('jinxes.json'),
-		nightsheet: read('nightsheet.json')
-	});
 }
 
 /** `sized` gives it a width and height too, which Firefox needs to draw it on a canvas. */
@@ -63,15 +43,7 @@ function emojiSvg(set: IconSet, name: string, sized = false): string {
 /** Every icon file, by path under `static/data/icons/`. */
 export function generatedIcons(): Map<string, string> {
 	const set = notoSet();
-	const emoji = characterEmoji();
 	const files = new Map<string, string>();
-	const data = gameData();
-	for (const character of data.characters) {
-		const name = emoji[character.id];
-		const file = characterIcon(character);
-		if (!name) throw new Error(`No emoji for ${character.id} in character-emoji.json`);
-		if (file) files.set(file, emojiSvg(set, name));
-	}
 	files.set(GENERIC_ICON, emojiSvg(set, GENERIC_EMOJI));
 	for (const name of Object.values(ICON_EMOJI).flat())
 		files.set(emojiIcon(name).slice(ICONS_PATH.length + 1), emojiSvg(set, name, true));

@@ -8,6 +8,7 @@
 		type ProfileGame,
 		type ProfileScript
 	} from '#lib/core/workshop/profile-games.ts';
+	import { BOTC_SCRIPTS_GAME } from '#lib/core/workshop/other-makers-games.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { libraryKey } from '#lib/features/library/library-labels.ts';
@@ -44,19 +45,20 @@
 	let { username, scripts, own, quiet = false }: Props = $props();
 
 	/**
-	 * The game a script plays, read from the script in its link. A link that names an edition or
-	 * a BotC Scripts script holds none: those are Blood on the Clocktower's.
+	 * The game a script plays, read from the script in its link. A link that names a BotC
+	 * Scripts script holds none: those are for the game that site is for.
 	 */
 	async function gameOf(hash: string): Promise<string> {
 		const ref = sharedRefFromHash(hash);
-		if (ref?.kind !== 'inline') return DEFAULT_GAME;
+		if (ref?.kind === 'botcscripts') return BOTC_SCRIPTS_GAME;
+		if (ref?.kind !== 'inline') return workshopGame(DEFAULT_GAME);
 		try {
 			const json = await decodeSharedScript(ref.payload);
 			const game = (Array.isArray(json) && scriptGame(json)) || DEFAULT_GAME;
 			return workshopGame(game);
 		} catch {
 			// Damaged: it is still listed, and Open says what is wrong.
-			return DEFAULT_GAME;
+			return workshopGame(DEFAULT_GAME);
 		}
 	}
 
@@ -80,8 +82,6 @@
 		profileGames(username, workshopList.items, read ?? [], named)
 	);
 
-	/** An official edition is nobody's to publish. */
-	const publishable = (hash: string) => sharedRefFromHash(hash)?.kind !== 'edition';
 	let publishing = $state.raw<(ProfileScript & { json: unknown[] }) | undefined>();
 	let publishOpen = $state(false);
 	let busy = $state(false);
@@ -139,7 +139,7 @@
 					{#each only as script (script.hash)}
 						<li class="row">
 							{@render lead('script', script.name, t('friends.profile.onlyHere'))}
-							{#if own && publishable(script.hash)}
+							{#if own}
 								<IconButton
 									icon="publish"
 									label={t('friends.profile.publish', { name: script.name })}

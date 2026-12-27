@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { INFO_TOKEN_GROUPS, MAX_ASKED_CHARACTERS, STANDARD_INFO_TOKENS } from './info-tokens.ts';
+import {
+	INFO_TOKEN_GROUPS,
+	MAX_ASKED_CHARACTERS,
+	STANDARD_INFO_TOKENS,
+	infoTokenOf
+} from './info-tokens.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
+import { WEREWOLF } from '#lib/core/testing/games/index.ts';
 
 const byId = (id: string) => STANDARD_INFO_TOKENS.find((t) => t.id === id);
 
 describe('info tokens', () => {
-	it('has unique ids, with "This is the Demon" among them', () => {
+	it('has unique ids, with "This is the Beast" among them', () => {
 		expect(new Set(STANDARD_INFO_TOKENS.map((t) => t.id)).size).toBe(STANDARD_INFO_TOKENS.length);
-		// Wiki Glossary: "This is the Demon" is the named example of an info token.
-		expect(STANDARD_INFO_TOKENS.map((t) => t.text)).toContain('This is the Demon');
+		expect(STANDARD_INFO_TOKENS.map((t) => t.text)).toContain('This is the Beast');
 	});
 
 	it('lists the shared cards as Questions, Actions and Info, by what each does', () => {
@@ -21,8 +27,8 @@ describe('info tokens', () => {
 		expect(texts('questions')).toEqual([]);
 		expect(texts('actions')).toEqual([]);
 		expect(texts('info')).toEqual([
-			'This is the Demon',
-			'These are your Minions',
+			'This is the Beast',
+			'These are your Henchmen',
 			'These characters are not in play',
 			'You are',
 			'This player is',
@@ -33,29 +39,26 @@ describe('info tokens', () => {
 		]);
 	});
 
-	it("lists the Harlot's question as the Harlot's own card", () => {
+	it("lists a card only one character shows as the game's own, in no other game", () => {
 		// Trevor (2026-11-05): "sleep with the harlot is a character specific info token".
-		const harlot = STANDARD_INFO_TOKENS.find((t) => t.id === 'sleep-with-harlot');
-		expect(harlot).toMatchObject({ text: 'Sleep with the Harlot?', characterId: 'harlot' });
-	});
-
-	it('lists "You are mad as" as the Cerenovus\'s own card', () => {
-		// Trevor (2026-11-05): "you are mad as could be cerenovus only, unless there are multiple
-		// characters you could be who use that". No other rules file offers it.
-		const madAs = STANDARD_INFO_TOKENS.find((t) => t.id === 'mad-as');
-		expect(madAs).toMatchObject({ text: 'You are mad as', characterId: 'cerenovus' });
+		expect(infoTokenOf('game:bluffing-as', MAIN_GAME)).toMatchObject({
+			text: 'You are bluffing as',
+			characterIds: ['stagemanager']
+		});
+		expect(infoTokenOf('game:late-call', MAIN_GAME)).toMatchObject({
+			characterIds: ['latecaller']
+		});
+		expect(infoTokenOf('game:bluffing-as', WEREWOLF)).toBeUndefined();
+		expect(infoTokenOf('bluffing-as', MAIN_GAME)).toBeUndefined();
 	});
 
 	it('asks for exactly the three bluffs with "not in play", and one character with "You are"', () => {
-		// https://wiki.bloodontheclocktower.com/Glossary: the Demon is shown 3 not-in-play good
-		// characters; https://wiki.bloodontheclocktower.com/Snitch: each Minion learns 3 too.
 		expect(byId('not-in-play')?.asks).toEqual({ characters: 3, exactly: true, notInPlay: true });
 		expect(byId('you-are')?.asks).toEqual({ characters: 1 });
 	});
 
-	it('shows one character with "This character is in play", for the Damsel and the Widow', () => {
-		// https://wiki.bloodontheclocktower.com/Damsel: "All Minions know a Damsel is in play."
-		// Trevor (2026-11-19) picked a card over the Damsel's token alone.
+	it('shows one character with "This character is in play"', () => {
+		// Trevor (2026-11-19) picked a card over the character's token alone.
 		expect(byId('in-play')).toMatchObject({
 			text: 'This character is in play',
 			asks: { characters: 1 },
@@ -64,8 +67,7 @@ describe('info tokens', () => {
 		expect(byId('in-play')?.characterId).toBeUndefined();
 	});
 
-	it('lets "This player is" name several characters, e.g. for the Dreamer', () => {
-		// https://wiki.bloodontheclocktower.com/Dreamer: the player learns one good and one evil character.
+	it('lets "This player is" name several characters', () => {
 		expect(byId('this-player-is')?.asks?.characters).toBeGreaterThanOrEqual(2);
 	});
 

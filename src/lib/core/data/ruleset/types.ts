@@ -3,7 +3,7 @@
  * social deduction engine, with port and seams for the kind of games ppl wanna play"). The
  * engine's core (seats, characters, deaths, the board, the live room) is shared; each part of
  * a game is a port, and its module is the value the game gives it. Blood on the Clocktower is
- * the first ruleset (`botc.json`); the plan for the others is in
+ * the first ruleset (`main-game.json`); the plan for the others is in
  * /mnt/project-files/agnostic-games/ and /mnt/project-files/game-builder/design.md.
  *
  * The parts are modular (Trevor, 2026-12-17: "design it modularly to enable removing or adding

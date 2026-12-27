@@ -47,7 +47,6 @@ export function canBeOnline(source: ScriptSource): boolean {
 
 /** The profile record for a script just added on this device; undefined for an official edition. */
 export function fromSavedScript(saved: SavedScript, now: number): ProfileScript | undefined {
-	if (saved.edition || saved.source.kind === 'edition') return undefined;
 	return {
 		schemaVersion: PROFILE_SCRIPT_VERSION,
 		name: saved.name,

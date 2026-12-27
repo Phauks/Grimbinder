@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { addGameFiles, WEREWOLF_FILE } from './game-files.ts';
 import { pickNumber } from './number-select.ts';
 import {
-	chooseClocktower,
 	chooseCollection,
 	chooseGame,
 	chooseGameCategory,
@@ -15,7 +13,7 @@ import {
 import { chooseExecution, startExecution } from './execution.ts';
 import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
-import { BOTC_VERSION, partsOf } from './shell.ts';
+import { GAME_VERSION, mainGame, partsOf } from './shell.ts';
 import { addGameModes } from './game-mode-files.ts';
 
 /**
@@ -32,7 +30,6 @@ test.beforeEach(({ page }) => addGameModes(page));
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
-	await chooseClocktower(page);
 	let picks = await openModesAndRules(page);
 	await expect(
 		picks.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
@@ -59,7 +56,6 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/new');
-		await chooseClocktower(page);
 		const picks = await openModesAndRules(page);
 		await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -68,7 +64,7 @@ test(
 				format: 2,
 				id: 'later-buffet',
 				name: 'Later Buffet',
-				games: [{ id: 'botc', version: BOTC_VERSION + 1 }],
+				games: [{ id: 'wildheart-last-orders', version: GAME_VERSION + 1 }],
 				sources: [],
 				setup: { assignment: { kind: 'bag' } }
 			})
@@ -84,7 +80,7 @@ test(
 		await picks.getByRole('button', { name: 'Inspect Later Buffet' }).tap();
 		const inspect = page.getByRole('dialog', { name: 'Later Buffet' });
 		await expect(inspect.getByTestId('inspect-games')).toHaveText(
-			`Blood on the Clocktower, version ${BOTC_VERSION + 1} (this app plays version ${BOTC_VERSION})`
+			`Last Orders, version ${GAME_VERSION + 1} (this app plays version ${GAME_VERSION})`
 		);
 		await inspect.getByRole('button', { name: 'Close' }).first().tap();
 		await picks.getByRole('button', { name: 'Close' }).tap();
@@ -97,7 +93,6 @@ test(
 test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -125,36 +120,32 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await expect(day).toContainText('block');
 });
 
-/** Blood on the Clocktower's parts, to make a game of one's own from. */
-const botc = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
-);
-const botcParts = partsOf(botc);
+/** Last Orders' parts, to make a game of one's own from. */
+const mainParts = partsOf(mainGame);
 
 // A game made in the Game designer is in New game's Game drop-down (Trevor, 2026-12-17: one
 // builder makes games and modes), and the game started in it plays its parts.
 test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
 	const minion = { kind: 'steps', start: 0, from: 6 };
-	const setup = { ...botc.setup, counts: { ...botc.setup.counts, minion } };
+	const setup = { ...mainGame.setup, counts: { ...mainGame.setup.counts, minion } };
 	const game = {
 		kind: 'game',
 		format: 2,
 		id: 'no-minions',
-		name: 'No Minions',
+		name: 'No Henchmen',
 		version: 1,
 		categories: ['Execution games', 'Homebrew games'],
-		about: 'Five players and no Minion.',
+		about: 'Five players and no Henchman.',
 		authors: [{ title: 'Ann', url: 'https://example.com/ann' }],
 		sources: [],
 		setup: {},
-		game: { ...botcParts, setup }
+		game: { ...mainParts, setup }
 	};
 	await page.addInitScript(
 		(games) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify(games)),
 		[game, WEREWOLF_FILE]
 	);
 	await page.goto('/new');
-	await chooseClocktower(page);
 	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
 	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
 	const listed = async (category: string) => {
@@ -163,17 +154,17 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 			await page.getByTestId('new-game-games').locator('[data-game-name]').allTextContents()
 		).map((o) => o.trim());
 	};
-	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
-	expect(await listed('Execution games')).toContain('No Minions (Custom)');
+	expect(await listed('Homebrew games')).toEqual(['No Henchmen (Custom)']);
+	expect(await listed('Execution games')).toContain('No Henchmen (Custom)');
 	// One from the Workshop is named as the app's own games are.
 	expect(await listed('Execution games')).toContain('Werewolf');
-	await chooseGame(page, 'No Minions (Custom)');
+	await chooseGame(page, 'No Henchmen (Custom)');
 	// The Game card says what its file does; the mode's card is still the mode's.
 	const about = page.getByTestId('game-about');
-	await expect(about.getByTestId('inspect-about')).toHaveText('Five players and no Minion.');
+	await expect(about.getByTestId('inspect-about')).toHaveText('Five players and no Henchman.');
 	await expect(about.getByTestId('inspect-authors')).toHaveText('Ann · example.com');
 	await expect(panel(page).getByTestId('mode-about').getByTestId('inspect-about')).toHaveText(
-		'Normal rules for No Minions'
+		'Normal rules for No Henchmen'
 	);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -187,7 +178,6 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
 	await expect(
@@ -209,7 +199,7 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await favourites();
 });
 
-/** Starts a five-player game of one's own, made of Blood on the Clocktower's parts and `parts`. */
+/** Starts a five-player game of one's own, made of Last Orders' parts and `parts`. */
 async function startOwnGame(page: Page, name: string, parts: Record<string, unknown>) {
 	const game = {
 		kind: 'game',
@@ -219,14 +209,13 @@ async function startOwnGame(page: Page, name: string, parts: Record<string, unkn
 		version: 1,
 		sources: [],
 		setup: {},
-		game: { ...botcParts, ...parts }
+		game: { ...mainParts, ...parts }
 	};
 	await page.addInitScript(
 		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
 		game
 	);
 	await page.goto('/new');
-	await chooseClocktower(page);
 	await chooseGame(page, `${name} (Custom)`);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 5);
@@ -241,7 +230,7 @@ async function startOwnGame(page: Page, name: string, parts: Record<string, unkn
 		await seatSheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
 			.getByRole('dialog', { name: /^Character for Seat \d+$/ })
-			.getByRole('button', { name: /^Imp(, Recommended)?$/ })
+			.getByRole('button', { name: /^Outlaw(, Recommended)?$/ })
 			.tap();
 		await page.keyboard.press('Escape');
 		await expect(seatSheet).toBeHidden();

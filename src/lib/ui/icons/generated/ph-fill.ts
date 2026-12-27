@@ -2,6 +2,7 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_fill from '~icons/ph/address-book-fill';
 import ph_anchor_fill from '~icons/ph/anchor-fill';
+import ph_app_window_fill from '~icons/ph/app-window-fill';
 import ph_archive_fill from '~icons/ph/archive-fill';
 import ph_armchair_fill from '~icons/ph/armchair-fill';
 import ph_arrow_arc_left_fill from '~icons/ph/arrow-arc-left-fill';
@@ -81,6 +82,7 @@ import ph_club_fill from '~icons/ph/club-fill';
 import ph_code_fill from '~icons/ph/code-fill';
 import ph_coffee_fill from '~icons/ph/coffee-fill';
 import ph_coin_fill from '~icons/ph/coin-fill';
+import ph_command_fill from '~icons/ph/command-fill';
 import ph_compass_fill from '~icons/ph/compass-fill';
 import ph_copy_fill from '~icons/ph/copy-fill';
 import ph_copy_simple_fill from '~icons/ph/copy-simple-fill';
@@ -174,6 +176,7 @@ import ph_link_fill from '~icons/ph/link-fill';
 import ph_link_break_fill from '~icons/ph/link-break-fill';
 import ph_link_simple_fill from '~icons/ph/link-simple-fill';
 import ph_link_simple_break_fill from '~icons/ph/link-simple-break-fill';
+import ph_linux_logo_fill from '~icons/ph/linux-logo-fill';
 import ph_list_fill from '~icons/ph/list-fill';
 import ph_list_bullets_fill from '~icons/ph/list-bullets-fill';
 import ph_list_checks_fill from '~icons/ph/list-checks-fill';
@@ -334,6 +337,7 @@ import ph_youtube_logo_fill from '~icons/ph/youtube-logo-fill';
 const icons: IconMap = {
 	'ph:address-book-fill': ph_address_book_fill,
 	'ph:anchor-fill': ph_anchor_fill,
+	'ph:app-window-fill': ph_app_window_fill,
 	'ph:archive-fill': ph_archive_fill,
 	'ph:armchair-fill': ph_armchair_fill,
 	'ph:arrow-arc-left-fill': ph_arrow_arc_left_fill,
@@ -413,6 +417,7 @@ const icons: IconMap = {
 	'ph:code-fill': ph_code_fill,
 	'ph:coffee-fill': ph_coffee_fill,
 	'ph:coin-fill': ph_coin_fill,
+	'ph:command-fill': ph_command_fill,
 	'ph:compass-fill': ph_compass_fill,
 	'ph:copy-fill': ph_copy_fill,
 	'ph:copy-simple-fill': ph_copy_simple_fill,
@@ -506,6 +511,7 @@ const icons: IconMap = {
 	'ph:link-break-fill': ph_link_break_fill,
 	'ph:link-simple-fill': ph_link_simple_fill,
 	'ph:link-simple-break-fill': ph_link_simple_break_fill,
+	'ph:linux-logo-fill': ph_linux_logo_fill,
 	'ph:list-fill': ph_list_fill,
 	'ph:list-bullets-fill': ph_list_bullets_fill,
 	'ph:list-checks-fill': ph_list_checks_fill,

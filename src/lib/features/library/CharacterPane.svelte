@@ -9,6 +9,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import ChangeKind from './ChangeKind.svelte';
 	import { forgetLanguages } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
@@ -80,7 +81,7 @@
 		itemKey={characterKey(saved.savedId)}
 		file={saved.entry}
 		name={fields.name}
-		game="botc"
+		game={saved.game ?? MAIN_GAME.id}
 	/>
 {/if}
 

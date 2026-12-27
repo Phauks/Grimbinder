@@ -4,7 +4,7 @@
  * (Setup points to the sheet for the counts).
  */
 import { describe, expect, it } from 'vitest';
-import { BOTC } from './botc.ts';
+import { MAIN_GAME } from './main-game.ts';
 import {
 	dealtRange,
 	playerRange,
@@ -36,59 +36,57 @@ import {
 
 addTestGames();
 
-describe('Blood on the Clocktower ruleset', () => {
+describe('the main game’s ruleset', () => {
 	it('deals characters to 5 to 15 players by the setup sheet', () => {
-		expect(dealtRange(BOTC)).toEqual({ min: 5, max: 15 });
-		expect(setupCounts(BOTC, 7)).toEqual({ townsfolk: 5, outsider: 0, minion: 1, demon: 1 });
-		expect(setupCounts(BOTC, 16)).toBeUndefined();
+		expect(dealtRange(MAIN_GAME)).toEqual({ min: 5, max: 15 });
+		expect(setupCounts(MAIN_GAME, 7)).toEqual({ townsfolk: 5, outsider: 0, minion: 1, demon: 1 });
+		expect(setupCounts(MAIN_GAME, 16)).toBeUndefined();
 	});
 
 	it('starts with 5 players, and more than 15 when the rest join as Travellers', () => {
 		// Players past the setup sheet's 15 join as Travellers
 		// (Travellers); New game goes up to 20.
-		expect(playerRange(BOTC, 20)).toEqual({ min: 5, max: 20 });
+		expect(playerRange(MAIN_GAME, 20)).toEqual({ min: 5, max: 20 });
 		// Werewolf has no Travellers, so it starts within its own table.
 		expect(playerRange(WEREWOLF, 20)).toEqual({ min: 6, max: 15 });
 	});
 
 	it('every table size deals one Demon and as many characters as players', () => {
 		for (let players = 5; players <= 15; players++) {
-			const counts = setupCounts(BOTC, players) ?? {};
+			const counts = setupCounts(MAIN_GAME, players) ?? {};
 			expect(counts.demon).toBe(1);
 			expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(players);
 		}
 	});
 
 	it('half the living, rounded up, puts the first nominee on the block', () => {
-		expect(votesToBlock(BOTC, 8)).toBe(4);
-		expect(votesToBlock(BOTC, 7)).toBe(4);
+		expect(votesToBlock(MAIN_GAME, 8)).toBe(4);
+		expect(votesToBlock(MAIN_GAME, 7)).toBe(4);
 	});
 
 	it('good wins when the Demons are dead, evil with two alive, and evil learns itself', () => {
-		expect(alignmentWins(BOTC)).toEqual([
+		expect(alignmentWins(MAIN_GAME)).toEqual([
 			{ alignment: 'good', eliminated: ['demon'] },
 			{ alignment: 'evil', eliminated: [], aliveAtMost: 2 }
 		]);
-		expect(teamLearnsItself(BOTC)).toBe(true);
+		expect(teamLearnsItself(MAIN_GAME)).toBe(true);
 	});
 
 	it('its final round has 3 alive, the last before evil wins at two', () => {
-		expect(finalAlive(BOTC)).toBe(3);
+		expect(finalAlive(MAIN_GAME)).toBe(3);
 	});
 
-	// Character Types: Townsfolk and Outsiders start good,
-	// Minions and Demons start evil, and a Traveller's alignment is the Storyteller's choice.
 	it('each character type starts good or evil, and Travellers start with neither', () => {
-		expect(startingAlignment(BOTC, 'townsfolk')).toBe('good');
-		expect(startingAlignment(BOTC, 'outsider')).toBe('good');
-		expect(startingAlignment(BOTC, 'minion')).toBe('evil');
-		expect(startingAlignment(BOTC, 'demon')).toBe('evil');
-		expect(startingAlignment(BOTC, 'traveller')).toBeUndefined();
+		expect(startingAlignment(MAIN_GAME, 'townsfolk')).toBe('good');
+		expect(startingAlignment(MAIN_GAME, 'outsider')).toBe('good');
+		expect(startingAlignment(MAIN_GAME, 'minion')).toBe('evil');
+		expect(startingAlignment(MAIN_GAME, 'demon')).toBe('evil');
+		expect(startingAlignment(MAIN_GAME, 'traveller')).toBeUndefined();
 	});
 
 	it('names each type in one and many', () => {
-		expect(typeWord(BOTC, 'outsider')).toEqual({ one: 'Outsider', many: 'Outsiders' });
-		expect(typeWord(BOTC, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
+		expect(typeWord(MAIN_GAME, 'outsider')).toEqual({ one: 'Outcast', many: 'Outcasts' });
+		expect(typeWord(MAIN_GAME, 'unknown')).toEqual({ one: 'unknown', many: 'unknown' });
 	});
 });
 
@@ -113,17 +111,17 @@ describe('Werewolf ruleset', () => {
 		expect(isNightKillType(WEREWOLF, 'werewolf')).toBe(true);
 		expect(isNightKillType(WEREWOLF, 'villager')).toBe(false);
 		expect(isNightKillType(WEREWOLF, 'demon')).toBe(false);
-		expect(isNightKillType(BOTC, 'demon')).toBe(true);
+		expect(isNightKillType(MAIN_GAME, 'demon')).toBe(true);
 		expect(startingAlignment(WEREWOLF, 'werewolf')).toBe('evil');
 	});
 });
 
 describe('rulesetOf', () => {
-	it('is the game a script names, else Blood on the Clocktower', () => {
+	it('is the game a script names, else the main game', () => {
 		expect(rulesetOf({ meta: { ruleset: BAR_THE_DOORS.id } }).id).toBe(BAR_THE_DOORS.id);
-		expect(rulesetOf({ meta: {} }).id).toBe('botc');
-		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe('botc');
-		expect(rulesetOf(undefined).id).toBe('botc');
+		expect(rulesetOf({ meta: {} }).id).toBe(MAIN_GAME.id);
+		expect(rulesetOf({ meta: { ruleset: 'unknown' } }).id).toBe(MAIN_GAME.id);
+		expect(rulesetOf(undefined).id).toBe(MAIN_GAME.id);
 	});
 });
 
@@ -142,9 +140,9 @@ describe('types shown together', () => {
 	});
 
 	it('keeps every Blood on the Clocktower type its own group', () => {
-		expect(shownGroups(BOTC).every((g) => g.members.length === 1 && g.members[0] === g.type)).toBe(
-			true
-		);
+		expect(
+			shownGroups(MAIN_GAME).every((g) => g.members.length === 1 && g.members[0] === g.type)
+		).toBe(true);
 	});
 });
 
@@ -186,7 +184,7 @@ describe('when a team learns its own players', () => {
 	it('is from 7 players in Blood on the Clocktower, the game file says', () => {
 		// Teensyville: below 7 players the Minions and Demon
 		// don't learn each other.
-		expect(teamInfoFrom(BOTC)).toBe(7);
+		expect(teamInfoFrom(MAIN_GAME)).toBe(7);
 	});
 
 	it('is at any number in a game whose file sets no threshold', () => {
@@ -197,18 +195,18 @@ describe('when a team learns its own players', () => {
 describe('how each type comes into the game', () => {
 	it('is the role its game file gives it, dealt when it gives none', () => {
 		// Travellers: Travellers join beyond the table.
-		expect(typeRole(BOTC, 'townsfolk')).toBe('dealt');
-		expect(typeRole(BOTC, 'traveller')).toBe('joins');
-		expect(typeRole(BOTC, 'fabled')).toBe('rule');
+		expect(typeRole(MAIN_GAME, 'townsfolk')).toBe('dealt');
+		expect(typeRole(MAIN_GAME, 'traveller')).toBe('joins');
+		expect(typeRole(MAIN_GAME, 'fabled')).toBe('rule');
 		expect(typeRole(WEREWOLF, 'traveller')).toBeUndefined();
 	});
 
 	it('lets players join beyond the table only in a game with a type that joins', () => {
 		const dealtTravellers = {
-			...BOTC,
-			types: BOTC.types.map((t) => (t.id === 'traveller' ? { ...t, role: undefined } : t))
+			...MAIN_GAME,
+			types: MAIN_GAME.types.map((t) => (t.id === 'traveller' ? { ...t, role: undefined } : t))
 		};
-		expect(joinsBeyondTable(BOTC)).toBe(true);
+		expect(joinsBeyondTable(MAIN_GAME)).toBe(true);
 		expect(joinsBeyondTable(dealtTravellers)).toBe(false);
 		expect(playerRange(dealtTravellers, 20).max).toBe(15);
 	});

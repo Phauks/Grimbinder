@@ -30,7 +30,7 @@ describe('script builder draft', () => {
 			homebrew: { lantern: { id: 'lantern', team: 'outsider' } },
 			credits: { lantern: { creator: 'DJ', url: 'https://botchomebrew.wiki/c/lantern' } },
 			editing: 'x',
-			variationOf: { name: 'Trouble Brewing', source: { kind: 'edition' }, json: [{ id: '_meta' }] }
+			variationOf: { name: 'First Round', source: { kind: 'paste' }, json: [{ id: '_meta' }] }
 		};
 		expect(parseDraft(stored)).toEqual(stored);
 	});

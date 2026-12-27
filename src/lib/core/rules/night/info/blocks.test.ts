@@ -35,7 +35,7 @@ function custom(learns: Record<string, unknown>, reminders: string[] = []): Char
 		},
 		'[0]',
 		issues,
-		{ strict: false, scriptFields: true }
+		{ scriptFields: true }
 	)!;
 	expect(issues.list).toEqual([]);
 	return c;

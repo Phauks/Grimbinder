@@ -1,4 +1,3 @@
-import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { libraryGames } from '#lib/core/data/ruleset/moved-games.ts';
@@ -98,11 +97,9 @@ export function scriptGameName(script: TestableScript): string {
 
 /**
  * The script a new test plays on: the first of the game the file is for, or, for a
- * game of one's own, the first whose characters are all of its types. None for Clocktower
- * types, whose characters need no script.
+ * game of one's own, the first whose characters are all of its types.
  */
 export function startingScript(game: string | undefined, ruleset: TestGame): string | undefined {
-	if (game === DEFAULT_GAME) return undefined;
 	const types = new Set<string>(ruleset.types.map((type) => type.id));
 	return testScripts().find((s) =>
 		game ? s.game === game : s.types.size > 0 && [...s.types].every((type) => types.has(type))

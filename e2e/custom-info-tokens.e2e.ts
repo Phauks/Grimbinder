@@ -1,8 +1,5 @@
-import { leaveBuildersOnClocktower } from './clocktower-builders.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
-
-test.beforeEach(({ page }) => leaveBuildersOnClocktower(page));
 
 /** Selects `word` inside the card editor, as a Storyteller's drag would. */
 async function select(page: Page, word: string) {
@@ -120,17 +117,17 @@ test('a card that belongs to a character sits under Character-Specific', async (
 	await newCard(page, 'You feel uneasy');
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: 'Choose' }).tap();
-	await dialog.getByRole('searchbox', { name: 'Search characters' }).fill('Empath');
+	await dialog.getByRole('searchbox', { name: 'Search characters' }).fill('Piano Player');
 	await dialog
-		.getByRole('button', { name: /^Empath/ })
+		.getByRole('button', { name: /^Piano Player/ })
 		.first()
 		.tap();
 	await dialog.getByRole('button', { name: 'Done' }).tap();
-	await expect(dialog.getByText('Empath')).toBeVisible();
+	await expect(dialog.getByText('Piano Player')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 
 	const tile = page.getByRole('button', { name: /^You feel uneasy/ });
-	await expect(tile).toContainText('Empath');
+	await expect(tile).toContainText('Piano Player');
 	// Listed with the character cards, not with the other custom cards.
 	await expect(
 		page
@@ -140,27 +137,35 @@ test('a card that belongs to a character sits under Character-Specific', async (
 });
 
 // Trevor (2026-11-05): "sleep with the harlot is a character specific info token, not enhanced".
-test("the Harlot's question sits under Character-Specific, not Questions", async ({ page }) => {
+test("the Late Caller's question sits under Character-Specific, not Questions", async ({
+	page
+}) => {
 	await page.goto('/info-tokens');
 	const section = (name: string) =>
 		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
 	await expect(
-		section('Character-Specific').getByRole('button', { name: /^Sleep with the Harlot\?/ })
-	).toContainText('Harlot');
+		section('Character-Specific').getByRole('button', {
+			name: /^Open the door to the Late Caller\?/
+		})
+	).toContainText('Late Caller');
 	await expect(
-		section('Questions').getByRole('button', { name: /^Sleep with the Harlot\?/ })
+		section('Questions').getByRole('button', { name: /^Open the door to the Late Caller\?/ })
 	).toHaveCount(0);
 });
 
 // Trevor (2026-11-05): "you are mad as could be cerenovus only".
-test('"You are mad as" sits under Character-Specific with the Cerenovus', async ({ page }) => {
+test('"You are bluffing as" sits under Character-Specific with the Stage Manager', async ({
+	page
+}) => {
 	await page.goto('/info-tokens');
 	const section = (name: string) =>
 		page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name }) });
 	await expect(
-		section('Character-Specific').getByRole('button', { name: /^You are mad as/ })
-	).toContainText('Cerenovus');
-	await expect(section('Info').getByRole('button', { name: /^You are mad as/ })).toHaveCount(0);
+		section('Character-Specific').getByRole('button', { name: /^You are bluffing as/ })
+	).toContainText('Stage Manager');
+	await expect(section('Info').getByRole('button', { name: /^You are bluffing as/ })).toHaveCount(
+		0
+	);
 });
 
 /** Picks what a new card asks to fill in. */
@@ -210,7 +215,7 @@ test('each tile says what it will ask for before it is tapped', async ({ page })
 		'Asks for a number from 0'
 	);
 	await expect(asks('Yes/No').getByRole('img')).toHaveAccessibleName('Asks for one of: Yes, No');
-	await expect(asks('This is the Demon')).toHaveCount(0);
+	await expect(asks('This is the Beast')).toHaveCount(0);
 	await expect(asks('Quick card').getByRole('img')).toHaveCount(2);
 	await expect(asks('Quick card').getByRole('img').first()).toHaveAccessibleName(
 		'Used once, never saved'
@@ -311,11 +316,11 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 		await expect(section(heading).getByText('No info tokens', { exact: true })).toBeVisible();
 	const groups = {
 		Info: [
-			'These are your Minions',
+			'These are your Henchmen',
 			'These characters are not in play',
 			'This character is in play',
 			'This character selected you',
-			'This is the Demon',
+			'This is the Beast',
 			'This player is',
 			'Yes/No',
 			'You are',
@@ -406,17 +411,17 @@ test('the Info tokens page shows several cards together, like the board sheet', 
 }) => {
 	await page.goto('/info-tokens');
 	// Each card's + adds it; then all are shown in order (Trevor, 2026-10-18).
-	await page.getByRole('button', { name: 'Add This is the Demon to the cards to show' }).tap();
+	await page.getByRole('button', { name: 'Add This is the Beast to the cards to show' }).tap();
 	await page.getByRole('button', { name: 'Add You are to the cards to show' }).tap();
-	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Empath');
-	await page.getByRole('button', { name: 'Empath', exact: true }).tap();
+	await page.getByRole('searchbox', { name: 'Search characters' }).fill('Piano Player');
+	await page.getByRole('button', { name: 'Piano Player', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const list = page.getByTestId('chain-list');
 	await expect(list.getByRole('listitem')).toHaveCount(2);
 	await expect(list.getByRole('listitem').last()).toContainText('2. You are');
 	await page.getByRole('button', { name: 'Show 2 cards' }).tap();
 	const shown = page.locator('[data-testid="show-to-player"][open]');
-	await expect(shown.getByRole('heading').first()).toHaveText('This is the Demon');
+	await expect(shown.getByRole('heading').first()).toHaveText('This is the Beast');
 });
 
 test('a custom card can do what the built-in ones do: exactly, not in play, answer only', async ({
@@ -498,8 +503,8 @@ test("the example card fills its box, and the page doesn't scroll behind a shown
 test('every section lists its cards A to Z', async ({ page }) => {
 	await page.goto('/info-tokens');
 	// Trevor (2026-10-18): built-in and custom alike, by their words.
-	await expect(page.getByRole('button', { name: 'This is the Demon', exact: true })).toBeVisible();
-	// Blood on the Clocktower's own cards are all Info; a card set's join the other sections.
+	await expect(page.getByRole('button', { name: 'This is the Beast', exact: true })).toBeVisible();
+	// Last Orders' own cards are all Info; a card set's join the other sections.
 	const names = await page
 		.locator('section.collapsible')
 		.filter({ has: page.getByRole('heading', { name: 'Info' }) })

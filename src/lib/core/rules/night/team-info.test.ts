@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { teamInfoSteps } from './team-info.ts';
 
 const demonInfo = (bluffs?: number) =>
-	teamInfoSteps(BOTC, bluffs).find((step) => step.id === 'demoninfo')!;
+	teamInfoSteps(MAIN_GAME, bluffs).find((step) => step.id === 'demoninfo')!;
 
 describe('how many bluffs Demon info shows (Trevor, 2026-12-23: "allow 0/1/2/3")', () => {
-	const WAKE = 'Wake the Demon. Show them their Minions.';
+	const WAKE = 'Wake the Beast. Show them their Henchmen.';
 
 	it('is the game’s own number when nothing else sets one', () => {
 		expect(demonInfo().first).toBe(`${WAKE} Show them 3 good characters not in play as bluffs.`);

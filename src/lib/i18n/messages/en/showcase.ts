@@ -52,7 +52,7 @@ export const showcase = {
 	'showcase.ownCall': 'Call on your own computer',
 	'showcase.ownCallLine':
 		'Run the call from someone’s computer and get video up to 1080p for free.',
-	'showcase.grimoire': 'Grimoire',
+	'showcase.grimoire': '{Board}',
 	'showcase.grimoireLine': 'Every seat with its character and reminders, and who has died.',
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine': 'Message a player or start a private talk from their night step.',

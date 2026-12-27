@@ -1,15 +1,14 @@
 /**
  * Setup modifier table and the [bracket] reader for homebrew.
- * https://wiki.bloodontheclocktower.com/Abilities (brackets change setup only)
+ * Abilities (brackets change setup only)
  */
 import { describe, expect, it } from 'vitest';
-import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { testGameData, testGameRules } from '#lib/core/testing/game-data.ts';
 import type { Character } from '#lib/core/data/types.ts';
-import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { bracketText, modifierFromText, setupModifierFor } from './setup-modifiers.ts';
 
-const data = committedGameData();
-const CURATED_SETUP_IDS = [...OFFICIAL_RULES].flatMap(([id, r]) => (r.setupModifier ? [id] : []));
+const data = testGameData();
+const CURATED_SETUP_IDS = [...testGameRules()].flatMap(([id, r]) => (r.setupModifier ? [id] : []));
 const byName = (name: string) =>
 	data.characters.find((c) => c.name.toLowerCase() === name.trim().toLowerCase())?.id;
 
@@ -32,29 +31,25 @@ describe('curated table', () => {
 		expect(missing).toEqual([]);
 	});
 
-	it('only lists official characters, each with a wiki page', () => {
-		for (const id of CURATED_SETUP_IDS) {
-			const character = data.byId.get(id);
-			expect(character, id).toBeDefined();
-			expect(setupModifierFor(character!)?.wiki, id).toMatch(
-				/^https:\/\/wiki\.bloodontheclocktower\.com\/\S+$/
-			);
-		}
+	it('only lists characters of the game', () => {
+		expect(CURATED_SETUP_IDS.filter((id) => !data.byId.has(id))).toEqual([]);
 	});
 
-	it('agrees with the bracket reader wherever the text is plain numbers', () => {
-		for (const id of ['baron', 'godfather', 'fanggu', 'vigormortis', 'balloonist', 'hermit']) {
-			const character = data.byId.get(id)!;
-			const fromText = modifierFromText(character, byName)!;
-			expect(fromText.ops, id).toEqual(setupModifierFor(character)!.ops);
-			expect(fromText.notes, id).toEqual([]);
-		}
+	// The game's own texts have no brackets; a custom character's may.
+	it.each([
+		['railroadtycoon', '[+2 Outcasts]'],
+		['bonerancher', '[-1 Outcast]']
+	])('agrees with the bracket reader on what %s says in brackets', (id, text) => {
+		const character = data.byId.get(id)!;
+		const fromText = modifierFromText({ ...character, ability: text }, byName)!;
+		expect(fromText.ops).toEqual(setupModifierFor(character)!.ops);
+		expect(fromText.notes).toEqual([]);
 	});
 });
 
 describe('custom characters', () => {
-	// A homebrew Minion that adds Outsiders, as the Baron does
-	// (https://wiki.bloodontheclocktower.com/Baron), with no bracket in its text.
+	// A homebrew Minion that adds Outsiders, as the Railroad Tycoon does
+	// (Railroad Tycoon), with no bracket in its text.
 	it('change setup through their rules block', () => {
 		const warden: Character = {
 			...homebrew('There are extra Outsiders in play.'),
@@ -107,7 +102,9 @@ describe('bracket reader', () => {
 		expect(modifierFromText(homebrew('x [No Demon]'))!.ops).toEqual([
 			{ kind: 'set', type: 'demon', values: [0] }
 		]);
-		expect(modifierFromText(homebrew('x [+the King]'), byName)!.requires).toBe('king');
+		expect(modifierFromText(homebrew('x [+the Cattle Baron]'), byName)!.requires).toBe(
+			'cattlebaron'
+		);
 	});
 
 	it('asks the Storyteller to check text it cannot read', () => {
@@ -117,23 +114,22 @@ describe('bracket reader', () => {
 	});
 
 	it('reads a homebrew copy of an official id from its own text', () => {
-		const baron = {
-			...data.byId.get('baron')!,
-			edition: undefined,
+		const railroadtycoon = {
+			...data.byId.get('railroadtycoon')!,
 			rules: undefined,
 			ability: 'x [+1 Outsider]'
 		};
-		expect(setupModifierFor(baron)).toMatchObject({
+		expect(setupModifierFor(railroadtycoon)).toMatchObject({
 			source: 'ability-text',
 			ops: [{ values: [1] }]
 		});
 	});
 
-	// https://wiki.bloodontheclocktower.com/Bootlegger: the script's own rules, which may
+	// House Brew: the script's own rules, which may
 	// carry a setup bracket (Binary Supernovae's extra Demon).
-	it("applies a bracket in the Bootlegger's script rules and keeps its table note", () => {
-		const official = data.byId.get('bootlegger')!;
-		const bootlegger = { ...official, ability: 'Summoner only removes 1 Demon. [+1 Demon]' };
+	it("applies a bracket in the House Brew's script rules and keeps its table note", () => {
+		const official = data.byId.get('housebrew')!;
+		const bootlegger = { ...official, ability: 'Rainmaker only removes 1 Demon. [+1 Demon]' };
 		const modifier = setupModifierFor(bootlegger, byName);
 		expect(modifier?.ops).toEqual([{ kind: 'delta', type: 'demon', values: [1] }]);
 		expect(modifier?.notes).toEqual(
@@ -141,8 +137,8 @@ describe('bracket reader', () => {
 		);
 	});
 
-	it('leaves a Bootlegger without a bracket to the table', () => {
-		const official = data.byId.get('bootlegger')!;
+	it('leaves a House Brew without a bracket to the table', () => {
+		const official = data.byId.get('housebrew')!;
 		expect(setupModifierFor(official)).toMatchObject({ source: 'table' });
 	});
 });

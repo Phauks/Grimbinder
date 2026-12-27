@@ -11,8 +11,7 @@
  * only, no wording: `NightAlerts.svelte` says them.
  */
 import type { JinxEffect, LearnsWhat } from '#lib/core/data/jinx-rules.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
-import type { Character, CharacterId } from '#lib/core/data/types.ts';
+import type { CharacterId } from '#lib/core/data/types.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, trueCharacter } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -29,12 +28,6 @@ import {
 import { unchoosablePartners } from './jinx-targets.ts';
 import type { NightAlert } from '#lib/core/rules/night/night-alert.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
-
-/** The Related Jinxes section of a character's wiki page; none for a homebrew character. */
-function jinxesSection(character: Character | undefined): { wiki?: string } {
-	const page = character && wikiUrl(character);
-	return page ? { wiki: `${page}#Related_Jinxes` } : {};
-}
 
 /** The `wakes-with` and `keeps-protection` alerts at the step of `partner`, in seating order. */
 export function jinxPartnerAlerts(
@@ -58,15 +51,13 @@ export function jinxPartnerAlerts(
 			state.impairments.some((i) => i.source.characterId === partner)
 		)
 			kinds.push('keeps-protection');
-		const character = characters.get(owner);
 		for (const kind of kinds)
 			out.push({
 				kind,
 				seatId,
 				source: { characterId: owner, seatId },
 				works: true,
-				impairments: [],
-				...jinxesSection(character)
+				impairments: []
 			});
 	}
 	return out;
@@ -102,15 +93,13 @@ export function jinxLearnAlerts(
 		owner: CharacterId,
 		partner: CharacterId
 	): NightAlert => {
-		const character = characters.get(owner);
 		return {
 			kind,
 			seatId,
 			source: { characterId: owner, seatId },
 			works: true,
 			impairments: [],
-			partner,
-			...jinxesSection(character)
+			partner
 		};
 	};
 	for (const seatId of game.seating) {
@@ -181,7 +170,6 @@ export function jinxChoiceRuleAlerts(
 	characterId: CharacterId,
 	characters: CharacterLookup
 ): NightAlert[] {
-	const character = characters.get(characterId);
 	return unchoosablePartners(game, characterId, characters).flatMap(({ partner, why }) =>
 		game.seating
 			.filter((s) => trueCharacter(game, s, characters) === partner)
@@ -191,8 +179,7 @@ export function jinxChoiceRuleAlerts(
 				source: { characterId },
 				works: true,
 				impairments: [],
-				partner,
-				...jinxesSection(character)
+				partner
 			}))
 	);
 }
@@ -238,7 +225,6 @@ export function carrierChoiceAlerts(
 		const seatId = seats.find((s) => !game.seats[s].dead) ?? seats[0];
 		if (seatId === undefined) return [];
 		const type = jinxEffect(game, characterId, partner, 'carriedBy', characters)?.type;
-		const character = characters.get(partner);
 		return [
 			{
 				kind,
@@ -248,8 +234,7 @@ export function carrierChoiceAlerts(
 				impairments: [],
 				partner,
 				...(type ? { type } : {}),
-				...(carrier ? { carrier: true as const } : {}),
-				...jinxesSection(character)
+				...(carrier ? { carrier: true as const } : {})
 			}
 		];
 	});
@@ -293,7 +278,6 @@ export function storytellerHasAlerts(
 		(e) => e.once === 'no-ability'
 	).map((j) => j.partner);
 	if (partners.length === 0) return [];
-	const character = characters.get(characterId);
 	return game.seating.flatMap((seatId) => {
 		if (game.seats[seatId].dead || trueCharacter(game, seatId, characters) !== characterId)
 			return [];
@@ -308,8 +292,7 @@ export function storytellerHasAlerts(
 				source: { characterId, seatId },
 				works: true,
 				impairments: [],
-				partner,
-				...jinxesSection(character)
+				partner
 			}
 		];
 	});
@@ -346,18 +329,15 @@ export function jinxStepAlerts(
 		kind: NightAlert['kind'],
 		seatId: SeatId,
 		owner: CharacterId,
-		partner: CharacterId,
-		wikiOf: CharacterId = owner
+		partner: CharacterId
 	): NightAlert => {
-		const character = characters.get(wikiOf);
 		return {
 			kind,
 			seatId,
 			source: { characterId: owner, seatId },
 			works: true,
 			impairments: [],
-			partner,
-			...jinxesSection(character)
+			partner
 		};
 	};
 	const out: NightAlert[] = [];

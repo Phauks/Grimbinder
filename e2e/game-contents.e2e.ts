@@ -50,7 +50,7 @@ async function addFrom(page: Page, game: string, names: readonly string[]) {
 }
 
 const WOLF = { id: 'oldwolf', name: 'Old Wolf', team: 'werewolf', ability: 'You are a wolf.' };
-const FARMER = { id: 'farmer', name: 'Farmer', team: 'villager', ability: 'You farm.' };
+const FARMER = { id: 'homesteader', name: 'Homesteader', team: 'villager', ability: 'You farm.' };
 
 test('a game made with its own characters, script and info token plays with them', async ({
 	page
@@ -167,12 +167,12 @@ test('a game brings its own background, until someone chooses another', async ({
 test('a character taken out of a game leaves its scripts too', async ({ page }) => {
 	await openDesigner(page, {
 		characters: [WOLF, FARMER],
-		scripts: [{ id: 'both', name: 'Both', characters: ['oldwolf', 'farmer'] }]
+		scripts: [{ id: 'both', name: 'Both', characters: ['oldwolf', 'homesteader'] }]
 	});
 	const characters = page.getByTestId('designer-characters');
 	await expect(page.getByTestId('game-script')).toContainText('2 characters');
-	await characters.getByRole('button', { name: 'Remove Farmer' }).tap();
-	const ask = page.getByRole('alertdialog', { name: /Farmer/ });
+	await characters.getByRole('button', { name: 'Remove Homesteader' }).tap();
+	const ask = page.getByRole('alertdialog', { name: /Homesteader/ });
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(characters.getByRole('listitem')).toHaveCount(1);
 	await expect(page.getByTestId('game-script')).toContainText('1 character');
@@ -181,10 +181,10 @@ test('a character taken out of a game leaves its scripts too', async ({ page }) 
 test('a character opens in the Character builder in the game’s own types', async ({ page }) => {
 	await openDesigner(page, { characters: [WOLF, FARMER] });
 	const characters = page.getByTestId('designer-characters');
-	await characters.getByRole('button', { name: 'Edit Farmer' }).tap();
+	await characters.getByRole('button', { name: 'Edit Homesteader' }).tap();
 	const builder = page.getByRole('dialog');
 	await builder.getByRole('combobox', { name: 'Character type' }).tap();
-	await expect(page.getByRole('option', { name: 'Demon', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('option', { name: 'Beast', exact: true })).toHaveCount(0);
 	await page.getByRole('option', { name: 'Werewolf', exact: true }).tap();
 	await builder.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(builder).toHaveCount(0);
@@ -204,9 +204,9 @@ test('characters load from a file, and one that holds none says so', async ({ pa
 	await expect(dialog.getByRole('status').first()).not.toBeEmpty();
 	await upload('farm.json', JSON.stringify([{ id: '_meta', name: 'Farm' }, FARMER]));
 	await expect(dialog.getByTestId('characters-from')).toHaveText('Farm');
-	await dialog.getByRole('button', { name: 'Farmer', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Homesteader', exact: true }).tap();
 	await dialog.getByRole('button', { name: 'Close' }).tap();
-	await expect(page.getByTestId('designer-characters')).toContainText('Farmer');
+	await expect(page.getByTestId('designer-characters')).toContainText('Homesteader');
 });
 
 test('a Library script brings its characters into the game', async ({ page }) => {
@@ -240,7 +240,7 @@ test('its tests play its own characters, or the script of its own a test names',
 	await openDesigner(page, {
 		name: 'Werewolf',
 		characters: [WOLF, FARMER],
-		scripts: [{ id: 'classic-werewolf', name: 'Farm only', characters: ['farmer'] }]
+		scripts: [{ id: 'classic-werewolf', name: 'Farm only', characters: ['homesteader'] }]
 	});
 	const tests = page.getByTestId('designer-tests');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();
@@ -251,7 +251,7 @@ test('its tests play its own characters, or the script of its own a test names',
 	await expect(listed).toHaveCount(2);
 	await picker.locator('[data-character-id="oldwolf"]').tap();
 	for (const count of [1, 2, 3, 4]) {
-		const farmer = picker.locator('[data-character-id="farmer"]');
+		const farmer = picker.locator('[data-character-id="homesteader"]');
 		await farmer.tap();
 		await expect(farmer).toContainText(`${count} in the test`);
 	}
@@ -267,7 +267,7 @@ test('its tests play its own characters, or the script of its own a test names',
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	await add.tap();
 	await expect(listed).toHaveCount(1);
-	await expect(listed).toContainText('Farmer');
+	await expect(listed).toContainText('Homesteader');
 });
 
 // Trevor (2026-12-22): creators choose fonts for what they make (he picked a style that fills
@@ -337,7 +337,7 @@ const MOON = {
 };
 const VILLAGE = {
 	characters: [WOLF, FARMER],
-	scripts: [{ id: 'both', name: 'Both', characters: ['oldwolf', 'farmer'] }]
+	scripts: [{ id: 'both', name: 'Both', characters: ['oldwolf', 'homesteader'] }]
 };
 
 test('a game’s modes are tried in How it plays, which marks what two of them both change', async ({

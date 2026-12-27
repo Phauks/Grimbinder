@@ -82,15 +82,16 @@ test('characters, the Profile and notes reach another device, and offline change
 
 	// A note written on one shows in the other's open notebook for the same script.
 	for (const device of [page, other]) {
-		await device.goto('/play#e=tb');
+		await device.goto('/play');
+		await device.getByRole('button', { name: 'First Round' }).tap();
 		await openNotes(device);
 	}
-	await addNote(page, page, { title: 'Read', text: 'Ana is the Spy' });
+	await addNote(page, page, { title: 'Read', text: 'Ana is the Peeping Tom' });
 	await expect(async () => {
 		await lookNow(other);
 		await expect(noteRows(other)).toHaveCount(1, { timeout: 2000 });
 	}).toPass({ timeout: 40_000 });
-	await expectNotes(other, ['Read: Ana is the Spy']);
+	await expectNotes(other, ['Read: Ana is the Peeping Tom']);
 	await context.close();
 });
 

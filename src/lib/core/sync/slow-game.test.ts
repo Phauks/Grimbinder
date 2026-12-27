@@ -1,5 +1,5 @@
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
-import { rulesetById } from '../data/ruleset/index.ts';
 import { MAFIA, WEREWOLF } from '../testing/games/index.ts';
 import { canBeSlow, parseSlowGame, roomIdleMs } from './slow-game.ts';
 
@@ -7,7 +7,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 describe('slow games', () => {
 	it('are for games a person runs by nights and days with a vote', () => {
-		const town = rulesetById('botc')!;
+		const town = MAIN_GAME;
 		expect([town, WEREWOLF, MAFIA].map(canBeSlow)).toEqual([true, true, true]);
 		expect(canBeSlow({ ...town, host: { ...town.host, by: 'app' } })).toBe(false);
 		expect(canBeSlow({ ...town, day: { kind: 'none' } })).toBe(false);

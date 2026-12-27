@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { loadScript, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
+	import { loadScript } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
@@ -72,34 +72,31 @@
 
 	let { label, value, onChange, game, list = false, onimported }: Props = $props();
 
-	const editions = OFFICIAL_EDITIONS.map((e) => ({ value: e.id as ScriptChoice, label: e.name }));
-	const isEdition = (v: ScriptChoice) => editions.some((e) => e.value === v);
-
 	/**
 	 * A collection, then a script in it (Trevor, 2026-12-16, option B of "Script collections"):
-	 * two drop-downs side by side, in place of Official or Custom. Starter holds the three
-	 * editions, Saved this device's and the account's scripts; the Collection list ends with
+	 * two drop-downs side by side, in place of Official or Custom. The game's own scripts come
+	 * first, Saved has this device's and the account's scripts; the Collection list ends with
 	 * Find more scripts, which opens the Choose a script sheet. In a list, Saved is the Custom
 	 * side instead.
 	 */
-	const STARTER = 'starter';
 	const SAVED = 'saved';
 	const OWN_SCRIPTS = 'own';
-	const ownGame = $derived(ownGameFile(game ?? ''));
-	const ownScripts = $derived(ownGame ? ownGameScripts(ownGame) : []);
-	/** The game that comes with the app is chosen, and its file has yet to load. */
-	const coming = $derived(game === FIRST_CHOICE && !ownGame);
+	const chosenGame = $derived(ownGameFile(game ?? ''));
+	/** A game that comes with no scripts, or none chosen, lists those of the one the app brings. */
+	const lister = $derived(chosenGame?.scripts?.length ? chosenGame : ownGameFile(FIRST_CHOICE));
+	const ownScripts = $derived(lister ? ownGameScripts(lister) : []);
+	/** The game that comes with the app has yet to load its file. */
+	const coming = $derived(!lister);
 	const others = $derived(searchableScripts());
 	/**
-	 * Collections from the Workshop that link to scripts, which people make for the main game's
-	 * script sites; like Starter, a game that comes with no scripts lists them too.
+	 * Collections from the Workshop that link to scripts, unless another game's own scripts are
+	 * listed.
 	 */
-	const linked = $derived(ownScripts.length || coming ? [] : linkedCollections());
+	const linked = $derived(
+		coming || (lister && lister.id !== FIRST_GAME.id) ? [] : linkedCollections()
+	);
 	const collectionOptions = $derived([
-		// A game of one's own that comes with scripts lists those, under its name.
-		...(ownScripts.length || coming
-			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? FIRST_GAME.name }]
-			: [{ value: STARTER, label: t('modes.collection.starter') }]),
+		{ value: OWN_SCRIPTS, label: lister?.name ?? FIRST_GAME.name },
 		...linked.map((bundle) => ({ value: linkedCollectionValue(bundle), label: bundle.name })),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
@@ -109,14 +106,13 @@
 		if (collection === OWN_SCRIPTS) return ownScripts;
 		const linkedOne = linkedCollection(collection);
 		if (linkedOne) return linkedOptions(linkedOne);
-		return collection === STARTER ? editions : [];
+		return [];
 	}
 	/** The collection last chosen, kept while it holds the chosen script (one can be in two). */
 	let pickedCollection = $state<string>();
 	/** The script chosen when Saved was opened with none in it: it stays open until that changes. */
 	let emptySavedOver = $state<ScriptChoice>();
 	function collectionOf(choice: ScriptChoice): string {
-		if (isEdition(choice)) return STARTER;
 		if (ownScripts.some((o) => o.value === choice)) return OWN_SCRIPTS;
 		// Its scripts are on their way: the Collections side from the start, so nothing moves.
 		if (coming && gameOfChoice(choice) === FIRST_CHOICE) return OWN_SCRIPTS;
@@ -192,7 +188,7 @@
 		lastCustom = value;
 		const back = collectionOptions.some((o) => o.value === lastCollection?.id);
 		openCollection(
-			(back ? lastCollection?.id : undefined) ?? collectionOptions[0]?.value ?? 'starter',
+			(back ? lastCollection?.id : undefined) ?? collectionOptions[0].value,
 			lastCollection?.script
 		);
 	}
@@ -218,7 +214,6 @@
 		const saved = currentScript.saved;
 		if (saved) picked(`recent:${saved.scriptId}`);
 	}
-	const custom = $derived(!isEdition(value));
 	const known = $derived([...ownScripts, ...others]);
 	const chosen = $derived(known.find((o) => o.value === value));
 	const versioned = $derived(scriptVersions(known, chosen));
@@ -250,7 +245,7 @@
 	const listedVersion = $derived(versioned.find((o) => o.version === chosen?.version)?.value);
 	// A custom script without a version says N/A (Trevor, 2026-10-19), not "None".
 	const NO_VERSION = '__no-version__';
-	const noVersion = $derived(custom && chosen !== undefined && versions.length === 0);
+	const noVersion = $derived(chosen !== undefined && versions.length === 0);
 	const versionOptions = $derived(
 		noVersion ? [{ value: NO_VERSION, label: t('modes.scriptSearch.noVersion') }] : versions
 	);
@@ -283,7 +278,7 @@
 		}
 	}
 	// The chosen script's source page opens from here (Trevor, 2026-10-22).
-	const shownSource = $derived(custom ? chosen?.source : undefined);
+	const shownSource = $derived(chosen?.source);
 	let sheetOpen = $state(false);
 	/** Custom lists this device's scripts itself, so its search starts online. */
 	let sheetOnline = $state(false);
@@ -403,14 +398,14 @@
 		</div>
 	{/if}
 	<div class="chosen" data-testid="chosen-script">
-		<span class="version" class:hidden={!custom} inert={!custom}>
+		<span class="version">
 			<Select
 				label={t('modes.scriptSearch.version')}
 				hideLabel
 				value={versionValue}
 				options={versionOptions}
 				onChange={chooseVersion}
-				disabled={!custom || versions.length < 2 || loading}
+				disabled={versions.length < 2 || loading}
 			/>
 			<!-- Over the drop-down's own caret, so nothing moves while it loads. -->
 			{#if loading}<span class="version-loading"
@@ -469,9 +464,6 @@
 	/* The drop-down's own space under its label, so the two sides are the same height. */
 	.import > :global(.text-field) {
 		gap: var(--space-2);
-	}
-	.hidden {
-		visibility: hidden;
 	}
 	.chosen {
 		display: flex;

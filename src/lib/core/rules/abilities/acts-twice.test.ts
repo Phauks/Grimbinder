@@ -146,10 +146,10 @@ describe('withActsTwiceSteps', () => {
 });
 
 describe('every character that wakes', () => {
-	// Trevor (2026-12-17): "acting twice needs to work for all characters". Each official
+	// Trevor (2026-12-17): "acting twice needs to work for all characters". Each
 	// character with its own step on a night wakes a second time when marked to act twice.
 	const all = [...testGameCharacters().values()].filter(
-		(c) => c.edition && c.type !== 'fabled' && c.type !== 'loric' && c.id !== 'coffeewagon'
+		(c) => c.type !== 'fabled' && c.type !== 'loric' && c.id !== 'coffeewagon'
 	);
 	const cases = (['first', 'other'] as const).flatMap((night) =>
 		all.flatMap((c) => {

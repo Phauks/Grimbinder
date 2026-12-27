@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
-	import type { LabFiller } from '#lib/core/lab/lab-game.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
 	import LabFrame from './LabFrame.svelte';
@@ -17,7 +15,6 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { lab } from './lab-store.svelte.ts';
-	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import type { LabSession } from './lab-session.svelte.ts';
 
 	/**
@@ -45,11 +42,6 @@
 			: {}
 	);
 	const name = (id: CharacterId) => session.byId(id)?.name ?? id;
-
-	const fillerOptions: { value: LabFiller; label: string }[] = [
-		{ value: 'all', label: t('lab.filler.all') },
-		...OFFICIAL_EDITIONS.map((e) => ({ value: e.id, label: e.name }))
-	];
 
 	let screenId = $state(STORYTELLER_SCREENS[0].id);
 	const screen = $derived(STORYTELLER_SCREENS.find((s) => s.id === screenId)!);
@@ -120,14 +112,6 @@
 			onChange={(playerCount) => lab.update({ playerCount })}
 			storageKey="lab:sheet"
 			testid="lab-players"
-		/>
-		<!-- Editions are Blood on the Clocktower's: another game fills from all its characters. -->
-		<Select
-			label={t('lab.filler')}
-			disabled={session.game !== DEFAULT_GAME}
-			value={setup.filler}
-			options={fillerOptions}
-			onChange={(filler: LabFiller) => lab.update({ filler })}
 		/>
 		<!-- Places each game's setup reminders, chosen at random (Trevor, 2026-11-04). -->
 		<Toggle

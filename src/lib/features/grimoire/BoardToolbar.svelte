@@ -90,7 +90,7 @@
 </script>
 
 <!-- The one row over a game's board, shared with a player's (GameToolbar). -->
-<GameToolbar label="Grimoire" seating={arranging && !placing}>
+<GameToolbar label={t('room.board')} seating={arranging && !placing}>
 	{#if placing}
 		<!-- Before Seating's controls, so Add seat from Seating comes back to them. -->
 		<span class="title">Add a seat</span>

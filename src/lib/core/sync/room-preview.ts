@@ -17,9 +17,9 @@ export interface RoomPreview {
 		author?: string;
 		/** The author's `_meta.logo`, as given; the phone checks it before showing it. */
 		logo?: string;
-		/** No characters of its own, so an edition's name means that edition (and its logo). */
+		/** No characters of its own. */
 		official: boolean;
-		/** The game it plays (`_meta.ruleset`), when not Blood on the Clocktower: its team names. */
+		/** The game it plays (`_meta.ruleset`), when it names one: its team names. */
 		ruleset?: string;
 	};
 	/** The Storyteller's name, once published, when the game has one. */

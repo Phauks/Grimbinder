@@ -38,8 +38,7 @@ import {
 	mayBeFalseCause,
 	onlyRelevant,
 	relevantSeats,
-	reliability,
-	wikiOf
+	reliability
 } from './reliability.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
@@ -141,7 +140,6 @@ export interface InfoPicker extends Reliability {
 	 * first player tapped), `other` on the second player, `each` on every player tapped.
 	 */
 	reminders: { target?: string; other?: string; each?: string };
-	wiki: string;
 }
 
 /** What the Storyteller chose to show. */
@@ -362,8 +360,7 @@ export function infoPicker(
 			facts: pickerFacts(game, seatId, characterId, spec, characters, worlds[0]),
 			alternatives: alternatives(game, all.registrations, relevant, worlds, numberIn, result)
 		},
-		reminders: spec.reminders ?? {},
-		wiki: wikiOf(characterId, characters)
+		reminders: spec.reminders ?? {}
 	};
 }
 

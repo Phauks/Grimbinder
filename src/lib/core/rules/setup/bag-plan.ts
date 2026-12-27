@@ -325,26 +325,14 @@ export function travellerRange(
 	return { min, max: Math.max(min, inBag) };
 }
 
-/**
- * The recommended Travellers: the script's own, then, for an official edition, that edition's,
- * which go with it without being on its sheet (Trevor, 2026-10-18).
- */
-export function recommendedTravellers(
+/** The recommended Travellers: the script's own. */
+export const recommendedTravellers = (
 	scriptCharacters: readonly Character[],
-	edition: string | undefined,
-	all: readonly Character[],
 	ruleset: Ruleset = MAIN_GAME
-): Character[] {
-	const own = scriptCharacters.filter((c) => joinsGame(ruleset, c.type));
-	const listed = new Set(own.map((c) => c.id));
-	const fromEdition = edition
-		? all.filter((c) => joinsGame(ruleset, c.type) && c.edition === edition && !listed.has(c.id))
-		: [];
-	return [...own, ...fromEdition];
-}
+): Character[] => scriptCharacters.filter((c) => joinsGame(ruleset, c.type));
 
 /**
- * Every Traveller not among the recommended ones (the script's and its edition's), for
+ * Every Traveller not among the recommended ones (the script's), for
  * players beyond 15: they join as Travellers (https://wiki.bloodontheclocktower.com/Setup)
  * and the wiki never limits them to the script
  * (https://wiki.bloodontheclocktower.com/Travellers).
@@ -386,7 +374,7 @@ export interface RandomSelectionInput extends Omit<SelectionAnalysisInput, 'sele
 	 */
 	/**
 	 * Travellers to fall back on for players beyond the dealt count once the script's own run
-	 * out, in the order to try them (the edition's, then every other one). The wiki sends
+	 * out, in the order to try them. The wiki sends
 	 * everyone past 15 in as Travellers and never limits them to the script
 	 * (https://wiki.bloodontheclocktower.com/Setup, https://wiki.bloodontheclocktower.com/Travellers).
 	 * Each group is used up, picked at random, before the next.

@@ -49,19 +49,11 @@ export function groupByType(
 }
 
 /**
- * The characters on the player's script sheet: the script's own, plus, for an official
- * edition, its Travellers, which TPI recommends for that edition though they are not on its
- * character sheet (Trevor, 2026-10-16). A custom script's Travellers are the ones it lists.
- * The Bootlegger shows the script's own rules (core `script-rules.ts`).
+ * The characters on the player's script sheet: the script's own, with the one that shows a
+ * script's own rules when it has any (core `script-rules.ts`).
  */
 export function sheetCharacters(script: LoadedScript, data: GameData): Character[] {
-	const own = withScriptRules(script.characters, script.meta, scriptRulesCarrier(data.characters));
-	if (!script.edition) return own;
-	const listed = new Set(script.characters.map((c) => c.id));
-	const travellers = data.characters.filter(
-		(c) => c.edition === script.edition && typeJoinsGame(c.type) && !listed.has(c.id)
-	);
-	return [...own, ...travellers];
+	return withScriptRules(script.characters, script.meta, scriptRulesCarrier(data.characters));
 }
 
 /**

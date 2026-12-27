@@ -15,7 +15,7 @@ export interface SavedCharacter {
 	entry: HomebrewEntry;
 	/**
 	 * The game the character is for (Trevor, 2026-12-18: the Character builder chooses the game
-	 * it is built for), as a ruleset id. Absent: Blood on the Clocktower.
+	 * it is built for), as a ruleset id. Absent: the app's own.
 	 */
 	game?: string;
 	/** Epoch ms. */

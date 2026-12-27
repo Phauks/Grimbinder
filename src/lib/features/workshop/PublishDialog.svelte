@@ -6,6 +6,7 @@
 		versionLabel,
 		type VersionUpdate
 	} from '#lib/core/workshop/workshop-version.ts';
+	import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 	import { needsNoStoryteller } from '#lib/features/modes/game-choice.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -112,7 +113,12 @@
 	/** A Workshop game is named by its item, and comes with whatever is made for it. */
 	const gameItem = $derived(forGame ? itemOfGame(forGame) : undefined);
 	const game = $derived(gameItem ?? forGame);
-	const needs = $derived([...new Set([...needed, ...(gameItem ? [gameItem] : [])])]);
+	/** The app's own game is on every device, so nothing downloads it. */
+	const needs = $derived(
+		[...new Set([...needed, ...(gameItem ? [gameItem] : [])])].filter(
+			(id) => id !== FIRST_GAME.item
+		)
+	);
 
 	/** The team a new item goes up as; empty for the account itself. */
 	let as = $state('');

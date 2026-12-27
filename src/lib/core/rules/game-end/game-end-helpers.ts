@@ -10,7 +10,6 @@ import type {
 	HoldThen
 } from '#lib/core/data/parts/game-end.ts';
 import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/types.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, isAliveForWin, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import { countsWhenFewLive } from '#lib/core/model/late-players.ts';
@@ -19,8 +18,6 @@ import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { carriesDemonToken } from '#lib/core/rules/abilities/death-causes.ts';
 import type { GameEnd, GameEndOptions, GameHold } from './game-end.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
-
-export const W = 'https://wiki.bloodontheclocktower.com/';
 
 export const other = (team: Alignment): Alignment => (team === 'good' ? 'evil' : 'good');
 
@@ -98,12 +95,6 @@ export function holdsOf(game: Game, characters: CharacterLookup, then: HoldThen)
 	return ruled(game, characters, (r) => r.holds?.filter((h) => h.then === then));
 }
 
-/** The character's wiki page, or the Glossary for a homebrew character. */
-export function wikiOf(characterId: CharacterId, characters: CharacterLookup): string {
-	const character = characters.get(characterId);
-	return (character && wikiUrl(character)) ?? `${W}Glossary`;
-}
-
 /** The players carrying a character's reminder. */
 export function carrying(game: Game, characterId: CharacterId, label: string): SeatId[] {
 	return game.seating.filter((id) =>
@@ -119,7 +110,7 @@ export function impaired(
 	characters: CharacterLookup
 ): GameHold[] {
 	return abilityState(game, seatId, characters).impairments.length > 0
-		? [{ rule: 'impaired', characterId, seats: [seatId], wiki: `${W}Glossary` }]
+		? [{ rule: 'impaired', characterId, seats: [seatId] }]
 		: [];
 }
 
@@ -244,7 +235,6 @@ export function guessesEvilTeam(game: Game, characters: CharacterLookup): GameEn
 			winner: winnerFor(game, seatId, rule),
 			characterId,
 			seats: [seatId, ...team],
-			wiki: wikiOf(characterId, characters),
 			holds: impaired(game, seatId, characterId, characters)
 		});
 	}

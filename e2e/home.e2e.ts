@@ -48,13 +48,13 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 	// No game yet: no row.
 	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const game = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto('/');
 	const last = page.getByRole('main').getByTestId('last-game');
-	await expect(last).toHaveAccessibleName('Last game: Trouble Brewing');
+	await expect(last).toHaveAccessibleName('Last game: First Round');
 	await last.tap();
 	await expect(page).toHaveURL(new RegExp(game));
 });
@@ -240,21 +240,21 @@ test('Your games is one list of every game but the last, and All opens Join game
 		localStorage.setItem(
 			'grim-games:room-recent',
 			JSON.stringify([
-				{ code: '222111', script: 'Bad Moon Rising', at: now - 30_000 },
+				{ code: '222111', script: 'Bad Blood', at: now - 30_000 },
 				{ code: '222112', script: 'Closed town', at: now - 90_000 }
 			])
 		);
 	});
 	await page.route('**/api/room/222111', (route) =>
 		route.fulfill({
-			json: { open: true, script: { name: 'Bad Moon Rising' }, storyteller: 'Jonas' }
+			json: { open: true, script: { name: 'Bad Blood' }, storyteller: 'Jonas' }
 		})
 	);
 	await page.route('**/api/room/222112', (route) => route.fulfill({ json: { open: false } }));
 	await page.goto('/');
 	await expect(page.getByRole('main').getByTestId('last-game')).toContainText('Imposter');
 	const rows = page.getByTestId('home-your-games').getByRole('listitem');
-	await expect(rows).toHaveText([/Bad Moon Rising.*Player · Storyteller: Jonas/s, /Out of Place/]);
+	await expect(rows).toHaveText([/Bad Blood.*Player · Storyteller: Jonas/s, /Out of Place/]);
 	await page.getByRole('link', { name: 'All your games' }).tap();
 	await expect(page).toHaveURL(/\/join#private$/);
 	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);

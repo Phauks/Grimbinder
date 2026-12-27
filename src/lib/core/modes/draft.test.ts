@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/types.ts';
 import { rulesOf } from '#lib/core/data/rules-of.ts';
-import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
+import { testGameCast, testGameCharacters, testGameData } from '#lib/core/testing/game-data.ts';
 import { baseCounts } from '#lib/core/rules/setup/distribution.ts';
 import {
 	canRedraft,
@@ -30,8 +30,8 @@ import { draftTotal } from './draft-counts.ts';
 import { hiddenAsTownsfolk, pickableCharacters } from './pool.ts';
 import { SUSHI_BUFFET } from '#lib/core/testing/game-modes/index.ts';
 
-const data = committedGameData();
-const tb = data.characters.filter((c) => c.edition === 'tb');
+const data = testGameData();
+const tb = testGameCast('first-round');
 const config: DraftConfig = { offers: [3, 2, 1], recycleUnchosen: false, oneTypePerOffer: false };
 /** A fixed sequence, so offers are repeatable. */
 const seeded =
@@ -68,7 +68,7 @@ describe('offers', () => {
 		let s = startDraft(
 			config,
 			counts,
-			tb.filter((c) => c.id !== 'baron'),
+			tb.filter((c) => c.id !== 'railroadtycoon'),
 			random
 		);
 		for (let n = 0; n < 20 && seatsLeft(s) > 0; n++) s = takeOffer(s, s.offer[0], random);
@@ -97,15 +97,15 @@ describe('offers', () => {
 	it('bring discards back when a type with open slots has run out', () => {
 		const random = seeded();
 		let s = startDraft(config, baseCounts(5), tb, random);
-		// Every Demon (the Imp) was discarded; the Demon slot is still open.
+		// Every Demon (the Outlaw) was discarded; the Demon slot is still open.
 		s = {
 			...s,
-			pool: s.pool.filter((id) => id !== 'imp'),
-			discarded: ['imp'],
+			pool: s.pool.filter((id) => id !== 'outlaw'),
+			discarded: ['outlaw'],
 			slots: { townsfolk: 0, outsider: 0, minion: 0, demon: 1 }
 		};
-		s = refuseOffer({ ...s, offer: ['washerwoman'] }, random);
-		expect(s.offer).toEqual(['imp']);
+		s = refuseOffer({ ...s, offer: ['barkeep'] }, random);
+		expect(s.offer).toEqual(['outlaw']);
 	});
 
 	it('keep one type per offer when asked', () => {
@@ -130,20 +130,20 @@ describe('offers', () => {
 
 describe('setup modifiers in a draft', () => {
 	// Without the mode's `as-chosen` modifiers, counts never change (Trevor, 2026-10-19).
-	it('a drafted Baron changes no counts (https://wiki.bloodontheclocktower.com/Baron)', () => {
+	it('a drafted Railroad Tycoon changes no counts', () => {
 		const random = seeded();
 		let s = startDraft(config, baseCounts(8), tb, random);
-		s = { ...s, offer: ['baron'] };
-		s = takeOffer(s, 'baron', random);
+		s = { ...s, offer: ['railroadtycoon'] };
+		s = takeOffer(s, 'railroadtycoon', random);
 		expect(s.slots).toEqual({ townsfolk: 5, outsider: 1, minion: 0, demon: 1 });
 	});
 
-	it('a drafted Godfather changes no counts (https://wiki.bloodontheclocktower.com/Godfather)', () => {
+	it('a drafted Cattle Rustler changes no counts', () => {
 		const random = seeded();
-		const bmr = data.characters.filter((c) => c.edition === 'bmr');
+		const bmr = testGameCast('bad-blood');
 		let s = startDraft(config, baseCounts(8), bmr, random);
-		s = { ...s, offer: ['godfather'] };
-		s = takeOffer(s, 'godfather', random);
+		s = { ...s, offer: ['cattlerustler'] };
+		s = takeOffer(s, 'cattlerustler', random);
 		expect(s.slots).toEqual({ townsfolk: 5, outsider: 1, minion: 0, demon: 1 });
 		expect(s.offer.length).toBeGreaterThan(0);
 	});
@@ -153,30 +153,30 @@ describe('setup modifiers in a draft', () => {
 // does (https://grimbits.com/draft-buffet/).
 describe('setup modifiers as drafted', () => {
 	const live: DraftConfig = { ...config, modifiers: true };
-	const bmr = data.characters.filter((c) => c.edition === 'bmr');
-	const snv = data.characters.filter((c) => c.edition === 'snv');
+	const bmr = testGameCast('bad-blood');
+	const snv = testGameCast('loose-talk');
 	const all = data.characters;
 	const draft = (pool: readonly Character[] = tb, players = 8) =>
 		startDraft(live, baseCounts(players), pool, seeded());
 	const take = (s: ReturnType<typeof draft>, id: string) =>
 		takeOffer({ ...s, offer: [id] }, id, seeded());
 
-	it('a drafted Baron adds two Outsiders at once (https://wiki.bloodontheclocktower.com/Baron)', () => {
-		const s = take(draft(), 'baron');
+	it('a drafted Railroad Tycoon adds two Outsiders at once', () => {
+		const s = take(draft(), 'railroadtycoon');
 		expect(s.slots).toEqual({ townsfolk: 3, outsider: 3, minion: 0, demon: 1 });
 		expect(s.ask).toBeUndefined();
 		expect(s.offer.length).toBeGreaterThan(0);
 	});
 
-	it('a Fang Gu adds one Outsider and a Vigormortis removes one (https://wiki.bloodontheclocktower.com/Fang_Gu, /Vigormortis)', () => {
-		expect(take(draft(snv), 'fanggu').slots).toMatchObject({ townsfolk: 4, outsider: 2 });
-		expect(take(draft(snv), 'vigormortis').slots).toMatchObject({ townsfolk: 6, outsider: 0 });
+	it('a Body Hopper adds one Outsider and a Bone Rancher removes one (Body Hopper, /Bone Rancher)', () => {
+		expect(take(draft(snv), 'bodyhopper').slots).toMatchObject({ townsfolk: 4, outsider: 2 });
+		expect(take(draft(snv), 'bonerancher').slots).toMatchObject({ townsfolk: 6, outsider: 0 });
 	});
 
-	it('asks the Storyteller for the Godfather’s −1 or +1, with no offer until then (https://wiki.bloodontheclocktower.com/Godfather)', () => {
-		const s = take(draft(bmr), 'godfather');
+	it('asks the Storyteller for the Cattle Rustler’s −1 or +1, with no offer until then', () => {
+		const s = take(draft(bmr), 'cattlerustler');
 		expect(s.ask).toEqual({
-			characterId: 'godfather',
+			characterId: 'cattlerustler',
 			type: 'outsider',
 			options: [0, 2],
 			current: 1
@@ -190,28 +190,32 @@ describe('setup modifiers as drafted', () => {
 		expect(answerAsk(s, 5, seeded())).toBe(s);
 	});
 
-	it('lets the Xaan set any number of Outsiders the open seats allow (https://wiki.bloodontheclocktower.com/Xaan)', () => {
-		const s = take(draft(all), 'xaan');
+	it('lets the Bad Batch set any number of Outsiders the open seats allow', () => {
+		const s = take(draft(all), 'badbatch');
 		expect(s.ask).toMatchObject({ type: 'outsider', options: [0, 1, 2, 3, 4, 5, 6], current: 1 });
 		const set = answerAsk(s, 3, seeded());
 		expect(draftTotal(set, 'outsider')).toBe(3);
-		// After that, a Baron's +2 is asked: apply it, or keep the count set.
-		const baron = take(set, 'baron');
-		expect(baron.ask).toMatchObject({ characterId: 'baron', options: [5], current: 3 });
-		expect(draftTotal(answerAsk(baron, 3, seeded()), 'outsider')).toBe(3);
+		// After that, a Railroad Tycoon's +2 is asked: apply it, or keep the count set.
+		const railroadtycoon = take(set, 'railroadtycoon');
+		expect(railroadtycoon.ask).toMatchObject({
+			characterId: 'railroadtycoon',
+			options: [5],
+			current: 3
+		});
+		expect(draftTotal(answerAsk(railroadtycoon, 3, seeded()), 'outsider')).toBe(3);
 	});
 
-	it('never removes a seat already drafted: a Vigormortis after the only Outsider leaves it', () => {
-		let s = take(draft(snv), 'mutant');
-		s = take(s, 'vigormortis');
+	it('never removes a seat already drafted: a Bone Rancher after the only Outsider leaves it', () => {
+		let s = take(draft(snv), 'oddity');
+		s = take(s, 'bonerancher');
 		expect(draftTotal(s, 'outsider')).toBe(1);
 		expect(s.slots.outsider).toBe(0);
 	});
 
-	it('an Atheist takes out the evil seats still open (https://wiki.bloodontheclocktower.com/Atheist)', () => {
-		const s = take(draft(all), 'atheist');
+	it('an Sceptic takes out the evil seats still open', () => {
+		const s = take(draft(all), 'sceptic');
 		expect(s.slots).toMatchObject({ minion: 0, demon: 0 });
-		expect(s.ask).toMatchObject({ characterId: 'atheist', type: 'outsider' });
+		expect(s.ask).toMatchObject({ characterId: 'sceptic', type: 'outsider' });
 	});
 });
 
@@ -222,51 +226,51 @@ describe('characters another needs in play', () => {
 	const take = (s: ReturnType<typeof startDraft>, id: string) =>
 		takeOffer({ ...s, offer: [id] }, id, seeded());
 
-	it('deals nothing with the Storyteller’s switch off (Grimbits’ “Don’t force a King”)', () => {
+	it('deals nothing with the Storyteller’s switch off (Grimbits’ “Don’t force a Cattle Baron”)', () => {
 		const random = seeded(2);
 		const s = startDraft(
 			{ ...config, modifiers: true, dealsRequired: false },
 			baseCounts(7),
-			tb.concat(data.characters.filter((c) => c.id === 'choirboy' || c.id === 'king')),
+			tb.concat(data.characters.filter((c) => c.id === 'bellringer' || c.id === 'cattlebaron')),
 			random
 		);
 		expect(s.requires).toBeUndefined();
 	});
 
-	it('deals the King to the next seat after a Choirboy, with no refusing (https://wiki.bloodontheclocktower.com/Choirboy)', () => {
-		const s = take(startDraft(live, baseCounts(8), all, seeded()), 'choirboy');
-		expect(s.offer).toEqual(['king']);
-		expect(s.forcedBy).toBe('choirboy');
+	it('deals the Cattle Baron to the next seat after a Bell Ringer, with no refusing', () => {
+		const s = take(startDraft(live, baseCounts(8), all, seeded()), 'bellringer');
+		expect(s.offer).toEqual(['cattlebaron']);
+		expect(s.forcedBy).toBe('bellringer');
 		expect(canRefuse(s)).toBe(false);
-		expect(s.pool).not.toContain('king');
-		const next = takeOffer(s, 'king', seeded());
-		expect(next.picks).toEqual(['choirboy', 'king']);
+		expect(s.pool).not.toContain('cattlebaron');
+		const next = takeOffer(s, 'cattlebaron', seeded());
+		expect(next.picks).toEqual(['bellringer', 'cattlebaron']);
 		expect(next.forcedBy).toBeUndefined();
 		expect(next.offer).toHaveLength(3);
 	});
 
-	it('makes room for the Damsel in a Townsfolk seat after a Huntsman (https://wiki.bloodontheclocktower.com/Huntsman)', () => {
+	it('makes room for the Runaway Heiress in a Townsfolk seat after a Pony Express Rider', () => {
 		let s = startDraft(live, baseCounts(8), all, seeded());
-		s = take(s, 'mutant');
-		// The one Outsider seat is drafted, so the Damsel takes a Townsfolk seat.
-		s = take(s, 'huntsman');
-		expect(s.offer).toEqual(['damsel']);
+		s = take(s, 'oddity');
+		// The one Outsider seat is drafted, so the Runaway Heiress takes a Townsfolk seat.
+		s = take(s, 'ponyexpressrider');
+		expect(s.offer).toEqual(['runawayheiress']);
 		expect(s.slots).toMatchObject({ townsfolk: 3, outsider: 1 });
 	});
 
-	it('forces nothing when the King is already drafted, or without the mode’s modifiers', () => {
-		let s = take(startDraft(live, baseCounts(8), all, seeded()), 'king');
-		s = take(s, 'choirboy');
+	it('forces nothing when the Cattle Baron is already drafted, or without the mode’s modifiers', () => {
+		let s = take(startDraft(live, baseCounts(8), all, seeded()), 'cattlebaron');
+		s = take(s, 'bellringer');
 		expect(s.forcedBy).toBeUndefined();
-		const off = take(startDraft(config, baseCounts(8), all, seeded()), 'choirboy');
+		const off = take(startDraft(config, baseCounts(8), all, seeded()), 'bellringer');
 		expect(off.forcedBy).toBeUndefined();
 	});
 });
 
 /**
- * Jinxed pairs, as Grimbits' tool's option: blocked, less likely, or allowed. The Heretic and
- * the Baron are jinxed so that only one can be in play
- * (https://wiki.bloodontheclocktower.com/Heretic#Related_Jinxes).
+ * Jinxed pairs, as Grimbits' tool's option: blocked, less likely, or allowed. The Jinxed Coin and
+ * the Railroad Tycoon are jinxed so that only one can be in play
+ * (Jinxed Coin#Related_Jinxes).
  */
 describe('jinxed pairs', () => {
 	const pick = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
@@ -277,17 +281,17 @@ describe('jinxed pairs', () => {
 		const s = startDraft(
 			{ ...config, offers, jinxes: jinxed },
 			counts,
-			pick('heretic', 'baron', 'poisoner'),
+			pick('jinxedcoin', 'railroadtycoon', 'apothecary'),
 			random,
 			jinxes
 		);
-		// The Heretic's seat drafts first, so nothing else is set aside.
-		return takeOffer({ ...s, offer: ['heretic'] }, 'heretic', random);
+		// The Jinxed Coin's seat drafts first, so nothing else is set aside.
+		return takeOffer({ ...s, offer: ['jinxedcoin'] }, 'jinxedcoin', random);
 	};
 
 	it('block a character jinxed with one drafted', () => {
 		for (let seed = 1; seed < 20; seed++)
-			expect(afterHeretic('block', seed).offer).toEqual(['poisoner']);
+			expect(afterHeretic('block', seed).offer).toEqual(['apothecary']);
 	});
 
 	it('still offer a blocked character when nothing else fills the seat', () => {
@@ -295,18 +299,18 @@ describe('jinxed pairs', () => {
 		const s = startDraft(
 			{ ...config, jinxes: 'block' },
 			counts,
-			pick('heretic', 'baron'),
+			pick('jinxedcoin', 'railroadtycoon'),
 			random,
 			jinxes
 		);
-		expect(takeOffer(s, 'heretic', random).offer).toEqual(['baron']);
+		expect(takeOffer(s, 'jinxedcoin', random).offer).toEqual(['railroadtycoon']);
 	});
 
 	it('make a jinxed character half as likely with reduce, and leave it alone with allow', () => {
 		const rate = (jinxed: DraftConfig['jinxes']) => {
 			let n = 0;
 			for (let seed = 1; seed <= 2000; seed++)
-				if (afterHeretic(jinxed, seed, [1, 1, 1]).offer[0] === 'baron') n++;
+				if (afterHeretic(jinxed, seed, [1, 1, 1]).offer[0] === 'railroadtycoon') n++;
 			return n / 2000;
 		};
 		expect(rate('reduce')).toBeCloseTo(1 / 3, 1);
@@ -315,59 +319,62 @@ describe('jinxed pairs', () => {
 	});
 });
 
-// The Drunk thinks they are a Townsfolk (https://wiki.bloodontheclocktower.com/Drunk), so the
-// Storyteller picks a drafted Townsfolk to be it; the Marionette is a Minion, so not here.
+// The Impostor thinks they are a Citizen, so the Storyteller picks a drafted Citizen to be it;
+// the Patsy is a Henchman, so not here.
 describe('characters hidden as a drafted Townsfolk', () => {
-	it('are the Drunk among official characters', () => {
-		expect(hiddenAsTownsfolk(data.characters).map((c) => c.id)).toEqual(['drunk']);
+	it('are the Impostor and the Upside Down', () => {
+		expect(hiddenAsTownsfolk(data.characters).map((c) => c.id)).toEqual(['impostor', 'upsidedown']);
 		expect(pickableCharacters(SUSHI_BUFFET, data.characters).map((c) => c.id)).not.toContain(
-			'drunk'
+			'impostor'
 		);
 	});
 });
 
 // Ivory draft, as Grimbits' tool offers: at most one character that can make an extra evil
-// player, the kind the Spirit of Ivory limits (https://wiki.bloodontheclocktower.com/Spirit_of_Ivory).
+// player, the kind the Fair Fight limits.
 describe('Ivory draft', () => {
 	const pick = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
 	const counts = { townsfolk: 2, outsider: 1, minion: 0, demon: 0 };
-	const afterGoon = (ivory: boolean, pool = pick('bountyhunter', 'cultleader', 'chef')) => {
+	const afterGoon = (
+		ivory: boolean,
+		pool = pick('pathfinder', 'tentrevivalist', 'cardcounter')
+	) => {
 		const random = seeded(5);
 		const s = startDraft(
 			{ ...config, offers: [3, 2, 1], ivory },
 			counts,
-			[...pick('goon'), ...pool],
+			[...pick('turncoat'), ...pool],
 			random
 		);
-		return takeOffer({ ...s, offer: ['goon'] }, 'goon', random);
+		return takeOffer({ ...s, offer: ['turncoat'] }, 'turncoat', random);
 	};
 
 	it('marks the characters that make an extra evil player', () => {
 		const marked = data.characters
-			.filter((c) => rulesOf(c.id, committedCharacters())?.makesExtraEvil)
+			.filter((c) => rulesOf(c.id, testGameCharacters())?.makesExtraEvil)
 			.map((c) => c.id);
 		expect(marked.sort()).toEqual(
 			[
-				'bountyhunter',
-				'cultleader',
-				'fanggu',
-				'goon',
-				'legion',
-				'lordoftyphon',
-				'mezepheles',
-				'ogre',
-				'politician'
+				'pathfinder',
+				'tentrevivalist',
+				'bodyhopper',
+				'turncoat',
+				'theposse',
+				'wagonmaster',
+				'tempter',
+				'blindloyalty',
+				'carpetbagger'
 			].sort()
 		);
 	});
 
 	it('offers no other once one is drafted', () => {
-		expect(afterGoon(true).offer).toEqual(['chef']);
+		expect(afterGoon(true).offer).toEqual(['cardcounter']);
 		expect(afterGoon(false).offer).toHaveLength(3);
 	});
 
 	it('still offers one when nothing else fills the seat', () => {
-		expect(afterGoon(true, pick('bountyhunter')).offer).toEqual(['bountyhunter']);
+		expect(afterGoon(true, pick('pathfinder')).offer).toEqual(['pathfinder']);
 	});
 });
 
@@ -388,10 +395,10 @@ describe('redraft', () => {
 		expect(canRedraft(again)).toBe(false);
 	});
 
-	it('undoes a setup change the kept character made (the Baron’s +2 Outsiders)', () => {
+	it('undoes a setup change the kept character made (the Railroad Tycoon’s +2 Outsiders)', () => {
 		const random = seeded(4);
 		const start = startDraft({ ...config, modifiers: true }, baseCounts(7), tb, random);
-		const s = takeOffer({ ...start, offer: ['baron'] }, 'baron', random);
+		const s = takeOffer({ ...start, offer: ['railroadtycoon'] }, 'railroadtycoon', random);
 		expect(draftTotal(s, 'outsider')).toBe(2);
 		expect(draftTotal(redraft(s, undefined, random), 'outsider')).toBe(0);
 	});
@@ -409,49 +416,49 @@ describe('redraft', () => {
 	});
 });
 
-// Grimbits lets the Storyteller reject a drafted Legion: the player picks again
-// (https://grimbits.com/draft-buffet/, https://wiki.bloodontheclocktower.com/Legion).
+// Grimbits lets the Storyteller reject a drafted The Posse: the player picks again
+// (https://grimbits.com/draft-buffet/, The Posse).
 describe('rejecting a drafted character whose setup change is asked', () => {
 	it('drafts again from before the pick, with nothing left to ask', () => {
 		const random = seeded(6);
 		const start = startDraft(
 			{ ...config, modifiers: true },
 			baseCounts(7),
-			tb.concat(data.characters.filter((c) => c.id === 'legion')),
+			tb.concat(data.characters.filter((c) => c.id === 'theposse')),
 			random
 		);
-		const s = takeOffer({ ...start, offer: ['legion'] }, 'legion', random);
+		const s = takeOffer({ ...start, offer: ['theposse'] }, 'theposse', random);
 		expect(s.ask).toBeDefined();
 		const again = redraft(s, undefined, random);
 		expect(again.ask).toBeUndefined();
 		expect(again.picks).toEqual([]);
 		expect(again.slots).toEqual(start.slots);
-		expect(again.offer).not.toContain('legion');
+		expect(again.offer).not.toContain('theposse');
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): a drafted Atheist may really be the
-// Drunk, who thinks they are a Townsfolk (https://wiki.bloodontheclocktower.com/Drunk), or
-// a real Atheist, whose game has no evil characters (https://wiki.bloodontheclocktower.com/Atheist).
+// Grimbits' draft (https://grimbits.com/draft-buffet/): a drafted Sceptic may really be the
+// Drunk, who thinks they are a Townsfolk, or
+// a real Sceptic, whose game has no evil characters.
 describe('a drafted character that may really be a hidden one', () => {
-	const atheist = data.characters.filter((c) => c.id === 'atheist');
-	const start = (hidden: string[] = ['drunk']) =>
+	const sceptic = data.characters.filter((c) => c.id === 'sceptic');
+	const start = (hidden: string[] = ['impostor']) =>
 		startDraft(
 			{ ...config, modifiers: true, hidden },
 			baseCounts(7),
-			tb.concat(atheist),
+			tb.concat(sceptic),
 			seeded(3)
 		);
 
 	it('is named by its rules file', () => {
-		expect(rulesOf('atheist', committedCharacters())?.orHiddenAs).toBe('drunk');
-		expect(start().orHidden).toEqual({ atheist: 'drunk' });
+		expect(rulesOf('sceptic', testGameCharacters())?.orHiddenAs).toBe('impostor');
+		expect(start().orHidden).toEqual({ sceptic: 'impostor' });
 		expect(start([]).orHidden).toBeUndefined();
 	});
 
 	it('asks the Storyteller before its setup change, with no offer meanwhile', () => {
-		const s = takeOffer({ ...start(), offer: ['atheist'] }, 'atheist', seeded(3));
-		expect(s.choice).toEqual({ characterId: 'atheist', hidden: 'drunk' });
+		const s = takeOffer({ ...start(), offer: ['sceptic'] }, 'sceptic', seeded(3));
+		expect(s.choice).toEqual({ characterId: 'sceptic', hidden: 'impostor' });
 		expect(s.offer).toEqual([]);
 		expect(s.ask).toBeUndefined();
 		expect(canRedraft(s)).toBe(true);
@@ -460,20 +467,20 @@ describe('a drafted character that may really be a hidden one', () => {
 	it('as the Drunk: marks the seat and keeps the evil seats', () => {
 		const first = start();
 		const s = answerHidden(
-			takeOffer({ ...first, offer: ['atheist'] }, 'atheist', seeded(3)),
+			takeOffer({ ...first, offer: ['sceptic'] }, 'sceptic', seeded(3)),
 			true,
 			seeded(3)
 		);
 		expect(s.choice).toBeUndefined();
-		expect(s.hiddenSeats).toEqual({ 0: 'drunk' });
+		expect(s.hiddenSeats).toEqual({ 0: 'impostor' });
 		expect(s.slots.minion).toBe(first.slots.minion);
 		expect(s.slots.demon).toBe(first.slots.demon);
 		expect(s.offer.length).toBeGreaterThan(0);
 	});
 
-	it('as the Atheist: takes out every evil seat, then asks the Outsiders', () => {
+	it('as the Sceptic: takes out every evil seat, then asks the Outsiders', () => {
 		const s = answerHidden(
-			takeOffer({ ...start(), offer: ['atheist'] }, 'atheist', seeded(3)),
+			takeOffer({ ...start(), offer: ['sceptic'] }, 'sceptic', seeded(3)),
 			false,
 			seeded(3)
 		);
@@ -484,35 +491,35 @@ describe('a drafted character that may really be a hidden one', () => {
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): a drafted Alchemist may take a Minion
-// ability now when it changes setup, or later. The Alchemist has a not-in-play Minion ability
-// (https://wiki.bloodontheclocktower.com/Alchemist), so the Baron's +2 Outsiders apply
-// (https://wiki.bloodontheclocktower.com/Baron).
+// Grimbits' draft (https://grimbits.com/draft-buffet/): a drafted Assayer may take a Minion
+// ability now when it changes setup, or later. The Assayer has a not-in-play Minion ability
+// (Assayer), so the Railroad Tycoon's +2 Outsiders apply
+// (Railroad Tycoon).
 describe('a drafted character that gains another character’s ability', () => {
-	const alchemist = data.characters.filter((c) => c.id === 'alchemist');
+	const assayer = data.characters.filter((c) => c.id === 'assayer');
 	const start = () =>
-		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(alchemist), seeded(4));
-	const kept = () => takeOffer({ ...start(), offer: ['alchemist'] }, 'alchemist', seeded(4));
+		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(assayer), seeded(4));
+	const kept = () => takeOffer({ ...start(), offer: ['assayer'] }, 'assayer', seeded(4));
 
 	it('is named by its rules file', () => {
-		expect(rulesOf('alchemist', committedCharacters())?.gainsAbilityOf).toBe('minion');
-		expect(start().gains).toEqual({ alchemist: 'minion' });
+		expect(rulesOf('assayer', testGameCharacters())?.gainsAbilityOf).toBe('minion');
+		expect(start().gains).toEqual({ assayer: 'minion' });
 	});
 
 	it('asks which Minion ability, among those that change setup, with no offer meanwhile', () => {
 		const s = kept();
-		expect(s.ability?.characterId).toBe('alchemist');
-		expect(s.ability?.options).toContain('baron');
-		expect(s.ability?.options).not.toContain('poisoner');
+		expect(s.ability?.characterId).toBe('assayer');
+		expect(s.ability?.options).toContain('railroadtycoon');
+		expect(s.ability?.options).not.toContain('apothecary');
 		expect(s.offer).toEqual([]);
 	});
 
 	it('applies the chosen ability’s setup change and keeps that Minion out of play', () => {
 		const before = kept();
-		const s = answerAbility(before, 'baron', seeded(4));
+		const s = answerAbility(before, 'railroadtycoon', seeded(4));
 		expect(s.ability).toBeUndefined();
-		expect(s.abilities).toEqual({ 0: 'baron' });
-		expect(s.pool).not.toContain('baron');
+		expect(s.abilities).toEqual({ 0: 'railroadtycoon' });
+		expect(s.pool).not.toContain('railroadtycoon');
 		expect(draftTotal(s, 'outsider')).toBe(draftTotal(before, 'outsider') + 2);
 		expect(s.offer.length).toBeGreaterThan(0);
 	});
@@ -522,24 +529,24 @@ describe('a drafted character that gains another character’s ability', () => {
 		const s = answerAbility(before, undefined, seeded(4));
 		expect(s.abilities).toBeUndefined();
 		expect(s.slots).toEqual(before.slots);
-		expect(s.pool).toContain('baron');
+		expect(s.pool).toContain('railroadtycoon');
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): the Marionette keeps a Minion seat out of
-// the draft and one more Townsfolk is drafted; the Marionette is a good player next to the Demon
-// (https://wiki.bloodontheclocktower.com/Marionette).
+// Grimbits' draft (https://grimbits.com/draft-buffet/): the Patsy keeps a Minion seat out of
+// the draft and one more Townsfolk is drafted; the Patsy is a good player next to the Demon
+// (Patsy).
 describe('a reserved hidden character', () => {
-	const marionette = () => reservedHidden(data.characters).find((r) => r.id === 'marionette')!;
+	const patsy = () => reservedHidden(data.characters).find((r) => r.id === 'patsy')!;
 
 	it('is found from its token’s target rule', () => {
-		expect(marionette()).toEqual({ id: 'marionette', type: 'minion', nextTo: 'demon', alsoAt: 3 });
-		expect(reservedHidden(data.characters).map((r) => r.id)).not.toContain('drunk');
+		expect(patsy()).toEqual({ id: 'patsy', type: 'minion', nextTo: 'demon', alsoAt: 3 });
+		expect(reservedHidden(data.characters).map((r) => r.id)).not.toContain('impostor');
 	});
 
 	it('keeps a Minion seat out of the draft for one more Townsfolk', () => {
 		const counts = baseCounts(7);
-		const s = startDraft({ ...config, reserve: marionette() }, counts, tb, seeded(5));
+		const s = startDraft({ ...config, reserve: patsy() }, counts, tb, seeded(5));
 		expect(s.reserved).toBe(true);
 		expect(s.slots.minion).toBe(counts.minion - 1);
 		expect(s.slots.townsfolk).toBe(counts.townsfolk + 1);
@@ -548,75 +555,75 @@ describe('a reserved hidden character', () => {
 	it('may be the nearest good player each way from the Demon, skipping evil ones', () => {
 		const s = {
 			...startDraft(config, baseCounts(5), tb, seeded(5)),
-			picks: ['chef', 'poisoner', 'imp', 'empath', 'saint']
+			picks: ['cardcounter', 'apothecary', 'outlaw', 'pianoplayer', 'folkhero']
 		};
-		expect(reservedSeats(s, marionette())).toEqual([0, 3]);
-		expect(reservedSeats(s, marionette(), [0])).toEqual([3]);
+		expect(reservedSeats(s, patsy())).toEqual([0, 3]);
+		expect(reservedSeats(s, patsy(), [0])).toEqual([3]);
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): no Minions are drafted with a Kazali,
+// Grimbits' draft (https://grimbits.com/draft-buffet/): no Minions are drafted with a Recruiter,
 // which then picks which players are which Minions
-// (https://wiki.bloodontheclocktower.com/Kazali).
+// (Recruiter).
 describe('a drafted character that turns players into another type', () => {
-	const kazali = data.characters.filter((c) => c.id === 'kazali');
+	const recruiter = data.characters.filter((c) => c.id === 'recruiter');
 	const start = () =>
-		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(kazali), seeded(6));
+		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(recruiter), seeded(6));
 
 	it('is named by its rules file, with the type’s usual count', () => {
-		expect(rulesOf('kazali', committedCharacters())?.turnsPlayersInto).toEqual({
+		expect(rulesOf('recruiter', testGameCharacters())?.turnsPlayersInto).toEqual({
 			type: 'minion',
 			players: 'chosen'
 		});
 		expect(start().turns).toEqual({
-			kazali: { type: 'minion', players: 'chosen', usual: baseCounts(7).minion }
+			recruiter: { type: 'minion', players: 'chosen', usual: baseCounts(7).minion }
 		});
 	});
 
 	it('turns as many players as the usual Minion count once drafted', () => {
-		const s = { ...start(), picks: ['chef', 'kazali', 'empath'] };
+		const s = { ...start(), picks: ['cardcounter', 'recruiter', 'pianoplayer'] };
 		expect(conversions(s)).toEqual([
-			{ characterId: 'kazali', seat: 1, type: 'minion', players: 'chosen', count: 1 }
+			{ characterId: 'recruiter', seat: 1, type: 'minion', players: 'chosen', count: 1 }
 		]);
 	});
 
 	it('turns fewer players for each Minion already drafted, and none when undrafted', () => {
-		expect(conversions({ ...start(), picks: ['poisoner', 'kazali'] })).toEqual([]);
-		expect(conversions({ ...start(), picks: ['chef'] })).toEqual([]);
+		expect(conversions({ ...start(), picks: ['apothecary', 'recruiter'] })).toEqual([]);
+		expect(conversions({ ...start(), picks: ['cardcounter'] })).toEqual([]);
 	});
 
 	it('is not counted without setup changes', () => {
-		const s = startDraft(config, baseCounts(7), tb.concat(kazali), seeded(6));
-		expect(conversions({ ...s, picks: ['kazali'] })).toEqual([]);
+		const s = startDraft(config, baseCounts(7), tb.concat(recruiter), seeded(6));
+		expect(conversions({ ...s, picks: ['recruiter'] })).toEqual([]);
 	});
 });
 
 describe('a conversion beside a reserved hidden character', () => {
-	it('turns one fewer player when the reserved character is of the type (the Marionette)', () => {
-		const reserve = reservedHidden(data.characters).find((r) => r.id === 'marionette')!;
-		const kazali = data.characters.filter((c) => c.id === 'kazali');
+	it('turns one fewer player when the reserved character is of the type (the Patsy)', () => {
+		const reserve = reservedHidden(data.characters).find((r) => r.id === 'patsy')!;
+		const recruiter = data.characters.filter((c) => c.id === 'recruiter');
 		const s = startDraft(
 			{ ...config, modifiers: true, reserve },
 			baseCounts(7),
-			tb.concat(kazali),
+			tb.concat(recruiter),
 			seeded(6)
 		);
-		expect(conversions({ ...s, picks: ['kazali'] })).toEqual([]);
+		expect(conversions({ ...s, picks: ['recruiter'] })).toEqual([]);
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): the Lord of Typhon's neighbours become
+// Grimbits' draft (https://grimbits.com/draft-buffet/): the Wagon Master's neighbours become
 // Minions, so the evil players sit in a line with it in the middle
-// (https://wiki.bloodontheclocktower.com/Lord_of_Typhon).
+// (Wagon Master).
 describe('a drafted character whose neighbours turn into another type', () => {
-	const typhon = data.characters.filter((c) => c.id === 'lordoftyphon');
+	const typhon = data.characters.filter((c) => c.id === 'wagonmaster');
 	const start = () =>
 		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(typhon), seeded(7));
 	// Every seat drafted.
 	const none = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
 
 	it('is named by its rules file', () => {
-		expect(rulesOf('lordoftyphon', committedCharacters())?.turnsPlayersInto).toEqual({
+		expect(rulesOf('wagonmaster', testGameCharacters())?.turnsPlayersInto).toEqual({
 			type: 'minion',
 			players: 'neighbours'
 		});
@@ -624,7 +631,7 @@ describe('a drafted character whose neighbours turn into another type', () => {
 
 	it('keeps its +1 Minion and both neighbours’ seats out of the draft', () => {
 		const before = start();
-		let s = takeOffer({ ...before, offer: ['lordoftyphon'] }, 'lordoftyphon', seeded(7));
+		let s = takeOffer({ ...before, offer: ['wagonmaster'] }, 'wagonmaster', seeded(7));
 		// Its Outsiders are asked: keep them.
 		if (s.ask) s = answerAsk(s, s.ask.current, seeded(7));
 		expect(s.slots.minion).toBe(0);
@@ -633,10 +640,18 @@ describe('a drafted character whose neighbours turn into another type', () => {
 
 	it('turns its two neighbours, but not one that drafted a Minion', () => {
 		const s = start();
-		const picks = ['chef', 'lordoftyphon', 'empath', 'monk', 'saint', 'butler', 'washerwoman'];
+		const picks = [
+			'cardcounter',
+			'wagonmaster',
+			'pianoplayer',
+			'deputy',
+			'folkhero',
+			'hiredhand',
+			'barkeep'
+		];
 		expect(conversions({ ...s, picks, slots: none, line: 2 })).toEqual([
 			{
-				characterId: 'lordoftyphon',
+				characterId: 'wagonmaster',
 				seat: 1,
 				type: 'minion',
 				players: 'neighbours',
@@ -644,22 +659,38 @@ describe('a drafted character whose neighbours turn into another type', () => {
 				seats: [0, 2]
 			}
 		]);
-		const both = ['poisoner', 'lordoftyphon', 'empath', 'monk', 'saint', 'butler', 'chef'];
-		// The Poisoner drafted first is one of its two Minions already.
+		const both = [
+			'apothecary',
+			'wagonmaster',
+			'pianoplayer',
+			'deputy',
+			'folkhero',
+			'hiredhand',
+			'cardcounter'
+		];
+		// The Apothecary drafted first is one of its two Minions already.
 		const done = { ...s, picks: both, slots: none, line: 1 };
 		expect(conversions(done)[0].seats).toEqual([2]);
 	});
 
 	it('wraps round: the last seat’s neighbour is the first', () => {
 		const s = start();
-		const picks = ['chef', 'empath', 'monk', 'saint', 'butler', 'washerwoman', 'lordoftyphon'];
+		const picks = [
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'folkhero',
+			'hiredhand',
+			'barkeep',
+			'wagonmaster'
+		];
 		const done = { ...s, picks, slots: none, line: 2 };
 		expect(conversions(done)[0].seats).toEqual([0, 5]);
 	});
 
 	// Trevor, 2026-10-27: the neighbours pick their Minion through the offers.
 	it('offers each neighbour Minions, leaving out those refused until all are', () => {
-		const minions = ['poisoner', 'spy', 'baron', 'scarletwoman'];
+		const minions = ['apothecary', 'peepingtom', 'railroadtycoon', 'righthand'];
 		const first = turnOffer(minions, [], 3, seeded(9));
 		expect(first).toHaveLength(3);
 		expect(new Set(first).size).toBe(3);
@@ -671,27 +702,27 @@ describe('a drafted character whose neighbours turn into another type', () => {
 	});
 });
 
-// Grimbits' draft (https://grimbits.com/draft-buffet/): Lil' Monsta is never dealt, so its player
-// becomes a Minion and picks their Minion (https://wiki.bloodontheclocktower.com/Lil%27_Monsta).
+// Grimbits' draft (https://grimbits.com/draft-buffet/): Baby in the Basket is never dealt, so its player
+// becomes a Minion and picks their Minion.
 describe('a drafted character that turns its own player into another type', () => {
-	const monsta = data.characters.filter((c) => c.id === 'lilmonsta');
+	const monsta = data.characters.filter((c) => c.id === 'babyinthebasket');
 	const start = () =>
 		startDraft({ ...config, modifiers: true }, baseCounts(7), tb.concat(monsta), seeded(8));
 
 	it('is named by its rules file, and offered by a draft though never dealt', () => {
-		expect(rulesOf('lilmonsta', committedCharacters())?.turnsPlayersInto).toEqual({
+		expect(rulesOf('babyinthebasket', testGameCharacters())?.turnsPlayersInto).toEqual({
 			type: 'minion',
 			players: 'drafter'
 		});
-		expect(draftedTurned(data.characters).map((c) => c.id)).toEqual(['lilmonsta']);
+		expect(draftedTurned(data.characters).map((c) => c.id)).toEqual(['babyinthebasket']);
 	});
 
 	it('leaves no Demon seat, adds a Minion and offers the same seat only Minions', () => {
 		const before = start();
-		const s = takeOffer({ ...before, offer: ['lilmonsta'] }, 'lilmonsta', seeded(8));
+		const s = takeOffer({ ...before, offer: ['babyinthebasket'] }, 'babyinthebasket', seeded(8));
 		expect(s.picks).toEqual([]);
-		expect(s.undealt).toEqual(['lilmonsta']);
-		expect(s.turnedBy).toBe('lilmonsta');
+		expect(s.undealt).toEqual(['babyinthebasket']);
+		expect(s.turnedBy).toBe('babyinthebasket');
 		expect(s.slots.demon).toBe(0);
 		expect(s.slots.minion).toBe(before.slots.minion + 1);
 		// The Demon's seat is the extra Minion's: as many good seats as before.
@@ -730,36 +761,35 @@ const draftable = [...pickableCharacters(SUSHI_BUFFET, official), ...draftedTurn
 const typeOf = (id: string) => data.byId.get(id)?.type;
 const countOf = (s: DraftState, type: string) => s.picks.filter((id) => typeOf(id) === type).length;
 
-// https://wiki.bloodontheclocktower.com/Legion
-describe('a drafted Legion', () => {
+// The Posse
+describe('a drafted The Posse', () => {
 	const start = (seed: number) =>
 		startDraft({ ...config, modifiers: true }, baseCounts(10), draftable, seeded(seed));
 
 	it('is most players, every other Demon seat a copy of it and no Minions', () => {
-		// Wiki: "The recommended number of good and evil players is the reverse of the normal. For example, for a 10-player game, there are roughly seven Legion and three good players."
 		for (const seed of [1, 2, 3, 4, 5]) {
-			const s = draftAll(start(seed), seeded(seed), ['legion']);
+			const s = draftAll(start(seed), seeded(seed), ['theposse']);
 			const demons = s.picks.filter((id) => typeOf(id) === 'demon');
 			expect(demons.length).toBeGreaterThan(5);
 			expect(demons.length).toBeLessThan(10);
-			expect(new Set(demons)).toEqual(new Set(['legion']));
+			expect(new Set(demons)).toEqual(new Set(['theposse']));
 			expect(countOf(s, 'minion')).toBe(0);
 		}
 	});
 
 	it('offers only "most" players as the Demon count', () => {
 		const random = seeded(2);
-		const s = takeOffer({ ...start(2), offer: ['legion'] }, 'legion', random);
+		const s = takeOffer({ ...start(2), offer: ['theposse'] }, 'theposse', random);
 		expect(s.ask?.type).toBe('demon');
 		expect(s.ask?.options).toEqual([6, 7, 8, 9]);
 	});
 
-	it('spreads its copies over the seats still to draft, each offered only Legion', () => {
+	it('spreads its copies over the seats still to draft, each offered only The Posse', () => {
 		const seats = new Set<number>();
 		for (const seed of [11, 12, 13, 14, 15, 16]) {
-			const s = draftAll(start(seed), seeded(seed), ['legion']);
+			const s = draftAll(start(seed), seeded(seed), ['theposse']);
 			s.picks.forEach((id, i) => {
-				if (id === 'legion' && i > 0) seats.add(i);
+				if (id === 'theposse' && i > 0) seats.add(i);
 			});
 		}
 		// Not always the next players in a row.
@@ -767,12 +797,13 @@ describe('a drafted Legion', () => {
 	});
 
 	it('is not offered once a Minion is drafted', () => {
-		// Wiki: "The players that are not Legion may be Townsfolk or Outsiders, in any combination."
-		const pool = ['poisoner', 'legion', 'imp', 'chef', 'empath'].map((id) => data.byId.get(id)!);
+		const pool = ['apothecary', 'theposse', 'outlaw', 'cardcounter', 'pianoplayer'].map((id) =>
+			data.byId.get(id)!
+		);
 		const random = seeded(4);
 		let s = startDraft({ ...config, modifiers: true, offers: [9] }, baseCounts(5), pool, random);
-		s = takeOffer({ ...s, offer: ['poisoner'] }, 'poisoner', random);
-		expect(s.offer.sort()).toEqual(['chef', 'empath', 'imp']);
+		s = takeOffer({ ...s, offer: ['apothecary'] }, 'apothecary', random);
+		expect(s.offer.sort()).toEqual(['cardcounter', 'outlaw', 'pianoplayer']);
 	});
 });
 
@@ -780,56 +811,71 @@ describe('a drafted Legion', () => {
 describe('a setup change that can no longer apply', () => {
 	const pick = (...ids: string[]) => ids.map((id) => data.byId.get(id)!);
 
-	it('keeps the Summoner out once a Demon is drafted', () => {
-		// Wiki: "You get 3 bluffs. On the 3rd night, choose a player: they become an evil Demon of your choice. [No Demon]"
-		const pool = pick('imp', 'summoner', 'poisoner', 'chef', 'empath', 'monk', 'clockmaker');
+	it('keeps the Rainmaker out once a Demon is drafted', () => {
+		const pool = pick(
+			'outlaw',
+			'rainmaker',
+			'apothecary',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'surveyor'
+		);
 		const random = seeded(3);
 		let s = startDraft({ ...config, modifiers: true, offers: [9] }, baseCounts(5), pool, random);
-		s = takeOffer({ ...s, offer: ['imp'] }, 'imp', random);
-		expect(s.offer).not.toContain('summoner');
-		expect(s.offer).toContain('poisoner');
+		s = takeOffer({ ...s, offer: ['outlaw'] }, 'outlaw', random);
+		expect(s.offer).not.toContain('rainmaker');
+		expect(s.offer).toContain('apothecary');
 	});
 
 	it('still offers it when nothing else fills the seat, then asks the Storyteller', () => {
-		const pool = pick('imp', 'summoner', 'chef', 'empath', 'monk');
+		const pool = pick('outlaw', 'rainmaker', 'cardcounter', 'pianoplayer', 'deputy');
 		const random = seeded(3);
 		let s = startDraft({ ...config, modifiers: true, offers: [3] }, baseCounts(5), pool, random);
-		for (const id of ['imp', 'chef', 'empath', 'monk'])
+		for (const id of ['outlaw', 'cardcounter', 'pianoplayer', 'deputy'])
 			s = takeOffer({ ...s, offer: [id] }, id, random);
-		expect(s.offer).toEqual(['summoner']);
-		s = takeOffer(s, 'summoner', random);
-		expect(s.ask).toEqual({ characterId: 'summoner', type: 'demon', options: [1], current: 1 });
+		expect(s.offer).toEqual(['rainmaker']);
+		s = takeOffer(s, 'rainmaker', random);
+		expect(s.ask).toEqual({ characterId: 'rainmaker', type: 'demon', options: [1], current: 1 });
 		expect(canRedraft(s)).toBe(true);
 	});
 
-	it('keeps a Baron out when fewer than two seats can become Outsiders', () => {
-		// Wiki: "There are extra Outsiders in play. [+2 Outsiders]"
-		const pool = pick('baron', 'poisoner', 'imp', 'chef', 'empath', 'monk', 'clockmaker');
+	it('keeps a Railroad Tycoon out when fewer than two seats can become Outsiders', () => {
+		const pool = pick(
+			'railroadtycoon',
+			'apothecary',
+			'outlaw',
+			'cardcounter',
+			'pianoplayer',
+			'deputy',
+			'surveyor'
+		);
 		const random = seeded(5);
 		let s = startDraft({ ...config, modifiers: true, offers: [9] }, baseCounts(5), pool, random);
-		for (const id of ['imp', 'chef', 'empath']) s = takeOffer({ ...s, offer: [id] }, id, random);
+		for (const id of ['outlaw', 'cardcounter', 'pianoplayer'])
+			s = takeOffer({ ...s, offer: [id] }, id, random);
 		// One Townsfolk seat and the Minion seat left.
 		expect(s.slots).toMatchObject({ townsfolk: 1, minion: 1 });
-		expect(s.offer).not.toContain('baron');
+		expect(s.offer).not.toContain('railroadtycoon');
 	});
 
-	it('lets an Atheist who may be the Drunk be offered after evil is drafted', () => {
-		const pool = pick('atheist', 'imp', 'chef', 'empath', 'poisoner');
+	it('lets an Sceptic who may be the Drunk be offered after evil is drafted', () => {
+		const pool = pick('sceptic', 'outlaw', 'cardcounter', 'pianoplayer', 'apothecary');
 		const random = seeded(6);
 		let s = startDraft(
-			{ ...config, modifiers: true, offers: [9], hidden: ['drunk'] },
+			{ ...config, modifiers: true, offers: [9], hidden: ['impostor'] },
 			baseCounts(5),
 			pool,
 			random
 		);
-		s = takeOffer({ ...s, offer: ['imp'] }, 'imp', random);
-		expect(s.offer).toContain('atheist');
+		s = takeOffer({ ...s, offer: ['outlaw'] }, 'outlaw', random);
+		expect(s.offer).toContain('sceptic');
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Marionette
-describe('the Marionette’s kept seat', () => {
-	const reserve = () => reservedHidden(data.characters).find((r) => r.id === 'marionette')!;
+// Patsy
+describe('the Patsy’s kept seat', () => {
+	const reserve = () => reservedHidden(data.characters).find((r) => r.id === 'patsy')!;
 	const start = (players: number, seed: number) =>
 		startDraft(
 			{ ...config, modifiers: true, reserve: reserve() },
@@ -839,45 +885,42 @@ describe('the Marionette’s kept seat', () => {
 		);
 
 	it('keeps a second Minion seat with three Minions, turned into a Minion at the end', () => {
-		// Wiki: "If there are three Minions in play, remove another Minion token and add another Townsfolk token. During the first night, swap a good player’s character token with a not-in-play Minion character token."
-		const s = draftAll(start(13, 3), seeded(3), ['imp']);
+		const s = draftAll(start(13, 3), seeded(3), ['outlaw']);
 		expect(baseCounts(13).minion).toBe(3);
 		expect(countOf(s, 'minion')).toBe(1);
 		expect(conversions(s)).toEqual([
-			{ characterId: 'marionette', seat: -1, type: 'minion', players: 'chosen', count: 1 }
+			{ characterId: 'patsy', seat: -1, type: 'minion', players: 'chosen', count: 1 }
 		]);
 	});
 
-	it('is dropped when Legion leaves no Minions', () => {
-		const s = draftAll(start(10, 4), seeded(4), ['legion']);
+	it('is dropped when The Posse leaves no Minions', () => {
+		const s = draftAll(start(10, 4), seeded(4), ['theposse']);
 		expect(s.reserved).toBeUndefined();
 		expect(countOf(s, 'minion')).toBe(0);
 	});
 
-	it('goes back to a Minion seat when a Summoner leaves no Demon to sit beside', () => {
-		// Wiki: "The Marionette neighbors the Demon. There are no players sitting in between the Marionette and the Demon."
-		const s = draftAll(start(10, 5), seeded(5), ['summoner']);
+	it('goes back to a Minion seat when a Rainmaker leaves no Demon to sit beside', () => {
+		const s = draftAll(start(10, 5), seeded(5), ['rainmaker']);
 		expect(s.reserved).toBeUndefined();
 		expect(countOf(s, 'minion')).toBe(baseCounts(10).minion);
 		expect(countOf(s, 'demon')).toBe(0);
 	});
 
-	it('stays beside a drafted Kazali, who turns one fewer', () => {
-		const s = draftAll(start(10, 6), seeded(6), ['kazali']);
+	it('stays beside a drafted Recruiter, who turns one fewer', () => {
+		const s = draftAll(start(10, 6), seeded(6), ['recruiter']);
 		expect(s.reserved).toBe(true);
-		expect(conversions(s)[0]).toMatchObject({ characterId: 'kazali', count: 1 });
+		expect(conversions(s)[0]).toMatchObject({ characterId: 'recruiter', count: 1 });
 	});
 });
 
-// https://wiki.bloodontheclocktower.com/Lord_of_Typhon
-describe('the Lord of Typhon’s line', () => {
+// Wagon Master
+describe('the Wagon Master’s line', () => {
 	it('keeps every Minion seat for its line, turning players beside its neighbours too', () => {
-		// Wiki: "All evil characters must be in the line at setup."
 		const random = seeded(9);
 		const s = draftAll(
 			startDraft({ ...config, modifiers: true }, baseCounts(10), draftable, random),
 			random,
-			['lordoftyphon']
+			['wagonmaster']
 		);
 		expect(countOf(s, 'minion')).toBe(0);
 		const [line] = conversions(s);

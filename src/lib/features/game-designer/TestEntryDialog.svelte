@@ -20,7 +20,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import type { Designer } from './designer.svelte.ts';
 	import { modeDraft } from './draft.svelte.ts';
-	import { isClocktower } from './test-lines.ts';
+	import { hasRole } from './test-lines.ts';
 	import type { TestTable } from './test-table.ts';
 	import TestField from './TestField.svelte';
 	import { fieldsOf, isAnswered, valuesFor } from './test-values.ts';
@@ -42,8 +42,8 @@
 
 	let { open = $bindable(), designer, test, table, kind, at }: Props = $props();
 
-	/** Steps only Clocktower has: its characters' own reminders and its rule characters. */
-	const CLOCKTOWER_STEPS: readonly string[] = ['drunk', 'poisoned', 'rule', 'nomineeChose'];
+	/** Steps only a game with rule characters has: theirs, and the reminders for drunk and poisoned. */
+	const RULE_STEPS: readonly string[] = ['drunk', 'poisoned', 'rule', 'nomineeChose'];
 
 	const raw = $derived(rawTests(designer.testsJson)[designer.openAt]);
 	const entries = $derived(kind === 'step' ? table.forms.steps : table.forms.checks);
@@ -62,7 +62,7 @@
 		Object.keys(entries).filter(
 			(f) =>
 				f === start.id ||
-				((test.cast || !entries[f]!.cast) && (isClocktower(table) || !CLOCKTOWER_STEPS.includes(f)))
+				((test.cast || !entries[f]!.cast) && (hasRole(table, 'rule') || !RULE_STEPS.includes(f)))
 		)
 	);
 	const fields = $derived(fieldsOf(id, values, table));

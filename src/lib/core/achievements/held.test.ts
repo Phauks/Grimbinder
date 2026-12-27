@@ -8,6 +8,7 @@
  * - Glossary, "Win" (a player wins when their team wins,
  *   whatever their character)
  */
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { describe, expect, it } from 'vitest';
 import { toSavedGame } from '#lib/core/engine/index.ts';
 import { gameData, newGame, run } from '#lib/core/model/fixtures.test-support.ts';
@@ -19,7 +20,7 @@ import type { Achievement, AchievementSet, TakenPart } from './types.ts';
 const set = (...achievements: Achievement[]): AchievementSet => ({
 	id: 'set',
 	name: 'Set',
-	game: 'botc',
+	game: MAIN_GAME.id,
 	achievements
 });
 

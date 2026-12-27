@@ -16,11 +16,11 @@ import {
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
-	'washerwoman',
-	'chef',
-	'saint',
-	'poisoner',
-	'imp'
+	'barkeep',
+	'cardcounter',
+	'folkhero',
+	'apothecary',
+	'outlaw'
 ];
 
 // Sign-in attempts are limited per network address; each test gets its own, so the file
@@ -209,14 +209,14 @@ test(
 		const again = page.getByRole('dialog', { name: 'Import', exact: true });
 		await again
 			.getByLabel('Link or JSON')
-			.fill(JSON.stringify([{ id: '_meta', name: 'Second Wind' }, ...homebrew.slice(1)]));
+			.fill(JSON.stringify([{ id: '_meta', name: 'Second Storm' }, ...homebrew.slice(1)]));
 		const saving = page.waitForResponse(
 			(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
 		);
 		await again.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(libraryItem(page, 'Second Wind')).toBeVisible();
+		await expect(libraryItem(page, 'Second Storm')).toBeVisible();
 		expect((await saving).status()).toBe(200);
-		await expect.poll(() => profileScriptNames(page)).toContain('Second Wind');
+		await expect.poll(() => profileScriptNames(page)).toContain('Second Storm');
 	}
 );
 
@@ -351,10 +351,10 @@ test(
 		await expect(libraryRow(second, 'Storm Front')).toBeVisible();
 
 		// And sends its own back.
-		await addScript(second, 'Second Wind');
-		await expect.poll(() => profileScriptNames(second)).toContain('Second Wind');
+		await addScript(second, 'Second Storm');
+		await expect.poll(() => profileScriptNames(second)).toContain('Second Storm');
 		await page.goto('/library');
-		await expect(libraryRow(page, 'Second Wind')).toBeVisible();
+		await expect(libraryRow(page, 'Second Storm')).toBeVisible();
 
 		// Switched off on the second device: it no longer takes the first device's changes.
 		await second.goto('/');
@@ -365,7 +365,7 @@ test(
 		await addScript(page, 'Third Rain');
 		await expect.poll(() => profileScriptNames(page)).toContain('Third Rain');
 		await second.goto('/library');
-		await expect(libraryRow(second, 'Second Wind')).toBeVisible();
+		await expect(libraryRow(second, 'Second Storm')).toBeVisible();
 		await expect(libraryRow(second, 'Third Rain')).toHaveCount(0);
 
 		// Back on: it catches up on everything it skipped.
@@ -710,9 +710,9 @@ test('Profile in the menu keeps its icon with a character token chosen', async (
 	await page.getByRole('option', { name: 'Character token', exact: true }).tap();
 	await form.getByRole('button', { name: 'Pick character' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Character token' });
-	await picker.getByRole('searchbox').fill('Fortune Teller');
+	await picker.getByRole('searchbox').fill('Card Reader');
 	await picker
-		.getByRole('button', { name: /Fortune Teller/ })
+		.getByRole('button', { name: /Card Reader/ })
 		.first()
 		.tap();
 	await expect(picker).toBeHidden();

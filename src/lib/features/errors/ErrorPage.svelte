@@ -13,8 +13,8 @@
 	import { errorLog } from './report.svelte.ts';
 
 	const notFound = $derived(page.status === 404);
-	// Page not found is a joke about the Fool (Trevor, 2026-10-18): the first time you die, you don't.
-	let fool = $state.raw<Character>();
+	// Page not found is a joke about the Rodeo Clown (Trevor, 2026-10-18): the first time you die, you don't.
+	let clown = $state.raw<Character>();
 
 	onMount(() => {
 		// The page's code was gone (a newer build replaced it): load it afresh on the build the
@@ -22,7 +22,7 @@
 		if (staleBuild.current && !notFound && loadAfresh(location.href)) return;
 		if (notFound) {
 			loadOfficialData()
-				.then((data) => (fool = data.byId.get('fool')))
+				.then((data) => (clown = data.byId.get('rodeoclown')))
 				.catch(() => {});
 		}
 	});
@@ -33,11 +33,11 @@
 	     stacked on the right. No Back: the sidebar navigates. -->
 	<Page title={t('errors.pageNotFound')}>
 		<div class="not-found" data-testid="not-found">
-			<figure class="fool">
+			<figure class="clown">
 				<!-- The icon's box is reserved while the character data loads. -->
 				<div class="icon">
-					{#if fool}
-						<CharacterPiece template="icon" character={fool} />
+					{#if clown}
+						<CharacterPiece template="icon" character={clown} />
 					{/if}
 				</div>
 				<figcaption>{t('errors.notFoundJoke')}</figcaption>
@@ -79,7 +79,7 @@
 		margin: calc(var(--u) * 3) 0;
 	}
 
-	.fool {
+	.clown {
 		display: flex;
 		flex-direction: column;
 		align-items: center;

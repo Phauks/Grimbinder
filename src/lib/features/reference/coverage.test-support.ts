@@ -3,7 +3,7 @@
  * 2026-10-19: "verify we include all relevant info in the table, and lint to prevent any
  * further failures"). Every key of `Character` and of `ReferenceEntry` must be listed, so
  * a new piece of data fails the typecheck until it gets a column or a stated reason not
- * to; `coverage.test.ts` checks the columns exist and that TPI's data carries nothing else.
+ * to; `coverage.test.ts` checks the columns exist and that the main game's data carries nothing else.
  */
 import type { Character } from '#lib/core/data/index.ts';
 import type { ReferenceEntry } from '#lib/core/rules/reference.ts';
@@ -13,10 +13,9 @@ import type { FieldId } from './fields.ts';
 export type Shown = FieldId | { notShown: string };
 
 export const CHARACTER_COVERAGE = {
-	id: { notShown: 'An internal key; the name and wiki link identify the character.' },
+	id: { notShown: 'An internal key; the name identifies the character.' },
 	name: 'name',
 	type: 'type',
-	edition: 'edition',
 	ability: 'ability',
 	flavor: 'flavor',
 	setup: 'setup',
@@ -25,19 +24,17 @@ export const CHARACTER_COVERAGE = {
 	firstNightReminder: 'firstNight',
 	otherNightReminder: 'otherNight',
 	special: 'special',
-	// Custom scripts only; official characters use the synced icons, shown in Icons.
 	image: 'icons',
-	// Custom scripts only: the colour that picture is shown in.
+	// The colour that picture is shown in.
 	imageColour: 'icons',
-	// Custom scripts only; the official order is shown as steps in the night columns.
+	// The order is shown as steps in the night columns.
 	firstNight: 'firstNight',
 	otherNight: 'otherNight',
-	// A bundled game's own characters only (Classic Werewolf's), never official ones.
-	game: { notShown: 'Official characters never carry it; it marks a bundled game character.' },
-	// Custom scripts only: long text and who made it, read one character at a time.
+	game: { notShown: 'The table is one game’s characters, so every row has the same.' },
+	// Long text and who made it, read one character at a time.
 	almanac: { notShown: 'Its own details show it, a section at a time.' },
+	comesWithApp: { notShown: 'Which copy its rules came from; it changes nothing people see.' },
 	credit: { notShown: 'Its own details show it under the ability.' },
-	// Custom scripts only (official blocks are data/rules/<id>.json).
 	rules: {
 		notShown: 'How the app applies the ability; Inspect is to show the whole rules block (planned).'
 	}
@@ -57,8 +54,6 @@ export const ENTRY_COVERAGE = {
 	differences: {
 		notShown: 'Parked with SHOW_DIFFERS_FROM_SOURCE (night-text.ts, Trevor 2026-10-15).'
 	},
-	// The wiki link sits under the name.
-	wiki: 'name',
 	problems: 'problems',
 	filters: { notShown: 'Derived from the fields above, for filtering only.' }
 } as const satisfies Record<keyof ReferenceEntry, Shown>;

@@ -10,14 +10,14 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 	const { page } = await signedIn(browser, 'counted');
 	await page.goto('/workshop/mine');
 	const origin = new URL(page.url()).origin;
-	const file = [{ id: '_meta', name: 'Counted' }, 'imp', 'chef'];
+	const file = [{ id: '_meta', name: 'Counted' }, 'outlaw', 'cardcounter'];
 	const published = await page.request.post('/api/workshop/publish', {
 		headers: { Origin: origin },
 		data: {
 			kind: 'script',
 			name: 'Counted Script',
 			about: '',
-			game: 'botc',
+			game: 'wildheart-last-orders',
 			tags: [],
 			ai: [],
 			notes: '',

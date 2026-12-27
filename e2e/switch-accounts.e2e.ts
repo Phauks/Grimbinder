@@ -50,7 +50,14 @@ async function addScript(page: Page, name: string) {
 	await page.goto('/library');
 	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
-	const script = [{ id: '_meta', name }, 'washerwoman', 'chef', 'saint', 'poisoner', 'imp'];
+	const script = [
+		{ id: '_meta', name },
+		'barkeep',
+		'cardcounter',
+		'folkhero',
+		'apothecary',
+		'outlaw'
+	];
 	await paste.getByLabel('Link or JSON').fill(JSON.stringify(script));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
@@ -171,7 +178,7 @@ test('switching from a game asks first, then leaves it', async ({ page }) => {
 	const bob = newUsername();
 	await addAccount(page, ann, email('bob'), bob);
 	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
+	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');

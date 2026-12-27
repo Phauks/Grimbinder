@@ -1,5 +1,5 @@
 /**
- * Short share links for scripts. Official editions and BotC Scripts scripts need no storage (`#e=`, `#bs=`); anything else is stored on our Worker under a six-digit code (`#c=`).
+ * Short share links for scripts. BotC Scripts scripts need no storage (`#bs=`); anything else is stored on our Worker under a six-digit code (`#c=`).
  * If a code can't be made (offline, or the Worker refuses), the long `#s=` link still
  * works. Design: 08-script-loading.md §5.5 and §5.7.
  */
@@ -33,22 +33,16 @@ import {
 	type SharedRef
 } from './share.ts';
 
-/** What a link is made from: a saved script, or an edition shown before one is chosen. */
-export type Shareable = Pick<SavedScript, 'edition' | 'json' | 'source'>;
+/** What a link is made from: a saved script, or one shown before it is saved. */
+export type Shareable = Pick<SavedScript, 'json' | 'source'>;
 
 /**
  * What a script's Share links to, the same on /play and the board's Script sheet (Trevor,
  * 2026-10-23: "parity"): the saved script when there is one, so a BotC Scripts script keeps
- * its own link, otherwise the edition or the script itself.
+ * its own link, otherwise the script itself.
  */
 export function scriptShareable(script: LoadedScript, saved?: Shareable): Shareable {
-	return (
-		saved ?? {
-			edition: script.edition,
-			json: script.edition ? [script.edition] : scriptToJson(script),
-			source: { kind: 'edition' }
-		}
-	);
+	return saved ?? { json: scriptToJson(script), source: { kind: 'paste' } };
 }
 
 /** A link ready to share, and its share code when it has one. */
@@ -60,7 +54,7 @@ export interface ShareTarget {
 	/** No code could be made (no internet, or the Worker refused): the long link is used. */
 	fellBack?: true;
 	/**
-	 * A share hash that never expires (`#e=`, `#bs=` or `#s=`, never `#c=`), for a script sent
+	 * A share hash that never expires (`#bs=` or `#s=`, never `#c=`), for a script sent
 	 * to a friend or shown on a profile (plan F9, F10).
 	 */
 	lasting: string;
@@ -75,7 +69,6 @@ function botcScriptOf(source: ScriptSource): SiteScript | undefined {
 
 /** The share hash that never expires: a code's stored copy goes after 30 days unopened. */
 export async function lastingHash(saved: Shareable): Promise<string> {
-	if (saved.edition) return sharedRefHash({ kind: 'edition', edition: saved.edition });
 	const onSite = botcScriptOf(saved.source);
 	if (onSite) return sharedRefHash({ kind: 'botcscripts', ref: onSite });
 	return sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(saved.json) });
@@ -195,9 +188,6 @@ export async function shareTargetFor(
 ): Promise<ShareTarget> {
 	const link = (ref: LinkedRef) => `${origin}${path}${sharedRefHash(ref)}`;
 	const [offline, lasting] = await Promise.all([offlineCode(origin, saved), lastingHash(saved)]);
-	if (saved.edition) {
-		return { url: link({ kind: 'edition', edition: saved.edition }), offline, lasting };
-	}
 	const onSite = botcScriptOf(saved.source);
 	if (onSite) return { url: link({ kind: 'botcscripts', ref: onSite }), offline, lasting };
 	try {
@@ -209,11 +199,9 @@ export async function shareTargetFor(
 	}
 }
 
-/** The script a share link points at, as text for the loader (an edition id or JSON). */
+/** The script a share link points at, as text for the loader. */
 export async function fetchSharedRef(ref: SharedRef): Promise<FetchedScript> {
 	switch (ref.kind) {
-		case 'edition':
-			return { text: ref.edition, source: { kind: 'edition' } };
 		case 'moved':
 			throw new ScriptFetchError(t('scripts.error.shareMoved'));
 		case 'botcscripts':
@@ -255,14 +243,6 @@ export async function voteShareHash(saved: Shareable, max: number): Promise<stri
 export async function shareTargetFromHash(hash: string, origin: string): Promise<ShareTarget> {
 	const ref = sharedRefFromHash(hash);
 	if (!ref) throw new ScriptFetchError(t('scripts.error.shareDamaged'));
-	if (ref.kind === 'edition') {
-		const saved: Shareable = {
-			edition: ref.edition,
-			json: [ref.edition],
-			source: { kind: 'edition' }
-		};
-		return shareTargetFor(saved, origin);
-	}
 	const fetched = await fetchSharedRef(ref);
 	const json: unknown = JSON.parse(fetched.text);
 	if (!Array.isArray(json)) throw new ScriptFetchError(t('scripts.error.shareDamaged'));
@@ -276,7 +256,6 @@ export async function shareTargetFromHash(hash: string, origin: string): Promise
  */
 export async function printLinkFor(saved: Shareable, origin: string): Promise<string | undefined> {
 	const lasting = await printedLink(origin, {
-		edition: saved.edition,
 		botcscripts: botcScriptOf(saved.source),
 		json: saved.json
 	});

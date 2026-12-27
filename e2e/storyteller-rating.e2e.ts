@@ -18,8 +18,8 @@ const game = (code: string, more: Partial<PublicGame>): PublicGame => ({
 		language: 'en',
 		talk: 'voice'
 	},
-	game: { id: 'botc', name: 'Blood on the Clocktower', host: 'Storyteller' },
-	script: 'Trouble Brewing',
+	game: { id: 'wildheart-last-orders', name: 'Last Orders', host: 'Storyteller' },
+	script: 'First Round',
 	seats: ['Ana', null, null],
 	...more
 });

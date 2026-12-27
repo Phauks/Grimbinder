@@ -139,8 +139,8 @@ test('a table reads one script in two languages', async ({ page, browser }) => {
 		{ id: '_meta', name: 'Lanterns at Dusk' },
 		lantern,
 		...others,
-		'poisoner',
-		'imp'
+		'apothecary',
+		'outlaw'
 	]);
 	await page.goto('/library');
 	await page

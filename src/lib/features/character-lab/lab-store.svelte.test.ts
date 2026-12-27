@@ -18,7 +18,6 @@ describe('parseLab', () => {
 			...DEFAULT_LAB,
 			playerCount: 9,
 			core: 'jackofalltrades',
-			filler: 'tb',
 			index: 2,
 			gameId: 'g1'
 		});

@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openSettingsDialog } from './shell.ts';
 
-/** The Poisoner's row in the Character reference table. */
+/** The Apothecary's row in the Character reference table. */
 async function poisonerCard(page: Page) {
-	// A fresh load: the link selects the Poisoner when the page opens.
+	// A fresh load: the link selects the Apothecary when the page opens.
 	await page.goto('about:blank');
-	await page.goto('/character-analyzer#poisoner');
-	const card = page.getByTestId('character-table').locator('tr[data-character="poisoner"]');
+	await page.goto('/character-analyzer#apothecary');
+	const card = page.getByTestId('character-table').locator('tr[data-character="apothecary"]');
 	await expect(card).toBeVisible();
 	return card;
 }
@@ -80,7 +80,7 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 	await expect(settings).toBeHidden();
 
 	const card = await poisonerCard(page);
-	await expect(card).toContainText('they are poisoned tonight');
+	await expect(card).toContainText('They are poisoned tonight');
 	await expect(card.locator('.glossary-term')).toHaveCount(0);
 });
 
@@ -220,8 +220,8 @@ test('the Glossary links the current script’s almanac when it has one', async 
 		buffer: Buffer.from(
 			JSON.stringify([
 				{ id: '_meta', name: 'Almanac Test', almanac: 'https://example.com/almanac-test' },
-				'washerwoman',
-				'imp'
+				'barkeep',
+				'outlaw'
 			])
 		)
 	});

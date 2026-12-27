@@ -5,7 +5,6 @@
  */
 import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/types.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
-import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import {
 	alignmentOf,
@@ -26,8 +25,6 @@ import { type ImpairmentReason } from '#lib/core/data/parts/impairs.ts';
 import { jinxEffect } from '#lib/core/rules/jinxes/jinxes.ts';
 import { type StorytellerVisit, storytellerVisit } from '#lib/core/rules/abilities/storytellers.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
-
-const W = 'https://wiki.bloodontheclocktower.com/';
 
 export interface Reliability {
 	/** The waking player's ability does not work (the first reason): any answer is allowed. */
@@ -150,7 +147,6 @@ export type NightAnswer = AnswerValue &
 		 */
 		choices?: AnswerValue[];
 		why: Why;
-		wiki: string;
 	};
 
 /**
@@ -261,8 +257,7 @@ function believedAbility(
 	}
 	return {
 		reason: 'no-ability',
-		source: { characterId: own, seatId },
-		wiki: wikiOf(own, characters)
+		source: { characterId: own, seatId }
 	};
 }
 
@@ -486,15 +481,8 @@ export function answer(
 		...(extra.possible && extra.possible.length > 1 ? { possible: extra.possible } : {}),
 		...(extra.abnormal ? { abnormal: extra.abnormal } : {}),
 		...(extra.choices ? { choices: extra.choices } : {}),
-		why: { facts: extra.facts ?? [], alternatives: extra.alternatives ?? [] },
-		wiki: wikiOf(characterId, characters)
+		why: { facts: extra.facts ?? [], alternatives: extra.alternatives ?? [] }
 	};
-}
-
-/** The character's wiki page, or the wiki's front page for a homebrew character. */
-export function wikiOf(characterId: CharacterId, characters: CharacterLookup): string {
-	const character = characters.get(characterId);
-	return (character && wikiUrl(character)) ?? W;
 }
 
 /** The true value first, then every other distinct value (numbers ascending). */

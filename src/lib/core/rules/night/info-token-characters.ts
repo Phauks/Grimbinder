@@ -81,7 +81,7 @@ export interface StepCard {
  * so jinx patches apply), else from the rules block the character carries.
  */
 export function infoTokenCharacterRulesOf(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	{ game, characters }: FillContext = {}
 ): InfoTokenCharacterRules | undefined {
 	const rules = game && characters ? rulesFor(game, character.id, characters) : character.rules;
@@ -93,7 +93,7 @@ export function infoTokenCharacterRulesOf(
  * names them, then those its rules offer though the text doesn't name them (the Dreamer's).
  */
 export function stepInfoTokens(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	text: string | undefined,
 	context: FillContext = {}
 ): InfoToken[] {
@@ -116,7 +116,7 @@ export function stepInfoTokens(
  * woken to learn a changed character is shown that character).
  */
 export function stepInfoCards(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	text: string | undefined,
 	context: FillContext = {},
 	own?: InfoTokenCharacterRules
@@ -222,7 +222,7 @@ function withFollowers(cards: readonly StepCard[]): StepCard[] {
  * game's), left out until one is entered.
  */
 export function filledInfoToken(
-	character: Pick<Character, 'id' | 'edition' | 'rules'>,
+	character: Pick<Character, 'id' | 'rules'>,
 	tokenId: string,
 	count: number,
 	prepValues?: Readonly<Record<string, string>>

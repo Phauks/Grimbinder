@@ -149,7 +149,7 @@ export const characterBuilder = {
 		"We don't understand the setup text “{clause}”. Use “Add a setup change” instead.",
 	'character-builder.problem.id-invalid': 'Its ID needs at least one letter or digit.',
 	'character-builder.problem.id-official':
-		'An official character has this ID. Scripts with that character will use this one instead.',
+		'The game has a character with this ID. Scripts with that character will use this one instead.',
 	'character-builder.download': 'Download character JSON',
 	'character-builder.open': 'Open a saved character',
 	'character-builder.openTitle': 'Open a saved character',

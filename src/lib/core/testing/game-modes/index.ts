@@ -1,6 +1,6 @@
 /**
  * The game modes our Wildheart account has in the Workshop, as the tests play them: each is
- * the file as it was published (Trevor, 2026-12-25: "Game modes should be their own workshop
+ * the file as it was published, on Last Orders' characters (Trevor, 2026-12-25: "Game modes should be their own workshop
  * item"). The app ships none and knows none by its id; e2e tests add them to a device with
  * `addGameModes`.
  */
