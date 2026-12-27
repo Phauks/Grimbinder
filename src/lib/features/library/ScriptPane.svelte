@@ -27,12 +27,25 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-	import { loadScriptText, type GameData } from '#lib/core/data/index.ts';
+	import {
+		loadScript,
+		loadScriptText,
+		type GameData,
+		type LoadedScript
+	} from '#lib/core/data/index.ts';
 	import { scriptGame } from '#lib/core/data/script-game.ts';
-	import { chooseScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
+	import {
+		chooseScript,
+		currentScript,
+		recentScripts
+	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { relaxJson } from '#lib/core/data/relaxed-json.ts';
-	import { sameScript, type VariationOf } from '#lib/features/scripts/saved-scripts.ts';
+	import {
+		sameScript,
+		type ScriptSource,
+		type VariationOf
+	} from '#lib/features/scripts/saved-scripts.ts';
 	import { findSaved } from '#lib/features/scripts/script-providers.ts';
 	import ScriptView from '#lib/features/scripts/ScriptView.svelte';
 	import { shareTargetFor } from '#lib/features/scripts/share-codes.ts';
@@ -44,7 +57,7 @@
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
-	import { MAX_ITEM_NAME } from './library-labels.ts';
+	import { libraryKey, MAX_ITEM_NAME } from './library-labels.ts';
 	import { libraryLabels } from './library-labels.svelte.ts';
 	import VariationChanges from './VariationChanges.svelte';
 	import ChangeKind from './ChangeKind.svelte';
@@ -73,6 +86,9 @@
 	let converting = $state(false);
 	/** A converter in the Library knows its characters (Trevor, 2026-12-24). */
 	const convertible = $derived(libraryConverters.list.some((c) => converts(c, row.shareable.json)));
+
+	/** No game on this device has its characters. */
+	const needsGame = $derived(!!data && !!loadScript(row.shareable.json, data).unknown);
 
 	/**
 	 * The version shown: the saved one, or another version on its site picked in the details
@@ -104,6 +120,12 @@
 		} finally {
 			saving = false;
 		}
+	}
+
+	async function saveConverted(script: LoadedScript, source: ScriptSource) {
+		await chooseScript(script, source);
+		const saved = currentScript.saved;
+		if (saved && saved.scriptId !== 'unsaved') onchanged?.(libraryKey({ json: saved.json }));
 	}
 
 	/** The Script builder opens a saved script from its id in the hash (never sent to the server). */
@@ -263,9 +285,20 @@
 			};
 			return { main: save, edit, more: [play, print, share] };
 		}
+		const convert: MenuEntry[] = convertible
+			? [
+					{
+						value: 'convert',
+						label: t('converters.action'),
+						icon: 'convert',
+						onSelect: () => (converting = true)
+					}
+				]
+			: [];
 		return {
-			main: play,
-			edit,
+			// One for a game this device doesn't have can be converted, not played.
+			main: needsGame ? (convert[0] ?? play) : play,
+			edit: needsGame ? { ...edit, disabled: true } : edit,
 			more: [
 				entry('rename', () => (renaming = true)),
 				print,
@@ -276,16 +309,7 @@
 				entry('publish', () => (publishing = true), !editable || Boolean(editable.edition)),
 				languagesEntry(row.key, !editable || Boolean(editable.edition)),
 				entry('changeKind', () => (changingKind = true)),
-				...(convertible
-					? [
-							{
-								value: 'convert',
-								label: t('converters.action'),
-								icon: 'convert' as const,
-								onSelect: () => (converting = true)
-							}
-						]
-					: []),
+				...(needsGame ? [] : convert),
 				...following,
 				{
 					value: 'report',
@@ -367,7 +391,7 @@
 		json={row.shareable.json}
 		source={row.shareable.source}
 		{data}
-		onconverted={onchanged}
+		onconverted={(script, source) => void saveConverted(script, source)}
 	/>
 {/if}
 

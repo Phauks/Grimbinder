@@ -684,10 +684,8 @@
 	load={() => import('./ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
 	result={checking?.result}
-	onconfirm={() => {
-		const script = checking?.result.script;
-		if (script && checking) void save(script, checking.source);
-	}}
+	source={checking?.source}
+	onconfirm={(script, source) => void save(script, source)}
 />
 
 <!-- An overlay, so the page never moves while something is dragged over it. -->

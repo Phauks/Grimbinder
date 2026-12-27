@@ -132,3 +132,10 @@ export function readEnum<T extends string>(
 	}
 	return value as T;
 }
+
+/** Text fields that should be strings, with the repair for numbers and the like. */
+export function coerceString(value: unknown): string | undefined {
+	if (typeof value === 'string') return value;
+	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+	return undefined;
+}
