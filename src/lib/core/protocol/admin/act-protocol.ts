@@ -205,8 +205,7 @@ export interface StoredLogLine {
 }
 
 /** Where an action came from: an admin signed in, an admin's API key, or the app by itself. */
-export const LOG_SOURCES = ['person', 'key', 'app'] as const;
-export type LogSource = (typeof LOG_SOURCES)[number];
+export type LogSource = 'person' | 'key' | 'app';
 export const sourceOf = ({ admin, action }: Pick<StoredLogLine, 'admin' | 'action'>): LogSource =>
 	admin === undefined ? 'app' : action === 'key-status' ? 'key' : 'person';
 

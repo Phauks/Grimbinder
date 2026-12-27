@@ -5,7 +5,6 @@ import { goTo, menuAt } from './shell.ts';
 import { accountMade } from './sign-in.ts';
 import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
-import { openTab } from './tabs.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
@@ -139,7 +138,7 @@ test('an admin clears a profile and suspends its account, and the person is told
 	await expect(page.getByTestId('flavour-text')).toHaveText('None');
 	await expect(suspended).toBeHidden();
 
-	// What was done is on the account, and in the admin log.
+	// What was done is on the account.
 	await row(/^What admins did/).tap();
 	const acts = admin.getByRole('dialog', { name: 'What admins did' });
 	await expect(acts.getByRole('listitem')).toHaveCount(2);
@@ -159,21 +158,45 @@ test('an admin clears a profile and suspends its account, and the person is told
 	});
 	await admin.goto('/server');
 	await expect(admin.getByRole('tab', { name: 'Backups 1' })).toBeVisible();
-	// Who did it and how, with the account a tap away; nothing the app does by itself is about them.
+
+	await admin.context().close();
+});
+
+// Trevor, 2026-12-27: "log all admin actions and sources (user, api, etc)". What each action
+// records is tested in worker/admin-log.test.ts.
+test('the admin log says who did what and how, and filters', async ({
+	page,
+	browser
+}, testInfo) => {
+	const { email, name } = await someone(page, testInfo);
+	const admin = await adminPage(browser, testInfo);
+	await signIn(admin, listedAdmin(testInfo, 30));
+	await goTo(admin, 'Admin', 'Accounts');
+	const { details, row } = await openAccount(admin, { email, name });
+	await row(/^Sign out everywhere/).tap();
+	await admin
+		.getByRole('alertdialog', { name: 'Sign out every device?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(details).toContainText('On 0 devices now');
+
+	await admin.goto('/server');
 	await goTo(admin, 'Admin', 'Admin log');
 	const log = admin.getByTestId('admin-log');
-	const lifted = log.locator('tr', { hasText: 'Suspension lifted' }).first();
-	await expect(lifted).toContainText('Signed in');
+	const done = log.getByRole('button', { name: 'Signed out everywhere' });
+	await expect(done.first()).toBeVisible();
 	expect(await crampedTables(admin)).toEqual([]);
-	await openTab(admin, 'Automatic');
-	await expect(lifted).toHaveCount(0);
-	await openTab(admin, 'Signed in');
-	const popover = await openFilter(log, 'About');
-	await popover.getByLabel('Search About', { exact: true }).fill(name);
-	await popover.getByRole('button', { name: 'Close' }).tap();
-	await expect(log.getByRole('rowheader')).toHaveCount(2);
-	await lifted.getByRole('button', { name: 'Suspension lifted' }).tap();
-	const entry = admin.getByRole('dialog', { name: 'Suspension lifted' });
+	const sources = await openFilter(log, 'Source');
+	await sources.getByLabel('Signed in', { exact: true }).tap();
+	await sources.getByRole('button', { name: 'Close' }).tap();
+	const about = await openFilter(log, 'About');
+	await about.getByLabel('Search About', { exact: true }).fill(name);
+	await about.getByRole('button', { name: 'Close' }).tap();
+	await expect(log.getByRole('rowheader')).toHaveCount(1);
+
+	// A row opens the rest of it, with the account one press away.
+	await done.tap();
+	const entry = admin.getByRole('dialog', { name: 'Signed out everywhere' });
 	await expect(entry).toContainText('Signed in');
 	await entry.getByRole('link', { name }).tap();
 	await expect(admin.getByTestId('admin-account-username')).toHaveText(name);

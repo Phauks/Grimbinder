@@ -83,20 +83,12 @@ export function aboutWords(line: LogLine): string {
 	return report === undefined ? (key ?? t('common.none')) : t('act.report', { id: report });
 }
 
-/** Who did it: an admin, an admin's key by its name, or the app. */
-export function byWords(line: LogLine): string {
-	const source = sourceOf(line);
-	if (source === 'app') return t('admin-log.theApp');
-	return source === 'key' && line.key ? line.key : nameWords(line.adminName ?? null);
-}
+/** Who did it: an admin, themselves or with their key, or the app. */
+export const byWords = (line: LogLine): string =>
+	sourceOf(line) === 'app' ? t('admin-log.theApp') : nameWords(line.adminName ?? null);
 
-/** How they did it: signed in, with whose key, or by itself. */
-export function sourceWords(line: LogLine): string {
-	const source = sourceOf(line);
-	return source === 'key'
-		? t('admin-log.keyOf', { name: nameWords(line.adminName ?? null) })
-		: t(`admin-log.source.${source}`);
-}
+/** How they did it: signed in, with an API key, or by itself. */
+export const sourceWords = (line: LogLine): string => t(`admin-log.source.${sourceOf(line)}`);
 
 export const untilWords = (until: number | null): string =>
 	until === null
