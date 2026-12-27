@@ -260,7 +260,7 @@ export const FONT_ROLE_INFO: Record<FontRole, FontRoleInfo> = {
 		label: 'Ability and rules text',
 		description:
 			'Ability text, clashes, Storyteller night text and pre-day reminders, on reference cards and in the game.',
-		sample: 'Each night, choose a player: they are poisoned.',
+		sample: 'Each night, choose a player: they sleep until dawn.',
 		length: 'running'
 	},
 	player: {

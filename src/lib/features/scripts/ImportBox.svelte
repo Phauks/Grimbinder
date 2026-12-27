@@ -71,7 +71,6 @@
 	import TakePhotoButton from './TakePhotoButton.svelte';
 	import { isPdf } from './pdf-reader.ts';
 	import { describeFile, failureText, importLog } from './import-log.svelte.ts';
-	import { resolveLink } from './script-links.ts';
 	import { sharedRefFromHash } from './share.ts';
 
 	/**
@@ -422,14 +421,16 @@
 	/** Loaded when a link or file is first given, so New game opens without it. */
 	const fetching = () => import('./fetch-script.ts');
 
-	function isLink(typed: string): boolean {
-		return /^https?:\/\//i.test(typed.trim()) || resolveLink(typed).kind === 'connector';
-	}
-
+	/** A link, or an address typed without its https:// when it is a script on a site we read. */
 	async function fromText(typed: string): Promise<FetchedScript> {
-		return isLink(typed)
-			? (await fetching()).fetchLinkTarget(resolveLink(typed), typed)
-			: { text: typed, source: { kind: 'paste' } };
+		const text = typed.trim();
+		const link = /^https?:\/\//i.test(text);
+		if (link || /^[\w.-]+\.[a-z]{2,}\/\S*$/i.test(text)) {
+			const { fetchLinkTarget, linkTarget } = await fetching();
+			const target = await linkTarget(text);
+			if (link || target.kind === 'connector') return fetchLinkTarget(target, text);
+		}
+		return { text: typed, source: { kind: 'paste' } };
 	}
 
 	async function pasteFromClipboard() {

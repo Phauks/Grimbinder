@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { botcScriptSource } from '#lib/core/testing/site-source.ts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { botcScriptSource, outsideSites } from '#lib/core/testing/site-source.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { isFromLink, linkedLine, linkedScripts, linkedSite } from './linked-scripts.ts';
 
 const BOOZLING = 'https://www.botcscripts.com/script/173';
 const DRIVE = 'https://drive.google.com/file/d/contempt-file/view';
+
+beforeAll(() => outside.show({ games: [], sites: [...outsideSites] }));
 
 describe('scripts a collection links to', () => {
 	it('know their place in a published collection, for the ones only our server can fetch', () => {

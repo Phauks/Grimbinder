@@ -404,6 +404,11 @@ export const CONNECTOR_GUIDE: FileGuide = {
 					optional: true,
 					about:
 						'For a list that only names its scripts: the address of one script’s JSON, with {id} where its id goes. Needs id in fields.'
+				},
+				formerly: {
+					type: 'text',
+					optional: true,
+					about: 'The site’s old address, such as "old.example", so links to it still open.'
 				}
 			})
 		),

@@ -6,10 +6,9 @@ import { driveFileId } from '#lib/core/data/drive-file.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import type { BundleScript } from '#lib/core/workshop/bundle-file.ts';
 import { fetchDriveScript } from '#lib/features/workshop/workshop-api.ts';
-import { fetchLinkTarget, type FetchedScript } from './fetch-script.ts';
+import { fetchFromLink, type FetchedScript } from './fetch-script.ts';
 import { linkedSite, type LinkedScript } from './linked-scripts.ts';
 import { ScriptFetchError } from './script-fetch-error.ts';
-import { resolveLink } from './script-links.ts';
 import { nameFromListing } from './script-names.ts';
 import type { ScriptListing } from './script-providers.ts';
 
@@ -24,7 +23,7 @@ export async function fetchLinked({ name, link, from }: LinkedScript): Promise<F
 			source: { kind: 'link', url: link }
 		};
 	}
-	return fetchLinkTarget(resolveLink(link), link);
+	return fetchFromLink(link);
 }
 
 /** It as a row the script's details show, before it has loaded. */

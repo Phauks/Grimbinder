@@ -23,7 +23,7 @@ import { addGameFiles } from './game-files.ts';
 import { chooseGame, pickOption } from './new-game.ts';
 import { goTo, mainGame, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
-import { answerSite, BOTC, botcAnswer } from './script-sites.ts';
+import { answerSite, BOTC, botcAnswer, sitesInWorkshop } from './script-sites.ts';
 
 /** Version n.0's number: each publish here is for everyone unless it says otherwise. */
 const V = (n: number) => n * FIRST_VERSION;
@@ -1910,6 +1910,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 		file: { ...game.file, id: 'sorted-wolves', name: wolves }
 	});
 
+	await sitesInWorkshop(page);
 	await page.goto('/workshop/categories');
 	// A game published a moment ago has no cards of its own.
 	await page.getByRole('link', { name: wolves }).tap();
@@ -1920,7 +1921,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
 	await page
 		.getByTestId('workshop-categories')
-		.getByRole('link', { name: /^Blood on the Clocktower/ })
+		.getByRole('link', { name: /^Clocktower/ })
 		.tap();
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
 	const row = page.getByTestId('workshop-table').getByText(name, { exact: true });
@@ -2304,6 +2305,7 @@ async function linkedCup(browser: Browser) {
 		'outlaw'
 	];
 	// BotC Scripts isn't in the Library: the app asks its public connector.
+	await sitesInWorkshop(page);
 	const versions = { '1.0.0': script('Boozling', 'saloonowner') };
 	await answerSite(page, BOTC, (asked) =>
 		botcAnswer(asked, [{ number: 42, name: 'Boozling', author: 'Lau', versions }])

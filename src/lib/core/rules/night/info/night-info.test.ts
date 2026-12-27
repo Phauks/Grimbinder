@@ -1275,7 +1275,7 @@ describe('custom characters', () => {
 			id: 'gravewatcher',
 			name: 'Grave Watcher',
 			team: 'townsfolk',
-			ability: 'Each night*, you learn how many dead players are evil.',
+			ability: 'Each night*, you count the evil players among the dead.',
 			rules: { answers: { question: 'evil-dead' } }
 		});
 		const { game: g, seats } = castGame(['cardcounter', 'outlaw', 'apothecary'], (s) => ({

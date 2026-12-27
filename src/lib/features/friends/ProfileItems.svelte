@@ -8,7 +8,7 @@
 		type ProfileGame,
 		type ProfileScript
 	} from '#lib/core/workshop/profile-games.ts';
-	import { BOTC_SCRIPTS_GAME } from '#lib/core/workshop/other-makers-games.ts';
+	import { NUMBERED_LINKS_GAME } from '#lib/core/connectors/numbered-links.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { libraryKey } from '#lib/features/library/library-labels.ts';
@@ -50,7 +50,7 @@
 	 */
 	async function gameOf(hash: string): Promise<string> {
 		const ref = sharedRefFromHash(hash);
-		if (ref?.kind === 'botcscripts') return BOTC_SCRIPTS_GAME;
+		if (ref?.kind === 'botcscripts') return NUMBERED_LINKS_GAME;
 		if (ref?.kind !== 'inline') return workshopGame(DEFAULT_GAME);
 		try {
 			const json = await decodeSharedScript(ref.payload);

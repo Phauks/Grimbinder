@@ -5,6 +5,7 @@
 import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { fetchItems } from './workshop-api.ts';
+import { outside } from './outside.svelte.ts';
 import { workshopBlocked } from './workshop-blocked.svelte.ts';
 
 class WorkshopList {
@@ -31,7 +32,7 @@ class WorkshopList {
 		this.status = 'loading';
 		try {
 			// Together, so nothing shows and then goes.
-			[this.#all] = await Promise.all([fetchItems(), workshopBlocked.load()]);
+			[this.#all] = await Promise.all([fetchItems(), workshopBlocked.load(), outside.load()]);
 			this.error = '';
 			this.status = 'ready';
 		} catch (e) {

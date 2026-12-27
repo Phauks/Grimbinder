@@ -722,7 +722,7 @@ describe('custom characters', () => {
 			id: 'martyr',
 			name: 'Martyr',
 			team: 'outsider',
-			ability: 'If you die by execution, your team loses.',
+			ability: 'Your team loses when you are executed.',
 			rules: { gameEnd: { ends: [{ kind: 'executed-loses' }] } }
 		};
 		const { game, seats, all } = custom(

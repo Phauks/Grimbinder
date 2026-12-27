@@ -163,7 +163,7 @@ describe('a vote on a nomination', () => {
 	});
 
 	it('opens with no nominator when the Storyteller nominates, not with an unknown one', () => {
-		// Presiding Officer: "Only the Storyteller can nominate."
+		// Presiding Officer: nominations are the Storyteller’s alone.
 		const r = open({ nominator: undefined });
 		expect(playerView(r, 'ana').nominationVote).toMatchObject({ nominee: 's2' });
 		expect(r.nominationVote).not.toHaveProperty('nominator');

@@ -4,8 +4,8 @@
  * The collection only names it, credits its author and says where it is
  * (`core/workshop/bundle-file.ts`).
  */
-import { knownSite } from '#lib/core/connectors/known-sites.ts';
 import type { BundleFile, BundleScript } from '#lib/core/workshop/bundle-file.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import type { ScriptSource } from './saved-scripts.ts';
@@ -34,7 +34,7 @@ export function linkedSite(link: string): string {
 	const item = target.kind === 'connector' ? target.item : '';
 	return (
 		libraryConnectors.get(item)?.file.name ??
-		knownSite(item)?.name ??
+		(item ? outside.site(item)?.name : undefined) ??
 		new URL(link).hostname.replace(/^www\./, '')
 	);
 }

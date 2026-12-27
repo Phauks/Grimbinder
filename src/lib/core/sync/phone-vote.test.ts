@@ -176,7 +176,7 @@ describe('whom players may nominate from their own devices', () => {
 	});
 
 	it('leaves nominating to the Storyteller while a Presiding Officer the town knows is alive', () => {
-		// Presiding Officer: "Only the Storyteller can nominate."
+		// Presiding Officer: nominations are the Storyteller’s alone.
 		const s = scenario(['presidingofficer', ...cast]);
 		expect(offer(s)?.by).toEqual([]);
 		// They never open to players, so none is told to wait.

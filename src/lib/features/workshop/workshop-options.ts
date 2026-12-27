@@ -6,10 +6,10 @@ import {
 	type WorkshopAge,
 	type WorkshopChart
 } from '#lib/core/workshop/workshop-charts.ts';
-import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { SearchKind } from './search-kind.ts';
+import { outside } from './outside.svelte.ts';
 import { workshopList } from './workshop-list.svelte.ts';
 
 /** A to Z by the name shown, in the reader's language (Trevor, 2026-12-25). */
@@ -27,7 +27,7 @@ export function gameOptions(): { value: string; label: string }[] {
 	return [
 		{ value: 'all', label: t('workshop.games.all') },
 		...[
-			...[...OTHER_MAKERS_GAMES].map(([value, label]) => ({ value, label })),
+			...outside.games.map((id) => ({ value: id, label: outside.gameName(id) ?? id })),
 			...workshopList.games.map(({ id, name }) => ({ value: id, label: name }))
 		].sort(byLabel)
 	];

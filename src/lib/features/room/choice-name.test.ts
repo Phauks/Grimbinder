@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { choiceName, mixesGames } from './choice-name.ts';
 
 const parts = {
@@ -31,6 +32,7 @@ describe('a room vote choice’s name', () => {
 	});
 
 	it('names the game of a choice of only rules on a ballot of more than one game', () => {
+		outside.show({ games: [{ id: 'botc', name: 'Clocktower' }], sites: [] });
 		const ballot = [
 			{ game: 'botc', script: 'tb', rules: ['plus-one'] },
 			{ game: 'botc', mode: 'sushi-buffet', rules: [] },
@@ -42,7 +44,7 @@ describe('a room vote choice’s name', () => {
 		expect(ballot.map((c) => choiceName(c, parts, true))).toEqual([
 			'First Round · +1',
 			'Sushi Buffet (Beta)',
-			'Blood on the Clocktower · +1',
+			'Clocktower · +1',
 			'Classic Werewolf',
 			'Mafia'
 		]);

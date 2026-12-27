@@ -8,7 +8,7 @@
  * `siteVersions.load(ref)` and `siteVersions.get(ref)` give the list, and `siteTarget(ref,
  * version)` loads one of them.
  */
-import { knownSite } from '#lib/core/connectors/known-sites.ts';
+import { outside } from '#lib/features/workshop/outside.svelte.ts';
 import { fetchSiteScript } from '#lib/features/workshop/workshop-api.ts';
 import { libraryConnectors } from './library-connectors.svelte.ts';
 import type { ScriptSource } from './saved-scripts.ts';
@@ -39,8 +39,8 @@ export function siteScript(
 ): { ref: SiteRef; version: string } | undefined {
 	if (source?.kind !== 'connector' || source.number === undefined) return undefined;
 	const { item, number, version } = source;
-	// A connector taken out of the Library is asked nothing more, unless the app knows its site.
-	const asks = libraryConnectors.get(item)?.file.versions ?? knownSite(item)?.versions;
+	// A connector taken out of the Library is asked nothing more, unless it is still in the Workshop.
+	const asks = libraryConnectors.get(item)?.file.versions ?? outside.site(item)?.versions;
 	return version && asks ? { ref: { item, number }, version } : undefined;
 }
 

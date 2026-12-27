@@ -167,10 +167,8 @@ export const profileScripts = {
 	async checkForUpdate(entry: ProfileScriptEntry): Promise<ProfileScript | undefined> {
 		const { source } = entry.script;
 		// Loaded now: every screen loads this module, and few people check a script online.
-		const [{ fetchLinkTarget }, { resolveLink }] = await Promise.all([
-			import('#lib/features/scripts/fetch-script.ts'),
-			import('#lib/features/scripts/script-links.ts')
-		]);
+		const { fetchFromLink, fetchLinkTarget } =
+			await import('#lib/features/scripts/fetch-script.ts');
 		let fetched: FetchedScript;
 		if (source.kind === 'connector') {
 			const { item, number, id } = source;
@@ -178,7 +176,7 @@ export const profileScripts = {
 			if (!ref) return undefined;
 			fetched = await fetchLinkTarget({ kind: 'connector', item, ...ref }, '');
 		} else if (source.kind === 'link') {
-			fetched = await fetchLinkTarget(resolveLink(source.url), source.url);
+			fetched = await fetchFromLink(source.url);
 		} else {
 			return undefined;
 		}

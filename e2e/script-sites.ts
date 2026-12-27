@@ -1,5 +1,9 @@
 import type { Page, Route } from '@playwright/test';
-import { BOTC_SCRIPTS } from '../src/lib/core/connectors/known-sites.ts';
+import { outsideSites } from '../src/lib/core/testing/site-source.ts';
+import {
+	WORKSHOP_OUTSIDE_API,
+	type WorkshopOutside
+} from '../src/lib/core/workshop/workshop-outside.ts';
 import type { ConnectorEntry, ConnectorFile } from '../src/lib/core/connectors/connector-file.ts';
 
 /**
@@ -13,13 +17,13 @@ export interface Site {
 
 /** BotC Scripts: searched page by page, with votes, numbers and versions. */
 export const BOTC: Site = {
-	item: BOTC_SCRIPTS.item,
+	item: outsideSites[0].item,
 	file: {
 		id: 'connector-botcscripts-com',
 		name: 'BotC Scripts',
 		reads: 'scripts',
 		url: 'https://www.botcscripts.com/api/scripts/',
-		fields: { ...BOTC_SCRIPTS.fields, likes: 'score' },
+		fields: { ...outsideSites[0].fields, likes: 'score' },
 		search: {
 			page: 'page',
 			words: 'search',
@@ -76,6 +80,15 @@ export async function haveSites(page: Page, ...sites: Site[]) {
 		},
 		{ key: LIBRARY_KEY, list, once: `e2e:sites:${++calls}` }
 	);
+}
+
+/** The Workshop's own connectors and converter say how sites' links read and what a game is called. */
+export async function sitesInWorkshop(page: Page) {
+	const json: WorkshopOutside = {
+		games: [{ id: 'botc', name: 'Clocktower' }],
+		sites: [...outsideSites]
+	};
+	await page.route(`**${WORKSHOP_OUTSIDE_API}`, (route) => route.fulfill({ json }));
 }
 
 /** What a site's connector answers, given what the app asked. */

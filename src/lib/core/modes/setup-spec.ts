@@ -117,10 +117,7 @@ const POOL = about(
 			}
 		),
 		kind('per-town', 'One script per town (towns).', {
-			scripts: about(
-				'Each town’s script, loaded from its page (BotC Scripts links work). Empty: chosen on New game.',
-				LINKS
-			)
+			scripts: about('Each town’s script, loaded from its page. Empty: chosen on New game.', LINKS)
 		})
 	)
 );

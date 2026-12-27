@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { OTHER_MAKERS_GAMES } from '#lib/core/workshop/other-makers-games.ts';
 	import { gameTotals } from '#lib/core/workshop/workshop-categories.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
+	import { outside } from './outside.svelte.ts';
 	import { workshopList } from './workshop-list.svelte.ts';
 	import { categoryName } from './workshop-names.ts';
 
@@ -15,7 +15,7 @@
 	 */
 	onMount(() => void workshopList.load());
 
-	const games = $derived([...OTHER_MAKERS_GAMES.keys(), ...workshopList.games.map((g) => g.id)]);
+	const games = $derived([...outside.games, ...workshopList.games.map((g) => g.id)]);
 	const cards = $derived(
 		[...gameTotals(workshopList.items, games)].map(([game, total]) => ({
 			href: resolve('/workshop/categories/[game]', { game }),
