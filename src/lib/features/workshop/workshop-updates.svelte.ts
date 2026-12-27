@@ -27,6 +27,12 @@ export interface UpdateRow {
 	notes: string;
 }
 
+/** Who follows `updateLatest`: what it found, then each item as it ends. */
+export interface UpdateProgress {
+	found(rows: readonly UpdateRow[]): void;
+	done(id: string, updated: boolean): void;
+}
+
 /** Downloads an item into the Library, after what it needs that isn't there yet. */
 export async function addWithNeeds(
 	{ id, kind }: Pick<WorkshopItem, 'id' | 'kind'>,
@@ -107,18 +113,22 @@ export const updates = new Updates();
  * updating them the way Steam Workshop does); kept ones stay. How many were updated. A game in
  * progress keeps the mode it started with (`modeOfRecord`), so nothing changes mid-game.
  */
-export async function updateLatest(): Promise<number> {
+export async function updateLatest(progress?: UpdateProgress): Promise<number> {
 	if (libraryDownloads().every((d) => d.kept)) return 0;
 	await updates.load();
+	const latest = updates.rows.filter((row) => !isKept(row.id));
+	progress?.found(latest);
 	let updated = 0;
-	for (const row of updates.rows) {
-		if (isKept(row.id)) continue;
+	for (const row of latest) {
+		let done = true;
 		try {
 			await updates.update(row.id);
 			updated += 1;
 		} catch {
 			// Left for Updates, where it shows with its own Update button.
+			done = false;
 		}
+		progress?.done(row.id, done);
 	}
 	return updated;
 }

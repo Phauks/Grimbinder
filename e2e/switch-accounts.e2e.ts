@@ -124,7 +124,7 @@ test('signing out of one moves to the other, and of all signs the device out', a
 	const out = page.waitForEvent('load');
 	await page.getByRole('button', { name: 'Sign out of all' }).tap();
 	await out;
-	await expect((await theMenu(page)).getByTestId('nav-account')).toContainText('Sign in');
+	await expect((await theMenu(page)).getByTestId('nav-account')).toContainText('Sign In');
 });
 
 /** Each account's own picture, chosen on its Profile. */

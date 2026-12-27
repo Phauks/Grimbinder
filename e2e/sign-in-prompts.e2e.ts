@@ -82,15 +82,15 @@ test('an action that needs an account goes on once signed in', async ({ page }) 
 	await ownNetwork(page);
 	await page.goto('/join#public');
 	const schedule = page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game');
-	await expect(page).toHaveTitle(/^Join game/);
+	await expect(page).toHaveTitle(/^Join Game/);
 	await schedule.tap();
 	await expectSignIn(page, '/join#public');
-	await expect(page).toHaveTitle(/^Sign in/);
+	await expect(page).toHaveTitle(/^Sign In/);
 	// Without signing in, back where they were with nothing opened.
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join#public$/);
 	await expect(schedule).toBeFocused();
-	await expect(page).toHaveTitle(/^Join game/);
+	await expect(page).toHaveTitle(/^Join Game/);
 	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
 
 	await schedule.tap();

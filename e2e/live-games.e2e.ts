@@ -40,7 +40,7 @@ test('an admin lists the open rooms and watches one read-only, and the room says
 
 	await signIn(admin, listedAdmin(testInfo, 3));
 	// Only admins have it, in the menu's Admin group.
-	await goTo(admin, 'Admin', 'Live games');
+	await goTo(admin, 'Admin', 'Live Games');
 	await expect(admin).toHaveURL(/\/live-games$/);
 	const row = admin.getByTestId('live-games').locator('tr', { hasText: shown });
 	await expect(row).toContainText('First Round');
@@ -189,7 +189,7 @@ test('Live games tells a finished game from one going on, and Game history keeps
 	expect(await crampedTables(admin)).toEqual([]);
 
 	// Game history, in the menu's Admin group, keeps the finished game with no names in it.
-	await goTo(admin, 'Admin', 'Game history');
+	await goTo(admin, 'Admin', 'Game History');
 	await expect(admin).toHaveURL(/\/game-history$/);
 	const games = admin.getByTestId('game-history-games');
 	const game = games.locator('tr', { hasText: shown });

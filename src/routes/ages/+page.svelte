@@ -74,10 +74,10 @@
 </script>
 
 <svelte:head>
-	<title>Age requirements · {APP_NAME}</title>
+	<title>Age Requirements · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Age requirements" legal>
+<Page title="Age Requirements" legal>
 	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">

@@ -2,8 +2,8 @@ import { APP_NAME } from '#lib/core/brand.ts';
 
 /** The Character builder page (src/lib/features/character-builder). */
 export const characterBuilder = {
-	'character-builder.pageTitle': `Character builder · ${APP_NAME}`,
-	'character-builder.heading': 'Character builder',
+	'character-builder.pageTitle': `Character Builder · ${APP_NAME}`,
+	'character-builder.heading': 'Character Builder',
 	'character-builder.character': 'Character',
 	'character-builder.name': 'Name',
 	'character-builder.game': 'Game',

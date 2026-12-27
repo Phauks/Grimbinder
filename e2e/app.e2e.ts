@@ -64,7 +64,7 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 	const places = {
 		// Status opens its own site, with a new-tab mark.
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
-		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules'],
+		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules'],
 		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
 	} as const;
 	let menu;
@@ -304,7 +304,7 @@ test('the menu links Security and rules, whose button opens a private security r
 	page
 }) => {
 	await page.goto('/');
-	await goTo(page, 'Legal', 'Security and rules');
+	await goTo(page, 'Legal', 'Security and Rules');
 	await expect(page).toHaveURL(/\/security$/);
 	await expect(page.getByRole('heading', { name: 'Security and rules', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
