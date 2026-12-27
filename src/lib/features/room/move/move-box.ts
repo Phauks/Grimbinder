@@ -7,7 +7,7 @@ import { summariseSavedGame } from '#lib/core/engine/persistence.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { match } from '$app/paths';
 import { AGES } from '#lib/core/ages.ts';
-import type { Bringing } from '#lib/core/sync/room-move.ts';
+import type { Bringing } from '#lib/core/sync/room-move-links.ts';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { firstOpen } from '#lib/features/account/first-open.svelte.ts';
 import { termsAccepted, termsAcceptedBefore } from '#lib/features/account/guest-terms.svelte.ts';

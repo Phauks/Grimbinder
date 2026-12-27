@@ -6,15 +6,17 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import { moving } from './moving.svelte.ts';
+	import { move } from './moving.svelte.ts';
+	import { comeBack, leave, notNow, yes } from './moving-steps.ts';
 
 	/**
 	 * Over the whole page once someone goes on with their game in our app, or back in their
 	 * browser (moving.svelte.ts), and when a link asks to bring their game to this page.
 	 */
 	const app = ownApp();
+	const { stage, asked, room } = $derived(move.now);
 	const words = $derived.by(() => {
-		switch (moving.stage) {
+		switch (stage) {
 			case 'asks':
 				return t('room.moved.asks');
 			case 'expired':
@@ -28,11 +30,11 @@
 		}
 		return t(app ? 'room.moved.browser' : 'room.moved.app');
 	});
-	const busy = $derived(moving.stage === 'taking');
-	const about = $derived(moving.asked?.about);
+	const busy = $derived(stage === 'taking');
+	const about = $derived(asked?.about);
 	/** The game, so they know it is theirs: where it is up to, who is who, and the room. */
 	const lines = $derived.by(() => {
-		if (!moving.asked) return [];
+		if (!asked) return [];
 		const { game, script, storyteller, seats, seated = 0, now, you, runs } = about ?? {};
 		const people = [
 			storyteller && t('room.storytellerLine', { name: storyteller }),
@@ -42,7 +44,7 @@
 			[now && phaseText(now), seats !== undefined && t('room.tableSize', { seats, seated })],
 			people,
 			[
-				t('room.moved.room', { code: formatRoomCode(moving.asked.code) }),
+				t('room.moved.room', { code: formatRoomCode(asked.code) }),
 				script && game !== script && game
 			]
 		]
@@ -51,7 +53,7 @@
 	});
 	/** What saying yes does that they might not expect. */
 	const notes = $derived.by(() => {
-		const { bringing: { mic, camera } = {}, replaces } = moving.asked ?? {};
+		const { bringing: { mic, camera } = {}, replaces } = asked ?? {};
 		const call = mic && camera ? 'micAndCamera' : mic ? 'mic' : camera ? 'camera' : undefined;
 		return [
 			...(call ? [t(`room.moved.${call}`)] : []),
@@ -65,7 +67,7 @@
 		<AppName />
 		<div class="says" aria-live="polite">
 			<h1 id="moved">{words}</h1>
-			{#if moving.stage === 'asks'}
+			{#if stage === 'asks'}
 				<!-- As tall before the room answers, so the answer moves nothing. -->
 				<div class="game" data-testid="moved-game">
 					{#if about !== undefined}
@@ -82,21 +84,18 @@
 			{#each notes as note (note)}<p>{note}</p>{/each}
 		</div>
 		<div class="ways">
-			{#if moving.stage === 'asks'}
-				<Button variant="accent" disabled={about === undefined} onclick={() => void moving.yes()}
+			{#if stage === 'asks'}
+				<Button variant="accent" disabled={about === undefined} onclick={() => void yes()}
 					>{t('room.moved.here')}</Button
 				>
-				<Button variant="quiet" data-way-back onclick={() => moving.notNow()}
+				<Button variant="quiet" data-way-back onclick={() => notNow()}
 					>{t('room.moved.notNow')}</Button
 				>
 			{:else}
-				<Button
-					variant="accent"
-					disabled={busy || !moving.returns}
-					onclick={() => void moving.comeBack()}
-					>{t(moving.stage === 'closed' ? 'room.moved.anyway' : 'room.moved.back')}</Button
+				<Button variant="accent" disabled={busy || !room} onclick={() => void comeBack()}
+					>{t(stage === 'closed' ? 'room.moved.anyway' : 'room.moved.back')}</Button
 				>
-				<Button variant="quiet" icon="home" data-way-back disabled={busy} onclick={moving.leave}
+				<Button variant="quiet" icon="home" data-way-back disabled={busy} onclick={leave}
 					>{t('room.moved.home')}</Button
 				>
 			{/if}
