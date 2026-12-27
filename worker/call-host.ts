@@ -25,6 +25,7 @@ import { BRAND } from '../src/lib/core/brand.ts';
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { clientAddress, noStore, text } from './http.ts';
+import { giveFile, keepFile } from './kept-files.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
 import { fromWorkflow } from './github-proof.ts';
 import { Sfu, sfuOf, type RealtimeEnv } from './realtime-sfu.ts';
@@ -52,25 +53,13 @@ export async function handleCallProgram(
 	if (!system) return undefined;
 	const key = `call-host/${INSTALLERS[system]}`;
 	if (request.method === 'PUT') {
-		if (!env.BUILD_FILES || !request.body) return text('Nothing to keep', 400);
+		if (!env.BUILD_FILES) return text('Nothing to keep', 400);
 		if (!(await fromWorkflow(request, 'call-host.yml', url.origin)))
 			return text('Not allowed', 403);
-		await env.BUILD_FILES.put(key, request.body);
+		await keepFile(env.BUILD_FILES, key, await request.arrayBuffer());
 		return new Response(null, { status: 204 });
 	}
-	if (request.method !== 'GET' && request.method !== 'HEAD') return text('Method not allowed', 405);
-	const name = `${BRAND.fileSlug}-host.${INSTALLERS[system]}`;
-	const file = await env.BUILD_FILES?.get(key);
-	if (!file) return text('Not found', 404);
-	return new Response(file.body, {
-		headers: {
-			...noStore,
-			'Content-Type': 'application/octet-stream',
-			'Content-Disposition': `attachment; filename="${name}"`,
-			// The Downloads page asks for the size alone (HEAD), before anyone downloads.
-			'Content-Length': String(file.size)
-		}
-	});
+	return giveFile(request, env.BUILD_FILES, key, `${BRAND.fileSlug}-host.${INSTALLERS[system]}`);
 }
 
 export const CALL_HOST_ROUTE = /^\/api\/room\/([^/]+)\/call-host$/;
