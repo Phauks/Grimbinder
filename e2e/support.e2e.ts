@@ -24,7 +24,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 
 	// Its own account on a retry: the first one may hold a thank-you that covers the menu.
 	await signIn(page, listedAdmin(testInfo, testInfo.retry ? 26 : 21));
-	await goTo(page, 'Admin', 'Support us');
+	await goTo(page, 'Admin', 'Support Us');
 	await expect(page).toHaveURL(/\/sponsor$/);
 	const other = page.getByRole('textbox', { name: 'Another amount, one time only' });
 	// Monthly support is one of the offered amounts.

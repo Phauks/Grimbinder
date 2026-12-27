@@ -168,7 +168,7 @@
 									onclick={() => {
 										onChoose?.();
 										installApp.start();
-									}}>{t('settings.installApp')}</Button
+									}}>{t('shell.installApp')}</Button
 								>
 							{/if}
 							<BuildLine />

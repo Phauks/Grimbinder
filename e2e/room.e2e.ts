@@ -3023,7 +3023,7 @@ test('a frame picked while the board is closed is on the seat once it opens @dat
 	}, OLIVE_DEMON);
 	await phone.reload();
 	await told;
-	await goTo(page, 'Play', 'Join game');
+	await goTo(page, 'Play', 'Join Game');
 	await page.getByRole('link', { name: /First Round/ }).tap();
 	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
 	await phoneContext.close();

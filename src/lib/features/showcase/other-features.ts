@@ -155,6 +155,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// On an item's Versions tab, and from Update (Trevor, 2026-12-27).
+				id: 'compare-versions',
+				icon: 'changes',
+				title: 'showcase.compareVersions',
+				line: 'showcase.compareVersionsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
 				id: 'ai-use',
 				icon: 'info',

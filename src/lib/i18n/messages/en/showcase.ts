@@ -207,6 +207,8 @@ export const showcase = {
 	'showcase.versionNumbers': 'Version numbers that say who updates',
 	'showcase.versionNumbersLine':
 		'Say who needs an update: everyone in the game, only the {Host}, or nobody.',
+	'showcase.compareVersions': 'Compare versions',
+	'showcase.compareVersionsLine': 'See what changed in a Workshop item, line by line.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine': 'Each Workshop item says if AI helped make it, and you can filter by that.',
 	'showcase.connectors': 'Connectors',
