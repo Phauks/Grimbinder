@@ -28,8 +28,6 @@ import { reportBox } from './report-box.ts';
 import type { MaintenanceEnv } from './room-maintenance.ts';
 
 const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /** The time looked at, and the bars it is cut into. */
 export interface LoadSpan {
