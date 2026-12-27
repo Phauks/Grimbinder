@@ -2,7 +2,8 @@
  * The nightly job that ends what is kept with a name or a person behind it (Trevor,
  * 2026-12-22, from the GDPR review; the privacy page says the same times): closed reports a
  * year after they closed, requests two years after they came, what admins did after a year, the admins' game history after two
- * years, forum posts two years after their last reply, ratings of a Storyteller after two years,
+ * years, forum posts two years after their last reply, codes admins handed out and who used them a year
+ * after they stopped working, ratings of a Storyteller after two years,
  * and accounts nobody used for two years, after an email. An account with items in the Workshop
  * stays, because other people use them, and so does one that is paid for. It also erases what an
  * admin deleted a week ago (account/closed.ts), and reminds people whose free trial is about to be
@@ -21,6 +22,7 @@ import { friendGroup } from './friends/groups.ts';
 import { gameLedger } from './game-ledger.ts';
 import { paymentProviders } from './payments/providers.ts';
 import { followTrials } from './payments/trials.ts';
+import { promoBook } from './promo/api.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
 
@@ -34,6 +36,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 		['admin log', reportBox(env).dropLog(now - YEAR_MS)],
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
+		['codes', promoBook(env)?.dropBefore(now - YEAR_MS, now)],
 		['group licenses', endGroupLicenses(env, now)],
 		['trials', followTrials(env, now)],
 		['pictures checked', reportBox(env).dropCheckedPictures(now - YEAR_MS)],

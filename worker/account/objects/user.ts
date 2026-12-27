@@ -60,16 +60,17 @@ import {
 	type AccountLook,
 	type LookPicture
 } from './look.ts';
-import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
-import { storedSessions, type AccountKept } from './kept.ts';
+import { helperAsked, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
+import { storedRows, storedSessions, type AccountKept } from './kept.ts';
 import * as gifts from './gifts.ts';
 import { moderate, MODERATION_TABLES, type Moderation } from './moderation.ts';
 import * as plan from './plan-people.ts';
 import { readProfile } from './profile.ts';
+import * as promo from './promo-gifts.ts';
 import { readSessions, setPlace } from './sessions.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import * as subscriptions from './subscriptions.ts';
-import { adultSince, USER_TABLES } from './user-tables.ts';
+import { USER_TABLES } from './user-tables.ts';
 import * as votes from './votes.ts';
 import * as step from './second-step.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
@@ -119,6 +120,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				MODERATION_TABLES,
 				gifts.GIFT_TABLES,
 				plan.PLAN_PEOPLE_TABLES,
+				promo.PROMO_GIFT_TABLES,
 				CLOSING_TABLE
 			].join(';')
 		);
@@ -660,17 +662,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			user: this.user(),
 			privacy: this.privacy(),
 			sessions: storedSessions(await this.sessions('')),
-			subscriptions: await this.subscriptions(),
-			trialAgreed: subscriptions.readTrialYes(this.sql),
-			gifts: { given: gifts.giftsGiven(this.sql), received: gifts.giftsReceived(this.sql) },
-			planPeople: plan.planPeople(this.sql).people,
-			onPlans: plan.onPlans(this.sql),
-			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
-			oldUsernames: oldNames(this.sql, Date.now()),
 			tablePictures: this.files.tablePictures().map((path) => `${SITE_URL}${path}`),
-			helperAsks: readHelperAsks(this.sql),
-			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
+			...storedRows(this.sql, Date.now())
 		};
 	}
 
@@ -695,6 +689,15 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!('receive' in change ? this.user() : this.stored())) return false;
 		gifts.changeGift(this.sql, change, (tell) => moderate(this.sql, { tell }));
 		return true;
+	}
+
+	/** Pro or space from a code (promo-gifts.ts); true when Pro started. */
+	async promo(gift: promo.PromoGift): Promise<boolean> {
+		return !!this.user() && promo.givePromo(this.sql, gift, (tell) => moderate(this.sql, { tell }));
+	}
+
+	async promoState(use?: string): Promise<promo.PromoState> {
+		return promo.promoStateOf(this.sql, this.user(), use);
 	}
 
 	async giftOrders(): Promise<string[]> {

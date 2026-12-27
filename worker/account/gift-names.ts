@@ -31,14 +31,15 @@ export async function giftNames(
 /**
  * An account as it is sent out, with the username each friend who gave it Pro has now. Its own
  * storage keeps only their account id, so a name someone changed or deleted never lingers with
- * anyone else.
+ * anyone else. A code's name, which is for admins, is left out.
  */
 export async function withGiverNames<T extends FromFriends>(env: Env, user: T): Promise<T> {
-	const { given, onPlan, gift, notices } = user;
+	const { onPlan, gift, notices } = user;
+	const given = user.given?.fromCode ? { ...user.given, reason: '' } : user.given;
 	const from = (it: object | undefined) =>
 		it && 'from' in it && typeof it.from === 'string' ? it.from : undefined;
 	const ids = [given, onPlan, gift, ...(notices ?? [])].map(from).filter((id) => id !== undefined);
-	if (!ids.length) return user;
+	if (!ids.length) return { ...user, ...(given && { given }) };
 	const names = await giftNames(env, user.id, ids);
 	const named = <G extends object>(it: G): G => {
 		const id = from(it);

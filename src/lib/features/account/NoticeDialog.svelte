@@ -51,13 +51,14 @@
 			);
 		}
 		if ('closedGroup' in notice) return t('account.notice.groupClosed');
-		const { action, group, from, shared, support } = notice;
+		const { action, group, from, shared, support, fromCode } = notice;
 		if (support && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Support`);
 		if (from !== undefined && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}${shared ? 'Shared' : 'Gift'}`, {
 				name: from || t('plans.gifts.friend')
 			});
+		if (fromCode) return t('account.notice.give-proCode');
 		if (group && (action === 'give-pro' || action === 'take-pro'))
 			return t(`account.notice.${action}Group`, { group });
 		return t(`account.notice.${action}`);
@@ -155,6 +156,11 @@
 									})
 								: t('account.notice.giftWaits', { length: giftLength(notice.months) })}
 						</dd>
+					</dl>
+				{:else if notice.fromCode}
+					<dl>
+						<dt>{t('account.notice.howLong')}</dt>
+						<dd>{givenWords({ until: notice.until ?? null })}</dd>
 					</dl>
 				{:else if notice.reason}
 					<dl>

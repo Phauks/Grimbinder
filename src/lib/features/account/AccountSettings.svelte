@@ -312,6 +312,13 @@
 				{#if PLANS_OPEN || account.admin || account.user?.onPlan}
 					<SubscriptionCard />
 				{/if}
+				<PageSection title={t('codes.useRows')} card>
+					<SettingRow label={t('codes.useRow')} description={t('codes.useRowLine')}>
+						{#snippet control()}<Button variant="quiet" href={resolve('/code')}
+								>{t('codes.open')}</Button
+							>{/snippet}
+					</SettingRow>
+				</PageSection>
 				<PageSection title={t('account.you.signingIn')} card>
 					<div class="rows">
 						<SettingRow

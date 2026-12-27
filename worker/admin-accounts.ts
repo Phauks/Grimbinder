@@ -66,7 +66,10 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		admin,
 		pro,
 		...(profile.suspended && { suspended: profile.suspended }),
-		...(profile.given && { given: profile.given }),
+		// With a code's name, which is only for admins.
+		...(profile.given && {
+			given: standing.user.given?.fromCode ? standing.user.given : profile.given
+		}),
 		...(standing.state === 'closed' && { closing: await namedClosing(env, standing.closing) })
 	};
 }

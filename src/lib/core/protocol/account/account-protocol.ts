@@ -7,6 +7,7 @@
  * which never reaches the server.
  */
 import type { GivenPlan, WaitingGift } from '#lib/core/payments/given-plan.ts';
+import type { WaitingPromo } from '#lib/core/promo/rewards.ts';
 import type { ProfileLook } from '#lib/core/profile/look.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
@@ -142,6 +143,8 @@ export interface AccountUser {
 	onPlan?: { from: string };
 	/** A friend's gift of Pro that starts when its other Pro ends. */
 	gift?: WaitingGift;
+	/** Pro from a code that starts later. */
+	codePro?: WaitingPromo;
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 	/** The Terms and privacy policy (`PRIVACY_VERSION`) it has yet to accept. */

@@ -9,6 +9,7 @@ import type {
 
 import { giftsOf } from './gifts.ts';
 import { onPlans } from './plan-people.ts';
+import { givePromo, promoProOf } from './promo-gifts.ts';
 
 export const MODERATION_TABLES = `
 	CREATE TABLE IF NOT EXISTS suspension (
@@ -61,7 +62,7 @@ export type Moderation =
 export function moderationOf(
 	sql: SqlStorage,
 	now: number
-): Pick<AccountUser, 'suspended' | 'given' | 'onPlan' | 'gift' | 'notices'> {
+): Pick<AccountUser, 'suspended' | 'given' | 'onPlan' | 'gift' | 'codePro' | 'notices'> {
 	const suspended = sql
 		.exec<Suspension & Record<string, SqlStorageValue>>(
 			'SELECT until, rule, reason, at FROM suspension WHERE until IS NULL OR until > ?',
@@ -71,7 +72,8 @@ export function moderationOf(
 	for (const table of ['given_plan', 'group_license', 'shared_plan'])
 		sql.exec(`DELETE FROM ${table} WHERE until <= ?`, now);
 	const { running, waiting } = giftsOf(sql, now);
-	// Its own first, then a friend's gift, a place on a friend's plan and a group's, which go on
+	const promo = promoProOf(sql, now);
+	// Its own first, then a code's, a friend's gift, a place on a friend's plan and a group's, which go on
 	// after them; of two alike, the one that lasts longer.
 	const [shared] = onPlans(sql);
 	const [own, license] = [
@@ -82,7 +84,11 @@ export function moderationOf(
 			sql.exec<GivenPlan & Record<string, SqlStorageValue>>(query).toArray()[0]
 	);
 	const given =
-		own ?? running ?? (shared && { ...shared, reason: '', shared: true as const }) ?? license;
+		own ??
+		promo.running ??
+		running ??
+		(shared && { ...shared, reason: '', shared: true as const }) ??
+		license;
 	const notices = sql
 		.exec<{ id: number; body: string }>('SELECT id, body FROM notice ORDER BY id')
 		.toArray()
@@ -92,6 +98,7 @@ export function moderationOf(
 		...(given && { given }),
 		...(shared && { onPlan: { from: shared.from } }),
 		...(waiting && { gift: waiting }),
+		...(promo.waiting && { codePro: promo.waiting }),
 		...(notices.length && { notices })
 	};
 }
@@ -115,8 +122,10 @@ export function moderate(sql: SqlStorage, change: Moderation): void {
 			reason,
 			at
 		);
-	} else if ('takeBack' in change) sql.exec('DELETE FROM given_plan');
-	else if ('license' in change) {
+	} else if ('takeBack' in change) {
+		sql.exec('DELETE FROM given_plan');
+		givePromo(sql, { takeBack: Date.now() }, () => {});
+	} else if ('license' in change) {
 		const { code, group, until, reason, at } = change.license;
 		sql.exec(
 			'INSERT OR REPLACE INTO group_license (code, name, until, reason, at) VALUES (?, ?, ?, ?, ?)',

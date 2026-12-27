@@ -20,7 +20,8 @@
 		forum: 'account.adult.forum',
 		'public-rulings': 'account.adult.publicRulings',
 		helper: 'account.adult.helper',
-		pro: 'account.adult.pro'
+		pro: 'account.adult.pro',
+		code: 'account.adult.code'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 
 	let adult = $state(false);

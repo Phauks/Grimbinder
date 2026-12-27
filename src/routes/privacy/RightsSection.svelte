@@ -21,12 +21,12 @@
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-			on how often something can be done, the list of accounts, what each account costs us and signs of
-			abuse, the game history, reports, hiding or removing what people report in the forum, what admins
-			do about an account, the log of it (kept a year even when the account is deleted, so we can answer
-			a complaint and see when something keeps happening), the ratings players give Storytellers, the
-			counts of games and errors, the copies of our server's data, and admins watching a room to look
-			after the service.
+			on how often something can be done, checking that nobody uses a code twice, the list of accounts,
+			what each account costs us and signs of abuse, the game history, reports, hiding or removing what
+			people report in the forum, what admins do about an account, the log of it (kept a year even when
+			the account is deleted, so we can answer a complaint and see when something keeps happening), the
+			ratings players give Storytellers, the counts of games and errors, the copies of our server's data,
+			and admins watching a room to look after the service.
 		</li>
 	</ul>
 	<p>
