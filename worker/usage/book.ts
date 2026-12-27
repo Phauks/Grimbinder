@@ -72,8 +72,8 @@ export function setStored(
 	}
 }
 
-/** Six days, so a night that fails never makes it more than a week. */
-const CALLS_KEPT_MS = 6 * 24 * 60 * 60 * 1000;
+/** Five days, so a night that fails never makes it more than a week. */
+const CALLS_KEPT_MS = 5 * 24 * 60 * 60 * 1000;
 
 export function noteCall(sql: SqlStorage, session: string, account: string, now: number): void {
 	dropCalls(sql, now - CALLS_KEPT_MS);
