@@ -249,7 +249,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	await write(ann.page, '# sunday-games', 'Who is in for Sunday?');
 	await toList(bob.page);
 	await expect(channelRow(bob.page, 'sunday-games').getByTestId('chat-unread')).toHaveText('1');
-	await expect(channelRow(bob.page, 'oddsmaker').getByTestId('chat-unread')).toHaveCount(0);
+	await expect(channelRow(bob.page, 'general').getByTestId('chat-unread')).toHaveCount(0);
 	await channelRow(bob.page, 'sunday-games').tap();
 	await expect(lines(bob.page)).toContainText('Who is in for Sunday?');
 
@@ -277,7 +277,7 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
 	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
 	await expect(async () => {
-		if (!(await notice.isVisible())) await channelRow(bob.page, 'oddsmaker').tap({ timeout: 1000 });
+		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
 		await expect(notice).toBeVisible({ timeout: 2000 });
 	}).toPass();
 	const known = bob.page.waitForResponse('**/api/messages/know-channels');

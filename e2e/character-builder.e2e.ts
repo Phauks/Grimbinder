@@ -24,7 +24,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 		'Give it an ability.'
 	);
 
-	await page.getByTestId('character-name').fill('Lamp Lighter');
+	await page.getByTestId('character-name').fill('Lamp Polisher');
 	// Setup text the app can't apply can't be saved: a setup change does what it says.
 	await page
 		.getByTestId('character-ability')
@@ -49,7 +49,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 
 	// The draft stays on the device.
 	await page.reload();
-	await expect(page.getByTestId('character-name')).toHaveValue('Lamp Lighter');
+	await expect(page.getByTestId('character-name')).toHaveValue('Lamp Polisher');
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add to Script builder' }).tap();
@@ -59,12 +59,12 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 
 	await page.goto('/library');
-	const lamp = page.getByTestId('library-table').getByRole('button', { name: /^Lamp Lighter/ });
+	const lamp = page.getByTestId('library-table').getByRole('button', { name: /^Lamp Polisher/ });
 	await lamp.tap();
-	await libraryItem(page, 'Lamp Lighter').getByRole('button', { name: 'Edit', exact: true }).tap();
+	await libraryItem(page, 'Lamp Polisher').getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Edit character' }).getByTestId('character-name')
-	).toHaveValue('Lamp Lighter');
+	).toHaveValue('Lamp Polisher');
 });
 
 test('the Script builder lists saved characters under My characters', async ({ page }) => {
@@ -501,10 +501,10 @@ test('a jinx is built with its partner and effects as fields (M79)', async ({ pa
 	await page.getByTestId('add-rule').tap();
 	const dialog = page.getByRole('dialog', { name: 'Add a rule' });
 	await openTab(page, 'Setup');
-	await dialog.getByRole('button', { name: /^Clashes/ }).tap();
+	await dialog.getByRole('button', { name: /^Jinxes/ }).tap();
 
 	// The partner is picked with the character picker, not typed as an id.
-	await dialog.getByRole('button', { name: 'Add to Clashes' }).tap();
+	await dialog.getByRole('button', { name: 'Add to Jinxes' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Choose a character' })
 		.getByRole('button', { name: 'Piano Player', exact: true })
@@ -543,11 +543,11 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 	await dialog.getByRole('button', { name: 'Choose a character' }).tap();
 	await page
 		.getByRole('dialog', { name: 'Choose a character' })
-		.getByRole('button', { name: 'Drunk', exact: true })
+		.getByRole('button', { name: 'Impostor', exact: true })
 		.tap();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('rules')).toContainText('Or hidden as');
-	await expect(page.getByTestId('rules')).toContainText('Drunk');
+	await expect(page.getByTestId('rules')).toContainText('Impostor');
 
 	// Setup preparation asks for the token and its player; the step's words are made from them.
 	await page.getByTestId('add-rule').tap();

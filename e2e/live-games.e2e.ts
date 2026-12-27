@@ -134,7 +134,7 @@ test('a grimoire Live games cannot show says so, and the next one shows', async 
 		});
 	});
 	await admin.goto(`/live-games/${code}`);
-	await expect(admin.getByText("The Storyteller's grimoire can't be shown")).toBeVisible();
+	await expect(admin.getByText("The Storyteller's binder can't be shown")).toBeVisible();
 	await expect(admin.getByTestId('public-town')).toBeVisible();
 
 	// The Storyteller's next change sends it again, and the board shows.

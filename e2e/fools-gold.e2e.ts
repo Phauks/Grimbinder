@@ -5,13 +5,13 @@ import { expectSeatsApart } from './seats-apart.ts';
 import { hostRoom, phoneJoins } from './table-rooms.ts';
 
 /**
- * Rodeo Clown's Gold (Trevor, 2026-12-22, "Build as mocked"): everyone but the Prospector answers a
+ * Fool's Gold (Trevor, 2026-12-22, "Build as mocked"): everyone but the Prospector answers a
  * strange question, one of them with the truth, on one phone passed round or on each player's own
  * device, where the Prospector is never shown the real answer.
  */
 const field = (page: Page) => page.getByTestId('wildheart-fools-gold-answer');
 
-/** Holds the card and reads it: the Real Gold, or Rodeo Clown's Gold, and the real answer on both. */
+/** Holds the card and reads it: the Real Gold, or Fool's Gold, and the real answer on both. */
 async function look(page: Page): Promise<{ realGold: boolean; real: string }> {
 	await expect(field(page)).toBeDisabled();
 	const card = page.getByTestId('word-game-card');
@@ -22,7 +22,7 @@ async function look(page: Page): Promise<{ realGold: boolean; real: string }> {
 	return { realGold: text.includes('Real Gold'), real: text.split(': ').slice(1).join(': ') };
 }
 
-/** Answers as the card says, a fake for Rodeo Clown's Gold; true when it was the Real Gold's. */
+/** Answers as the card says, a fake for Fool's Gold; true when it was the Real Gold's. */
 async function answer(page: Page, fake: string, button: string): Promise<boolean> {
 	const { realGold, real } = await look(page);
 	if (realGold) await expect(field(page)).toHaveValue(real);
@@ -36,8 +36,8 @@ test.beforeEach(({ page }) => addGameFiles(page, 'fools-gold'));
 test('one phone passed round: a fake from each but one, then the Prospector picks them out', async ({
 	page
 }) => {
-	await createGame(page, 'Rodeo Clown’s Gold', /\/bluff-games\/wildheart-fools-gold$/);
-	await expect(page.getByText('Rodeo Clown’s Gold needs 4 to 10 players.')).toBeVisible();
+	await createGame(page, 'Fool’s Gold', /\/bluff-games\/wildheart-fools-gold$/);
+	await expect(page.getByText('Fool’s Gold needs 4 to 10 players.')).toBeVisible();
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const game = page.getByTestId('wildheart-fools-gold');
@@ -105,7 +105,7 @@ test('each player on their own device: the Prospector never sees the real answer
 	browser
 }, testInfo) => {
 	test.setTimeout(150_000);
-	const code = await hostRoom(page, 'Rodeo Clown’s Gold', 'bluff-games/wildheart-fools-gold');
+	const code = await hostRoom(page, 'Fool’s Gold', 'bluff-games/wildheart-fools-gold');
 	const phones: Page[] = [];
 	for (const name of ['Bea', 'Cal', 'Dee'])
 		phones.push(
@@ -122,7 +122,7 @@ test('each player on their own device: the Prospector never sees the real answer
 
 	const at = cards.findIndex((c) => c.realGold);
 	const [first, second] = phones.filter((_, seat) => seat !== at);
-	// Rodeo Clown's Gold can't send the truth.
+	// Fool's Gold can't send the truth.
 	await field(first).fill(real);
 	await expect(first.getByTestId('wildheart-fools-gold-progress')).toHaveText(
 		'That is the real answer. Make one up.'

@@ -7,19 +7,19 @@ test("a character's setup note sits on its own line, without brackets", async ({
 	// Enough characters that the script check stays closed.
 	const shared = [
 		{ id: '_meta', name: 'Setup Notes' },
-		...[
-			'barkeep',
-			'censustaker',
-			'ponyexpressrider',
-			'tumbleweed',
-			'cattlerustler',
-			'railroadtycoon'
-		],
-		...['patsy', 'bodyhopper', 'wagonmaster']
+		...['barkeep', 'censustaker', 'ponyexpressrider', 'tumbleweed', 'cattlerustler'],
+		// Its setup change in brackets, as homebrew characters are often written.
+		{
+			id: 'landbaron',
+			name: 'Land Baron',
+			team: 'minion',
+			ability: 'There are extra Outcasts in play. [+2 Outcasts]'
+		},
+		...['bodyhopper', 'wagonmaster']
 	];
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 
-	const baron = page.locator('.ring-row[data-character-id="railroadtycoon"]');
+	const baron = page.locator('.ring-row[data-character-id="landbaron"]');
 	const note = baron.getByTestId('setup-note');
 	await expect(note).toHaveText('+2 Outcasts');
 	await expect(baron.locator('.ring-ability')).not.toContainText('[');

@@ -85,7 +85,7 @@ describe('night placement from ability text', () => {
 	it('places a homebrew protector beside the Deputy, and says why', () => {
 		const order = data.nightSheet.otherNight;
 		const warden = textSignature(
-			'Each night*, choose a player (not yourself): they are safe from the Demon tonight.',
+			'Nights 2+: Pick 1 other player. The Beast cannot kill them tonight.',
 			'townsfolk',
 			'otherNight'
 		);

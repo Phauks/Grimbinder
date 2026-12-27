@@ -80,7 +80,7 @@ test('with rules term underlines off the terms are plain text', async ({ page })
 	await expect(settings).toBeHidden();
 
 	const card = await poisonerCard(page);
-	await expect(card).toContainText('they are poisoned tonight');
+	await expect(card).toContainText('They are poisoned tonight');
 	await expect(card.locator('.glossary-term')).toHaveCount(0);
 });
 

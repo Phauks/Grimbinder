@@ -11,14 +11,11 @@ const storedNotes = (page: Page) => () =>
 			new Promise<string[]>((resolve, reject) => {
 				const open = indexedDB.open('grim-games-player', 1);
 				open.onsuccess = () => {
-					const get = open.result
-						.transaction('notebooks')
-						.objectStore('notebooks')
-						.get('edition:tb');
+					const get = open.result.transaction('notebooks').objectStore('notebooks').getAll();
 					get.onsuccess = () => {
 						open.result.close();
-						const notes = (get.result?.notes ?? []) as { title: string }[];
-						resolve(notes.map((n) => n.title));
+						const books = get.result as { notes?: { title: string }[] }[];
+						resolve(books.flatMap((book) => book.notes ?? []).map((n) => n.title));
 					};
 					get.onerror = () => reject(get.error);
 				};

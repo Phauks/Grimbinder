@@ -5,7 +5,7 @@
  */
 import type { LoadedScript } from '#lib/core/data/index.ts';
 import { officialData } from '#lib/features/characters/game-data.svelte.ts';
-import { recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
+import { recentScripts, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { localTownVisits, type LocalTownVisit } from './local-town-visits.svelte.ts';
@@ -18,6 +18,9 @@ export interface PlayersOnlyGame {
 	seats: number;
 	dead: number;
 }
+
+/** Reads the saved scripts, and the characters they name, which the towns are found by. */
+export const readPlayersOnlyGames = restoreScripts;
 
 /** Reactive while the character data loads: empty until it has. */
 export function playersOnlyGames(): PlayersOnlyGame[] {

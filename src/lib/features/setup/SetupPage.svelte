@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { withArticle } from '#lib/core/data/ruleset/type-text.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import { isRuleType, joinsGame, outsideTheBag, typeOrder } from '#lib/core/data/ruleset/ports.ts';
@@ -623,7 +624,7 @@
 					{#if outside.includes(type)}
 						<IconButton
 							icon="add"
-							label={t('setup.addOfType', { type: typeLabel(type) })}
+							label={t('setup.addOfType', { type: withArticle(typeLabel(type)) })}
 							disabled={!ready}
 							onclick={() => (adding = type)}
 						/>

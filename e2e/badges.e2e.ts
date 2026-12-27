@@ -20,7 +20,7 @@ test('opening a character shows its summary and jinxes, with nothing fetched', a
 	const reminders = dialog.getByTestId('character-reminders');
 	await expect(reminders.getByTestId('board-reminder')).toHaveText(['Cursed']);
 	// The top band names the type and where the character comes from.
-	await expect(dialog.locator('.character .type')).toHaveText('Henchman · Loose Talk');
+	await expect(dialog.locator('.character .type')).toHaveText('Henchman · Last Orders');
 	const sections = dialog.getByRole('navigation', { name: 'About this character' });
 	const wide = (await dialog.boundingBox())!.width >= 40 * 16;
 	await expect(sections.getByRole('button', { name: 'Summary' })).toBeVisible({ visible: wide });
@@ -52,15 +52,15 @@ test("a character's own badge inside its details brings them back into view", as
 	// Tapping it opened a second copy over the first: a flash, and one more close (Trevor,
 	// 2026-10-19). It stays tappable and highlights the details instead (Trevor, 2026-10-20).
 	// Other characters' badges there still open theirs.
-	await page.goto('/character-analyzer#assayer');
-	await page.getByRole('button', { name: 'About the Assayer' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Assayer' });
-	// The jinxes name the Assayer and the Gunsmith.
+	await page.goto('/character-analyzer#pathfinder');
+	await page.getByRole('button', { name: 'About the Pathfinder' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Pathfinder' });
+	// The jinxes name the Pathfinder and the Recruiter.
 	await dialog
 		.getByRole('navigation', { name: 'About this character' })
 		.getByRole('button', { name: 'Clashes' })
 		.tap();
-	const own = dialog.locator('p .badge[data-character-id="assayer"]').first();
+	const own = dialog.locator('p .badge[data-character-id="pathfinder"]').first();
 	await expect(own).toBeVisible();
 	await expect(own).toHaveRole('button');
 	await expect(own).not.toHaveAttribute('aria-haspopup');
@@ -71,8 +71,8 @@ test("a character's own badge inside its details brings them back into view", as
 	await expect(summary).toHaveAttribute('data-pulse', '');
 	// Drawn inside the box, so the dialog's edges can't clip it (Trevor, 2026-10-24).
 	await expect(summary).toHaveCSS('box-shadow', /inset/);
-	await expect(page.getByRole('dialog', { name: 'Assayer' })).toHaveCount(1);
-	await expect(dialog.locator('p .badge[data-character-id="gunsmith"]').first()).toHaveAttribute(
+	await expect(page.getByRole('dialog', { name: 'Pathfinder' })).toHaveCount(1);
+	await expect(dialog.locator('p .badge[data-character-id="recruiter"]').first()).toHaveAttribute(
 		'aria-haspopup',
 		'dialog'
 	);
@@ -108,34 +108,30 @@ test('the sections list counts the jinxes, with lines between', async ({ page })
 	await expect(dialog.getByTestId('jinx-section').locator('.entry')).toHaveCount(jinxes);
 });
 
-test("a character's type and source open every character of that group", async ({ page }) => {
-	// Trevor, 2026-10-20: a page of all the characters of one source script or the Carousel
-	// and one character type.
+test("a character's type opens every character of it", async ({ page }) => {
+	// Trevor, 2026-10-20: a page of all the characters of one character type.
 	await page.goto('/character-analyzer#hexer');
 	await page.getByRole('button', { name: 'About the Hexer' }).tap();
 	const witch = page.getByRole('dialog', { name: 'Hexer' });
-	const line = witch.getByRole('button', { name: 'Henchman · Loose Talk' });
-	await expect(line).toHaveAttribute('title', 'Every Henchman from Loose Talk');
+	const line = witch.getByRole('button', { name: 'Henchman · Last Orders' });
+	await expect(line).toHaveAttribute('title', 'Every Henchman from Last Orders');
 	await line.tap();
 
-	await expect(page.getByRole('dialog', { name: 'Loose Talk Henchmen' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Henchmen' })).toBeVisible();
 	// The title follows the choices below.
 	const group = page.getByRole('dialog').filter({ has: page.getByTestId('character-group') });
 	// Each as every list draws a character, with its ability (Trevor, 2026-11-02).
 	const entries = group.getByTestId('character-group').locator('.ring-row');
-	await expect(entries).toHaveCount(4);
+	await expect(entries).toHaveCount(37);
 	await expect(entries.and(page.locator('[data-character-id="hexer"]'))).toContainText(
-		'if they nominate tomorrow'
+		'If they nominate tomorrow'
 	);
 
-	// The type and source can be changed here.
+	// The type can be changed here.
 	await group.getByRole('combobox', { name: 'Character type' }).tap();
 	await page.getByRole('option', { name: 'Beast', exact: true }).tap();
-	await expect(page.getByRole('dialog', { name: 'Loose Talk Beasts' })).toBeVisible();
-	await expect(entries).toHaveCount(4);
-	await group.getByRole('combobox', { name: 'Source' }).tap();
-	await page.getByRole('option', { name: 'First Round', exact: true }).tap();
-	await expect(entries).toHaveAttribute('data-character-id', 'outlaw');
+	await expect(page.getByRole('dialog', { name: 'Beasts' })).toBeVisible();
+	await expect(entries).toHaveCount(29);
 
 	// A character there opens its own details, over the list.
 	await group.getByRole('button', { name: 'About the Outlaw' }).tap();

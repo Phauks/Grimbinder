@@ -355,7 +355,6 @@ test('settings are one list by topic, with no audience groups or Applies to line
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
 		'Hosting',
 		'Last Orders',
-		'Last Orders',
 		// The Library's games come after the app's own.
 		'Werewolf'
 	]);
@@ -388,9 +387,7 @@ test("each game's tab keeps its own settings", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
 	await page.goto('/');
 	const werewolf = await openSettings(page, 'Werewolf');
-	await expect(
-		werewolf.getByText('Suggest Snake Oil Seller information', { exact: true })
-	).toHaveCount(0);
+	await expect(werewolf.getByText('Suggest two statements', { exact: true })).toHaveCount(0);
 	await werewolf.getByText('Walk me through the night', { exact: true }).tap();
 	await page.reload();
 	const again = await openSettings(page, 'Werewolf');
@@ -399,9 +396,7 @@ test("each game's tab keeps its own settings", async ({ page }) => {
 	).not.toBeChecked();
 	await page.reload();
 	const botc = await openSettings(page, 'Last Orders');
-	await expect(
-		botc.getByText('Suggest Snake Oil Seller information', { exact: true })
-	).toBeVisible();
+	await expect(botc.getByText('Suggest two statements', { exact: true })).toBeVisible();
 	await expect(
 		botc.getByRole('checkbox', { name: 'Walk me through the night', includeHidden: true })
 	).toBeChecked();

@@ -119,7 +119,8 @@ function asLibraryGame(file: GameFile): LibraryGame {
 		game = {
 			ruleset: gameFileRuleset(file),
 			characters: file.characters ?? [],
-			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
+			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) })),
+			...(file === included ? { comesWithApp: true as const } : {})
 		};
 		READ.set(file, game);
 	}

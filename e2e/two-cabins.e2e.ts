@@ -141,7 +141,7 @@ test('the host sets up on the game’s own screen and the phones play three roun
 		await expect(phone.getByTestId('two-rooms-winner')).toHaveText(/^(Blue|Red) team wins$/);
 		await expect(phone.getByTestId('two-rooms-results').getByRole('row')).toHaveCount(6);
 	}
-	await expect(page.getByTestId('two-rooms-results')).toContainText('Saloon Owner');
+	await expect(page.getByTestId('two-rooms-results')).toContainText('Mayor');
 	await expect(page.getByTestId('two-rooms-results')).toContainText('Dynamiter');
 	// The host starts again from the lobby.
 	await page.getByRole('button', { name: 'New game' }).tap();

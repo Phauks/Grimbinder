@@ -115,7 +115,7 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
 	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
-	await page.getByRole('option', { name: 'Bad Blood', exact: true }).tap();
+	await page.getByRole('option', { name: /^Bad Blood by/ }).tap();
 	await pickNumber(panel, 'Players', 5);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

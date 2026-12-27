@@ -50,11 +50,8 @@ test('the Snake Oil Seller seat offers one true and one false statement, each cy
 
 	const sheet = await openSeat(page, 1);
 	await sheet.getByRole('button', { name: 'Seat actions' }).tap();
-	await page
-		.getByRole('dialog')
-		.getByRole('button', { name: 'Snake Oil Seller information…' })
-		.tap();
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	await page.getByRole('dialog').getByRole('button', { name: 'Two statements…' }).tap();
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	const lines = savant.getByTestId('savant-line');
 	await expect(lines).toHaveCount(2);
 	// One true and one false, in either order.
@@ -129,7 +126,7 @@ test('the day view recommends Snake Oil Seller information until it is set for t
 	await expect(info).toHaveCount(1);
 	await expect(info).toHaveClass(/recommend/);
 	await info.tap();
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	// Cancel closes it and sets nothing (L41: Trevor saw neither button respond, Oct 23).
 	await savant.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(savant).toBeHidden();
@@ -170,7 +167,7 @@ test('ending the night offers to set the Snake Oil Seller’s information before
 	// A question, never a block (Trevor, 2026-10-23: L46), before Dawn (2026-11-06): the night
 	// is still on until it is answered.
 	const ask = page.getByRole('alertdialog', {
-		name: 'Set the Snake Oil Seller’s information for today?'
+		name: 'Set the two statements for today?'
 	});
 	await expect(ask).toBeVisible();
 	await expect(page.getByText('End night', { exact: true }).first()).toBeAttached();
@@ -179,12 +176,12 @@ test('ending the night offers to set the Snake Oil Seller’s information before
 	await page.getByRole('menuitem', { name: 'View in settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Settings' });
 	await expect(
-		settings.locator('.content [data-search-label="Suggest Snake Oil Seller information"]')
+		settings.locator('.content [data-search-label="Suggest two statements"]')
 	).toBeInViewport();
 	await settings.locator('[data-part="close-trigger"]').first().tap();
 	await expect(settings).toHaveCount(0);
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	await expect(savant.getByTestId('savant-line')).toHaveCount(2);
 	await savant.getByRole('button', { name: 'Use these' }).tap();
 	await expect(savant).toBeHidden();
@@ -211,7 +208,7 @@ test('Use these saves the statements: reopening shows them, true or false as giv
 	await paneDay(page);
 	const info = page.getByTestId('savant-info');
 	await info.tap();
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	const lines = savant.getByTestId('savant-line');
 	const field = (i: number) =>
 		savant.getByRole('textbox', { name: `Statement ${i + 1}, your words` });
@@ -267,11 +264,11 @@ test('earlier days’ Snake Oil Seller information sits beside today’s, which 
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 		await page
-			.getByRole('alertdialog', { name: 'Set the Snake Oil Seller’s information for today?' })
+			.getByRole('alertdialog', { name: 'Set the two statements for today?' })
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 	};
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	const earlier = savant.getByRole('region', { name: 'Earlier days' });
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();
@@ -341,11 +338,11 @@ test('with One Day More, the Snake Oil Seller is given yesterday’s statements 
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 		await page
-			.getByRole('alertdialog', { name: 'Set the Snake Oil Seller’s information for today?' })
+			.getByRole('alertdialog', { name: 'Set the two statements for today?' })
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 	};
-	const savant = page.getByRole('dialog', { name: /^Snake Oil Seller information/ });
+	const savant = page.getByRole('dialog', { name: /^Two statements/ });
 	const earlier = savant.getByRole('region', { name: 'Earlier days' });
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();

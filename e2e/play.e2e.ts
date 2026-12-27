@@ -540,7 +540,7 @@ test("the night order shows who wakes, with the game's night text", async ({ pag
 	// 2026-10-28).
 	const minionInfo = first.locator('li[data-step="minioninfo"]');
 	await expect(minionInfo.locator('.band')).toContainText('Henchman info');
-	await expect(minionInfo.locator('.ring .token[data-marker="minioninfo"] text')).toHaveText('M');
+	await expect(minionInfo.locator('.ring .token[data-marker="minioninfo"] text')).toHaveText('H');
 	await expect(first.locator('.ring .token[data-marker="demoninfo"] text')).toHaveText('D');
 	// Each says what happens there, where a character's ability goes (Trevor, 2026-10-28;
 	// 2026-11-05).
@@ -851,7 +851,7 @@ test('the share screen names the script, its author and its version', async ({ p
 });
 
 test('a shared link with problems opens the Script check first', async ({ page }) => {
-	const shared = [{ id: '_meta', name: 'Typo Script' }, 'cardcounter', 'fortune_teler', 'outlaw'];
+	const shared = [{ id: '_meta', name: 'Typo Script' }, 'cardcounter', 'card_reder', 'outlaw'];
 	await page.goto('/');
 	await page.goto(`/play#s=${await encodeSharedScript(shared)}`);
 	const check = page.getByRole('dialog', { name: 'Script check' });

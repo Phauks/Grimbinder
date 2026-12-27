@@ -105,7 +105,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 		await expect(phone.getByTestId('two-rooms-winner')).toHaveText(
 			/^(Blue team wins|Cellar crew win)$/
 		);
-		await expect(phone.getByTestId('two-rooms-results')).toContainText('Harbour Saloon Owner');
+		await expect(phone.getByTestId('two-rooms-results')).toContainText('Harbour Mayor');
 	}
 });
 

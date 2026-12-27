@@ -118,7 +118,7 @@ export const modes = {
 	'modes.guide.quick': 'A quick guessing game',
 	'modes.guide.rooms': 'A game of two rooms',
 	'modes.guide.ruleTokenAbout':
-		'A special rule with a group and a token shows on the board as a Fabled or Loric.',
+		'A special rule with a group and a token shows on the board with the {fabled_many} and {loric_many}.',
 	'modes.guide.colField': 'Field',
 	'modes.guide.colType': 'Type',
 	'modes.guide.colRequired': 'Required',

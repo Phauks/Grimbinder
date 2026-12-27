@@ -174,6 +174,14 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 	return file ? gameFileRuleset(file) : undefined;
 }
 
+/**
+ * The game a script takes with it when it plays the one chosen. None for the game that comes with
+ * the app: every device has it, and a script that names no game plays it.
+ */
+export function carriedGame(choice: string): Ruleset | undefined {
+	return ownGameFile(choice) === customGames.included ? undefined : ownGameOf(choice);
+}
+
 /** A script as a game of one's own plays it, carrying the game whole; as it is with none. */
 export const playedAs = (loaded: LoadedScript, own: Ruleset | undefined): LoadedScript =>
 	own ? { ...loaded, meta: { ...loaded.meta, game: own, ruleset: own.id } } : loaded;

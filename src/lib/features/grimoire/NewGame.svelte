@@ -77,7 +77,7 @@
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
-		ownGameOf,
+		carriedGame,
 		ownGameValue,
 		FIRST_CHOICE,
 		mainScript,
@@ -251,7 +251,7 @@
 		openSearch('game');
 	}
 	/** A game made in the Game designer: whatever script is chosen plays it, carrying it whole. */
-	const ownGame = $derived(ownGameOf(game));
+	const ownGame = $derived(carriedGame(game));
 	const playing = (loaded: LoadedScript): LoadedScript => playedAs(loaded, ownGame);
 	function chooseGame(next: string) {
 		game = next;

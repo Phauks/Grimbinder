@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import lastOrders from '#lib/core/data/games/last-orders.game.json' with { type: 'json' };
 import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
 import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
+import { gameDataOf } from '#lib/core/modes/game-file-data.ts';
 import { NO_GAME_DATA as nothing } from './game-data.ts';
 import { setLibraryGames, type LibraryGame } from './ruleset/moved-games.ts';
-import { loadScript } from './script.ts';
+import { loadScript, scriptToJson } from './script.ts';
 
 const asGame = (file: GameFile): LibraryGame => ({
 	ruleset: gameFileRuleset(file),
@@ -33,6 +34,14 @@ describe('a script that only names its characters', () => {
 		expect(script?.characters.map((c) => c.id)).toEqual(first);
 		// The game's own, with its rules, as when the game's own script is loaded.
 		expect(script?.characters.every((c) => c.game === orders.ruleset.id)).toBe(true);
+	});
+
+	it("keeps the app's own characters as ids, so a script stays short and reads the same again", () => {
+		have({ ...orders, comesWithApp: true }, werewolf);
+		const json = [{ id: '_meta', name: 'Ours' }, ...first];
+		const { script, problems } = loadScript(json, gameDataOf(lastOrders as unknown as GameFile));
+		expect(problems).toEqual([]);
+		expect(scriptToJson(script!)).toEqual(json);
 	});
 
 	it('needs no script details, and may be a list inside an object', () => {

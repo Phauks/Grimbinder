@@ -47,7 +47,7 @@ export const characters = {
 	'characters.groupType': 'Character type',
 	'characters.previewReminder': 'Poisoned',
 	'characters.tokenSize': 'Character token size',
-	'characters.tokenSizeHelp': 'On the Grimoire board and the player Grim tab.',
+	'characters.tokenSizeHelp': 'On the {Board} and the player Grim tab.',
 	'characters.reminderSize': 'Reminder token size',
 	'characters.tokenIconSize': 'Character icon size',
 	'characters.reminderIconSize': 'Character icon size',

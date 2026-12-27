@@ -6,7 +6,7 @@ import { playElectionShared } from './table-rooms.ts';
 /**
  * Dry County on one device passed round, on the election game's screen (Crooked Council's rounds,
  * with a track of deliveries on the board): the Boss picks a truck that may hold themselves, the
- * table votes on it, and each seat on it plays a card behind the gate, a House Brew's Busted
+ * table votes on it, and each seat on it plays a card behind the gate, a Bootlegger's Busted
  * greyed out. What the deliveries decide is checked in src/lib/core/data/ruleset/dry-county.tests.json.
  */
 const PLAYERS = ['Ana', 'Ben', 'Cara', 'Dev', 'Eli'];
@@ -28,7 +28,7 @@ async function takeTurn(page: Page, then: string): Promise<void> {
 
 test.beforeEach(({ page }) => addGameFiles(page, 'dry-county'));
 
-test('Dry County: a truck is voted for and plays its cards, a House Brew only Delivered', async ({
+test('Dry County: a truck is voted for and plays its cards, a Bootlegger only Delivered', async ({
 	page
 }) => {
 	await page.goto('/new');
@@ -59,9 +59,9 @@ test('Dry County: a truck is voted for and plays its cards, a House Brew only De
 		await page.getByTestId('election-seen').tap();
 	}
 
-	// The leader picks two, themselves and a House Brew; Nominate waits for both.
+	// The leader picks two, themselves and a Bootlegger; Nominate waits for both.
 	await takeTurn(page, 'election-nominate');
-	const good = game.roles.findIndex((r, seat) => r === 'housebrew' && seat !== game.leader);
+	const good = game.roles.findIndex((r, seat) => r === 'bootlegger' && seat !== game.leader);
 	const team = [game.leader, good];
 	await page.getByTestId(`table-seat-${team[0]}`).tap();
 	await expect(page.getByTestId('election-nominate')).toBeDisabled();
@@ -72,10 +72,10 @@ test('Dry County: a truck is voted for and plays its cards, a House Brew only De
 		await page.getByTestId('election-yes').tap();
 	}
 
-	// Each seat on the team plays face down; the House Brew can't play Busted.
+	// Each seat on the team plays face down; the Bootlegger can't play Busted.
 	for (let i = 0; i < 2; i++) {
 		await takeTurn(page, 'election-play');
-		// The leader plays first (seat order), then the House Brew.
+		// The leader plays first (seat order), then the Bootlegger.
 		const seat = team[i]!;
 		if (game.roles[seat] !== 'marshal' && game.roles[seat] !== 'informant')
 			await expect(page.getByTestId('election-card-1')).toBeDisabled();

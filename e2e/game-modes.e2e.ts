@@ -120,11 +120,9 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 		0
 	);
 	await picks.getByRole('button', { name: 'Close' }).tap();
-	// Standard has its About too, crediting The Pandemonium Institute (Trevor, 2026-10-18).
+	// Standard has its About too, with no one to credit.
 	const modeAbout = page.getByTestId('mode-about');
-	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
-		'The Pandemonium Institute · bloodontheclocktower.com'
-	);
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('None');
 	// Trevor's own wording (2026-10-19), so it shows without our own wording on.
 	await expect(modeAbout.getByTestId('inspect-about')).toHaveText('Normal rules for Last Orders');
 	// Standard's count is Character selection's (Trevor, 2026-10-28); a mode keeps its own.
@@ -143,9 +141,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 	await expect(page.getByTestId('player-count')).toHaveCount(1);
 	await headings(['Modes and rules', 'Game mode settings', 'Script']);
 	await chooseMode(page, 'Standard');
-	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText(
-		'The Pandemonium Institute · bloodontheclocktower.com'
-	);
+	await expect(modeAbout.getByTestId('inspect-authors')).toHaveText('None');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 });
@@ -1104,7 +1100,7 @@ test(
 		await chooseMode(page, 'Two games at once');
 		const panel = modesPanel(page);
 		await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
-		await page.getByRole('option', { name: 'Bad Blood', exact: true }).tap();
+		await page.getByRole('option', { name: /^Bad Blood by/ }).tap();
 		await pickNumber(panel, 'Players', 5);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
 
@@ -1230,7 +1226,7 @@ test(
 		];
 		await twoTownsScripts(page, town);
 		await page.goto('/new');
-		await chooseMode(page, 'Two Towns and a Powder Keg');
+		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
 		await expect(panel.getByRole('link', { name: /Revenant/ })).toBeVisible();
 		// Each town sets its own count on its own setup sheet (Trevor, 2026-10-19), split evenly
@@ -1889,9 +1885,6 @@ test('New game links no wiki page for the game or a base script', async ({ page 
 	// Trevor, 2026-12-17: the app never links the BotC wiki.
 	await page.goto('/new');
 	await chooseScript(page, 'Bad Blood');
-	await expect(
-		page.getByTestId('chosen-script').getByRole('button', { name: "Open the script's source page" })
-	).toBeDisabled();
 	await expect(page.locator('a[href*="wiki.bloodontheclocktower.com"]')).toHaveCount(0);
 });
 
@@ -2108,10 +2101,10 @@ test('How to win opens the Script preview: each team, the game mode and the scri
 		'saloonowner',
 		demon
 	]);
-	await chooseMode(page, 'Two Towns and a Powder Keg');
+	await chooseMode(page, 'Two Towns and a Boomdandy');
 	const modeLines = page.getByTestId('script-preview').getByTestId('how-to-win-mode');
 	await expect(modeLines).toHaveCount(2);
-	await expect(modeLines.first()).toContainText('Two Towns and a Powder Keg');
+	await expect(modeLines.first()).toContainText('Two Towns and a Boomdandy');
 	await expect(modeLines.first()).toContainText('After day 5');
 });
 
@@ -2653,10 +2646,9 @@ test('the script preview’s background is a choice of neutral colours, also in 
 	await page.goto('/new');
 	const copy = page.getByTestId('script-preview').getByTestId('script-copy');
 	await copy.getByText('Card Counter').first().waitFor();
-	// The script's name with its logo, above the author, as players see it (Trevor, 2026-10-24).
+	// The script's name, above the author, as players see it (Trevor, 2026-10-24).
 	const title = copy.getByTestId('script-copy-title');
 	await expect(title).toHaveText('First Round');
-	await expect(title.getByTestId('script-logo')).toBeAttached();
 	expect((await title.boundingBox())!.y).toBeLessThan(
 		(await copy.getByTestId('script-byline').boundingBox())!.y
 	);

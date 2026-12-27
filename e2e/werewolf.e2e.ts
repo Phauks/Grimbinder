@@ -74,7 +74,7 @@ test('Bar the Doors starts from New game with its own roles and one Werewolf for
 	await expect(table.locator('tbody th')).toHaveText(['Settlers', 'Werewolves']);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
 	await openStep(page, 'Characters');
-	for (const name of ['Bodyguard', 'Hexer', 'Fur Trader', "Seer's Pupil", 'Runt', 'Accomplice'])
+	for (const name of ['Bodyguard', 'Witch', 'Fur Trader', "Seer's Pupil", 'Runt', 'Accomplice'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
 		).toBeVisible();

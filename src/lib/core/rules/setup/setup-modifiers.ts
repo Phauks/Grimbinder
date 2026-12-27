@@ -109,7 +109,7 @@ export function bracketText(ability: string): string | undefined {
 }
 
 /** Type names a bracket may use: each type's id, and the main game's own words. */
-const TYPE_WORDS: Record<string, SeatedType> = {
+export const TYPE_WORDS: Record<string, SeatedType> = {
 	townsfolk: 'townsfolk',
 	outsider: 'outsider',
 	outsiders: 'outsider',

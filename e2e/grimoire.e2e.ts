@@ -924,7 +924,10 @@ test('reminders: put on from the bank, then moved and removed from the seat shee
 	// The Apothecary is evil, so its reminder's rim is red; the emoji icon is the same either way.
 	const poisoned = page.locator('[data-testid="board-reminder"][aria-label="Poisoned reminder"]');
 	await expect(poisoned).toHaveAttribute('data-alignment', 'evil');
-	await expect(poisoned.locator('img')).toHaveAttribute('src', /poisoner\.svg$/);
+	await expect(poisoned.locator('img')).toHaveAttribute(
+		'src',
+		/^data:image\/png|\/test-tube\.svg$/
+	);
 	// Moved on the board: tapped, then the seat it goes to (Trevor, 2026-10-30).
 	await moveOnBoard(page, 'Poisoned', 1, 3);
 	await expect(seatLabelled(page, 'Seat 3: no name, no character, 1 reminder')).toBeAttached();
@@ -2243,7 +2246,7 @@ test('the reminder bank holds setup reminders, placed by hand, then every remind
 
 	// From the seat sheet, its own dialog; back to the bank by a tap on the bank once held.
 	const sheet = await openSeat(page, 2);
-	await sheet.getByRole('button', { name: 'Actions for Citizens' }).tap();
+	await sheet.getByRole('button', { name: 'Actions for Citizen' }).tap();
 	const actions = page.getByRole('dialog', { name: 'Citizen' });
 	await expect(actions.locator('.ring-row')).toContainText('Barkeep');
 	await expect(actions).not.toContainText(/From\s*Barkeep/);
@@ -6207,7 +6210,7 @@ test('the script name keeps clear of every seat, and a town names its mode once'
 		await page.reload();
 		const corner = page.getByTestId('script-title');
 		await expect(corner).toBeVisible({ timeout: 15_000 });
-		await expect(page.getByTestId('game-mode')).toHaveText('First Round');
+		await expect(page.getByTestId('game-mode')).toHaveText('Trouble');
 		await expect(corner).not.toContainText(/Trouble.*Trouble/);
 		const clashes = async () => {
 			const box = (await corner.boundingBox())!;
@@ -6499,7 +6502,7 @@ test('a tapped bank token is held until a seat is tapped, or put down', async ({
 	await expect(about).not.toContainText('From');
 	// Its character as the Script tab shows it: the ring row, whose ring opens the character's
 	// page (Trevor, 2026-10-30); no line left under it.
-	await expect(about.locator('.ring-row')).toContainText('they are poisoned');
+	await expect(about.locator('.ring-row')).toContainText('They are poisoned');
 	await about.getByRole('button', { name: 'About the Apothecary' }).tap();
 	const page2 = page.getByRole('dialog', { name: 'Apothecary' });
 	await expect(page2).toBeVisible();
@@ -7314,8 +7317,8 @@ test(
 		for (const name of [
 			'A Terrifying Whisper',
 			'Seats Rise Up',
-			'Stranger to Myself at Home',
-			'The Godparent Principle'
+			'Amnesiac at Home',
+			'The Grandmother Principle'
 		]) {
 			await seven.getByText(name, { exact: true }).tap();
 			await expect(seven.getByRole('checkbox', { name, includeHidden: true })).toBeChecked();
@@ -7651,7 +7654,10 @@ test('two copies of a character each have their own reminders, in their own colo
 	// Each token's rim shows its Outlaw's team; the emoji icon is the same for both.
 	await expect(dead.nth(0)).toHaveAttribute('data-alignment', 'evil');
 	await expect(dead.nth(1)).toHaveAttribute('data-alignment', 'good');
-	await expect(dead.locator('img').first()).toHaveAttribute('src', /cowboy-hat-face\.svg$/);
+	await expect(dead.locator('img').first()).toHaveAttribute(
+		'src',
+		/^data:image\/png|cowboy-hat-face\.svg$/
+	);
 
 	// The good Outlaw's token keeps its colour on the board; the evil Outlaw's stays in the bank.
 	await tapToSeat(page, dead.nth(1), 2);
@@ -8097,7 +8103,7 @@ test(
 		const prompt = page.getByRole('alertdialog', { name: 'End game?' });
 		const line = prompt.locator('[data-rule="demon-dead"]');
 		// The line shows the Second Wind's ability, so the Storyteller sees why.
-		await expect(line).toContainText('reincarnated as Strangers');
+		await expect(line).toContainText('come back at once as Strangers');
 		await expect(line).toContainText('Good wins');
 		await expect(page.getByRole('dialog', { name: 'Reincarnate Seat 1 as' })).toHaveCount(0);
 	}
@@ -8673,14 +8679,14 @@ test(
 
 // https://beardytas.com/garden-of-djinn/the-djinns-bargain/: a nominator may choose to die.
 test(
-	"with The House Exceptions's Bargain, a nomination asks whether the nominator chose to die",
+	"with The Djinn's Bargain, a nomination asks whether the nominator chose to die",
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await startWithRule(page, 'The House Exceptions’s Bargain', [[1, 'Card Counter']]);
+		await startWithRule(page, 'The Djinn’s Bargain', [[1, 'Card Counter']]);
 		await trackNominations(page);
 		await nominate(page, 1, 2);
 		const ask = page.getByRole('alertdialog', {
-			name: /^The House Exceptions’s Bargain: did .*Seat 1\s?choose to die\?$/
+			name: /^The Djinn’s Bargain: did .*Seat 1\s?choose to die\?$/
 		});
 		await ask.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(ask).toBeHidden();

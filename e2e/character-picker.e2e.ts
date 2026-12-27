@@ -25,7 +25,7 @@ test('the seat character picker has collapsible type groups; search shows every 
 
 	// A search shows matches in closed groups too, then the group closes again.
 	const search = picker.getByRole('searchbox', { name: 'Search characters' });
-	await search.fill('wash');
+	await search.fill('barkee');
 	await expect(washerwoman).toBeVisible();
 	await expect(townsfolk).toHaveAttribute('aria-expanded', 'true');
 	await search.fill('');

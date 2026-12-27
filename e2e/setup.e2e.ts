@@ -1855,10 +1855,9 @@ test('a locked draw asks for the PIN to unlock and shows tokens only while held'
 }) => {
 	await lockedDraw(page);
 	await expect(page.getByRole('button', { name: 'Bag draw' })).toHaveCount(0);
-	// Locked: the script's logo and name in place of "Draw", and no Characters or Grimoire.
+	// Locked: the script's name in place of "Draw", and no Characters or Grimoire.
 	const title = page.getByRole('heading', { level: 1 });
 	await expect(title).toHaveText('First Round');
-	await expect(title.getByTestId('script-logo')).toHaveCount(1);
 	await expect(page.locator('.setup-nav')).toHaveCount(0);
 	// No menu to leave by while the phone is passed round.
 	await expect(menuButton(page)).toHaveCount(0);

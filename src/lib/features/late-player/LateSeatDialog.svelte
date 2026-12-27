@@ -9,6 +9,7 @@
 	 * at the top; Show only what is in play, Back to the draw as it was, and the changes alone
 	 * in their own sheet.
 	 */
+	import { withArticle } from '#lib/core/data/ruleset/type-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
@@ -415,7 +416,7 @@
 				{#if ruleTypes.includes(type)}
 					<IconButton
 						icon="add"
-						label={t('setup.addOfType', { type: typeLabel(type) })}
+						label={t('setup.addOfType', { type: withArticle(typeLabel(type)) })}
 						onclick={() => (adding = type)}
 					/>
 				{/if}
