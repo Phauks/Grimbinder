@@ -30,7 +30,7 @@ import {
 	type ScriptMeta,
 	type Special
 } from './types.ts';
-import { describe, Issues, isObject, type Json } from './validate.ts';
+import { coerceString, describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { missingGame } from './ruleset/moved-games.ts';
@@ -38,7 +38,12 @@ import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { markOwnCharacters } from './own-characters.ts';
 import { withNamedCharacters } from './script-ids.ts';
 import { suggest } from './script-suggest.ts';
-import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
+import {
+	checkScriptJinxRules,
+	readHomebrewJinxes,
+	withReadableRules,
+	type PendingJinx
+} from './script-jinx-rules.ts';
 
 export type ScriptProblemSeverity = 'error' | 'warning' | 'info';
 
@@ -264,6 +269,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	const characters: Character[] = [];
 	const homebrew: CharacterId[] = [];
 	const pendingJinxes: PendingJinx[] = [];
+	const jinxWarn = (where: string, message: string) => void problems.push(warn(where, message));
 	const renamedIds: Record<string, CharacterId> = {};
 	const seen = new Map<CharacterId, string>();
 	let customCount = 0;
@@ -363,7 +369,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 			if (!character) return;
 			add(character, where, false);
 			// An official character's entry may hold the script's own jinxes for it.
-			pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
+			pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, jinxWarn));
 			return;
 		}
 		const character = loadHomebrew(raw, index, where, problems, types, () => ++customCount);
@@ -372,7 +378,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		const same = data.byId.get(character.id);
 		if (same && raw.rules === undefined && sameText(character, same)) {
 			add(same, where, false);
-			pendingJinxes.push(...readHomebrewJinxes(raw, same.id, where, problems));
+			pendingJinxes.push(...readHomebrewJinxes(raw, same.id, where, jinxWarn));
 			return;
 		}
 		if (typeof raw.id === 'string' && raw.id !== character.id) renamedIds[raw.id] = character.id;
@@ -383,7 +389,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		}
 		add(character, where, true);
 		raws.set(character, raw);
-		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, problems));
+		pendingJinxes.push(...readHomebrewJinxes(raw, character.id, where, jinxWarn));
 	});
 	problems.push(...unknownProblems());
 	const missed = noneHere() ? { unknown: given } : {};
@@ -393,7 +399,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 		homebrew,
 		seen,
 		(a, b) => findJinx(data.jinxes, a, b)?.reason,
-		(where, message) => problems.push(warn(where, message))
+		jinxWarn
 	);
 
 	const meta = loadMeta(metaRaw, seen, problems);
@@ -433,14 +439,7 @@ export function loadScript(input: unknown, data: GameData): ScriptLoadResult {
 	return { script, problems, ok: !problems.some((p) => p.severity === 'error'), ...missed };
 }
 
-/** Text fields that should be strings, with the repair for numbers and the like. */
 const sameText = (a: Character, b: Character) => a.name === b.name && a.ability === b.ability;
-
-function coerceString(value: unknown): string | undefined {
-	if (typeof value === 'string') return value;
-	if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-	return undefined;
-}
 
 /**
  * Repairs a homebrew character into TPI's shape, then validates it with the same parser as
@@ -631,36 +630,6 @@ function loadHomebrew(
 			info(where, `${character.name}: name or ability is longer than TPI's tools allow.`)
 		);
 	return withSpecialParts(character);
-}
-
-function readHomebrewJinxes(
-	raw: Json,
-	id: CharacterId,
-	where: string,
-	problems: ScriptProblem[]
-): PendingJinx[] {
-	if (raw.jinxes === undefined) return [];
-	if (!Array.isArray(raw.jinxes)) {
-		problems.push(warn(where, 'Ignored jinxes: expected a list.'));
-		return [];
-	}
-	const out: PendingJinx[] = [];
-	for (const item of raw.jinxes) {
-		const other = isObject(item) ? coerceString(item.id) : undefined;
-		const reason = isObject(item) ? coerceString(item.reason) : undefined;
-		const otherId = other ? normaliseCharacterId(other) : '';
-		if (!otherId || reason === undefined) {
-			problems.push(warn(where, 'Ignored a jinx without both an id and a reason.'));
-			continue;
-		}
-		const jinx: Jinx = { characters: [id, otherId], reason };
-		out.push({
-			jinx,
-			where,
-			...(isObject(item) && item.rules !== undefined ? { rules: item.rules } : {})
-		});
-	}
-	return out;
 }
 
 function loadMeta(
