@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { API_VERSION, apiCall } from '#lib/core/api-guide/index.ts';
+	import { apiCall } from '#lib/core/api-guide/index.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import GuideDownload from '#lib/features/modes/GuideDownload.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -28,28 +28,50 @@
 
 	const call = $derived(chosen === undefined ? undefined : apiCall(chosen, account.admin));
 
-	/** Side by side from 60rem of the page's own width. */
+	/**
+	 * By the page's own width, which the open sidebar takes from: the list stays beside the call
+	 * on anything wider than a phone (Trevor, 2026-12-27: "when left sidebar is open on api, i
+	 * cannot see sub-pages"), and the example gets a column of its own from 60rem, else it goes
+	 * under the call.
+	 */
 	let width = $state(0);
 	const rem = watchRootFont();
+	const beside = $derived(width >= 36 * rem.current);
 	const wide = $derived(width >= 60 * rem.current);
+	const template = $derived(
+		!wide
+			? '14rem minmax(0, 1fr)'
+			: call
+				? '17rem minmax(0, 1fr) minmax(0, 1.1fr)'
+				: '17rem minmax(0, 1fr)'
+	);
+
+	/** Each call opens at its top, however far down the last one was read. */
+	const fromTop = (el: HTMLElement) => el.parentElement?.scrollTo({ top: 0, behavior: 'instant' });
 </script>
 
 <Page title={t('developers.title')}>
-	{#snippet subtitle()}{t('developers.version', { version: API_VERSION })}{/snippet}
 	{#snippet actions()}<GuideDownload
 			name="api-guide"
 			text={(format) => apiGuideText(format, account.admin)}
 		/>{/snippet}
 	<div class="wrap" bind:clientWidth={width}>
-		{#if wide}
+		{#if beside}
 			<Columns
-				template={call ? '17rem minmax(0, 1fr) minmax(0, 1.1fr)' : '17rem minmax(0, 1fr)'}
+				{template}
 				on
 				start={list}
-				end={call ? example : undefined}
+				end={call && wide ? example : undefined}
 				endLabel={t('workshop.guide.example')}
 			>
-				{#if call}<CallDetails {call} />{:else}<StartHere />{/if}
+				{#if call}
+					{#key call.id}
+						<div class="one" {@attach fromTop}>
+							<CallDetails {call} />
+							{#if !wide}{@render example()}{/if}
+						</div>
+					{/key}
+				{:else}<StartHere />{/if}
 			</Columns>
 		{:else if call || chosen === 'start'}
 			<div class="one">
