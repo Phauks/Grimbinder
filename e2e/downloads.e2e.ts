@@ -25,7 +25,11 @@ test.describe('on an iPhone', () => {
 		await goTo(page, 'App', 'Downloads');
 		await expect(page.getByRole('heading', { level: 1, name: 'Downloads' })).toBeVisible();
 		const main = page.getByRole('main');
-		await expect(main.getByRole('heading', { level: 2 })).toHaveText(['Web app', 'Desktop app']);
+		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
+			'Web app',
+			'Desktop app',
+			'Works on'
+		]);
 		await expect(row(page, 'Notifications').getByRole('cell')).toHaveText([
 			'Included',
 			/While it’s running/
@@ -35,6 +39,11 @@ test.describe('on an iPhone', () => {
 		await expect(row(page, 'Opens room links')).toHaveCount(0);
 		await expect(main.getByText('On a computer')).toBeVisible();
 		await expect(main.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
+
+		const works = main.getByTestId('downloads-works-on');
+		await expect(works.getByRole('heading')).toHaveText(['Web app', 'Desktop app']);
+		await expect(works).toContainText('iOS 18 or newer');
+		await expect(works).toContainText('10 or newer');
 
 		await main.getByRole('button', { name: 'Install', exact: true }).tap();
 		const steps = page.getByRole('dialog', { name: 'Install app' });
@@ -96,6 +105,7 @@ test.describe('on a computer', () => {
 		await expect(main.getByRole('heading', { level: 2 })).toHaveText([
 			'Web app',
 			'Desktop app',
+			'Works on',
 			'All files',
 			'Checksums'
 		]);
