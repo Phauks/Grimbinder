@@ -6,6 +6,7 @@ import type {
 	KeyScope,
 	KeysResponse
 } from '../src/lib/core/protocol/account/account-keys.ts';
+import { ADMIN_CALLS } from '../src/lib/core/api-guide/admin.ts';
 import type { AdminLog } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import type {
 	CreatedReport,
@@ -190,6 +191,52 @@ describe('an admin key', () => {
 		const denied = await ask(reader.key, `/api/reports/${bug}`, 'PATCH', { status: 'new' });
 		expect(denied.status).toBe(401);
 		await revoke(reader.info.id);
+	});
+
+	it.each(ADMIN_CALLS.calls.map((call) => [call.id, call] as const))(
+		'%s answers as the API page says, with only the permission it names',
+		async (id, { method, path, needs, example }) => {
+			const bug = await report('bug', `Example ${id}`);
+			await openRoom();
+			const { key, info } = await make({ scopes: [needs as KeyScope] });
+			const other = await make({
+				scopes: [needs.startsWith('admin.server') ? 'admin.games:read' : 'admin.server:read']
+			});
+			const send = (using: string) =>
+				ask(using, example.path.replace('214', String(bug)), method, example.body);
+			expect(path).toMatch(/^\/api\/v1\//);
+			const refused = await send(other.key);
+			expect([refused.status, Object.keys((await refused.json()) as object)]).toEqual([
+				401,
+				['error']
+			]);
+			const answer = await send(key);
+			await revoke(info.id);
+			await revoke(other.info.id);
+			if (example.answer === undefined) {
+				expect([answer.status, await statusOf(bug)]).toEqual([204, 'in-progress']);
+				return;
+			}
+			expect(answer.status).toBe(200);
+			const body = (await answer.json()) as Record<string, unknown>;
+			// Nothing the page doesn't name; the server here has no copies and few numbers.
+			const named = (value: unknown) => Object.keys(value as object);
+			expect(named(example.answer)).toEqual(expect.arrayContaining(named(body)));
+			for (const [list, [shown]] of Object.entries(example.answer as object).filter(([, v]) =>
+				Array.isArray(v)
+			) as [string, unknown[]][]) {
+				const [first] = body[list] as unknown[];
+				if (first)
+					expect([...named(shown), 'device']).toEqual(expect.arrayContaining(named(first)));
+			}
+		}
+	);
+
+	it('is asked for at the versioned address: an admin’s cookie does nothing there', async () => {
+		expect((await admin.get('/api/v1/admin/status')).status).toBe(401);
+		const { key, info } = await make();
+		expect((await ask(key, '/api/v1/admin/log')).status).toBe(404);
+		await revoke(info.id);
 	});
 
 	it('reads the games without room codes or names', async () => {
