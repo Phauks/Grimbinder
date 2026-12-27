@@ -70,6 +70,8 @@ async function endUnusedAccount(env: Env, id: string, now: number): Promise<void
 	const user = userStub(env, id);
 	const profile = await user.profile();
 	if (!profile) return;
+	// What its files hold now, for the admins' Usage (usage/book.ts): each account's once a month.
+	await directoryStub(env)?.setStored('files', [[id, await user.fileBytes()]], now);
 	const step = unusedStep(await user.use(now), now);
 	if (step === 'keep' || (await workshop(env)?.mine(id, null))?.published.length) return;
 	const site = new URL(SITE_URL);

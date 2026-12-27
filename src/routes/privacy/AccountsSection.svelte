@@ -232,6 +232,17 @@
 		device, remove a username that breaks the rules, or delete the account when you ask them to.
 	</p>
 	<p>
+		So we can see what the service costs and stop abuse, we also keep a few numbers for each account
+		and month: how many rooms you opened and how much call data they used, how much you store, how
+		many times you asked the Helper, how many emails we sent you, and how often a sign-in failed or
+		a limit stopped you. They don't say what you did, who was with you or where you were. To work
+		out the call data, we keep the ids of the call connections in your rooms for a week at most.
+		Admins see the numbers with a rough cost, and a mark if a number is unusual or people reported
+		you. We note which marks an admin has checked. A person decides what happens then, never the app
+		alone. Each month's numbers are deleted after six months, or with your account. "Download my
+		data" holds them.
+	</p>
+	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
 		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
 		email address or confirm a big change to your account, a notice when your address changes, a warning

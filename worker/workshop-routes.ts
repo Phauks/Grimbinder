@@ -65,7 +65,7 @@ import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts'
 import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import type { ItemDraftEnv } from './drafts/item-draft.ts';
-import { checkDrafts, endDrafts, teamItems } from './drafts/routes.ts';
+import { checkDrafts, withDrafts, teamItems } from './drafts/routes.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { PaymentEnv } from './payments/providers.ts';
@@ -455,13 +455,16 @@ export async function handleWorkshop(
 
 	if (target?.action === 'remove' && method === 'POST') {
 		// Its owner or their team takes it down; an admin may take down any item (Trevor, 2026-12-18).
+		const manages = (await store.worksOn(accountId, target.id))?.manages;
 		const removed =
-			(await store.remove(accountId, target.id)) ||
-			((await isAdmin(env, url, auth)) &&
-				(await asAdmin(env, store, accountId, target.id, 'item-removed', () =>
-					store.remove(accountId, target.id, true)
-				)));
-		if (removed) await endDrafts(env, [target.id]);
+			(manages || (await isAdmin(env, url, auth))) &&
+			(await withDrafts(env, [target.id], async () =>
+				manages
+					? store.remove(accountId, target.id)
+					: asAdmin(env, store, accountId, target.id, 'item-removed', () =>
+							store.remove(accountId, target.id, true)
+						)
+			));
 		return removed ? json({ ok: true }) : fail(404, 'This is no longer in the Workshop.');
 	}
 

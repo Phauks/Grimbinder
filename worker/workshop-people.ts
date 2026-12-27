@@ -5,6 +5,7 @@
  */
 import {
 	type InvitationAnswer,
+	managesItem,
 	MAX_PEOPLE,
 	type PeopleChange,
 	type PeopleRefusal,
@@ -12,6 +13,9 @@ import {
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { WorkshopKind } from '../src/lib/core/workshop/workshop.ts';
+import type { WorksOn } from './workshop-api.ts';
+import { newestOf } from './workshop-versions.ts';
 import type { ShareRole } from '../src/lib/core/workshop/workshop-share.ts';
 
 /** Its table, made with the object's others. `from_name` is who invited them. */
@@ -96,6 +100,22 @@ export function roleOf(
 /** Whether more people than its author work on an item. */
 export const isShared = (sql: SqlStorage, { id, author }: { id: string; author: string }) =>
 	[itemPlace(id), teamPlace(author)].some((place) => peopleAt(sql, place, false).length > 0);
+
+/** What someone who works on an item needs to know to edit it with others. */
+export function worksOnItem(
+	sql: SqlStorage,
+	row: { id: string; author: string; kind: string },
+	account: string
+): WorksOn | undefined {
+	const role = roleOf(sql, row, account);
+	if (!role) return undefined;
+	return {
+		kind: row.kind as WorkshopKind,
+		newest: newestOf(sql, row.id),
+		others: isShared(sql, row),
+		manages: managesItem(role)
+	};
+}
 
 /** The account that accepted working at `place` under `name`. */
 export function personAt(sql: SqlStorage, place: Place, name: string): Named | undefined {

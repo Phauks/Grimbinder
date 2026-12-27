@@ -2,7 +2,7 @@
  * The loading screen in the page template (`src/app.html`): the logo, its moons playing the
  * opening's move and then the wait's, before any of the app's code is there. `npm run moons:sync`
  * writes it from the logo (`logo-art.ts`) and the moves (`moons/moves.ts`), between its two
- * marker comments; `loading-screen.test.ts` fails while it is out of date.
+ * marker comments, with the swing of the couldn't-start screen's moons; `loading-screen.test.ts` fails while it is out of date.
  *
  * Styles alone move it, so each move is written out as steps of the same poses the app draws.
  * A style can stretch a shape but not redraw one, so a moon here is a dark disc, its lit half
@@ -95,7 +95,27 @@ export function loadingStyles(): string {
 				rules.push(`#boot-${shape}-${index}{animation:${animations.join(',')}}`);
 		}
 	});
-	return rules.join('\n');
+	return [...rules, ...errorStyles()].join('\n');
+}
+
+/**
+ * The one swing of the couldn't-start screen's copy of the logo (static/boot-failure.js), which
+ * names its moons `swing-moon-0` and `-1`. It only moves the moons, never turns their phases.
+ */
+function errorStyles(): string[] {
+	const move = moveAt('errorOpens');
+	if (!move) return [];
+	const even = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
+	return LOGO_ART.moons.flatMap((moon, index) => {
+		const name = `swings-moon-${index}`;
+		const written = keyframes(name, even, (part) => moonTransform(moon, poseIn(move, part, index)));
+		if (!written) return [];
+		const delay = ((index * move.stagger) / 1000).toFixed(2);
+		return [
+			written,
+			`.swing-moon-${index}{animation:${name} ${move.ms / 1000}s ${delay}s linear both}`
+		];
+	});
 }
 
 /** The logo's shapes. A name the logo doesn't say leaves the moons alone. */

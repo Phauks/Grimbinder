@@ -55,9 +55,21 @@ export async function checkDrafts(env: ItemDraftEnv, items: readonly string[]): 
 	await Promise.all(items.map((item) => draftOf(env, item).check()));
 }
 
-/** These items were taken down: nothing of their drafts stays. */
-export async function endDrafts(env: ItemDraftEnv, items: readonly string[]): Promise<void> {
-	await Promise.all(items.map((item) => draftOf(env, item).end()));
+/**
+ * Takes these items down with `down`, and their drafts: nothing of a draft stays. They end before,
+ * so when that fails the items are still there to try again with, and after, in case someone
+ * opened one in between.
+ */
+export async function withDrafts<T>(
+	env: ItemDraftEnv,
+	items: readonly string[],
+	down: () => Promise<T>
+): Promise<T> {
+	const end = () => Promise.all(items.map((item) => draftOf(env, item).end()));
+	await end();
+	const done = await down();
+	await end();
+	return done;
 }
 
 /** What an account's team works on: every item it published. */

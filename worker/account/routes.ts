@@ -47,6 +47,7 @@ import {
 	type KeyScope
 } from '../../src/lib/core/protocol/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
+import { countUsage } from '../usage/count.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
@@ -479,7 +480,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	}
 	const body = await readBody(request);
 	const email = cleanEmail(body?.email);
-	const full = noRoomForAccount(request, email && (await emailStub(env, email).ownerId()));
+	const owner = email && (await emailStub(env, email).ownerId());
+	const full = noRoomForAccount(request, owner);
 	if (full) return full;
 	const code = normaliseCode(body?.code);
 	const password = body?.password === undefined ? undefined : checkPassword(body.password);
@@ -501,6 +503,7 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (!result.ok && result.reason === 'password') return fail(400, PASSWORD_NEEDED);
 	if (!result.ok) {
 		logSecurity('sign-in-refused', { by: code ? 'code' : 'link', reason: result.reason });
+		if (owner && result.reason !== 'expired') countUsage(env, owner, 'refused');
 		return codeRefused(
 			result.reason,
 			// Only signing up brings a password, and its email has no link.
@@ -543,6 +546,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 	const { limited, userId } = await record.passwordOwner(now);
 	if (limited) {
 		logSecurity('sign-in-refused', { by: 'password', reason: 'limited' });
+		if (userId) countUsage(env, userId, 'refused');
 		return fail(
 			429,
 			'There have been too many wrong passwords for this address. Sign in with a code instead.'
@@ -556,6 +560,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 		await record.passwordFailed(now);
 		// Not whether the address has an account, which the answer keeps to itself too.
 		logSecurity('sign-in-refused', { by: 'password', reason: 'wrong' });
+		if (userId) countUsage(env, userId, 'refused');
 		return fail(401, WRONG_PASSWORD);
 	}
 	const user = userStub(env, userId);

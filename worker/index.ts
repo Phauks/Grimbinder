@@ -50,6 +50,9 @@ import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import { handleSpeed, type SpeedEnv } from './speed.ts';
 import { endOldData } from './time-limits.ts';
+import { countLimited } from './usage/limited.ts';
+import { countNight } from './usage/nightly.ts';
+import { handleAdminUsage } from './usage/routes.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { handleRulings } from './rulings/routes.ts';
 
@@ -134,6 +137,8 @@ async function route(
 	if (publicGames) return publicGames;
 	const adminAccounts = await handleAdminAccounts(request, env, url);
 	if (adminAccounts) return adminAccounts;
+	const adminUsage = await handleAdminUsage(request, env, url);
+	if (adminUsage) return adminUsage;
 	const adminGroups = await handleAdminGroups(request, env, url);
 	if (adminGroups) return adminGroups;
 	const adminCopies = await handleAdminCopies(request, env, url);
@@ -225,6 +230,7 @@ export default {
 		if (closed) return tellMaintenance(withAnswerHeaders(closed), maintenance);
 		const answer = await route(request, env, ctx, url);
 		logRefusal(request, url.pathname, answer.status);
+		if (answer.status === 429) countLimited(request, env);
 		return tellMaintenance(withAnswerHeaders(answer), maintenance);
 	},
 
@@ -233,5 +239,6 @@ export default {
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 		// Cloudflare drops its own figures after 32 days.
 		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));
+		ctx.waitUntil(countNight(env, controller.scheduledTime));
 	}
 } satisfies ExportedHandler<Env>;

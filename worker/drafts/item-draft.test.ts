@@ -19,6 +19,8 @@ import { reportDraftPath } from '../../src/lib/core/protocol/reports/reports-pro
 import { FIRST_VERSION } from '../../src/lib/core/workshop/workshop-version.ts';
 import { ADMIN_EMAIL, type Device, signedIn, SITE, testEnv } from '../testing/client.ts';
 import { published } from '../testing/publish.ts';
+import { deleteAccount } from '../account/delete.ts';
+import { ItemDraft } from './item-draft.ts';
 import { handleDrafts } from './routes.ts';
 
 /** A small game of Last Orders' first few characters. */
@@ -342,6 +344,29 @@ describe('what is kept', () => {
 		await runInDurableObject(draftObject(id), (_, { storage }) =>
 			expect([...storage.kv.list()]).toEqual([])
 		);
+	});
+
+	it.each([
+		[
+			'the item',
+			(author: Device & { id: string }, id: string) => author.post(itemPath(id, 'remove'))
+		],
+		[
+			'the author’s account',
+			(author: Device & { id: string }) => deleteAccount(testEnv, new URL(SITE), author.id)
+		]
+	])('goes with %s when the first try broke off', async (_, down) => {
+		const { author, helper, id } = await pair();
+		const mine = await open(author, id);
+		mine.edit((file) => ({ ...file, name: 'Ours' }));
+		await settled();
+		vi.spyOn(ItemDraft.prototype, 'end').mockRejectedValueOnce(new Error('Away'));
+		await Promise.resolve(down(author, id)).catch(() => {});
+		// Still there to try again with.
+		expect((await open(helper, id)).file.name).toBe('Ours');
+		await down(author, id);
+		expect((await open(helper, id)).closed).toBe(DRAFT_CLOSED.out);
+		expect(await draftObject(id).contents()).toBeUndefined();
 	});
 
 	it('is copied into a report by someone who works on it, for the admins alone', async () => {
