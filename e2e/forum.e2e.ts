@@ -149,7 +149,7 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await expect(reporter.page.getByText('This post is no longer here.')).toBeVisible();
 	await writer.page.goto(`/forum/${n}`);
 	await expect(writer.page.getByText('Hidden because 3 people reported it.')).toBeVisible();
-	await expect(writer.page.getByText('Nobody can reply until an admin')).toBeVisible();
+	await expect(writer.page.getByText('Nobody can reply until we’ve looked')).toBeVisible();
 	await expectNothingCovered(writer.page);
 
 	// It waits for the admins in the menu, on the forum's list and on Reports.
