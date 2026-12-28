@@ -496,7 +496,7 @@
 			data-tab={tab}
 			bind:clientWidth={width}
 		>
-			{#if together && !three}<EditingNow row {sectionName} onGo={go} />{/if}
+			{#if together && !three}<EditingNow row item={together} {name} {sectionName} onGo={go} />{/if}
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -588,7 +588,7 @@
 
 {#snippet plays()}
 	<div class="side">
-		{#if together && three}<EditingNow {sectionName} onGo={go} />{/if}
+		{#if together && three}<EditingNow item={together} {name} {sectionName} onGo={go} />{/if}
 		<div class="side-tabs">
 			<Tabs
 				dense

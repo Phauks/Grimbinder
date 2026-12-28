@@ -27,12 +27,12 @@
 		},
 		{
 			age: AGES['voice-channel'],
-			name: "Talk in a group's voice channel",
-			text: "Anyone who joined the group's chat can be in it, so you may not know them all."
+			name: "Talk in a group's voice channel or a Workshop item's call",
+			text: "Everyone in the group's chat, or working on the item, can join. You may not know them all."
 		},
 		{
 			age: AGES['channel-camera'],
-			name: "Use a camera in a group's voice channel",
+			name: "Use a camera in a group's voice channel or a Workshop item's call",
 			text: 'Sharing your screen there too. We ask once, before the first time.'
 		},
 		{

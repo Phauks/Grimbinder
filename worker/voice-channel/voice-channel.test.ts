@@ -2,6 +2,7 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	groupChatId,
+	itemCallId,
 	messageActionApi,
 	MESSAGES_API,
 	MESSAGES_LIVE_API,
@@ -23,7 +24,12 @@ import {
 import type { ModerationView } from '../../src/lib/core/sync/room-voice-moderation.ts';
 import type { SfuState } from '../room-voice-sync.ts';
 import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import lastOrders from '../../src/lib/core/data/games/last-orders.game.json' with { type: 'json' };
+import { draftPath } from '../../src/lib/core/drafts/draft-protocol.ts';
+import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
 import { Device, RoomPhone, signedIn, SITE, testEnv } from '../testing/client.ts';
+import { published } from '../testing/publish.ts';
 
 /**
  * A group's voice channels, through the real routes and objects. There is no call service here:
@@ -445,5 +451,89 @@ describe('what a channel keeps and refuses', () => {
 			await phone.until(() => why(phone), 'the end');
 			expect(why(phone)).toBe('gone');
 		}
+	});
+});
+
+describe('the call of a Workshop item’s people', () => {
+	/** `author`'s item, which `added` were asked to work on. */
+	async function item(author: Person, added: Person[]) {
+		const file = { ...lastOrders, characters: lastOrders.characters.slice(0, 3), scripts: [] };
+		const { id } = await published(author, { kind: 'game', name: 'Mine', game: undefined, file });
+		for (const { name } of added) await share(author, id, { action: 'invite', name });
+		return { id, call: itemCallId(id) };
+	}
+	const share = (author: Person, id: string, change: object) =>
+		post(author, itemPath(id, 'people'), change);
+	const accept = (who: Person, id: string) =>
+		post(who, WORKSHOP_ANSWER_API, { accept: true, item: id });
+
+	it('takes only those who accepted to work on it, and its author runs it', async () => {
+		const [ann, ben, cat, dot] = await people(4);
+		const { id, call } = await item(ann, [ben, cat]);
+		// Alone on it, and only invited.
+		expect((await ann.post(VOICE_JOIN_API, { chat: call })).status).toBe(404);
+		expect((await ben.post(VOICE_JOIN_API, { chat: call })).status).toBe(404);
+		await accept(ben, id);
+		await share(ann, id, { action: 'invite', name: dot.name, role: 'tester' });
+
+		const [a, b] = [await join(ann, call), await join(ben, call)];
+		await a.until(() => named(a).length === 2, 'the second person');
+		expect(named(b)).toEqual(names([ann, ben]));
+		expect(stateOf(a)!.owner).toBe(true);
+		expect(stateOf(b)!.owner).toBeUndefined();
+		expect(await now(ben, call, call)).toEqual(names([ann, ben]));
+		for (const other of [cat, dot]) {
+			expect((await other.post(VOICE_JOIN_API, { chat: call })).status).toBe(404);
+			expect(await now(other, call, call)).toBeUndefined();
+			// Nor with the call's own address.
+			const at = testEnv.VOICE_CHANNELS.idFromName(call).toString();
+			const phone = RoomPhone.on(await other.get(voiceSocketApi(at), FROM_APP));
+			await phone.until(() => phone.closed, 'being turned away');
+			expect(why(phone)).toBe('gone');
+		}
+	});
+
+	it('is run by the author, whoever came first', async () => {
+		const [ann, ben] = await people(2);
+		const { id, call } = await item(ann, [ben]);
+		await accept(ben, id);
+		const b = await join(ben, call);
+		const a = await join(ann, call);
+		await a.until(() => named(a).length === 2, 'the second person');
+		const mute = (member: string) => ({ type: 'voice-moderate', member, action: 'mute', on: true });
+		say(b, mute(speaker(b, ann)));
+		say(a, mute(speaker(a, ben)));
+		const of = (phone: RoomPhone) => (phone.last('voice-moderation')?.view ?? {}) as ModerationView;
+		await b.until(() => of(b).muted, 'being muted');
+		expect(of(a).muted).toBeUndefined();
+	});
+
+	it('lets go at once of whoever is taken off the item, and of all when it is taken down', async () => {
+		const [ann, ben, cat] = await people(3);
+		const { id, call } = await item(ann, [ben, cat]);
+		await accept(ben, id);
+		await accept(cat, id);
+		const [a, b, c] = [await join(ann, call), await join(ben, call), await join(cat, call)];
+		await share(ann, id, { action: 'remove', name: ben.name });
+		await b.until(() => why(b), 'the end');
+		expect(why(b)).toBe('gone');
+		await a.until(() => named(a).length === 2, 'the two left');
+		await post(ann, itemPath(id, 'remove'), {});
+		for (const phone of [a, c]) {
+			await phone.until(() => why(phone), 'the end');
+			expect(why(phone)).toBe('gone');
+		}
+	});
+
+	it('is told to those who have the item’s draft open', async () => {
+		const [ann, ben] = await people(2);
+		const { id, call } = await item(ann, [ben]);
+		await accept(ben, id);
+		const draft = RoomPhone.on(await ben.get(draftPath(id, crypto.randomUUID()), FROM_APP));
+		await draft.until(() => draft.last('draft'), 'the draft');
+		expect(draft.last('call')).toBeUndefined();
+		await join(ann, call);
+		await draft.until(() => draft.last('call'), 'word of the call');
+		expect(JSON.stringify(draft.last('call'))).toBe('{"type":"call"}');
 	});
 });

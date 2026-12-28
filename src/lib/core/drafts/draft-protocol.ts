@@ -95,7 +95,9 @@ export type DraftFromServer =
 	| ({ type: 'edit' } & Ordered)
 	| { type: 'people'; people: DraftPerson[] }
 	| { type: 'refused'; n: number; reason: DraftRefusal }
-	| { type: 'published'; version: number; by: string };
+	| { type: 'published'; version: number; by: string }
+	/** Someone came to the call of the item's people or left it: ask who is in it (VOICE_NOW_API). */
+	| { type: 'call' };
 
 /** Why the server closed the connection for good; for any other code the app connects again. */
 export const DRAFT_CLOSED = {

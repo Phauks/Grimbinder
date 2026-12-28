@@ -132,6 +132,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				// Beside that draft: a group's voice channel, or a call of the item's people (plan M215).
+				id: 'call-beside-editor',
+				icon: 'sound',
+				title: 'showcase.besideCall',
+				line: 'showcase.besideCallLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
 				// The Share window on an item's page (Trevor, 2026-12-22, mockups-13).
 				id: 'private-sharing',
 				icon: 'share',

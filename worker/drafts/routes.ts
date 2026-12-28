@@ -4,10 +4,12 @@
  * reaches it, and no viewer, tester or beta code.
  */
 import { DRAFTS_API, parseDraftPath } from '../../src/lib/core/drafts/draft-protocol.ts';
+import { itemCallId } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { getUser, isKeyRequest } from '../account/routes.ts';
 import { fail } from '../friends/routes.ts';
 import { clientAddress } from '../http.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
+import { lookAgainAt, type ChannelsEnv } from '../voice-channel/look.ts';
 import { workshop } from '../workshop-api.ts';
 import {
 	type DraftOpener,
@@ -50,18 +52,21 @@ export async function handleDrafts(
 	return draftOf(env, target.item).fetch(new Request(request, { headers }));
 }
 
-/** Someone was taken off these items, or left them: their drafts ask who may still be there. */
-export async function checkDrafts(env: ItemDraftEnv, items: readonly string[]): Promise<void> {
+type DraftsAndCalls = ItemDraftEnv & Pick<ChannelsEnv, 'VOICE_CHANNELS'>;
+
+/** Someone was taken off these items, or left them: drafts and calls ask who may still be there. */
+export async function checkDrafts(env: DraftsAndCalls, items: readonly string[]): Promise<void> {
 	await Promise.all(items.map((item) => draftOf(env, item).check()));
+	await lookAgainAt(env, items.map(itemCallId));
 }
 
 /**
- * Takes these items down with `down`, and their drafts: nothing of a draft stays. They end before,
+ * Takes these items down with `down`, their people's calls and their drafts: nothing of a draft stays. They end before,
  * so when that fails the items are still there to try again with, and after, in case someone
  * opened one in between.
  */
 export async function withDrafts<T>(
-	env: ItemDraftEnv,
+	env: DraftsAndCalls,
 	items: readonly string[],
 	down: () => Promise<T>
 ): Promise<T> {
@@ -69,6 +74,7 @@ export async function withDrafts<T>(
 	await end();
 	const done = await down();
 	await end();
+	await lookAgainAt(env, items.map(itemCallId));
 	return done;
 }
 

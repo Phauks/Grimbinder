@@ -75,6 +75,8 @@ export interface WorksOn {
 	others: boolean;
 	/** Whether they may take it down. */
 	manages: boolean;
+	/** It is theirs: they run the call of its people. */
+	author: boolean;
 }
 
 /** The items whose drafts an account's closing or deletion touches (workshop-closed.ts). */
