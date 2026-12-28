@@ -22,7 +22,12 @@ const sample: Diagnostics = {
 		}
 	],
 	problems: [
-		recordError(new Error('offline'), { area: 'scripts', page: '/scripts', handled: true, now: 1 })
+		recordError(new Error('offline'), {
+			area: 'scripts',
+			page: '/workshop/search',
+			handled: true,
+			now: 1
+		})
 	]
 };
 

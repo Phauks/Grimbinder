@@ -167,7 +167,7 @@ test('the Storyteller chooses whom players may message privately', async ({
 	// neighbors"; his pick "A: one choice". Who reaches whom is unit tested
 	// (core/sync/night-talk.test.ts).
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

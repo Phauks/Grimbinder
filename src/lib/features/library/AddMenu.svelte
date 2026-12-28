@@ -29,13 +29,13 @@
 			value: 'find',
 			label: t('library.add.find'),
 			icon: 'search',
-			onSelect: () => void goto(resolve('/scripts'))
+			onSelect: () => void goto(resolve('/workshop/search'))
 		},
 		{
 			value: 'script',
 			label: t('library.add.script'),
 			icon: 'buildScript',
-			onSelect: () => void goto(resolve('/build-script'))
+			onSelect: () => void goto(resolve('/script-builder'))
 		},
 		{
 			value: 'character',
@@ -47,13 +47,13 @@
 			value: 'game',
 			label: t('library.add.game'),
 			icon: 'buildMode',
-			onSelect: () => void goto(resolve('/build-game'))
+			onSelect: () => void goto(resolve('/game-designer'))
 		},
 		{
 			value: 'background',
 			label: t('library.add.background'),
 			icon: 'background',
-			onSelect: () => void goto(resolve('/build-background'))
+			onSelect: () => void goto(resolve('/background-builder'))
 		},
 		{
 			value: 'collection',

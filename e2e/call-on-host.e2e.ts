@@ -99,7 +99,7 @@ async function takeSeat(player: Page, name: string): Promise<void> {
 
 /** A game with its room open and voice on; the room's code. */
 async function roomWithVoice(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

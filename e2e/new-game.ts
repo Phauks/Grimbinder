@@ -86,7 +86,7 @@ export async function chooseGameCategory(page: Page, name: string): Promise<void
  * Game, then Create, which opens the game's own screen on its setup.
  */
 export async function createGame(page: Page, name: string, path: RegExp): Promise<void> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, name);
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Create game' }).tap();

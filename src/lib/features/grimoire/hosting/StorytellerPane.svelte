@@ -113,7 +113,7 @@
 		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('room.pane.notes'), icon: 'notes' },
-		rulings: { label: t('shell.navRulings'), icon: 'faq' },
+		rulings: { label: t('rulings.title'), icon: 'faq' },
 		seats: { label: t('room.pane.seats'), icon: 'arrange' },
 		sounds: { label: t('room.pane.sounds'), icon: 'sound' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },

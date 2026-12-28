@@ -43,7 +43,7 @@ test("a player's tray makes its own ∞ tokens with + New token, as the bank doe
 });
 
 test("the Storyteller's bank has the player's tray's search", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -76,7 +76,7 @@ async function searchOverKeyboard(page: Page, bin: Locator) {
 }
 
 test("the tokens the Storyteller's bank search finds stay above the keyboard", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -101,7 +101,7 @@ test("the tokens a player's tray search finds stay above the keyboard", async ({
 // Trevor (2026-11-10): the search runs the bank's whole width, above the run button even when
 // nothing is found.
 test("the bank's search runs its whole width, clear of the run button", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -160,7 +160,7 @@ test("a player's token dragged back onto the tray comes off its seat", async ({ 
 });
 
 test("the Storyteller's token dragged back onto the bank comes off its seat", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -176,7 +176,7 @@ test("the Storyteller's token dragged back onto the bank comes off its seat", as
 test("holding a reminder, the bank's + New token takes it as a copy, as a player's tray does", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

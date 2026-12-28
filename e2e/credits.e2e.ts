@@ -12,7 +12,7 @@ test('Credits sits beneath About, with a page for each kind of thing', async ({ 
 	await expect(main.getByRole('heading', { level: 1, name: 'Credits' })).toBeVisible();
 
 	await main.getByRole('link', { name: /^Pictures and fonts/ }).click();
-	await expect(page).toHaveURL(/\/credits\/art$/);
+	await expect(page).toHaveURL(/\/credits\/pictures-and-fonts$/);
 	await expect(main).toContainText('Noto Emoji by Google');
 	await expect(main).toContainText('Larry Ewing');
 	await expect(main).toContainText('Phosphor Icons · MIT License');
@@ -49,7 +49,7 @@ test('Credits sits beneath About, with a page for each kind of thing', async ({ 
 // Trevor (2026-11-05): "make sound credit menus and other potential credit menus in that
 // area collapsible". Each list opens and closes from its header, and stays as it was left.
 test('Each credit list opens and closes from its header and is remembered', async ({ page }) => {
-	await page.goto('/credits/art');
+	await page.goto('/credits/pictures-and-fonts');
 	const main = page.getByRole('main');
 	const fonts = main.getByRole('button', { name: /^Font credits/ });
 	await expect(fonts).toHaveAttribute('aria-expanded', 'true');

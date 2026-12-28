@@ -7,8 +7,9 @@
 	 * shows what every game shares, and one game shows its own.
 	 */
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
-	import type { GameRecord } from '#lib/core/stats/index.ts';
+	import { playsOfPlayed, type GameRecord } from '#lib/core/stats/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { arrivedGames } from '#lib/features/game/sync/arrived-games.svelte.ts';
@@ -26,7 +27,7 @@
 	import { playedGameList } from './played-game-list.ts';
 	import PastGames from './PastGames.svelte';
 	import PlayedGames from './PlayedGames.svelte';
-	import PlayedStats from './PlayedStats.svelte';
+	import PlayBreakdown from './PlayBreakdown.svelte';
 
 	let records = $state.raw<GameRecord[]>([]);
 	const readRecords = () =>
@@ -54,6 +55,8 @@
 	const listed = $derived<readonly { game: string }[]>(part === 'player' ? played : records);
 
 	let game = $state<GameChoice>(ALL_GAMES);
+	/** The Script drop-down's choice: a script's name, or '' for every script. */
+	let script = $state('');
 	let tab = $state<'games' | 'stats'>('games');
 	// The chosen game's words ({Host}, its character types) on every heading below.
 	useGameWords(() => (game === ALL_GAMES ? undefined : rulesetById(game)));
@@ -71,17 +74,38 @@
 		}))
 	]);
 	const countOf = (value: string) => options.find((o) => o.value === value)?.count ?? 0;
-</script>
 
-<svelte:head>
-	<title>{t('history.pageTitle')}</title>
-</svelte:head>
+	/** The scripts of the chosen game's games, most played first; games without a board have none. */
+	const scripts = $derived.by(() => {
+		const counts = new SvelteMap<string, number>();
+		const names =
+			part === 'player'
+				? played.map((g) => ({ game: g.game, script: g.script }))
+				: records.map((r) => ({ game: r.game, script: r.script.name }));
+		for (const { game: of, script: name } of names)
+			if (name && (game === ALL_GAMES || of === game))
+				counts.set(name, (counts.get(name) ?? 0) + 1);
+		return [...counts].sort((a, b) => b[1] - a[1]);
+	});
+	const scriptOptions = $derived([
+		{ value: '', label: t('history.allScripts') },
+		...scripts.map(([name]) => ({ value: name, label: name }))
+	]);
+	// A deleted game can take its script's last one with it.
+	const chosenScript = $derived(scripts.some(([name]) => name === script) ? script : '');
+	const scriptRecords = $derived(
+		chosenScript ? records.filter((r) => r.script.name === chosenScript) : records
+	);
+	const scriptPlayed = $derived(
+		chosenScript ? played.filter((g) => g.script === chosenScript) : played
+	);
+</script>
 
 {#snippet counted(option: { value: string; label: string })}<span class="counted"
 		>{option.label}<CountBadge count={countOf(option.value)} /></span
 	>{/snippet}
 
-<Page title={t('history.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="part">
 			<!-- eslint-disable-next-line grim/dropdown-choice -- two buttons, as in the mockup Trevor picked (2026-12-28) -->
@@ -97,6 +121,7 @@
 				onChange={(value) => {
 					chosenPart = value;
 					game = ALL_GAMES;
+					script = '';
 				}}
 			/>
 		</div>
@@ -106,11 +131,24 @@
 				hideLabel
 				value={game}
 				{options}
-				onChange={(value) => (game = value)}
+				onChange={(value) => {
+					game = value;
+					script = '';
+				}}
 			>
 				{#snippet item(option)}{@render counted(option)}{/snippet}
 				{#snippet selected(option)}{@render counted(option)}{/snippet}
 			</Select>
+		</div>
+		<div class="game">
+			<Select
+				label={t('history.script')}
+				hideLabel
+				value={chosenScript}
+				options={scriptOptions}
+				disabled={!scripts.length}
+				onChange={(value) => (script = value)}
+			/>
 		</div>
 	{/snippet}
 	<Tabs
@@ -125,22 +163,35 @@
 			<div class="panel">
 				{#if shown === 'games' && part === 'player'}
 					<ErrorBoundary area="history">
-						<PlayedGames games={played} {game} onForget={readPlayed} />
+						<PlayedGames games={scriptPlayed} {game} onForget={readPlayed} />
 					</ErrorBoundary>
 				{:else if shown === 'games'}
 					<ErrorBoundary area="grimoire">
 						<PastGames
 							game={game === ALL_GAMES ? undefined : game}
+							script={chosenScript || undefined}
 							onForget={() => void readRecords()}
 						/>
 					</ErrorBoundary>
 				{:else if part === 'player'}
 					<ErrorBoundary area="history">
-						<PlayedStats games={played} {game} />
+						<PlayBreakdown
+							mine
+							plays={playsOfPlayed(
+								scriptPlayed.filter((g) => game === ALL_GAMES || g.game === game)
+							)}
+						/>
 					</ErrorBoundary>
 				{:else}
 					<ErrorBoundary area="history">
-						<HistoryStats {records} {game} onPick={(id) => (game = id)} />
+						<HistoryStats
+							records={scriptRecords}
+							{game}
+							onPick={(id) => {
+								game = id;
+								script = '';
+							}}
+						/>
 					</ErrorBoundary>
 				{/if}
 			</div>

@@ -95,7 +95,7 @@
 	);
 
 	/** Join game's Public tab (JoinTabs). */
-	const publicTab = `${resolve('/join')}#public` as ResolvedPathname;
+	const publicTab = `${resolve('/join-game')}#public` as ResolvedPathname;
 
 	/**
 	 * The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19),

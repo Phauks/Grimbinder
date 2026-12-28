@@ -30,7 +30,7 @@ test('Settings glows where there is more above or below, and takes taps through 
 	// Short enough that a phone's list of sections scrolls.
 	const { width, height } = page.viewportSize()!;
 	await page.setViewportSize({ width, height: Math.round(height * 0.75) });
-	await page.goto('/scripts');
+	await page.goto('/workshop/search');
 	const dialog = await openSettingsDialog(page);
 	// A phone shows the list of sections, a tablet the open section beside it.
 	const box = dialog.locator('.side, .content').filter({ visible: true }).last();
@@ -44,7 +44,7 @@ test('Settings glows where there is more above or below, and takes taps through 
 });
 
 test("the game pane's Script glows where there is more above or below", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -70,7 +70,7 @@ test("the sidebar's places glow, and a bar pinned to the foot hides none of them
 // inside of the box, it shows under every line, even single lines". A name badge's tap area is
 // taller than its line, and counted as more to scroll to.
 test("an ended game's History glows only for words that are past an edge", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -103,7 +103,7 @@ test("an ended game's History glows only for words that are past an edge", async
 test("History's line under the board glows at the strip's foot when a change is too long", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

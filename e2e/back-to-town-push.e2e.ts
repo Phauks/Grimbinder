@@ -47,7 +47,7 @@ test('a phone with alerts on gives the room its push address', async ({
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -6,10 +6,10 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 
 	/** One of the Credits page's own pages, with the way back to it. */
-	let { title, children }: { title: string; children: Snippet } = $props();
+	let { children }: { children: Snippet } = $props();
 </script>
 
-<Page {title}>
+<Page>
 	{#snippet subtitle()}
 		<Crumbs crumbs={[{ label: t('shell.credits'), href: resolve('/credits') }]} />
 	{/snippet}

@@ -31,7 +31,7 @@
 	{:else}
 		<NoneState text={t('support.supporters.none')} />
 	{/if}
-	<Button variant="accent" href={resolve('/sponsor')}>{t('support.title')}</Button>
+	<Button variant="accent" href={resolve('/support-us')}>{t('support.title')}</Button>
 </section>
 
 <style>

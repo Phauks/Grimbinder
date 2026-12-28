@@ -12,7 +12,7 @@ import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 test("New game takes End game's place in the pane's Session once the game ends", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -45,7 +45,7 @@ test("New game takes End game's place in the pane's Session once the game ends",
 test("the pane's Session offers Character selection only until the bag is dealt", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -84,7 +84,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 // game, that doesn't make sense". Ended before the bag is dealt, neither the pane nor the bank's
 // Set up leads back to it.
 test('an ended game offers no way back to Character selection', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -113,7 +113,7 @@ test('an ended game offers no way back to Character selection', async ({ page })
 // Trevor (2026-12-24): "In game section, add search bar for new game".
 test('New game finds a game by its name, from any category', async ({ page }) => {
 	await addGameFiles(page, 'imposter', 'dry-county', 'crooked-council');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const games = page.getByTestId('new-game-games');
 	const lines = games.getByRole('radio');
 	await chooseGameCategory(page, 'Word games');

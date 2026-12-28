@@ -51,7 +51,7 @@
 
 <PageSection title={t('downloads.versions')}>
 	{#snippet aside()}
-		<Button variant="quiet" icon="history" href={resolve('/downloads/older')}
+		<Button variant="quiet" icon="history" href={resolve('/downloads/older-versions')}
 			>{t('downloads.older')}</Button
 		>
 	{/snippet}

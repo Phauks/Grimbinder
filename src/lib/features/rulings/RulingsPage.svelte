@@ -33,7 +33,7 @@
 	onMount(() => void rulings.load());
 </script>
 
-<Page title={t('rulings.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="settings"

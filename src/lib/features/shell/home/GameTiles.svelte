@@ -35,7 +35,7 @@
 
 <PageSection title={t('shell.home.games')}>
 	{#snippet aside()}
-		<Button variant="quiet" icon="search" href={resolve('/scripts')}
+		<Button variant="quiet" icon="search" href={resolve('/workshop/search')}
 			>{t('shell.home.moreGames')}</Button
 		>
 	{/snippet}

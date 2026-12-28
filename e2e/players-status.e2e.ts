@@ -25,7 +25,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	// Two devices walk setup, a night and a day, with no single slow step: on CI's tablet
 	// project the whole walk takes about 28 s of its 30 s (run 50129341733 timed out on both tries).
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -212,7 +212,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

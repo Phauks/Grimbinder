@@ -12,7 +12,7 @@ const rootStyle = (page: Page, name: string) =>
 
 /** A First Round game with these characters in seats 1, 2 and on. */
 async function boardWith(page: Page, characters: string[]) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

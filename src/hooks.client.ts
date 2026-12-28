@@ -2,11 +2,13 @@ import type { HandleClientError } from '@sveltejs/kit/hooks';
 import { installErrorReporting } from '#lib/features/errors/install.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { openSharedRoomLink } from '#lib/features/room/join-link.ts';
+import { openMovedPage } from '#lib/features/shell/moved-pages.ts';
 import { isMissingBuildFile, staleBuild } from '#lib/features/offline/stale-build.svelte.ts';
 
 // Every error nothing else caught ends up in the one device-local error log
 // (src/lib/features/errors), which shows the corner card and offers a GitHub report.
 export const init = () => {
+	openMovedPage();
 	openSharedRoomLink();
 	return installErrorReporting();
 };

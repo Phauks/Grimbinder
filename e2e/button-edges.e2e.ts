@@ -9,15 +9,15 @@ import { openPane, closePane } from './players.ts';
 
 const ROUTES = [
 	'/',
-	'/new',
+	'/new-game',
 	'/character-analyzer',
-	'/scripts',
+	'/workshop/search',
 	'/settings',
 	'/library',
 	'/info-tokens',
-	'/build-script',
-	'/build-character',
-	'/join'
+	'/script-builder',
+	'/character-builder',
+	'/join-game'
 ];
 
 /**
@@ -121,7 +121,7 @@ test('no filled button blends into the surface behind it', async ({ page }) => {
 	}
 
 	// The board, the pane's Session and a seat's sheet.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -13,7 +13,7 @@ export interface Question {
 	question: string;
 	answer: string;
 	/** A page with more, as a button under the answer. */
-	more?: { label: string; icon: IconSlot; path: '/stream-setup' | '/developers' };
+	more?: { label: string; icon: IconSlot; path: '/set-up-obs' | '/developers' };
 }
 
 export interface QuestionGroup {
@@ -37,7 +37,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 				},
 				{
 					question: t('faq.online'),
-					answer: t('faq.online.answer', { createRoom: t('shell.navCreateRoom') })
+					answer: t('faq.online.answer', { createRoom: t('shell.createRoom') })
 				},
 				{
 					question: t('faq.ownCall'),
@@ -82,7 +82,7 @@ export function faqGroups(): readonly QuestionGroup[] {
 						settings: t('voice.call.roomSettings'),
 						stream: t('stream.this')
 					}),
-					more: { label: t('obs.title'), icon: 'stream', path: '/stream-setup' }
+					more: { label: t('obs.title'), icon: 'stream', path: '/set-up-obs' }
 				}
 			]
 		},

@@ -33,7 +33,7 @@ export interface ScannedRoom {
 
 /**
  * Reads what a phone's camera found (plan J2): a room code on its own, or a link from the
- * Storyteller's Share screen (/join/<code>, or Join game's own /join#<code>), from any copy of the app, so a production phone can scan a beta table's code. Anything else
+ * Storyteller's Share screen (/join/<code>, or Join game's own /join-game#<code>), from any copy of the app, so a production phone can scan a beta table's code. Anything else
  * is null.
  */
 export function scannedRoom(text: string): ScannedRoom | null {
@@ -47,7 +47,8 @@ export function scannedRoom(text: string): ScannedRoom | null {
 	}
 	if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
 	// Join game's own address, with the code in the hash.
-	if (/\/join\/?$/.test(url.pathname)) {
+	// `/join` is its address before it was `/join-game`, in codes already shared.
+	if (/\/join(-game)?\/?$/.test(url.pathname)) {
 		const code = normaliseRoomCode(decodeURIComponent(url.hash.slice(1)));
 		return code ? { kind: 'join', code } : null;
 	}

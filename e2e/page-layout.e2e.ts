@@ -34,7 +34,7 @@ test('the band is as tall on Join and the Library as on a page with only a title
 		return (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
 	};
 	const about = await bandHeight('/about', 'About');
-	expect(await bandHeight('/join', 'Join game')).toBeCloseTo(about, 0);
+	expect(await bandHeight('/join-game', 'Join game')).toBeCloseTo(about, 0);
 	expect(await bandHeight('/library', 'Library')).toBeCloseTo(about, 0);
 });
 
@@ -48,11 +48,11 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 
 	const pages: [string, string][] = [
 		['/library', 'Library'],
-		['/build-script', 'Script builder'],
-		['/build-character', 'Character builder'],
-		['/build-game', 'Game designer'],
-		['/build-background', 'Background builder'],
-		['/scripts', 'Search']
+		['/script-builder', 'Script builder'],
+		['/character-builder', 'Character builder'],
+		['/game-designer', 'Game designer'],
+		['/background-builder', 'Background Builder'],
+		['/workshop/search', 'Search']
 	];
 	// These send anyone signed out to the sign-in page.
 	const adminPages: [string, string][] = [
@@ -123,10 +123,10 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 	await page.goto('/library');
 	await expect(page.getByTestId('library-table')).toBeVisible();
 	await edgeToEdge('library-manager');
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await expect(page.getByTestId('game-designer')).toBeVisible();
 	await edgeToEdge('game-designer');
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	await page.getByRole('button', { name: 'Empty room' }).tap();
 	await expect(page.getByTestId('room-map-editor')).toBeVisible();
 	await edgeToEdge('room-map-editor');
@@ -135,7 +135,7 @@ test('the work screens run edge to edge with no card round them', async ({ page 
 // Trevor (2026-12-23, "A: One panel"): sections share one panel with a line between them, and
 // on a phone it runs from edge to edge, straight under the title's band.
 test('sections share one panel, edge to edge on a phone', async ({ page, isMobile }) => {
-	for (const path of ['/new', '/faq', '/security', '/ages']) {
+	for (const path of ['/new-game', '/faq', '/security-and-rules', '/age-requirements']) {
 		await page.goto(path);
 		const main = page.getByRole('main');
 		const panel = main.getByTestId('panel').first();

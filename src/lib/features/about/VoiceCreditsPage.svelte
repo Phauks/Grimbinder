@@ -4,7 +4,7 @@
 	import CreditsSubPage from './CreditsSubPage.svelte';
 </script>
 
-<CreditsSubPage title={t('shell.creditsVoice')}>
+<CreditsSubPage>
 	<CreditRows
 		rows={[
 			{

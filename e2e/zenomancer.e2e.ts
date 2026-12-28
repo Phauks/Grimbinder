@@ -11,7 +11,7 @@ const placedGoal = (page: Page) =>
 // picks each one. The goal is typed on that player's Goal reminder and shown to them on a
 // "Your goal is" card (Trevor, 2026-10-31).
 test('a Goal reminder keeps the goal typed on it and shows it to the player', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

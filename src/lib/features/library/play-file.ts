@@ -25,7 +25,7 @@ export function draftOf(file: DesignerFile): NewGameDraft {
 
 async function openNewGame(draft: NewGameDraft): Promise<void> {
 	saveDraft(draft, true);
-	await goto(`${resolve('/new')}#back` as ResolvedPathname);
+	await goto(`${resolve('/new-game')}#back` as ResolvedPathname);
 }
 
 /**

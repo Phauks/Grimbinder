@@ -262,7 +262,7 @@ test('feedback from the board carries its script, for its sender and the admins 
 	// Trevor, 2026-10-22: "if submitting report from a script, we should include the script".
 	const title = `From a script ${Date.now()}`;
 	await signIn(page, `scripted-${Date.now()}@example.com`);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -294,7 +294,7 @@ test('feedback sent mid-game can carry the game, which opens as a copy to step t
 	// Trevor, 2026-10-30: "allow sending the file, even if mid-game. so we can exactly walk through".
 	const title = `With the game ${Date.now()}`;
 	await signIn(page, `gamefile-${Date.now()}@example.com`);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -32,7 +32,7 @@ test('a player and the Storyteller each read the other’s name in the colour th
 	browser
 }, testInfo) => {
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	// The Storyteller picked theirs before; a player picks below, from their Profile.
 	await page.evaluate(() =>

@@ -108,7 +108,7 @@ async function nameSeat(page: Page, number: number, name: string) {
 }
 
 async function startGame(page: Page, storyteller?: string, players = 8) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -133,7 +133,7 @@ test("Your games shows each room's whole line on a phone, however long the Story
 	const phone = await phoneContext.newPage();
 	await phone.goto(`/join/${code}`);
 	await expectInRoom(phone);
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	const row = phone.getByTestId('recent-rooms').getByRole('button');
 	await expect(row).toContainText('Storyteller: Trevor Goldsmith');
 	// The code form names no Storyteller before a room is joined (Trevor, 2026-10-26).
@@ -232,7 +232,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	// Coming back (Trevor, 2026-10-19: "it booted me out like I had not joined it yet"): Join
 	// game lists the room, and opening it shows the seat this phone already has. It is listed
 	// as played, not with the games this phone is storytelling (Trevor, 2026-10-28).
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	await expect(phone.getByRole('region', { name: 'Saved games' }).getByRole('link')).toHaveCount(0);
 	const recent = phone.getByTestId('recent-rooms').getByRole('button');
 	await expect(recent).toHaveCount(1);
@@ -278,7 +278,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	await expect(page.getByTestId('share-code')).not.toHaveText(code.replace(/^(\d{3})/, '$1 '));
 	// A closed room leaves the list.
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	await expect(phone.getByTestId('recent-rooms')).toHaveCount(0);
 	await phoneContext.close();
 });
@@ -291,7 +291,7 @@ test('a room closed while the phone was away is not listed under As player', asy
 			JSON.stringify([{ code: '000001', script: 'First Round', at: Date.now() }])
 		)
 	);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	// Looked up and found closed, it is forgotten and leaves the list.
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('grim-games:room-recent')))
@@ -882,6 +882,8 @@ test("a game played on a phone is in that phone's own History, with its story", 
 	// How often they won is on the other tab (Trevor, 2026-12-28).
 	await history.getByRole('tab', { name: 'Stats' }).tap();
 	await expect(history.getByTestId('played-summary')).toContainText(/You won\s*1\s*\(100%\)/);
+	await expect(history.getByTestId('play-characters')).toContainText('Barkeep');
+	await expect(history.getByTestId('play-scripts')).toContainText('First Round');
 	await history.getByRole('tab', { name: 'Games' }).tap();
 
 	// Deleted from this phone, with a question first.
@@ -923,7 +925,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	const rate = phone.getByRole('button', { name: /Rate this game/ });
 	await expect(rate).toBeVisible();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(status).toHaveText('The Storyteller is choosing a script.');
 	// The game that ended can still be rated while the next script is chosen (Trevor,
 	// 2026-12-03: "Storyteller ended game and was picking a new script but I couldn't rate
@@ -939,7 +941,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	await expect(rating).toHaveCount(0);
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
-	await expect(page).toHaveURL(/\/vote$/);
+	await expect(page).toHaveURL(/\/room-vote$/);
 	const sheet = page.getByRole('main');
 	// One title, what is voted on as its byline (Trevor, 2026-12-18).
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room vote');
@@ -1199,10 +1201,10 @@ test('New game opens a room for the vote before any game or script', async ({
 	// Trevor, 2026-10-23: "allow storytellers to create rooms without having selected a
 	// script", so the table can gather and vote first.
 	await addSpecialRules(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
-	await expect(page).toHaveURL(/\/vote$/);
+	await expect(page).toHaveURL(/\/room-vote$/);
 	const sheet = page.getByRole('main');
 	await expect(sheet.getByText('Vote on the next game', { exact: true })).toBeVisible();
 	const joinCode = sheet.getByTestId('share-code');
@@ -1230,14 +1232,14 @@ test('New game opens a room for the vote before any game or script', async ({
 	// Back to New game for a Storyteller who decides not to use the vote (Trevor, 2026-10-26);
 	// an open vote is cancelled on the way, so it leaves the phones too.
 	await sheet.getByRole('button', { name: 'Back', exact: true }).tap();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 	await addChoice(page);
 	await addChoice(page, { script: 'Bad Blood' });
 	await sheet.getByRole('button', { name: 'Open vote' }).tap();
 	await expect(ballot).toBeVisible();
 	await sheet.getByRole('button', { name: 'Cancel vote' }).tap();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(ballot).toHaveCount(0);
 	await page.getByRole('link', { name: 'Room vote' }).tap();
 
@@ -1320,7 +1322,7 @@ test('New game opens a room for the vote before any game or script', async ({
 		.tap();
 	await expect(warrens).toBeChecked();
 	await playRules.tap();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(ruleBallot).toHaveCount(0);
 	// They come with the game, shown on Character selection (Trevor, 2026-10-29).
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -1521,7 +1523,7 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	// It opens Join game with the code filled in, so whoever opens it picks how to join.
 	const opened = await context.newPage();
 	await opened.goto(shared.url!);
-	await expect(opened).toHaveURL(new RegExp(`/join#${code}$`));
+	await expect(opened).toHaveURL(new RegExp(`/join-game#${code}$`));
 	await expect(opened.getByTestId('room-preview')).toContainText('First Round');
 	await expect(opened.getByRole('button', { name: 'Join as player' })).toBeEnabled();
 	await expect(opened.getByTestId('join-status')).toHaveCount(0);
@@ -1537,7 +1539,7 @@ test('a scanned code shows its game on a device that last used Public', async ({
 		await page.getByRole('tab', { name: 'Public' }).tap();
 		await expect(box).toBeHidden();
 	};
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await usePublic();
 
 	// The room's QR, opened by the device's camera app.
@@ -1550,7 +1552,7 @@ test('a scanned code shows its game on a device that last used Public', async ({
 	await usePublic();
 	await page.evaluate(() => {
 		const link = document.createElement('a');
-		link.href = '/join#000002';
+		link.href = '/join-game#000002';
 		document.body.append(link);
 		link.click();
 		link.remove();
@@ -1561,14 +1563,14 @@ test('a scanned code shows its game on a device that last used Public', async ({
 	// One frame of an animated code that names a live room opens the scanner for the rest.
 	await usePublic();
 	await page.goto('/');
-	await page.goto('/join#r=000001&q=GB2:a:900:1:AAAA');
+	await page.goto('/join-game#r=000001&q=GB2:a:900:1:AAAA');
 	await expect(page.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
 });
 
 test('a phone can type a code, and wrong codes say so', async ({ page }) => {
 	await page.goto('/join/12345');
 	await expect(page.getByRole('alert')).toHaveText('Room codes have six digits.');
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const join = page.getByRole('button', { name: 'Join as player' });
 	await expect(join).toBeDisabled();
 	await page.getByRole('textbox', { name: 'Room Code' }).fill('000 001');
@@ -1604,7 +1606,7 @@ test('a typed code shows the game it opens before the phone joins', async ({
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	const preview = phone.getByTestId('room-preview');
 	const join = phone.getByRole('button', { name: 'Join as player' });
 	const before = (await preview.boundingBox())!;
@@ -1649,7 +1651,7 @@ test('Join game in the menu takes a typed code, with spaces, and says when no ga
 	await page.goto('/');
 	await menuButton(page).tap();
 	await page.getByRole('link', { name: 'Join game' }).tap();
-	await expect(page).toHaveURL(/\/join$/);
+	await expect(page).toHaveURL(/\/join-game$/);
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
 	// Nothing to print or share before a game is joined, so neither shows (Trevor, 2026-10-23).
 	for (const name of ['Print script', 'Share script'])
@@ -1659,7 +1661,7 @@ test('Join game in the menu takes a typed code, with spaces, and says when no ga
 	// No room has this code, so the screen says so in place and Enter doesn't leave it.
 	await expect(page.getByTestId('room-preview')).toHaveText('There’s no open game with this code.');
 	await field.press('Enter');
-	await expect(page).toHaveURL(/\/join$/);
+	await expect(page).toHaveURL(/\/join-game$/);
 	await expect(field).toHaveValue('482913');
 });
 
@@ -1667,7 +1669,7 @@ test('the room code goes in one box per digit, and takes no more than the code h
 	page
 }) => {
 	// Trevor (2026-10-18): limit entry to the code's real length, with a box for each digit.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const field = page.getByRole('textbox', { name: 'Room Code' });
 	const boxes = page.locator('.code-field .box');
 	const join = page.getByRole('button', { name: 'Join as player' });
@@ -3023,7 +3025,7 @@ test('a frame picked while the board is closed is on the seat once it opens @dat
 		})
 	);
 	// The vote page opens this device's room, with no game on the table.
-	await page.goto('/vote');
+	await page.goto('/room-vote');
 	await phone.evaluate((frame) => {
 		const key = 'grim-games:player-settings:v1';
 		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -3414,7 +3416,7 @@ test("Scan a code on Join game reads the Share screen's QR code into the code bo
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
 	await aimCamera(phone, `data:image/png;base64,${png.toString('base64')}`);
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
 	// The camera can read the code before the dialog is seen.
 	await expect(
@@ -3438,13 +3440,13 @@ test('Scan a code says so when the code is not a room', async ({ browser }, test
 	const phone = await phoneContext.newPage();
 	// A link that is neither a room nor a script (a script's opens it: offline-share.e2e.ts).
 	await aimCamera(phone, qrSrc(renderSVG('https://example.com/menu', { border: 2 })));
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
 	const scanner = phone.getByRole('dialog', { name: 'Scan a code' });
 	await expect(scanner.getByRole('alert')).toHaveText('That code isn’t for a room or a script.', {
 		timeout: 15_000
 	});
-	await expect(phone).toHaveURL(/\/join$/);
+	await expect(phone).toHaveURL(/\/join-game$/);
 	await scanner.getByRole('button', { name: 'Close' }).tap();
 	await expect(scanner).toBeHidden();
 	await phoneContext.close();

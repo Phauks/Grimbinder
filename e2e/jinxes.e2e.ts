@@ -18,7 +18,7 @@ async function startGame(page: Page, name: string, ids: unknown[]) {
 	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

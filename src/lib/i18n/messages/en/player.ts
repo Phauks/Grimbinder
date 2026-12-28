@@ -121,7 +121,6 @@ export const player = {
 	'player.sheetBackground.slate': 'Slate',
 	'player.sheetBackground.charcoal': 'Charcoal',
 	'player.profile': 'Profile',
-	'player.profilePageTitle': `Profile · ${APP_NAME}`,
 	'player.profileLook': 'How you look at the table',
 	'player.profileAbout': 'About you',
 	'player.frame': 'Your laurel',

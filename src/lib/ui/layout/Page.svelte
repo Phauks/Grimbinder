@@ -2,6 +2,8 @@
 	import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { pageName, type NamedPage } from '#lib/features/shell/page-names.ts';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
@@ -12,8 +14,17 @@
 	import Columns from './Columns.svelte';
 
 	interface Props {
-		/** The page's one `<h1>`; every page has one, so screen readers can find it. */
-		title: string;
+		/**
+		 * The page's one `<h1>`; every page has one, so screen readers can find it. Only for a page
+		 * named by what it shows (a script, a person): a page with a fixed address takes its name
+		 * from page-names.ts, whatever is passed here.
+		 */
+		title?: string;
+		/**
+		 * For a page drawn over another's address, such as sign-in over the page that asked: the
+		 * address whose name it takes, instead of the route's.
+		 */
+		at?: NamedPage;
 		/** Keeps the title for screen readers only (the blank Home page). */
 		hideTitle?: boolean;
 		/** Drawn in place of the title's words, which it must say as text too (the app's logo). */
@@ -92,7 +103,8 @@
 	}
 
 	let {
-		title,
+		title: given = '',
+		at,
 		hideTitle = false,
 		heading,
 		lead,
@@ -112,6 +124,9 @@
 		legal = false,
 		children
 	}: Props = $props();
+
+	const named = $derived(pageName(at ?? page.route?.id));
+	const title = $derived(named ? t(named) : given);
 
 	// Before the title: the page's own `start`, else the hamburger while no sidebar shows
 	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22). A game's

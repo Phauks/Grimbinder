@@ -66,7 +66,7 @@
 	}
 </script>
 
-<Page title={t('discord.title')}>
+<Page>
 	{#if DISCORD_BOT_OPEN || account.admin}
 		<div class="front">
 			<div class="intro">

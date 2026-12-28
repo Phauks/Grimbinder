@@ -25,7 +25,7 @@ test('phones follow a game the app runs, and its device turns their chat and cal
 }, info) => {
 	const phone = info.project.name === 'phone';
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');

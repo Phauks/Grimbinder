@@ -248,7 +248,7 @@
 	</div>
 {/snippet}
 
-<Page title={t('achievements.title')} full fill={wide.current}>
+<Page full fill={wide.current}>
 	{#snippet actions()}
 		<IconButton
 			icon="publish"

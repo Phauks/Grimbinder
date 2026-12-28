@@ -98,7 +98,7 @@ test("a placed token's pill edits it or takes it off; deleting a token can take 
 test("the Storyteller's new ∞ token goes into the hand on Confirm, and the pill deletes it", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

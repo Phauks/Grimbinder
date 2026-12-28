@@ -201,7 +201,7 @@
 					</div>
 				{:else}
 					<div class="actions two">
-						<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
+						<Button icon="add" href={resolve('/new-game')}>{t('word-games.newGame')}</Button>
 						<Button
 							variant="accent"
 							disabled={!!table.end?.winners.length}

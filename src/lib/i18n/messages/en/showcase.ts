@@ -156,7 +156,7 @@ export const showcase = {
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game, a script, who runs it, and any game modes and special rules.',
-	'showcase.howToWin': 'How to win',
+	'showcase.howToWin': 'Win Conditions',
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
@@ -273,7 +273,7 @@ export const showcase = {
 	'showcase.buildCharacterLine': 'Make a character with rules the app can run.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game.',
-	'showcase.buildBackground': 'Background builder',
+	'showcase.buildBackground': 'Background Builder',
 	'showcase.buildBackgroundLine':
 		'Make a board background from clouds, light, particles, your own pictures or a shader.',
 	'showcase.buildMode': 'Game designer',

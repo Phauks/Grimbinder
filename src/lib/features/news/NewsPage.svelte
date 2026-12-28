@@ -35,15 +35,11 @@
 	});
 </script>
 
-<svelte:head>
-	<title>{t('news.title')}</title>
-</svelte:head>
-
 {#snippet actions()}
 	<IconButton icon="add" label={t('news.new')} onclick={() => write()} />
 {/snippet}
 
-<Page title={t('news.title')} actions={account.admin ? actions : undefined} full>
+<Page actions={account.admin ? actions : undefined} full>
 	<div class="news">
 		{#if !news.loaded}
 			<NewsTrouble />

@@ -18,7 +18,7 @@ test('after End game a seated phone shares its result, and the page names nobody
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

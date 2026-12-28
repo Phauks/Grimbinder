@@ -5,7 +5,7 @@ import { pickScript, toBoard } from './new-game.ts';
 // not on its band, as Not in play and Bluff are (Trevor, 2026-11-02: a Seance Leader added though
 // not recommended showed under Recommended Strangers).
 test('the script lists the Strangers in play, marked recommended or not', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

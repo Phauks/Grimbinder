@@ -18,7 +18,7 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	page
 }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -53,7 +53,7 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 /** New game on Bar the Doors, which every test below plays. */
 async function chooseBarTheDoors(page: Page): Promise<void> {
 	await addGameFiles(page, 'bar-the-doors');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Bar the Doors');
 	await chooseCollection(page, 'Bar the Doors');
 	await chooseScript(page, 'Bar the Doors');

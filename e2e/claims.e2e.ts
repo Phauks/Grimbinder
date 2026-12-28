@@ -21,7 +21,7 @@ async function choose(page: Page, number: number, name: string) {
 }
 
 async function start(page: Page, script: string) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

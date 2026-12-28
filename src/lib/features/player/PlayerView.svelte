@@ -716,7 +716,10 @@
 	title={t('player.leaveTitle')}
 	body={t('player.leaveBody')}
 	card={leaveCard}
-	within={(url) => url.pathname === resolve('/play') || url.pathname.startsWith(resolve('/join'))}
+	within={(url) =>
+		url.pathname === resolve('/play') ||
+		url.pathname.startsWith(resolve('/join-game')) ||
+		url.pathname.startsWith('/join/')}
 	unload={false}
 />
 <ConfirmDialog

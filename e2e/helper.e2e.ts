@@ -71,7 +71,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 }, testInfo) => {
 	test.slow();
 	// Nobody else has it yet.
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 
@@ -90,7 +90,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 			backup: true
 		}
 	]);
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const name = page.getByTestId('character-name');
 	const given = await name.inputValue();
 
@@ -186,7 +186,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	// A laptop: a tab beside the form, in the Game designer.
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await fakeHelper(page, [{ reply: 'Here is your game.', draft: STATION, byHand: [] }]);
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Helper' }).tap();
 	// The same choice in both builders, kept after a reload.
@@ -205,7 +205,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 
 	// Without Pro it says what it is, and where Pro is.
 	await fakeHelper(page, [], false);
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByRole('tab', { name: 'Helper' }).tap();
 	await expect(helper).toContainText('The Helper is part of Pro.');
 	await expect(helper.getByRole('link', { name: 'See the plans' })).toBeVisible();

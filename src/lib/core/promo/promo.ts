@@ -3,7 +3,7 @@
  * use them (plan M216; Trevor, 2026-12-27). They are free: a code is never sold, because
  * Stripe restricts gift cards and stored value (stripe.com/legal/restricted-businesses).
  *
- * A person types a code on `/code`, or opens a link with it after the `#`, which never reaches the
+ * A person types a code on `/use-a-code`, or opens a link with it after the `#`, which never reaches the
  * server's logs. Every request carries it in its body.
  */
 import { isObject } from '#lib/core/data/validate.ts';
@@ -40,7 +40,7 @@ export function readCode(raw: unknown): string | undefined {
 /** `K7QM-2XRD-9FHT`, as it is printed, listed and read out. */
 export const shownCode = (code: string): string => code.replace(/.{4}(?=.)/g, '$&-');
 
-const PROMO_PATH = '/code';
+const PROMO_PATH = '/use-a-code';
 /** The link that opens the page with the code filled in, also on a card as its QR code. */
 export const promoLink = (origin: string, code: string): string => `${origin}${PROMO_PATH}#${code}`;
 

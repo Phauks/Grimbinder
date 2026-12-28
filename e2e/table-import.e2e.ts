@@ -92,7 +92,7 @@ test("a table's cards are sorted into a draft game, with their pictures", async 
 	await page.reload();
 	await expect(tile(page, 'Frost')).toBeVisible();
 	await page.getByRole('button', { name: 'Make draft' }).tap();
-	await page.waitForURL('**/build-game');
+	await page.waitForURL('**/game-designer');
 	await expect(page.getByText('Draft ready')).toBeVisible();
 
 	const file = await page.evaluate(
@@ -148,7 +148,7 @@ test('a table opens in the room as its maker laid it out, with its pictures', as
 	await page.evaluate(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	await page.reload();
 	await page.getByRole('button', { name: 'Open on table' }).tap();
-	await page.waitForURL('**/table');
+	await page.waitForURL('**/open-table');
 	await expect(page.getByText('The table is ready')).toBeVisible();
 	// The reminder's picture and the cards' back are gone from where their maker put them.
 	await expect(page.getByText("Couldn't copy 2 pictures")).toBeVisible();

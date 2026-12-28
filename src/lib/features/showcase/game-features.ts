@@ -169,7 +169,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'soundPlay',
 				title: 'showcase.narrator',
 				line: 'showcase.narratorLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: 'section:has([data-testid="host-hint"])'
 			},
 			{
@@ -178,7 +178,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'history',
 				title: 'showcase.campaigns',
 				line: 'showcase.campaignsLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="modes-and-rules"]'
 			},
 			{
@@ -187,7 +187,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'publicTown',
 				title: 'showcase.towns',
 				line: 'showcase.townsLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="modes-and-rules"]'
 			}
 		]
@@ -204,7 +204,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'script',
 				title: 'showcase.ownScreen',
 				line: 'showcase.ownScreenLine',
-				target: { page: '/join' },
+				target: { page: '/join-game' },
 				spot: '[data-testid="join-as-player"]'
 			},
 			{
@@ -212,7 +212,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'join',
 				title: 'showcase.join',
 				line: 'showcase.joinLine',
-				target: { page: '/join' }
+				target: { page: '/join-game' }
 			},
 			{
 				id: 'phone-votes',
@@ -250,7 +250,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'publicTown',
 				title: 'showcase.town',
 				line: 'showcase.townLine',
-				target: { page: '/join' },
+				target: { page: '/join-game' },
 				spot: 'main button[aria-haspopup="menu"]'
 			},
 			{
@@ -292,7 +292,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'vote',
 				title: 'showcase.roomVote',
 				line: 'showcase.roomVoteLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="new-game-vote"]'
 			},
 			{
@@ -301,7 +301,7 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.slowGames',
 				line: 'showcase.slowGamesLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="new-game-pace"]'
 			},
 			{

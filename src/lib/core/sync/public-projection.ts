@@ -191,7 +191,7 @@ export interface PublicRule {
 	id: string;
 	name: string;
 	text?: string;
-	/** The win conditions it writes for itself, for the players' How to win. */
+	/** The win conditions it writes for itself, for the players' Win Conditions. */
 	win?: string;
 }
 

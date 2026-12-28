@@ -97,7 +97,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -288,7 +288,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

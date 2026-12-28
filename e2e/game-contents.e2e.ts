@@ -31,7 +31,7 @@ async function openDesigner(page: Page, more: Record<string, unknown> = {}) {
 		const key = 'grim-games:mode-builder:v1';
 		if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ file: f }));
 	}, file);
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await expect(page.getByTestId('designer-characters')).toBeVisible();
 }
 
@@ -91,7 +91,7 @@ test('a game made with its own characters, script and info token plays with them
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
 	// New game lists the game's own script under its name, already chosen.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Village Wolves (Custom)');
 	await expect(page.getByTestId('script-collection')).toHaveText('Village Wolves');
 	await expect(page.getByTestId('script-choice')).toHaveText('First night out');
@@ -144,7 +144,7 @@ test('a game brings its own background, until someone chooses another', async ({
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Village Wolves (Custom)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -210,7 +210,7 @@ test('characters load from a file, and one that holds none says so', async ({ pa
 });
 
 test('a Library script brings its characters into the game', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Two of them');
 	for (const name of ['Barkeep', 'Outlaw'])
 		await page.getByTestId('character-picker').getByRole('button', { name, exact: true }).tap();
@@ -292,7 +292,7 @@ test('a game shows in the fonts its creator chose, and so does its info token', 
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Village Wolves (Custom)');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -400,7 +400,7 @@ test('a mode made in a game opens in the designer, goes back, and plays from New
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Village Wolves (Custom)');
 	await page.getByTestId('modes-and-rules').tap();
 	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });

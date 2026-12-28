@@ -12,7 +12,7 @@ test('the board shows how long the game has run since the first night began', as
 	await page.clock.install();
 	// The corner as tall a board leaves it: on the phone's shorter board it has no line to spare.
 	await roomAboveBar(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

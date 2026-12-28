@@ -63,7 +63,9 @@
 
 <Page {title}>
 	{#snippet subtitle()}
-		<Crumbs crumbs={[{ label: t('workshop.guide.title'), href: resolve('/workshop/guide') }]} />
+		<Crumbs
+			crumbs={[{ label: t('workshop.guide.title'), href: resolve('/workshop/file-guide') }]}
+		/>
 	{/snippet}
 	{#snippet actions()}
 		<GuideDownload name="{kind}-file-guide" text={(format) => kindGuideText(kind, format)} />

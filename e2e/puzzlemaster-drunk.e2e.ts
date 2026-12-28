@@ -27,7 +27,7 @@ const seat = (page: Page, n: number) =>
 
 test('a Godparent made drunk by the Puzzle Box may have any Grandchild', async ({ page }) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

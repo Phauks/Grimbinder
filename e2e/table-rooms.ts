@@ -10,7 +10,7 @@ const screenOf = (route: string): string => route.split('/').at(-1)!;
  * every other phone joins from Join game with the room's code.
  */
 export async function hostRoom(page: Page, game: string, route: string): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, game);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(new RegExp(`/${route}$`));

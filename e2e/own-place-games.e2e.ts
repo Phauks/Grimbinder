@@ -53,7 +53,7 @@ async function addToLibrary(page: Page): Promise<void> {
 
 test('a game added to the Library is played on one phone', async ({ page }) => {
 	await addToLibrary(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Where Are We (Custom)');
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/place-games\/where-are-we$/);

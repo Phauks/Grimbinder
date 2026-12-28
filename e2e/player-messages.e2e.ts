@@ -17,7 +17,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	// A game, a phone and a round trip of messages, with no single slow step: on CI's tablet
 	// project it takes 22-29 s of its 30 s, and timed out in runs 50141410235 and 50138985935.
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

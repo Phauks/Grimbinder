@@ -40,7 +40,7 @@ async function scrolled(box: Locator, from = 0): Promise<number> {
 	return last;
 }
 async function buildTheBag(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
@@ -110,7 +110,7 @@ test.describe('on a laptop', () => {
 
 	test('a window too short for the columns scrolls as a page', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 320 });
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await expect(columns(page)).toHaveCount(2);
 		expect(await pageScroll(page)).toBeGreaterThan(0);
 		await wheel(page, { x: 700, y: 20 }, 500);
@@ -140,12 +140,12 @@ test.describe('on a laptop', () => {
 	});
 
 	for (const [name, path] of [
-		['New game', '/new'],
-		['Script builder', '/build-script'],
-		['Character builder', '/build-character'],
-		['Game designer', '/build-game'],
+		['New game', '/new-game'],
+		['Script builder', '/script-builder'],
+		['Character builder', '/character-builder'],
+		['Game designer', '/game-designer'],
 		['Character Analyzer', '/character-analyzer'],
-		['a file guide', '/workshop/guide/script']
+		['a file guide', '/workshop/file-guide/script']
 	] as const) {
 		test(`${name} keeps the page still beside its columns`, async ({ page }) => {
 			await page.goto(path);
@@ -161,8 +161,8 @@ test.describe('on a laptop', () => {
 		await toBoard(page);
 		await openPane(page, 'Script');
 		const pane = page.getByTestId('pane-script');
-		// How to win is the first section since 2026-12-25; its heading is what must hold still.
-		const band = pane.locator('.head').filter({ hasText: 'How to win' });
+		// Win Conditions is the first section since 2026-12-25; its heading is what must hold still.
+		const band = pane.locator('.head').filter({ hasText: 'Win Conditions' });
 		const over = async () => (await band.boundingBox())!.y - (await pane.boundingBox())!.y;
 		const atRest = await over();
 		await pane.evaluate((el) => el.scrollTo(0, 60));
@@ -173,7 +173,7 @@ test.describe('on a laptop', () => {
 test('one under the other, the page scrolls them together', async ({ page }) => {
 	const size = page.viewportSize()!;
 	test.skip(size.width >= 1200, 'side by side');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(page.getByTestId('script-preview')).toBeAttached();
 	await expect(page.locator('[data-side-by-side]')).toHaveCount(0);
 	expect(await pageScroll(page)).toBeGreaterThan(size.height / 2);

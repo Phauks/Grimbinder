@@ -39,7 +39,7 @@ test('the logo fills what room the top bar has, for the Storyteller and a player
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

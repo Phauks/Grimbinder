@@ -26,6 +26,6 @@
 	);
 </script>
 
-<Page title={t('workshop.categories.title')}>
+<Page>
 	<CategoryCards label={t('workshop.categories.title')} {cards} />
 </Page>

@@ -118,19 +118,23 @@ const average = (values: number[]): number | undefined =>
 	values.length === 0 ? undefined : values.reduce((a, b) => a + b, 0) / values.length;
 
 /** Whether a seat won: it's one of `winners`, else its team is the one that won. */
-const won = (record: GameRecord, seat: RecordSeat, alignment: Alignment | undefined): boolean =>
+export const seatWon = (
+	record: GameRecord,
+	seat: RecordSeat,
+	alignment: Alignment | undefined
+): boolean =>
 	record.winners
 		? record.winners.includes(seat.seatId)
 		: record.winner !== undefined && alignment === record.winner;
 
 /** Whether the game's winners are known: a team or the players who won were recorded. */
-const isDecided = (record: GameRecord): boolean =>
+export const isDecided = (record: GameRecord): boolean =>
 	record.winner !== undefined || record.winners !== undefined;
 
 const scriptKey = (script: GameRecord['script']): string =>
 	`${script.name ?? ''}\u0000${script.author ?? ''}`;
 
-const playerKey = (name: string): string => name.trim().toLocaleLowerCase();
+export const playerKey = (name: string): string => name.trim().toLocaleLowerCase();
 
 /** Stats over `records`, most recent first where order matters. */
 export function historyStats(records: readonly GameRecord[]): HistoryStats {
@@ -219,7 +223,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 				}
 				character.games++;
 				if (isDecided(record)) character.decided++;
-				if (won(record, seat, team)) character.wins++;
+				if (seatWon(record, seat, team)) character.wins++;
 			}
 
 			const name = seat.playerName?.trim();
@@ -247,7 +251,7 @@ export function historyStats(records: readonly GameRecord[]): HistoryStats {
 			player.games++;
 			if (team) player.teams[team] = (player.teams[team] ?? 0) + 1;
 			if (record.winners || (record.winner && team)) player.decided++;
-			if (won(record, seat, team)) player.wins++;
+			if (seatWon(record, seat, team)) player.wins++;
 			if (seat.dead) player.deaths++;
 		}
 	}

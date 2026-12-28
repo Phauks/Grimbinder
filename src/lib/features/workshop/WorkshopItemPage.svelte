@@ -135,7 +135,7 @@
 	/** The kind Search showed when the item was opened from it, for the way back. */
 	let searched = $state<SearchKind>('all');
 	afterNavigate(({ from }) => {
-		if (from?.url.pathname === resolve('/scripts')) searched = searchKindIn(from.url.hash);
+		if (from?.url.pathname === resolve('/workshop/search')) searched = searchKindIn(from.url.hash);
 	});
 	let recommend = $state<boolean | undefined>();
 	/** A new issue is being written. */
@@ -301,7 +301,7 @@
 				const script = loadScript(file, await loadOfficialData()).script;
 				if (!script) throw new Error(t('workshop.notAScript'));
 				playScript(script, { kind: 'workshop', id: item.id, workshopVersion: version });
-				await goto(resolve('/new'));
+				await goto(resolve('/new-game'));
 			} catch (e) {
 				toast(t('workshop.downloadFailed'), errorMessage(e));
 			}
@@ -614,7 +614,7 @@
 	onConfirm={() => {
 		// The path is resolved; which item goes in the hash, which never reaches the server.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(`${resolve('/build-game')}${draftHash(id)}`);
+		void goto(`${resolve('/game-designer')}${draftHash(id)}`);
 	}}
 />
 <ConfirmDialog

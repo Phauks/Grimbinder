@@ -10,7 +10,7 @@ import { openTab } from './tabs.ts';
 
 /** A game the Storyteller, on `page`, lets be streamed, and the player's phone about to. */
 async function allowedGame(page: Page, browser: Browser, testInfo: TestInfo) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -77,7 +77,7 @@ test('a player streams the game: agreement, link, the question and the mark for 
 
 	// Someone about to join is told first.
 	const newcomer = await context.newPage();
-	await newcomer.goto('/join');
+	await newcomer.goto('/join-game');
 	await newcomer.getByRole('textbox', { name: 'Room Code' }).fill(code);
 	await expect(newcomer.getByTestId('game-streamed')).toHaveText('Streamed live');
 
@@ -90,7 +90,7 @@ test('a player streams the game: agreement, link, the question and the mark for 
 test('the FAQ leads to setting up OBS before a game', async ({ page }) => {
 	await page.goto('/faq');
 	await page.getByRole('link', { name: 'Set up OBS' }).tap();
-	await expect(page).toHaveURL(/\/stream-setup$/);
+	await expect(page).toHaveURL(/\/set-up-obs$/);
 	const steps = page.getByTestId('obs-steps');
 	await expect(steps.getByRole('listitem')).toHaveCount(6);
 	// The link to copy comes with a game; OBS's own site is always there.

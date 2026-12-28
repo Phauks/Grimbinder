@@ -1,6 +1,5 @@
 /** Friends (plan F1): the Friends page and its Add friend dialog. */
 export const friends = {
-	'friends.pageTitle': 'Friends',
 	'friends.title': 'Friends',
 	'friends.signedOut': 'Sign in to add friends.',
 	'friends.loading': 'Loading…',

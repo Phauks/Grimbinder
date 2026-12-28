@@ -324,7 +324,8 @@
 					<a href={resolve('/privacy')} target="_blank" rel="noopener"
 						>{t('account.privacy.read')}</a
 					>
-					<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
+					<a href={resolve('/age-requirements')} target="_blank" rel="noopener">{t('shell.ages')}</a
+					>
 				</div>
 			</div>
 			{@render keepSignedIn()}

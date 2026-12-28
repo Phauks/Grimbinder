@@ -32,7 +32,7 @@
 	const href = $derived.by(() => {
 		const item = itemOfCall(place.channel);
 		return item
-			? resolve('/build-game') + draftHash(item)
+			? resolve('/game-designer') + draftHash(item)
 			: resolve('/') + chatPath(place.channel).slice(1);
 	});
 	const speaking = $derived(

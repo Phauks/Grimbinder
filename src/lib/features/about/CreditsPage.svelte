@@ -26,13 +26,13 @@
 			icon: 'yourCharacter',
 			name: 'shell.creditsArt',
 			line: 'shell.creditsArt.line',
-			href: resolve('/credits/art')
+			href: resolve('/credits/pictures-and-fonts')
 		},
 		{
 			icon: 'mic',
 			name: 'shell.creditsVoice',
 			line: 'shell.creditsVoice.line',
-			href: resolve('/credits/voice')
+			href: resolve('/credits/voice-and-video')
 		},
 		{
 			icon: 'library',
@@ -49,7 +49,7 @@
      credits, and the licences travel with the app too, in static/licences/. No affiliation
      notice or Community Created Content logo (Trevor, 2026-12-17: the app is not a Blood on the
      Clocktower product). -->
-<Page title={t('shell.credits')}>
+<Page>
 	<!-- The pages come with the names above them, so nothing moves when those arrive. -->
 	{#if !supporters || names}
 		{#if names}<SupporterCredits {names} />{/if}

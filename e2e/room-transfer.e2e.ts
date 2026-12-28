@@ -12,7 +12,7 @@ import { playerAction, sessionSection } from './players.ts';
 // match check (2026-10-31). The old device is then put out of the room ("force the user out").
 
 async function startGame(page: Page): Promise<{ board: string; code: string }> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -58,7 +58,7 @@ async function openTransfer(page: Page, board: string, code: string): Promise<st
 
 /** On Join game, types the room code and opens ⋯ > Room transfer. */
 async function claim(other: Page, code: string) {
-	await other.goto('/join');
+	await other.goto('/join-game');
 	const field = other.getByRole('textbox', { name: 'Room Code' });
 	await field.tap();
 	await field.pressSequentially(code);
@@ -232,7 +232,7 @@ test('a closed room transfer turns its code away, and a new game goes without th
 	await expect(take.getByTestId('transfer-status')).toHaveText('The Storyteller said no.');
 	await take.getByRole('button', { name: 'Take over' }).tap();
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(other).toHaveURL(/\/new$/);
+	await expect(other).toHaveURL(/\/new-game$/);
 	// The old device is put out of the room, home, since it didn't join as a player.
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByText('This room has a new Storyteller.')).toBeVisible();

@@ -49,7 +49,7 @@
 	<p>
 		{t(WHY[feature])}
 		{t(account.user ? 'account.adult.accountKeeps' : 'account.adult.deviceKeeps')}
-		<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
+		<a href={resolve('/age-requirements')} target="_blank" rel="noopener">{t('shell.ages')}</a>
 	</p>
 	<Toggle
 		label={t('account.adult.confirm', { age: ADULT_AGE })}

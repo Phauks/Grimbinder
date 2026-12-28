@@ -104,7 +104,7 @@
 		{:else if table.end}
 			<DiceEnd {rules} end={table.end} players={game.players} />
 			<div class="actions two">
-				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
+				<Button icon="add" href={resolve('/new-game')}>{t('one-night.newGame')}</Button>
 				<Button variant="accent" onclick={() => store.again()} data-testid="play-again"
 					>{t('one-night.playAgain')}</Button
 				>

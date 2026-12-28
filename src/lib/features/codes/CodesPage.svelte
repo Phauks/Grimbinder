@@ -93,9 +93,9 @@
 	]);
 </script>
 
-<Page title={t('codes.title')}>
+<Page>
 	{#snippet actions()}
-		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new')} />
+		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new-code')} />
 	{/snippet}
 	<AdminGate text={t('codes.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable

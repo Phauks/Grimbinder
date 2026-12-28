@@ -23,7 +23,7 @@ import { addSpecialRules } from './special-rules.ts';
 
 /** Starts a game of `script` with `players` seats and opens its character selection. */
 async function selectionFor(page: Page, players: number, script = 'First Round') {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	// A new game opens on character selection (G7), where the count is set (Trevor, 2026-10-28).
@@ -303,7 +303,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Stowed Away');
@@ -430,7 +430,7 @@ test('Omens and Edicts are added from their own closed sections, not to the bag'
 test('character selection takes more than 20 players, and New game has no count', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();
 	await expect(page.getByTestId('player-count')).toHaveCount(0);
@@ -1063,7 +1063,7 @@ test.describe('in a computer window', () => {
 	test('controls sit beside the list, and the keyboard reaches search and the draw', async ({
 		page
 	}) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -1210,7 +1210,7 @@ test(
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(libraryItem(page, 'Clash Check')).toBeVisible();
 
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'Clash Check');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -1276,7 +1276,7 @@ test(
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(libraryItem(page, 'Custom Check')).toBeVisible();
 
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'Custom Check');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
@@ -1672,7 +1672,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, 'Tiny Town')).toBeVisible();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Tiny Town');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -2300,7 +2300,7 @@ test('a character that may repeat shows its count between − and +, and a tap t
 	page
 }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -2349,7 +2349,7 @@ test('building the bag opens on Players, and each step says how much of it is do
 	page
 }) => {
 	// Trevor, 2026-12-22: "Steps"; a computer window has the players beside the rest.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	const tabs = page.getByRole('tablist', { name: 'Setup steps' }).getByRole('tab');

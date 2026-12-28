@@ -35,7 +35,7 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 	test(`${how} goes back one step at a time, and New game keeps what was chosen`, async ({
 		page
 	}) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await create(page);
 		await chooseSome(page);
@@ -50,7 +50,7 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 		await back('Players');
 		await expect(step(page, 'Players 8')).toHaveAttribute('aria-selected', 'true');
 		await back('New game');
-		await expect(page).toHaveURL(/\/new#back$/);
+		await expect(page).toHaveURL(/\/new-game#back$/);
 
 		// The same script again has them all, once.
 		await create(page);
@@ -60,20 +60,20 @@ for (const how of ['the left button', 'the phone’s Back'] as const) {
 }
 
 test('another script starts empty, and so does New game opened afresh', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await create(page);
 	await chooseSome(page);
 	for (const name of ['Characters', 'Players', 'New game'])
 		await bar(page).getByRole('button', { name }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await pickScript(page, 'Bad Blood');
 	await create(page);
 	await expect(step(page, 'Characters 0/8')).toBeVisible();
 
 	await chooseSomeOf(page, 'Riverboat Captain');
 	for (const name of ['Players', 'New game']) await bar(page).getByRole('button', { name }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
-	await page.goto('/new');
+	await expect(page).toHaveURL(/\/new-game#back$/);
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await create(page);
 	await expect(step(page, 'Characters 0/8')).toBeVisible();
@@ -89,7 +89,7 @@ test('the browser’s Back from New game skips the setup of the game that was dr
 	page
 }) => {
 	await page.goto('/rules');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await create(page);
 	await chooseSome(page);
 	await openStep(page, 'Characters');
@@ -101,9 +101,9 @@ test('the browser’s Back from New game skips the setup of the game that was dr
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	for (const name of ['Players', 'New game']) await bar(page).getByRole('button', { name }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await page.evaluate(() => history.back());
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();
 });
 
@@ -111,7 +111,7 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	page
 }) => {
 	await addGameModes(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickModes(page, 'Two games at once (Beta)');
 	const panel = page.getByRole('main');
 	await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
@@ -153,7 +153,7 @@ test('two games at once: town 2 goes back to town 1, and the review to town 2', 
 	// All the way back, and both towns come back with their characters.
 	for (const name of ['Players', 'Town 1', 'Players', 'New game'])
 		await bar(page).getByRole('button', { name }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await expect(panel.getByRole('combobox', { name: 'Town 2 script' })).toContainText('Bad Blood');
 	await panel.getByRole('button', { name: 'Create game' }).tap();
 	await expect(step(page, 'Characters 5/5')).toBeVisible();
@@ -168,16 +168,16 @@ for (const { game, path } of [
 ]) {
 	test(`${game}'s setup goes back to New game, with the game still picked`, async ({ page }) => {
 		await addGameFiles(page, 'imposter', 'before-sunup');
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseGame(page, game);
 		await page.getByTestId('create-game').tap();
 		await expect(page).toHaveURL(path);
 		await bar(page).getByRole('button', { name: 'New game' }).tap();
-		await expect(page).toHaveURL(/\/new#back$/);
+		await expect(page).toHaveURL(/\/new-game#back$/);
 		await page.getByTestId('create-game').tap();
 		await expect(page).toHaveURL(path);
 		await page.evaluate(() => history.back());
-		await expect(page).toHaveURL(/\/new#back$/);
+		await expect(page).toHaveURL(/\/new-game#back$/);
 		await expect(page.getByTestId('create-game')).toBeVisible();
 	});
 }
@@ -187,7 +187,7 @@ test(
 	{ tag: '@data-check' },
 	async ({ page }) => {
 		await addGameModes(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickModes(page, 'Flesh and Bone (Beta)');
 		await create(page);
 		await page.getByTestId('game-options').getByRole('button', { name: 'Game settings' }).tap();
@@ -204,7 +204,7 @@ test(
 		await chooseSome(page);
 		for (const name of ['Characters', 'Players', 'New game'])
 			await bar(page).getByRole('button', { name }).tap();
-		await expect(page).toHaveURL(/\/new#back$/);
+		await expect(page).toHaveURL(/\/new-game#back$/);
 
 		await create(page);
 		await expect(step(page, 'Characters 2/9')).toBeVisible();

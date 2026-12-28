@@ -37,7 +37,7 @@ test("a player's feedback reaches the Storyteller's account and their other devi
 	const email = `feedback-${Date.now()}-${part()}@example.com`;
 	await signIn(page, email);
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

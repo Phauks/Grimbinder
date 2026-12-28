@@ -6,7 +6,7 @@ import { toBoard, chooseScript } from './new-game.ts';
 // sees the later one numbered by join order, and that phone is told so it can change its name.
 
 async function openRoom(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

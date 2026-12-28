@@ -11,7 +11,7 @@
 	const LIBRARY_COUNT = libraries.website.length + libraries.apps.length;
 </script>
 
-<CreditsSubPage title={t('shell.creditsCode')}>
+<CreditsSubPage>
 	<CreditRows
 		rows={[
 			{

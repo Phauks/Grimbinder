@@ -19,7 +19,7 @@ test('Game info shows the join code, the day or night, Game time and watchers; S
 	page
 }) => {
 	await page.clock.install();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -72,7 +72,7 @@ test('Game info shows the join code, the day or night, Game time and watchers; S
 
 test('Theme > Board alone chooses which lines the board shows', async ({ page }) => {
 	// Trevor, 2026-12-24: "Eyeballs in game info don't matter anymore? Can we remove".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -109,7 +109,7 @@ test('Theme > Board alone chooses which lines the board shows', async ({ page })
 test('the board and Game info name the game being played', async ({ page }) => {
 	// Trevor, 2026-12-17: "we need to include the game name, Werewolf, Mafia".
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -121,7 +121,7 @@ test('the board and Game info name the game being played', async ({ page }) => {
 
 	// Last Orders is named the same way.
 	await page.keyboard.press('Escape');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -132,7 +132,7 @@ test('Game info sits beside the script on a wide screen, whole, and is a sheet o
 	page
 }) => {
 	// Trevor, 2026-12-24, his pick "A: One column beside the board".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -152,7 +152,7 @@ test('Game info sits beside the script on a wide screen, whole, and is a sheet o
 
 // A tester couldn't tell what the numbers on the tokens are (Trevor, 2026-12-22).
 test('Game info says what the numbers on the tokens mean', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

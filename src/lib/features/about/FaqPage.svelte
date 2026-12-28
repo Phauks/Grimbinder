@@ -38,7 +38,7 @@
 {/snippet}
 
 <!-- Its own page in the menu's App group, every answer open (Trevor, 2026-12-22, option A). -->
-<Page title={t('shell.faq')}>
+<Page>
 	<Panel first>
 		{@render sections(groups.slice(0, half))}
 		{#snippet second()}
@@ -51,7 +51,7 @@
 					>
 				</div>
 				<ul>
-					<li><a href={resolve('/features')}>{t('shell.navFeatures')}</a></li>
+					<li><a href={resolve('/features')}>{t('showcase.title')}</a></li>
 					<li><a href={resolve('/privacy')}>{t('shell.privacy')}</a></li>
 					<li><a href={resolve('/terms')}>{t('shell.terms')}</a></li>
 				</ul>

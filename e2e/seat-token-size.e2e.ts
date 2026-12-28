@@ -17,7 +17,7 @@ const OLIVE_DEMON = oliveFrame('demon');
 const SHOTS = process.env.SHOTS;
 
 async function startRoom(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

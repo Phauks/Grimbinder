@@ -87,7 +87,7 @@ async function inspectPick(page: Page, name: string): Promise<Locator> {
 
 /** Character selection's Special rules sheet for a new Standard game (Trevor, 2026-10-29). */
 async function openRulesOnSetup(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	await page.getByTestId('setup-special-rules').tap();
@@ -106,7 +106,7 @@ async function noSidewaysScroll(page: Page) {
 test('New game is one screen: Standard by default, a mode fills in its About and settings', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(modesAndRules(page)).toHaveText(/^\s*Standard\s*0$/);
 	await expect(page.getByRole('tab')).toHaveCount(0);
 	// Trevor, 2026-12-16: "mark alternative (non-standard) game modes as Beta". Standard is
@@ -148,7 +148,7 @@ test('New game is one screen: Standard by default, a mode fills in its About and
 
 // Teensyville is for 5 or 6 players, and opened at 8 with two Strangers to pick (2026-12-25).
 test('Teensyville opens at 6 players, and the other modes at 8', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const count = page.getByTestId('player-count');
 	await chooseMode(page, 'Teensyville');
 	await expect(count).toHaveText('6');
@@ -163,7 +163,7 @@ test('Teensyville opens at 6 players, and the other modes at 8', async ({ page }
 test('on a phone a swipe over the script preview scrolls the page', async ({ page }) => {
 	// Trevor, 2026-12-18: "Couldn't scroll through page on the script preview".
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'Bad Blood');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('heading', { name: 'Bad Blood' })).toBeVisible();
@@ -185,7 +185,7 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 	// the Players card's Room and the Script card's Collections or Custom (2026-12-22), and the
 	// Visibility card's Language and Spectators (2026-12-23).
 	await page.setViewportSize({ width: 3024, height: 2160 });
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
 	const sizes = await page.evaluate(() => {
@@ -208,7 +208,7 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 // until there is potential unavoidable overlap, and show storytellers the conflicts"; one
 // button and one dialog, option A).
 test('modes and rules stack on New game, which shows their conflicts', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const line = modesPanel(page).getByTestId('modes-conflicts');
 	// The line is kept, so nothing moves when a conflict shows.
 	await expect(line).toBeHidden();
@@ -265,7 +265,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 }) => {
 	// Trevor, 2026-10-19: a Game mode settings header beneath About and before the setup sheet,
 	// holding every mode setting (Role Recycling, Restricted characters), each described.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(page.getByTestId('mode-settings')).toHaveCount(0);
 	await chooseMode(page, 'Sushi Buffet');
 	const settings = page.getByTestId('mode-settings');
@@ -282,7 +282,7 @@ test('a mode’s own settings sit under Game mode settings, each with its descri
 });
 
 test('Inspect shows every part of a mode with its status and its file', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseMode(page, 'Whale Buffet');
 	const dialog = await inspectPick(page, 'Whale Buffet');
 	await expect(dialog.getByRole('link', { name: 'Whalebuffet', exact: true })).toHaveAttribute(
@@ -348,7 +348,7 @@ test(
 	'restricted characters stay out of the game, and the mode’s bans can be lifted',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Whale Buffet');
 		const restricted = modesPanel(page).getByRole('button', { name: /^Restricted characters/ });
 		await expect(restricted.locator('.count-badge')).toHaveText('3');
@@ -383,7 +383,7 @@ test(
  * draft or choose screen. `setting`, when given, is a New game switch to turn on first.
  */
 async function startIn(page: Page, mode: string, setting?: string) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseMode(page, mode);
 	const panel = modesPanel(page);
 	// Whale Buffet plays every character, so it has no script to choose.
@@ -959,7 +959,7 @@ test(
 	'Sushi Buffet has no script to choose: it drafts from every official character',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Sushi Buffet');
 		await expect(modesPanel(page).getByTestId('script-choice')).toHaveCount(0);
 		// Its About names the source, with Trevor's approved description (2026-10-18).
@@ -1035,7 +1035,7 @@ test(
 );
 
 test('each mode shows its About description and Storyteller instructions', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseMode(page, 'Whale Buffet');
 	await expect(modesPanel(page).getByTestId('mode-about')).toContainText(
 		'Every character is on the script'
@@ -1086,7 +1086,7 @@ async function pick(page: Page, names: readonly string[]) {
 
 // Trevor, 2026-10-26: one game stops at 20 players; towns sharing their players go to 40.
 test('Two games at once takes more than 20 players', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseMode(page, 'Two games at once');
 	await pickNumber(modesPanel(page), 'Players', 21);
 	await expect(modesPanel(page).getByTestId('player-count')).toHaveText('21');
@@ -1099,7 +1099,7 @@ test(
 		// Trevor, 2026-10-17: players play two scripts at once; nobody is the Beast in both.
 		// Trevor, 2026-10-18: bag 1, then bag 2, then the draw, with no trip home in between;
 		// "The same one token will account for both pulls"; names are typed at the draw.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Two games at once');
 		const panel = modesPanel(page);
 		await panel.getByRole('combobox', { name: 'Town 2 script' }).tap();
@@ -1228,7 +1228,7 @@ test(
 			...['powderkeg', 'apothecary', demon]
 		];
 		await twoTownsScripts(page, town);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Two Towns and a Boomdandy');
 		const panel = modesPanel(page);
 		await expect(panel.getByRole('link', { name: /Boomdandy 1/ })).toBeVisible();
@@ -1299,7 +1299,7 @@ test(
 
 test('a mode someone wrote can be added, inspected and deleted', async ({ page }) => {
 	// Trevor, 2026-10-17: modes are inspectable so people can add their own.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const panel = modesPanel(page);
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
@@ -1421,7 +1421,7 @@ test(
 		// 2026-10-18: "Any script, with 1-4 hidden extra characters from off the script".
 		// A fixed random() keeps every row, so the roll is the same each run.
 		await page.addInitScript(() => (Math.random = () => 0.99));
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const panel = modesPanel(page);
 		await chooseScript(page, 'First Round', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -1516,7 +1516,7 @@ test(
 test('with no hidden character, Infinite Possibilities says how many are needed', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'A Script of Infinite Possibilities');
 	await expect(page).toHaveURL(/\/setup$/);
@@ -1543,7 +1543,7 @@ test('with no hidden character, Infinite Possibilities says how many are needed'
 test('a campaign whose game mode is gone from this device says to add it again', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseMode(page, 'Flesh and Bone');
 	await chooseScript(page, 'First Round', modesPanel(page));
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
@@ -1567,7 +1567,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		// https://fleshandbone.app/rules.php
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Flesh and Bone');
 		const panel = modesPanel(page);
 		// No campaign yet: a new one starts from the chosen script.
@@ -1631,7 +1631,7 @@ test(
 
 		// New game asks which campaign; an ongoing one plays a saved version, the latest unless
 		// changed (Trevor, 2026-10-18).
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Flesh and Bone');
 		const campaign = panel.getByRole('combobox', { name: 'Campaign' });
 		await expect(campaign).toContainText('New campaign');
@@ -1654,7 +1654,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page, browser }, testInfo) => {
 		// https://www.youtube.com/watch?v=-R34QbIgDh8
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const panel = modesPanel(page);
 		await chooseScript(page, 'First Round', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -1751,7 +1751,7 @@ test('New game shows each script’s author under its name, and its versions in 
 			})
 		);
 	});
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// Under the picker once chosen, on a line that was already there (Trevor, 2026-10-19):
 	// Saved chooses the most recent saved script. Its version is a drop-down, kept in
 	// place but hidden while an official script is chosen (Trevor, 2026-11-15).
@@ -1817,7 +1817,7 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 		if (asked.has('version')) await held;
 		return botcAnswer(asked, [{ number: 7, name: 'Many Versions', versions }]);
 	});
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseCustom(page);
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toContainText('v2.1');
@@ -1865,7 +1865,7 @@ test('Game info opens a special rule in full when tapped, and a base script link
 }) => {
 	// Trevor, 2026-10-22 (plan G5): "allow clicking game mode or special rules in game info to
 	// see exact detalis of that game mode".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Stowed Away');
@@ -1886,7 +1886,7 @@ test('Game info opens a special rule in full when tapped, and a base script link
 
 test('New game links no wiki page for the game or a base script', async ({ page }) => {
 	// Trevor, 2026-12-17: the app never links the BotC wiki.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'Bad Blood');
 	await expect(page.locator('a[href*="wiki.bloodontheclocktower.com"]')).toHaveCount(0);
 });
@@ -1908,7 +1908,7 @@ test('a custom script without a version shows N/A as its version', async ({ page
 			})
 		);
 	});
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toBeHidden();
 	await chooseCustom(page);
@@ -1927,7 +1927,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	// Trevor, 2026-12-16: script collections in place of Official or Custom (option B, two
 	// drop-downs side by side); 2026-11-06, option B: one sheet with this device's scripts,
 	// online sources and Import, never leaving New game.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const collection = page.getByTestId('script-collection');
 	const script = page.getByTestId('script-choice');
 	await expect(collection).toHaveText('Last Orders');
@@ -1960,7 +1960,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await chooseScript(page, 'First Round');
 	await expect(collection).toHaveText('Last Orders');
 });
@@ -1970,7 +1970,7 @@ test('New game groups its settings in cards, and the script is a line in a list 
 }) => {
 	// Trevor, 2026-12-17: "i don't want these floating" (option A, Cards), and "only dropdown
 	// for collection, script becomes a list, because it gets previewed next to it".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	for (const name of ['Game', 'Host', 'Players', 'Modes and rules', 'Script', 'Script preview']) {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 	}
@@ -1989,7 +1989,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 	// Trevor, 2026-12-19: "these items on the new game screen should not disappear for each game.
 	// they should appear for all games".
 	await addGameFiles(page, 'werewolf', 'imposter', 'dry-county');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
 	const room = page.getByRole('combobox', { name: 'Room', exact: true });
@@ -2029,7 +2029,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 	// The listing is there to edit only while the game is Public.
 	await expect(page.getByRole('button', { name: 'Public listing' })).toHaveCount(0);
 	await page.goto('/');
-	await page.goto('/new#public');
+	await page.goto('/new-game#public');
 	await expect(page.getByRole('button', { name: 'Public listing' })).toBeVisible();
 });
 
@@ -2040,7 +2040,7 @@ test('Keep seats offers a word game its last players, or none when it is off', a
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	await expect(page.getByTestId('word-game-card')).toBeVisible();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Imposter');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keepSeats).toBeChecked();
@@ -2048,7 +2048,7 @@ test('Keep seats offers a word game its last players, or none when it is off', a
 	const players = page.getByTestId('word-game-player');
 	await expect(players).toHaveText([/Ann/, /Ben/, /Cat/, /Dan/]);
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Imposter');
 	await page.getByText('Keep seats', { exact: true }).tap();
 	await expect(keepSeats).not.toBeChecked();
@@ -2063,7 +2063,7 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	// Trevor, 2026-12-18, option A: Description, Authors and Sources under the Game
 	// drop-down.
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const about = page.getByTestId('game-about');
 	// Trevor approved each game's summary word for word ("Those are fine for now").
 	await expect(about).toContainText(
@@ -2076,15 +2076,17 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
 });
 
-test('How to win opens the Script preview: each team, the game mode and the script’s characters', async ({
+test('Win Conditions opens the Script preview: each team, the game mode and the script’s characters', async ({
 	page
 }) => {
 	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
 	// or if special win cons are potentially in play based upon the game or script".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
-	await expect(win.getByRole('button', { name: 'How to win' })).toBeVisible();
+	await expect(win.getByRole('button', { name: 'Win Conditions' })).toBeVisible();
 	await expect(win).toContainText('Every Beast is dead.');
+	// Trevor, 2026-12-28: each team is a card like a character's.
+	await expect(win.getByTestId('how-to-win-team').locator('.ring-row')).toHaveCount(2);
 	// Trevor: evil's two players left alive include the Beast.
 	await expect(win).toContainText('Only 2 players are alive, and one is the Beast.');
 	// First Round: the Folk Hero and the Saloon Owner change how the game is won; the Outlaw only keeps it
@@ -2118,7 +2120,7 @@ test(
 		// Whale Buffet plays every character; Infinite Possibilities adds hidden extras to a
 		// script, so the two set the character pool differently (format-design.md: warn, never
 		// stop the game).
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseMode(page, 'Whale Buffet');
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Stowed Away', 'A Script of Infinite Possibilities');
@@ -2161,7 +2163,7 @@ test(
 		await page.getByTestId('setup-next').tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/deal$/);
 		// The game is named for its mode and rules wherever it is listed.
-		await page.goto('/join');
+		await page.goto('/join-game');
 		await expect(page.getByTestId('game-mode').first()).toContainText(
 			'Whale Buffet + Stowed Away + A Script of Infinite Possibilities'
 		);
@@ -2172,7 +2174,7 @@ test('New game has no Special rules for any mode: they are chosen on Character s
 	page
 }) => {
 	// Trevor, 2026-10-29: special rules on the Character selection screen, Buffets too.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const rules = modesPanel(page).getByRole('button', { name: /^Special rules/ });
 	await expect(rules).toHaveCount(0);
 	await chooseMode(page, 'Whale Buffet');
@@ -2209,7 +2211,7 @@ test('each special rule shows its description beside its switch, with a line bet
 test('special rules read plainly in Inspect, and Special rules looks like the controls beside it', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	// Trevor, 2026-10-19: "Special rules button looks different from other button on page".
 	const options = page.getByTestId('game-options');
@@ -2264,7 +2266,7 @@ test('each special rule takes its own line under the script name in the board co
 	page
 }) => {
 	// Trevor (2026-10-19): each apart, so none is run together with the others.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Stowed Away', 'I See Dead People');
@@ -2287,7 +2289,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		// World Cup thread (2026-10-19): the rule hides deaths, so the day says not to announce.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'I See Dead People');
@@ -2315,7 +2317,7 @@ test(
 	async ({ page }) => {
 		// Trevor (2026-10-22): +1 always deals its extra; a game where it may or may not be in play
 		// "would be beneficial to be built". Asked to build on 2026-11-12.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const panel = modesPanel(page);
 		await chooseScript(page, 'First Round', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -2352,7 +2354,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		// Trevor (2026-10-22): the chosen script plus exactly one off-script character in play.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const panel = modesPanel(page);
 		await chooseScript(page, 'First Round', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -2403,7 +2405,7 @@ test(
 test('Game info’s Special rules opens the screen once the game is set up', async ({ page }) => {
 	// Trevor (2026-10-23): "This special rules button seems to do nothing but flash the page".
 	await trackSaves(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const panel = modesPanel(page);
 	await chooseScript(page, 'First Round', panel);
 	await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -2466,7 +2468,7 @@ test(
 	'Duplicate Characters lets any character but a Beast be chosen twice and sit on two seats',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const panel = modesPanel(page);
 		await chooseScript(page, 'First Round', panel);
 		await panel.getByRole('button', { name: 'Create game' }).tap();
@@ -2510,7 +2512,7 @@ test(
 test('a rule’s own switches sit under it in the list, usable while it is on', async ({ page }) => {
 	// Trevor (2026-10-31): no "In this game" section restating the chosen rules; a rule's own
 	// switches (Trevor, 2026-10-23) stay in place under it, disabled while it is off.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'Binary Supernovae');
 	await page.getByTestId('setup-special-rules').tap();
@@ -2585,7 +2587,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		// Trevor (2026-10-22): https://beardytas.com/garden-of-djinn/binary-supernovae/ on any script.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'Binary Supernovae');
@@ -2619,7 +2621,7 @@ test(
 test('New game previews the script as it will play, beside the settings', async ({ page }) => {
 	// Trevor, 2026-10-22: always open, never collapsed, beside the settings on a computer and
 	// under them on a phone, with the game mode's and special rules' changes.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const preview = page.getByRole('complementary', { name: 'Script preview' });
 	await expect(preview.getByRole('heading', { name: 'Script preview' })).toBeVisible();
 	await expect(preview).toContainText('Barkeep');
@@ -2646,7 +2648,7 @@ test('the script preview’s background is a choice of neutral colours, also in 
 			sessionStorage.setItem('seeded', '1');
 		}
 	});
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const copy = page.getByTestId('script-preview').getByTestId('script-copy');
 	await copy.getByText('Card Counter').first().waitFor();
 	// The script's name, above the author, as players see it (Trevor, 2026-10-24).
@@ -2698,7 +2700,7 @@ test('the script preview’s background is a choice of neutral colours, also in 
 test('the Script sheet’s background choice sits beside Settings in Theme, and covers the night order too', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -2743,7 +2745,7 @@ test('the Script sheet has the players’ settings cog, opening the one Settings
 }) => {
 	// Trevor, 2026-10-26: "settings does not show up in storyteller view of player view. This
 	// should always be parity and invoke same parts".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -2790,7 +2792,7 @@ test('every special rule can be deleted, and is shared by a link that adds it on
 	await list.getByRole('button', { name: 'Share Our House Rule' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share Our House Rule' });
 	const url = share.getByTestId('share-url');
-	await expect(url).toHaveValue(/\/new#m=1\./);
+	await expect(url).toHaveValue(/\/new-game#m=1\./);
 	const link = await url.inputValue();
 	await noSidewaysScroll(page);
 
@@ -2799,7 +2801,7 @@ test('every special rule can be deleted, and is shared by a link that adds it on
 	await page.goto(link);
 	const opened = page.getByRole('dialog', { name: 'Import', exact: true });
 	await expect(opened.getByTestId('import-text')).toHaveValue(/"id": "house-rule"/);
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await opened.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(opened).toHaveCount(0);
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-rules:v1'))).toContain(
@@ -2808,7 +2810,7 @@ test('every special rule can be deleted, and is shared by a link that adds it on
 });
 
 test('a game mode added on this device can be shared', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const add = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -2828,5 +2830,5 @@ test('a game mode added on this device can be shared', async ({ page }) => {
 	await picks.getByRole('button', { name: 'Share Tiny Mode' }).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Share Tiny Mode' }).getByTestId('share-url')
-	).toHaveValue(/\/new#m=1\./);
+	).toHaveValue(/\/new-game#m=1\./);
 });

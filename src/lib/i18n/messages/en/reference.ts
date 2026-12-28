@@ -1,8 +1,5 @@
-import { APP_NAME } from '#lib/core/brand.ts';
-
 /** The Character reference page (features/reference). */
 export const reference = {
-	'reference.pageTitle': `Character Analyzer · ${APP_NAME}`,
 	'reference.title': 'Character Analyzer',
 	'reference.aboutCharacter': 'About the {name}',
 	'reference.loadError': 'Couldn’t load the character data: {error}',

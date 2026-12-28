@@ -21,13 +21,13 @@
 	});
 </script>
 
-<Page title={t('workshop.mine.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="charts"
 			label={t('workshop.numbers.title')}
 			disabled={account.status !== 'signed-in'}
-			onclick={() => void goto(resolve('/workshop/mine/numbers'))}
+			onclick={() => void goto(resolve('/workshop/my-items/your-statistics'))}
 		/>
 		<IconButton
 			icon="refresh"

@@ -167,7 +167,7 @@
 		globalThis.location ? new URL(resolve('/scheduled/[id]', { id }), location.href).href : ''
 	);
 
-	const joinTab = `${resolve('/join')}` as ResolvedPathname;
+	const joinTab = `${resolve('/join-game')}` as ResolvedPathname;
 
 	const menuItems = $derived([
 		...(game?.mine

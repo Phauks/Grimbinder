@@ -21,7 +21,7 @@ test.describe.configure({ timeout: 90_000 });
 
 async function startGame(page: Page) {
 	await addBackgrounds(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -78,7 +78,7 @@ test('a moving background is picked, customised and shown on the board', async (
 
 test('a board starts plain, and backgrounds come from the Workshop', async ({ page }) => {
 	// The app has none built in (Trevor, 2026-12-25: "Workshop only, like the laurels").
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -92,7 +92,7 @@ test('a board starts plain, and backgrounds come from the Workshop', async ({ pa
 		.or(page.getByRole('dialog', { name: 'Leave the game?' }))
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(page).toHaveURL(/\/scripts#kind=background/);
+	await expect(page).toHaveURL(/\/workshop\/search#kind=background/);
 });
 
 test('a moving background holds still while animations are off', async ({ page }) => {

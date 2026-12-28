@@ -28,7 +28,7 @@ const saved = (page: Page) =>
 	});
 
 test('an emoji takes the colour of its player’s team', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const window = await openIcon(page);
 	const looks = window.getByTestId('icon-looks');
 	// Nothing to colour yet.
@@ -68,7 +68,7 @@ test('an emoji takes the colour of its player’s team', async ({ page }) => {
 });
 
 test('an uploaded picture, then no icon', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const window = await openIcon(page);
 	await window.getByRole('tab', { name: 'Upload' }).tap();
 	const file = window.locator('input[type="file"]');
@@ -98,7 +98,7 @@ test('a linked picture is copied once coloured, where its site allows it', async
 			? route.abort()
 			: route.fulfill({ contentType: 'image/png', body: PNG })
 	);
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const window = await openIcon(page);
 	await window.getByRole('tab', { name: 'Link' }).tap();
 	const link = window.getByTestId('icon-link');
@@ -120,7 +120,7 @@ test('a linked picture is copied once coloured, where its site allows it', async
 });
 
 test('each team has its own colour, and so does having no team', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByRole('combobox', { name: 'Character type' }), 'Stranger');
 	const window = await openIcon(page);
 	const teams = window.getByRole('radiogroup', { name: 'Colour for' });

@@ -26,7 +26,7 @@ const onBoard = (page: Page, label: string) =>
 	});
 
 test('reminders that stay put get a filled word band', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -72,7 +72,7 @@ test('reminders that stay put get a filled word band', async ({ page }) => {
 // Trevor (2026-11-06): a turned-evil Citizen's stay-put reminder had the red icon but a blue
 // rim and word band. The whole token follows its owner's alignment, as the icon does.
 test("a turned-evil Citizen's reminders are red all over", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

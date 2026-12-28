@@ -97,7 +97,7 @@
 			<Button
 				variant="quiet"
 				disabled={!room.hosting || room.playing || room.place === 'person'}
-				onclick={() => goto(resolve('/table'))}
+				onclick={() => goto(resolve('/open-table'))}
 				data-testid="room-open-table">{t('open-table.go')}</Button
 			>
 		</div>

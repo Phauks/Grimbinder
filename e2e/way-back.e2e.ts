@@ -4,6 +4,9 @@ import { expectNothingCovered } from './occlusion.ts';
 import { expectAccessible } from './accessible.ts';
 import { chooseScript } from './new-game.ts';
 import { NOT_SCREENS, plainRoutes, routes } from './routes.ts';
+import { APP_NAME } from '../src/lib/core/brand.ts';
+import { PAGE_NAMES, type NamedPage } from '../src/lib/features/shell/page-names.ts';
+import { en } from '../src/lib/i18n/messages/en.ts';
 
 // Every screen has a way back to where it came from (Trevor, 2026-10-26): the hamburger on the
 // app's screens, a game screen's own Back or the start flow's Back bar. Checked on the phone
@@ -46,7 +49,7 @@ const ANY_ID: Record<string, string> = {
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
 	'/recap/[id]': '/recap/none',
 	'/recordings/[id]': '/recordings/none',
-	'/room-map/[id]': '/room-map/none',
+	'/rooms/[id]': '/rooms/none',
 	'/town/[code]': '/town/000000',
 	'/towns/[groupId]': '/towns/none',
 	'/towns/[groupId]/draw': '/towns/none/draw',
@@ -55,7 +58,7 @@ const ANY_ID: Record<string, string> = {
 	'/workshop/[id]': '/workshop/aaaaaaaaaa',
 	'/workshop/categories/[game]': '/workshop/categories/botc',
 	'/workshop/categories/[game]/[kind]': '/workshop/categories/botc/script',
-	'/workshop/guide/[kind]': '/workshop/guide/game'
+	'/workshop/file-guide/[kind]': '/workshop/file-guide/game'
 };
 
 /** A game's screens, opened on a real game (the start flow's own Back needs one). */
@@ -83,10 +86,25 @@ const KNOWN_COVERED: Record<string, Record<string, string[]>> = {
 };
 const known = (route: string) => KNOWN_COVERED[route]?.[test.info().project.name] ?? [];
 
+/**
+ * The heading and the tab say the page's one name (page-names.ts), as the menu's row does. A page
+ * that needs an account is covered by Sign In for someone signed out, which names the tab while it
+ * does, so the heading read is the one of the page underneath.
+ */
+async function expectItsName(page: Page, route: string) {
+	if (!(route in PAGE_NAMES)) return;
+	const name = en[PAGE_NAMES[route as NamedPage]] as string;
+	// By tag: a game screen may open under a dialog, which hides it from roles.
+	await expect(page.locator('.app-main > .current h1')).toHaveText(name);
+	const signIn = en[PAGE_NAMES['/sign-in']];
+	await expect(page).toHaveTitle(new RegExp(`^(${name}|${signIn}) · ${APP_NAME}$`));
+}
+
 for (const path of plainRoutes()) {
 	test(`${path} has a way back`, async ({ page }) => {
 		await page.goto(path);
 		await expectWayBack(page);
+		await expectItsName(page, path);
 		await expectNothingCovered(page, undefined, known(path));
 		await expectAccessible(page);
 	});
@@ -102,12 +120,23 @@ for (const [route, path] of Object.entries(ANY_ID)) {
 }
 
 async function startGame(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	return new URL(page.url()).pathname.replace(/\/setup$/, '');
 }
+
+test('an old address opens the page where it is now, with its hash', async ({ page }) => {
+	await page.goto('/room-map');
+	await expect(page).toHaveURL(/\/rooms$/);
+	await page.goto('/scripts#kind=theme');
+	await expect(page).toHaveURL(/\/workshop\/search#kind=theme$/);
+	await expectItsName(page, '/workshop/search');
+	// And a page with no name of its own isn't left under the last one's.
+	await page.goto('/workshop/guide/game');
+	await expect(page).toHaveURL(/\/workshop\/file-guide\/game$/);
+});
 
 test("a game's screens each have a way back", async ({ page }) => {
 	const game = await startGame(page);

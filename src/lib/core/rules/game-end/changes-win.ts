@@ -1,5 +1,5 @@
 /**
- * Whether a character's rules change how a game is won (New game's How to win, M103): it ends
+ * Whether a character's rules change how a game is won (New game's Win Conditions, M103): it ends
  * the game its own way (`ends`), flips the winner (`invertWinner`), joins or always wins with a
  * team (`joinsWinner`, `alwaysWinsWith`), wins on its own (`winsAlone`), decides the winner itself (`contest`) or leaves it to
  * the Storyteller (`decidedByStoryteller`); or it links players into a team of their own

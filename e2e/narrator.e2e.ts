@@ -71,7 +71,7 @@ test('the app reads a Werewolf night aloud, and Last Orders needs a Storyteller'
 	await fakeVoice(page);
 	await page.clock.install();
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
 	// Who can run it is each game's own rule (Trevor, 2026-12-22): Last Orders needs
@@ -148,7 +148,7 @@ test('Bella reads the night from recordings fetched at the deal, offline too', a
 		await route.fulfill({ contentType: 'audio/mpeg', body: silence(0.1) });
 	});
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const board = await dealWerewolf(page);
 	// Fetched while the players look at their characters, each phrase once.
 	await expect.poll(() => asked).toContain('they die.');

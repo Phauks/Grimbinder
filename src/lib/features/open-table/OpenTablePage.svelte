@@ -49,7 +49,7 @@
 	/**
 	 * The open table (plan M204; Trevor, 2026-12-26, picked "A Table fills the screen"): cards,
 	 * tokens and boards everyone in the room moves by hand, for a game the app doesn't play. It
-	 * stands in the Room, on the device that runs it at `/table`; everyone else comes with the
+	 * stands in the Room, on the device that runs it at `/open-table`; everyone else comes with the
 	 * room's code in the hash, and goes back to the Room when it is put away.
 	 */
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);

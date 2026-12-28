@@ -12,7 +12,6 @@
 </script>
 
 <Page
-	title={t('library.heading')}
 	more={[
 		{
 			value: 'select',

@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => addGameFiles(page, 'dry-county'));
 test('Dry County: a truck is voted for and plays its cards, a Bootlegger only Delivered', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Dry County');
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/elections\/wildheart-dry-county$/);

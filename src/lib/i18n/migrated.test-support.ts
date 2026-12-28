@@ -28,6 +28,7 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/lib/features/room/',
 	'src/lib/features/voice/',
 	'src/routes/join/',
+	'src/routes/join-game/',
 	'src/routes/grimoire/[gameId]/players/',
 	'src/routes/grimoire/[gameId]/room/',
 	'src/lib/features/show/',
@@ -47,9 +48,9 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/news/',
 	'src/routes/u/',
 	'src/lib/features/scripts/',
-	'src/routes/scripts/',
+	'src/routes/workshop/search/',
 	'src/lib/features/script-builder/',
-	'src/routes/build-script/',
+	'src/routes/script-builder/',
 	'src/lib/features/player/',
 	'src/routes/play/',
 	'src/lib/features/history/',
@@ -61,7 +62,6 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/lib/features/characters/CharacterSearchBox.svelte',
 	// Reference and token visuals; the table files belong to the shared table thread and the
 	// picker files to character selection, so they are listed one by one.
-	'src/routes/reference/',
 	'src/lib/features/reference/CharacterReference.svelte',
 	'src/lib/features/reference/FieldValue.svelte',
 	'src/lib/features/reference/NightText.svelte',

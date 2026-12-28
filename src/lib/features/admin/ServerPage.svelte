@@ -35,7 +35,7 @@
 	}
 </script>
 
-<Page title={t('server.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

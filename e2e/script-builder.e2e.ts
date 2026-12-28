@@ -21,7 +21,7 @@ async function chooseWikiGame(page: Page) {
 }
 
 test('builds, checks and saves a script that New game can use', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await expect(page.getByRole('heading', { name: 'Script builder', level: 1 })).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	await expect(save).toBeDisabled();
@@ -47,7 +47,7 @@ test('builds, checks and saves a script that New game can use', async ({ page })
 	await page.reload();
 	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Builder test');
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await openCustomSheet(page);
 	await expect(
 		page.getByTestId('script-sheet').getByRole('button').filter({ hasText: 'Builder test' })
@@ -55,7 +55,7 @@ test('builds, checks and saves a script that New game can use', async ({ page })
 });
 
 test('offers the character another needs, and clearing confirms', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Bell Ringer').tap();
 	const check = page.getByTestId('builder-check');
 	await check.getByRole('button', { name: 'Add', exact: true }).tap();
@@ -69,7 +69,7 @@ test('offers the character another needs, and clearing confirms', async ({ page 
 });
 
 test('opens a saved script to edit it', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Reopen me');
 	for (const name of ['Card Counter', 'Outlaw']) await character(page, name).tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
@@ -106,9 +106,9 @@ test('opens a saved script to edit it', async ({ page }) => {
 		.getByRole('alertdialog', { name: 'Clear the script?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await page.goto(`/build-script#edit=${id}`);
+	await page.goto(`/script-builder#edit=${id}`);
 	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Reopen me');
-	await expect(page).toHaveURL(/\/build-script$/);
+	await expect(page).toHaveURL(/\/script-builder$/);
 });
 
 test.describe('in a computer window', () => {
@@ -116,7 +116,7 @@ test.describe('in a computer window', () => {
 
 	test('Preview shows a saved script before opening it', async ({ page }) => {
 		// The Library's Preview, in its picker too (Trevor, 2026-10-18).
-		await page.goto('/build-script');
+		await page.goto('/script-builder');
 		await page.getByRole('textbox', { name: 'Name' }).fill('Look first');
 		for (const name of ['Card Counter', 'Outlaw']) await character(page, name).click();
 		await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -183,7 +183,7 @@ test('adds a homebrew character from a Homebrew Wiki collection, credited', asyn
 		await route.continue();
 	});
 	await addWikiGame(page);
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await chooseWikiGame(page);
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
 	await page.getByRole('option', { name: 'Homebrew Wiki', exact: true }).tap();
@@ -236,7 +236,7 @@ test('Show only selected lists the chosen characters from every source together'
 		route.fulfill({ json: collection('peddler', 'Night Market', 'Peddler', 'Ana') })
 	);
 	await addWikiGame(page);
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await chooseWikiGame(page);
 	await character(page, 'Card Counter').tap();
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
@@ -279,7 +279,7 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 		page.getByTestId('library-table').getByRole('button', { name: /^Edited here/ });
 	const search = () =>
 		page.getByRole('searchbox', { name: 'Search the Library' }).fill('Edited here');
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here');
 	for (const name of ['Card Counter', 'Outlaw']) await character(page, name).tap();
 	// Nothing saved yet, so there is nothing to copy.
@@ -297,7 +297,7 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 
 	// Edit it: the change replaces the script, and the folder stays with it.
 	await details.getByRole('button', { name: 'Edit', exact: true }).tap();
-	await expect(page).toHaveURL(/\/build-script$/);
+	await expect(page).toHaveURL(/\/script-builder$/);
 	await character(page, 'Folk Hero').tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
@@ -341,7 +341,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 	});
 	await expect(page.getByRole('dialog', { name: 'Storm Front' })).toBeVisible();
 
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	const variation = page.getByTestId('variation-of');
 	await expect(variation).toContainText('None');
 	await (await pageAction(page, 'Open a saved script')).tap();
@@ -380,7 +380,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 test('the counts and search stay at the top of the screen while the list scrolls', async ({
 	page
 }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText(
 		'Script Builder'
 	);
@@ -394,7 +394,7 @@ test('the counts and search stay at the top of the screen while the list scrolls
 // Trevor (2026-10-18): check sections with nothing in them start closed, and open when they
 // gain something.
 test('empty check sections are closed until they have something', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	const check = page.getByTestId('builder-check');
 	const needs = check.getByRole('button', { name: 'Needs another character' });
 	await expect(needs).toHaveAttribute('aria-expanded', 'false');
@@ -418,7 +418,7 @@ test('empty check sections are closed until they have something', async ({ page 
 // one. It fills the builder (version included) and is not saved until the builder saves it;
 // changes already on the builder are only replaced once confirmed.
 test('Import starts the builder from a script, without saving it', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Folk Hero').tap();
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'base.json',
@@ -445,7 +445,7 @@ test('Import starts the builder from a script, without saving it', async ({ page
 
 // Trevor, 2026-10-18: a version number, saved in the script and shown with its author.
 test('the version is saved with the script and shown on its player view', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Versioned');
 	await page.getByRole('textbox', { name: 'Author' }).fill('Trevor');
 	await page.getByRole('textbox', { name: 'Version' }).fill('1.2');
@@ -458,7 +458,7 @@ test('the version is saved with the script and shown on its player view', async 
 
 // Trevor, 2026-12-13: our own scripts carry a description, shown on the players' copy.
 test('the description is saved with the script and shown on its player view', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Described');
 	await page.getByRole('textbox', { name: 'Description' }).fill('A fast script.');
 	for (const name of ['Card Counter', 'Outlaw']) await character(page, name).tap();
@@ -473,7 +473,7 @@ test('the description is saved with the script and shown on its player view', as
 
 // Trevor, 2026-10-18: only the chosen characters can be listed, still searchable, as in setup.
 test('Show only selected lists just the chosen characters', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	for (const name of ['Card Counter', 'Piano Player', 'Outlaw']) await character(page, name).tap();
 	const only = page.getByRole('button', { name: 'Show only selected' });
 	await only.tap();
@@ -495,7 +495,7 @@ test('Show only selected lists just the chosen characters', async ({ page }) => 
 // Trevor, 2026-10-18: when the counts take two lines, Strangers, Omens and Edicts are the
 // second line together; the search's words are text, not the label font's capitals.
 test('the counts split by kind, and the search reads as text', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	const top = async (type: string) => (await page.getByTestId(`count-${type}`).boundingBox())!.y;
 	const [townsfolk, demon, traveller, fabled, loric] = await Promise.all(
 		['townsfolk', 'demon', 'traveller', 'fabled', 'loric'].map(top)
@@ -516,7 +516,7 @@ test('the counts split by kind, and the search reads as text', async ({ page }) 
 // Teensyville is a Clocktower game mode (Trevor, 2026-12-18).
 test('the counts show what a Standard or Teensyville script usually has', async ({ page }) => {
 	await addGameModes(page);
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Card Counter').tap();
 	await expect(page.getByTestId('expected-townsfolk')).toHaveText('/13');
 	await expect(page.getByTestId('expected-demon')).toHaveText('/4');
@@ -535,7 +535,7 @@ test('the counts show what a Standard or Teensyville script usually has', async 
 
 // Trevor, 2026-10-26: some scripts have 1 Beast, some 4, some 5 or 6 Outcasts or Henchmen.
 test("each type's expected count can be set for this script, and set back", async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Outlaw').tap();
 	// Found by its type, as the dialog hides the page from the accessibility tree.
 	const demons = page.getByTestId('builder-counts').locator('[data-type="demon"]');
@@ -565,7 +565,7 @@ test("each type's expected count can be set for this script, and set back", asyn
 
 // Trevor, 2026-10-18: see the script's JSON before downloading it; Save sits in the header.
 test('Download shows the JSON first, with Copy and Download', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Outlaw').tap();
 	await (await pageAction(page, 'Download script JSON')).tap();
 	const dialog = page.getByRole('dialog');
@@ -583,7 +583,7 @@ test('Download shows the JSON first, with Copy and Download', async ({ page }) =
 test("each type's header stays pinned under the band while its characters scroll", async ({
 	page
 }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	const townsfolk = page.getByRole('button', { name: 'Citizens', exact: true });
 	await expect(townsfolk.getByTestId('section-count')).toHaveText(/^\d+$/);
 	await page.evaluate(() => window.scrollBy(0, 900));
@@ -601,7 +601,7 @@ test("each type's header stays pinned under the band while its characters scroll
 
 // Trevor, 2026-10-18: any character's page opens from its token, as in setup.
 test("a character's token opens its page, and the row still chooses it", async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('button', { name: 'About the Card Counter' }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Card Counter' });
 	await expect(dialog.getByTestId('own-summary')).toBeVisible();
@@ -628,7 +628,7 @@ test("a character's token opens its page, and the row still chooses it", async (
 // Game drop-down first in the details, as in the Game designer).
 test("builds a script for another game, from that game's own characters", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await character(page, 'Card Counter').tap();
 	await page.getByTestId('builder-game').tap();
 	await page.getByRole('option', { name: 'Werewolf', exact: true }).tap();

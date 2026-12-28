@@ -11,9 +11,9 @@
 	/** Every item's numbers on one page, reached from My items (Trevor, 2026-12-25). */
 </script>
 
-<Page title={t('workshop.numbers.title')}>
+<Page>
 	{#snippet subtitle()}
-		<Crumbs crumbs={[{ label: t('workshop.mine.title'), href: resolve('/workshop/mine') }]}>
+		<Crumbs crumbs={[{ label: t('workshop.mine.title'), href: resolve('/workshop/my-items') }]}>
 			<Icon name="charts" />
 			{t('workshop.numbers')}
 		</Crumbs>

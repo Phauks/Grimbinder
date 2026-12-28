@@ -49,7 +49,7 @@ test('the Storyteller changes players’ stats, and each device gets only what i
 }, info) => {
 	test.slow();
 	await addMafiaWithStats(page, STATS);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Mafia');
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
@@ -118,7 +118,7 @@ test('the Storyteller changes players’ stats, and each device gets only what i
 });
 
 test('a stat is added to a game in the Game designer', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).first().fill('My Game');
 	await addRule(page, 'Set up', 'Player stats');

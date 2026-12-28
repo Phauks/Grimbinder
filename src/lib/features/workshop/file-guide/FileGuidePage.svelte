@@ -14,13 +14,13 @@
 	 */
 </script>
 
-<Page title={t('workshop.guide.title')}>
+<Page>
 	{#each GUIDE_GROUPS as group (group.title)}
 		<PageSection title={t(group.title)}>
 			<ul class="cards">
 				{#each group.kinds as kind (kind)}
 					<li>
-						<a class="card" href={resolve('/workshop/guide/[kind]', { kind })}>
+						<a class="card" href={resolve('/workshop/file-guide/[kind]', { kind })}>
 							<span class="icon"><Icon name={kindIcon(kind)} /></span>
 							<span class="name">{t(`workshop.kinds.${kind}`)}</span>
 							<span class="line">{FILE_GUIDES[kind].about}</span>

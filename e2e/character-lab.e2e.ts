@@ -98,7 +98,7 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', /Pathfinder/);
 
 	// The lab's game is not one being played: Join game doesn't list it.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Character Lab/ })).toHaveCount(0);
 

@@ -22,7 +22,7 @@ async function openAddRule(page: Page) {
 test('Add rule lists Omens and special rules, and switches a rule on and off mid-game', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

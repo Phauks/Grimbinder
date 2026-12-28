@@ -15,7 +15,7 @@ const section = (scope: Page | ReturnType<Page['getByRole']>) =>
 	scope.getByRole('button', { name: /^Game mode and special rules/ });
 
 async function startWithStowedAway(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	const preview = page.getByTestId('script-preview');
 	// Standard with no rules lists none, and has no section for them; nor Clashes with none
@@ -56,7 +56,7 @@ test("a phone in the room sees the game's special rules on its script", async ({
 	const script = phone.getByRole('tabpanel', { name: 'Script' });
 	await expect(script.getByTestId('sheet-rule')).toContainText('Stowed Away');
 	await expect(script.getByTestId('sheet-rule')).toContainText(STOWED_AWAY);
-	// How to win is on top of it, as on New game's preview (Trevor, 2026-12-23).
+	// Win Conditions is on top of it, as on New game's preview (Trevor, 2026-12-23).
 	const win = script.getByTestId('how-to-win');
 	await expect(win).toBeInViewport();
 	await expect(win).toContainText('Good');

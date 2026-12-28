@@ -108,7 +108,7 @@ test('a background made of layers is drawn from its file, on its page and on the
 	).toBeVisible();
 
 	// Kept on this device, offered with a picture of itself, and on the board.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

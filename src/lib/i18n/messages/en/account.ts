@@ -1,8 +1,5 @@
-import { APP_NAME } from '#lib/core/brand.ts';
-
 /** The Account page, sign-in and profile scripts (src/lib/features/account). */
 export const account = {
-	'account.pageTitle': `Account · ${APP_NAME}`,
 	'account.title': 'Account',
 	'account.card.signedOut': 'Not signed in',
 
@@ -13,7 +10,6 @@ export const account = {
 	'account.firstOpen.guest': 'Continue as a guest',
 	'account.firstOpen.guestCan': 'Run a game, or join one with its code. You can sign in later.',
 	'account.signIn.title': 'Sign in',
-	'account.signIn.pageTitle': `Sign In · ${APP_NAME}`,
 	'account.signIn.orUp': 'Sign in or sign up',
 	'account.signIn.checking': 'Checking…',
 	'account.signIn.offline': "You're offline. Connect to the internet to sign in.",

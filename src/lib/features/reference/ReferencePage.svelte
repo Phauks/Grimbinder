@@ -81,7 +81,7 @@
 {#snippet beside()}<LabPanel {session} frame />{/snippet}
 
 <!-- The whole window (Trevor, 2026-11-05: "you can expand to use more space"). -->
-<Page title={t('reference.title')} wide>
+<Page wide>
 	<ErrorBoundary area="reference">
 		{#if error}
 			<p role="alert">{t('reference.loadError', { error })}</p>

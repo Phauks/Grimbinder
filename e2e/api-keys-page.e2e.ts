@@ -26,7 +26,7 @@ test('an API key is made, shown once, edited and revoked', async ({ page }) => {
 	await expect(page).toHaveURL(/\/account\/api-keys$/);
 	await expect(page.getByTestId('no-keys')).toBeVisible();
 	await expect(
-		page.getByRole('main').getByRole('link', { name: 'API', exact: true })
+		page.getByRole('main').getByRole('link', { name: 'Developers', exact: true })
 	).toHaveAttribute('href', '/developers');
 	await expect(page.getByRole('heading', { name: 'Admin keys' })).toHaveCount(0);
 

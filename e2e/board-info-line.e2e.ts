@@ -8,7 +8,7 @@ import { GAME_INFO, chooseScript, nameStoryteller, toBoard } from './new-game.ts
 const line = (page: Page) => page.getByTestId('script-title');
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

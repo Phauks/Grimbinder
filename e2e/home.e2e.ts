@@ -47,7 +47,7 @@ test('Home leads with the last game, one tap back into it', async ({ page }) => 
 	await page.goto('/');
 	// No game yet: no row.
 	await expect(page.getByRole('main').getByTestId('last-game')).toHaveCount(0);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -77,7 +77,7 @@ test('a word game still going is the last game, and in Join game', async ({ page
 	await expect(page.getByTestId('wildheart-imposter')).toBeVisible();
 
 	// Join game lists it with the towns kept with no Storyteller.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const row = page.getByTestId('players-only-games').getByRole('link');
 	await expect(row).toContainText('Imposter');
 	await expect(row).toContainText('3 players');
@@ -187,7 +187,7 @@ test("Home's games open New game with that game chosen", async ({ page }) => {
 	const name = (await tile.locator('.name').textContent())!;
 	await expect(tile).toContainText(/\d+ to \d+ players/);
 	await tile.tap();
-	await expect(page).toHaveURL(/\/new/);
+	await expect(page).toHaveURL(/\/new-game/);
 	await expect(page.getByTestId('new-game-game')).toContainText(name);
 });
 
@@ -203,7 +203,7 @@ test('On now lists an invite, a group game and a public game, each one press fro
 	await expect(rows.nth(1).getByRole('link')).toHaveAttribute('href', /\/join\/333333$/);
 	await expect(rows.nth(2).getByRole('link')).toHaveAttribute('href', /\/public-games\/444444$/);
 	await rows.first().getByRole('link', { name: 'Join Saturday' }).tap();
-	await expect(page).toHaveURL(/\/join#222222$/);
+	await expect(page).toHaveURL(/\/join-game#222222$/);
 });
 
 // No layout reflow (Trevor): what is under On now stays where it was as the lists arrive.
@@ -256,6 +256,6 @@ test('Your games is one list of every game but the last, and All opens Join game
 	const rows = page.getByTestId('home-your-games').getByRole('listitem');
 	await expect(rows).toHaveText([/Bad Blood.*Player · Storyteller: Jonas/s, /Out of Place/]);
 	await page.getByRole('link', { name: 'All your games' }).tap();
-	await expect(page).toHaveURL(/\/join#private$/);
+	await expect(page).toHaveURL(/\/join-game#private$/);
 	await expect(page.getByTestId('players-only-games').getByRole('link')).toHaveCount(2);
 });

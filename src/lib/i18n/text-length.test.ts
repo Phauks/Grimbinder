@@ -38,7 +38,7 @@ const KEPT = [
 	/^stream\.(?:agree|ask)\./
 ];
 const KEPT_FILES = [
-	/^src\/routes\/(?:privacy|terms|security)\//,
+	/^src\/routes\/(?:privacy|terms|security-and-rules)\//,
 	// What the AI Helper is told, which nobody reads in the app.
 	/^src\/lib\/core\/helper\//,
 	// Evil info's three steps, each shown beside its own cards (EvilInfoCards.svelte).

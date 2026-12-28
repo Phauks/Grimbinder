@@ -162,7 +162,7 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			icon: 'join',
 			title: 'showcase.scheduled',
 			line: 'showcase.scheduledLine',
-			target: { page: '/join' },
+			target: { page: '/join-game' },
 			spot: '[data-testid="schedule-game"]'
 		},
 		{
@@ -172,7 +172,7 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			icon: 'share',
 			title: 'showcase.openGamesFeed',
 			line: 'showcase.openGamesFeedLine',
-			target: { page: '/join' },
+			target: { page: '/join-game' },
 			spot: '[role="tab"][data-value="public"]'
 		},
 		{
@@ -181,7 +181,7 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			icon: 'alerts',
 			title: 'showcase.gameAlerts',
 			line: 'showcase.gameAlertsLine',
-			target: { page: '/join' },
+			target: { page: '/join-game' },
 			spot: '[role="tab"][data-value="public"]'
 		},
 		{
@@ -212,7 +212,7 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			icon: 'stream',
 			title: 'showcase.streamerMode',
 			line: 'showcase.streamerModeLine',
-			target: { page: '/join' }
+			target: { page: '/join-game' }
 		},
 		{
 			// Installing the app, and the program that hosts calls (2026-12-25).

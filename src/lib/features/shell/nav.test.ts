@@ -20,16 +20,22 @@ describe('navigation', () => {
 	const scripts = NAV_ITEMS.find((item) => item.id === 'scripts')!;
 
 	it('marks the item for its page and the pages under it', () => {
-		expect(isCurrent(scripts, '/scripts')).toBe(true);
-		expect(isCurrent(scripts, '/scripts/abc')).toBe(true);
-		expect(isCurrent(scripts, '/scriptsx')).toBe(false);
+		expect(isCurrent(scripts, '/workshop/search')).toBe(true);
+		expect(isCurrent(scripts, '/workshop/search/abc')).toBe(true);
+		expect(isCurrent(scripts, '/workshop/searchx')).toBe(false);
 		expect(isCurrent(scripts, '/')).toBe(false);
+	});
+
+	it('marks Join Game on a room’s own link', () => {
+		const join = NAV_ITEMS.find((item) => item.id === 'join')!;
+		expect(isCurrent(join, '/join/482913')).toBe(true);
+		expect(isCurrent(join, '/join-game')).toBe(true);
 	});
 
 	it('marks Home only on the landing page itself', () => {
 		const home = NAV_ITEMS.find((item) => item.id === 'home')!;
 		expect(isCurrent(home, '/')).toBe(true);
-		expect(isCurrent(home, '/scripts')).toBe(false);
+		expect(isCurrent(home, '/workshop/search')).toBe(false);
 	});
 
 	it('gives every destination its own icon (Trevor, 2026-10-16)', () => {

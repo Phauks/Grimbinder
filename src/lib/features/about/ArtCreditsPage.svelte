@@ -7,7 +7,7 @@
 	import FontCredits from './FontCredits.svelte';
 </script>
 
-<CreditsSubPage title={t('shell.creditsArt')}>
+<CreditsSubPage>
 	<CreditRows
 		rows={[
 			{

@@ -308,14 +308,14 @@ test('a script, a Workshop item and a game invite go as cards that open', async 
 	};
 	await openChat();
 	await card(bob.page, 'Friday night').getByRole('button', { name: 'Open' }).tap();
-	await expect(bob.page).toHaveURL(/\/scripts/);
+	await expect(bob.page).toHaveURL(/\/workshop\/search/);
 	await expect(bob.page.getByText('Friday night').first()).toBeVisible();
 	await openChat();
 	await card(bob.page, 'Fishbowl').getByRole('button', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/workshop/${item.id}$`));
 	await openChat();
 	await card(bob.page, 'First Round').getByRole('button', { name: 'Join' }).tap();
-	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
+	await expect(bob.page).toHaveURL(new RegExp(`/join-game#${code}$`));
 });
 
 test('an admin deletes a reported message without opening the chat', async ({ browser }, info) => {

@@ -290,7 +290,7 @@
 						{/await}
 					{:else if view === 'session'}
 						<div class="actions">
-							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
+							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new-game')}
 									>{t('word-games.newGame')}</Button
 								>{#if gameCall?.holdsSwitches}<CloseRoom
 										text={t('room.lobby.closeGame')}
