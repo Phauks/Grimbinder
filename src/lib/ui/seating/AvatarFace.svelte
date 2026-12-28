@@ -17,9 +17,11 @@
 		picture?: string;
 		/** Their flags: one they show as a ring is drawn round the picture. */
 		flags?: ShownFlags;
+		/** The picture didn't load. */
+		onfail?: () => void;
 	}
 
-	let { avatar, name, picture, flags }: Props = $props();
+	let { avatar, name, picture, flags, onfail }: Props = $props();
 	let failed = $state<string>();
 	const initials = $derived(initialsOf(name));
 	const ring = $derived(ringFlag(flags));
@@ -34,7 +36,10 @@
 			src={picture}
 			alt=""
 			draggable="false"
-			onerror={() => (failed = picture)}
+			onerror={() => {
+				failed = picture;
+				onfail?.();
+			}}
 		/>{:else if !initials}<span class="nobody"><Icon name="account" /></span>{:else}<svg
 			viewBox="0 0 100 100"
 			aria-hidden="true"

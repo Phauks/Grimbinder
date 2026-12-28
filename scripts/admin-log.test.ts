@@ -32,6 +32,8 @@ const CHECKS: Record<string, { logs?: number; reads?: number }> = {
 	'maintenance.ts': { reads: 1 },
 	'moderator.ts': { logs: 1 },
 	'news/routes.ts': { logs: 1 },
+	// The Credits page's names and pictures, only theirs until Support opens.
+	'payments/credits.ts': { reads: 1 },
 	'payments/routes.ts': { reads: 1 },
 	// Opening a picture by its link, and deciding about one.
 	'pictures/routes.ts': { logs: 2 },

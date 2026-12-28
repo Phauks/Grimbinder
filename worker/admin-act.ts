@@ -249,6 +249,7 @@ async function keepAccount({ env, now, act }: Acting): Done {
 async function clearProfile({ env, now, act }: Acting): Done {
 	await userStub(env, act.account!).clearLook(now);
 	await directoryStub(env)?.setCredit(act.account!, null);
+	await directoryStub(env)?.setShowcase(act.account!, false);
 	return act.account;
 }
 

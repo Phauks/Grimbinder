@@ -21,6 +21,15 @@ export async function checkedState(
 	bytes: ArrayBuffer,
 	hash?: string
 ): Promise<PictureState> {
+	return (await judged(env, bytes, hash)) ?? 'fine';
+}
+
+/** The same, but null when the checker failed, for a place that waits for its answer. */
+export async function judged(
+	env: PictureEnv,
+	bytes: ArrayBuffer,
+	hash?: string
+): Promise<PictureState | null> {
 	if (!env.PICTURES) return 'fine';
 	const name = hash ?? (await sha256Hex(new Uint8Array(bytes)));
 	const box = reportBox(env);
@@ -31,6 +40,6 @@ export async function checkedState(
 		return await box.pictureChecked(name, checked?.held === false ? 'fine' : 'held', Date.now());
 	} catch (error) {
 		console.error('Picture check: not checked', String(error));
-		return 'fine';
+		return null;
 	}
 }

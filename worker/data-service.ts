@@ -51,7 +51,7 @@ import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
-import { checkedState, type PictureEnv } from './pictures/check.ts';
+import { checkedState, judged, type PictureEnv } from './pictures/check.ts';
 import type { MessageAction } from '../src/lib/core/protocol/messages/messages-protocol.ts';
 import {
 	reportedRuling,
@@ -306,6 +306,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	checkPicture(bytes: ArrayBuffer, hash?: string) {
 		return checkedState(this.env, bytes, hash);
+	}
+
+	checkPictureFirst(bytes: ArrayBuffer, hash?: string) {
+		return judged(this.env, bytes, hash);
 	}
 
 	tablePicture(folder: string, hash: string) {

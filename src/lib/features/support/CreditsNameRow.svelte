@@ -61,6 +61,8 @@
 	<form onsubmit={save}>
 		<TextField label={t('support.name.field')} bind:value={text} maxlength={MAX_CREDITS_NAME} />
 		<p>{t('support.name.about')}</p>
+		<!-- One put on beside no name moves up beside the one typed here. -->
+		{#if status?.picture}<p>{t('support.name.picture')}</p>{/if}
 		<ModalActions
 			onCancel={() => (open = false)}
 			submit

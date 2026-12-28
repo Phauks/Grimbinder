@@ -120,12 +120,22 @@ export async function sendPicture(
 		if (!own) await tellOwner(env, hash, { account: accountId }, state);
 		return fail(404, 'Not found');
 	}
+	return pictureResponse(found, 'private, max-age=86400');
+}
+
+/** An account's picture as a browser gets it. */
+export function pictureResponse(
+	found: { type: string; bytes: ArrayBuffer },
+	cache: string,
+	more: Record<string, string> = {}
+): Response {
 	return new Response(found.bytes, {
 		headers: {
 			'Content-Type': found.type,
 			'X-Content-Type-Options': 'nosniff',
 			'Content-Security-Policy': "default-src 'none'",
-			'Cache-Control': 'private, max-age=86400'
+			'Cache-Control': cache,
+			...more
 		}
 	});
 }

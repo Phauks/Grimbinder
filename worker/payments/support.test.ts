@@ -1,22 +1,24 @@
-import { expect, describe, it, vi } from 'vitest';
+import { beforeAll, expect, describe, it, vi } from 'vitest';
 import {
 	CANCEL_API,
 	CHECKOUT_API,
 	CREDITS_API,
 	CREDITS_NAME_API,
+	CREDITS_PICTURE_API,
 	GIFT_REFUND_API,
 	GIFTS_API,
 	NOTICES_API,
 	PAYMENTS_API,
 	SUPPORT_API,
 	REFUND_API,
-	type CreditsNames,
+	type CreditsShown,
 	type CreditsNameStatus,
 	type GiftsStatus,
 	type PaymentsPage,
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
+import { RENEWAL_GRACE_MS } from '../../src/lib/core/payments/subscriptions.ts';
 import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
 import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import {
@@ -28,6 +30,7 @@ import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';
 import { ADMIN_EMAIL, Device, goPro, signedIn, testEnv } from '../testing/client.ts';
+import { FAIL_MARK, HELD_MARK } from '../testing/picture-checker.ts';
 import { PracticePayments } from './adapters/practice.ts';
 
 let made = 0;
@@ -185,11 +188,16 @@ describe('the mark by a name', () => {
 	});
 });
 
+/** Only admins are answered until Support opens. */
+let reader: Device;
+beforeAll(async () => {
+	reader = await signedIn(ADMIN_EMAIL);
+});
+
 describe('names on the Credits page', () => {
 	const shown = async () => {
-		// Nobody signs in to read it.
-		const names = (await (await new Device().get(CREDITS_API)).json()) as CreditsNames;
-		return names.names;
+		const page = (await (await reader.get(CREDITS_API)).json()) as CreditsShown;
+		return page.supporters.map((each) => each.name);
 	};
 	const name = async (person: Device, to: string | null) =>
 		person.post(CREDITS_NAME_API, { name: to });
@@ -198,7 +206,9 @@ describe('names on the Credits page', () => {
 		const person = await adult();
 		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
 			name: null,
-			supports: false
+			supports: false,
+			picture: false,
+			mayPicture: false
 		});
 		expect((await name(person, 'Rowan')).status).toBe(403);
 
@@ -206,6 +216,8 @@ describe('names on the Credits page', () => {
 		expect(await (await person.get(CREDITS_NAME_API)).json()).toEqual({
 			name: null,
 			supports: true,
+			picture: false,
+			mayPicture: true,
 			mark: 'supporter'
 		});
 		expect((await name(person, '   ')).status).toBe(400);
@@ -313,5 +325,125 @@ describe('names on the Credits page', () => {
 		await name(person, 'Long Gone');
 		await deleteAccount(testEnv as never, new URL('http://localhost'), person.id);
 		expect(await shown()).not.toContain('Long Gone');
+	});
+});
+
+describe('pictures on the Credits page', () => {
+	const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==';
+	const page = async () => (await (await reader.get(CREDITS_API)).json()) as CreditsShown;
+	const show = async (person: Device, on: boolean) => person.post(CREDITS_PICTURE_API, { on });
+	const named = async (name: string) =>
+		(await page()).supporters.find((each) => each.name === name);
+
+	let uploads = 0;
+	async function upload(person: Device, image = PNG): Promise<void> {
+		const text = JSON.stringify({ picture: image });
+		const body = { ref: 'picture:player', type: 'application/json', text };
+		const id = `credits-picture-${++uploads}`;
+		const kept = await person.put(`/api/account/docs/media/${id}`, { baseRev: 0, body });
+		expect(kept.status).toBe(200);
+	}
+
+	it('shows beside a Supporter’s name only while it is on, saying nothing about whose', async () => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name: 'Pictured' });
+		await upload(person);
+		expect(await named('Pictured')).toEqual({ name: 'Pictured' });
+
+		expect(await (await show(person, true)).json()).toMatchObject({ picture: true });
+		const { picture } = (await named('Pictured'))!;
+		expect(picture).toMatch(new RegExp(`^${CREDITS_PICTURE_API}/[0-9a-f-]{36}/\\d+$`));
+		expect(picture).not.toContain(person.id);
+		const image = await reader.get(picture!);
+		expect(image.headers.get('Content-Type')).toBe('image/png');
+		expect(await accountExport(testEnv as never, person.id)).toMatchObject({
+			creditsPicture: true
+		});
+
+		expect((await show(person, false)).status).toBe(200);
+		expect(await named('Pictured')).toEqual({ name: 'Pictured' });
+		expect((await reader.get(picture!)).status).toBe(404);
+	});
+
+	it.each([
+		['Held Back', HELD_MARK],
+		['Not Looked At', FAIL_MARK]
+	])('waits for the check to pass it: %s', async (name, mark) => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name });
+		await upload(person, `data:image/png;base64,${btoa(`\x89PNG\r\n\x1a\n${mark}`)}`);
+		await show(person, true);
+		const { picture } = (await named(name))!;
+		expect((await reader.get(picture!)).status).toBe(404);
+	});
+
+	it('answers only admins until Support opens', async () => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name: 'Admins Only' });
+		await upload(person);
+		await show(person, true);
+		const { picture } = (await named('Admins Only'))!;
+		for (const other of [new Device(), person]) {
+			expect((await other.get(CREDITS_API)).status).toBe(404);
+			expect((await other.get(picture!)).status).toBe(404);
+		}
+		const image = await reader.get(picture!);
+		expect(image.headers.get('X-Robots-Tag')).toBe('noindex');
+
+		// A new key each time it's turned on, so an old link stops working.
+		await show(person, false);
+		await show(person, true);
+		expect((await reader.get(picture!)).status).toBe(404);
+		expect((await named('Admins Only'))!.picture).not.toBe(picture);
+	});
+
+	it('is only for Supporters and Pro members 18 or over', async () => {
+		const free = await adult();
+		expect((await show(free, true)).status).toBe(403);
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name: 'Grown Up' });
+		await upload(person);
+		await show(person, true);
+		const { picture } = (await named('Grown Up'))!;
+
+		// Taking the answer back turns it off, and it can't be turned on again without it.
+		await person.put('/api/account/adult', { adult: false });
+		expect(await (await person.get(CREDITS_NAME_API)).json()).toMatchObject({ picture: false });
+		expect(await named('Grown Up')).toEqual({ name: 'Grown Up' });
+		expect((await reader.get(picture!)).status).toBe(404);
+		expect((await show(person, true)).status).toBe(403);
+	});
+
+	it('shows a Pro member without a name only while they have Pro', async () => {
+		const person = await signedIn(`support-${++made}@example.com`, `Support${made}`);
+		await goPro(person);
+		await upload(person);
+		const before = (await page()).pro.length;
+		expect((await show(person, true)).status).toBe(200);
+		const { pro } = await page();
+		expect(pro).toHaveLength(before + 1);
+
+		const account = userStub(testEnv, person.id);
+		const [kept] = await account.subscriptions();
+		// Past the days a late renewal still counts.
+		const past = Date.now() - 2 * RENEWAL_GRACE_MS;
+		await account.keepSubscription({ ...kept, paidUntil: past }, Date.now() + 1);
+		expect((await page()).pro).toHaveLength(before);
+	});
+
+	it('goes with the account', async () => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name: 'Gone Picture' });
+		await upload(person);
+		await show(person, true);
+		const { picture } = (await named('Gone Picture'))!;
+		await deleteAccount(testEnv as never, new URL('http://localhost'), person.id);
+		expect(await named('Gone Picture')).toBeUndefined();
+		expect((await reader.get(picture!)).status).toBe(404);
 	});
 });

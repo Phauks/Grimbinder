@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { CreditsShown } from '#lib/core/payments/payments-api.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -9,20 +10,20 @@
 	/**
 	 * The names Supporters chose to show, at the head of the Credits page (plan M196; Trevor,
 	 * 2026-12-28: "Supporters need to get special attention", "Pictures with names"). Without
-	 * amounts.
+	 * amounts. One who shows no picture has their initials.
 	 */
-	let { names }: { names: readonly string[] } = $props();
+	let { supporters }: { supporters: CreditsShown['supporters'] } = $props();
 </script>
 
 <section aria-labelledby="supporters-title">
 	<h2 id="supporters-title">{t('support.supporters')}</h2>
 	<p>{t('support.supporters.thanks')}</p>
-	{#if names.length}
+	{#if supporters.length}
 		<ul>
 			<!-- Two people can show the same name. -->
-			{#each names as name, i (i)}
+			{#each supporters as { name, picture }, i (i)}
 				<li>
-					<span class="face"><AvatarFace avatar="initials" {name} /></span>
+					<span class="face"><AvatarFace avatar="initials" {name} {picture} /></span>
 					<span class="name">{name}</span>
 					<PlanMarkPill mark="supporter" />
 				</li>

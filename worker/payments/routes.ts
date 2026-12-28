@@ -49,7 +49,7 @@ import type { ReportBoxEnv } from '../report-box.ts';
 import {
 	creditAfterMoneyBack,
 	creditAfterRefund,
-	handleCreditsName,
+	handleOwnCredits,
 	publicCredits
 } from './credits.ts';
 import { handleGifts, takeGiftNotice } from './gifts.ts';
@@ -183,7 +183,7 @@ async function handleAccountPayments(
 		return handleGifts(request, env, url, { accountId: auth.userId, providers, selling, mayAsk });
 	}
 	if (path.startsWith(CREDITS_API) && (request.method === 'GET' || sameOriginJson(request, url))) {
-		const own = await handleCreditsName(request, env, url, providers, auth.userId, now);
+		const own = await handleOwnCredits(request, env, url, providers, auth.userId, now);
 		if (own) return own;
 	}
 	if (request.method === 'GET') {
