@@ -8,6 +8,7 @@
 	import CopyButton from '#lib/ui/share/CopyButton.svelte';
 	import CheckFile from './CheckFile.svelte';
 	import type { Kept, Known, PastVersion } from './kept.ts';
+	import { downloadChecksums, hasChecksums } from './ours.ts';
 	import SystemIcon from './SystemIcon.svelte';
 	import VersionList from './VersionList.svelte';
 
@@ -57,6 +58,15 @@
 </PageSection>
 
 <PageSection title={t('downloads.checksums')}>
+	{#snippet aside()}
+		<Button
+			variant="quiet"
+			icon="download"
+			aria-label={t('downloads.get', { file: t('downloads.checksums') })}
+			disabled={!hasChecksums(versions[0])}
+			onclick={() => downloadChecksums(versions[0])}>{t('downloads.download')}</Button
+		>
+	{/snippet}
 	<CheckFile {known} />
 	<ul class="sums" data-testid="downloads-checksums">
 		{#each appFiles as file (file.path)}

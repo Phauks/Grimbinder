@@ -1,3 +1,5 @@
+import { BRAND } from '../brand.ts';
+
 /**
  * Our own app's installers and updates (plan M205, programs/app), as the workflow that builds
  * them, the site and the app itself name them. Phones get theirs from their stores.
@@ -27,6 +29,14 @@ export const APP_SCHEME = 'games.grim.saloon';
 /** The newest one, or an older `version` of it. */
 export const appFilePath = (file: AppFile, version?: string): string =>
 	`/api/app/file/${file}${version ? `/${version}` : ''}`;
+
+/** What it is called once downloaded. */
+export const appFileName = (file: AppFile, version?: string): string =>
+	`${BRAND.fileSlug}${version ? `-${version}` : ''}.${APP_FILES[file]}`;
+
+/** Files' SHA-256s as `sha256sum -c` reads them, a line each; empty when none is known. */
+export const checksumLines = (files: { saved: string; hash?: string }[]): string =>
+	files.map(({ saved, hash }) => (hash ? `${hash}  ${saved}\n` : '')).join('');
 
 /** What the Downloads page lists of the versions before the newest one. */
 export const APP_VERSIONS_PATH = '/api/app/versions';
