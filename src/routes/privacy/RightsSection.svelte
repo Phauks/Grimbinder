@@ -79,13 +79,3 @@
 		>.
 	</p>
 </PageSection>
-
-<style>
-	p,
-	ul {
-		margin: 0;
-	}
-	li + li {
-		margin-top: var(--space-2);
-	}
-</style>

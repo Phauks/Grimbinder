@@ -59,12 +59,3 @@
 		</li>
 	</ul>
 </PageSection>
-
-<style>
-	ul {
-		margin: 0;
-	}
-	li + li {
-		margin-top: var(--space-2);
-	}
-</style>
