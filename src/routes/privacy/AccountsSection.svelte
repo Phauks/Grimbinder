@@ -93,11 +93,13 @@
 			history, with the names you gave the players, your notes in it, how it ended, and the link and
 			delete key of a recap or result you shared. Also your campaigns, and the records of games
 			played without a board and of games you joined as a player: the script, the Storyteller's
-			name, who won, your character and team, and what achievements ask about: how many people
-			played, which characters were in the game, and whether it came down to the last three players.
-			Only you can open them, and an app you give an API key for Game history can read a short list
-			of the games you joined, without other people's names. Every device you sign in on keeps them
-			in step; the first time, you choose whether the games already there are added. Deleting a game
+			name, who won, your character and team, the other players' names and, once the grimoire is
+			shared, their teams, and what achievements ask about: how many people played, which characters
+			were in the game, and whether it came down to the last three players. Players you were in a
+			game with keep the name you used in the same way, even if you delete your account. Only you
+			can open them, and an app you give an API key for Game history can read a short list of the
+			games you joined, without other people's names. Every device you sign in on keeps them in
+			step; the first time, you choose whether the games already there are added. Deleting a game
 			removes it from your account; you can stop a device syncing them in Settings, Data.
 		</li>
 		<li>
