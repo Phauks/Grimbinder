@@ -45,7 +45,7 @@ test('someone applies to moderate, and an admin reads it', async ({ page, browse
 	await expect(page).toHaveURL(/\/forum\/request\/\d+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moderator application');
 	await expect(page.getByRole('main')).toContainText(about);
-	await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('Application');
+	await expect(page.getByTestId('page-facts')).toContainText('Application');
 
 	// The admin finds it at the same address.
 	const admin = await (await browser.newContext()).newPage();
