@@ -172,7 +172,8 @@ function busyFigures(period: LoadPeriod): LoadFigures {
 			const at = new Date(start + i * size).toISOString();
 			return {
 				at: size === day ? at.slice(0, 10) : at,
-				requests: 100 * (i + 1),
+				requests: 100 * (i + 1) + 252,
+				own: 252,
 				failed: i,
 				refused: 2,
 				slowMs: 480
@@ -180,11 +181,11 @@ function busyFigures(period: LoadPeriod): LoadFigures {
 		}),
 		slowMs: 480,
 		parts: [
-			{ part: 'games', requests: 4800, failed: 351, usualMs: 600, slowMs: 3400 },
-			{ part: 'accounts', requests: 3000, failed: 0, usualMs: 70, slowMs: 190 },
-			{ part: 'workshop', requests: 2800, failed: 0, usualMs: 140, slowMs: 400 },
-			{ part: 'status', requests: 1500, failed: 0, usualMs: 90, slowMs: 250 },
-			{ part: 'other', requests: 0, failed: 0 }
+			{ part: 'games', requests: 6240, own: 1440, failed: 351, usualMs: 600, slowMs: 3400 },
+			{ part: 'accounts', requests: 4440, own: 1440, failed: 0, usualMs: 70, slowMs: 190 },
+			{ part: 'workshop', requests: 4240, own: 1440, failed: 0, usualMs: 140, slowMs: 400 },
+			{ part: 'status', requests: 2940, own: 1440, failed: 0, usualMs: 90, slowMs: 250 },
+			{ part: 'other', requests: 0, own: 0, failed: 0 }
 		],
 		busiest: { part: 'games', perSecond: 640 },
 		memory: { part: 'workshop', mb: 28 },
@@ -220,12 +221,14 @@ test('an admin sees how busy the server is, and chooses when to be emailed', asy
 	await expect(requests.getByRole('listitem')).toHaveCount(24);
 	const games = page.getByTestId('load-parts').getByRole('listitem').first();
 	await expect(games).toContainText('Online games');
+	// Without our own checks.
+	await expect(games).toContainText('4,800');
 	await expect(games).toContainText('Usually 0.6 s, 351 failed');
 	const limits = page.getByTestId('load-limits');
 	await expect(limits).toContainText('640 of 1,000');
 	await expect(limits).toContainText('28 of 128 MB');
-	await expect(limits).toContainText('153 of 50 million');
-	await expect(limits).toContainText('16,000 by this app');
+	await expect(limits).toContainText('16,000 of 50M');
+	await expect(limits).toContainText('With other projects: 153M');
 	for (const [period, bars] of [
 		['Last 7 days', 7],
 		['Last hour', 12]

@@ -12,8 +12,8 @@ import { workshop, type WorkshopEnv } from './workshop-api.ts';
 
 type HealthEnv = AccountEnv & WorkshopEnv & RealtimeEnv & Pick<RoomEnv, 'ROOMS'>;
 
-/** No room or account can have this name. */
-const NOBODY = 'health check';
+/** No room or account can have this name. The Load tab counts the checks by it (load.ts). */
+export const NOBODY = 'health check';
 
 const CHECKS: Record<HealthPart, (env: HealthEnv) => Promise<unknown>> = {
 	accounts: (env) =>
