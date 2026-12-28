@@ -30,7 +30,7 @@ async function pretendGroup(page: Page) {
 		const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
 		if (path === '/members') return route.fulfill({ json: { members: [], requests: [] } });
 		if (path === '/polls') return route.fulfill({ json: { polls: [] } });
-		if (path.startsWith('/discord-bot')) asked.push({ path, body });
+		if (path.startsWith('/discord')) asked.push({ path, body });
 		if (path === '/discord/connect') return route.fulfill({ json: { url: '/about' } });
 		if (path === '/discord/channels') return route.fulfill({ json: { channels } });
 		if (path === '/discord/disconnect') group.discord = null;
