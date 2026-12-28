@@ -216,3 +216,10 @@
 	</PageSection>
 	<PageDate>Last updated {lastUpdated('terms')}</PageDate>
 </Page>
+
+<style>
+	/* A link to a section leaves room over its heading. */
+	div[id] {
+		scroll-margin-top: calc(var(--app-top) + var(--tap-target));
+	}
+</style>
