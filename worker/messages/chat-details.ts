@@ -58,6 +58,13 @@ export const CHAT_TABLES = `
 		heading INTEGER,
 		position INTEGER NOT NULL
 	);
+	-- The threads on messages in a group's channels (threads.ts): the message, the channel it is
+	-- in, and when the thread was last written in.
+	CREATE TABLE IF NOT EXISTS thread (
+		root INTEGER PRIMARY KEY,
+		channel INTEGER NOT NULL,
+		at INTEGER NOT NULL
+	);
 	CREATE TABLE IF NOT EXISTS mute (
 		id TEXT NOT NULL,
 		channel INTEGER NOT NULL,
@@ -195,6 +202,14 @@ export function withDetails(sql: SqlStorage, comings: Comings, rows: Row[]): Cha
 	)) {
 		const of = lines.get(line);
 		if (of) of.pinned = true;
+	}
+	for (const { root, sender, n } of sql.exec<{ root: number; sender: string; n: number }>(
+		`SELECT -channel AS root, sender, COUNT(*) AS n FROM line
+		WHERE channel IN (SELECT -value FROM json_each(?)) GROUP BY channel, sender`,
+		ids
+	)) {
+		const of = lines.get(root);
+		if (of) of.replies = { ...of.replies, [sender]: n };
 	}
 	for (const [line, event] of comings.of(ids)) lines.get(line)!.event = event;
 	return [...lines.values()];

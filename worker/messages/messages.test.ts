@@ -17,7 +17,9 @@ import {
 	type OpenedChat,
 	type SentLine,
 	type StartedChat,
-	MAX_VOICE_CHANNELS
+	MAX_VOICE_CHANNELS,
+	THREAD_LISTED_MS,
+	threadId
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { REPORT_RULES } from '../../src/lib/core/protocol/reports/report-rules.ts';
 import {
@@ -840,6 +842,133 @@ describe("a group's channels", () => {
 	});
 });
 
+describe("a thread on a message in a group's channel", () => {
+	const threads = async (who: Device) => (await list(who))[0].threads ?? [];
+	async function withThread() {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await groupChat(ann, [ben, cat]);
+		await done(ann, 'add-channel', { chat, name: 'rules' });
+		const rules = `${chat}.1`;
+		const root = await say(ann, rules, 'Is last call clear enough?');
+		return { ann, ben, cat, chat, rules, root, thread: threadId(rules, root.id) };
+	}
+
+	it('starts with its first message, and is counted on the message and listed for everyone', async () => {
+		const { ann, ben, cat, chat, rules, root, thread } = await withThread();
+		expect(await open(ben, thread)).toMatchObject({ lines: [], root: { id: root.id }, on: rules });
+		expect(await threads(ann)).toEqual([]);
+
+		await say(ben, thread, 'Not to me');
+		await say(cat, thread, 'Nor me');
+		expect(await texts(ann, rules)).toEqual(['Is last call clear enough?']);
+		expect((await open(ann, rules)).lines[0].replies).toEqual({ [ben.id]: 1, [cat.id]: 1 });
+		expect(await threads(ann)).toEqual([
+			{ id: thread, name: 'Is last call clear enough?', unread: 2, on: rules }
+		]);
+		expect((await list(ann))[0]).toMatchObject({ unread: 2, lastIn: thread });
+		expect(await texts(ann, thread)).toEqual(['Not to me', 'Nor me']);
+		expect((await list(ann))[0].unread).toBe(0);
+		// Nobody arranges it, and it isn't a channel.
+		expect((await list(ann))[0].channels?.map(({ id }) => id)).toEqual([chat, rules]);
+		expect((await act(ann, 'rename-channel', { chat: thread, name: 'x' })).status).toBe(404);
+		expect((await act(ann, 'delete-channel', { chat: thread })).status).toBe(404);
+		expect((await act(ann, 'mute', { chat: thread, on: true })).status).toBe(404);
+	});
+
+	it('is only on a message, not on one in a thread, and only for those in the chat', async () => {
+		const { ann, ben, chat, thread } = await withThread();
+		const reply = await say(ben, thread, 'Not to me');
+		const joined = (await open(ann, chat)).lines.find((line) => line.event)!;
+		for (const line of [reply.id, joined.id, '999']) {
+			expect((await act(ann, 'open', { chat: threadId(chat, line) })).status, line).toBe(404);
+			expect((await act(ann, 'send', { chat: threadId(chat, line), text: 'x' })).status).toBe(404);
+		}
+		const outsider = await newPerson();
+		expect((await act(outsider, 'open', { chat: thread })).status).toBe(404);
+		expect((await act(outsider, 'send', { chat: thread, text: 'x' })).status).toBe(404);
+	});
+
+	it('stays without its message, and goes with its last message or its channel', async () => {
+		const { ann, ben, rules, root, thread } = await withThread();
+		const reply = await say(ben, thread, 'Not to me');
+		await done(ann, 'delete', { chat: rules, line: root.id });
+		expect(await threads(ben)).toMatchObject([{ id: thread, name: '' }]);
+		expect((await open(ben, thread)).root).toBeUndefined();
+		await done(ben, 'delete', { chat: thread, line: reply.id });
+		expect(await threads(ben)).toEqual([]);
+
+		const other = await say(ann, rules, 'And this?');
+		const gone = threadId(rules, other.id);
+		await say(ben, gone, 'Fine');
+		await done(ann, 'delete-channel', { chat: rules });
+		expect(await threads(ben)).toEqual([]);
+		expect((await act(ben, 'open', { chat: gone })).status).toBe(404);
+	});
+
+	it('leaves out whoever you block, and goes unlisted when nobody else wrote in it', async () => {
+		const { ann, ben, cat, rules, thread } = await withThread();
+		const { id: line } = await say(ben, thread, 'Not to me');
+		await done(cat, 'block', { chat: thread, line });
+		expect(await threads(cat)).toEqual([]);
+		await say(ann, thread, 'Thanks');
+		expect(await texts(cat, thread)).toEqual(['Thanks']);
+		expect((await open(cat, rules)).lines[0].replies).toEqual({ [ann.id]: 1 });
+		expect((await open(ann, rules)).lines[0].replies).toEqual({ [ann.id]: 1, [ben.id]: 1 });
+	});
+
+	it('is told of with the app closed by its channel, never by its message', async () => {
+		const { ben, thread, root } = await withThread();
+		const sent = await testEnv.DATA!.runMessages(ben.id, 'send', { chat: thread, text: 'No' });
+		const push = 'push' in sent ? sent.push : undefined;
+		expect(push?.message).toMatchObject({ chat: thread, channel: 'rules' });
+		expect(JSON.stringify(push)).not.toContain(root.text.slice(0, 12));
+	});
+
+	it('is muted with its channel, and not named by someone you block', async () => {
+		const { ann, ben, cat, rules, thread } = await withThread();
+		await say(cat, thread, 'Nor me');
+		await done(ben, 'mute', { chat: rules, on: true });
+		expect(await threads(ben)).toMatchObject([{ unread: 0, muted: true }]);
+		await cat.post('/api/friends/block', { id: ann.id });
+		expect(await threads(cat)).toMatchObject([{ id: thread, name: '' }]);
+		expect((await open(cat, thread)).root).toBeUndefined();
+	});
+
+	it('leaves the list a week after its last message, and is opened from its message', async () => {
+		const { ann, ben, rules, thread } = await withThread();
+		await say(ben, thread, 'Not to me');
+		const room = testEnv.ACCOUNT_CHATS.get(
+			testEnv.ACCOUNT_CHATS.idFromName(chatAndChannel(thread).chat)
+		);
+		await runInDurableObject(room, (_: AccountChatRoom, state) => {
+			state.storage.sql.exec('UPDATE thread SET at = at - ?', THREAD_LISTED_MS);
+		});
+		expect(await threads(ann)).toEqual([]);
+		expect((await open(ann, rules)).lines[0].replies).toEqual({ [ben.id]: 1 });
+		expect(await texts(ann, thread)).toEqual(['Not to me']);
+	});
+
+	it('is in what an account downloads under its channel, and goes with the account', async () => {
+		const { ben, thread, root } = await withThread();
+		await say(ben, thread, 'Not to me');
+		const data = await (await ben.get('/api/account/export')).text();
+		expect(data).toContain('Not to me');
+		expect(data).toContain('"channel":"rules"');
+		expect(data).not.toContain(root.text);
+	});
+
+	it('has messages that can be reported, which an admin takes down', async () => {
+		const { ann, ben, rules, root, thread } = await withThread();
+		const reply = await say(ben, thread, 'Not to me');
+		expect(await testEnv.DATA!.messageSeenBy(ann.id, thread, reply.id)).toBe('Not to me');
+		expect(await testEnv.DATA!.messageAuthor(thread, reply.id)).toBe(ben.id);
+		await testEnv.DATA!.takeDownMessage(thread, reply.id);
+		expect(await texts(ann, thread)).toEqual([]);
+		expect((await open(ann, rules)).lines[0]).toMatchObject({ id: root.id });
+		expect((await open(ann, rules)).lines[0].replies).toBeUndefined();
+	});
+});
+
 describe("a group's voice channels", () => {
 	it('are sorted with its other channels, and nothing is written in them', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
@@ -1023,6 +1152,26 @@ describe('an open app', () => {
 		await say(ann, chat, 'Now');
 		await expect.poll(() => bens).toMatchObject([{ type: 'line', chat, line: { text: 'Now' } }]);
 		expect(cats).toEqual([]);
+	});
+
+	it('is told of a message in a thread, and how many its message has now', async () => {
+		const [ann, ben] = await friends(2);
+		const chat = await groupChat(ann, [ben]);
+		const { id: line } = await say(ann, chat, 'Is last call clear?');
+		await open(ben, chat);
+		const thread = threadId(chat, line);
+		const bens = await listen(ben);
+		const reply = await say(ann, thread, 'Not to me');
+		await done(ann, 'delete', { chat: thread, line: reply.id });
+		await expect
+			.poll(() => bens)
+			.toMatchObject([
+				{ type: 'line', chat: thread, line: { text: 'Not to me' } },
+				{ type: 'line', chat, line: { id: line, replies: { [ann.id]: 1 } }, by: { id: ann.id } },
+				{ type: 'deleted', chat: thread, line: reply.id },
+				{ type: 'line', chat, line: { id: line } }
+			]);
+		expect(bens[3]).not.toHaveProperty('line.replies');
 	});
 
 	it('is told who types, in the chats they are in, and nothing of it is kept', async () => {

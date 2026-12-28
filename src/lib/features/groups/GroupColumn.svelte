@@ -4,10 +4,11 @@
 	import { layoutOf } from '#lib/core/protocol/messages/group-layout.ts';
 	import {
 		groupChatId,
+		threadRoot,
 		type AccountChat,
 		type ChatChannel
 	} from '#lib/core/protocol/messages/messages-protocol.ts';
-	import { channelName, headingName } from '#lib/features/messages/chat-view.ts';
+	import { channelName, headingName, threadTitle } from '#lib/features/messages/chat-view.ts';
 	import { messages } from '#lib/features/messages/messages.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -22,7 +23,8 @@
 
 	/**
 	 * What is in a group, beside whichever of it is open: its games and polls, its rules, and its
-	 * channels under their headings (Trevor picked it as mocked, 2026-12-27).
+	 * channels under their headings, with the threads written in lately under theirs (Trevor picked
+	 * it as mocked, 2026-12-27).
 	 */
 	interface Props {
 		group: GroupSummary;
@@ -30,11 +32,13 @@
 		chat?: AccountChat;
 		/** PLAY, ABOUT or a channel's id. */
 		open?: string;
+		/** The open thread's id: `open` is the channel its message is in. */
+		thread?: string;
 		onOpen: (place: string) => void;
 		/** For its owner. */
 		onArrange?: () => void;
 	}
-	let { group, chat, open, onOpen, onArrange }: Props = $props();
+	let { group, chat, open, thread, onOpen, onArrange }: Props = $props();
 
 	const channels = $derived(chat?.channels ?? []);
 	const byId = $derived(new Map(channels.map((channel) => [channel.id, channel])));
@@ -45,12 +49,21 @@
 			channels: ids.map((id) => byId.get(id)!)
 		}))
 	);
+	const marked = ({ id, unread }: ChatChannel) => unread > 0 || id === open || id === thread;
+	/** The oldest message's first, so a new line moves none. */
+	const threadsOn = (channel: string, folded: boolean) =>
+		(chat?.threads ?? [])
+			.filter((one) => one.on === channel && (!folded || marked(one)))
+			.sort((a, b) => Number(threadRoot(a.id)) - Number(threadRoot(b.id)));
 	/** Under a folded heading, what is new, where people talk and what is open still show. */
 	const shown = (under: ChatChannel[], folded: boolean) =>
 		folded
 			? under.filter(
-					({ id, unread }) =>
-						unread > 0 || id === open || whoIsIn.of(id).length > 0 || !!whoIsIn.game(id)
+					(one) =>
+						marked(one) ||
+						threadsOn(one.id, true).length > 0 ||
+						whoIsIn.of(one.id).length > 0 ||
+						!!whoIsIn.game(one.id)
 				)
 			: under;
 
@@ -64,14 +77,16 @@
 	name: string,
 	count: number,
 	warn: boolean,
-	muted = false
+	muted = false,
+	under = false
 )}
 	<button
 		type="button"
 		class="row"
-		class:current={id === open}
+		class:current={id === open || id === thread}
 		class:new={warn && count}
-		aria-current={id === open || undefined}
+		class:under
+		aria-current={id === open || id === thread || undefined}
 		data-testid="group-place"
 		data-place={id}
 		onclick={() => onOpen(id)}
@@ -161,7 +176,11 @@
 							channel.unread,
 							true,
 							channel.muted
-						)}{/if}
+						)}
+						{#each threadsOn(channel.id, folded) as one (one.id)}
+							{@render row(one.id, 'reply', threadTitle(one), one.unread, true, false, true)}
+						{/each}
+					{/if}
 				{/each}
 			{/each}
 		{:else if chat}
@@ -240,6 +259,9 @@
 	}
 	button:focus-visible {
 		box-shadow: var(--focus-glow);
+	}
+	.row.under {
+		padding-inline-start: calc(var(--space-4) + 1.15rem + var(--space-2));
 	}
 	.row.current {
 		background: var(--surface-selected);

@@ -27,9 +27,13 @@
 		normaliseGroupCode,
 		type GroupMembersResponse
 	} from '#lib/core/protocol/groups/groups-protocol.ts';
-	import { chatAndChannel, groupChatId } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import {
+		chatAndChannel,
+		groupChatId,
+		threadRoot
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { chatInHash } from '#lib/core/sync/message-push.ts';
-	import { chatOf } from '#lib/features/messages/chat-changes.ts';
+	import { chatOf, placesIn } from '#lib/features/messages/chat-changes.ts';
 	import { messages } from '#lib/features/messages/messages.svelte.ts';
 	import OpenChat from '#lib/features/messages/OpenChat.svelte';
 	import { channelName } from '#lib/features/messages/chat-view.ts';
@@ -64,28 +68,44 @@
 	let sharing = $state(false);
 
 	let wide = $state(false);
+	let roomy = $state(false);
 	let arranging = $state(false);
-	/** What was opened: one of the group's two pages, or a channel by its id. */
+	/** What was opened: one of the group's two pages, or a channel or thread by its id. */
 	let picked = $state<string>();
+	/** The channel a thread was opened from, until the thread says so itself. */
+	let from = $state<string>();
 	const chat = $derived(
 		code ? messages.chats?.find((one) => one.id === groupChatId(code)) : undefined
 	);
 	// Beside the column something is always open. A channel deleted while open leaves the first.
 	const open = $derived.by(() => {
 		if (!picked) return wide ? PLAY : undefined;
-		if (picked === PLAY || picked === ABOUT || !messages.chats) return picked;
-		return chatOf(messages.chats, picked) ? picked : chat?.id;
+		const place = threadRoot(picked)
+			? (chat?.threads?.find(({ id }) => id === picked)?.on ??
+				messages.lines(picked)?.on ??
+				from ??
+				chat?.id)
+			: picked;
+		if (!place || place === PLAY || place === ABOUT || !messages.chats) return place;
+		return chatOf(messages.chats, place) ? place : chat?.id;
 	});
+	/** The open thread: beside its channel, or in the channel's place where only two fit. */
+	const thread = $derived(picked && threadRoot(picked) && !chat?.notJoined ? picked : undefined);
+	const channel = $derived(chat?.channels?.find((one) => one.id === open));
+	function openThread(id: string): void {
+		from = open;
+		picked = id;
+	}
+	const closeThread = () => (picked = open);
 	/** The open one, when it is a voice channel. */
-	const voice = $derived(chat?.channels?.find((one) => one.voice && one.id === open));
+	const voice = $derived(channel?.voice ? channel : undefined);
+	const waitingBut = (shown: string | undefined) =>
+		(chat ? placesIn(chat) : []).reduce((n, { id, unread }) => n + (id === shown ? 0 : unread), 0);
 	const back = $derived(
 		wide
 			? undefined
 			: {
-					waiting: (chat?.channels ?? []).reduce(
-						(n, { id, unread }) => n + (id === open ? 0 : unread),
-						0
-					),
+					waiting: waitingBut(open),
 					onBack: () => (picked = undefined)
 				}
 	);
@@ -93,10 +113,12 @@
 	/** A notification opens the page at a channel, and Discord at where it was connected. */
 	function fromHash(): void {
 		const { hash } = location;
-		const thread = chatInHash(hash);
+		const place = chatInHash(hash);
 		if (hash === DISCORD_BACK || hash === DISCORD_FAILED) picked = ABOUT;
-		else if (code && thread && chatAndChannel(thread).chat === groupChatId(code)) picked = thread;
-		else return;
+		else if (code && place && chatAndChannel(place).chat === groupChatId(code)) {
+			picked = place;
+			from = undefined;
+		} else return;
 		// So that the next notification from the same channel opens it again. A failed try says so
 		// itself, then clears it (discord-failed.ts).
 		if (hash !== DISCORD_FAILED) history.replaceState(history.state, '', location.pathname);
@@ -209,6 +231,10 @@
 
 <svelte:window onhashchange={fromHash} />
 
+{#snippet beside()}
+	{#if chat && thread}<OpenChat {chat} {thread} {wide} onClose={closeThread} />{/if}
+{/snippet}
+
 <Page
 	title={t('groups.title')}
 	fill={!!group}
@@ -258,12 +284,19 @@
 	{/snippet}
 	<ErrorBoundary area="friends">
 		{#if group}
-			<ListAndPane bind:wide open={!!open} testid="group">
+			<ListAndPane
+				bind:wide
+				bind:roomy
+				open={!!open}
+				testid="group"
+				beside={thread && chat ? beside : undefined}
+			>
 				{#snippet list()}
 					<GroupColumn
 						{group}
 						{chat}
 						{open}
+						{thread}
 						onOpen={(place) => (picked = place)}
 						onArrange={owner ? () => (arranging = true) : undefined}
 					/>
@@ -291,8 +324,19 @@
 						{wide}
 						{back}
 					/>
+				{:else if thread && chat && !roomy}
+					<OpenChat
+						{chat}
+						{thread}
+						{wide}
+						back={{
+							waiting: waitingBut(thread),
+							onBack: closeThread,
+							label: channel && t('messages.thread.back', { name: channelName(chat, channel) })
+						}}
+					/>
 				{:else if open && chat}
-					<OpenChat {chat} thread={open} {wide} {back} />
+					<OpenChat {chat} thread={open} {wide} {back} onThread={openThread} />
 				{/if}
 			</ListAndPane>
 		{:else if account.status !== 'signed-in'}

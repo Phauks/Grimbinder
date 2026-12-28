@@ -19,27 +19,37 @@
 	import ChatEvent from './ChatEvent.svelte';
 	import { chatTitle, nameOf, openConversation } from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
-	import type { AccountChat, ChatPerson } from '#lib/core/protocol/messages/messages-protocol.ts';
+	import {
+		threadId,
+		threadRoot,
+		type AccountChat,
+		type ChatPerson
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
 	import NamePanel from './NamePanel.svelte';
 	import { chatNaming } from './naming.ts';
 	import NewChat from './NewChat.svelte';
 
 	/**
-	 * One of the account's chats, or a channel of a group's, open: its lines and where to type, or
+	 * One of the account's chats, or a channel of a group's or a thread on a message there, open: its lines and where to type, or
 	 * the question whether to join it, with its details and everything that asks first. Beside the
 	 * list on Messages and beside the channels on a group's page.
 	 */
 	interface Props {
 		chat: AccountChat;
-		/** The chat's id, or its channel's: what its lines are kept and sent by. */
+		/** The chat's id, or its channel's or thread's: what its lines are kept and sent by. */
 		thread: string;
 		wide: boolean;
 		back?: ChatBack;
+		/** Closes it, for a thread beside its channel. */
+		onClose?: () => void;
+		/** Opens a thread by its id, in a group's channel. */
+		onThread?: (id: string) => void;
 	}
-	let { chat, thread, wide, back }: Props = $props();
+	let { chat, thread, wide, back, onClose, onThread }: Props = $props();
 
 	const me = $derived(account.user?.id);
 	const joined = $derived(!chat.notJoined);
+	const isThread = $derived(threadRoot(thread) !== undefined);
 	// Derived, so it only changes with the id itself: the list it comes from is new each time a
 	// chat is opened, and following that would open this one again and again.
 	const id = $derived(thread);
@@ -48,16 +58,18 @@
 		if (joined) void messages.open(id).catch(failed);
 	});
 	// Off the screen, new lines count as unread again.
-	onDestroy(() => {
-		if (messages.shown === id) messages.show(undefined);
-	});
+	onDestroy(() => messages.hide(id));
 
 	/** The chat shared with whoever asks this account into this one. */
 	const sharedChat = $derived(
 		chat.sharedChat ? chatOf(messages.chats ?? [], chat.sharedChat) : undefined
 	);
 	const opened = $derived(messages.lines(thread));
-	const shown = $derived(openConversation(chat, thread, me, opened));
+	const shown = $derived({
+		...openConversation(chat, thread, me, opened),
+		// Beside its channel, a thread needn't say which that is.
+		...(onClose ? { subtitle: t('messages.thread') } : {})
+	});
 	const people = $derived<ChatPerson[]>([
 		...chat.people,
 		...(chat.lastFrom ? [chat.lastFrom] : []),
@@ -153,14 +165,19 @@
 		attach: cards.items,
 		onCard: (line) => void cards.follow(line),
 		cardOver: (line) => cards.isOver(line),
-		refOf: (line) => ({ chat: thread, line: line.id }),
+		refOf: (line) => ({ chat: messages.placeOf(thread, line.id), line: line.id }),
+		onThread: onThread && !isThread ? (line) => onThread(threadId(thread, line.id)) : undefined,
 		event: happened
 	});
 </script>
 
 {#snippet happened(line: ChatLine)}<ChatEvent {line} you={me} {names} />{/snippet}
 {#snippet end()}
-	<IconButton icon="info" label={t('messages.details')} onclick={() => (detailsOpen = true)} />
+	{#if onClose}
+		<IconButton icon="close" label={t('common.close')} onclick={onClose} />
+	{:else if !isThread}
+		<IconButton icon="info" label={t('messages.details')} onclick={() => (detailsOpen = true)} />
+	{/if}
 {/snippet}
 
 {#if joined}
@@ -180,7 +197,7 @@
 {/if}
 
 <CardPickers {cards} {wide} />
-{#if joined || chat.owner}
+{#if !isThread && (joined || chat.owner)}
 	<ChatDetails
 		bind:open={detailsOpen}
 		{wide}
@@ -221,6 +238,8 @@
 		description={t(chat.kind === 'group' ? 'messages.leave.groupText' : 'messages.leave.text')}
 		onConfirm={() => void run(() => messages.leave(chat.id))}
 	/>
+{/if}
+{#if joined}
 	<ConfirmDialog
 		bind:open={confirmBlock}
 		danger

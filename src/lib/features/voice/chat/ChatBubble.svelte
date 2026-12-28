@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ChatCard, ChatLine } from '#lib/core/sync/chat-lines.ts';
+	import { replyCount, type ChatCard, type ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import { mentions, textRuns, type Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
@@ -46,6 +46,8 @@
 		onReact: (line: ChatLine, anchor: HTMLElement) => void;
 		onToggle: (line: ChatLine, emoji: Reaction, on: boolean) => void;
 		onReply: (line: ChatLine) => void;
+		/** Opens the thread on it, where lines have them. */
+		onThread?: (line: ChatLine) => void;
 		/** Pins it, or unpins it, for everyone in the chat. */
 		onPin: (line: ChatLine) => void;
 		onEdit: (line: ChatLine) => void;
@@ -82,6 +84,7 @@
 		onReact,
 		onToggle,
 		onReply,
+		onThread,
 		onPin,
 		onEdit,
 		onHistory,
@@ -120,7 +123,19 @@
 			? t('voice.chat.ownLine', { time })
 			: t('voice.chat.line', { name: nameOf(line.from), time })
 	);
+	const replies = $derived(replyCount(line));
 	const more = $derived([
+		...(onThread
+			? [
+					{
+						value: 'thread',
+						label: t('voice.chat.inThread'),
+						icon: 'reply' as const,
+						disabled: !canReply && !replies,
+						onSelect: () => onThread(line)
+					}
+				]
+			: []),
 		{
 			value: 'pin',
 			label: t(line.pinned ? 'voice.chat.unpin' : 'voice.chat.pin'),
@@ -252,6 +267,15 @@
 			{#if line.consult}<span class="consult" data-testid="chat-consult"
 					>{t('room.inbox.consult')}</span
 				>{/if}
+			{#if onThread && replies}
+				<button
+					class="reaction"
+					type="button"
+					data-testid="chat-replies"
+					onclick={() => onThread(line)}
+					><Icon name="reply" />{t('voice.chat.replies', { count: replies })}</button
+				>
+			{/if}
 			{#each reactions as { emoji, who, mine } (emoji)}
 				<button
 					class="reaction"

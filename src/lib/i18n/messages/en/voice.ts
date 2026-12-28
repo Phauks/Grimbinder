@@ -428,6 +428,8 @@ export const voice = {
 	'voice.chat.line': 'Message from {name}, {time}',
 	'voice.chat.ownLine': 'Your message, {time}',
 	'voice.chat.reply': 'Reply',
+	'voice.chat.inThread': 'Reply in thread',
+	'voice.chat.replies': { one: '{count} reply', other: '{count} replies' },
 	'voice.chat.replyingTo': 'Replying to {name}',
 	'voice.chat.stopReplying': 'Stop replying',
 	'voice.chat.toOriginal': 'Go to the message from {name}',

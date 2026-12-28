@@ -15,23 +15,39 @@
 		testid: string;
 		list: Snippet;
 		children: Snippet;
+		/** Whether there is room for a third beside what is open, such as a thread. */
+		roomy?: boolean;
+		/** That third, shown where it fits. */
+		beside?: Snippet;
 	}
-	let { wide = $bindable(), open, testid, list, children }: Props = $props();
+	let {
+		wide = $bindable(),
+		roomy = $bindable(false),
+		open,
+		testid,
+		list,
+		children,
+		beside
+	}: Props = $props();
 
 	/** The width, in rem, from which the two fit side by side. */
 	const WIDE_REM = 44;
+	/** And from which a third does. */
+	const ROOMY_REM = 60;
 	const font = watchRootFont();
 	let width = $state(0);
 	$effect.pre(() => {
 		wide = width >= WIDE_REM * font.current;
+		roomy = width >= ROOMY_REM * font.current;
 	});
 </script>
 
 <!-- Measured outside .both, whose columns depend on the answer. -->
 <div class="room" bind:clientWidth={width}>
-	<div class="both" class:wide data-testid={testid}>
+	<div class="both" class:wide class:three={roomy && !!beside} data-testid={testid}>
 		{#if wide || !open}<div class="list">{@render list()}</div>{/if}
 		{@render children()}
+		{#if roomy && beside}<div class="beside">{@render beside()}</div>{/if}
 	</div>
 </div>
 
@@ -49,6 +65,15 @@
 	.both.wide {
 		grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
 		overflow: hidden;
+	}
+	.both.three {
+		grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr) minmax(20rem, 22rem);
+	}
+	.beside {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-block-size: 0;
+		border-inline-start: 1px solid var(--border);
 	}
 	.list {
 		display: grid;

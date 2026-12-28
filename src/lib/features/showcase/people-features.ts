@@ -117,6 +117,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/groups' }
 		},
 		{
+			// Reply in thread on a message in a group's channel (plan M215).
+			id: 'group-threads',
+			icon: 'reply',
+			title: 'showcase.groupThreads',
+			line: 'showcase.groupThreadsLine',
+			target: { page: '/groups' }
+		},
+		{
 			// Calls a group's members join outside a game (plan M215).
 			id: 'voice-channels',
 			icon: 'sound',

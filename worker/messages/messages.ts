@@ -14,7 +14,8 @@
  * - A group's chat: the members who said yes to it, friends or not, while its owner has it on.
  *   Being in the group doesn't put anyone in its chat, and leaving the chat isn't leaving the group.
  *   Its owner may sort them under headings, and add channels to it: the one yes covers all of them, also those added later, and
- *   everything a chat's end does (leaving, deleting, downloading) it does in every channel.
+ *   everything a chat's end does (leaving, deleting, downloading) it does in every channel. Anyone
+ *   in it may write in a thread on any message there, which is as open to everyone as its channel.
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
@@ -61,6 +62,7 @@ import {
 	textChannels,
 	type MessagesAnswer,
 	type MessagesEnv,
+	tellRoot,
 	type Place
 } from './places.ts';
 
@@ -148,23 +150,34 @@ export async function runMessages(
 	switch (action) {
 		case 'open': {
 			const before = lineIn(body.before);
-			const [hidden, page, pinned] = await Promise.all([
+			const [hidden, page, pinned, on] = await Promise.all([
 				blockedBy(env, me),
 				chat.lines(place.channel, place.sight, before),
-				before === undefined ? chat.pins(place.channel, place.sight) : []
+				before === undefined ? chat.pins(place.channel, place.sight) : [],
+				before === undefined ? chat.root(place.channel) : undefined
 			]);
 			if (before === undefined) await chat.read(me, place.channel, now);
 			const lines = withoutBlocked(page.lines, hidden);
 			const pins = withoutBlocked(pinned, hidden);
+			const [root] = on ? withoutBlocked([on.line], hidden) : [];
 			const people = await peopleOf(
 				env,
-				[...lines, ...pins].flatMap((line) => [
+				[...lines, ...pins, ...(root ? [root] : [])].flatMap((line) => [
 					line.from,
 					...(line.event?.who ?? []),
 					...Object.values(line.reactions ?? {}).flat()
 				])
 			);
-			return { ok: true, body: { lines, people, more: page.more, pins } satisfies OpenedChat };
+			return {
+				ok: true,
+				body: {
+					lines,
+					people,
+					more: page.more,
+					pins,
+					...(root && on ? { root, on: channelId(place.id, on.on) } : {})
+				} satisfies OpenedChat
+			};
 		}
 		case 'open-card': {
 			const line = lineIn(body.line);
@@ -182,7 +195,9 @@ export async function runMessages(
 			return { ok: true, body: { ok: true } };
 		}
 		case 'mute': {
-			if (place.kind !== 'group' || typeof body.on !== 'boolean') return NOT_FOUND;
+			// A thread is muted with the channel its message is in.
+			if (place.kind !== 'group' || place.on !== undefined || typeof body.on !== 'boolean')
+				return NOT_FOUND;
 			await chat.mute(me, place.channel, body.on);
 			return { ok: true, body: await listChats(env, me) };
 		}
@@ -211,13 +226,12 @@ export async function runMessages(
 			if (line === undefined || !(await chat.deleteLine(me, place.channel, line, place.owner))) {
 				return NOT_FOUND;
 			}
+			const to = await readersOf(place, now);
 			return {
 				ok: true,
 				body: { ok: true },
-				tell: {
-					to: await readersOf(place, now),
-					event: { type: 'deleted', chat: place.thread, line: String(line) }
-				}
+				tell: { to, event: { type: 'deleted', chat: place.thread, line: String(line) } },
+				also: await tellRoot(env, chat, place.id, place.channel, to)
 			};
 		}
 	}
@@ -251,15 +265,15 @@ export async function runMessages(
 	// A pin says who wrote the line, for an app that hasn't loaded it; not who pinned it.
 	const by = await person(env, action === 'pin' ? line.from : me);
 	const named =
-		textChannels(place.channels).length > 1 && place.channels.find((c) => c.id === place.channel);
+		textChannels(place.channels).length > 1 &&
+		place.channels.find((c) => c.id === (place.on ?? place.channel));
+	const to = await readersOf(place, line.at);
 	return {
 		ok: true,
 		body: { line: asSeen(line, place.sight) } satisfies SentLine,
-		tell: {
-			to: await readersOf(place, line.at),
-			event: { type: 'line', chat: place.thread, line, by }
-		},
+		tell: { to, event: { type: 'line', chat: place.thread, line, by } },
 		...(action === 'send' && {
+			also: await tellRoot(env, chat, place.id, place.channel, to),
 			push: {
 				from: me,
 				message: {
@@ -313,7 +327,7 @@ async function changeChannels(
 	body: Record<string, unknown>
 ): Promise<MessagesAnswer> {
 	const { chat, channel, channels } = place;
-	if (!place.owner) return NOT_FOUND;
+	if (!place.owner || place.on !== undefined) return NOT_FOUND;
 	// Nobody may have joined the chat yet.
 	await chat.start('group', '', []);
 	if (action === 'delete-channel') {

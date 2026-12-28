@@ -155,6 +155,87 @@ test("a group's owner sorts channels under headings, and a member folds and mute
 	await expect(lines(bob.page)).not.toContainText('Who is in for Sunday?');
 });
 
+test('a message is answered in a thread, beside its channel where there is room', async ({
+	browser
+}) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	const code = await newGroup(ann.page);
+	const session = await (await bob.page.request.get('/api/auth/session')).json();
+	const { id } = (session as { user: { id: string } }).user;
+	await post(bob.page, '/api/friends/groups/join', { code });
+	await post(ann.page, '/api/friends/groups/approve', { code, id });
+	await bob.page.request.get('/api/friends/groups');
+	for (const { page } of [ann, bob]) {
+		await post(page, '/api/messages/answer', { chat: `g-${code}`, join: true });
+		await page.goto(`/groups/${code}`);
+		await openPlace(page, 'general');
+	}
+	await write(ann.page, '# general', 'Is last call clear enough?');
+	const chat = (page: Page, at: string) =>
+		page.locator(`[data-testid="chat-thread"][data-chat="${at}"]`);
+	const line = (page: Page, at: string, text: string) =>
+		chat(page, at).getByTestId('chat-line').filter({ hasText: text });
+	const channel = `g-${code}`;
+
+	// From the message's own menu, or the sheet a phone has for it.
+	const asked = line(bob.page, channel, 'Is last call clear enough?');
+	const root = await asked.getAttribute('data-line');
+	const thread = `${channel}.t${root}`;
+	await asked.getByTestId('chat-line-text').tap();
+	const sheet = bob.page.getByTestId('chat-line-actions');
+	const more = asked.getByRole('button', { name: 'More' });
+	await expect(sheet.or(more)).toBeVisible();
+	if (await more.isVisible()) {
+		await more.tap();
+		await bob.page.getByRole('menuitem', { name: 'Reply in thread' }).tap();
+	} else await sheet.getByRole('button', { name: 'Reply in thread' }).tap();
+	const open = chat(bob.page, thread);
+	await expect(open.getByTestId('chat-line')).toHaveCount(1);
+	const box = open.getByRole('textbox', { name: 'Message Is last call clear enough?' });
+	await box.fill('Not to me');
+	await open.getByRole('button', { name: 'Send', exact: true }).tap();
+	await expect(open.getByTestId('chat-line')).toHaveCount(2);
+
+	// Ann sees how many there are on her message, and goes there.
+	const replies = line(ann.page, channel, 'Is last call clear enough?').getByTestId('chat-replies');
+	await expect(replies).toHaveText('1 reply');
+	await expect(line(ann.page, channel, 'Not to me')).toHaveCount(0);
+	await replies.tap();
+	await expect(chat(ann.page, thread)).toContainText('Not to me');
+	// What is done to the message there is done to the message in the channel.
+	const beside = await chat(ann.page, channel).isVisible();
+	await post(bob.page, '/api/messages/react', { chat: channel, line: root, emoji: '👍', on: true });
+	await expect(
+		line(ann.page, thread, 'Is last call clear enough?').getByTestId('chat-reaction')
+	).toBeVisible();
+	if (beside) await chat(ann.page, thread).getByRole('button', { name: 'Close' }).tap();
+	else await ann.page.getByTestId('chat-back').tap();
+	await expect(chat(ann.page, thread)).toHaveCount(0);
+	await expect(chat(ann.page, channel)).toBeVisible();
+
+	// It is listed under its channel, with what is unread, for everyone.
+	await open.getByRole('textbox').fill('Maybe one more round?');
+	await open.getByRole('button', { name: 'Send', exact: true }).tap();
+	await expect(replies).toHaveText('2 replies');
+	await toPlaces(ann.page);
+	const row = groupPlace(ann.page, 'Is last call clear enough?');
+	await expect(row.getByTestId('chat-unread')).toHaveText('1');
+	await row.tap();
+	await expect(chat(ann.page, thread)).toContainText('Maybe one more round?');
+	await ann.page.reload();
+	await toPlaces(ann.page);
+	await expect(row).toBeVisible();
+	await expect(row.getByTestId('chat-unread')).toHaveCount(0);
+
+	// A notification opens it, and it stays once its message is deleted.
+	await ann.page.goto(`/groups/${code}#${thread}`);
+	await expect(chat(ann.page, thread)).toContainText('Not to me');
+	await post(ann.page, '/api/messages/delete', { chat: channel, line: root });
+	await expect(chat(ann.page, thread).getByTestId('chat-line')).toHaveCount(2);
+	await expect(chat(ann.page, thread)).toHaveAttribute('aria-label', 'Thread');
+});
+
 test('someone from before channels is told once that their yes covers them', async ({
 	browser
 }) => {

@@ -130,13 +130,17 @@ export async function handleMessages(
 		if (voices.length) later(lookAgainAt(env, voices));
 		if (action === 'block' || action === 'answer') later(lookAgainFor(env, auth.userId));
 		// After the list: that brings the names the line is about.
+		const tellRest = async () => {
+			for (const each of also) await tellAll(env, each);
+		};
 		const all = async () => {
 			if (tell) await tellAll(env, tell);
-			for (const each of also) await tellAll(env, each);
+			await tellRest();
 		};
 		if (tell && push) {
 			// The message itself was sent: only the notification is missed.
 			later(tellAndPush(env, tell, push).catch((e) => console.error('Message push', e)));
+			later(tellRest());
 		} else if (tell) later(all());
 		if (action === 'open-card') return json(await whileOpen(env, answer.body as OpenedCard));
 		return json(answer.body);

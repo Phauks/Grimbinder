@@ -10,6 +10,9 @@
  *   POST /api/messages/voice-join, /voice-now, /voice-play and the socket /voice/<at>: voice channels
  *
  * Chat ids and words travel in bodies, never in an address.
+ *
+ * A message in a group's channel can have a thread (Trevor, 2026-12-27): `chat` is then the
+ * thread's id (threadId), and opening it or writing in it needs no step before.
  */
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { isItemId } from '#lib/core/workshop/item-id.ts';
@@ -111,6 +114,9 @@ export const MAX_CHANNELS = 20;
 /** Voice channels in one group. */
 export const MAX_VOICE_CHANNELS = 10;
 export const MAX_CHANNEL_NAME = 40;
+/** Threads listed under a group's channels: the newest, for this long after their last message. */
+export const MAX_LISTED_THREADS = 20;
+export const THREAD_LISTED_MS = 7 * 24 * 60 * 60 * 1000;
 /** Headings a group's channels are sorted under. */
 export const MAX_HEADINGS = 10;
 /** Lines pinned at once in one chat, or one channel of a group's. */
@@ -163,6 +169,8 @@ export interface ChatChannel {
 	muted?: true;
 	/** The heading it is under; left out for none. */
 	heading?: number;
+	/** Set for a thread: the id of the channel its message is in. */
+	on?: string;
 }
 
 /** A heading in a group, with channels under it (group-layout.ts). */
@@ -201,6 +209,11 @@ export interface AccountChat {
 	unread: number;
 	/** A group's, as its owner put them in order, once you joined its chat, or for its owner. */
 	channels?: ChatChannel[];
+	/**
+	 * Threads on messages in those channels (threadId), the newest first; older ones are opened from
+	 * their message. Each is named by the message, empty when you can't see it.
+	 */
+	threads?: ChatChannel[];
 	/** The headings they are under, in order; left out for none. */
 	headings?: ChatHeading[];
 	/** You said yes before the chat had channels, and haven't been told that it covers them. */
@@ -230,6 +243,10 @@ export interface OpenedChat {
 	more: boolean;
 	/** Every pinned line of the chat, oldest first; none with an earlier page. */
 	pins: ChatLine[];
+	/** The message a thread is on; none with an earlier page, or when it was deleted. */
+	root?: ChatLine;
+	/** The id of the channel that `root` is in. */
+	on?: string;
 }
 
 export interface SentLine {
@@ -273,15 +290,39 @@ export function itemOfCall(id: string): string | undefined {
 	return isItemId(item) ? item : undefined;
 }
 
-/** A channel's id: its number after the group chat's; the first, 0, has the chat's own. */
+/**
+ * A channel's id: its number after the group chat's; the first, 0, has the chat's own. A thread's
+ * number is that of the message it is on, below zero.
+ */
 export function channelId(chat: string, channel: number): string {
+	if (channel < 0) return `${chat}.t${-channel}`;
 	return channel ? `${chat}.${channel}` : chat;
 }
 
 /** The chat an id is of, and which of its channels: 0 for the first, and for any other chat. */
 export function chatAndChannel(id: string): { chat: string; channel: number } {
-	const found = /^(g-[^.]+)\.([1-9]\d{0,8})$/.exec(id);
-	return found ? { chat: found[1], channel: Number(found[2]) } : { chat: id, channel: 0 };
+	const found = /^(g-[^.]+)\.(t?)([1-9]\d{0,14})$/.exec(id);
+	if (!found) return { chat: id, channel: 0 };
+	const number = Number(found[3]);
+	return { chat: found[1], channel: found[2] ? -number : number };
+}
+
+/** The thread on a message in a group's chat, `chat` being the group's or any channel of it. */
+export const threadId = (chat: string, line: string): string =>
+	channelId(chatAndChannel(chat).chat, -Number(line));
+
+/** The message that the thread `id` is on; undefined for anything but a thread. */
+export function threadRoot(id: string): string | undefined {
+	const { channel } = chatAndChannel(id);
+	return channel < 0 ? String(-channel) : undefined;
+}
+
+/** What a thread is called: the message it is on, cut to length at a word. */
+export function threadName(text: string): string {
+	const words = text.trim().replace(/\s+/g, ' ');
+	if (words.length <= MAX_CHANNEL_NAME) return words;
+	const cut = words.slice(0, MAX_CHANNEL_NAME);
+	return `${cut.includes(' ') ? cut.slice(0, cut.lastIndexOf(' ')) : cut}…`;
 }
 
 /** A chat's name as stored: one line, trimmed and cut to length; empty for none. */

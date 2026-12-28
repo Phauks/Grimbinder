@@ -57,8 +57,10 @@ export function chatRoom(env: MessagesEnv, id: string): DurableObjectStub<Accoun
 /** A chat as `me` stands in it. Undefined when it isn't theirs to see. */
 export interface Place {
 	id: string;
-	/** The channel asked for, in a group's chat; else 0. */
+	/** The channel asked for, in a group's chat, or a thread's number below zero; else 0. */
 	channel: number;
+	/** For a thread: the channel its message is in. */
+	on?: number;
 	/** That channel's id, or the chat's own (channelId): what an open app knows its lines by. */
 	thread: string;
 	channels: Channel[];
@@ -93,15 +95,21 @@ export async function placeOf(
 	const code = groupOfChat(id);
 	if (code !== undefined) {
 		const group = friendGroup(env, code);
-		const [info, ids, held] = await Promise.all([group.info(), group.members(), chat.info()]);
+		const [info, ids, held] = await Promise.all([
+			group.info(),
+			group.members(),
+			chat.info(channel)
+		]);
 		if (!info || !ids.includes(me)) return undefined;
 		const channels = held?.channels ?? [{ id: 0, name: '' }];
-		if (!channels.some((each) => each.id === channel)) return undefined;
+		const on = held?.on;
+		if (on === undefined && !channels.some((each) => each.id === channel)) return undefined;
 		const mine = held?.members.find((member) => member.id === me);
 		return {
 			id,
 			channel,
 			thread,
+			...(on === undefined ? {} : { on }),
 			channels,
 			headings: held?.headings ?? [],
 			chat,
@@ -207,6 +215,7 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 		const channels =
 			summary?.channels ??
 			place.channels.map((channel) => ({ ...channel, unread: 0, muted: false }));
+		const threads = summary?.threads ?? [];
 		const waiting = place.members.filter((m) => m.state === 'asked').map((m) => m.id);
 		const closed: ChatClosed | undefined = place.off
 			? 'off'
@@ -237,7 +246,7 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 							lastIn: channelId(id, summary.lastIn)
 						}
 					: {}),
-				unread: channels.reduce((sum, channel) => sum + channel.unread, 0),
+				unread: [...channels, ...threads].reduce((sum, { unread }) => sum + unread, 0),
 				...(place.kind === 'group' && (place.joined || place.owner)
 					? {
 							channels: channels.map(({ id: number, name, unread, muted, heading, voice }) => ({
@@ -248,6 +257,17 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 								...(muted ? { muted: true as const } : {}),
 								...(heading === undefined ? {} : { heading })
 							})),
+							...(threads.length
+								? {
+										threads: threads.map(({ root, on, name, unread, muted }) => ({
+											id: channelId(id, -root),
+											name,
+											unread,
+											...(muted ? { muted: true as const } : {}),
+											on: channelId(id, on)
+										}))
+									}
+								: {}),
 							...(place.headings.length ? { headings: place.headings } : {})
 						}
 					: {}),
@@ -278,6 +298,22 @@ export async function readersOf(
 	if (place.kind !== 'group') return inside;
 	const recent = new Set(await place.chat.readers(Date.now() - RECENT_READER_MS));
 	return inside.filter((id) => recent.has(id));
+}
+
+/** Tells of the message a thread is on, once something is written or deleted there: its count changed. */
+export async function tellRoot(
+	env: MessagesEnv,
+	chat: DurableObjectStub<AccountChatRoom>,
+	id: string,
+	channel: number,
+	to: string[]
+): Promise<Tell[]> {
+	if (channel >= 0) return [];
+	const root = await chat.root(channel);
+	if (!root) return [];
+	const { line, on } = root;
+	const by = await person(env, line.from);
+	return [{ to, event: { type: 'line', chat: channelId(id, on), line, by } }];
 }
 
 /** A line's id in a request, as the chat counts them. */

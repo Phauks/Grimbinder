@@ -2,12 +2,14 @@
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
-import type {
-	AccountChat,
-	ChatChannel,
-	ChatHeading,
-	ChatPerson,
-	OpenedChat
+import {
+	threadName,
+	threadRoot,
+	type AccountChat,
+	type ChatChannel,
+	type ChatHeading,
+	type ChatPerson,
+	type OpenedChat
 } from '#lib/core/protocol/messages/messages-protocol.ts';
 
 export const nameOf = (person: Pick<ChatPerson, 'username'>): string =>
@@ -63,13 +65,43 @@ export function conversationOf(
 	};
 }
 
+/** A thread's name: its message's words, or ours when that is gone or hidden. */
+export const threadTitle = (thread?: Pick<ChatChannel, 'name'>): string =>
+	thread?.name || t('messages.thread');
+
+/** An open thread: the message it is on, then what was written in it. */
+function openThread(
+	chat: AccountChat,
+	id: string,
+	me: string | undefined,
+	opened: Pick<OpenedChat, 'lines' | 'pins' | 'more' | 'root' | 'on'>
+): Conversation {
+	const { root } = opened;
+	const lines = root && !opened.more ? [root, ...opened.lines] : opened.lines;
+	const listed = chat.threads?.find((thread) => thread.id === id);
+	const on = chat.channels?.find((channel) => channel.id === (listed?.on ?? opened.on));
+	return {
+		...conversationOf(chat, me, lines),
+		id,
+		title: threadTitle(listed ?? (root && { name: threadName(root.text) })),
+		subtitle: on ? t('messages.thread.in', { name: channelName(chat, on) }) : t('messages.thread'),
+		pins: opened.pins,
+		unread: listed?.unread ?? 0
+	};
+}
+
 /** The open chat, or the channel `id` of it, as the chat beside the list shows it. */
 export function openConversation(
 	chat: AccountChat,
 	id: string,
 	me: string | undefined,
-	opened: Pick<OpenedChat, 'lines' | 'pins'> = { lines: [], pins: [] }
+	opened: Pick<OpenedChat, 'lines' | 'pins' | 'more' | 'root' | 'on'> = {
+		lines: [],
+		pins: [],
+		more: false
+	}
 ): Conversation {
+	if (threadRoot(id) !== undefined) return openThread(chat, id, me, opened);
 	const whole = { ...conversationOf(chat, me, opened.lines), pins: opened.pins };
 	const channel = chat.channels?.find((other) => other.id === id);
 	if (!channel || chat.notJoined) return whole;
