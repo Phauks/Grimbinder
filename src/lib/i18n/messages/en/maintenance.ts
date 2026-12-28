@@ -64,16 +64,11 @@ export const maintenance = {
 	'maintenance.askOn': 'Turn on maintenance?',
 	'maintenance.askSchedule': 'Schedule maintenance?',
 	'maintenance.askMove': 'Change when maintenance starts?',
-	'maintenance.askOnNow': 'The site closes to everyone but admins, within about a minute.',
-	'maintenance.askOnAt': 'The site closes to everyone but admins at {time}.',
-	'maintenance.askOnDate': 'The site closes to everyone but admins on {day} at {time}.',
-	'maintenance.askTellNow': 'People in online games are told now.',
-	'maintenance.askTellSoon': 'People are told now, and in online games an hour before it starts.',
-	'maintenance.askTellLater':
-		'People are told a day before it starts, and in online games an hour before.',
-	'maintenance.askUntilOff': 'It stays closed until you turn maintenance off.',
-	'maintenance.askFinish': 'Online games already going can finish.',
-	'maintenance.askPause': "Online games pause until it's over.",
+	'maintenance.askOnNow': 'The site closes to everyone but admins until you turn maintenance off.',
+	'maintenance.askOnAt':
+		'The site closes to everyone but admins at {time}, until you turn maintenance off.',
+	'maintenance.askOnDate':
+		'The site closes to everyone but admins on {day} at {time}, until you turn maintenance off.',
 	'maintenance.askOff': 'Turn off maintenance?',
 	'maintenance.askOffDetail': 'The site opens to everyone within about a minute.'
 } as const;

@@ -153,7 +153,7 @@ test('an admin turns it on, changes it and turns it off', async ({ page }, testI
 	await panel.getByRole('textbox', { name: 'Message (optional)' }).fill('Moving house');
 	await panel.getByRole('button', { name: 'Turn on maintenance' }).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Turn on maintenance?' });
-	await expect(confirm).toContainText('Online games already going can finish.');
+	await expect(confirm).toContainText('until you turn maintenance off');
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 
 	// On, and an admin still uses the site.
@@ -187,7 +187,7 @@ test('an admin turns it on, changes it and turns it off', async ({ page }, testI
 // Trevor, 2026-12-28: "maintenance page should allow scheduling for a certain time, not just an
 // amount of time after the present".
 test('an admin schedules it for a date and time, and moves it', async ({ page }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 19));
+	await signIn(page, listedAdmin(testInfo, 30));
 	const { panel, sent } = await openPanel(page);
 	const daysAhead = (days: number, hour: number, minute = 0) => {
 		const d = new Date();
@@ -200,7 +200,6 @@ test('an admin schedules it for a date and time, and moves it', async ({ page },
 	await panel.getByRole('button', { name: 'Schedule maintenance' }).tap();
 	const asks = page.getByRole('alertdialog', { name: 'Schedule maintenance?' });
 	await expect(asks).toContainText(/closes to everyone but admins on \w+, \w+ \d+ at 9:30\sPM/);
-	await expect(asks).toContainText('told a day before');
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByRole('heading', { name: 'Maintenance is planned' })).toBeVisible();
 	expect(sent[0]).toMatchObject({

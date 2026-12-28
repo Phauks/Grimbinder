@@ -4,8 +4,6 @@
 		MAX_MAINTENANCE_MESSAGE,
 		STARTS_IN,
 		TAKES,
-		TELL_APP_MS,
-		TELL_GAME_MS,
 		type MaintenanceRequest,
 		type RunningGames
 	} from '#lib/core/maintenance/maintenance.ts';
@@ -109,26 +107,14 @@
 				})
 	);
 
-	function startText(at: number): string {
-		if (starts !== ON_DATE) return t('maintenance.askOnAt', { time: clock(at) });
+	const confirmText = $derived.by(() => {
+		if (starts === '0' || startsAt === undefined) return t('maintenance.askOnNow');
+		if (starts !== ON_DATE) return t('maintenance.askOnAt', { time: clock(startsAt) });
 		return t('maintenance.askOnDate', {
-			day: intl.date(at, { weekday: 'long', day: 'numeric', month: 'long' }),
-			time: intl.date(at, { hour: 'numeric', minute: '2-digit' })
+			day: intl.date(startsAt, { weekday: 'long', day: 'numeric', month: 'long' }),
+			time: intl.date(startsAt, { hour: 'numeric', minute: '2-digit' })
 		});
-	}
-	function toldText(ahead: number): string {
-		if (ahead <= TELL_GAME_MS) return t('maintenance.askTellNow');
-		return t(ahead <= TELL_APP_MS ? 'maintenance.askTellSoon' : 'maintenance.askTellLater');
-	}
-	const confirmText = $derived(
-		[
-			...(starts === '0' || startsAt === undefined
-				? [t('maintenance.askOnNow')]
-				: [startText(startsAt), toldText(startsAt - now)]),
-			t(games === 'pause' ? 'maintenance.askPause' : 'maintenance.askFinish'),
-			t('maintenance.askUntilOff')
-		].join(' ')
-	);
+	});
 
 	async function send(action: SiteAction, done?: string) {
 		busy = true;
