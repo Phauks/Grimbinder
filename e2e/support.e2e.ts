@@ -90,7 +90,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 		.getByRole('dialog', { name: 'The Pro you got for supporting us has ended' })
 		.getByRole('button', { name: 'Done' })
 		.click();
-	await expect(page.getByRole('button', { name: /^Supporters/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Supporters' })).toBeVisible();
 	await expect(page.getByText(shown)).toHaveCount(0);
 });
 

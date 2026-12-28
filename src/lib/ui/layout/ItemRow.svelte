@@ -15,6 +15,7 @@
 		name: string;
 		/** The muted line under the name, cut short with an ellipsis. */
 		line: string;
+		/** A link to another site (`https://`) opens in a new tab. */
 		href?: string;
 		onclick?: () => void;
 		/** The muted line takes the lines it needs, where it is what the list is for. */
@@ -43,6 +44,7 @@
 		end,
 		below
 	}: Props = $props();
+	const away = $derived(!!href?.startsWith('https://'));
 </script>
 
 {#snippet what()}
@@ -56,7 +58,9 @@
 	>
 	{#if href}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the caller resolves href -->
-		<a class="what" {href}>{@render what()}</a>
+		<a class="what" {href} target={away ? '_blank' : undefined} rel={away ? 'noopener' : undefined}
+			>{@render what()}</a
+		>
 	{:else if onclick}
 		<button type="button" class="what" {onclick}>{@render what()}</button>
 	{:else}

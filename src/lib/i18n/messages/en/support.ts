@@ -46,7 +46,7 @@ export const support = {
 	'support.name.failed': 'Couldn’t change your name on the Credits page',
 	'support.supporters': 'Supporters',
 	'support.supporters.thanks': 'These people help keep the app free for everyone. Thank you!',
-	'support.supporters.none': 'No names yet',
+	'support.supporters.none': 'Be the first name here.',
 	'support.same': 'Every amount gets the same.',
 	'support.notOpen': "You can't support the app here yet.",
 	'support.more': 'Want to give more?'
