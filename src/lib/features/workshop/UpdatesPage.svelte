@@ -53,7 +53,7 @@
 	}
 </script>
 
-<Page title={t('workshop.updates.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

@@ -45,7 +45,7 @@ test("a player's ∞ caption stays over its tokens after the tray is pulled up a
 test("the Storyteller's ∞ caption stays over its tokens after the bank is pulled up and down", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

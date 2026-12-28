@@ -48,6 +48,6 @@ describe('a new code', () => {
 it('lists each code with its link', () => {
 	const codes = [{ code: 'K7QM2XRD9FHT', used: 1 }];
 	expect(codeList({ codes }, 'https://app.example', ['Code', 'Link', 'Used'])).toBe(
-		'Code,Link,Used\r\nK7QM-2XRD-9FHT,https://app.example/code#K7QM2XRD9FHT,1\r\n'
+		'Code,Link,Used\r\nK7QM-2XRD-9FHT,https://app.example/use-a-code#K7QM2XRD9FHT,1\r\n'
 	);
 });

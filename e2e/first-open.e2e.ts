@@ -45,7 +45,7 @@ test('a room’s link waits under it, and nothing asks for a name before it', as
 	await expect(question(page)).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await guest(page).tap();
-	await expect(page).toHaveURL(/\/join/);
+	await expect(page).toHaveURL(/\/join\//);
 });
 
 test('a browser is never asked', async ({ page }) => {

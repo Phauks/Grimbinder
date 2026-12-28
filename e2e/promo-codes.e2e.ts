@@ -65,7 +65,7 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	await expect(details).toContainText('Nobody yet');
 
 	// The link fills the code in and shows the gift, and signing up comes back to it.
-	await page.goto(`/code#${code}`);
+	await page.goto(`/use-a-code#${code}`);
 	await expect(page.getByRole('textbox', { name: 'Your code' })).toHaveValue(code);
 	const gift = page.getByTestId('gift');
 	await expect(gift).toContainText('Thanks for playing');
@@ -73,7 +73,7 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	await page.getByRole('button', { name: 'Sign in to use it' }).tap();
 	const email = `${testInfo.project.name}-code-${id().toLowerCase()}@example.com`;
 	await signInWithCode(page, email, page.getByTestId('sign-in'));
-	await expect(page).toHaveURL(new RegExp(`/code#${code}$`));
+	await expect(page).toHaveURL(new RegExp(`/use-a-code#${code}$`));
 	const use = page.getByRole('button', { name: 'Get my gift' });
 	await expect(use).toBeEnabled();
 	await expect(gift).toContainText('Thanks for playing');
@@ -111,7 +111,7 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 test('someone types a code from a card, which works once', async ({ page, browser }, testInfo) => {
 	test.slow();
 	const admin = await adminPage(browser, testInfo, 17);
-	await admin.goto('/codes/new');
+	await admin.goto('/codes/new-code');
 	await openTab(admin, 'Code');
 	const name = `Cards ${id()}`;
 	await admin.getByLabel('Name (only admins see this)').fill(name);

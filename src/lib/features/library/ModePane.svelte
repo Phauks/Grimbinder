@@ -52,7 +52,7 @@
 	/** The Game designer opens one of this device's own from its id in the hash. */
 	function edit() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; only the hash is added
-		void goto(`${resolve('/build-game')}#edit=${encodeURIComponent(mode.id)}`);
+		void goto(`${resolve('/game-designer')}#edit=${encodeURIComponent(mode.id)}`);
 	}
 
 	function download() {

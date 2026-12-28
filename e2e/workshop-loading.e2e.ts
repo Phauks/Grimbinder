@@ -67,7 +67,7 @@ test('an item opened by its link has a title and its shape before it loads', asy
 test('an item opened from Search shows its name and facts at once', async ({ page }) => {
 	const listed = await hold(page, '**/api/workshop/items', { items: [item] });
 	const arrive = await hold(page, `**/api/workshop/items/${item.id}`, whole);
-	await page.goto('/scripts');
+	await page.goto('/workshop/search');
 	await expect(heading(page)).toHaveText('Search');
 	const table = page.getByTestId('workshop-table');
 	await expect(table).toHaveAttribute('aria-busy', 'true');

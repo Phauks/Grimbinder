@@ -28,7 +28,7 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 }, testInfo) => {
 	test.slow();
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');

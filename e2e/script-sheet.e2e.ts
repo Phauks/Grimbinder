@@ -40,7 +40,7 @@ async function lookIn(page: Page, where: string) {
 test('New game finds an online script in the sheet without leaving the screen', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const field = await openCustomSheet(page);
 	// This device's scripts first: none saved yet.
 	await expect(sheet(page).getByRole('combobox', { name: 'Where' })).toHaveText(/On this device/);
@@ -48,7 +48,7 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	await lookIn(page, 'Village Lists');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(field).toHaveText('Big Town');
 	// Custom lists it, under the import field in place of the Collection drop-down.
 	await expect(page.getByTestId('script-import')).toBeVisible();
@@ -71,14 +71,14 @@ test('New game finds an online script in the sheet without leaving the screen', 
 // Trevor, 2026-12-24: no script site is built in, so the sheet offers the Workshop's.
 test('a script site can be added from the sheet', async ({ page }) => {
 	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await openCustomSheet(page);
 	await lookIn(page, 'Add a script site');
 	await expect(sheet(page).getByTestId('script-sites')).toContainText('No connectors');
 });
 
 test('Import opens from the sheet', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await openCustomSheet(page);
 	await page
 		.getByRole('dialog', { name: 'Choose a script' })

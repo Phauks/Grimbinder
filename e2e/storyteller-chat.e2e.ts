@@ -14,7 +14,7 @@ test('players message the Storyteller one-way at a table, and both write once th
 	browser
 }, testInfo) => {
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

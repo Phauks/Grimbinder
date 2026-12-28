@@ -15,7 +15,7 @@ const section = (scope: Page | ReturnType<Page['getByRole']>) =>
 	scope.getByRole('button', { name: /^Game mode and special rules/ });
 
 async function startWithStowedAway(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	const preview = page.getByTestId('script-preview');
 	// Standard with no rules lists none, and has no section for them; nor Clashes with none

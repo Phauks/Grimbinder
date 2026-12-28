@@ -14,7 +14,7 @@ const HASH = /^#scheduled=([a-z0-9]{10})$/;
 
 /** New game, to open the scheduled game `id`. */
 export const scheduledNewGameHref = (id: string) =>
-	`${resolve('/new')}#scheduled=${id}` as ResolvedPathname;
+	`${resolve('/new-game')}#scheduled=${id}` as ResolvedPathname;
 
 /** The scheduled game New game was opened for, taking it out of the address. */
 export function takeScheduledHash(): string | undefined {

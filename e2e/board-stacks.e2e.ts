@@ -21,7 +21,7 @@ async function choose(page: Page, number: number, name: string) {
 }
 
 test("the Distiller's Drunk tokens on one seat stack, the latest on top", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

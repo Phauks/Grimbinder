@@ -56,7 +56,7 @@ test('a rating shows beside the Storyteller in Public games, on the game and the
 	page
 }) => {
 	await fakeAnswers(page);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await page.getByRole('tab', { name: 'Public' }).tap();
 	const rows = page.getByTestId('public-games').getByRole('row');
 	const row = rows.filter({ hasText: rated.listing.name });

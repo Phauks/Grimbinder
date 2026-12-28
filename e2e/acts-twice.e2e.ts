@@ -51,7 +51,7 @@ async function startNight(page: Page) {
 }
 
 test('a player who acts twice wakes again for their step', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -100,7 +100,7 @@ test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has 
 }) => {
 	// "They learn which", and a player who acts
 	// twice acts twice (Trevor, 2026-12-17: the Stage Manager making two players bluff).
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -135,7 +135,7 @@ test('the Coffee Wagon shows which effect, and a Stage Manager acting twice has 
 test('a drunk Hypnotist can be shown a blank "This player is"', async ({ page }) => {
 	// A drunk player's information may be false
 	// (Trevor, 2026-12-17: "it should give me a blank choice").
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

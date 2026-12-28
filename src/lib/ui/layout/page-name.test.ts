@@ -19,7 +19,7 @@ const ONE_THING = [
 	'src/lib/features/tabletop-simulator/ImportTablePage.svelte',
 	'src/lib/features/voice/recording/RecordingPlayer.svelte',
 	'src/lib/features/workshop/WorkshopItemPage.svelte',
-	'src/routes/vote/+page.svelte',
+	'src/routes/room-vote/+page.svelte',
 	// The way back, to the page above it.
 	'src/lib/features/account/ApiKeysPage.svelte',
 	'src/lib/features/codes/CodeEditor.svelte',
@@ -34,7 +34,9 @@ const ONE_THING = [
 it("puts no text under the name of the app's own pages", () => {
 	const found = globSync('src/**/*.svelte').filter((file) => {
 		const source = readFileSync(file, 'utf8');
-		return /<Page\s/.test(source) && /\{#snippet subtitle\(|\bsubtitle=|\{subtitle\}/.test(source);
+		return (
+			/<Page[\s>]/.test(source) && /\{#snippet subtitle\(|\bsubtitle=|\{subtitle\}/.test(source)
+		);
 	});
 	expect(found.sort()).toEqual([...ONE_THING].sort());
 });

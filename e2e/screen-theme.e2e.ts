@@ -49,7 +49,7 @@ test("the Storyteller's player view takes the sheet background as a whole", asyn
 		)
 	);
 	const html = page.locator('html');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

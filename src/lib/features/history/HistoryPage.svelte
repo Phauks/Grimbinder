@@ -101,15 +101,11 @@
 	);
 </script>
 
-<svelte:head>
-	<title>{t('history.pageTitle')}</title>
-</svelte:head>
-
 {#snippet counted(option: { value: string; label: string })}<span class="counted"
 		>{option.label}<CountBadge count={countOf(option.value)} /></span
 	>{/snippet}
 
-<Page title={t('history.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="part">
 			<!-- eslint-disable-next-line grim/dropdown-choice -- two buttons, as in the mockup Trevor picked (2026-12-28) -->

@@ -25,7 +25,7 @@ async function choose(page: Page, number: number, name: string) {
 }
 
 async function setUp(page: Page, first = 'Jack of All Trades') {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

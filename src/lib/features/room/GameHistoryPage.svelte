@@ -296,7 +296,7 @@
 </script>
 
 <!-- Refresh and Period are always there, disabled until they apply, so nothing moves. -->
-<Page title={t('room.gameHistory.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

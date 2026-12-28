@@ -10,7 +10,7 @@ test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: fa
 // drop-down's light text vanish on the cream sheet (Trevor, 2026-10-18). That drop-down is
 // now a toggle, so the day timer's sound drop-down stands in for it.
 test('hovering a drop-down keeps its fill', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
@@ -32,7 +32,7 @@ test('hovering a drop-down keeps its fill', async ({ page }) => {
 // The search box draws one rounded ring; the input inside it drew a second, square one
 // (Trevor, 2026-10-18: one effect, not two).
 test('a focused search field shows one ring', async ({ page }) => {
-	await page.goto('/scripts');
+	await page.goto('/workshop/search');
 	const input = page.getByRole('searchbox').first();
 	await input.click();
 	await expect(input).toBeFocused();
@@ -90,7 +90,7 @@ async function textContrast(target: Locator): Promise<number> {
 // A hovered button's label stays readable, on parchment sheets and on dark dialogs alike
 // (Trevor, 2026-10-18: a hovered Cancel in Beast bluffs was hard to read).
 test('hovered buttons keep their labels readable', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
@@ -111,7 +111,7 @@ test('hovered buttons keep their labels readable', async ({ page }) => {
 // Every overlay reads on its own panel: the day timer's sheet was brown digits on a brown
 // clock (Trevor, 2026-10-18), and sheets now share the dialogs' colours.
 test('the day timer sheet and Info tokens read on their panel', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
@@ -142,7 +142,7 @@ test('the day timer sheet and Info tokens read on their panel', async ({ page })
 // The timer's focus ring goes round the whole pill, not round the clock alone, and clicking
 // in and out of its sheet leaves no ring (Trevor, 2026-10-18).
 test('the board timer shows one ring round the whole pill', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
@@ -185,7 +185,7 @@ test('close buttons are round and tint the same on hover', async ({ page }) => {
 		return tint();
 	}
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);

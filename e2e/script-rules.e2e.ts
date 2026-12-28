@@ -38,7 +38,7 @@ test("a script's rules show on the House Brew, and its Omens and Edicts start in
 	// The players' copy lists the House Brew with the rule, though the script doesn't list it.
 	await expect(page.getByText(RULE)).toBeVisible();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Empty Chair');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -74,7 +74,7 @@ const close = (dialog: Locator) => dialog.getByRole('button', { name: 'Close' })
 test('a script brings its rules on, and each can be switched off and on again', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseCustom(page);
 	await page.getByTestId('script-import').fill(JSON.stringify(DRY_GULCH));
 	await page.getByTestId('script-import').press('Enter');
@@ -125,7 +125,7 @@ test('a script brings its rules on, and each can be switched off and on again', 
 });
 
 test('Script builder puts rules on a script, and New game has them on', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Ruled Gulch');
 	for (const name of ['Card Counter', 'Outlaw'])
 		await page.locator('[aria-pressed]').filter({ hasText: name }).first().tap();
@@ -147,7 +147,7 @@ test('Script builder puts rules on a script, and New game has them on', async ({
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Ruled Gulch');
 	await expect(modesAndRules(page)).toHaveText('Script rules, High Noon 2');
 });
@@ -156,12 +156,12 @@ test('Script builder puts rules on a script, and New game has them on', async ({
 test('with no special rules, Modes and rules says No special rules and finds them in the Workshop', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const dialog = await openModesAndRules(page);
 	await expect(dialog.getByTestId('special-rules')).toHaveText('No special rules');
 	// The game modes' list has its own, above.
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).last().tap();
-	await expect(page).toHaveURL(/\/scripts#kind=special-rule$/);
+	await expect(page).toHaveURL(/\/workshop\/search#kind=special-rule$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Special rules');
 });
 
@@ -169,10 +169,10 @@ test('with no special rules, Modes and rules says No special rules and finds the
 test('with no game modes added, Modes and rules says No modes and finds them in the Workshop', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const dialog = await openModesAndRules(page);
 	await expect(dialog.getByTestId('game-modes')).toHaveText('No modes');
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).first().tap();
-	await expect(page).toHaveURL(/\/scripts#kind=game-mode$/);
+	await expect(page).toHaveURL(/\/workshop\/search#kind=game-mode$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Game modes');
 });

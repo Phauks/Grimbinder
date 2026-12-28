@@ -647,7 +647,7 @@
 		<Button
 			variant="quiet"
 			icon="vote"
-			href={onRoomVote ? undefined : resolve('/vote')}
+			href={onRoomVote ? undefined : resolve('/room-vote')}
 			onclick={onRoomVote}
 			data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
 		>

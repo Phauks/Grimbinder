@@ -100,7 +100,7 @@ test('a script publishes with its own logo and pictures, which its page and Sear
 	expect(logo.y + logo.height).toBeLessThanOrEqual(version.y);
 	await page.setViewportSize(phone);
 
-	await page.goto('/scripts');
+	await page.goto('/workshop/search');
 	await page.getByRole('searchbox').fill(name);
 	const row = page
 		.getByTestId('workshop-table')

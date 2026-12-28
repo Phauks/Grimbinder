@@ -8,7 +8,7 @@ import { touchDrag } from './touch.ts';
 test("a full-screen dialog with no scroll area of its own (Players' phones) scrolls with a finger", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

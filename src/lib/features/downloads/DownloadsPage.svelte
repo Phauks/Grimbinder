@@ -164,7 +164,7 @@
 	</div>
 {/snippet}
 
-<Page title={t('shell.navDownloads')}>
+<Page>
 	<ComparisonTable caption={t('downloads.compare')} first={web} second={desktop} {groups} />
 	<p class="note under">
 		{t('downloads.hdNote', { people: PEOPLE, up: upload })}

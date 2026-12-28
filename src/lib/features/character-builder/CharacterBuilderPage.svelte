@@ -83,7 +83,7 @@
 	/** The Script builder's script is for this character's game, so it can go on it. */
 	const sameGame = $derived(scriptBuilderDraft.current.game === d.game);
 
-	/** `/build-character#edit=<savedId>` opens that saved character (the hash stays on the device). */
+	/** `/character-builder#edit=<savedId>` opens that saved character (the hash stays on the device). */
 	function openFromHash() {
 		const savedId = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!savedId) return;
@@ -136,7 +136,7 @@
 
 <svelte:window onhashchange={openFromHash} />
 
-<Page title={t('character-builder.heading')}>
+<Page>
 	{#snippet actions()}
 		<BuilderTools
 			save={{

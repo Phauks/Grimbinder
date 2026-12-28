@@ -12,7 +12,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 // it in play. Only a Stranger sits out (Trevor, 2026-11-02).
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

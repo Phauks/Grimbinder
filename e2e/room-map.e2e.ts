@@ -8,7 +8,7 @@ import { openPane, paneIsSheet, sessionSection } from './players.ts';
 // at exact angles ("make sure that people can get actual right angles 30, 45, degrees").
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -157,7 +157,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	page
 }) => {
 	// With no room built yet, Room is None and can't be opened.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const room = page.getByRole('main').getByRole('combobox', { name: 'Room', exact: true });
 	await expect(room).toBeDisabled();
 	await expect(room).toContainText('None');
@@ -169,7 +169,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await leaveRoomMap(page);
 
 	// The game's map became a room, offered first; None starts the next game without it.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(room).toBeEnabled();
 	await expect(room).toContainText('Room 1');
 	await pickRoom(page, 'None');
@@ -177,7 +177,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await createGame(page);
 	await expect(blockers(page)).toHaveCount(0);
 	// None stays picked for the next one.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(room).toBeEnabled();
 	await expect(room).toContainText('None');
 });
@@ -185,7 +185,7 @@ test('a room arranged in a game is offered in New game, which can start with Non
 // Trevor, 2026-12-23: "room map needs better showcasing"; he picked "A: In Session, with a
 // picture": the room as it is, open by itself round a table, with the room the game is played in.
 test('Session shows the room’s picture, and moves the game to another room', async ({ page }) => {
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	const editor = page.getByTestId('room-map-editor');
 	for (const name of ['Living room', 'Pub back room']) {
 		await page.getByRole('button', { name: 'Empty room' }).tap();
@@ -196,7 +196,7 @@ test('Session shows the room’s picture, and moves the game to another room', a
 	}
 
 	// New game draws the room it will start in.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const drawn = page.getByRole('main').getByTestId('room-preview').locator('.blocker');
 	await expect(drawn).toHaveCount(1);
 	await pickRoom(page, 'Pub back room');
@@ -223,7 +223,7 @@ test('Session shows the room’s picture, and moves the game to another room', a
 test('Rooms holds several rooms, each with its own name, seats and map, and New game picks one', async ({
 	page
 }, testInfo) => {
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	const cards = page.getByTestId('room-card');
 	await expect(cards).toHaveCount(0);
 
@@ -274,7 +274,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(cards.first()).toContainText('Living room');
 
 	// New game offers the first room built; the other one is picked for this game.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const room = page.getByRole('main').getByRole('combobox', { name: 'Room', exact: true });
 	await expect(room).toContainText('Living room');
 	await pickRoom(page, 'Pub back room');
@@ -285,7 +285,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	const tools = await roomMapTools(page);
 	await tools.getByRole('button', { name: 'Add blocker' }).tap();
 	await expect(blockers(page)).toHaveCount(2);
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	await expect(cards).toHaveCount(2);
 	await expect(cards.first()).toContainText('1 seat spot · 0 blockers');
 	await expect(cards.nth(1)).toContainText('2 blockers');
@@ -296,7 +296,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 test('a room built under Create sets where seats sit and draws blockers at exact angles', async ({
 	page
 }, testInfo) => {
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	await page.getByRole('button', { name: 'Empty room' }).tap();
 	const editor = page.getByTestId('room-map-editor');
 	const board = editor.locator('.board');
@@ -363,7 +363,7 @@ test('a room built under Create sets where seats sit and draws blockers at exact
 test('a room from a ready-made layout fits each number of players until something is moved', async ({
 	page
 }, testInfo) => {
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	const layouts = page.getByTestId('room-layouts');
 	const long = layouts.getByRole('button', { name: 'Long table' });
 	await expect(layouts.getByRole('button')).toHaveCount(8);
@@ -403,7 +403,7 @@ test('a room from a ready-made layout fits each number of players until somethin
 	await expect(page.getByTestId('room-map')).toContainText('Table');
 
 	// Something moved stays where it was put, and the room grows from there.
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	await page.getByTestId('room-card').tap();
 	await expect(editor.getByTestId('seat')).toHaveCount(6);
 	const seatTo = async (n: number, x: number, y: number) => {
@@ -456,7 +456,7 @@ test('a room from a ready-made layout fits each number of players until somethin
 test('a couch or a table held on the board is dragged, in this game only unless saved', async ({
 	page
 }) => {
-	await page.goto('/room-map');
+	await page.goto('/rooms');
 	await page.getByTestId('room-layouts').getByRole('button', { name: 'Living room' }).tap();
 	await expect(page.getByTestId('room-map-editor')).toBeVisible();
 	await startGame(page);

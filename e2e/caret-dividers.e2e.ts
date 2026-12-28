@@ -11,15 +11,15 @@ import { animationsSettled } from './settled.ts';
 
 const ROUTES = [
 	'/',
-	'/new',
+	'/new-game',
 	'/history',
 	'/character-analyzer',
-	'/scripts',
+	'/workshop/search',
 	'/library',
 	'/info-tokens',
-	'/build-script',
-	'/build-character',
-	'/join',
+	'/script-builder',
+	'/character-builder',
+	'/join-game',
 	'/about',
 	'/changelog',
 	'/roadmap'
@@ -119,7 +119,7 @@ test('every caret has a line between it and what is above it', async ({ page }) 
 	await page.getByRole('dialog').last().waitFor();
 	seen.push(...(await unlined(page, 'settings')));
 	// The board: the day's sections and the board's Script sheet.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

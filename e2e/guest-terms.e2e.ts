@@ -49,7 +49,7 @@ test('a guest accepts the Terms as they join by code, once on their device', asy
 }, testInfo) => {
 	const code = await openRoom(page);
 	const guest = await newDevice(browser, testInfo);
-	await guest.goto(`/join#${code}`);
+	await guest.goto(`/join-game#${code}`);
 	const join = guest.getByTestId('join-as-player');
 	await join.tap();
 	const ask = question(guest);
@@ -62,7 +62,7 @@ test('a guest accepts the Terms as they join by code, once on their device', asy
 	// Cancel leaves the code and its game as they were.
 	await ask.getByRole('button', { name: 'Cancel', exact: true }).tap();
 	await expect(ask).toBeHidden();
-	await expect(guest).toHaveURL(/\/join(#\d+)?$/);
+	await expect(guest).toHaveURL(/\/join-game(#\d+)?$/);
 	await join.tap();
 	await accept(ask);
 	await inRoom(guest, code);

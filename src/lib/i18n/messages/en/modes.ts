@@ -313,7 +313,6 @@ export const modes = {
 	'modes.share.making': 'Making the link',
 	'modes.share.failed': 'Couldn’t read this mode link',
 	// The Game designer (Trevor, 2026-10-31): a form drawn from the format guide.
-	'modes.builder.pageTitle': 'Game Designer',
 	'modes.builder.heading': 'Game Designer',
 	'modes.builder.makes.game-mode': 'Game mode',
 	'modes.builder.makes.special-rule': 'Special rule',

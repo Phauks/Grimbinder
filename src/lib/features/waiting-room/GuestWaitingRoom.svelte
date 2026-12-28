@@ -50,7 +50,7 @@
 
 	async function leave() {
 		await leaveRoom(code);
-		await goto(resolve('/join'));
+		await goto(resolve('/join-game'));
 	}
 </script>
 

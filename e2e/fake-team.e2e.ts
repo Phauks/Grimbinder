@@ -45,7 +45,7 @@ async function setFake(page: Page, number: number, name: string) {
 test('the Storyteller fakes a seat as a Henchman, marked on the board and woken at night (M26b)', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);

@@ -11,7 +11,7 @@ test('a Dead reminder tapped onto a seat marks the player dead, and Undo brings 
 }) => {
 	// Each night*, the Liar King chooses a player
 	// and they die.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

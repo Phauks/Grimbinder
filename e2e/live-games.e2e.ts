@@ -10,7 +10,7 @@ import { crampedTables } from './tables.ts';
 // influence the game".
 
 async function openRoom(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

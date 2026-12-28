@@ -17,7 +17,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 }, testInfo) => {
 	// It opens nine pages, too many for the usual limit on a slow runner.
 	test.setTimeout(60_000);
-	await page.goto('/sponsor');
+	await page.goto('/support-us');
 	await expect(page.getByText("You can't support the app here yet.")).toBeVisible();
 	await expect((await menuAt(page, 'App')).getByRole('link', { name: 'Support us' })).toHaveCount(
 		0
@@ -26,7 +26,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	// Its own account on a retry: the first one may hold a thank-you that covers the menu.
 	await signIn(page, listedAdmin(testInfo, testInfo.retry ? 26 : 21));
 	await goTo(page, 'Alpha', 'Support Us');
-	await expect(page).toHaveURL(/\/sponsor$/);
+	await expect(page).toHaveURL(/\/support-us$/);
 	const other = page.getByRole('textbox', { name: 'Another amount, one time only' });
 	// Monthly support is one of the offered amounts.
 	await expect(other).toBeDisabled();
@@ -99,7 +99,7 @@ test('Plans points an admin on to the Support page', async ({ page }, testInfo) 
 	await signIn(page, listedAdmin(testInfo, 22));
 	await goTo(page, 'Alpha', 'Plans');
 	await page.getByRole('link', { name: 'Want to give more?' }).click();
-	await expect(page).toHaveURL(/\/sponsor$/);
+	await expect(page).toHaveURL(/\/support-us$/);
 });
 
 test('a Supporter shows a gold band over their seat, once they turn it on', async ({

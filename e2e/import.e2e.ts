@@ -55,7 +55,7 @@ async function paste(page: Page, text: string) {
 test('Collections or Custom: nothing moves, and each side comes back as it was', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'Bad Blood');
 	const side = page.getByTestId('script-side');
 	const top = async () => (await list(page).boundingBox())!.y - (await side.boundingBox())!.y;
@@ -95,7 +95,7 @@ test('a link typed in Custom imports its script; one that is refused opens the b
 		route.fulfill({ json: dryGulch })
 	);
 	await page.route('https://scripts.example/blocked.json', (route) => route.abort('failed'));
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseCustom(page);
 	await field(page).fill('https://scripts.example/blocked.json');
 	await field(page).press('Enter');
@@ -116,7 +116,7 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 	page
 }) => {
 	await page.route('https://scripts.example/rule.json', (route) => route.fulfill({ json: rule }));
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const text = box(page).getByTestId('import-text');
@@ -140,7 +140,7 @@ test('a rule imports by link in Modes and rules, turned on; its problems are all
 });
 
 test('a rule pasted in Custom is turned on, and the script stays', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(rule));
 	await expect(page.getByTestId('modes-and-rules')).toContainText('High Noon');
@@ -160,7 +160,7 @@ test('a game imported in the Library opens there', async ({ page }) => {
 });
 
 test('a game pasted in Custom is the game New game plays', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(tumbleweed()));
 	await expect(page.getByTestId('new-game-game')).toHaveText('Tumbleweed (Custom)');

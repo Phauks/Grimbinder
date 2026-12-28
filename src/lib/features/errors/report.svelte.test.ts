@@ -88,9 +88,9 @@ describe('pages that could not open', () => {
 			error: new Error('broken page'),
 			status: 500,
 			message: 'Internal Error',
-			event: navigation('/new')
+			event: navigation('/new-game')
 		} as Parameters<typeof handleError>[0]);
-		expect(errorLog.entries[0]).toMatchObject({ message: 'broken page', page: '/new' });
+		expect(errorLog.entries[0]).toMatchObject({ message: 'broken page', page: '/new-game' });
 	});
 
 	it('log a missing build file quietly, so Details names it if the fresh load fails too', () => {

@@ -104,7 +104,8 @@
 						checked={oldEnough}
 						onChange={(on) => (oldEnough = on)}
 					/>
-					<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
+					<a href={resolve('/age-requirements')} target="_blank" rel="noopener">{t('shell.ages')}</a
+					>
 				</div>
 			{/if}
 			<ModalActions

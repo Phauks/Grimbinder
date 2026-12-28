@@ -104,7 +104,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	).not.toBeChecked();
 
 	// Ann shows her next game in the group from New game, which remembers the switch.
-	await ann.page.goto('/new');
+	await ann.page.goto('/new-game');
 	await chooseScript(ann.page, 'First Round');
 	const showIn = ann.page.getByRole('checkbox', { name: 'Show in Board Game Cafe' });
 	await expect(showIn).not.toBeChecked();
@@ -121,9 +121,9 @@ test('a group approves who joins and shows the games started in it', async ({ br
 		await expect(game).toContainText(`Storyteller: ${ann.username}`, { timeout: 2000 });
 	}).toPass();
 	await game.getByRole('link', { name: 'Join' }).tap();
-	await expect(bob.page).toHaveURL(/\/join#\w+$/);
+	await expect(bob.page).toHaveURL(/\/join-game#\w+$/);
 
-	await ann.page.goto('/new');
+	await ann.page.goto('/new-game');
 	await expect(showIn).toBeChecked();
 
 	// Ann renames it.

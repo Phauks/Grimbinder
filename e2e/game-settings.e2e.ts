@@ -10,7 +10,7 @@ import { closePane, sessionSection } from './players.ts';
 const marks = (page: Page) => page.getByTestId('seat').first().getByTestId('nomination-marks');
 
 async function startToGameSettings(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -83,7 +83,7 @@ test('Game settings is no step: Character selection goes back to New game', asyn
 	const bar = page.getByRole('navigation', { name: 'Setup', exact: true });
 	await expect(bar.getByRole('button', { name: 'Game settings' })).toHaveCount(0);
 	await bar.getByRole('button', { name: 'New game' }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 });
 
 test('Game settings splits into Day, Players’ devices and Bag draw tabs that keep the dialog one size', async ({

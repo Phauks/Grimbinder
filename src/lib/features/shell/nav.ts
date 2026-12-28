@@ -2,6 +2,7 @@ import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import { PAGE_NAMES, type NamedPage } from './page-names.ts';
 
 /**
  * The app's top-level destinations, in the left sidebar on wide screens and the menu drawer on
@@ -9,55 +10,23 @@ import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
  */
 export interface NavItem {
 	id: string;
-	path:
-		| '/'
-		| '/room'
-		| '/join'
-		| '/history'
-		| '/scripts'
-		| '/library'
-		| '/workshop/discover'
-		| '/workshop/charts'
-		| '/workshop/updates'
-		| '/workshop/mine'
-		| '/workshop/guide'
-		| '/build-script'
-		| '/build-character'
-		| '/build-game'
-		| '/build-background'
-		| '/character-analyzer'
-		| '/info-tokens'
-		| '/room-map'
-		| '/profile'
-		| '/account'
-		| '/friends'
-		| '/messages'
-		| '/rulings'
-		| '/groups'
-		| '/reports'
-		| '/live-games'
-		| '/game-history'
-		| '/accounts'
-		| '/features'
-		| '/faq'
-		| '/about'
-		| '/credits'
-		| '/changelog'
-		| '/roadmap'
-		| '/privacy'
-		| '/terms'
-		| '/ages'
-		| '/security';
+	path: NamedPage | '/';
+	/** The page's name (page-names.ts), which `place` fills in: a row can't be worded apart. */
 	label: MessageKey;
 	icon: IconSlot;
+}
+
+/** A row of the menu for the page at `path`, under the page's own name. */
+function place(id: string, path: NamedPage, icon: IconSlot): NavItem {
+	return { id, path, label: PAGE_NAMES[path], icon };
 }
 
 /**
  * A destination's link. `resolve` takes one route at a time, and TypeScript checks a union of
  * routes against it only up to 25 of them, so the union is resolved here as one.
  */
-export function navHref(path: MenuItem['path']): ResolvedPathname {
-	return (resolve as (route: MenuItem['path']) => ResolvedPathname)(path);
+export function navHref(path: NavItem['path']): ResolvedPathname {
+	return (resolve as (route: NavItem['path']) => ResolvedPathname)(path);
 }
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
@@ -77,7 +46,7 @@ export interface NavSection {
 	label: MessageKey;
 	/** Its icon on the menu's rail. */
 	icon: IconSlot;
-	items: readonly MenuItem[];
+	items: readonly NavItem[];
 }
 
 /** The landing page, first under Play (Trevor, 2026-12-23: "A: Rail and list"). */
@@ -87,12 +56,7 @@ export const HOME_ITEM: NavItem = { id: 'home', path: '/', label: 'shell.navHome
  * Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
  * 2026-12-18: "different from the friend system").
  */
-export const GROUPS_ITEM: NavItem = {
-	id: 'groups',
-	path: '/groups',
-	label: 'shell.navGroups',
-	icon: 'groups'
-};
+export const GROUPS_ITEM: NavItem = place('groups', '/groups', 'groups');
 
 export const NAV_SECTIONS: readonly NavSection[] = [
 	{
@@ -104,11 +68,11 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22), named for
 			// what it makes rather than New game (Trevor, 2026-12-25: "Allow creating a room with no
 			// game set").
-			{ id: 'room', path: '/room', label: 'shell.navCreateRoom', icon: 'room' },
+			place('room', '/room', 'room'),
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
-			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' }
+			place('join', '/join-game', 'join')
 			// Groups is under Social (Trevor, 2026-12-25), and History under You (2026-10-29).
 		]
 	},
@@ -121,15 +85,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		items: [
 			// Suggestions for anyone who doesn't know what to look for, in Categories' place (Trevor,
 			// 2026-12-26, picked "A: Front page"); Categories opens from there.
-			{ id: 'discover', path: '/workshop/discover', label: 'shell.navDiscover', icon: 'discover' },
-			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
-			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
-			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
-			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },
+			place('discover', '/workshop/discover', 'discover'),
+			place('scripts', '/workshop/search', 'search'),
+			place('charts', '/workshop/charts', 'charts'),
+			place('updates', '/workshop/updates', 'refresh'),
+			place('my-items', '/workshop/my-items', 'publish'),
 			// How to write each kind of file (Trevor, 2026-12-22, option A).
-			{ id: 'file-guide', path: '/workshop/guide', label: 'shell.navFileGuide', icon: 'fileGuide' },
+			place('file-guide', '/workshop/file-guide', 'fileGuide'),
 			// Everything the user has saved or made (Trevor, 2026-10-16).
-			{ id: 'library', path: '/library', label: 'shell.navLibrary', icon: 'library' }
+			place('library', '/library', 'library')
 		]
 	},
 	{
@@ -140,46 +104,21 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionCreate',
 		icon: 'buildScript',
 		items: [
-			{
-				id: 'build-script',
-				path: '/build-script',
-				label: 'shell.navBuildScript',
-				icon: 'buildScript'
-			},
-			{
-				id: 'build-character',
-				path: '/build-character',
-				label: 'shell.navBuildCharacter',
-				icon: 'buildCharacter'
-			},
-			{
-				id: 'build-game',
-				path: '/build-game',
-				label: 'shell.navBuildMode',
-				icon: 'buildMode'
-			},
+			place('build-script', '/script-builder', 'buildScript'),
+			place('build-character', '/character-builder', 'buildCharacter'),
+			place('build-game', '/game-designer', 'buildMode'),
 			// Board backgrounds made of layers (Trevor, 2026-12-25).
-			{
-				id: 'build-background',
-				path: '/build-background',
-				label: 'shell.navBuildBackground',
-				icon: 'background'
-			},
+			place('build-background', '/background-builder', 'background'),
 			// Info tokens and the Character Analyzer are made or tested here too (plan M63, Trevor
 			// 2026-11-05: "characters should be moved to create", "info tokens are likely create
 			// too"). The Analyzer is open to everyone (plan M45, Trevor 2026-11-04: "So not admin
 			// locked").
-			{ id: 'info-tokens', path: '/info-tokens', label: 'shell.navInfoTokens', icon: 'info' },
+			place('info-tokens', '/info-tokens', 'info'),
 			// The room every new game starts in, laid out before a game (Trevor, 2026-12-18:
 			// "you should be able to create a game space without going inside of a game", "probably
 			// under creation").
-			{ id: 'room-map', path: '/room-map', label: 'shell.navRoomMap', icon: 'roomMap' },
-			{
-				id: 'reference',
-				path: '/character-analyzer',
-				label: 'shell.navReference',
-				icon: 'reference'
-			}
+			place('room-map', '/rooms', 'roomMap'),
+			place('reference', '/character-analyzer', 'reference')
 		]
 	}
 	// No Player view (Trevor, 2026-10-19): the Storyteller has the board's Script, and a player
@@ -187,250 +126,124 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 ];
 
 /** The games played on this device, last under "You" (Trevor, 2026-10-29). */
-export const HISTORY_ITEM: NavItem = {
-	id: 'history',
-	path: '/history',
-	label: 'shell.navHistory',
-	icon: 'history'
-};
+export const HISTORY_ITEM: NavItem = place('history', '/history', 'history');
 
 /**
  * The Profile, first under "You" at the end of the drawer: the player's look and words, with
  * the account behind one button on it (Trevor, 2026-12-18: Profile and Account on one page, A).
  */
-export const PROFILE_ITEM: NavItem = {
-	id: 'profile',
-	path: '/profile',
-	label: 'player.profile',
-	icon: 'profile'
-};
+export const PROFILE_ITEM: NavItem = place('profile', '/profile', 'profile');
 
 /** Messages with friends and groups, first under Social (Trevor, 2026-12-22: "its own page"). */
-export const MESSAGES_ITEM: NavItem = {
-	id: 'messages',
-	path: '/messages',
-	label: 'shell.navMessages',
-	icon: 'messages'
-};
+export const MESSAGES_ITEM: NavItem = place('messages', '/messages', 'messages');
 
 /** Questions about rulings you were asked (plan M159). */
-export const RULINGS_ITEM: NavItem = {
-	id: 'rulings',
-	path: '/rulings',
-	label: 'shell.navRulings',
-	icon: 'faq'
-};
+export const RULINGS_ITEM: NavItem = place('rulings', '/rulings', 'faq');
 
 /** Friends (plan F1), a page of its own (Trevor, 2026-10-29: "a new friends tab"). */
-export const FRIENDS_ITEM: NavItem = {
-	id: 'friends',
-	path: '/friends',
-	label: 'shell.navFriends',
-	icon: 'friends'
-};
+export const FRIENDS_ITEM: NavItem = place('friends', '/friends', 'friends');
 
 /**
  * The reports inbox, in its own "Admin" group, shown only to admin accounts (Trevor,
  * 2026-10-18); everyone else never sees it, so it is left out rather than disabled.
  */
-export const REPORTS_ITEM: NavItem = {
-	id: 'reports',
-	path: '/reports',
-	label: 'shell.navReports',
-	icon: 'report'
-};
+export const REPORTS_ITEM: NavItem = place('reports', '/reports', 'report');
 
 /** Every open room, to watch unseen (plan J31); in the Admin group, for admins only. */
-export const LIVE_GAMES_ITEM: NavItem = {
-	id: 'live-games',
-	path: '/live-games',
-	label: 'shell.navLiveGames',
-	icon: 'watchers'
-};
+export const LIVE_GAMES_ITEM: NavItem = place('live-games', '/live-games', 'watchers');
 
 /** Games played in live rooms on every site (Trevor, 2026-11-12); Admin group, admins only. */
-export const GAME_HISTORY_ITEM: NavItem = {
-	id: 'game-history',
-	path: '/game-history',
-	label: 'shell.navGameHistory',
-	icon: 'history'
-};
+export const GAME_HISTORY_ITEM: NavItem = place('game-history', '/game-history', 'history');
 
 /** Find one account and act on it (plan S27); in the Admin group, for admins only. */
-export const ACCOUNTS_ITEM: NavItem = {
-	id: 'accounts',
-	path: '/accounts',
-	label: 'shell.navAccounts',
-	icon: 'accounts'
-};
-
-/**
- * The News, Downloads, Diagnostics, Server, Team, Plans, Support, Forum, Achievements, Codes or Discord bot page's place in the menu. Their own
- * path type, since `resolve` checks a path against at most 25 routes and NavItem's paths are at that
- * limit.
- */
-export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path:
-		| '/news'
-		| '/downloads'
-		| '/developers'
-		| '/diagnostics'
-		| '/server'
-		| '/admin-log'
-		| '/team'
-		| '/plans'
-		| '/sponsor'
-		| '/forum'
-		| '/achievements'
-		| '/code'
-		| '/codes'
-		| '/discord';
-}
-
-/** Any place in the menu. */
-export type MenuItem = NavItem | MoreNavItem;
+export const ACCOUNTS_ITEM: NavItem = place('accounts', '/accounts', 'accounts');
 
 /**
  * Free Forever beside Pro (Trevor, 2026-12-22): in the Alpha group until everyone may see it
  * (core/payments/plans.ts `PLANS_OPEN`), then in the App group.
  */
-export const PLANS_ITEM: MoreNavItem = {
-	id: 'plans',
-	path: '/plans',
-	label: 'plans.title',
-	icon: 'support'
-};
+export const PLANS_ITEM: NavItem = place('plans', '/plans', 'support');
 
 /**
  * Giving more than Pro costs (Trevor, 2026-12-24): in the Alpha group until it takes payments
  * (core/payments/support.ts `SUPPORT_OPEN`), then in the App group after Plans.
  */
-export const SUPPORT_ITEM: MoreNavItem = {
-	id: 'support',
-	path: '/sponsor',
-	label: 'support.title',
-	icon: 'sponsor'
-};
+export const SUPPORT_ITEM: NavItem = place('support', '/support-us', 'sponsor');
 
 /**
  * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Alpha group until it opens
  * (core/forum/forum.ts `FORUM_OPEN`), then last under Social.
  */
-export const FORUM_ITEM: MoreNavItem = {
-	id: 'forum',
-	path: '/forum',
-	label: 'shell.navForum',
-	icon: 'forum'
-};
+export const FORUM_ITEM: NavItem = place('forum', '/forum', 'forum');
 
 /** What this person has earned, set by set (Trevor, 2026-12-24); in the You group, after Profile. */
-export const ACHIEVEMENTS_ITEM: MoreNavItem = {
-	id: 'achievements',
-	path: '/achievements',
-	label: 'achievements.title',
-	icon: 'achievement'
-};
+export const ACHIEVEMENTS_ITEM: NavItem = place('achievements', '/achievements', 'achievement');
 
 /** Where anyone types a code from a card or an event (plan M216; Trevor, 2026-12-27); last under You. */
-export const USE_CODE_ITEM: MoreNavItem = {
-	id: 'use-code',
-	path: '/code',
-	label: 'codes.use',
-	icon: 'gift'
-};
+export const USE_CODE_ITEM: NavItem = place('use-code', '/use-a-code', 'gift');
 
 /** The codes admins hand out (plan M216); in the Admin group, for admins only. */
-export const CODES_ITEM: MoreNavItem = {
-	id: 'codes',
-	path: '/codes',
-	label: 'codes.title',
-	icon: 'gift'
-};
+export const CODES_ITEM: NavItem = place('codes', '/codes', 'gift');
 
 /**
  * Where people add the bot that posts a group's games on Discord (Trevor, 2026-12-24, option A:
  * its own row): in the Alpha group until it opens (core/discord/open.ts), then after Groups.
  */
-export const DISCORD_ITEM: MoreNavItem = {
-	id: 'discord',
-	path: '/discord',
-	label: 'discord.title',
-	icon: 'siteDiscord'
-};
+export const DISCORD_ITEM: NavItem = place('discord', '/discord-bot', 'siteDiscord');
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
-export const SERVER_ITEM: MoreNavItem = {
-	id: 'server',
-	path: '/server',
-	label: 'shell.navServer',
-	icon: 'data'
-};
+export const SERVER_ITEM: NavItem = place('server', '/server', 'data');
 
 /** What admins, their API keys and the app did, in the Admin group, for admins only. */
-const ADMIN_LOG_ITEM: MoreNavItem = {
-	id: 'admin-log',
-	path: '/admin-log',
-	label: 'shell.navAdminLog',
-	icon: 'history'
-};
+const ADMIN_LOG_ITEM: NavItem = place('admin-log', '/admin-log', 'history');
 
 /** Who the admins are, in the Admin group; only owners change it (Trevor, 2026-12-27). */
-const TEAM_ITEM: MoreNavItem = {
-	id: 'team',
-	path: '/team',
-	label: 'shell.navTeam',
-	icon: 'protected'
-};
+const TEAM_ITEM: NavItem = place('team', '/team', 'protected');
 
 /** Posts and videos from the admins, second under App (plan M211; Trevor, 2026-12-27). */
-export const NEWS_ITEM: MoreNavItem = {
-	id: 'news',
-	path: '/news',
-	label: 'shell.navNews',
-	icon: 'news'
-};
+export const NEWS_ITEM: NavItem = place('news', '/news', 'news');
 
 /**
  * The app's own pages, under "App" after Help: what the footer held before it went (2026-10-23).
  * Install app and the build line follow them (NavList).
  */
-export const APP_ITEMS: readonly MenuItem[] = [
-	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
+export const APP_ITEMS: readonly NavItem[] = [
+	place('about', '/about', 'about'),
 	NEWS_ITEM,
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
-	{ id: 'downloads', path: '/downloads', label: 'shell.navDownloads', icon: 'download' },
+	place('downloads', '/downloads', 'download'),
 	// What other people's apps, scripts and sites may call (Trevor, 2026-12-26: "there should be a
 	// page for it here as well").
-	{ id: 'developers', path: '/developers', label: 'developers.title', icon: 'api' },
-	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
-	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
+	place('developers', '/developers', 'api'),
+	place('changelog', '/changelog', 'notes'),
+	place('roadmap', '/roadmap', 'forward'),
 	// Its own page, out of About (Trevor, 2026-10-28).
-	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' }
+	place('credits', '/credits', 'credits')
 ];
 
 /**
  * Finding your way round and reporting a problem, under "Help" (Trevor, 2026-12-26: "App section
  * is getting long"; he picked "B: Help and Legal tiles").
  */
-export const HELP_ITEMS: readonly MenuItem[] = [
+export const HELP_ITEMS: readonly NavItem[] = [
 	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
-	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	place('features', '/features', 'preview'),
 	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
-	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
+	place('faq', '/faq', 'faq'),
 	// The details for a problem report, their own page out of About (Trevor, 2026-12-26: "under app
 	// as a new page").
-	{ id: 'diagnostics', path: '/diagnostics', label: 'errors.diag.title', icon: 'diagnostics' }
+	place('diagnostics', '/diagnostics', 'diagnostics')
 ];
 
 /** The terms, the rules and what's kept, under "Legal" at the end of the rail (the same pick). */
-export const LEGAL_ITEMS: readonly MenuItem[] = [
-	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
-	{ id: 'terms', path: '/terms', label: 'shell.terms', icon: 'glossary' },
+export const LEGAL_ITEMS: readonly NavItem[] = [
+	place('privacy', '/privacy', 'lock'),
+	place('terms', '/terms', 'glossary'),
 	// Every age rule in one place (Trevor, 2026-12-22: its own page, option A).
-	{ id: 'ages', path: '/ages', label: 'shell.ages', icon: 'players' },
+	place('ages', '/age-requirements', 'players'),
 	// How the app is kept secure and the rules it works to (Trevor, 2026-12-22).
-	{ id: 'security', path: '/security', label: 'shell.security', icon: 'protected' }
+	place('security', '/security-and-rules', 'protected')
 ];
 
 /**
@@ -540,8 +353,13 @@ export function sectionOf(groups: readonly NavSection[][], pathname: string): Na
 	return pathname === '/import-table' ? 'build' : 'games';
 }
 
+/** A room's own link, `/join/<code>`, keeps its short address and is still Join Game's. */
+const ALSO_UNDER: Partial<Record<NavItem['path'], string>> = { '/join-game': '/join/' };
+
 /** The item a page belongs to: its own path or anything under it. */
-export function isCurrent(item: Pick<MenuItem, 'path'>, pathname: string): boolean {
+export function isCurrent(item: Pick<NavItem, 'path'>, pathname: string): boolean {
 	if (item.path === '/') return pathname === '/';
+	const also = ALSO_UNDER[item.path];
+	if (also && pathname.startsWith(also)) return true;
 	return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }

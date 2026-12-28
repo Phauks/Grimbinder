@@ -61,7 +61,7 @@
 		try {
 			const gameId = await claim.take();
 			open = false;
-			const to = gameId ? resolve('/game/[gameId]', { gameId }) : resolve('/new');
+			const to = gameId ? resolve('/game/[gameId]', { gameId }) : resolve('/new-game');
 			// Taken over from a player's screen (plan F14): its leave guard doesn't ask, as
 			// this device runs the room now.
 			leaveWithoutAsking(() => void goto(to));

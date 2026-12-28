@@ -52,7 +52,7 @@
 		try {
 			await takeDown(item.id);
 			toast(t('workshop.takenDown', { name: item.name }));
-			await goto(resolve('/scripts'));
+			await goto(resolve('/workshop/search'));
 		} catch (e) {
 			toast(t('workshop.takeDownFailed'), errorMessage(e));
 		} finally {

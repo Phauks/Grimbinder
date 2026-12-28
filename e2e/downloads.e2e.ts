@@ -264,7 +264,7 @@ test.describe('on a computer', () => {
 			.locator('input')
 			.setInputFiles({ name: 'setup.exe', mimeType: '', buffer: Buffer.from('any') });
 		await expect(box).toContainText('Couldn’t check it');
-		await page.goto('/downloads/older');
+		await page.goto('/downloads/older-versions');
 		await expect(page.getByRole('main')).toContainText('Couldn’t load them');
 	});
 });

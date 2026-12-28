@@ -66,7 +66,7 @@
 			]}
 			onChange={choose}
 		/>
-		<Button variant="quiet" icon="add" href={resolve('/build-background')}>
+		<Button variant="quiet" icon="add" href={resolve('/background-builder')}>
 			{t('modes.builder.backgroundMake')}
 		</Button>
 	</div>

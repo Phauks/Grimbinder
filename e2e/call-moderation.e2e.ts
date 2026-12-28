@@ -9,7 +9,7 @@ import { closePane, openPane, openPlayers, playerAction, playerRow } from './pla
 // switch with no SFU, which CI has none of; the call itself was tested in Cloudflare (PR #1675).
 
 async function hostRoom(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

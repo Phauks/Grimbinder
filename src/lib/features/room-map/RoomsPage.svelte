@@ -44,7 +44,7 @@
 		const room = template
 			? rooms.add(layoutRoomName(kept, template), roomFrom(template), seats)
 			: rooms.add(newRoomName(kept), EMPTY_ROOM_MAP, seats);
-		void goto(resolve('/room-map/[id]', { id: room.id }));
+		void goto(resolve('/rooms/[id]', { id: room.id }));
 	}
 </script>
 
@@ -52,7 +52,7 @@
 	<PageSection title={t('room.rooms.yours')}>
 		<div class="rooms" data-testid="rooms">
 			{#each list as room (room.id)}
-				<a class="room" href={resolve('/room-map/[id]', { id: room.id })} data-testid="room-card">
+				<a class="room" href={resolve('/rooms/[id]', { id: room.id })} data-testid="room-card">
 					<RoomPreview layout={inRoom(room.map)} seating={roomSeating(room.seats)} />
 					<span class="name">{roomName(room)}</span>
 					<span class="counts">{spotsText(room)} · {blockersText(room)}</span>

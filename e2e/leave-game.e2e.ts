@@ -12,7 +12,7 @@ import { openPlayers } from './players.ts';
 const homeLast = (page: Page) => page.getByRole('main').getByTestId('last-game');
 
 test('a Storyteller leaving the board sees the game, then finds it on Home', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -41,7 +41,7 @@ test('a Storyteller leaving the board sees the game, then finds it on Home', asy
 test('leaving a players-only town says the town stays, and Home opens it again', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByRole('combobox', { name: 'Host' }).tap();
 	await page.getByRole('option', { name: /^Local\b/ }).tap();
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -66,7 +66,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 });
 
 async function newGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
@@ -82,7 +82,7 @@ test("Home's last game hides from its ⋯, and the game stays in Join game", asy
 	await page.getByRole('menuitem', { name: 'Hide' }).tap();
 	await expect(homeLast(page)).toHaveCount(0);
 
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('link', { name: /First Round/ })).toBeVisible();
 	await page.goto('/');
 	await expect(homeLast(page)).toHaveCount(0);
@@ -99,7 +99,7 @@ test("Home's last game deletes the game from its ⋯ after asking", async ({ pag
 		.tap();
 	await expect(last).toHaveCount(0);
 
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('link', { name: /First Round/ })).toHaveCount(0);
 });
 
@@ -110,7 +110,7 @@ test('a phone leaves the room from Leave the game, and the Storyteller no longer
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

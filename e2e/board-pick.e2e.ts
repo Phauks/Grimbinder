@@ -25,7 +25,7 @@ async function choose(page: Page, n: number, name: string) {
 }
 
 test("the Card Reader's players are picked by tapping their seats", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);

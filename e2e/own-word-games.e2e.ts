@@ -55,7 +55,7 @@ async function addToLibrary(page: Page, file: ReturnType<typeof fileOf>): Promis
 
 test('a game added to the Library is played on one phone', async ({ page }) => {
 	await addToLibrary(page, fileOf(imposter, 'odd-one', 'Odd One'));
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Odd One (Custom)');
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(/\/word-games\/odd-one$/);

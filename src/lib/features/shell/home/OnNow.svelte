@@ -81,7 +81,7 @@
 
 <PageSection title={t('shell.home.onNow')}>
 	{#snippet aside()}
-		<Button variant="quiet" href={`${resolve('/join')}#public` as ResolvedPathname}
+		<Button variant="quiet" href={`${resolve('/join-game')}#public` as ResolvedPathname}
 			>{t('shell.home.publicGames')}</Button
 		>
 	{/snippet}

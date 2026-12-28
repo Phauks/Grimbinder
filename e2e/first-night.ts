@@ -12,7 +12,7 @@ export const seatSheet = (page: Page) => page.locator('[data-scope="drawer"][dat
 
 /** The first night with an Apothecary, a Deputy (who sleeps tonight) and a Piano Player. */
 export async function firstNight(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);

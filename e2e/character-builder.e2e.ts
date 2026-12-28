@@ -13,7 +13,7 @@ import { expectPageAction, pageAction } from './page-actions.ts';
 const GIVEN_NAME = /^[A-Z][a-z]+$/;
 
 test('makes a character, saves it, and puts it on a script', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
 	await expect(page.getByRole('heading', { name: 'Character builder', level: 1 })).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -54,7 +54,7 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 
 	await page.getByRole('button', { name: 'Add to Script builder' }).tap();
 	await expect(page.getByRole('button', { name: 'In Script builder' })).toBeDisabled();
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await expect(page.getByTestId('count-minion')).toHaveText('1');
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 
@@ -68,12 +68,12 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 });
 
 test('the Script builder lists saved characters under My characters', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Bell Ringer');
 	await page.getByTestId('character-ability').fill('You start knowing a bell.');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('combobox', { name: 'Characters from' }).tap();
 	await page.getByRole('option', { name: 'My characters', exact: true }).tap();
 	await page
@@ -86,7 +86,7 @@ test('the Script builder lists saved characters under My characters', async ({ p
 // Abilities from standard parts (Trevor, 2026-10-18): its opening, then setup
 // changes built clause by clause, including a linked character as the Bell Ringer needs the Cattle Baron.
 test('an ability is built from its opening and setup changes', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
 	await page.getByTestId('character-name').fill('Herald');
 	const ability = page.getByTestId('character-ability');
@@ -150,7 +150,7 @@ test('an ability is built from its opening and setup changes', async ({ page }) 
 test('a setup change shows only its own controls, and Changes setup follows it', async ({
 	page
 }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Herald');
 	const changes = page.getByRole('checkbox', { name: 'Changes setup', includeHidden: true });
 	// Switched on by hand, then back off: it follows the ability, which has no setup.
@@ -189,7 +189,7 @@ test('a setup change shows only its own controls, and Changes setup follows it',
 // One trash in the header's ⋯ (Trevor, 2026-10-18: "two delete buttons"): it clears an unsaved
 // character, and deletes the saved one once there is one.
 test('one trash item clears a new character and deletes a saved one', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const trash = /^(Clear the character|Delete saved character)$/;
 	const countTrash = async () => {
 		const items = page.getByRole('menuitem', { name: trash });
@@ -220,7 +220,7 @@ test('one trash item clears a new character and deletes a saved one', async ({ p
 // The clauses abilities use most, after the opening (Trevor, 2026-10-18): who is chosen and what
 // then happens; typed text around them stays.
 test('an ability gets who it chooses and what happens from drop-downs', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const ability = page.getByTestId('character-ability');
 	await ability.fill('Nights 2+: Learn a number.');
 	await expect(page.getByRole('combobox', { name: 'Then' })).toContainText('Learn');
@@ -268,7 +268,7 @@ test('an ability gets who it chooses and what happens from drop-downs', async ({
 // Character collections from the builder (Trevor, 2026-10-18: "in character builder, allow
 // assigning to character collection"): the Library's own collections, shown once saved.
 test('a saved character goes into a new character collection', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const collections = page.getByRole('combobox', { name: 'Character collections' });
 	await expect(collections).toBeDisabled();
 	await expect(collections).toContainText('None');
@@ -296,7 +296,7 @@ test('a saved character goes into a new character collection', async ({ page }) 
 // modal so we don't move away"): a new character goes on the script, an edit replaces it, and
 // Cancel asks before throwing changes away.
 test('the Script builder builds and edits a character without leaving', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	// In the header's ⋯ with Save (Trevor, 2026-10-18 and 2026-12-18), not a line in the builder.
 	await (await pageAction(page, 'New character')).tap();
 	let builder = page.getByRole('dialog', { name: 'New character' });
@@ -305,7 +305,7 @@ test('the Script builder builds and edits a character without leaving', async ({
 	await builder.getByTestId('character-ability').fill('You start knowing a moth.');
 	await builder.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(builder).toBeHidden();
-	await expect(page).toHaveURL(/\/build-script$/);
+	await expect(page).toHaveURL(/\/script-builder$/);
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
 
@@ -327,14 +327,14 @@ test('the Script builder builds and edits a character without leaving', async ({
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 
 	// The page's own draft is untouched.
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await expect(page.getByTestId('character-name')).toHaveValue(GIVEN_NAME);
 });
 
 // Like the Script builder (Trevor, 2026-10-18): Save sits in the header, and Download shows
 // the character's JSON first, with Copy and Download.
 test('Save is in the header and Download shows the JSON first', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Wick Trimmer');
 	await page.getByTestId('character-ability').fill('You start knowing a wick.');
 	await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).tap();
@@ -352,7 +352,7 @@ test('Save is in the header and Download shows the JSON first', async ({ page })
 // Where a custom character wakes (M59, Trevor 2026-11-06: mockup C): the night's stages in
 // order; the open one shows its characters with this one in its place.
 test('picks where a character wakes from the night stages', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Night Guard');
 	await page
 		.getByTestId('character-ability')
@@ -402,7 +402,7 @@ test('picks where a character wakes from the night stages', async ({ page }) => 
 // found by name or under their group's tab (M80), and filled in with fields made for each rule, or written as rules text, each
 // checked as a script would load it; a row's ⋯ changes or removes it.
 test('rules are added, changed and removed one at a time', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('Each night*, choose a player: they can’t die.');
 	await page.getByTestId('reminders').getByRole('button', { name: 'Add a reminder' }).tap();
@@ -488,7 +488,7 @@ test('rules are added, changed and removed one at a time', async ({ page }) => {
 });
 
 test('a jinx is built with its partner and effects as fields (M79)', async ({ page }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
 	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('Each night*, choose a player: they can’t die.');
@@ -521,7 +521,7 @@ test('a jinx is built with its partner and effects as fields (M79)', async ({ pa
 test('a rule naming a character picks it, and asks for no words of ours (M84)', async ({
 	page
 }) => {
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByTestId('character-game'), 'Last Orders');
 	await page.getByTestId('character-name').fill('Lampkeeper');
 	await page.getByTestId('character-ability').fill('You might register as the Impostor.');
@@ -561,7 +561,7 @@ test('a rule naming a character picks it, and asks for no words of ours (M84)', 
 // first, as in the Game designer), and its types are that game's.
 test("builds a character for another game, with that game's types", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await pickOption(page, page.getByTestId('character-game'), 'Werewolf');
 	await page.getByRole('combobox', { name: 'Character type' }).tap();
 	await expect(page.getByRole('option')).toHaveText(['Villager', 'Werewolf']);
@@ -571,7 +571,7 @@ test("builds a character for another game, with that game's types", async ({ pag
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 
 	// It is one of My characters on a Werewolf script, never on a Last Orders one.
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	const mine = async () => {
 		await page.getByRole('combobox', { name: 'Characters from' }).tap();
 		await page.getByRole('option', { name: 'My characters', exact: true }).tap();
@@ -589,7 +589,7 @@ test("builds a character for another game, with that game's types", async ({ pag
 // picked the card under the drop-down, as tall as its tallest type so nothing below moves.
 test("shows what the chosen type is, from its game's file", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	const about = page.getByTestId('type-about');
 	const type = page.getByRole('combobox', { name: 'Character type' });
 	const height = async () => (await about.boundingBox())?.height;

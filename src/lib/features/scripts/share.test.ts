@@ -118,7 +118,7 @@ describe('offline codes', () => {
 		// An odd loop, so missing every second frame over two loops still shows each one once.
 		expect(code.frames!.length % 2).toBe(1);
 		// Each frame opens Join game, so a phone's own camera app opens the app (2026-10-27).
-		expect(code.frames!.every((f) => f.startsWith(`${origin}/join#q=GB2:`))).toBe(true);
+		expect(code.frames!.every((f) => f.startsWith(`${origin}/join-game#q=GB2:`))).toBe(true);
 		// Every second frame missed, from the middle of the loop: the spares fill the gaps.
 		const collector = new QrFrameCollector();
 		const loop = [...code.frames!.slice(3), ...code.frames!.slice(0, 3)];

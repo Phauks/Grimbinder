@@ -9,7 +9,7 @@ describe('mode file share links', () => {
 		if (!rule.ok) throw new Error(rule.issues.join());
 		const url = await modeShareLink('https://example.com', rule.rule);
 		const { pathname, search, hash } = new URL(url);
-		expect(pathname).toBe('/new');
+		expect(pathname).toBe('/new-game');
 		// Nothing in a query string (CLAUDE.md: Worker logs keep query strings).
 		expect(search).toBe('');
 		const text = await modeFileFromHash(hash);

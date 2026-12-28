@@ -116,7 +116,7 @@ test("the Storyteller's art is offered to phones, which choose it", async ({
 	await page.goto('/');
 	await addPack(page, 'Table Art');
 	await page.keyboard.press('Escape');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -174,7 +174,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 	const visitor = await signedIn(browser, 'looker');
 	await adult(visitor.page);
 	const page = visitor.page;
-	await page.goto('/join#public');
+	await page.goto('/join-game#public');
 	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
 	await expect(row.getByTestId('own-files-mark')).toHaveText('Own files');
 	await page.goto(`/public-games/${code}`);

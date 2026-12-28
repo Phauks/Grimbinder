@@ -8,10 +8,10 @@ import { goTo } from './shell.ts';
 
 test('the API page lists every call and shows one at a time', async ({ page }, testInfo) => {
 	await page.goto('/');
-	await goTo(page, 'App', 'API');
+	await goTo(page, 'App', 'Developers');
 	await expect(page).toHaveURL(/\/developers$/);
 	const main = page.getByRole('main');
-	await expect(main.getByRole('heading', { level: 1 })).toHaveText('API');
+	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Developers');
 	const calls = main.getByTestId('api-calls');
 	await expect(calls.getByRole('link')).toHaveCount(43);
 
@@ -105,7 +105,7 @@ test('an admin sees the calls of an admin key last, and nobody else does', async
 	await expect(main).not.toContainText('Games open now');
 
 	await signIn(page, listedAdmin(testInfo, 27));
-	await goTo(page, 'App', 'API');
+	await goTo(page, 'App', 'Developers');
 	await expect(calls.getByRole('heading', { name: 'Admin' })).toBeVisible();
 	await expect(calls.getByRole('link')).toHaveCount(50);
 	await calls.getByRole('link', { name: 'Update feedback' }).tap();

@@ -61,7 +61,7 @@ test('a Local game marks the seats for a token in hand, by the characters they s
 });
 
 test("the Storyteller's board marks its seats with the same seat look", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

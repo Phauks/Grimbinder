@@ -15,8 +15,6 @@ export function routes(dir = 'src/routes'): string[] {
 
 /** Pages that are not screens: each opens another and is gone. */
 export const NOT_SCREENS: Record<string, string> = {
-	'/character-lab': 'opens the Character Analyzer, where the Character Lab is now',
-	'/reference': 'opens the Character Analyzer, its new name',
 	'/settings': 'opens the Settings dialog over Home, which ✕ closes'
 };
 

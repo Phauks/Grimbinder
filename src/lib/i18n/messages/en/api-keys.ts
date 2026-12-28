@@ -1,8 +1,5 @@
-import { APP_NAME } from '#lib/core/brand.ts';
-
 /** API keys for apps, scripts and AI agents (src/lib/features/account/ApiKeysPage.svelte). */
 export const apiKeys = {
-	'api-keys.pageTitle': `API keys · ${APP_NAME}`,
 	'api-keys.title': 'API keys',
 	'api-keys.account': 'Account',
 	'api-keys.signedOut': 'Sign in to make API keys for apps, scripts and AI agents.',

@@ -21,7 +21,7 @@ const FONTED = [
 ];
 
 test('a script gets a style in the Script builder, and any part can change', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Haunted House');
 	const picker = page.getByTestId('character-picker');
 	for (const name of ['Card Counter', 'Outlaw'])

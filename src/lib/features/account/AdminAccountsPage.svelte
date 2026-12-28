@@ -304,7 +304,7 @@
 {/snippet}
 
 <!-- Refresh is always there, disabled until it applies, so nothing moves when the list appears. -->
-<Page title={t('account.admin.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

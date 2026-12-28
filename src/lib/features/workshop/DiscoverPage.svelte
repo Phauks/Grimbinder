@@ -143,7 +143,7 @@
 	>
 {/snippet}
 
-<Page title={t('workshop.discover.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="tools">
 			<SearchField

@@ -11,7 +11,7 @@ import { openTab, playerFrame } from './tabs.ts';
 // one is moved.
 
 async function newGame(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -61,7 +61,7 @@ test(
 		await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 
 		// The player's list says which game is the slow one.
-		await phone.goto('/join');
+		await phone.goto('/join-game');
 		await expect(phone.getByTestId('recent-rooms').getByRole('listitem')).toContainText([
 			'Slow game'
 		]);

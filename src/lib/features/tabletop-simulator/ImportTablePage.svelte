@@ -99,7 +99,7 @@
 			modeDraft.replace({ file });
 			tableImport.made();
 			const missing = wanted.length - images.size;
-			await goto(resolve('/build-game'));
+			await goto(resolve('/game-designer'));
 			const next = missing
 				? t('table-import.noPictures', { count: missing })
 				: t('table-import.madeLine');
@@ -154,7 +154,7 @@
 			disabled={!tableImport.layout}
 			onclick={() => {
 				tableImport.toTable();
-				void goto(resolve('/table'));
+				void goto(resolve('/open-table'));
 			}}>{t('table-import.toTable')}</Button
 		>
 		<Button variant="accent" icon="buildMode" disabled={!characters.length} onclick={make}

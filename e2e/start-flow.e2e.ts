@@ -15,22 +15,22 @@ const setupBar = (page: Page) => page.getByRole('navigation', { name: 'Setup' })
 test('a plain game goes to Character selection, and Back returns to New game as it was', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 9);
 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await expect(page.getByTestId('script-choice')).toHaveText('Bad Blood');
 	// The count chosen on Character selection comes back with the next game (Trevor, 2026-10-28).
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page.getByTestId('player-count')).toHaveText('9');
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	// The game Start made was dropped, so starting again leaves one game, not two.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByText('Bad Blood')).toHaveCount(0);
 });
 
@@ -38,7 +38,7 @@ test('special rules are chosen on Character selection, and Back and Create game 
 	page
 }) => {
 	// Trevor, 2026-10-29: special rules on the Character selection screen, not a step of their own.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(page.getByRole('main').getByRole('button', { name: /^Special rules/ })).toHaveCount(
 		0
 	);
@@ -53,14 +53,14 @@ test('special rules are chosen on Character selection, and Back and Create game 
 	await expect(rules).toBeHidden();
 
 	await setupBar(page).getByRole('button', { name: 'New game' }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await expect(page.getByTestId('setup-special-rules')).toHaveText('Special rules 1');
 });
 
 test('Character selection goes on to the board without a bag', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await page.getByTestId('setup-to-board').tap();

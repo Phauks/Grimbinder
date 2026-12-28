@@ -56,7 +56,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
 	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, `${FILE.name} (Custom)`);
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(new RegExp(`/two-rooms/${FILE.id}$`));

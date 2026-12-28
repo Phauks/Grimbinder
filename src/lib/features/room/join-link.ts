@@ -22,10 +22,10 @@ export function roomJoinLink(code: string): string {
  * F4). The code rides in the hash, which never reaches the server.
  */
 export function roomJoinPath(code: string): ResolvedPathname {
-	return `${resolve('/join')}#${code}` as ResolvedPathname;
+	return `${resolve('/join-game')}#${code}` as ResolvedPathname;
 }
 
-/** The room code in Join game's own address (`/join#<code>`), or null when its hash is anything else. */
+/** The room code in Join game's own address (`/join-game#<code>`), or null when its hash is anything else. */
 export function roomInJoinHash(hash: string): string | null {
 	return normaliseRoomCode(hash.slice(1));
 }

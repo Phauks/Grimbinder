@@ -155,7 +155,7 @@ test('a game played on this device gets its own row of extras', async ({ page })
 	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: all } }));
 	await page.goto('/workshop/discover');
 	await expect(page.getByRole('heading', { name: /^More for / })).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

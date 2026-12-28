@@ -226,7 +226,7 @@
 	export async function play() {
 		if (!preview || !shownSource) return;
 		playScript(preview, shownSource);
-		await goto(resolve('/new'));
+		await goto(resolve('/new-game'));
 	}
 
 	/** The shown row's source when a connector lists it, with its version. */

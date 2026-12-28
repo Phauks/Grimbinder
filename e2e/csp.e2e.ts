@@ -30,9 +30,9 @@ test('pages carry the Content Security Policy and nothing on them is blocked', a
 	expect(policy).not.toContain("'unsafe-eval'");
 	expect(policy).toContain("object-src 'none'");
 	for (const path of [
-		'/new',
+		'/new-game',
 		PLAY_FIRST_ROUND,
-		'/scripts',
+		'/workshop/search',
 		'/character-analyzer',
 		'/library',
 		'/about'
@@ -41,7 +41,7 @@ test('pages carry the Content Security Policy and nothing on them is blocked', a
 		await expect(page.locator('main')).not.toBeEmpty();
 	}
 	// The board: character tokens, the reminder bank and the backdrop.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -27,7 +27,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	const email = `games-${Date.now()}-${part()}@example.com`;
 
 	// A game started before signing in joins the account when the first sign-in sheet says so.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -47,7 +47,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	const other = await context.newPage();
 	await other.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
 	await signIn(other, email);
-	await other.goto('/join');
+	await other.goto('/join-game');
 	const saved = other.getByRole('region', { name: 'Saved games' }).getByRole('link');
 	await expect(async () => {
 		await lookNow(other);
@@ -97,7 +97,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 async function savedGame(page: Page): Promise<string> {
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
 	await signIn(page, `games-${Date.now()}-${part()}@example.com`);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -115,7 +115,7 @@ async function expectOneGame(page: Page, board: string, name: string) {
 			(await r.text()).includes('"status":"saved"')
 	);
 	await expect(page.getByText('A game was changed on two devices')).toHaveCount(0);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const saved = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
 	await expect(saved).toHaveCount(1);
 	await page.goto(board);

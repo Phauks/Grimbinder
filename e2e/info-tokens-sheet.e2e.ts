@@ -7,7 +7,7 @@ import { openPane } from './players.ts';
 
 test('a card to show with long character names keeps the sheet its width', async ({ page }) => {
 	// A game's Beast bluffs with long names, then "not in play" added to the cards to show.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

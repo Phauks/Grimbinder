@@ -25,7 +25,7 @@ async function turn(page: Page, name: string) {
 test.beforeEach(({ page }) => addGameFiles(page, 'pie-thief'));
 
 test('New game picks The Pie Thief, and its own screen sets it up and deals', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'The Pie Thief');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night\/wildheart-pie-thief$/);

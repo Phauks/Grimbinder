@@ -388,7 +388,6 @@
      Who is an admin is set in Cloudflare and nothing to manage here; the Reporter column filters
      to yourself (Trevor, 2026-10-22). -->
 <Page
-	title={t('reports.inbox')}
 	more={allowed
 		? [
 				{

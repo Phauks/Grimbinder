@@ -69,20 +69,20 @@ describe('which navigations ask before leaving', () => {
 
 	it('asks only while a guard is set, for paths outside the screen', () => {
 		const from = at('/game/g1');
-		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(false);
+		expect(mustAskBeforeLeaving(at('/workshop/search'), 'link', from)).toBe(false);
 
 		const remove = setLeaveGuard(
 			() => {},
 			(url) => url.pathname.startsWith('/game/g1')
 		);
-		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(true);
-		expect(mustAskBeforeLeaving(at('/scripts'), 'popstate', from)).toBe(true);
+		expect(mustAskBeforeLeaving(at('/workshop/search'), 'link', from)).toBe(true);
+		expect(mustAskBeforeLeaving(at('/workshop/search'), 'popstate', from)).toBe(true);
 		// Inside the game, the same page, or closing the tab: no question.
 		expect(mustAskBeforeLeaving(at('/game/g1/day'), 'link', from)).toBe(false);
 		expect(mustAskBeforeLeaving(at('/game/g1#x'), 'link', from)).toBe(false);
-		expect(mustAskBeforeLeaving(at('/scripts'), 'leave', from)).toBe(false);
+		expect(mustAskBeforeLeaving(at('/workshop/search'), 'leave', from)).toBe(false);
 		remove();
-		expect(mustAskBeforeLeaving(at('/scripts'), 'link', from)).toBe(false);
+		expect(mustAskBeforeLeaving(at('/workshop/search'), 'link', from)).toBe(false);
 	});
 
 	it('lets the confirmed navigation through', () => {

@@ -54,7 +54,7 @@ async function edges(step: ReturnType<typeof nightStep>) {
 }
 
 test('every Valid Information eye is at the night step’s right edge', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -105,7 +105,7 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 test('the night strip shows its character, seat and Valid Information names whole', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

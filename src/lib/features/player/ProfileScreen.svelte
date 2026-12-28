@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import ProfileView from './ProfileView.svelte';
 
@@ -11,6 +10,6 @@
 	let accountOpen = $state(false);
 </script>
 
-<Page title={t('player.profile')}>
+<Page>
 	<ProfileView surface="page" bind:accountOpen />
 </Page>

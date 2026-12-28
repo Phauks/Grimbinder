@@ -23,7 +23,7 @@ import {
 
 /** Starts a First Round game with one Outlaw, in a room, and says the room code. */
 async function roomGame(page: Page): Promise<{ board: string; code: string }> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

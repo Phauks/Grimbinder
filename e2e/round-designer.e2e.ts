@@ -45,7 +45,7 @@ test('a game of questions is changed on the screens of its round, saved and pick
 	expect(game.ending).not.toHaveProperty('missed');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'My Game (Custom)');
 });
 

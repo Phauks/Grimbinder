@@ -55,7 +55,7 @@ test('day and night sound plays on phones in the room once the night begins, nev
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -137,7 +137,7 @@ test(
 	'players in a call hear day and night sound with Play on as it comes',
 	{ tag: '@data-check' },
 	async ({ page, browser }, testInfo) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);

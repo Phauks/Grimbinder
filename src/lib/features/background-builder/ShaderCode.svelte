@@ -61,7 +61,7 @@
 		maxlength={MAX_SHADER_CHARS}
 		testid="shader-code"
 	/>
-	<a href={resolve('/workshop/guide/[kind]', { kind: 'background' })}
+	<a href={resolve('/workshop/file-guide/[kind]', { kind: 'background' })}
 		>{t('background-builder.shaderGuide')}</a
 	>
 </div>

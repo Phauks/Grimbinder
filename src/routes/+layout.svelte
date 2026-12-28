@@ -57,7 +57,8 @@
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
-	import { locale } from '#lib/i18n/locale.svelte.ts';
+	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { pageName } from '#lib/features/shell/page-names.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
@@ -101,7 +102,7 @@
 	// Two fingers zoom any page but a game's own screens (page-zoom.ts). Drawing up a room's map
 	// is all dragging, so it counts as one.
 	const zooms = $derived(
-		(showsAppShell(page.data) && !page.url.pathname.startsWith('/room-map/')) ||
+		(showsAppShell(page.data) && !page.url.pathname.startsWith('/rooms/')) ||
 			preferences.current.allowZoom
 	);
 	$effect.pre(() => applyZoom(zooms));
@@ -327,7 +328,7 @@
 	});
 	// Out of the game, they are offered the channel again. Joining a room and choosing its game
 	// are on the way to one.
-	const onTheWay = $derived(['/join', '/new'].includes(page.route.id ?? ''));
+	const onTheWay = $derived(['/join-game', '/new-game'].includes(page.route.id ?? ''));
 	$effect(() => {
 		if (shell && !onTheWay && channel?.leftFor) queueMicrotask(() => channel.offerBack());
 	});
@@ -360,11 +361,15 @@
 			asksAboutPolicy(page.route.id) &&
 			window.parent === window
 	);
+
+	// The tab says the page's name, as its heading does (page-names.ts). A page named by what it
+	// shows sets its own.
+	const named = $derived(pageName(page.route.id));
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>{APP_NAME}</title>
+	<title>{named ? `${t(named)} · ${APP_NAME}` : APP_NAME}</title>
 </svelte:head>
 
 <!-- The status bar's strip keeps the theme's colour while the page scrolls under it (an installed
@@ -496,9 +501,9 @@
 				gamePage={!showsAppShell(page.data)}
 			/>{/await}
 	{/if}
-	<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
+	<!-- A vote on screen (/room-vote) is a room's, though its page keeps the menu. -->
 	<LaunchScreen
-		gamePage={!showsAppShell(page.data) || page.route.id === '/vote'}
+		gamePage={!showsAppShell(page.data) || page.route.id === '/room-vote'}
 		signingIn={!!signIn || atSignIn()}
 	/>
 {/if}

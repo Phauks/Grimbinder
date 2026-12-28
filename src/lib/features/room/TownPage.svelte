@@ -259,7 +259,7 @@
 					<p role={message ? 'alert' : 'status'}>
 						{message ?? (status === 'offline' ? t('room.playerOffline') : t('room.town.waiting'))}
 					</p>
-					{#if message}<Button href={resolve(admin ? '/live-games' : '/join')}
+					{#if message}<Button href={resolve(admin ? '/live-games' : '/join-game')}
 							>{admin ? t('room.liveGames.title') : t('room.joinTitle')}</Button
 						>{/if}
 				</div>

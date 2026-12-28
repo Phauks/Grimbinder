@@ -175,7 +175,7 @@
 			{:else if round.phase === 'done'}
 				<p class="lead">{t('word-games.placeWas', { place: round.place })}</p>
 				<div class="actions two">
-					<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
+					<Button icon="add" href={resolve('/new-game')}>{t('word-games.newGame')}</Button>
 					<Button variant="accent" onclick={() => set(nextPlace(game))}
 						>{t('word-games.nextRound')}</Button
 					>

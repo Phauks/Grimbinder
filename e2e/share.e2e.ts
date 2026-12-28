@@ -8,7 +8,7 @@ import { pickScript, toBoard } from './new-game.ts';
 // is the Storyteller's room controls, tested in grimoire.e2e.ts.
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -13,7 +13,7 @@ const layers = (page: Page) => page.getByTestId('background-layers').getByRole('
 const settings = (page: Page) => page.getByTestId('layer-settings');
 
 async function open(page: Page) {
-	await page.goto('/build-background');
+	await page.goto('/background-builder');
 	await expect(page.getByTestId('background-sample')).toBeVisible();
 	await expect(layers(page)).toHaveCount(2);
 }
@@ -67,7 +67,7 @@ test('a background is made of layers, saved in the Library and opened again', as
 		.getByRole('dialog', { name: 'Harbour lights' })
 		.or(page.getByRole('region', { name: 'Harbour lights' }));
 	await pane.getByRole('button', { name: 'Edit' }).tap();
-	await expect(page).toHaveURL(/\/build-background$/);
+	await expect(page).toHaveURL(/\/background-builder$/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Harbour lights');
 	await expect(layers(page).nth(1)).toContainText('Lamp');
 });

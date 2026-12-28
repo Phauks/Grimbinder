@@ -15,7 +15,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

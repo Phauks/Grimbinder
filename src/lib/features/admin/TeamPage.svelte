@@ -195,7 +195,7 @@
 {#snippet forward()}<Icon name="forward" />{/snippet}
 {#snippet nothing()}{/snippet}
 
-<Page title={t('team.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

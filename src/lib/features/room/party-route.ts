@@ -23,7 +23,7 @@ export async function partyHref(
 }
 
 /** The open table standing in room `code` (room-table.ts). */
-const tableHref = (code: string): string => `${resolve('/table')}#${code}`;
+const tableHref = (code: string): string => `${resolve('/open-table')}#${code}`;
 
 /** The Room, for a phone in room `code`. */
 export const roomHref = (code: string): string => `${resolve('/room')}#${code}`;

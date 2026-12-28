@@ -108,10 +108,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{t('shell.changelogTitle')}</title>
-</svelte:head>
-
 {#snippet search()}
 	<SearchField
 		label={t('shell.searchChanges')}
@@ -168,7 +164,7 @@
 	/>
 {/snippet}
 
-<Page title={t('shell.changelog')} fill={beside.current}>
+<Page fill={beside.current}>
 	{#if beside.current}
 		<div class="beside">
 			<div class="side">

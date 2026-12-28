@@ -25,7 +25,7 @@
 	});
 </script>
 
-<Page title={t('workshop.charts.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="filters">
 			<Select

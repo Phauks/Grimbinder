@@ -3,7 +3,7 @@ import { pickOption } from './new-game.ts';
 
 /** A new game played one of the app's own ways, started from one of its plain games. */
 export async function openDesigner(page: Page, way: string, startFrom: string): Promise<void> {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^None, a new game/ }).tap();

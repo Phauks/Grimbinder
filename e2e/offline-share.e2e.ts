@@ -35,7 +35,7 @@ async function scanOffline(browser: Browser, testInfo: TestInfo, srcs: string | 
 	const context = await browser.newContext({ ...testInfo.project.use, serviceWorkers: 'allow' });
 	const phone = await context.newPage();
 	await aimCamera(phone, srcs);
-	await phone.goto('/join');
+	await phone.goto('/join-game');
 	await phone.evaluate(() => navigator.serviceWorker.ready);
 	await context.setOffline(true);
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
@@ -92,7 +92,7 @@ test('Join game opens though the connection dropped as it loaded', async ({ page
 		await route.abort('internetdisconnected');
 		dropped();
 	});
-	await page.goto('/join');
+	await page.goto('/join-game');
 	// The page can show before it asks for the data: it stays once that ask has failed too.
 	await expect.poll(() => failed, { timeout: 20_000 }).toBeGreaterThan(0);
 	await expect(page.getByRole('button', { name: 'Scan a code' })).toBeVisible({ timeout: 20_000 });
@@ -145,7 +145,7 @@ test(
 	async ({ page, browser }, testInfo) => {
 		// Trevor, 2026-10-27: an offline Fall of Rome turned into Bad Blood, the script of the
 		// room the phone had joined before, once that room reconnected.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
@@ -159,7 +159,7 @@ test(
 		await aimCamera(phone, qrSrc(renderSVG(url, { border: 2 })));
 		await phone.goto(`/join/${code}`);
 		await expect(phone.getByRole('heading', { name: 'First Round', level: 1 })).toBeVisible();
-		await phone.goto('/join');
+		await phone.goto('/join-game');
 		await phone.getByRole('button', { name: 'Scan a code' }).tap();
 		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible({
 			timeout: 15_000
@@ -171,7 +171,7 @@ test(
 		await expect(phone.getByTestId('player-status-row')).toHaveCount(0);
 		await expect(phone.getByRole('heading', { name: 'Pocket Brew', level: 1 })).toBeVisible();
 		// The room is still in Your games, to join again.
-		await phone.goto('/join');
+		await phone.goto('/join-game');
 		await expect(phone.getByTestId('recent-rooms').getByRole('button')).toHaveCount(1);
 		await context.close();
 	}
@@ -190,7 +190,7 @@ test("an animated code's frame opened by the camera app opens the scanner in the
 		phone,
 		frames.map((frame) => qrSrc(renderSVG(frame, { border: 2 })))
 	);
-	await phone.goto(`/join${new URL(frames[1]).hash}`);
+	await phone.goto(`/join-game${new URL(frames[1]).hash}`);
 	// The scanner opens by itself, with that frame in, and reads the rest.
 	await expect(phone.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
 	await expect(phone.getByRole('heading', { name: 'Long Homebrew', level: 1 })).toBeVisible({
@@ -209,7 +209,7 @@ test('an offline code names the live room, and the phone joins it once it has in
 	test.setTimeout(90_000);
 	// Trevor, 2026-10-27: "being in offline mode should still allow for connecting to a game if
 	// they gain a connection".
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

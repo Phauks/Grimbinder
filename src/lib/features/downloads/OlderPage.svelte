@@ -25,7 +25,7 @@
 	});
 </script>
 
-<Page title={t('downloads.older')}>
+<Page>
 	{#snippet subtitle()}
 		<Crumbs crumbs={[{ label: t('shell.navDownloads'), href: resolve('/downloads') }]} />
 	{/snippet}

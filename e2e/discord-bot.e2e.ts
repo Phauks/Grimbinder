@@ -67,7 +67,7 @@ async function pretendGroup(page: Page) {
 test('an owner adds the bot from its page, then chooses its channel on the group’s page', async ({
 	page
 }, testInfo) => {
-	await page.goto('/discord');
+	await page.goto('/discord-bot');
 	await expect(page.getByText('The Discord bot isn’t ready yet.')).toBeVisible();
 	await expect(
 		(await menuAt(page, 'Social')).getByRole('link', { name: 'Discord bot' })
@@ -76,7 +76,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	await signIn(page, listedAdmin(testInfo, 20));
 	const discord = await pretendGroup(page);
 	await goTo(page, 'Alpha', 'Discord Bot');
-	await expect(page).toHaveURL(/\/discord$/);
+	await expect(page).toHaveURL(/\/discord-bot$/);
 	await page.getByRole('button', { name: 'Add to Discord' }).tap();
 	await expect(page).toHaveURL(/\/about$/);
 	expect(discord.asked).toEqual([{ path: '/discord/connect', body: { code: CODE } }]);
@@ -101,7 +101,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 	await expect(events).toBeChecked();
 
 	// New game says where showing it in the group also puts it.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await expect(page.getByText('Also posted on Discord, where anyone can join')).toBeVisible();
 

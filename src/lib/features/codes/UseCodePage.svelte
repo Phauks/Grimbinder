@@ -156,7 +156,7 @@
 
 <svelte:window onhashchange={openLink} />
 
-<Page title={t('codes.use')}>
+<Page>
 	<form class="use" onsubmit={submit}>
 		<div class="enter" inert={using}>
 			<label for="use-code">{t('codes.yours')}</label>

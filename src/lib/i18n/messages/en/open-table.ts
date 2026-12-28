@@ -1,4 +1,4 @@
-/** The open table: cards and tokens people in a room move by hand (`/table`). */
+/** The open table: cards and tokens people in a room move by hand (`/open-table`). */
 export const openTable = {
 	'open-table.title': 'Open table',
 	'open-table.go': 'Go to table',

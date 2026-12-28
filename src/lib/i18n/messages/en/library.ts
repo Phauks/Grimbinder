@@ -1,9 +1,5 @@
-import { APP_NAME } from '#lib/core/brand.ts';
-
 /** The Library page (src/lib/features/library): the user's own scripts, folders and tags. */
 export const library = {
-	'library.pageTitle': `Library · ${APP_NAME}`,
-	'library.heading': 'Library',
 	/** The Library's top level, in the sidebar and the folder path (Trevor, 2026-10-19). */
 	'library.home': 'Home',
 	'library.scripts': 'Scripts',

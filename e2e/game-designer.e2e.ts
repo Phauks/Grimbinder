@@ -14,7 +14,7 @@ import { addGameModes } from './game-mode-files.ts';
 test('builds a special rule without JSON, saves it on this device, and shares it', async ({
 	page
 }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await expect(page.getByRole('heading', { name: 'Game designer', level: 1 })).toBeVisible();
 	const builder = page.getByTestId('game-designer');
 	const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -75,12 +75,12 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	await (await pageAction(page, 'Share Quiet Nights')).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Share Quiet Nights' }).getByTestId('share-url')
-	).toHaveValue(/\/new#m=1\./);
+	).toHaveValue(/\/new-game#m=1\./);
 });
 
 // Trevor, 2026-12-23: "allow 0/1/2/3" for the Beast's bluffs, in place of "standard" or none.
 test('a rule gives the Beast 0 to 3 bluffs, chosen from a list', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('One Bluff');
 	const bluffs = builder.locator('[data-part="bluffs"]');
@@ -98,7 +98,7 @@ test('a rule gives the Beast 0 to 3 bluffs, chosen from a list', async ({ page }
 // One format, auto-labelled (Trevor, 2026-11-01): a part that sets up the whole game makes the
 // file a game mode, and Save files it with the game modes, which New game lists.
 test('a file that deals the game is labelled a game mode and saved as one', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Dead Wake');
 	const kind = page.getByTestId('game-designer-kind');
@@ -120,7 +120,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-modes:v1'))).toContain(
 		'dead-wake'
 	);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// Every mode but Standard is marked Beta where it is picked (Trevor, 2026-12-16).
 	const picks = await openModesAndRules(page);
 	await expect(
@@ -129,7 +129,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 });
 
 test('a problem keeps Save off and is listed with where it is', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Bad');
 	await builder.locator('[data-path="id"]').getByRole('textbox').fill('Bad Id');
@@ -174,13 +174,13 @@ test('how each side wins is chosen from lists, and goes back to the game’s own
 });
 
 test('the file guide opens from Advanced', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await page.getByRole('button', { name: 'File guide' }).tap();
 	await expect(page.getByTestId('mode-guide')).toBeVisible();
 });
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Standard', { exact: true }).tap();
@@ -191,7 +191,7 @@ test('opens a built-in mode as a copy to start from', async ({ page }) => {
 
 test('lists the modes on this device that the open one conflicts with', async ({ page }) => {
 	await addGameModes(page);
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	await (await pageAction(page, 'Open a mode or rule')).tap();
 	const open = page.getByTestId('saved-modes');
 	await open.getByText('Whale Buffet', { exact: true }).tap();
@@ -208,7 +208,7 @@ test('lists the modes on this device that the open one conflicts with', async ({
 // Request feature (Trevor, 2026-11-01): the Report form opens as an enhancement request
 // with what is on the builder as removable details.
 test('Request feature opens the Report form with the mode being built', async ({ page }) => {
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Moon Rules');
 	// In the output beside the settings; on a phone, under the Output tab.
@@ -229,7 +229,7 @@ test('Request feature opens the Report form with the mode being built', async ({
 // a game of its own, saved on this device.
 test('changes a part of a game, and makes a whole game of its own', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('textbox', { name: /^Name/ }).fill('Werewolf on the block');
 
@@ -271,7 +271,7 @@ test('changes a part of a game, and makes a whole game of its own', async ({ pag
 // names Werewolf's characters.
 test("a mode for another game chooses from that game's characters", async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();
@@ -292,7 +292,7 @@ test("a mode for another game chooses from that game's characters", async ({ pag
 // How it plays draws the game as a flowchart, and each step goes to its settings.
 async function designWerewolf(page: Page) {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/build-game');
+	await page.goto('/game-designer');
 	const builder = page.getByTestId('game-designer');
 	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Werewolf/ }).tap();

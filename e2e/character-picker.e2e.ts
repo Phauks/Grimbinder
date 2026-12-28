@@ -6,7 +6,7 @@ import { toBoard, chooseScript } from './new-game.ts';
 test('the seat character picker has collapsible type groups; search shows every match', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

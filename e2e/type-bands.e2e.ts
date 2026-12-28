@@ -11,7 +11,7 @@ import { openStep } from './bag-steps.ts';
 test("a character type's band is shown whole wherever characters are listed by type", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 

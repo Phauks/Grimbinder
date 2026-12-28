@@ -125,7 +125,7 @@
 	]);
 
 	/** New game with its Public games listing on. */
-	const hostHref = `${resolve('/new')}#public` as ResolvedPathname;
+	const hostHref = `${resolve('/new-game')}#public` as ResolvedPathname;
 	const gameHref = (g: PublicGame) => resolve('/public-games/[code]', { code: g.code });
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
 

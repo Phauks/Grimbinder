@@ -25,7 +25,7 @@ async function turn(page: Page, name: string) {
 test.beforeEach(({ page }) => addGameFiles(page, 'before-sunup'));
 
 test('New game picks Before Sunup, and its own screen sets it up and deals', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Before Sunup');
 	// Nothing else to decide on New game.
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);

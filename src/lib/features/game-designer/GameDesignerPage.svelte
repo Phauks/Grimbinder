@@ -258,7 +258,7 @@
 	// It closed for good, and said why: back to this device's own draft.
 	$effect(() => {
 		if (together && !sharedDraft.item) {
-			void goto(resolve('/build-game'), { replaceState: true });
+			void goto(resolve('/game-designer'), { replaceState: true });
 		}
 	});
 	/** Its first copy is on its way. */
@@ -424,7 +424,7 @@
 	}
 </script>
 
-<Page title={t('modes.builder.heading')} full>
+<Page full>
 	{#snippet actions()}
 		<BuilderTools
 			save={together

@@ -25,7 +25,7 @@
 	/** Edit opens it in the Background builder. */
 	function edit() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; only the hash is added
-		void goto(`${resolve('/build-background')}#edit=${encodeURIComponent(background.id)}`);
+		void goto(`${resolve('/background-builder')}#edit=${encodeURIComponent(background.id)}`);
 	}
 </script>
 

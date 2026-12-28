@@ -141,7 +141,8 @@ export function startedInRoom(gameId: GameId): boolean {
  */
 export async function reopenNewGame(inRoom: boolean): Promise<void> {
 	if (inRoom) await goto(resolve('/room'), { replaceState: true, state: { back: true } });
-	else await goto(`${resolve('/new')}${BACK_HASH}` as ResolvedPathname, { replaceState: true });
+	else
+		await goto(`${resolve('/new-game')}${BACK_HASH}` as ResolvedPathname, { replaceState: true });
 }
 
 /**

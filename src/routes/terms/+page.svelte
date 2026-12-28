@@ -16,11 +16,7 @@
 	// TAKE IT DOWN Act. Accepted with the privacy policy, so one `PRIVACY_VERSION` covers both.
 </script>
 
-<svelte:head>
-	<title>Terms · {APP_NAME}</title>
-</svelte:head>
-
-<Page title="Terms" legal>
+<Page legal>
 	<PageSection title="Using the app">
 		<p>
 			{APP_NAME} is free. You can run and join games without an account. Using it means you agree to these
@@ -32,7 +28,8 @@
 			</li>
 			<li>
 				You must be {AGES['public-games']} or over to list a public game or join one, because they put
-				you in a room with people you don't know. <a href={resolve('/ages')}>Age requirements</a>
+				you in a room with people you don't know.
+				<a href={resolve('/age-requirements')}>Age requirements</a>
 				lists every age.
 			</li>
 			<li>

@@ -44,7 +44,7 @@
 		<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
 	</p>
 	<p>
-		<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
+		<a href={resolve('/age-requirements')} target="_blank" rel="noopener">{t('shell.ages')}</a>
 	</p>
 	{@render more?.()}
 	<Toggle

@@ -15,7 +15,7 @@ async function spot(page: Page, name = 'Menu') {
 }
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);

@@ -12,30 +12,30 @@ const SIZES = [
 ];
 const STATIC_ROUTES = [
 	'/',
-	'/new',
+	'/new-game',
 	'/changelog',
 	'/roadmap',
 	'/privacy',
 	'/terms',
-	'/ages',
-	'/security',
+	'/age-requirements',
+	'/security-and-rules',
 	'/faq',
-	'/stream-setup',
+	'/set-up-obs',
 	'/plans',
-	'/sponsor',
+	'/support-us',
 	'/achievements',
-	'/code',
+	'/use-a-code',
 	'/credits',
 	'/character-analyzer',
-	'/scripts',
-	'/workshop/guide',
-	'/workshop/guide/game',
+	'/workshop/search',
+	'/workshop/file-guide',
+	'/workshop/file-guide/game',
 	'/settings',
 	'/play',
 	'/info-tokens',
-	'/build-script',
-	'/build-character',
-	'/join',
+	'/script-builder',
+	'/character-builder',
+	'/join-game',
 	'/join/000001'
 ];
 
@@ -77,7 +77,7 @@ async function overflow(page: Page) {
 }
 
 async function startGame(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

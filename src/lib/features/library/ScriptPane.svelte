@@ -131,7 +131,7 @@
 	/** The Script builder opens a saved script from its id in the hash (never sent to the server). */
 	function editInBuilder(scriptId: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved; only the hash is added
-		void goto(`${resolve('/build-script')}#edit=${encodeURIComponent(scriptId)}`);
+		void goto(`${resolve('/script-builder')}#edit=${encodeURIComponent(scriptId)}`);
 	}
 
 	/**

@@ -152,7 +152,7 @@ test('people talk in a voice channel and keep talking on other pages', async ({ 
 	await expect(bar(bob.page)).toHaveCount(0);
 	await expect(pane(bob.page).getByRole('button', { name: 'Join', exact: true })).toBeEnabled();
 	await expect(pane(bob.page)).not.toContainText('You may not know them all');
-	await goTo(ann.page, 'Play', 'Create Room');
+	await goTo(ann.page, 'Play', 'Room');
 	await expect(ann.page).toHaveURL(/\/room$/);
 	await expect(ann.page.getByText('You left Lounge.')).toBeVisible();
 	await expect(bar(ann.page)).toHaveCount(0);
@@ -197,7 +197,7 @@ test('people in a voice channel play a game together, and whoever stays goes on 
 	await expect(groupPlace(bob.page, 'Lounge')).toContainText('1 playing');
 	await openPlace(bob.page, 'Lounge');
 	await pane(bob.page).getByRole('button', { name: 'Join the game' }).tap();
-	await expect(bob.page).toHaveURL(/\/join#\d{6}$/);
+	await expect(bob.page).toHaveURL(/\/join-game#\d{6}$/);
 	await bob.page.getByRole('button', { name: 'Join as player' }).tap();
 	await expect(bob.page).toHaveURL(/\/room#\d{6}$/);
 	await expect(bar(bob.page)).toHaveCount(0);
