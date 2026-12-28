@@ -304,9 +304,10 @@ describe('people added to a chat', () => {
 		(await list(who)).find((each) => each.id === chat);
 	const room = (chat: string) => testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
 
-	/** Ann, Ben and Cat, all in one chat, and Dan and Eve, friends of Ann's. */
-	async function chatOfThree() {
+	/** Ann, Ben and Cat, all in one chat made at `at`, and Dan and Eve, friends of Ann's. */
+	async function chatOfThree(at = now) {
 		const [ann, ben, cat, dan, eve] = await friends(5);
+		vi.setSystemTime((now = at));
 		const chat = await startChat(ann, [ben, cat], 'Friday');
 		for (const one of [ben, cat]) await done(one, 'answer', { chat, join: true });
 		return { ann, ben, cat, dan, eve, chat };
@@ -316,8 +317,10 @@ describe('people added to a chat', () => {
 	const later = (ms = 60_000) => vi.setSystemTime((now += ms));
 
 	beforeEach(() => {
+		// Never behind the real clock, which alarms go by: one that signing in sets an hour on
+		// would be overdue at once, and go off again and again.
+		now = Math.max(HISTORY_FROM, Date.now());
 		vi.useFakeTimers({ toFake: ['Date'] });
-		now = HISTORY_FROM;
 		later();
 	});
 	afterEach(() => void vi.useRealTimers());
@@ -345,8 +348,7 @@ describe('people added to a chat', () => {
 	});
 
 	it('never see messages from before the app said that they could', async () => {
-		vi.setSystemTime((now = HISTORY_FROM - 60 * 60_000));
-		const { ann, dan, eve, chat } = await chatOfThree();
+		const { ann, dan, eve, chat } = await chatOfThree(HISTORY_FROM - 60 * 60_000);
 		await say(ann, chat, 'Old');
 		await done(ann, 'add', { chat, ids: [dan.id] });
 		expect((await happened(ann, chat)).at(-1)).toBe(`${ann.name} asked ${dan.name}`);

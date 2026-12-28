@@ -43,8 +43,10 @@ async function share(id: string, n: number, name: string) {
 	}
 }
 
+/** Tomorrow noon: never behind the real clock, which alarms go by (messages.test.ts). */
+const FIRST_DAY = new Date().setUTCHours(36, 0, 0, 0);
 const onDay = (day: number) =>
-	vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 1 + day, 12) });
+	vi.useFakeTimers({ toFake: ['Date'], now: FIRST_DAY + day * 24 * 60 * 60_000 });
 
 afterEach(() => vi.useRealTimers());
 
