@@ -221,8 +221,7 @@
 </Page>
 
 <style>
-	/* A link to a section leaves room over its heading, as the text moves up a little when the
-	   app's font loads after the jump. */
+	/* A link to a section leaves room over its heading. */
 	div[id] {
 		scroll-margin-top: calc(var(--app-top) + var(--tap-target));
 	}
