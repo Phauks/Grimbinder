@@ -41,6 +41,7 @@ export type MenuSection =
 	| 'App'
 	| 'Legal'
 	| 'Admin'
+	| 'Alpha'
 	| 'Moderate';
 
 /** The menu with one section's places showing, opened first where it is a drawer. */
