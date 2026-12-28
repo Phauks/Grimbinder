@@ -187,7 +187,7 @@ describe('the team', () => {
 		expect((await change(owner, reset)).status).toBe(200);
 		expect((await lost.session()).user).toBeNull();
 		expect(await memberOf(owner, 'admin-9@example.com')).toMatchObject({ secondStep: false });
-		expect(emailed('a second step was reset')).toContain('admin-9@example.com');
+		expect(emailed('2-Factor Authentication was reset')).toContain('admin-9@example.com');
 		expect((await change(owner, { ...reset, account: owner.id })).status).toBe(409);
 	});
 

@@ -6,6 +6,7 @@
 import {
 	ADMIN_LOAD_API,
 	ADMIN_LOAD_EMAILS_API,
+	byPeople,
 	LOAD_PARTS,
 	parseLoadPeriod,
 	parseLoadSettings,
@@ -22,7 +23,16 @@ import { isAdmin } from './admins.ts';
 import { askAnalytics, type AnalyticsEnv } from './cloudflare-analytics.ts';
 import { noStore, text } from './http.ts';
 
-import { APP_WORKER, OUR_WORKERS, PART_STORES, partOf, SLOW_ANYWAY } from './load-parts.ts';
+import { NOBODY } from './health.ts';
+import {
+	APP_WORKER,
+	CHECKED_PARTS,
+	OUR_WORKERS,
+	PART_STORES,
+	partOf,
+	SITE_ASKS,
+	SLOW_ANYWAY
+} from './load-parts.ts';
 import { readLoadCheck, readLoadSettings, saveLoadSettings } from './load-state.ts';
 import { reportBox } from './report-box.ts';
 import type { MaintenanceEnv } from './room-maintenance.ts';
@@ -72,7 +82,7 @@ const KNOWN_PARTS = LOAD_PARTS.filter((part) => part !== 'other');
 
 const queryOf = (bar: LoadSpan['bar']) => `query (
 	$account: string!, $from: Time!, $to: Time!, $month: Time!, $app: string!, $ours: [string!],
-	${KNOWN_PARTS.map((part) => `$${part}: [string!]`).join(', ')}, $known: [string!]
+	${KNOWN_PARTS.map((part) => `$${part}: [string!]`).join(', ')}, $known: [string!], $nobody: string!
 ) {
 	viewer {
 		accounts(filter: { accountTag: $account }) {
@@ -87,6 +97,13 @@ const queryOf = (bar: LoadSpan['bar']) => `query (
 			speed: workersInvocationsAdaptive(limit: 1, filter: { ${APP}, ${ANSWERED} }) { ${SPEED} }
 			stores: durableObjectsInvocationsAdaptiveGroups(limit: 1000, filter: { ${STORES} }) {
 				dimensions { namespaceId status }
+				sum { requests }
+			}
+			checks: durableObjectsInvocationsAdaptiveGroups(
+				limit: 100
+				filter: { ${STORES}, namespaceId_in: $games, name: $nobody }
+			) {
+				dimensions { at: ${BAR_NAMES[bar]} }
 				sum { requests }
 			}
 			${KNOWN_PARTS.map((part) => speedOf(part, `namespaceId_in: $${part}`)).join('')}
@@ -143,6 +160,8 @@ export interface LoadAnswer extends Record<LoadPartId, Speed[]> {
 	speeds: (Speed & { dimensions: { at: string } })[];
 	speed: Speed[];
 	stores: Requests<{ namespaceId: string; status: string }>[];
+	/** The status page's checks, by the room only they ask. */
+	checks: Requests<{ at: string }>[];
 	busiest: Requests<{ namespaceId: string }>[];
 	memory: { dimensions: { namespaceId: string }; max: { memoryUsageBytes: number } }[];
 	monthRequests: Requests<{ scriptName: string }>[];
@@ -170,10 +189,14 @@ const barStart = (at: number, bar: LoadSpan['bar']) =>
 	bar === 1440 ? new Date(at).toISOString().slice(0, 10) : toSecond(at);
 const toSecond = (at: number) => `${new Date(at).toISOString().slice(0, 19)}Z`;
 
-function barsOf({ answers, speeds }: LoadAnswer, { from, to, bar }: LoadSpan): LoadBar[] {
+/** Of the website's requests, for this many checks: theirs, and our own load check every fifth minute. */
+const siteOwn = (checks: number) => Math.round(checks * SITE_ASKS + checks / 5);
+
+function barsOf({ answers, speeds, checks }: LoadAnswer, { from, to, bar }: LoadSpan): LoadBar[] {
 	const size = bar * MINUTE;
 	const byBar = Map.groupBy(answers, ({ dimensions }) => dimensions.at);
 	const speedAt = new Map(speeds.map((row) => [row.dimensions.at, row.quantiles.wallTimeP95]));
+	const checksAt = new Map(checks.map((row) => [row.dimensions.at, requestsOf(row)]));
 	const first = Math.floor(from / size) * size;
 	return Array.from({ length: Math.ceil((to - first) / size) }, (_, i) => {
 		const at = barStart(first + i * size, bar);
@@ -182,6 +205,7 @@ function barsOf({ answers, speeds }: LoadAnswer, { from, to, bar }: LoadSpan): L
 		return {
 			at,
 			requests: total(rows, requestsOf),
+			own: siteOwn(checksAt.get(at) ?? 0),
 			failed: total(
 				rows.filter(({ dimensions: d }) => failed(d.status, d.httpResponseStatus)),
 				requestsOf
@@ -196,19 +220,21 @@ function barsOf({ answers, speeds }: LoadAnswer, { from, to, bar }: LoadSpan): L
 }
 
 function partsOf(answer: LoadAnswer): LoadPart[] {
+	const checks = total(answer.checks, requestsOf);
 	return LOAD_PARTS.map((part) => {
 		const rows = answer.stores.filter(({ dimensions }) => partOf(dimensions.namespaceId) === part);
 		const speed = answer[part][0]?.quantiles;
 		return {
 			part,
 			requests: total(rows, requestsOf),
+			own: CHECKED_PARTS.includes(part) ? checks : 0,
 			failed: total(
 				rows.filter(({ dimensions }) => failed(dimensions.status)),
 				requestsOf
 			),
 			...(speed && { usualMs: ms(speed.wallTimeP50), slowMs: ms(speed.wallTimeP95) })
 		};
-	}).sort((a, b) => b.requests - a.requests);
+	}).sort((a, b) => byPeople(b) - byPeople(a));
 }
 
 /** The Load tab's figures from Cloudflare's answer. */
@@ -266,6 +292,7 @@ export async function readLoad(
 		app: APP_WORKER,
 		ours: OUR_WORKERS,
 		...PART_STORES,
+		nobody: NOBODY,
 		known: [...Object.values(PART_STORES).flat(), SLOW_ANYWAY]
 	});
 	return answer && figuresFrom(answer, span);

@@ -75,6 +75,7 @@ export const shell = {
 	'shell.navMessages': 'Messages',
 	'shell.navRulings': 'Rulings',
 	'shell.navSectionAdmin': 'Admin',
+	'shell.navSectionAlpha': 'Alpha',
 	'shell.navSectionModerate': 'Moderate',
 	'shell.navReports': 'Reports',
 	'shell.navLiveGames': 'Live Games',
