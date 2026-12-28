@@ -319,6 +319,11 @@ export class AccountChatRoom extends DurableObject {
 		this.layout.deleteChannel(channel);
 	}
 
+	/** Nothing is kept of a thread once its last message is gone. */
+	private sweepThreads(): void {
+		for (const root of this.threads.sweep()) this.forgetReaders(-root);
+	}
+
 	/** What is kept of who read, muted or was notified of a channel or thread that is gone. */
 	private forgetReaders(channel: number): void {
 		for (const table of ['seen', 'mute', 'notified']) {
@@ -625,6 +630,7 @@ export class AccountChatRoom extends DurableObject {
 		const line = this.message(channel, id);
 		if (!line || (line.from !== me && !any)) return false;
 		dropLines(this.sql, 'id = ?', id);
+		if (channel < 0) this.sweepThreads();
 		return true;
 	}
 
@@ -725,6 +731,7 @@ export class AccountChatRoom extends DurableObject {
 	async forget(id: string): Promise<ChatMember[]> {
 		dropAside(this.sql, id);
 		dropPerson(this.sql, this.comings, id);
+		this.sweepThreads();
 		return (await this.info())?.members ?? [];
 	}
 
@@ -739,7 +746,7 @@ export class AccountChatRoom extends DurableObject {
 	override async alarm(): Promise<void> {
 		const now = Date.now();
 		dropLines(this.sql, 'at <= ?', now - MESSAGE_TTL_MS);
-		for (const root of this.threads.sweep()) this.forgetReaders(-root);
+		this.sweepThreads();
 		const oldest = this.sql.exec<{ at: number | null }>('SELECT MIN(at) AS at FROM line').one().at;
 		if (oldest !== null) {
 			await this.ctx.storage.setAlarm(Math.max(oldest + MESSAGE_TTL_MS, now + DAY_MS));

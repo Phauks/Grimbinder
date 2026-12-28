@@ -896,6 +896,14 @@ describe("a thread on a message in a group's channel", () => {
 		expect((await open(ben, thread)).root).toBeUndefined();
 		await done(ben, 'delete', { chat: thread, line: reply.id });
 		expect(await threads(ben)).toEqual([]);
+		const room = testEnv.ACCOUNT_CHATS.get(
+			testEnv.ACCOUNT_CHATS.idFromName(chatAndChannel(thread).chat)
+		);
+		const kept = await runInDurableObject(room, (_: AccountChatRoom, { storage: { sql } }) => [
+			...sql.exec('SELECT root FROM thread'),
+			...sql.exec('SELECT id FROM seen WHERE channel < 0')
+		]);
+		expect(kept).toEqual([]);
 
 		const other = await say(ann, rules, 'And this?');
 		const gone = threadId(rules, other.id);
