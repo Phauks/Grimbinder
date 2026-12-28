@@ -189,6 +189,24 @@ describe('a request kept private', () => {
 		expect(await keep(ann)).toBeGreaterThan(0);
 	});
 
+	it('keeps an application to help as one, and takes it only from an account', async () => {
+		const role = { kind: 'apply', title: 'Moderator application', contact: undefined };
+		const nobody = new Device();
+		expect((await nobody.post(REPORTS_API, { ...role, body: 'Me' })).status).toBe(401);
+		const id = await keep(ann, role);
+		expect((await open(admin, requestPath(id))).post.request).toEqual({
+			ask: 'fix',
+			status: 'new',
+			private: true,
+			application: true
+		});
+		expect((await ben.get(requestPath(id))).status).toBe(404);
+		// Whatever the edit form asks, it stays an application.
+		await act(ann, id, 'edit', { board: 'requests', ask: 'feature', title: 'Mod', text: 'More' });
+		const { post: after } = await open(ann, requestPath(id));
+		expect(after.request?.application).toBe(true);
+	});
+
 	it('says when it came without an account', async () => {
 		const id = await keep(new Device(), { title: 'Nobody signed in' });
 		expect((await open(admin, requestPath(id))).post.request?.signedOut).toBe(true);

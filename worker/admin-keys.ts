@@ -6,8 +6,8 @@
  *
  * Left out of what a key reads: room codes, the names of the people playing, and who sent a
  * piece of feedback, how to reach them and what they sent with it. Reports of harm, security
- * problems and Workshop items are never here (`PRIVATE_REPORT_KINDS`). The API page shows
- * admins the calls (core/api-guide/admin.ts).
+ * problems and Workshop items are never here (`PRIVATE_REPORT_KINDS`), nor are applications to
+ * help (`APPLY_KIND`). The API page shows admins the calls (core/api-guide/admin.ts).
  */
 import {
 	isAdminKey,
@@ -20,6 +20,7 @@ import { ADMIN_COUNTS_API, countPeriod } from '../src/lib/core/protocol/errors/c
 import { GAME_HISTORY_API, type LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { LIVE_GAMES_API, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import {
+	APPLY_KIND,
 	isReportStatus,
 	parseReportIdPath,
 	PRIVATE_REPORT_KINDS,
@@ -107,11 +108,12 @@ const ROOM_CODE = /\d{6}/g;
 
 /**
  * Every request for the app: those kept private with their own words, and those in the forum with
- * the words and the status they have there; none that is hidden or gone.
+ * the words and the status they have there; none that is hidden or gone, and nobody's application
+ * to help.
  */
 async function everyRequest(env: AdminKeysEnv): Promise<StoredReport[]> {
 	const reports = (await reportBox(env).list()).filter(
-		({ kind }) => !PRIVATE_REPORT_KINDS.includes(kind)
+		({ kind }) => !PRIVATE_REPORT_KINDS.includes(kind) && kind !== APPLY_KIND
 	);
 	const words = await forum(env)?.requestWords(reports.flatMap(({ post }) => post ?? []));
 	const posts = new Map(words?.map((post) => [post.n, post]));

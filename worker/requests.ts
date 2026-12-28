@@ -14,6 +14,7 @@ import {
 	type RequestStatus
 } from '../src/lib/core/forum/forum.ts';
 import {
+	APPLY_KIND,
 	askOf,
 	KIND_OF,
 	PRIVATE_REPORT_KINDS,
@@ -239,7 +240,8 @@ export function editRequest(
 		'UPDATE reports SET title = ?, body = ?, kind = ? WHERE id = ?',
 		words.title,
 		words.text,
-		askOf(kind) === words.ask ? kind : KIND_OF[words.ask],
+		// An application stays one, whatever the form asked.
+		kind === APPLY_KIND || askOf(kind) === words.ask ? kind : KIND_OF[words.ask],
 		id
 	);
 	return true;

@@ -1,0 +1,66 @@
+/** The Contribute page (M220) and applying to help. */
+export const contribute = {
+	'contribute.title': 'Contribute',
+	'contribute.team': 'Join the team',
+	'contribute.now': 'Help right now',
+	'contribute.does': 'What you’d do',
+	'contribute.needs': 'What you need',
+	'contribute.apply': 'Apply',
+
+	'contribute.moderator': 'Moderator',
+	'contribute.moderator.line': 'Read reports and keep posts and the Workshop safe.',
+	'contribute.moderator.read': 'Read what people report',
+	'contribute.moderator.hide': 'Hide posts and Workshop items',
+	'contribute.moderator.suspend': 'Suspend people for up to 7 days',
+	'contribute.moderator.rules': 'Agree to the moderator rules',
+
+	'contribute.admin': 'Admin',
+	'contribute.admin.line': 'Run the site: accounts, reports and upkeep.',
+	'contribute.admin.accounts': 'Look after accounts and groups',
+	'contribute.admin.reports': 'Handle every kind of report',
+	'contribute.admin.upkeep': 'Restore backups and run maintenance',
+	'contribute.admin.rules': 'Agree to the admin rules',
+
+	'contribute.need.adult': '{age} or over',
+	'contribute.need.step': '2-Factor Authentication',
+
+	'contribute.tester': 'Tester',
+	'contribute.tester.line': 'Play with new features and tell us what breaks.',
+	'contribute.tester.play': 'Run or join real games',
+	'contribute.tester.report': 'Report what breaks or confuses',
+	'contribute.tester.need': 'Any device you can play on',
+
+	'contribute.translator': 'App translator',
+	'contribute.translator.line': 'Put the app into your language.',
+	'contribute.translator.words': 'Translate the app’s words',
+	'contribute.translator.check': 'Check them on real screens',
+	'contribute.translator.need': 'Fluent in English and your language',
+
+	'contribute.games': 'Make games and scripts',
+	'contribute.games.line': 'Publish them to the Workshop.',
+	'contribute.art': 'Make art and sounds',
+	'contribute.art.line': 'Icons, backgrounds and sounds for the Workshop.',
+	'contribute.translate': 'Translate games',
+	'contribute.translate.line': 'Add your language to a game or script.',
+	'contribute.rulings': 'Answer rulings',
+	'contribute.rulings.line': 'Help Storytellers who are stuck mid-game.',
+	'contribute.code': 'Write code',
+	'contribute.code.line': 'The app is open source on GitHub.',
+	'contribute.problem': 'Report a problem',
+	'contribute.problem.line': 'Found something wrong? Tell us.',
+	'contribute.support.line': 'Give more than Pro costs.',
+
+	'contribute.dialog': 'Apply to help',
+	'contribute.role': 'Role',
+	'contribute.about': 'About you',
+	'contribute.hours': 'Hours a week',
+	'contribute.hours.few': '1 to 2',
+	'contribute.hours.some': '3 to 5',
+	'contribute.hours.many': '6 or more',
+	'contribute.signIn': 'Sign in to apply.',
+	'contribute.needsUsername': 'Choose a username to apply.',
+	'contribute.failed': 'Couldn’t send your application',
+	// What the admins receive.
+	'contribute.sent.title': '{role} application',
+	'contribute.sent.text': 'Hours a week: {hours}\n\n{about}'
+} as const;

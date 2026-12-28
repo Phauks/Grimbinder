@@ -52,8 +52,8 @@ const READS = {
 	'admin.feedback:read': ['/api/reports']
 } as const;
 
-async function report(kind: string, title: string): Promise<number> {
-	const answer = await new Device().post('/api/reports', {
+async function report(kind: string, title: string, from = new Device()): Promise<number> {
+	const answer = await from.post('/api/reports', {
 		kind,
 		title,
 		body: 'What happened',
@@ -156,6 +156,7 @@ describe('an admin key', () => {
 	it('reads feedback without who sent it, and never a report of harm', async () => {
 		const bug = await report('bug', 'The clock stops');
 		const harm = await report('removal', 'Someone wrote this');
+		const applied = await report('apply', 'Moderator application', admin);
 		const { key, info } = await make({ scopes: ['admin.feedback:write'] });
 		const answer = await (await ask(key, '/api/reports')).text();
 		const { reports } = JSON.parse(answer) as ReportList;
@@ -177,6 +178,9 @@ describe('an admin key', () => {
 		expect(await set(bug, 'done')).toBe(204);
 		expect(await set(bug, 'lost')).toBe(400);
 		expect(await set(harm, 'done')).toBe(404);
+		// Nor anyone's application to help: it is about a person, not the app.
+		expect(answer).not.toContain('Moderator application');
+		expect(await set(applied, 'done')).toBe(404);
 		expect([await statusOf(bug), await statusOf(harm)]).toEqual(['done', 'new']);
 		expect((await log())[0]).toMatchObject({
 			action: 'key-status',

@@ -255,6 +255,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			title: 'showcase.news',
 			line: 'showcase.newsLine',
 			target: { page: '/news' }
+		},
+		{
+			// Roles to apply for and ways to help (M220; Trevor, 2026-12-28).
+			id: 'contribute',
+			icon: 'sponsor',
+			title: 'showcase.contribute',
+			line: 'showcase.contributeLine',
+			target: { page: '/contribute' }
 		}
 	]
 };

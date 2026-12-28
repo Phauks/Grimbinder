@@ -65,7 +65,16 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 		// Status opens its own site, with a new-tab mark.
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules'],
-		App: ['About', 'News', 'Downloads', 'Developers', 'Changelog', 'Roadmap', 'Credits']
+		App: [
+			'About',
+			'News',
+			'Contribute',
+			'Downloads',
+			'Developers',
+			'Changelog',
+			'Roadmap',
+			'Credits'
+		]
 	} as const;
 	let menu;
 	for (const [section, names] of Object.entries(places)) {

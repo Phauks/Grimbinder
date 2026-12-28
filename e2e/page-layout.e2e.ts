@@ -28,6 +28,7 @@ test('About and Credits are as wide as Roadmap and Changelog', async ({ page }) 
 const PAGES: [string, string][] = [
 	['/join-game', 'Join Game'],
 	['/library', 'Library'],
+	['/contribute', 'Contribute'],
 	['/history', 'History'],
 	['/script-builder', 'Script Builder'],
 	['/character-builder', 'Character Builder'],

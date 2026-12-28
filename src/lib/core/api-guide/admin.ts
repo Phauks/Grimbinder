@@ -31,6 +31,7 @@ import {
 } from '#lib/core/protocol/errors/counts-protocol.ts';
 import {
 	PRIVATE_REPORT_KINDS,
+	APPLY_KIND,
 	REPORT_KINDS,
 	REPORT_STATUSES,
 	REPORTS_API,
@@ -382,7 +383,9 @@ const REPORTS_CALL: ApiCall = {
 				kind: {
 					type: 'text',
 					about: 'What it’s about.',
-					values: REPORT_KINDS.filter((kind) => !PRIVATE_REPORT_KINDS.includes(kind))
+					values: REPORT_KINDS.filter(
+						(kind) => !PRIVATE_REPORT_KINDS.includes(kind) && kind !== APPLY_KIND
+					)
 				},
 				title: { type: 'text', about: 'Its title.' },
 				body: { type: 'text', about: 'What they wrote.' },

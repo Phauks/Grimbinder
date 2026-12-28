@@ -39,7 +39,7 @@
 	import { forumAccess } from './forum-access.svelte.ts';
 	import { changeThread, fetchThread } from './forum-api.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
-	import { agoText, boardName, gameOf, postTitle, writerName } from './forum-text.ts';
+	import { agoText, boardName, gameOf, postTitle, requestTag, writerName } from './forum-text.ts';
 	import { copyRequest, downloadRequest } from './request-export.ts';
 	import RequestSentPanel from './RequestSentPanel.svelte';
 	import RequestStatusLine from './RequestStatusLine.svelte';
@@ -294,7 +294,7 @@
 {#snippet subtitle()}
 	{#if thread}{[
 			boardName(thread.post.board),
-			thread.post.request && t(`forum.askTag.${thread.post.request.ask}`),
+			thread.post.request && requestTag(thread.post.request),
 			gameOf(thread.post)
 		]
 			.filter(Boolean)
@@ -402,6 +402,7 @@
 		bind:open={editing}
 		editing
 		{kept}
+		fixedKind={post.request?.application}
 		start={{
 			board: post.board,
 			game: post.game,
