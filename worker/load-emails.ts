@@ -30,7 +30,7 @@ function nameOf(warning: LoadWarning, over = false): string {
 	if (kind === 'busiest') return `${who} ${is} close to the request limit`;
 	if (kind === 'memory') return `${who} ${is} close to the memory limit`;
 	const what = kind === 'month-requests' ? 'requests' : 'writes';
-	return `this month’s ${what} are ${warning.have > warning.of ? 'over' : 'close to'} the limit`;
+	return `this month’s Cloudflare ${what} are ${warning.have > warning.of ? 'over' : 'close to'} the limit`;
 }
 
 function detailOf(warning: LoadWarning): string {
@@ -43,7 +43,7 @@ function detailOf(warning: LoadWarning): string {
 	if (warning.kind === 'busiest')
 		return `The busiest one gets ${count(have)} requests a second. It can take about ${count(of)}.`;
 	if (warning.kind === 'memory') return `The fullest one uses ${count(have)} of its ${of} MB.`;
-	return `The Cloudflare plan includes ${millions(of)} a month, and ${millions(have)} are used. More cost extra.`;
+	return `The Cloudflare plan includes ${millions(of)} a month for all its projects together, and ${millions(have)} are used. More cost extra.`;
 }
 
 const OPEN = {

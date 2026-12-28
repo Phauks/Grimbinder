@@ -33,6 +33,8 @@ export interface LoadBar {
 	/** When it starts: a UTC day (`2026-12-27`) or a time (`2026-12-27T20:05:00Z`). */
 	at: string;
 	requests: number;
+	/** How many of them were our own checks: nobody was there. */
+	own: number;
 	failed: number;
 	/** Turned away because one address or account asked too often. */
 	refused: number;
@@ -43,11 +45,17 @@ export interface LoadBar {
 export interface LoadPart {
 	part: LoadPartId;
 	requests: number;
+	/** How many of them were our own checks: nobody was there. */
+	own: number;
 	failed: number;
 	/** Half the answers took less than this. */
 	usualMs?: number;
 	slowMs?: number;
 }
+
+/** The requests people made: what the Load tab counts. */
+export const byPeople = ({ requests, own }: { requests: number; own: number }) =>
+	Math.max(0, requests - own);
 
 /** The whole Cloudflare account's use of what the month includes, and this app's part of it. */
 export interface MonthUse {
