@@ -54,7 +54,10 @@ export function proveFirst(auth: Authenticated): Response | undefined {
 	}
 	if (auth.secondStep === 'asked') {
 		return json(
-			{ error: 'Enter your second step first.', secondStep: true } satisfies SecondStepRequired,
+			{
+				error: 'Enter your 2-Factor Authentication code first.',
+				secondStep: true
+			} satisfies SecondStepRequired,
 			403
 		);
 	}

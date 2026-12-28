@@ -41,6 +41,7 @@ const quiet: LoadAnswer = {
 	workshop: [],
 	status: [],
 	other: [speed(5, 10)],
+	checks: [{ dimensions: { at: '2026-12-27T20:00:00Z' }, sum: { requests: 10 } }],
 	busiest: [{ dimensions: { namespaceId: ROOM }, sum: { requests: 316 } }],
 	memory: [
 		{ dimensions: { namespaceId: 'another-project' }, max: { memoryUsageBytes: 100e6 } },
@@ -84,6 +85,7 @@ describe('the figures', () => {
 		expect(hours.at(-1)).toEqual({
 			at: '2026-12-27T20:00:00Z',
 			requests: 300,
+			own: 42,
 			failed: 0,
 			refused: 0,
 			slowMs: 480
@@ -121,11 +123,12 @@ describe('the figures', () => {
 		expect(parts[0]).toEqual({
 			part: 'games',
 			requests: 220,
+			own: 10,
 			failed: 0,
 			usualMs: 77,
 			slowMs: 373
 		});
-		expect(parts[1]).toMatchObject({ part: 'other', requests: 5 });
+		expect(parts[1]).toMatchObject({ part: 'other', requests: 5, own: 0 });
 		expect(busiest).toEqual({ part: 'games', perSecond: 6 });
 		expect(memory).toEqual({ part: 'workshop', mb: 28 });
 		expect(month).toEqual({
@@ -185,7 +188,7 @@ describe('the check', () => {
 		cloudflare({ ...quiet, monthWrites: writes });
 		await checkLoad(mailing, NOW);
 		expect(emails()).toHaveLength(admins);
-		expect(emails()[0]).toContain('this month’s writes are over the limit');
+		expect(emails()[0]).toContain('this month’s Cloudflare writes are over the limit');
 		expect(emails()[0]).not.toContain('another-project');
 		cloudflare(quiet);
 		for (const later of [5, 10, 15]) await checkLoad(mailing, NOW + later * MINUTES);

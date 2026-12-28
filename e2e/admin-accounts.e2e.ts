@@ -408,7 +408,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	const status = page.getByTestId('account-second-step');
 	await expect(status).toHaveText('Not set up. Your role needs it.');
 	await page.getByRole('button', { name: 'Set up', exact: true }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Second step' });
+	const dialog = page.getByRole('dialog', { name: '2-Factor Authentication' });
 	await expect(
 		dialog.getByRole('img', { name: 'QR code for your authenticator app' })
 	).toBeVisible();
