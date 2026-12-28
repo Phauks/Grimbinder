@@ -22,11 +22,12 @@
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
 			on how often something can be done, checking that nobody uses a code twice, the list of accounts,
-			what each account costs us and signs of abuse, the game history, reports, hiding or removing what
-			people report in the forum, what admins do about an account, the log of it (kept a year even when
-			the account is deleted, so we can answer a complaint and see when something keeps happening), the
-			ratings players give Storytellers, the counts of games and errors, the copies of our server's data,
-			and admins watching a room to look after the service.
+			what each account costs us and signs of abuse, the game history, the names of other players in saved
+			games and game histories, reports, hiding or removing what people report in the forum, what admins
+			do about an account, the log of it (kept a year even when the account is deleted, so we can answer
+			a complaint and see when something keeps happening), the ratings players give Storytellers, the
+			counts of games and errors, the copies of our server's data, and admins watching a room to look
+			after the service.
 		</li>
 	</ul>
 	<p>
@@ -61,7 +62,7 @@
 	<p>
 		These rights are yours even if you never used the app, for example when a Storyteller typed your
 		name for a seat. We can't search games people keep on their devices or accounts, so ask the
-		Storyteller first; if that doesn't settle it, ask us.
+		Storyteller or the people you played with first; if that doesn't settle it, ask us.
 	</p>
 	<p>
 		The Account page does much of this straight away. For the rest, or to complain about how we
