@@ -4,9 +4,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-	import Button from './Button.svelte';
-	import IconButton from './IconButton.svelte';
-	import Popover from './Popover.svelte';
+	import Menu from './Menu.svelte';
 	import { fillToBottom } from './tabs-fill.ts';
 	import BesidePane from '#lib/ui/layout/BesidePane.svelte';
 	import CountBadge from './CountBadge.svelte';
@@ -169,9 +167,6 @@
 		return current ? [...first.slice(0, Math.max(0, shown - 1)), current] : first;
 	});
 	const inMenu = $derived(tabs.filter((tab) => !onRow.includes(tab)));
-
-	let menuOpen = $state(false);
-	let moreButton = $state<HTMLButtonElement>();
 </script>
 
 {#snippet panels()}
@@ -262,13 +257,17 @@
 			</button>
 		{/if}
 		{#if inMenu.length}
-			<IconButton
-				icon="more"
+			<Menu
 				label={t('common.moreTabs')}
-				bind:ref={moreButton}
-				aria-haspopup="dialog"
-				aria-expanded={menuOpen}
-				onclick={() => (menuOpen = !menuOpen)}
+				placement={bottom ? 'top' : 'bottom-end'}
+				items={inMenu.map((tab) => ({
+					value: tab.value,
+					label: tab.label,
+					icon: bottom ? tab.icon : undefined,
+					count: tab.count,
+					warn: tab.warn,
+					onSelect: () => (value = tab.value)
+				}))}
 			/>
 		{/if}
 		<!-- The tabs' natural widths, unseen, to tell how many fit. -->
@@ -305,20 +304,6 @@
 		{@render contents()}
 	{/if}
 </Tabs.Root>
-
-<Popover bind:open={menuOpen} title={t('common.moreTabs')} anchor={moreButton}>
-	<div class="menu">
-		{#each inMenu as tab (tab.value)}
-			<Button
-				variant="quiet"
-				onclick={() => {
-					value = tab.value;
-					menuOpen = false;
-				}}>{tab.label}</Button
-			>
-		{/each}
-	</div>
-</Popover>
 
 <style>
 	.tab-count {
@@ -522,11 +507,6 @@
 		display: block;
 		visibility: hidden;
 	}
-	.menu {
-		display: grid;
-		justify-items: stretch;
-	}
-
 	/* The bottom bar: last on screen though first for screen readers, held to the bottom of
 	   whatever scrolls (fillToBottom stretches a short panel so it starts there). */
 	:global([data-scope='tabs'][data-part='root'].bottom) {

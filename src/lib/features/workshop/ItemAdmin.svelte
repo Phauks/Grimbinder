@@ -19,9 +19,9 @@
 	import { aiText } from './workshop-text.ts';
 
 	/**
-	 * An item page's Admin tab (Trevor, 2026-12-25: deleting an item goes "into an admin tab that is
-	 * available if you have the access to it"): a row for each thing this person may do to the item,
-	 * for who works on it and the app's admins.
+	 * An item page's Manage window (Trevor, 2026-12-25: deleting an item goes "into an admin tab that
+	 * is available if you have the access to it"; a button by the title since 2026-12-28): a row for
+	 * each thing this person may do to the item, for who works on it and the app's admins.
 	 */
 	interface Props {
 		page: WorkshopPage;

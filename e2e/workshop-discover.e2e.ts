@@ -6,7 +6,7 @@ import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { chooseScript, pickOption } from './new-game.ts';
-import { openTab } from './tabs.ts';
+import { openManage } from './tabs.ts';
 
 // Discover, the Workshop's front page (plan M206; Trevor, 2026-12-26, picked "A: Front page").
 
@@ -172,14 +172,14 @@ test('an admin picks an item on its page, and Discover shows it at the top', asy
 	const id = await publishRule(page, name);
 	// Its author isn't asked: only an admin has the row.
 	await page.goto(`/workshop/${id}`);
-	await openTab(page, 'Admin');
+	await openManage(page);
 	await expect(page.getByTestId('workshop-manage')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Pick it' })).toHaveCount(0);
 
 	const admin = await (await browser.newContext(testInfo.project.use)).newPage();
 	await signIn(admin, listedAdmin(testInfo, 16));
 	await admin.goto(`/workshop/${id}`);
-	await openTab(admin, 'Admin');
+	await openManage(admin);
 	await admin.getByRole('button', { name: 'Pick it' }).tap();
 	await expect(admin.getByRole('button', { name: 'Remove pick' })).toBeVisible();
 

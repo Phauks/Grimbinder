@@ -61,12 +61,9 @@ test('the player view is a reading page, with no Storyteller controls', async ({
 	const more = page.getByRole('button', { name: 'More tabs' });
 	if (await more.count()) {
 		await more.tap();
-		const menu = page.getByRole('dialog', { name: 'More tabs' });
-		onRow.push(
-			...(await menu.getByRole('button', { name: /^(?!Close$)/ }).allTextContents()).map((name) =>
-				name.trim()
-			)
-		);
+		const rows = page.getByRole('menuitem');
+		await expect(rows.first()).toBeVisible();
+		onRow.push(...(await rows.allTextContents()).map((name) => name.trim()));
 		await page.keyboard.press('Escape');
 	}
 	// Where Notes show beside the chosen tab (plan E3), their button ends the bar.
@@ -170,10 +167,7 @@ test('tabs that do not fit move into a ⋯ menu instead of wrapping', async ({ p
 
 	// Picking one from the menu opens it and keeps it on the row.
 	await more.tap();
-	await page
-		.getByRole('dialog', { name: 'More tabs' })
-		.getByRole('button', { name: 'Notes' })
-		.tap();
+	await page.getByRole('menuitem', { name: 'Notes' }).tap();
 	await expect(page.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
 
