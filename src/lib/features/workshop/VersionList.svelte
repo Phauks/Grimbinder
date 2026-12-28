@@ -7,7 +7,7 @@
 
 	/**
 	 * Versions of a Workshop item with their dates and what's new in each, newest first: its
-	 * page's Versions tab, and what Update asks about.
+	 * page's Versions tab, with each one's files, and what Update asks about.
 	 */
 	interface Props {
 		versions: readonly WorkshopVersion[];
@@ -20,8 +20,12 @@
 		onRelease?: (version: number) => void;
 		/** The item's id: each version then compares with the one before it. */
 		compare?: string;
+		/** Opens a version's files, while they are kept (Trevor, 2026-12-28: one with Versions). */
+		onFiles?: (version: number) => void;
+		/** A hidden item shows no files. */
+		hidden?: boolean;
 	}
-	let { versions, testid, latest, onRelease, compare }: Props = $props();
+	let { versions, testid, latest, onRelease, compare, onFiles, hidden }: Props = $props();
 	const full = $derived(latest !== undefined);
 
 	/** The two versions being compared, while they are. */
@@ -50,16 +54,27 @@
 					>{t(`workshop.update.${updateOf(version.version)}`)}</span
 				>{/if}
 			<span class="notes">{version.notes}</span>
-			{#if compare && previous !== undefined}
-				<span class="compare">
-					<Button
-						variant="quiet"
-						icon="changes"
-						onclick={() => {
-							comparing = { from: previous, to: version.version };
-							open = true;
-						}}>{t('workshop.compare')}</Button
-					>
+			{#if onFiles || (compare && previous !== undefined)}
+				<span class="acts">
+					{#if compare && previous !== undefined}
+						<Button
+							variant="quiet"
+							icon="changes"
+							onclick={() => {
+								comparing = { from: previous, to: version.version };
+								open = true;
+							}}>{t('workshop.compare')}</Button
+						>
+					{/if}
+					{#if onFiles}
+						<Button
+							variant="quiet"
+							icon="open"
+							disabled={!version.kept || hidden}
+							aria-label={t('workshop.files.open', { version: versionLabel(version.version) })}
+							onclick={() => onFiles(version.version)}>{t('workshop.files.view')}</Button
+						>
+					{/if}
 				</span>
 			{/if}
 			{#if onRelease && version.beta && version.kept && version.version > (latest ?? 0)}
@@ -113,17 +128,21 @@
 	}
 	.notes,
 	.release,
-	.compare {
+	.acts {
 		grid-column: 1 / -1;
 	}
-	.compare {
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 		padding-block-start: var(--space-2);
 	}
-	/* Where there is room, Compare sits at the end of the version's own lines. */
+	/* Where there is room, they sit at the end of the version's own lines. */
 	@media (min-width: 40rem) {
-		.compare {
+		.acts {
 			grid-column: 3;
 			grid-row: 1 / span 2;
+			justify-content: flex-end;
 			align-self: center;
 			padding: 0;
 		}

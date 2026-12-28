@@ -10,6 +10,8 @@
 		disabled?: boolean;
 		/** How many it holds, in a badge after its label; none for 0. */
 		count?: number;
+		/** The count in the accent colour, when it needs attention. */
+		warn?: boolean;
 		/** Starts a new group, with a line over it. */
 		divider?: boolean;
 		/** Deletes something for good: the row is red, as a danger button is. */
@@ -99,6 +101,7 @@
 						data-danger={item.danger ? '' : undefined}
 						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
 								count={item.count}
+								warn={item.warn}
 							/>{/if}</Menu.Item
 					>
 				{/each}
