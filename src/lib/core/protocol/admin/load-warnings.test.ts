@@ -8,11 +8,18 @@ import {
 } from './load-protocol.ts';
 import { afterCheck, FINE_CHECKS, problemsIn, siteTotals } from './load-warnings.ts';
 
-const games: LoadPart = { part: 'games', requests: 400, failed: 0, usualMs: 80, slowMs: 370 };
+const games: LoadPart = {
+	part: 'games',
+	requests: 400,
+	own: 0,
+	failed: 0,
+	usualMs: 80,
+	slowMs: 370
+};
 const quiet: LoadFigures = {
 	bars: [
-		{ at: '2026-12-27T20:00:00Z', requests: 300, failed: 0, refused: 2, slowMs: 480 },
-		{ at: '2026-12-27T20:05:00Z', requests: 200, failed: 0, refused: 0, slowMs: 460 }
+		{ at: '2026-12-27T20:00:00Z', requests: 300, own: 0, failed: 0, refused: 2, slowMs: 480 },
+		{ at: '2026-12-27T20:05:00Z', requests: 200, own: 0, failed: 0, refused: 0, slowMs: 460 }
 	],
 	slowMs: 470,
 	parts: [games],
@@ -26,7 +33,13 @@ const kinds = (figures: Partial<LoadFigures>, settings = LOAD_SETTINGS) =>
 describe('what is worth a warning', () => {
 	it('is nothing on a quiet day', () => {
 		expect(problemsIn(quiet, LOAD_SETTINGS)).toEqual([]);
-		expect(siteTotals(quiet)).toEqual({ requests: 500, failed: 0, refused: 2, slowMs: 470 });
+		expect(siteTotals(quiet)).toEqual({
+			requests: 500,
+			own: 0,
+			failed: 0,
+			refused: 2,
+			slowMs: 470
+		});
 	});
 
 	it('is a slow part, or the website when no part is to blame', () => {
@@ -51,8 +64,8 @@ describe('what is worth a warning', () => {
 	});
 
 	it('says nothing about too few answers', () => {
-		const few = { ...games, requests: 40, failed: 20, slowMs: 9000 };
-		const bars = [{ at: '2026-12-27T20:00:00Z', requests: 40, failed: 20, refused: 0 }];
+		const few = { ...games, requests: 40, own: 0, failed: 20, slowMs: 9000 };
+		const bars = [{ at: '2026-12-27T20:00:00Z', requests: 40, own: 0, failed: 20, refused: 0 }];
 		expect(kinds({ parts: [few], bars, slowMs: 9000 })).toEqual([]);
 	});
 

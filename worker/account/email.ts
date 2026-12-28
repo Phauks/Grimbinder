@@ -203,7 +203,7 @@ export function adminKeyEmail(
 		preview: 'If no admin did this, revoke it.',
 		heading: `An admin key was ${done}`,
 		blocks: [
-			{ text: 'It opens admin data without a second step until it ends or is revoked.' },
+			{ text: 'It opens admin data without 2-Factor Authentication until it ends or is revoked.' },
 			{
 				facts: [
 					['Name', key.name],
@@ -403,7 +403,11 @@ export function roleEmail(
 			},
 			...(ended
 				? []
-				: [{ text: `${teamName(who)} sets up a second step in Account before it starts.` }]),
+				: [
+						{
+							text: `${teamName(who)} sets up 2-Factor Authentication in Account before it starts.`
+						}
+					]),
 			openTeam,
 			role === 'admin' ? notThisOwner(by) : notThem(by)
 		]
@@ -413,9 +417,9 @@ export function roleEmail(
 /** To every owner and admin: an owner cleared the second step of one who lost it. */
 export function stepResetEmail(to: string, who: OnTeam, by: string | null): Email {
 	return designed(to, {
-		subject: `${APP_NAME}: a second step was reset`,
+		subject: `${APP_NAME}: 2-Factor Authentication was reset`,
 		preview: `${teamName(who)}’s, by ${byline(by)}.`,
-		heading: 'A second step was reset',
+		heading: '2-Factor Authentication was reset',
 		blocks: [
 			{
 				facts: [
@@ -423,7 +427,7 @@ export function stepResetEmail(to: string, who: OnTeam, by: string | null): Emai
 					['Reset by', byline(by)]
 				]
 			},
-			{ text: `${teamName(who)} signs in again and sets up a new one in Account.` },
+			{ text: `${teamName(who)} signs in again and sets it up again in Account.` },
 			openTeam,
 			notThisOwner(by)
 		]
@@ -433,9 +437,9 @@ export function stepResetEmail(to: string, who: OnTeam, by: string | null): Emai
 /** To every admin: one of them moved their second step to another authenticator app. */
 export function stepReplacedEmail(to: string, by: string | null): Email {
 	return designed(to, {
-		subject: `${APP_NAME}: an admin has a new second step`,
-		preview: `${byline(by)} replaced it.`,
-		heading: 'An admin has a new second step',
+		subject: `${APP_NAME}: an admin replaced their 2-Factor Authentication`,
+		preview: `${byline(by)} set up another authenticator app.`,
+		heading: 'An admin replaced their 2-Factor Authentication',
 		blocks: [{ facts: [['Admin', byline(by)]] }, openAccounts, notThem(by)]
 	});
 }

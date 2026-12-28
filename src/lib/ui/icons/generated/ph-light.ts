@@ -287,6 +287,7 @@ import ph_swap_light from '~icons/ph/swap-light';
 import ph_tag_light from '~icons/ph/tag-light';
 import ph_tag_simple_light from '~icons/ph/tag-simple-light';
 import ph_terminal_window_light from '~icons/ph/terminal-window-light';
+import ph_test_tube_light from '~icons/ph/test-tube-light';
 import ph_text_aa_light from '~icons/ph/text-aa-light';
 import ph_text_align_left_light from '~icons/ph/text-align-left-light';
 import ph_text_t_light from '~icons/ph/text-t-light';
@@ -619,6 +620,7 @@ const icons: IconMap = {
 	'ph:tag-light': ph_tag_light,
 	'ph:tag-simple-light': ph_tag_simple_light,
 	'ph:terminal-window-light': ph_terminal_window_light,
+	'ph:test-tube-light': ph_test_tube_light,
 	'ph:text-aa-light': ph_text_aa_light,
 	'ph:text-align-left-light': ph_text_align_left_light,
 	'ph:text-t-light': ph_text_t_light,

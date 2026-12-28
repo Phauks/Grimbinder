@@ -138,10 +138,10 @@ describe('an act that can’t be taken back', () => {
 
 		expect((await admin.post(`${STEP}/enter`, { code: await appCode(key) })).status).toBe(200);
 		const { key: next } = (await (await start()).json()) as SecondStepKey;
-		expect(emailed('new second step').to).toEqual([]);
+		expect(emailed('replaced their 2-Factor').to).toEqual([]);
 		const done = await admin.post(`${STEP}/finish`, { code: await appCode(next) });
 		expect(done.status).toBe(200);
-		expect(emailed('new second step').to).toEqual(everyAdmin);
+		expect(emailed('replaced their 2-Factor').to).toEqual(everyAdmin);
 	});
 });
 

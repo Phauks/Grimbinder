@@ -49,11 +49,15 @@ const failsTooOften = ({ requests, failed }: Counted, settings: LoadSettings) =>
 	requests >= ENOUGH_REQUESTS && failed >= ENOUGH_FAILED && failed * settings.failsIn > requests;
 
 /** The whole website's answers. */
-export function siteTotals({ bars, slowMs }: LoadFigures): Counted & { refused: number } {
-	const sum = (key: 'requests' | 'failed' | 'refused') =>
+export function siteTotals({ bars, slowMs }: LoadFigures): Counted & {
+	own: number;
+	refused: number;
+} {
+	const sum = (key: 'requests' | 'own' | 'failed' | 'refused') =>
 		bars.reduce((total, bar) => total + bar[key], 0);
 	return {
 		requests: sum('requests'),
+		own: sum('own'),
 		failed: sum('failed'),
 		refused: sum('refused'),
 		...(slowMs !== undefined && { slowMs })
