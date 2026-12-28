@@ -18,6 +18,7 @@
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import { downloadBlob, fileNameFor } from '#lib/ui/download.ts';
+	import PrintRoot, { printPage } from '#lib/ui/print/PrintRoot.svelte';
 	import { screenshot } from '#lib/ui/screenshot.ts';
 
 	/**
@@ -43,12 +44,6 @@
 
 	/** The sheet itself, downloaded the first time a script is printed. */
 	const loadSheet = () => import('./ScriptPrintSheet.svelte');
-
-	/** Moves the printed sheet to the end of <body>, so print CSS can hide everything else. */
-	function toBody(node: HTMLElement) {
-		document.body.append(node);
-		return { destroy: () => node.remove() };
-	}
 
 	/** The QR code's link: undefined while it is made, null when the script has none. */
 	let qrLink = $state<string | null>();
@@ -106,15 +101,6 @@
 		drawn = true;
 	}
 
-	/** The paper and margins for the browser's print dialog, which only CSS can set. */
-	function pageRule(): HTMLStyleElement {
-		const style = document.createElement('style');
-		const size = printChoices.pageSize === 'a4' ? 'A4' : 'letter';
-		style.textContent = `@page { size: ${size}; margin: ${printChoices.margin}mm; }`;
-		document.head.append(style);
-		return style;
-	}
-
 	/** Draws the sheet off screen, icons loaded and each side fitted to its page. */
 	async function draw() {
 		printing = true;
@@ -141,19 +127,12 @@
 		open = false;
 		setting = false;
 		await draw();
-		document.documentElement.classList.add('printing');
-		const page = pageRule();
-		// The browser's "Save as PDF" names the file, and titles it, after the page.
-		const title = document.title;
-		document.title = fileTitle();
-		const done = () => {
-			document.documentElement.classList.remove('printing');
-			document.title = title;
-			page.remove();
-			printing = false;
-		};
-		window.addEventListener('afterprint', done, { once: true });
-		window.print();
+		const size = printChoices.pageSize === 'a4' ? 'A4' : 'letter';
+		await printPage({
+			title: fileTitle(),
+			page: `size: ${size}; margin: ${printChoices.margin}mm;`
+		});
+		printing = false;
 	}
 
 	/** The script's name, with its version when it has one: what a saved file is called. */
@@ -287,7 +266,7 @@
 </Dialog>
 
 {#if printing && script}
-	<div class="print-root" class:capturing bind:this={root} use:toBody>
+	<PrintRoot {capturing} bind:root>
 		{#await loadSheet() then { default: ScriptPrintSheet }}<ScriptPrintSheet
 				bind:this={sheet}
 				{script}
@@ -296,7 +275,7 @@
 				{qr}
 				settings={printChoices}
 			/>{/await}
-	</div>
+	</PrintRoot>
 {/if}
 
 <style>
@@ -348,37 +327,6 @@
 	@media (hover: hover) {
 		.route:hover {
 			background: var(--surface-selected);
-		}
-	}
-	/* Off screen while it is drawn; only the printed page shows it. */
-	@media screen {
-		.print-root {
-			position: fixed;
-			top: 0;
-			left: -300vw;
-			visibility: hidden;
-		}
-		/* Still off screen, but a copy of a hidden page is blank. */
-		.print-root.capturing {
-			visibility: visible;
-		}
-	}
-	@media print {
-		:global(html.printing body > *:not(.print-root)) {
-			display: none !important;
-		}
-		/*
-		 * The theme's backdrop (base.css) is fixed, so it is printed under every page, and its
-		 * dark showed as a line along the sheet's top and left edges (Trevor, 2026-10-30).
-		 */
-		:global(html.printing body::before) {
-			display: none !important;
-		}
-		/* A dark theme sets color-scheme: dark on <html>, which paints the page margins black. */
-		:global(html.printing),
-		:global(html.printing body) {
-			color-scheme: light !important;
-			background: var(--print-paper) !important;
 		}
 	}
 </style>
