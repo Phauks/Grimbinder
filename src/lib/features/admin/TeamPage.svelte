@@ -147,7 +147,7 @@
 			id: 'step',
 			label: t('team.step'),
 			flush: true,
-			width: 'minmax(7.5rem, 17fr)',
+			width: 'minmax(11.5rem, 17fr)',
 			secondLine: true,
 			value: ({ secondStep }) => t(secondStep ? 'team.step.on' : 'team.step.off')
 		},
@@ -155,7 +155,7 @@
 			id: 'by',
 			label: t('team.by'),
 			flush: true,
-			width: 'minmax(6.5rem, 20fr)',
+			width: 'minmax(6.5rem, 16fr)',
 			wide: true,
 			value: given
 		},
