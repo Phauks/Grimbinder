@@ -10,6 +10,7 @@ import ConnectorSection from './ConnectorSection.svelte';
 import ConverterSection from './ConverterSection.svelte';
 import DataSection from './DataSection.svelte';
 import BackgroundSection from './BackgroundSection.svelte';
+import { ConnectorView } from './connector-view.svelte.ts';
 import { BackgroundView } from './background-view.svelte.ts';
 import { bundleFacts } from './bundle-facts.ts';
 import BundleSection from './BundleSection.svelte';
@@ -44,6 +45,6 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	'info-tokens': { below: CardsSection },
 	theme: { view: () => new ThemeView(), preview: ThemeSection },
 	'nomination-clock': { view: () => new ClockView(), preview: ClockSection },
-	connector: { end: ConnectorSection },
+	connector: { view: () => new ConnectorView(), end: ConnectorSection },
 	converter: { below: ConverterSection }
 };

@@ -148,27 +148,27 @@ export async function pickScript(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Opens the Choose a script sheet on this device's scripts, from the Collection list's last item
- * or Custom's Find scripts online; returns the chosen script.
+ * Opens the Choose a script sheet, from the Collection list's last item or Custom's Find scripts;
+ * returns the chosen script.
  */
 export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });
 	const sheet = page.getByTestId('script-sheet');
 	const chosen = scope.getByTestId('script-choice').filter({ visible: true }).first();
-	const online = scope.getByRole('button', { name: 'Find scripts online' });
+	const online = scope.getByRole('button', { name: 'Find scripts', exact: true });
 	await expect(trigger.or(online).first()).toBeVisible();
 	if (await online.isVisible()) {
 		await online.tap();
-		await sheet.getByRole('combobox', { name: 'Where' }).tap();
-		await page.getByRole('option', { name: 'On this device', exact: true }).tap();
+		await expect(sheet).toBeVisible();
 		return chosen;
 	}
 	// The option's tap sits inside the retry too: a list that opened late can close again on the
 	// retry's second tap of the trigger, which left a bare tap waiting on a hidden option.
 	await expect(async () => {
 		if (!(await sheet.isVisible())) {
-			if (!(await find.isVisible())) await trigger.tap();
+			// Timed: a sheet still downloading covers the trigger, and a bare tap waits on it.
+			if (!(await find.isVisible())) await trigger.tap({ timeout: 2000 });
 			await find.tap({ timeout: 2000 });
 		}
 		await expect(sheet).toBeVisible({ timeout: 2000 });

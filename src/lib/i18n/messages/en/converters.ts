@@ -10,6 +10,8 @@ export const converters = {
 	'converters.howBoth':
 		'Open a {from} or {game} script in your Library and choose Convert. You’ll get a copy for the other game.',
 	'converters.action': 'Convert',
+	'converters.play': 'Convert and play',
+	'converters.adds': 'Adds the converter “{name}”.',
 	'converters.title': 'Convert {name}',
 	'converters.with': 'Converter',
 	'converters.needsGame': 'Add {game} to your Library first.',

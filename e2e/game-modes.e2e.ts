@@ -1950,7 +1950,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
-	await expect(sheet).toContainText('No scripts');
+	await expect(sheet.getByTestId('online-status')).toHaveText('None');
 	// Nothing in the list leaves New game.
 	await expect(sheet.getByRole('link')).toHaveCount(0);
 	await expect(

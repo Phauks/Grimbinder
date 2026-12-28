@@ -1,5 +1,5 @@
 /**
- * A search for scripts (Search's `ScriptPicker.svelte`, the script sheet's `OnlineScripts.svelte`):
+ * A search for scripts (Search's `ScriptPicker.svelte`, the script chooser's `OnlineScripts.svelte`):
  * the Workshop's scripts and those of the Library's connectors, as the one list the table shows.
  * Made while its component starts, so its effects belong to it.
  */
@@ -251,6 +251,8 @@ export class ScriptSearch {
 	/** The sources still answering. */
 	readonly pending = $derived(this.#namesIn('loading'));
 	readonly #failed = $derived(this.#namesIn('failed'));
+	/** A source couldn't be reached, which `status` says. */
+	readonly failing = $derived(this.#failed.length > 0);
 	/** Every source has answered, and none has a script to list, whatever is typed or filtered. */
 	readonly bare = $derived(
 		!!this.data &&

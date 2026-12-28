@@ -12,6 +12,7 @@
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import {
+		searchFromIn,
 		searchHref,
 		searchKindIn,
 		searchTermIn,
@@ -25,6 +26,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ImportBox from './ImportBox.svelte';
+	import { libraryConnectors } from './library-connectors.svelte.ts';
 	import { restoreScripts } from './current-script.svelte.ts';
 	import ScriptPicker from './ScriptPicker.svelte';
 	import ScriptSearchBar from './ScriptSearchBar.svelte';
@@ -51,6 +53,8 @@
 	let ai = $state<AiUse | 'any'>('any');
 
 	const scripts = $derived(kind === 'script');
+	/** A connector's Search its scripts searches it alone, without changing the Sources kept. */
+	const only = $derived(libraryConnectors.get(searchFromIn(page.url.hash)));
 
 	/** Only tags the listed items of the chosen kind carry; picks that no longer fit drop off. */
 	const shownTags = $derived(usedTags(workshopList.items, kind === 'all' ? undefined : kind));
@@ -155,6 +159,8 @@
 			{#if scripts}<ScriptSearchBar
 					part="source"
 					bind:workshop
+					{only}
+					onleaveonly={() => chooseKind('script')}
 					onfindconnectors={() => chooseKind('connector')}
 				/>{:else}<Select
 					label={t('workshop.filter.type')}
@@ -179,7 +185,7 @@
 	<ImportBox bind:this={adder} button={false} fileGuide onsaved={() => picker?.showSaved()} />
 	<ErrorBoundary area="scripts">
 		{#if scripts}
-			<ScriptPicker bind:this={picker} bind:term {workshop} />
+			<ScriptPicker bind:this={picker} bind:term {workshop} only={only?.item} />
 		{:else}
 			<WorkshopTable {filter} />
 		{/if}

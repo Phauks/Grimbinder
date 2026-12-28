@@ -164,7 +164,8 @@ test('a script of a game that isn’t here offers to convert, new or already in 
 	await expect(kept.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 	await kept.getByRole('button', { name: 'Close' }).tap();
 
-	// Imported again, it asks for a converter, and one from the Workshop can be added there.
+	// Imported again, it goes to converting, and says when there is no converter to do it.
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: [] } }));
 	const again = elsewhere.with(0, { id: '_meta', name: 'Still Water', author: 'Ana' });
 	const bring = () =>
 		page.getByLabel('Script file').setInputFiles({
@@ -173,18 +174,16 @@ test('a script of a game that isn’t here offers to convert, new or already in 
 			buffer: Buffer.from(JSON.stringify(again))
 		});
 	await bring();
-	const check = page.getByRole('dialog', { name: 'Script check' });
-	await expect(check).toContainText('None of your games has this script’s characters.');
-	await expect(check.getByTestId('converter-offers')).toBeVisible();
-	await expect(check.getByRole('button', { name: 'Convert', exact: true })).toBeDisabled();
-	await check.getByRole('button', { name: 'Cancel' }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Convert Still Water' });
+	await expect(dialog).toContainText('None of your games has this script’s characters.');
+	await expect(dialog).toContainText('No converters');
+	await expect(dialog.getByRole('button', { name: 'Convert', exact: true })).toBeDisabled();
+	await dialog.getByRole('button', { name: 'Cancel' }).tap();
 
-	// With one in the Library it converts straight away, and what it became is saved.
+	// With one in the Library it lists what changes, and what it became is saved.
 	const item = await addFile(page, 'Old Town converter', fromElsewhere);
 	await item.getByRole('button', { name: 'Close' }).tap();
 	await bring();
-	await check.getByRole('button', { name: 'Convert', exact: true }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Convert Still Water' });
 	await expect(dialog.getByTestId('convert-left-out')).toContainText('hearthkeeper');
 	await expect(dialog.getByTestId('converter-pairs').getByRole('listitem')).toHaveCount(3);
 	await dialog.getByRole('button', { name: 'Convert', exact: true }).tap();
