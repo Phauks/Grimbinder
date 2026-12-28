@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { FORUM_RULES_AT } from '#lib/core/forum/forum.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
@@ -14,6 +15,18 @@
 	 */
 	let { open = $bindable() }: { open?: boolean } = $props();
 	let busy = $state(false);
+
+	/**
+	 * The sections of the Terms about how people treat each other (Trevor, 2026-12-28: "the forum
+	 * rules should link to terms and conditions"), each named after its heading there. They open
+	 * in a tab of their own, as a half-written post may be under this.
+	 */
+	const TERMS = [
+		['not-allowed', 'forum.rules.notAllowed'],
+		['words-we-stop', 'forum.rules.words'],
+		['ask-for-removal', 'forum.rules.removal'],
+		['what-we-may-do', 'forum.rules.mayDo']
+	] as const;
 
 	async function accept() {
 		busy = true;
@@ -36,4 +49,33 @@
 	{busy}
 	acceptLabel={t('forum.rules.accept')}
 	onAccept={forumRules.asking ? () => void accept() : undefined}
-/>
+>
+	{#snippet more()}
+		<div class="terms" data-testid="forum-terms">
+			<p>{t('forum.rules.terms')}</p>
+			<ul>
+				{#each TERMS as [id, words] (id)}
+					<li>
+						<a href="{resolve('/terms')}#{id}" target="_blank" rel="noopener">{t(words)}</a>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/snippet}
+</AcceptRulesSheet>
+
+<style>
+	p,
+	ul {
+		margin: 0;
+	}
+	ul {
+		padding: 0;
+		list-style: none;
+	}
+	a {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--tap-target);
+	}
+</style>
