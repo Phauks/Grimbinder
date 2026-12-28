@@ -48,7 +48,9 @@ export interface KindFact {
 export interface KindPage {
 	/** Its own state and button (a fresh one for each page). */
 	view?: () => KindView;
-	/** Shown above About: a preview. */
+	/** A live preview, the gallery's first slide at the top of the page. */
+	preview?: Component<KindSectionProps>;
+	/** Shown above About: what there is to hear or try. */
 	above?: Component<KindSectionProps>;
 	/** Shown below About: what the item holds. */
 	below?: Component<KindSectionProps>;

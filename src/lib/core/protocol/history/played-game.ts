@@ -4,7 +4,7 @@
  * a shorter one, which names nobody (`keyedPlayed`; Trevor, 2026-12-26).
  */
 import type { GameTold } from '#lib/core/achievements/types.ts';
-import type { Alignment, CharacterId, CharacterName } from '#lib/core/data/index.ts';
+import type { Alignment, CharacterId, CharacterName, PlayerName } from '#lib/core/data/index.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 
 const PLAYED_GAME_VERSION = 1;
@@ -37,6 +37,18 @@ export interface PlayedGame {
 	 * of it once the grimoire was shared. Characters and counts, never anyone's name.
 	 */
 	told?: GameTold;
+	/**
+	 * Who else was at the table, for win rates with and against them (Trevor, 2026-12-28). The
+	 * names are what the room showed everyone; a team is only told by the shared grimoire. A key
+	 * never reads them (`keyedPlayed`).
+	 */
+	others?: PlayedWith[];
+}
+
+export interface PlayedWith {
+	name: PlayerName;
+	/** Their team as the game ended. */
+	team?: Alignment;
 }
 
 export function isPlayedGame(raw: unknown): raw is PlayedGame {

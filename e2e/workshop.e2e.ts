@@ -11,6 +11,7 @@ import {
 	type TestInfo
 } from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
+import { openManage } from './tabs.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
@@ -958,7 +959,7 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	const admin = await adminContext.newPage();
 	await signIn(admin, listedAdmin(testInfo, 6));
 	await admin.goto(itemPage);
-	await openTab(admin, 'Admin');
+	await openManage(admin);
 	await admin.getByTestId('workshop-manage').getByRole('button', { name: 'Hide' }).tap();
 	await expect(admin.getByTestId('workshop-hidden')).toBeVisible();
 
@@ -976,14 +977,14 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(admin.getByTestId('workshop-hidden')).toHaveCount(0);
 	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(200);
 
-	// Taking it down is on the Admin tab, which nobody else has (Trevor, 2026-12-25).
+	// Taking it down is under Manage, which nobody else has (Trevor, 2026-12-25).
 	await page.goto(itemPage);
 	await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
-	await expect(page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Manage', exact: true })).toHaveCount(0);
 	await author.page.reload();
 	await expect(author.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
 	await expect(author.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
-	await openTab(author.page, 'Admin');
+	await openManage(author.page);
 	await author.page.getByRole('button', { name: `Take down ${name}` }).tap();
 	const confirm = author.page.getByRole('alertdialog', { name: `Take down ${name}?` });
 	await expect(confirm.getByTestId('confirm-phrase')).toHaveText(name);
@@ -1926,10 +1927,7 @@ async function openTab(page: Page, name: string) {
 	await expect(tab.or(more).first()).toBeVisible();
 	if (await tab.isVisible()) return tab.tap();
 	await more.tap();
-	await page
-		.getByRole('dialog', { name: 'More tabs' })
-		.getByRole('button', { name: new RegExp(`^${name}`) })
-		.tap();
+	await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).tap();
 }
 
 const runName = (name: string, testInfo: TestInfo) =>
@@ -2037,7 +2035,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 // The Files tab (round 2, Trevor 2026-12-18): a version's files, looked at without downloading.
 // A rule's file opens as Inspect shows it, the raw file closed at the end (Trevor, 2026-12-25, on
 // the raw one: "Lots of weird data in here").
-test("an item's Files tab shows each kept version's file without downloading it", async ({
+test("each kept version's files open from Versions without downloading the item", async ({
 	browser,
 	page
 }) => {
@@ -2056,22 +2054,26 @@ test("an item's Files tab shows each kept version's file without downloading it"
 		'href',
 		'/scripts'
 	);
-	await openTab(page, 'Files');
+	await openTab(page, 'Versions');
 	const files = page.getByTestId('workshop-files');
+	const versions = page.getByTestId('workshop-versions');
+	const close = () => page.getByRole('dialog').last().getByRole('button', { name: 'Close' }).tap();
 	const rawFile = page.getByRole('dialog').getByRole('button', { name: 'Rule file' });
 	const text = page.getByTestId('mode-file-view');
+	await versions.getByRole('button', { name: 'View files of version 2.0' }).tap();
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
 	await expect(page.getByTestId('inspect-about')).toContainText('Whispers allowed.');
 	await expect(text).toBeHidden();
 	await rawFile.tap();
 	await expect(text).toContainText('"text": ["Whispers allowed."]');
-	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+	await close();
+	await close();
 
-	await files.getByRole('combobox', { name: 'Version' }).tap();
-	await page.getByRole('option', { name: /^Version 1\.0 / }).tap();
+	await versions.getByRole('button', { name: 'View files of version 1.0' }).tap();
 	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
-	await expect(page.getByRole('dialog')).toContainText('No talking at night.');
-	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+	await expect(page.getByRole('dialog').last()).toContainText('No talking at night.');
+	await close();
+	await close();
 	await expect(page.getByTestId('workshop-downloads')).toHaveText('0');
 
 	// A game mode opens the same way.
@@ -2091,7 +2093,8 @@ test("an item's Files tab shows each kept version's file without downloading it"
 		})
 	).body;
 	await page.goto(`/workshop/${mode.id}`);
-	await openTab(page, 'Files');
+	await openTab(page, 'Versions');
+	await versions.getByRole('button', { name: /^View files of version/ }).tap();
 	await files.getByRole('button', { name: 'View filed-mode.json' }).tap();
 	await expect(page.getByRole('dialog').locator('li[data-part="pool"]')).toBeVisible();
 });
@@ -2119,7 +2122,8 @@ test('people review an item, and change or delete their review', async ({ browse
 
 	const { page } = await signedIn(browser, 'reader');
 	await page.goto(`/workshop/${id}`);
-	await page.getByRole('button', { name: 'Review', exact: true }).tap();
+	await openTab(page, 'Reviews');
+	await page.getByRole('button', { name: 'Yes', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: `Your review of ${name}` });
 	await expect(dialog.getByRole('button', { name: 'Post review' })).toBeDisabled();
 	await dialog.getByLabel('Your review').fill('Calm first nights.');
@@ -2153,15 +2157,14 @@ test('people review an item, and change or delete their review', async ({ browse
 	expect((await post(page, `/api/workshop/items/${id}/remove-review`, { review })).status).toBe(
 		404
 	);
-	// The author sees them, with nothing to write, and hears why (Trevor, 2026-12-25: "Review
+	// The author sees them, with nothing to write, and reads why (Trevor, 2026-12-25: "Review
 	// button is unusable").
 	await author.page.goto(`/workshop/${id}`);
-	await author.page.getByRole('button', { name: 'Review', exact: true }).tap();
-	const why = 'You can’t review your own item.';
-	await expect(author.page.getByRole('status').getByText(why)).toBeVisible();
-	await expect(author.page.getByRole('dialog', { name: `Your review of ${name}` })).toHaveCount(0);
 	await openTab(author.page, 'Reviews');
-	await expect(author.page.getByTestId('workshop-cant-review')).toContainText(why);
+	await expect(author.page.getByTestId('workshop-cant-review')).toContainText(
+		'You can’t review your own item.'
+	);
+	await expect(author.page.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0);
 });
 
 test('Review signs a person in first, then opens their review', async ({
@@ -2174,7 +2177,8 @@ test('Review signs a person in first, then opens their review', async ({
 	const address = `10.${crypto.getRandomValues(new Uint8Array(3)).join('.')}`;
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': address });
 	await page.goto(`/workshop/${item.body.id as string}`);
-	await page.getByRole('button', { name: 'Review', exact: true }).tap();
+	await openTab(page, 'Reviews');
+	await page.getByRole('button', { name: 'Yes', exact: true }).tap();
 	await expect(page.getByTestId('sign-in')).toContainText('Sign in to write a review.');
 	await signInWithCode(page, `review-${crypto.randomUUID().slice(0, 12)}@example.com`);
 	await expect(page.getByRole('dialog', { name: `Your review of ${name}` })).toBeVisible();
@@ -2190,6 +2194,7 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 
 	const { page } = await signedIn(browser, 'finder');
 	await page.goto(`/workshop/${id}`);
+	await openTab(page, 'Issues');
 	await page.getByRole('button', { name: 'New issue' }).tap();
 	const writing = page.getByRole('dialog', { name: `New issue on ${name}` });
 	await writing.getByLabel('Title').fill('No count for 6 players');
@@ -2557,7 +2562,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	await openTab(helper.page, 'Versions');
 	const latest = helper.page.getByTestId('workshop-versions').getByRole('listitem').first();
 	await expect(latest).toContainText(helper.username);
-	await openTab(helper.page, 'Admin');
+	await openManage(helper.page);
 	await expect(helper.page.getByRole('button', { name: 'Collaborators' })).toBeVisible();
 	await expect(helper.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
 	expect((await post(helper.page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
@@ -2580,7 +2585,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(share).toHaveCount(0);
-	await openTab(owner.page, 'Admin');
+	await openManage(owner.page);
 	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
 	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
 	const old = people.getByRole('listitem').filter({ hasText: owner.username });
@@ -2595,7 +2600,7 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		.tap();
 	await expect(people).toHaveCount(0);
 	await expect(owner.page.getByRole('tab', { name: 'Overview' })).toBeVisible();
-	await expect(owner.page.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
+	await expect(owner.page.getByRole('button', { name: 'Manage', exact: true })).toHaveCount(0);
 	expect((await get(helper.page, `/api/workshop/items/${id}`)).body).toMatchObject({
 		item: { author: helper.username, version: V(2) },
 		role: 'owner',
@@ -2835,7 +2840,7 @@ test('a team member publishes as the team, and manages what it published', async
 
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 	await expect(page.getByRole('link', { name: team.username })).toBeVisible();
-	await openTab(page, 'Admin');
+	await openManage(page);
 	await expect(page.getByRole('button', { name: `Take down ${title}` })).toBeVisible();
 	const id = page.url().split('/').pop()!;
 	expect((await get(team.page, '/api/workshop/mine')).body.published).toMatchObject([
@@ -3003,9 +3008,9 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	// Only who works on it changes it, from its page.
 	await reader.goto(itemUrl);
 	await expect(reader.getByTestId('workshop-ai')).toContainText('AI helped create it');
-	await expect(reader.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
+	await expect(reader.getByRole('button', { name: 'Manage', exact: true })).toHaveCount(0);
 	const change = async (on: Page, use: string) => {
-		await openTab(on, 'Admin');
+		await openManage(on);
 		await on.getByRole('button', { name: 'Change AI use' }).tap();
 		const dialog = on.getByRole('dialog', { name: 'AI use' });
 		await pickOption(on, dialog.getByRole('combobox', { name: 'AI use' }), use);
@@ -3037,7 +3042,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await adminContext.close();
 	await page.reload();
 	await expect(said).toContainText('AI helped create it: rules');
-	await openTab(page, 'Admin');
+	await openManage(page);
 	await expect(page.getByRole('button', { name: 'Change AI use' })).toBeDisabled();
 	await page.goto('/library');
 	await page

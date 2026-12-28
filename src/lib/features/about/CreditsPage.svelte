@@ -1,11 +1,8 @@
 <script lang="ts">
-	import { AMBIENCE_MIXES } from '#lib/core/sound/ambience.ts';
-	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { buildInfo } from '#lib/build-info.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
-	import SoundCredits from '#lib/features/sound/SoundCredits.svelte';
 	import { licenceUrl } from './report-issue.ts';
 	import FontCredits from './FontCredits.svelte';
 	import LibraryCredits from './LibraryCredits.svelte';
@@ -33,7 +30,7 @@
 </script>
 
 <!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the icons' emoji
-     set, then the recordings' sources (plan U3). Each credit list folds away from its header,
+     set and the rest of what ships with it. Each credit list folds away from its header,
      remembered on this device (Trevor, 2026-11-05); a new list of credits joins this stack as
      another collapsible section. No affiliation notice or Community Created Content logo
      (Trevor, 2026-12-17: the app is not a Blood on the Clocktower product). -->
@@ -57,14 +54,6 @@
 	{#if !supporters || names}
 		<SectionStack edge>
 			{#if names}<SupporterCredits {names} />{/if}
-			<PageSection
-				title={t('shell.soundCredits')}
-				collapsible
-				storageKey="credits-sound"
-				count={AMBIENCE_MIXES.length + BOARD_SOUNDS.length}
-			>
-				<SoundCredits />
-			</PageSection>
 			<PageSection
 				title={t('shell.fontCredits')}
 				collapsible

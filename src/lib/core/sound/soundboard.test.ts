@@ -1,9 +1,6 @@
-import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-	BOARD_SOUNDS,
 	DEFAULT_MOMENT_SOUNDS,
-	GAME_SOUNDS,
 	MADE_SOUNDS,
 	SOUND_MOMENTS,
 	SOUND_OUTPUTS,
@@ -14,41 +11,17 @@ import {
 	parseSoundOutput,
 	peopleMoved,
 	actionsTaken,
-	boardSound,
-	boardSoundUrl,
 	isGameSound,
 	parseMomentSounds,
-	soundLoops,
 	type ActionState
 } from './soundboard.ts';
 
 describe('the soundboard sounds', () => {
-	it('are all in static/sounds/board, with nothing unused there', () => {
-		expect(new Set(readdirSync('static/sounds/board'))).toEqual(
-			new Set(BOARD_SOUNDS.map((sound) => `${sound.id}.mp3`))
-		);
-	});
-
-	it('each have their own id and name and a page to credit', () => {
-		expect(new Set(BOARD_SOUNDS.map((sound) => sound.id)).size).toBe(BOARD_SOUNDS.length);
-		expect(new Set(BOARD_SOUNDS.map((sound) => sound.name)).size).toBe(BOARD_SOUNDS.length);
-		for (const sound of BOARD_SOUNDS) expect(sound.page).toMatch(/^https:\/\//);
-	});
-
-	it('have a URL under the board sound path', () => {
-		expect(boardSoundUrl(boardSound('gallows')!)).toBe('/sounds/board/gallows.mp3');
-	});
-
-	it('are one list with the made sounds, each id once', () => {
-		expect(GAME_SOUNDS.slice(0, MADE_SOUNDS.length)).toEqual([...MADE_SOUNDS]);
-		expect(new Set(GAME_SOUNDS).size).toBe(GAME_SOUNDS.length);
-		for (const id of GAME_SOUNDS) expect(isGameSound(id)).toBe(true);
+	it('are the made ones and a pack’s, and nothing else', () => {
+		for (const id of MADE_SOUNDS) expect(isGameSound(id)).toBe(true);
+		expect(isGameSound('pack:harbour:bell')).toBe(true);
 		expect(isGameSound('gone')).toBe(false);
 		expect(isGameSound('none')).toBe(false);
-	});
-
-	it('loop only the heartbeats', () => {
-		expect(GAME_SOUNDS.filter(soundLoops)).toEqual(['heartbeat', 'fast-heartbeat']);
 	});
 
 	// Trevor, 2026-11-19: game moments are on by default; those added for sound packs
@@ -61,11 +34,11 @@ describe('the soundboard sounds', () => {
 });
 
 describe('parseMomentSounds', () => {
-	it('keeps known sounds, made or recorded, and none, and defaults anything else', () => {
+	it('keeps known sounds, made or a pack’s, and none, and defaults anything else', () => {
 		expect(
 			parseMomentSounds({
 				dusk: 'none',
-				dawn: 'hand-bell',
+				dawn: 'pack:harbour:bell',
 				execution: 'gone',
 				timeUp: 'buzzer',
 				townCall: 3
@@ -73,7 +46,7 @@ describe('parseMomentSounds', () => {
 		).toEqual({
 			...DEFAULT_MOMENT_SOUNDS,
 			dusk: 'none',
-			dawn: 'hand-bell',
+			dawn: 'pack:harbour:bell',
 			execution: DEFAULT_MOMENT_SOUNDS.execution,
 			timeUp: 'buzzer',
 			townCall: DEFAULT_MOMENT_SOUNDS.townCall

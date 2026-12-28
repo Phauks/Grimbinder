@@ -313,6 +313,7 @@ test("History counts an ended round in Imposter's own teams and roles", async ({
 	await expect(rows).toContainText('Imposter won');
 	await page.getByRole('combobox', { name: 'Game', exact: true }).tap();
 	await page.getByRole('option', { name: /^Imposter\s*1$/ }).tap();
+	await page.getByRole('tab', { name: 'Stats' }).tap();
 	const summary = page.getByRole('region', { name: 'Summary' });
 	await expect(summary).toContainText(/Imposter won\s*1/);
 	await expect(summary).toContainText(/Players won\s*0/);

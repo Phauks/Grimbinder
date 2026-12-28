@@ -35,7 +35,7 @@ import {
 	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
-import { DEFAULT_AMBIENCE, parseAmbience } from '#lib/core/sound/ambience.ts';
+import { NO_AMBIENCE, parseAmbience } from '#lib/core/sound/ambience.ts';
 import {
 	DEFAULT_MOMENT_SOUNDS,
 	parseMomentSounds,
@@ -457,8 +457,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerVibrate: true,
 	ambienceOn: false,
 	ambienceLevel: 0.6,
-	nightAmbience: DEFAULT_AMBIENCE.night,
-	dayAmbience: DEFAULT_AMBIENCE.day,
+	nightAmbience: NO_AMBIENCE,
+	dayAmbience: NO_AMBIENCE,
 	momentSounds: { ...DEFAULT_MOMENT_SOUNDS },
 	soundOutput: 'all',
 	speaker: '',
@@ -575,8 +575,8 @@ export function parsePreferences(raw: unknown): Preferences {
 			AMBIENCE_LEVEL,
 			DEFAULT_PREFERENCES.ambienceLevel
 		),
-		nightAmbience: parseAmbience('night', input.nightAmbience),
-		dayAmbience: parseAmbience('day', input.dayAmbience),
+		nightAmbience: parseAmbience(input.nightAmbience),
+		dayAmbience: parseAmbience(input.dayAmbience),
 		momentSounds: parseMomentSounds(input.momentSounds),
 		soundOutput: parseSoundOutput(input.soundOutput) ?? DEFAULT_PREFERENCES.soundOutput,
 		speaker: typeof input.speaker === 'string' && input.speaker.length <= 256 ? input.speaker : '',

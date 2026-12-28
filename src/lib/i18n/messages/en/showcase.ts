@@ -194,7 +194,7 @@ export const showcase = {
 	'showcase.almanacsLine': 'Scripts from some sites bring how to run each character.',
 	'showcase.scriptRules': 'Rules in a script',
 	'showcase.scriptRulesLine': 'Add rules to a script, on in every game that uses it.',
-	'showcase.numbers': 'Your numbers',
+	'showcase.numbers': 'Your statistics',
 	'showcase.numbersLine': 'How often your Workshop items are downloaded, day by day.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'New versions of your items, and new ones from creators you follow.',
@@ -207,7 +207,7 @@ export const showcase = {
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong with it.",
 	'showcase.itemPictures': 'Logos and pictures on items',
-	'showcase.itemPicturesLine': 'Give your Workshop item a logo and up to eight pictures.',
+	'showcase.itemPicturesLine': 'A logo and up to eight pictures, shown as a gallery.',
 	'showcase.itemCredits': 'Credits for every part',
 	'showcase.itemCreditsLine':
 		'Name everyone who made a Workshop item, down to one picture or one character’s flavour text.',

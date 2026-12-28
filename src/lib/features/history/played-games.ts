@@ -69,6 +69,12 @@ export function playedGameOf(
 	const name = script.entries.flatMap((e) =>
 		e.kind === 'custom' && e.character.id === role?.characterId ? [e.character.name] : []
 	)[0];
+	// The grimoire told their teams, so what the room shows never replaces it.
+	const others = before?.others?.some((o) => o.team)
+		? before.others
+		: table.seats.flatMap((s) =>
+				s.seatId !== me.seatId && !s.notInPlay && s.playerName ? [{ name: s.playerName }] : []
+			);
 	return {
 		playedVersion: 1,
 		gameId,
@@ -89,7 +95,8 @@ export function playedGameOf(
 						...(role?.characterId ? { characterId: role.characterId } : {}),
 						...(name ? { character: name } : {}),
 						...(role?.alignment ? { alignment: role.alignment } : {})
-					}
+					},
+		...(others.length ? { others } : {})
 	};
 }
 
@@ -203,8 +210,14 @@ export async function keepShared(
 	const alignment = alignmentOf(game, seatId);
 	const character = characters.get(characterId)?.name;
 	const now = known(gameId) ?? before;
+	const others = game.seating.flatMap((id) => {
+		const { playerName: name, notInPlay } = game.seats[id];
+		const team = alignmentOf(game, id);
+		return id !== seatId && !notInPlay && name ? [{ name, ...(team ? { team } : {}) }] : [];
+	});
 	put({
 		...now,
+		...(others.length ? { others } : {}),
 		told: toldByGrimoire(grimoire, now, seatId, data),
 		me: {
 			seatId,

@@ -13,7 +13,7 @@ import {
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
-import { DEFAULT_AMBIENCE, type AmbienceScene } from '#lib/core/sound/ambience.ts';
+import { NO_AMBIENCE, type AmbienceScene } from '#lib/core/sound/ambience.ts';
 import { skipsSound } from '#lib/core/sound/sound-tags.ts';
 import { SOUND_MOMENTS, type SoundMoment } from '#lib/core/sound/soundboard.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -64,9 +64,8 @@ class SoundPacks {
 		const { momentSounds, dayAmbience, nightAmbience } = preferences.current;
 		const lost = (id: string) => parsePackSoundId(id)?.pack === pack.id && !this.sound(id);
 		const music = packMusic(pack);
-		if (lost(dayAmbience)) preferences.update({ dayAmbience: music.day ?? DEFAULT_AMBIENCE.day });
-		if (lost(nightAmbience))
-			preferences.update({ nightAmbience: music.night ?? DEFAULT_AMBIENCE.night });
+		if (lost(dayAmbience)) preferences.update({ dayAmbience: music.day ?? NO_AMBIENCE });
+		if (lost(nightAmbience)) preferences.update({ nightAmbience: music.night ?? NO_AMBIENCE });
 		const gone = SOUND_MOMENTS.filter((moment) => lost(momentSounds[moment]));
 		if (!gone.length) return;
 		const named = packMoments(pack);

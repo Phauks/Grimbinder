@@ -515,6 +515,7 @@ test('after End game a phone rates the game in half stars and sends accolades', 
 	// The feedback stays with the script too (Trevor, 2026-10-20): History's Scripts table
 	// rates First Round from its games, and the rating opens their feedback.
 	await page.goto('/history');
+	await page.getByRole('tab', { name: 'Stats' }).tap();
 	// The game's own stats (Trevor, 2026-12-18): its name in By game picks it.
 	await page
 		.getByTestId('history-games')
@@ -824,7 +825,9 @@ test("a game played on a phone is in that phone's own History, with its story", 
 	// Nothing is kept while the game goes on.
 	const history = await phoneContext.newPage();
 	await history.goto('/history');
-	await expect(history.getByRole('combobox', { name: 'Your part' })).toHaveText('As Storyteller');
+	await expect(
+		history.getByRole('radio', { name: 'As Storyteller', includeHidden: true })
+	).toBeChecked();
 
 	await page.goto(board);
 	await page.getByRole('button', { name: /^Seat 1:/ }).tap();
@@ -844,7 +847,7 @@ test("a game played on a phone is in that phone's own History, with its story", 
 	await expect(phone.getByTestId('join-status')).toHaveText('Game over: Good won');
 
 	// With no games of their own to run, History opens on the games they played in.
-	const row = history.getByTestId('played-games').getByRole('listitem');
+	const row = history.getByTestId('played-game');
 	await expect(async () => {
 		await history.reload();
 		await expect(row).toHaveCount(1, { timeout: 2_000 });
@@ -875,6 +878,11 @@ test("a game played on a phone is in that phone's own History, with its story", 
 		'Good won'
 	);
 	await history.keyboard.press('Escape');
+
+	// How often they won is on the other tab (Trevor, 2026-12-28).
+	await history.getByRole('tab', { name: 'Stats' }).tap();
+	await expect(history.getByTestId('played-summary')).toContainText(/You won\s*1\s*\(100%\)/);
+	await history.getByRole('tab', { name: 'Games' }).tap();
 
 	// Deleted from this phone, with a question first.
 	await row.getByRole('button', { name: /^Delete/ }).tap();
