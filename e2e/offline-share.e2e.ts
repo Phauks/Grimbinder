@@ -93,8 +93,9 @@ test('Join game opens though the connection dropped as it loaded', async ({ page
 		dropped();
 	});
 	await page.goto('/join');
+	// The page can show before it asks for the data: it stays once that ask has failed too.
+	await expect.poll(() => failed, { timeout: 20_000 }).toBeGreaterThan(0);
 	await expect(page.getByRole('button', { name: 'Scan a code' })).toBeVisible({ timeout: 20_000 });
-	expect(failed).toBeGreaterThan(0);
 });
 
 test('a long script goes across as an animated code', async ({ page, browser }, testInfo) => {
