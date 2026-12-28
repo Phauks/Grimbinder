@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
+	import type { SkyAsks } from '#lib/core/backgrounds/sky.ts';
 	import MovingBackdrop from './moving/MovingBackdrop.svelte';
 
 	/**
@@ -22,9 +23,19 @@
 		 * cover's logo and text stand out on any background (Trevor, 2026-11-16: option C).
 		 */
 		cover?: boolean;
+		/** A preview's asks for a strike or a shooting star now (LayeredPreview). */
+		asked?: SkyAsks;
 	}
 
-	let { url, layers, own = false, vignette, contained = false, cover = false }: Props = $props();
+	let {
+		url,
+		layers,
+		own = false,
+		vignette,
+		contained = false,
+		cover = false,
+		asked
+	}: Props = $props();
 	const drawn = $derived(!!(url || layers));
 </script>
 
@@ -38,7 +49,7 @@
 		style:background-image={`url("${url}")`}
 	></div>
 {:else if layers}
-	<MovingBackdrop {layers} {own} {contained} {cover} />
+	<MovingBackdrop {layers} {own} {contained} {cover} {asked} />
 {/if}
 {#if cover && drawn}
 	<div class="dim" data-testid="cover-dim" aria-hidden="true"></div>

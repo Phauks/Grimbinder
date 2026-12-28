@@ -2,21 +2,13 @@
 import { APP_NAME } from '#lib/core/brand.ts';
 import {
 	MAX_PROMO_CODES,
-	PROMO_WORD,
 	readAppPath,
 	readPromoSettings,
-	type PromoMake,
 	type PromoSettings
 } from '#lib/core/promo/promo.ts';
 import type { Reward, RewardKind } from '#lib/core/promo/rewards.ts';
 import { dayKey, startOf } from '#lib/features/schedule/schedule-when.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-
-export type MakeOf<K extends PromoMake['kind']> = Extract<PromoMake, { kind: K }>;
-export const blankMake = {
-	separate: (): MakeOf<'separate'> => ({ kind: 'separate', start: '', length: 12, count: 50 }),
-	shared: (): MakeOf<'shared'> => ({ kind: 'shared', word: '' })
-};
 
 /** The last moment of a day (`YYYY-MM-DD`) on this device, so what ends that day still has it. */
 export const endOfDay = (day: string): number => startOf(day, 24 * 60) - 1;
@@ -26,7 +18,7 @@ export const dayOf = (at: number): string => dayKey(new Date(at));
 export function blankSettings(now: number): PromoSettings {
 	return {
 		name: '',
-		make: blankMake.separate(),
+		make: { kind: 'separate', count: 50 },
 		gives: [blankReward('pro')],
 		choose: false,
 		uses: 1,
@@ -57,12 +49,11 @@ export function blankSettings(now: number): PromoSettings {
 	};
 }
 
-/** The same settings for a new code, from today; a shared word is one code's alone. */
+/** The same settings for a new code, from today. */
 export function likeSettings(settings: PromoSettings, now: number): PromoSettings {
-	const { make, until } = settings;
+	const { until } = settings;
 	return {
 		...settings,
-		make: make.kind === 'shared' ? blankMake.shared() : make,
 		from: startOfDay(dayOf(now)),
 		until: until !== null && until > now ? until : null
 	};
@@ -88,11 +79,6 @@ export function whatsWrong(s: PromoSettings): { tab: EditorTab; words: string } 
 	const wrong = (tab: EditorTab, words: string) => ({ tab, words });
 	if (!s.gives.length) return wrong('gives', t('codes.wrong.gives'));
 	if (!s.name.trim()) return wrong('code', t('codes.wrong.name'));
-	if (s.make.kind === 'shared' && !readPromoSettings({ ...s, make: s.make })) {
-		const { length } = s.make.word;
-		if (length < PROMO_WORD.min || length > PROMO_WORD.max)
-			return wrong('code', t('codes.wrong.word', PROMO_WORD));
-	}
 	if (s.make.kind === 'separate' && !(s.make.count >= 1 && s.make.count <= MAX_PROMO_CODES))
 		return wrong('code', t('codes.wrong.count', { max: MAX_PROMO_CODES }));
 	if (s.until !== null && s.until <= s.from) return wrong('limits', t('codes.wrong.dates'));

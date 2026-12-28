@@ -2,13 +2,12 @@ import { promoLink, shownCode, type PromoDetails } from '#lib/core/promo/promo.t
 
 /** Every code of a batch with its link and how often it was used, as a spreadsheet reads it. */
 export function codeList(
-	{ codes, settings }: Pick<PromoDetails, 'codes' | 'settings'>,
+	{ codes }: Pick<PromoDetails, 'codes'>,
 	origin: string,
 	headings: readonly string[]
 ): string {
-	const start = settings.make.kind === 'separate' ? settings.make.start : undefined;
 	const rows = codes.map(({ code, used }) => [
-		shownCode(code, start),
+		shownCode(code),
 		promoLink(origin, code),
 		String(used)
 	]);

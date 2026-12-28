@@ -15,6 +15,7 @@ import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 import type { StoredLogLine } from '#lib/core/protocol/admin/act-protocol.ts';
 import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from '#lib/core/protocol/account/account-id.ts';
+import type { TeamRole } from '#lib/core/protocol/admin/team-protocol.ts';
 import type { Closing } from '#lib/core/protocol/account/closing.ts';
 import type { Suspension } from '#lib/core/protocol/account/notices.ts';
 
@@ -39,8 +40,8 @@ export interface AdminAccount {
 	devices: number;
 	/** When any of them was last used; undefined with none signed in. */
 	lastSeenAt?: number;
-	/** On the team (admin/team-protocol.ts). */
-	admin: boolean;
+	/** Its role on the team (admin/team-protocol.ts); absent off it. */
+	role?: TeamRole;
 	/** Has Pro now, paid for or given. */
 	pro: boolean;
 	/** The Pro an admin gave it, while it lasts. */
@@ -94,7 +95,11 @@ export function sortAdminAccounts(accounts: readonly AdminAccount[]): AdminAccou
 }
 
 /** The columns of the admins' table of accounts (Trevor, 2026-11-12: a table like Live games). */
-export type AdminAccountColumn = 'email' | 'username' | 'type' | 'devices' | 'lastUsed' | 'since';
+export type AdminAccountColumn =
+	'email' | 'username' | 'role' | 'plan' | 'devices' | 'lastUsed' | 'since';
+
+/** Higher holds more rights; none is 0. */
+const ROLE_RANK: Record<TeamRole, number> = { moderator: 1, admin: 2, owner: 3 };
 
 /** What a column sorts by: text in reading order, numbers and times by size. */
 function sortValue(account: AdminAccount, column: AdminAccountColumn): string | number {
@@ -103,8 +108,10 @@ function sortValue(account: AdminAccount, column: AdminAccountColumn): string | 
 			return account.email;
 		case 'username':
 			return account.username ?? '';
-		case 'type':
-			return (account.admin ? 2 : 0) + (account.pro ? 1 : 0);
+		case 'role':
+			return account.role ? ROLE_RANK[account.role] : 0;
+		case 'plan':
+			return account.pro ? 1 : 0;
 		case 'devices':
 			return account.devices;
 		case 'lastUsed':
@@ -131,7 +138,7 @@ export function orderAdminAccounts(
 	});
 }
 
-/** A column's first direction: the newest, busiest and admins first; text from A. */
+/** A column's first direction: the newest, busiest, team and Pro first; text from A. */
 export function firstAdminAccountDirection(column: AdminAccountColumn): 'ascending' | 'descending' {
 	return column === 'email' || column === 'username' ? 'ascending' : 'descending';
 }

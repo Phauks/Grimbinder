@@ -6,7 +6,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import type { BackgroundChoice } from './backgrounds.ts';
-	import BoardBackdrop from './BoardBackdrop.svelte';
+	import LayeredPreview from './LayeredPreview.svelte';
 
 	/**
 	 * "Customise" for a background made of layers (M201): under the background tiles, whose changes
@@ -47,7 +47,7 @@
 <Dialog bind:open title={`Customise ${draft?.name ?? ''}`} size="full">
 	{#snippet aside()}
 		<div class="preview" data-testid="background-preview">
-			{#if draft}<BoardBackdrop contained layers={draft.list.shown} />{/if}
+			{#if draft}<LayeredPreview layers={draft.list.shown} />{/if}
 		</div>
 	{/snippet}
 	{#if draft}

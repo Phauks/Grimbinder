@@ -85,10 +85,10 @@ describe('admin routes', () => {
 			username: 'Target',
 			devices: 1,
 			hasProfile: false,
-			admin: false,
 			pro: false
 		});
-		expect((await list()).find((a) => a.id === admin.id)?.admin).toBe(true);
+		expect((await list()).find((a) => a.id === target.id)).not.toHaveProperty('role');
+		expect((await list()).find((a) => a.id === admin.id)?.role).toBe('admin');
 		await goPro(target);
 		expect((await list()).find((a) => a.id === target.id)?.pro).toBe(true);
 		expect(await target.session()).toMatchObject({ admin: false, pro: true });

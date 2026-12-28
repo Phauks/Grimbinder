@@ -77,3 +77,19 @@ export function stepSky(
 	if (along > 1) sky.meteorStart = -1;
 	sky.meteor[3] = along > 1 ? -1 : along;
 }
+
+/** What someone has asked a preview to show now: each count goes up by one for each ask. */
+export interface SkyAsks {
+	lightning: number;
+	meteors: number;
+}
+
+/** Brings the next strike to now, or to the soonest it may come after the last one. */
+export function strikeSoon(sky: Sky): void {
+	sky.nextStrike = Math.max(sky.t, sky.strike + LEAST_BETWEEN_STRIKES);
+}
+
+/** Brings the next shooting star to now; one already flying finishes first. */
+export function meteorSoon(sky: Sky): void {
+	sky.nextMeteor = sky.t;
+}

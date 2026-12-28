@@ -3,7 +3,13 @@
 	// layers are drawn together, and each layer of particles or picture on its own between them.
 	import { T, useTask } from '@threlte/core';
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
-	import { startSky, stepSky } from '#lib/core/backgrounds/sky.ts';
+	import {
+		meteorSoon,
+		startSky,
+		stepSky,
+		strikeSoon,
+		type SkyAsks
+	} from '#lib/core/backgrounds/sky.ts';
 	import { useClock } from '../gl/clock.ts';
 	import { isSmooth, skyUniforms } from '../gl/layer-shader.ts';
 	import ParticleLayer from './ParticleLayer.svelte';
@@ -11,7 +17,7 @@
 	import ShaderLayer from './ShaderLayer.svelte';
 	import SmoothLayers from './SmoothLayers.svelte';
 
-	let { layers }: { layers: readonly Layer[] } = $props();
+	let { layers, asked }: { layers: readonly Layer[]; asked?: SkyAsks } = $props();
 	const clock = useClock();
 	const sky = skyUniforms();
 
@@ -30,9 +36,19 @@
 		Number(layers.find((l) => l.kind === kind)?.params.perMinute ?? 0);
 
 	const now = startSky(clock.t);
+	/** The asks already answered. */
+	const answered = { lightning: 0, meteors: 0 };
 	useTask(
 		() => {
 			sky.uTime.value = clock.t;
+			if (asked && asked.lightning !== answered.lightning) {
+				answered.lightning = asked.lightning;
+				strikeSoon(now);
+			}
+			if (asked && asked.meteors !== answered.meteors) {
+				answered.meteors = asked.meteors;
+				meteorSoon(now);
+			}
 			stepSky(now, clock.t, aMinute('lightning'), aMinute('meteors'));
 			sky.uFlash.value.set(now.lit, now.bolt, now.at, now.shape);
 			sky.uMeteor.value.set(...now.meteor);
