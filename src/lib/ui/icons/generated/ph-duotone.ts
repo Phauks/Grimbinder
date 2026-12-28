@@ -287,6 +287,7 @@ import ph_swap_duotone from '~icons/ph/swap-duotone';
 import ph_tag_duotone from '~icons/ph/tag-duotone';
 import ph_tag_simple_duotone from '~icons/ph/tag-simple-duotone';
 import ph_terminal_window_duotone from '~icons/ph/terminal-window-duotone';
+import ph_test_tube_duotone from '~icons/ph/test-tube-duotone';
 import ph_text_aa_duotone from '~icons/ph/text-aa-duotone';
 import ph_text_align_left_duotone from '~icons/ph/text-align-left-duotone';
 import ph_text_t_duotone from '~icons/ph/text-t-duotone';
@@ -619,6 +620,7 @@ const icons: IconMap = {
 	'ph:tag-duotone': ph_tag_duotone,
 	'ph:tag-simple-duotone': ph_tag_simple_duotone,
 	'ph:terminal-window-duotone': ph_terminal_window_duotone,
+	'ph:test-tube-duotone': ph_test_tube_duotone,
 	'ph:text-aa-duotone': ph_text_aa_duotone,
 	'ph:text-align-left-duotone': ph_text_align_left_duotone,
 	'ph:text-t-duotone': ph_text_t_duotone,

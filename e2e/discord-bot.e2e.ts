@@ -75,7 +75,7 @@ test('an owner adds the bot from its page, then chooses its channel on the group
 
 	await signIn(page, listedAdmin(testInfo, 20));
 	const discord = await pretendGroup(page);
-	await goTo(page, 'Admin', 'Discord Bot');
+	await goTo(page, 'Alpha', 'Discord Bot');
 	await expect(page).toHaveURL(/\/discord$/);
 	await page.getByRole('button', { name: 'Add to Discord' }).tap();
 	await expect(page).toHaveURL(/\/about$/);

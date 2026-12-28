@@ -14,7 +14,7 @@ import {
 
 const MINUTE = 60_000;
 const NOW = 1_800_000_000_000;
-const asked: MaintenanceRequest = { startsIn: 15, takes: 45, games: 'pause', message: 'Déjà vu' };
+const asked: MaintenanceRequest = { starts: 15, takes: 45, games: 'pause', message: 'Déjà vu' };
 
 describe('the stored plan', () => {
 	it('is closed by anything written there, even by hand', () => {
@@ -41,7 +41,7 @@ describe('changing it', () => {
 	const before: MaintenancePlan = { startsAt: NOW, backAt: NOW + 45 * MINUTE, games: 'finish' };
 	const later = NOW + 40 * MINUTE;
 
-	it('never moves its start, and counts the time it takes from now', () => {
+	it('never moves its start once on, and counts the time it takes from now', () => {
 		expect(planFrom({ ...asked, takes: 30, message: '' }, before, later)).toEqual({
 			startsAt: NOW,
 			backAt: later + 30 * MINUTE,
@@ -52,6 +52,33 @@ describe('changing it', () => {
 	it('keeps when it should be back, or stops saying', () => {
 		expect(planFrom({ ...asked, takes: 'keep' }, before, later).backAt).toBe(before.backAt);
 		expect(planFrom({ ...asked, takes: null }, before, later).backAt).toBeUndefined();
+	});
+});
+
+describe('scheduling it for a date and time', () => {
+	const DAY = 24 * 60 * MINUTE;
+	const at = NOW + 3 * DAY;
+	const plan = planFrom({ ...asked, starts: { at } }, undefined, NOW);
+
+	it('starts then, and takes as long as said from then', () => {
+		expect([plan.startsAt, plan.backAt]).toEqual([at, at + 45 * MINUTE]);
+		expect(maintenanceAt(plan, NOW).startsIn).toBe(3 * DAY);
+	});
+
+	it('stays, or moves with the time it takes, until it is on', () => {
+		const keep = { ...asked, takes: 'keep', starts: 'keep' } as const;
+		expect(planFrom(keep, plan, NOW + DAY)).toEqual(plan);
+		const moved = planFrom({ ...keep, starts: { at: at + DAY } }, plan, NOW + DAY);
+		expect([moved.startsAt, moved.backAt]).toEqual([at + DAY, at + DAY + 45 * MINUTE]);
+		expect(planFrom({ ...keep, starts: 0 }, plan, NOW + DAY).startsAt).toBe(NOW + DAY);
+		expect(planFrom({ ...keep, starts: { at: at + DAY } }, plan, at).startsAt).toBe(at);
+	});
+
+	it('is now when that time has passed, and never more than a year ahead', () => {
+		const start = (when: number) =>
+			planFrom({ ...asked, starts: { at: when } }, undefined, NOW).startsAt;
+		expect(start(NOW - MINUTE)).toBe(NOW);
+		expect(start(Number.MAX_VALUE)).toBe(NOW + 365 * DAY);
 	});
 });
 
@@ -78,9 +105,14 @@ it('is never told by an answer a browser may keep', () => {
 });
 
 it('takes only what the page offers', () => {
-	expect(parseMaintenanceRequest(asked)).toEqual(asked);
+	for (const starts of [15, 'keep', { at: NOW }] as const) {
+		expect(parseMaintenanceRequest({ ...asked, starts })).toEqual({ ...asked, starts });
+	}
 	for (const wrong of [
-		{ startsIn: 7 },
+		{ starts: 7 },
+		{ starts: null },
+		{ starts: { at: '9' } },
+		{ starts: { at: -1 } },
 		{ takes: 1 },
 		{ takes: undefined },
 		{ games: 'end' },

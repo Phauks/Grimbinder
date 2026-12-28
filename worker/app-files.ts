@@ -10,6 +10,7 @@ import {
 	APP_UPDATE_PATH,
 	APP_VERSION_HEADER,
 	APP_VERSIONS_PATH,
+	appFileName,
 	appFilePath,
 	isAppVersion,
 	isNewer,
@@ -17,7 +18,6 @@ import {
 	type AppFile,
 	type AppVersion
 } from '../src/lib/core/protocol/app-files.ts';
-import { BRAND } from '../src/lib/core/brand.ts';
 import { publicSigningKey, signFile } from './app-signing.ts';
 import { fromWorkflow } from './github-proof.ts';
 import { noStore, text } from './http.ts';
@@ -114,7 +114,7 @@ export async function handleAppFiles(
 			request,
 			env.BUILD_FILES,
 			past(one, version),
-			`${BRAND.fileSlug}-${version}.${APP_FILES[one]}`,
+			appFileName(one, version),
 			() => ({ [APP_VERSION_HEADER]: version })
 		);
 	if (!file && !asked) return undefined;
@@ -124,7 +124,7 @@ export async function handleAppFiles(
 			request,
 			env.BUILD_FILES,
 			stored(file),
-			`${BRAND.fileSlug}.${APP_FILES[file]}`,
+			appFileName(file),
 			({ version = '' }) => ({ [APP_VERSION_HEADER]: version })
 		);
 	if (request.method !== 'GET') return text('Method not allowed', 405);
