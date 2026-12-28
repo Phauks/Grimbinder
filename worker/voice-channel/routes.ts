@@ -1,11 +1,10 @@
 /**
- * The way into a group's voice channels, under `/api/messages` (messages/routes.ts, which has
- * checked who asks): only for people who said yes to the group's chat. A channel is named in the
- * request's body; its socket is at an address that says nothing of the group.
+ * The way into a group's voice channels and a Workshop item's own call, under `/api/messages`
+ * (messages/routes.ts, which has checked who asks): only for people who said yes to the group's
+ * chat, or work on the item. A channel is named in the request's body; its socket is at an
+ * address that says nothing of the group or the item.
  */
 import {
-	groupOfChat,
-	groupChatId,
 	VOICE_JOIN_API,
 	VOICE_NOW_API,
 	voiceSocketApi,
@@ -16,6 +15,7 @@ import { fail, friendBook, json, type BookEnv } from '../friends/routes.ts';
 import type { MessagesRoutesEnv } from '../messages/lines.ts';
 import { withAccount } from '../room-accounts.ts';
 import { channelAt, channelNamed } from './look.ts';
+import { callsIn } from './place.ts';
 
 /** Opens a device's socket to the channel at `path`; undefined for any other path. */
 export async function voiceSocket(
@@ -28,7 +28,7 @@ export async function voiceSocket(
 	return channelAt(env, at).fetch(await withAccount(request, env));
 }
 
-/** Joining a channel, or who is in a group's now, for `me`; undefined for any other path. */
+/** Joining a call, or who is in a group's or an item's now, for `me`; undefined for any other path. */
 export async function voiceAsked(
 	env: MessagesRoutesEnv & BookEnv,
 	me: string,
@@ -37,8 +37,7 @@ export async function voiceAsked(
 ): Promise<Response | undefined> {
 	if (path !== VOICE_JOIN_API && path !== VOICE_NOW_API) return undefined;
 	const chat = typeof body.chat === 'string' ? body.chat : '';
-	const code = groupOfChat(chat);
-	const mine = code ? ((await env.DATA?.voiceChannels(me, groupChatId(code))) ?? []) : [];
+	const mine = await callsIn(env, me, chat);
 	if (path === VOICE_JOIN_API) {
 		if (!mine.includes(chat)) return fail(404, 'Not found');
 		const id = env.VOICE_CHANNELS.idFromName(chat);

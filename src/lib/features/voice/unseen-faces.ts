@@ -16,6 +16,8 @@ export class UnseenFaces {
 	#opening = false;
 	#offScreen: string[] = [];
 	#noScreen = false;
+	/** No page here has a place for the shared screen (a voice channel's call goes on on every one). */
+	#noStage = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#said = '';
 	/** Tells the room, when this device is in the call. */
@@ -72,6 +74,13 @@ export class UnseenFaces {
 		this.#update(0);
 	}
 
+	/** Nothing on this page would show a shared screen, or something would again. */
+	screenHidden(hidden: boolean): void {
+		if (this.#noStage === hidden) return;
+		this.#noStage = hidden;
+		this.#update(UNSEEN_MS);
+	}
+
 	/** The room knows nothing of this device's new session: told again. */
 	joined(): void {
 		this.#said = '';
@@ -99,7 +108,7 @@ export class UnseenFaces {
 			type: 'voice-unseen',
 			speakers: this.#offScreen.filter((id) => id !== but).sort(),
 			...(this.#slow && { faces: true }),
-			...(this.#noScreen && { screen: true })
+			...((this.#noScreen || this.#noStage) && { screen: true })
 		};
 	}
 }

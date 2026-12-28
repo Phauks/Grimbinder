@@ -15,11 +15,10 @@ import {
 	type ChannelPerson,
 	type ChannelServerMessage
 } from '../../src/lib/core/sync/voice-channel.ts';
-import { chatAndChannel } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
 import { isAdult, userStub } from '../account/objects.ts';
 import { DeviceSockets } from '../device-sockets.ts';
 import { friendBook } from '../friends/routes.ts';
-import { lineOf, tellAll, type MessagesRoutesEnv } from '../messages/lines.ts';
+import { lineOf } from '../messages/lines.ts';
 import { accountSockets, requestAccount } from '../room-accounts.ts';
 import type { RoomEnv } from '../room-env.ts';
 import { closeSocket, sendText, type Attachment } from '../room-sockets.ts';
@@ -28,8 +27,9 @@ import { loadModeration } from '../room-voice-moderation.ts';
 import { restCameras } from '../room-voice-rest.ts';
 import { voiceBudget } from '../voice-budget.ts';
 import { camerasOn, facesFor, facesSeenBy, roomOfPeople, speakerId } from './people.ts';
+import { placeFor, tellOfCall, type CallPlacesEnv } from './place.ts';
 
-export type VoiceChannelEnv = RoomEnv & MessagesRoutesEnv;
+export type VoiceChannelEnv = RoomEnv & CallPlacesEnv;
 
 const KEY = 'channel';
 /** Longer than any of the call's own messages (room-voice-protocol.ts MAX_ANSWER). */
@@ -38,7 +38,7 @@ const MAX_MESSAGE = 256 * 1024;
 const TELL_AFTER_MS = 1000;
 
 interface Kept {
-	/** The channel's id (channelId). */
+	/** The channel's id (channelId), or a Workshop item's call's (itemCallId). */
 	channel: string;
 	/** Makes speaker ids nobody can trace to an account; new each time the channel is empty. */
 	salt: string;
@@ -50,14 +50,14 @@ interface Kept {
 }
 
 /**
- * One voice channel of a group while someone is in it (core/sync/voice-channel.ts), named by the
- * channel's id. It runs a game room's own call for them, with nothing else of a room: what a
+ * One voice channel of a group, or the call of a Workshop item's people (place.ts), while someone
+ * is in it (core/sync/voice-channel.ts), named by the channel's id. It runs a game room's own call for them, with nothing else of a room: what a
  * device may say is an allow-list, and there is no Storyteller, recording, stream, chat or code.
  * It keeps who is in it only while they are, and is deleted a minute after the last one leaves.
  */
 export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 	private readonly sockets = new DeviceSockets(this.ctx, this.env);
-	/** The group's apps are about to be told that who is here changed. */
+	/** The apps of whoever may see it are about to be told that who is here changed. */
 	private telling = false;
 	private readonly host: voice.VoiceHost = {
 		ctx: this.ctx,
@@ -93,7 +93,7 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		return roomOfPeople(people, camerasOn(people, await voice.loadSfu(this.ctx)));
 	}
 
-	/** Someone in the group's chat is about to come to `channel`, as its route has checked. */
+	/** Someone who may is about to come to `channel`, as its route has checked. */
 	async open(channel: string): Promise<void> {
 		if (await this.kept()) return;
 		const kept: Kept = { channel, salt: crypto.randomUUID(), people: [], spokeAt: Date.now() };
@@ -126,7 +126,7 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		const opened = await this.kept();
 		if (!opened) return 'gone';
 		const [place, profile, apart, { level }, id] = await Promise.all([
-			this.env.DATA?.voicePlace(opened.channel),
+			placeFor(this.env, opened.channel, [account]),
 			userStub(this.env, account).profile(),
 			friendBook(this.env, account).apart(),
 			voiceBudget(this.host.env),
@@ -240,19 +240,17 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		await this.follow(kept);
 		if (this.telling) return;
 		this.telling = true;
-		this.ctx.waitUntil(this.tellGroup(kept.channel));
+		this.ctx.waitUntil(this.tellOthers(kept.channel));
 	}
 
-	private async tellGroup(channel: string): Promise<void> {
+	private async tellOthers(channel: string): Promise<void> {
 		await scheduler.wait(TELL_AFTER_MS);
 		this.telling = false;
-		const { chat } = chatAndChannel(channel);
 		try {
-			const to = (await this.env.DATA?.voiceReaders(chat)) ?? [];
-			await tellAll(this.env, { to, event: { type: 'voice', chat } });
+			await tellOfCall(this.env, channel);
 		} catch (error) {
-			// They see it when they next open the group.
-			console.error('Voice channel: its group was not told', String(error));
+			// They see it when they next open the group or the item.
+			console.error('Voice channel: nobody was told', String(error));
 		}
 	}
 
@@ -324,12 +322,16 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 
 	/**
 	 * Looks again at who may be here and who may meet: someone here blocked someone, left the
-	 * group, was suspended, or the channel changed. Also run every minute, for anything missed.
+	 * group or the item, was suspended, or the channel changed. Also run every minute, for anything missed.
 	 */
 	async look(): Promise<void> {
 		const kept = await this.kept();
 		if (!kept?.people.length) return;
-		const place = await this.env.DATA?.voicePlace(kept.channel);
+		const place = await placeFor(
+			this.env,
+			kept.channel,
+			kept.people.map((each) => each.account)
+		);
 		const looks = await Promise.all(
 			kept.people.map(async ({ account }) => {
 				const [apart, profile] = await Promise.all([

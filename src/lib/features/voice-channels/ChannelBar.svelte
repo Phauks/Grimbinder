@@ -1,17 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { itemOfCall } from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { chatPath } from '#lib/core/sync/message-push.ts';
+	import { draftHash } from '#lib/features/drafts/draft-link.ts';
 	import { YOU } from '#lib/features/voice/call-faces.ts';
-	import CallControls from '#lib/features/voice/CallControls.svelte';
-	import { screensHere } from '#lib/features/voice/call-screen.svelte.ts';
 	import { showGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { channelCall, type ChannelPlace } from './channel-call.svelte.ts';
+	import ChannelButtons from './ChannelButtons.svelte';
 	import ChannelFaces from './ChannelFaces.svelte';
-	import ShareScreen from './ShareScreen.svelte';
 
 	/**
 	 * The voice channel this device is in, on every page: which one, who is there, and its
@@ -29,6 +28,13 @@
 	// svelte-ignore state_referenced_locally
 	showGameCall(held);
 
+	/** Back to the channel, or to the editor of the item whose people talk. */
+	const href = $derived.by(() => {
+		const item = itemOfCall(place.channel);
+		return item
+			? resolve('/build-game') + draftHash(item)
+			: resolve('/') + chatPath(place.channel).slice(1);
+	});
 	const speaking = $derived(
 		call.speaking.map((id) => channelCall.people[id === YOU ? (call.you ?? '') : id]?.username)
 	);
@@ -43,7 +49,7 @@
 	data-testid="channel-bar"
 >
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, then its hash -->
-	<a href={resolve('/') + chatPath(place.channel).slice(1)}>
+	<a {href}>
 		<span class="mark" data-in={call.status === 'in' || undefined}><Icon name="sound" /></span>
 		<span class="words">
 			<span class="name">{place.name}</span>
@@ -52,15 +58,7 @@
 		{#if !foot}<ChannelFaces people={Object.values(channelCall.people)} {speaking} most={2} />{/if}
 	</a>
 	<div class="buttons">
-		<CallControls {call} react={false} />
-		{#if !foot && screensHere()}<ShareScreen {call} />{/if}
-		<IconButton
-			outlined
-			icon="callLeave"
-			label={t('voice-channels.leave')}
-			data-testid="channel-leave"
-			onclick={() => channelCall.leave()}
-		/>
+		<ChannelButtons {call} screen={!foot} />
 	</div>
 </section>
 

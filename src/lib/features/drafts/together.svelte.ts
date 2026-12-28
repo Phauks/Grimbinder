@@ -98,6 +98,8 @@ export class Together {
 			refused(reason: DraftRefusal): void;
 			ended(why: DraftEnd): void;
 			published(version: number, by: string): void;
+			/** Who is in the call of the people on `item` may have changed. */
+			called(item: string): void;
 		}
 	) {}
 
@@ -197,6 +199,7 @@ export class Together {
 				this.reads = message.reads === true;
 				this.online = true;
 				this.#wait = FIRST_WAIT_MS;
+				this.tell.called(this.item!);
 				this.#show();
 				this.#say(this.#here);
 				for (const change of this.#copy!.waiting) this.#say({ type: 'edit', ...change });
@@ -220,6 +223,8 @@ export class Together {
 				this.from = message.version;
 				this.newest = Math.max(this.newest, message.version);
 				return this.tell.published(message.version, message.by);
+			case 'call':
+				return this.tell.called(this.item!);
 		}
 	}
 

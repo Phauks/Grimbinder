@@ -113,7 +113,8 @@ export function worksOnItem(
 		kind: row.kind as WorkshopKind,
 		newest: newestOf(sql, row.id),
 		others: isShared(sql, row),
-		manages: managesItem(role)
+		manages: managesItem(role),
+		author: role === 'owner'
 	};
 }
 

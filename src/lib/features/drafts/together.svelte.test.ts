@@ -76,7 +76,7 @@ class FakeSocket {
 	}
 }
 
-const told = { refused: vi.fn(), ended: vi.fn(), published: vi.fn() };
+const told = { refused: vi.fn(), ended: vi.fn(), published: vi.fn(), called: vi.fn() };
 const opened: Together[] = [];
 async function open(): Promise<Together> {
 	const together = new Together(told);

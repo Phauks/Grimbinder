@@ -1,5 +1,5 @@
 /**
- * This device's call in a group's voice channel (Trevor, 2026-12-27: "run at the same time that
+ * This device's call in a group's voice channel, or of a Workshop item's people (Trevor, 2026-12-27: "run at the same time that
  * you are in an editor"): one for the whole app, so it goes on while its person moves from page
  * to page. ChannelCallHere, which the app's frame mounts, joins and plays it; the group's page
  * (ChannelPane) and the bar at the menu's or page's foot (ChannelBar) show it. Everyone joins
@@ -8,6 +8,7 @@
 import {
 	chatAndChannel,
 	groupOfChat,
+	itemOfCall,
 	VOICE_JOIN_API,
 	voiceSocketApi,
 	type VoiceJoined
@@ -31,10 +32,11 @@ import { channelNow } from './channel-now.svelte.ts';
 
 /** The channel a call is in, as it was called when its person joined. */
 export interface ChannelPlace {
-	/** The channel's id. */
+	/** The channel's id, or a Workshop item's call's (itemCallId). */
 	channel: string;
+	/** The channel's name, or the item's. */
 	name: string;
-	/** The group's name. */
+	/** The group's name, or that it is a Workshop item. */
 	group: string;
 }
 
@@ -47,7 +49,7 @@ class ChannelCall implements InChannel {
 	held = $state.raw<GameCall>();
 	/** Everyone there this person may meet, themselves included, by speaker id. */
 	people = $state.raw<Readonly<Record<string, ChannelFace>>>({});
-	/** This person owns the group. */
+	/** This person runs the call: they own the group, or are the item's author. */
 	owner = $state(false);
 	/** This person has yet to say that they may use a camera here. */
 	asksAge = $state(false);
@@ -68,6 +70,12 @@ class ChannelCall implements InChannel {
 	/** The code of the group whose channel this device is in. */
 	get group(): string | undefined {
 		return this.place && groupOfChat(chatAndChannel(this.place.channel).chat);
+	}
+
+	/** Who runs the call, for what they do to someone. */
+	get runBy(): string {
+		const item = this.place && itemOfCall(this.place.channel);
+		return t(item ? 'beside-call.author' : 'voice-channels.owner');
 	}
 
 	in(channel: string | undefined): boolean {
@@ -190,7 +198,9 @@ class ChannelCall implements InChannel {
 		reportDialog.show({
 			kind: 'removal',
 			title: t('reports.about.profile', { name: face.username }),
-			details: t('voice-channels.reportedIn', { name: place.name, group: place.group }),
+			details: itemOfCall(place.channel)
+				? t('beside-call.reportedIn', { name: place.name })
+				: t('voice-channels.reportedIn', { name: place.name, group: place.group }),
 			about: { kind: 'account', id: face.username }
 		});
 	}

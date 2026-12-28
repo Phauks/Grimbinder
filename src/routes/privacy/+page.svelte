@@ -597,6 +597,8 @@
 				streamed there. You must be {AGES['channel-camera']} or over to turn on your camera or share your
 				screen. If you blocked someone, or they blocked you, neither of you hears, sees or is shown the
 				other there. The group's owner can mute you, turn off your camera or take you out of the call.
+				The people who work on a Workshop item together can open a call the same way, seen and joined
+				only by them. The item's author can do there what a group's owner can.
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its

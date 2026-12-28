@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { chatAndChannel } from '#lib/core/protocol/messages/messages-protocol.ts';
 	import { MAX_CHANNEL_CAMERAS } from '#lib/core/sync/voice-channel.ts';
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import { channelCall } from './channel-call.svelte.ts';
 	import ChannelCallView from './ChannelCallView.svelte';
 	import ChannelTools from './ChannelTools.svelte';
+	import { channelsTold } from './told.svelte.ts';
 	import { whoIsIn } from './who-is-in.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 
@@ -27,17 +28,14 @@
 	}
 	let { channel, name, group, wide, back }: Props = $props();
 
-	const TOLD_KEY = 'grim-games:voice-channels-told:v1';
-	/** Said until they have joined one, on this device. */
-	let told = $state(readStored(TOLD_KEY) === true);
-
+	// The list of channels isn't beside it on a phone.
+	$effect(() => whoIsIn.watch(chatAndChannel(channel).chat));
 	const here = $derived(whoIsIn.of(channel));
 	const joined = $derived(channelCall.in(channel));
 	const held = $derived(joined ? channelCall.held : undefined);
 
 	function join(): void {
-		writeStored(TOLD_KEY, true);
-		void channelCall.join({ channel, name, group }).then(() => (told = true));
+		void channelCall.join({ channel, name, group }).then(() => channelsTold.keep());
 	}
 </script>
 
@@ -65,7 +63,7 @@
 				</ul>
 			{:else}<NoneState as="div" fill icon="sound" text={t('none.here')} />{/if}
 			<div class="join">
-				{#if !told}<p>{t('voice-channels.everyoneSees')}</p>{/if}
+				{#if !channelsTold.done}<p>{t('voice-channels.everyoneSees')}</p>{/if}
 				<Button variant="accent" icon="sound" disabled={joined} onclick={join}
 					>{t(joined ? 'voice.call.joining' : 'voice-channels.join')}</Button
 				>
