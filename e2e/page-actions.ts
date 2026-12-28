@@ -55,3 +55,10 @@ export async function closeMoreFilters(page: Page): Promise<void> {
 		});
 	}).toPass();
 }
+
+/** Lists `words` in the Workshop's Search: Enter puts the whole app's results away. */
+export async function searchWorkshop(page: Page, words: string): Promise<void> {
+	const box = page.getByTestId('app-search-field');
+	await box.fill(words);
+	await box.press('Enter');
+}

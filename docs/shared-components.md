@@ -94,6 +94,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - Preset colour swatches with any other colour from the device's picker (a generic token's symbol colour, a ready-made profile picture's disc): `ui/primitives/ColourSwatches.svelte`; `grid` lays them in rows of `--swatch-columns`, else one line (enforced by review)
 - A date (an API key's start and end): `ui/primitives/DateField.svelte`, the device's own date picker styled like TextField, value `YYYY-MM-DD` (enforced by `grim/text-field`)
 - A search box: `ui/primitives/SearchField.svelte` (enforced by `grim/text-field`)
+- Searching the whole app: `features/search/AppSearch.svelte`, the icon at the end of every page's bar. A page about searching has its box (`SearchBox.svelte`) in its `toolbar` instead, with `Page`'s `searchOpen`. Something new to find is one more list in `everything.svelte.ts`.
 - A script's name, author and version fields (Script builder, a photo's review): `features/scripts/ScriptNameFields.svelte` (enforced by review)
 - A list of short texts with add and remove: `ui/primitives/TextListField.svelte` (enforced by review)
 - The clear X on a field: `ui/primitives/ClearableField.svelte` (TextField has it) (enforced by `grim/clearable-field`)

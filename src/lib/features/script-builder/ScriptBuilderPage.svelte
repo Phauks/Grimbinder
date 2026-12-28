@@ -564,7 +564,7 @@
 					{/each}
 				</div>
 				<div class="find">
-					<CharacterSearchBox bind:query shortcut />
+					<CharacterSearchBox bind:query />
 					<IconButton
 						icon="selectedOnly"
 						label={t('script-builder.selectedOnly')}

@@ -21,6 +21,10 @@ export interface QuestionGroup {
 	questions: readonly Question[];
 }
 
+/** Where a question is on the FAQ page, for a link to it (`/faq#…`). */
+export const faqAnchor = (question: string): string =>
+	encodeURIComponent(question.toLowerCase().replace(/[\s/?.,’'"“”]+/g, '-'));
+
 export function faqGroups(): readonly QuestionGroup[] {
 	return [
 		{
