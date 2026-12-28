@@ -32,30 +32,26 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import ItemAdmin from './ItemAdmin.svelte';
-	import ItemFiles from './ItemFiles.svelte';
 	import CollectDialog from './CollectDialog.svelte';
 	import ItemLinkDialog from './ItemLinkDialog.svelte';
 	import ItemFacts from './ItemFacts.svelte';
-	import ItemFeedback from './ItemFeedback.svelte';
+	import ItemGet from './ItemGet.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
-	import WorkshopNumbers from './WorkshopNumbers.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemCredits from './ItemCredits.svelte';
 	import ItemGallery from './ItemGallery.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import ItemWaiting from './ItemWaiting.svelte';
+	import ItemWindows from './ItemWindows.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
 	import ShareDialog from './ShareDialog.svelte';
 	import VersionList from './VersionList.svelte';
 	import CompareDialog from './CompareDialog.svelte';
-	import VersionSelect from './VersionSelect.svelte';
 	import { codeInHash } from './beta-link.ts';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
@@ -66,6 +62,7 @@
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
@@ -115,15 +112,6 @@
 	/** The version whose files are on show. */
 	let filesOf = $state(0);
 	let seeingFiles = $state(false);
-	/**
-	 * The page as Manage and View files last had it: their windows outlive it for a moment when
-	 * it goes (leaving an item reloads the page), and must still have something to read.
-	 */
-	let kept: WorkshopPage | undefined;
-	const held = $derived.by(() => {
-		if (page) kept = page;
-		return kept;
-	});
 	/** A phone's row has no room for the tabs' counts. */
 	const narrow = new MediaQuery('max-width: 40rem');
 	let withNeeds = $state(true);
@@ -530,66 +518,31 @@
 			Narrower: one column, the logo and gallery first, then Play, the tabs and the facts.
 		-->
 		<div class="layout">
-			<div class="side">
+			<div class="side" {@attach moreGlow}>
 				{#if item?.logo}<img
 						class="logo"
 						src={picturePath(item.id, item.logo)}
 						alt=""
 						data-testid="workshop-logo"
 					/>{/if}
-				<div class="get">
-					<VersionSelect {page} {beta} onChange={follow} onEnterCode={() => (entering = true)} />
-					<div class="buttons">
-						{#if current && item}
-							<Button
-								icon="check"
-								aria-pressed="true"
-								title={t('workshop.removeItem')}
-								disabled={busy}
-								onclick={() => library?.remove(item)}
-								>{t(kindPage?.subscribes ? 'workshop.subscribed' : 'workshop.inLibrary')}</Button
-							>
-						{:else}
-							<Button
-								icon="download"
-								disabled={!page || busy || page.hidden}
-								onclick={() => (newer.length ? (updating = true) : void download())}
-							>
-								{have === undefined || !item
-									? kindPage?.subscribes
-										? t('workshop.subscribe')
-										: t('workshop.download')
-									: t(have > wanted ? 'workshop.getVersion' : 'workshop.update', {
-											version: versionLabel(wanted)
-										})}
-							</Button>
-						{/if}
-						{#if view}
-							{@const own = view}
-							<Button
-								variant="accent"
-								icon={own.icon}
-								disabled={busy || !own.ready()}
-								onclick={() => void own.act(async () => current || (await download()))}
-								>{own.label()}</Button
-							>
-						{:else}
-							<Button
-								variant="accent"
-								icon="quickPlay"
-								disabled={!page || busy || !playable || page.hidden}
-								onclick={() => void play()}>{t('workshop.play')}</Button
-							>
-						{/if}
-					</div>
-					{#if page?.together}
-						<Button icon="edit" onclick={() => (startingTogether = true)}
-							>{t('together.edit')}</Button
-						>
-					{/if}
-					<ItemFeedback
+				<div class="getting">
+					<ItemGet
 						{page}
 						{item}
+						{beta}
+						{have}
+						{wanted}
+						{busy}
+						{view}
+						subscribes={kindPage?.subscribes === true}
+						{playable}
+						onFollow={follow}
+						onEnterCode={() => (entering = true)}
+						onGet={() => (newer.length ? (updating = true) : void download())}
+						onRemove={(removing) => library?.remove(removing)}
+						ensureAdded={async () => current || (await download())}
+						onPlay={() => void play()}
+						onTogether={() => (startingTogether = true)}
 						onFavourite={toggleFavourite}
 						onCollect={() => (collecting = true)}
 					/>
@@ -635,29 +588,24 @@
 	{/if}
 </Page>
 
-{#if held && administers}
-	<Dialog bind:open={seeingNumbers} title={t('workshop.numbers')} size="full">
-		{#if seeingNumbers}<WorkshopNumbers {id} />{/if}
-	</Dialog>
-	<Dialog bind:open={managing} title={t('workshop.manage')} size="wide">
-		<ItemAdmin
-			page={held}
-			onHidden={(hidden) => (page = page && { ...page, hidden })}
-			onPicked={(picked) => (page = page && { ...page, item: { ...page.item, picked } })}
-			onChanged={load}
-			onLeft={() => {
-				managing = false;
-				tab = 'overview';
-				page = undefined;
-				void load();
-			}}
-		/>
-	</Dialog>
-{/if}
-
-{#if held && filesOf}
-	<ItemFiles item={held.item} version={filesOf} bind:open={seeingFiles} />
-{/if}
+<ItemWindows
+	{id}
+	{page}
+	{administers}
+	bind:statistics={seeingNumbers}
+	bind:manage={managing}
+	bind:files={seeingFiles}
+	version={filesOf}
+	onHidden={(hidden) => (page = page && { ...page, hidden })}
+	onPicked={(picked) => (page = page && { ...page, item: { ...page.item, picked } })}
+	onChanged={load}
+	onLeft={() => {
+		managing = false;
+		tab = 'overview';
+		page = undefined;
+		void load();
+	}}
+/>
 
 <ConfirmDialog
 	bind:open={startingTogether}
@@ -777,7 +725,7 @@
 	.slides {
 		order: 2;
 	}
-	.get {
+	.getting {
 		order: 3;
 	}
 	.tabs {
@@ -832,16 +780,6 @@
 	}
 	.problem {
 		margin: 0 0 var(--space-3);
-	}
-	.get {
-		display: grid;
-		gap: var(--space-2);
-	}
-	.buttons {
-		display: grid;
-		/* Side by side while both fit, else one under the other. */
-		grid-template-columns: repeat(auto-fit, minmax(calc(10 * var(--u)), 1fr));
-		gap: var(--space-2);
 	}
 	.about {
 		margin: 0;
