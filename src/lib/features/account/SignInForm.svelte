@@ -8,6 +8,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -202,13 +203,16 @@
 {#snippet who()}
 	<div class="who">
 		<Icon name="account" />
-		<span class="address" data-testid="sign-in-address">{address}</span>
-		<Button
-			variant="quiet"
+		<!-- An address too long for one line breaks before its @, not in the middle of a word. -->
+		<span class="address" data-testid="sign-in-address"
+			>{address.slice(0, address.indexOf('@'))}<wbr />{address.slice(address.indexOf('@'))}</span
+		>
+		<IconButton
+			icon="edit"
+			label={t('account.signIn.changeEmail')}
 			onclick={changeEmail}
 			disabled={busy}
-			aria-label={t('account.signIn.changeEmail')}>{t('account.signIn.change')}</Button
-		>
+		/>
 	</div>
 {/snippet}
 
