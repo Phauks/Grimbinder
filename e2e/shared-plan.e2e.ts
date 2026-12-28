@@ -72,7 +72,7 @@ test('someone buys a plan for 4 people, puts a friend on it, and the friend leav
 	await expect(told).toContainText(`${payer} pays for it`);
 	await told.getByRole('button', { name: 'Done' }).tap();
 	await expect(told).toBeHidden();
-	const type = bob.page.getByTestId('account-type');
+	const type = bob.page.getByTestId('account-plan-name');
 	await expect(type).toHaveText(`Pro. On ${payer}’s plan`);
 	const leave = bob.page.getByRole('button', { name: 'Leave plan' });
 	await expect(leave).toBeVisible();

@@ -6,6 +6,7 @@
 import { readStoredText, writeStoredText } from '#lib/ui/stored.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
+import { loadAt } from '#lib/features/offline/load-at.ts';
 import { askWaitingBuild, type WaitingBuild } from './waiting-build.ts';
 import { isPrecacheProgress, percentDone } from './update-progress.ts';
 import {
@@ -195,7 +196,7 @@ class UpdateChecker {
 	 */
 	async refresh(href?: string): Promise<void> {
 		// `href` loads that page instead of this one (an update taken on the way there).
-		const load = () => (href ? location.assign(href) : location.reload());
+		const load = () => (href ? loadAt(href) : location.reload());
 		const container = 'serviceWorker' in navigator ? navigator.serviceWorker : undefined;
 		const registration = await container?.getRegistration?.().catch(() => undefined);
 		const waiting = registration?.waiting;

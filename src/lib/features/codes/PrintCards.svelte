@@ -38,11 +38,12 @@
 	}
 
 	const settings = $derived(promo?.settings);
-	const start = $derived(settings?.make.kind === 'separate' ? settings.make.start : undefined);
+	/** One code for everyone goes on as many cards as they say. */
+	const shared = $derived(settings?.make.kind === 'shared');
 	const unused = $derived(promo?.codes.filter(({ used }) => !used) ?? []);
 	const codes = $derived.by(() => {
 		if (!promo) return [];
-		if (start === undefined) return Array.from({ length: copies }, () => promo!.codes[0].code);
+		if (shared) return Array.from({ length: copies }, () => promo!.codes[0].code);
 		return (which === 'unused' ? unused : promo.codes).map(({ code }) => code);
 	});
 	const size = $derived(settings?.card.size ?? 'card');
@@ -82,12 +83,7 @@
 	>
 		{#if settings}
 			{#each cards as code, i (i)}
-				<GiftCard
-					card={settings.card}
-					{code}
-					shown={shownCode(code, start)}
-					until={settings.until}
-				/>
+				<GiftCard card={settings.card} {code} shown={shownCode(code)} until={settings.until} />
 			{/each}
 		{/if}
 	</div>
@@ -97,7 +93,7 @@
 	{#if promo}
 		<div class="print">
 			<div class="choices">
-				{#if start === undefined}
+				{#if shared}
 					<CountField
 						label={t('codes.print.copies')}
 						value={copies}

@@ -6,6 +6,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	MAX_SHOWN_USES,
+	PROMO_LENGTH,
 	PROMO_LETTERS,
 	promoState,
 	shownCode,
@@ -151,12 +152,11 @@ export class PromoBook extends DurableObject {
 		return this.#rows().map((row) => this.#summary(row));
 	}
 
-	/** Its id, or undefined when another code reads the same. */
-	async make(settings: PromoSettings, now: number): Promise<string | undefined> {
+	/** Its id. */
+	async make(settings: PromoSettings, now: number): Promise<string> {
 		const { make } = settings;
 		const taken = (code: string) =>
 			this.sql.exec('SELECT 1 FROM code WHERE code = ?', code).toArray().length > 0;
-		if (make.kind === 'shared' && taken(make.word)) return undefined;
 		const id = randomToken(9);
 		this.sql.exec(
 			'INSERT INTO promo (id, settings, made_at, changed_at) VALUES (?, ?, ?, ?)',
@@ -165,16 +165,12 @@ export class PromoBook extends DurableObject {
 			now,
 			now
 		);
-		const add = (code: string) =>
+		const count = make.kind === 'shared' ? 1 : make.count;
+		for (let made = 0; made < count;) {
+			const code = randomCode();
+			if (taken(code)) continue;
 			this.sql.exec('INSERT INTO code (code, promo) VALUES (?, ?)', code, id);
-		if (make.kind === 'shared') add(make.word);
-		else {
-			for (let made = 0; made < make.count;) {
-				const code = make.start + randomPart(make.length);
-				if (taken(code)) continue;
-				add(code);
-				made++;
-			}
+			made++;
 		}
 		return id;
 	}
@@ -377,17 +373,9 @@ export class PromoBook extends DurableObject {
 	/** What the account got from codes, for "Download my data": never an admin's name for one. */
 	async usedBy(account: string): Promise<(KeptUse & { code: string; at: number })[]> {
 		return this.sql
-			.exec<UseRow & { code: string; settings: string }>(
-				`SELECT used.*, settings FROM used JOIN promo ON promo.id = used.promo
-				 WHERE account = ? ORDER BY at`,
-				account
-			)
+			.exec<UseRow & { code: string }>('SELECT * FROM used WHERE account = ? ORDER BY at', account)
 			.toArray()
-			.map((row) => {
-				const { make } = JSON.parse(row.settings) as PromoSettings;
-				const start = make.kind === 'separate' ? make.start : undefined;
-				return { ...keptUse(row), code: shownCode(row.code, start), at: row.at };
-			});
+			.map((row) => ({ ...keptUse(row), code: shownCode(row.code), at: row.at }));
 	}
 
 	/** The account is deleted: its uses still count, for nobody in particular. */
@@ -434,8 +422,8 @@ export class PromoBook extends DurableObject {
 }
 
 /** Characters of `PROMO_LETTERS`, each as likely as any other. */
-function randomPart(length: number): string {
-	return [...crypto.getRandomValues(new Uint8Array(length))]
+function randomCode(): string {
+	return [...crypto.getRandomValues(new Uint8Array(PROMO_LENGTH))]
 		.map((byte) => PROMO_LETTERS[byte & 31])
 		.join('');
 }

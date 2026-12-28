@@ -15,7 +15,7 @@ import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { emailAdmins } from './admin-emails.ts';
-import { isAdmin, isAdminAccount } from './admins.ts';
+import { isAdmin, isAdminAccount, teamRole } from './admins.ts';
 import { endWatching } from './live-games.ts';
 import { reportBox } from './report-box.ts';
 import type { RoomEnv } from './room-env.ts';
@@ -44,11 +44,11 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 	const standing = await user.standing();
 	if (standing.state === 'gone') return null;
 	const profile = await withGiverNames(env, standing.user);
-	const [sessions, hasLook, credit, admin, pro] = await Promise.all([
+	const [sessions, hasLook, credit, role, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
 		directoryStub(env)?.credit(id),
-		isAdminAccount(env, url, profile),
+		teamRole(env, url, profile),
 		// Closing it ended its plan, which the payment company may not have told us yet.
 		standing.state === 'open' && hasPlan(env, url, user)
 	]);
@@ -63,7 +63,7 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		createdAt: profile.createdAt,
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
-		admin,
+		...(role && { role }),
 		pro,
 		...(profile.suspended && { suspended: profile.suspended }),
 		// With a code's name, which is only for admins.

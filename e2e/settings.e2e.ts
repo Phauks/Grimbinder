@@ -438,6 +438,20 @@ test('legal pages are justified, unless the reader spaced their text out', async
 	await expect(page.locator('main section p').first()).toHaveCSS('text-align', 'start');
 });
 
+// Trevor (2026-12-28): "privacy and terms use different formatting and spacing, unify".
+test('Terms and Privacy space their paragraphs and lists the same', async ({ page }) => {
+	for (const route of ['/terms', '/privacy']) {
+		await page.goto(route);
+		await expect(page.locator('main section p').first()).toBeVisible();
+		const margins = (selector: string) =>
+			page
+				.locator(`main section ${selector}`)
+				.evaluateAll((all) => [...new Set(all.map((el) => getComputedStyle(el).margin))]);
+		expect(await margins(':is(p, ul)')).toEqual(['0px']);
+		expect(await margins('li + li')).toEqual(['8px 0px 0px']);
+	}
+});
+
 test('text size is a percentage slider that applies while it moves', async ({ page }) => {
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Text');

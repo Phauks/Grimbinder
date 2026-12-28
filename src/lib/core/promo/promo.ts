@@ -1,6 +1,6 @@
 /**
- * Codes an admin hands out, on printed cards or as one word to share, when nobody knows yet who
- * will use them (plan M216; Trevor, 2026-12-27). They are free: a code is never sold, because
+ * Codes an admin hands out, on printed cards or as one to share, when nobody knows yet who will
+ * use them (plan M216; Trevor, 2026-12-27). They are free: a code is never sold, because
  * Stripe restricts gift cards and stored value (stripe.com/legal/restricted-businesses).
  *
  * A person types a code on `/code`, or opens a link with it after the `#`, which never reaches the
@@ -20,12 +20,12 @@ export const ADMIN_PROMO_API = '/api/admin/codes';
 
 /** 32 characters, so a random byte picks one evenly, and none that read alike. */
 export const PROMO_LETTERS = 'ABCDEFGHIJKMNPQRSTUVWXYZ23456789';
-/** 8 characters are 40 random bits, 12 are 60 and 16 are 80. */
-export const PROMO_LENGTHS = [8, 12, 16] as const;
-export const MAX_PROMO_START = 10;
-export const PROMO_WORD = { min: 5, max: 20 } as const;
+/**
+ * Every code is this long, whatever it is for (Trevor, 2026-12-28: "standardize the promo code
+ * formatting"): 60 random bits, so nobody guesses one.
+ */
+export const PROMO_LENGTH = 12;
 export const MAX_PROMO_CODES = 2000;
-const MAX_CODE = MAX_PROMO_START + 16;
 
 /** The code as typed, pasted or in a link, in capitals without spaces or dashes; '' for none. */
 export const bareCode = (raw: string): string => raw.replace(/[\s-]/g, '').toUpperCase();
@@ -34,17 +34,11 @@ export const bareCode = (raw: string): string => raw.replace(/[\s-]/g, '').toUpp
 export function readCode(raw: unknown): string | undefined {
 	if (typeof raw !== 'string' || raw.length > 100) return undefined;
 	const code = bareCode(raw);
-	return /^[A-Z0-9]+$/.test(code) && code.length >= PROMO_WORD.min && code.length <= MAX_CODE
-		? code
-		: undefined;
+	return /^[A-Z0-9]{5,30}$/.test(code) ? code : undefined;
 }
 
-/** `EXPO K7QM 2XRD 9FHT`: what it starts with, then fours. A shared word stays whole. */
-export function shownCode(code: string, start?: string): string {
-	if (start === undefined) return code;
-	const rest = code.slice(start.length).match(/.{1,4}/g) ?? [];
-	return [...(start ? [start] : []), ...rest].join(' ');
-}
+/** `K7QM-2XRD-9FHT`, as it is printed, listed and read out. */
+export const shownCode = (code: string): string => code.replace(/.{4}(?=.)/g, '$&-');
 
 const PROMO_PATH = '/code';
 /** The link that opens the page with the code filled in, also on a card as its QR code. */
@@ -83,14 +77,9 @@ export interface PromoCard {
 
 /** What makes the codes, which stays as it was made: they may be printed already. */
 export type PromoMake =
-	| {
-			kind: 'separate';
-			/** What each starts with; '' for nothing. */
-			start: string;
-			length: (typeof PROMO_LENGTHS)[number];
-			count: number;
-	  }
-	| { kind: 'shared'; word: string };
+	| { kind: 'separate'; count: number }
+	/** One code for everyone. */
+	| { kind: 'shared' };
 
 /** Everything about a code, or a batch of them. */
 export interface PromoSettings {
@@ -127,20 +116,9 @@ const limit = (raw: unknown): number | null | undefined =>
 
 function readMake(raw: unknown): PromoMake | undefined {
 	if (!isObject(raw)) return undefined;
-	if (raw.kind === 'shared') {
-		const word = typeof raw.word === 'string' ? bareCode(raw.word) : '';
-		const { min, max } = PROMO_WORD;
-		return /^[A-Z0-9]+$/.test(word) && word.length >= min && word.length <= max
-			? { kind: 'shared', word }
-			: undefined;
-	}
-	const start = typeof raw.start === 'string' ? bareCode(raw.start) : '';
-	const length = PROMO_LENGTHS.find((each) => each === raw.length);
+	if (raw.kind === 'shared') return { kind: 'shared' };
 	const count = whole(raw.count, 1, MAX_PROMO_CODES);
-	if (raw.kind !== 'separate' || !length || !count) return undefined;
-	return /^[A-Z0-9]*$/.test(start) && start.length <= MAX_PROMO_START
-		? { kind: 'separate', start, length, count }
-		: undefined;
+	return raw.kind === 'separate' && count ? { kind: 'separate', count } : undefined;
 }
 
 /** A path in the app, such as `/groups`; undefined for anything a link could leave the app by. */
@@ -335,4 +313,4 @@ export interface PromoDetails extends PromoSummary {
 }
 export const MAX_SHOWN_USES = 200;
 /** Why a code couldn't be made or changed, with a 409. */
-export type PromoMakeRefusal = 'taken' | 'group' | 'game' | 'item';
+export type PromoMakeRefusal = 'group' | 'game' | 'item';

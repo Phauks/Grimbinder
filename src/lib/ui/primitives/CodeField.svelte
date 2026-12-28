@@ -111,7 +111,7 @@
 		.filter(Boolean)
 		.join(' ')}
 >
-	<span class="boxes" class:centred class:large aria-hidden="true">
+	<span class="boxes" class:centred class:large style:--length={length} aria-hidden="true">
 		{#if prefix}<span class="prefix">{prefix}</span>{/if}
 		{#each { length }, i (i)}
 			<span
@@ -210,13 +210,15 @@
 		width: 100%;
 	}
 	.boxes.large {
+		container-type: inline-size;
 		padding-inline-start: 0;
 		padding-inline-end: calc(var(--tap-target) + var(--space-1));
 	}
 	.large .box {
 		flex: 1 1 0;
-		height: calc(1.7 * var(--tap-target));
-		font-size: 2.3rem;
+		/* A long code (a gift's 12) on a narrow screen has smaller characters in lower boxes. */
+		height: clamp(var(--tap-target), calc(200cqi / var(--length)), calc(1.7 * var(--tap-target)));
+		font-size: min(2.3rem, calc(85cqi / var(--length)));
 	}
 	/*
 	 * The prefix marks what kind of code it is and is never typed: muted, in the boxes' type

@@ -125,7 +125,6 @@ export async function handleAdminPromos(
 			const ready = await checkedSettings(env, admin, settings);
 			if (typeof ready === 'string') return refuse(ready);
 			const made = await book.make(ready, now);
-			if (!made) return refuse('taken');
 			await log('code-made', ready.name);
 			return listed(made);
 		}

@@ -109,6 +109,11 @@ export const forum = {
 	'forum.deleteReplyText': 'This deletes it for everyone.',
 	'forum.rules': 'Forum rules',
 	'forum.rules.accept': 'Accept',
+	'forum.rules.terms': 'These parts of the Terms apply here too:',
+	'forum.rules.notAllowed': 'What isn’t allowed',
+	'forum.rules.words': 'Words we stop',
+	'forum.rules.removal': 'Ask for something to be removed',
+	'forum.rules.mayDo': 'What we may do',
 	'forum.rules.text': `Be kind. Argue with the ruling, not with the person.
 - No insults, threats, hate or harassment, about anyone.
 - Nothing sexual, and nothing that would hurt or frighten someone.

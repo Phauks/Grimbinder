@@ -50,9 +50,3 @@
 	</Panel>
 	<PageDate>Last checked {checked}</PageDate>
 </Page>
-
-<style>
-	p {
-		margin: 0;
-	}
-</style>

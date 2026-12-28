@@ -17,7 +17,7 @@
 	import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { givenWords } from '#lib/features/admin/act-words.ts';
-	import { accountType } from '#lib/features/plans/plan-names.ts';
+	import { planWord } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
 	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
@@ -260,12 +260,8 @@
 		});
 
 	/** Its plan, and until when if that was given to it free. */
-	function typeOf(given: GivenPlan | undefined): string {
-		const type = accountType({
-			admin: account.adminAccount,
-			moderator: account.moderator !== undefined,
-			pro: account.pro
-		});
+	function planOf(given: GivenPlan | undefined): string {
+		const type = planWord(account.pro);
 		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
 	}
 </script>
@@ -378,9 +374,9 @@
 						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 						<SettingRow
-							label={t('account.you.type')}
-							description={typeOf(account.user?.given)}
-							descriptionTestid="account-type"
+							label={t('account.you.plan')}
+							description={planOf(account.user?.given)}
+							descriptionTestid="account-plan-name"
 						>
 							{#snippet control()}<IconButton
 									icon="report"
@@ -388,6 +384,16 @@
 									onclick={() => goto(resolve('/reports'))}
 								/>{/snippet}
 						</SettingRow>
+						<!-- Only the team has a role. It arrives with the account, so nothing moves. -->
+						{#if account.role}
+							<SettingRow
+								label={t('account.you.role')}
+								description={t(`team.role.${account.role}`)}
+								descriptionTestid="account-role"
+							>
+								{#snippet control()}{/snippet}
+							</SettingRow>
+						{/if}
 					</div>
 				</PageSection>
 				{#snippet second()}

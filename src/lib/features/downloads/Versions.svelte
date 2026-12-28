@@ -35,6 +35,8 @@
 		},
 		...past
 	]);
+	/** Whether our server has answered for every newest file, so their checksums' file is whole. */
+	const answered = $derived(appFiles.every(({ path }) => about[path]));
 	/** Every version's files, for a download to be checked against. */
 	const known = $derived(
 		versions.flatMap(({ version, files }): Known[] =>
@@ -63,7 +65,7 @@
 			variant="quiet"
 			icon="download"
 			aria-label={t('downloads.get', { file: t('downloads.checksums') })}
-			disabled={!hasChecksums(versions[0])}
+			disabled={!answered || !hasChecksums(versions[0])}
 			onclick={() => downloadChecksums(versions[0])}>{t('downloads.download')}</Button
 		>
 	{/snippet}
