@@ -161,8 +161,8 @@ test.describe('on a laptop', () => {
 		await toBoard(page);
 		await openPane(page, 'Script');
 		const pane = page.getByTestId('pane-script');
-		// How to win is the first section since 2026-12-25; its heading is what must hold still.
-		const band = pane.locator('.head').filter({ hasText: 'How to win' });
+		// Win Conditions is the first section since 2026-12-25; its heading is what must hold still.
+		const band = pane.locator('.head').filter({ hasText: 'Win Conditions' });
 		const over = async () => (await band.boundingBox())!.y - (await pane.boundingBox())!.y;
 		const atRest = await over();
 		await pane.evaluate((el) => el.scrollTo(0, 60));

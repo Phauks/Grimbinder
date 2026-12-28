@@ -2076,15 +2076,17 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
 });
 
-test('How to win opens the Script preview: each team, the game mode and the script’s characters', async ({
+test('Win Conditions opens the Script preview: each team, the game mode and the script’s characters', async ({
 	page
 }) => {
 	// Trevor, 2026-12-17, option B: "a win-condition space that showcases how each team wins,
 	// or if special win cons are potentially in play based upon the game or script".
 	await page.goto('/new');
 	const win = page.getByTestId('script-preview').getByTestId('how-to-win').first();
-	await expect(win.getByRole('button', { name: 'How to win' })).toBeVisible();
+	await expect(win.getByRole('button', { name: 'Win Conditions' })).toBeVisible();
 	await expect(win).toContainText('Every Beast is dead.');
+	// Trevor, 2026-12-28: each team is a card like a character's.
+	await expect(win.getByTestId('how-to-win-team').locator('.ring-row')).toHaveCount(2);
 	// Trevor: evil's two players left alive include the Beast.
 	await expect(win).toContainText('Only 2 players are alive, and one is the Beast.');
 	// First Round: the Folk Hero and the Saloon Owner change how the game is won; the Outlaw only keeps it

@@ -47,7 +47,7 @@
 		backgroundChoice?: boolean;
 		/** The script's name above the author, as /play's title shows it (New game's preview). */
 		title?: boolean;
-		/** Shown between the byline and the sheet (New game's How to win). */
+		/** Shown between the byline and the sheet (New game's Win Conditions). */
 		lead?: Snippet;
 	}
 

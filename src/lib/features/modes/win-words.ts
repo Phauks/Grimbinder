@@ -12,7 +12,7 @@ function keptAlive(game: Game, team: AlignmentRule): string | undefined {
 
 /**
  * One of a team's win conditions as a sentence, in the game's own words for its types: New
- * game's How to win and the Game designer's How it plays both say it this way.
+ * game's Win Conditions and the Game designer's How it plays both say it this way.
  */
 export function winSentence(game: Game, team: AlignmentRule, win: WinCondition): string {
 	const typeName = (id: string) => game.types.find((type) => type.id === id)?.one ?? id;
