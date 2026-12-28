@@ -96,7 +96,7 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 
 ### Maintenance
 
-An admin closes the site for a while in the app: Server, then Maintenance. Everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
+An admin closes the site for a while in the app: Server, then Maintenance. It starts now, within the hour, or on a date and time up to a year ahead, and can be moved until it starts; it always takes an admin to open the site again. People using the app are told from a day before, and people in an online game from an hour before. Once closed, everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
 
 The plan is the `maintenance` entry of the KV namespace `grim-games-site`. When the app's own admin page is what broke, add that entry in Cloudflare's dashboard (Storage & Databases, Workers KV) with any value, such as `on`, and delete it to open again. A change takes up to a minute to reach everywhere ([How KV works](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)). Previews have no such namespace, so a fix can be tried on one meanwhile.
 

@@ -11,7 +11,13 @@
 	} from '#lib/core/news/news.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { timeText } from '#lib/features/schedule/schedule-text.ts';
-	import { dayKey, partsOf, scheduleTimes, startOf } from '#lib/features/schedule/schedule-when.ts';
+	import {
+		dayKey,
+		partsOf,
+		scheduleTimes,
+		startOf,
+		tomorrowAt
+	} from '#lib/features/schedule/schedule-when.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -27,7 +33,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { news } from './news.svelte.ts';
 	import { readPicture, readVideo, uploadFile } from './news-files.ts';
-	import { dayText, lengthText, sizeText, tomorrowMorning } from './news-text.ts';
+	import { dayText, lengthText, sizeText } from './news-text.ts';
 
 	/**
 	 * Writes a news post or changes one (`start`), for admins: its words, when it goes live, and
@@ -83,7 +89,7 @@
 			title = from?.title ?? '';
 			text = from?.text ?? '';
 			when = !from || live ? 'now' : from.at === null ? 'draft' : 'date';
-			({ day, minutes } = partsOf(when === 'date' && from?.at ? from.at : tomorrowMorning(now)));
+			({ day, minutes } = partsOf(when === 'date' && from?.at ? from.at : tomorrowAt(9, now)));
 			seconds = from?.video?.seconds ?? 0;
 			parts = {
 				video: kept(from?.video?.file),
