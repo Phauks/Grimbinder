@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { loadScriptText, type LoadedScript } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -15,24 +14,26 @@
 	import { reloadSavedScript, type ScriptSource } from '#lib/features/scripts/saved-scripts.ts';
 	import type { ScriptListing } from '#lib/features/scripts/script-providers.ts';
 	import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
-	import ScriptSites from '#lib/features/scripts/ScriptSites.svelte';
 	import { targetText } from '#lib/features/scripts/target-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import type { Imported } from '#lib/features/scripts/imported.ts';
+	import AddConnectorsDialog from './AddConnectorsDialog.svelte';
 	import { searchableScripts, type ScriptChoice } from './script-choices.svelte.ts';
 
 	/**
 	 * Choose a script (Trevor, 2026-11-06, option B of "Custom script picker"): one sheet for
 	 * every custom script, wherever a script is chosen (New game, a mode's script, a room
-	 * vote's choice, /play). Where says what is searched: this device's scripts (Recent, then
-	 * the Library), the Workshop, or a script site in the Library, with a way to add a site, so nothing sends the Storyteller off
-	 * the screen they were on. Import (link, JSON, Upload File, Take a Photo) is the + in
-	 * its header. A script picked online is saved to Recent, as Search saves it.
+	 * vote's choice, /play). Everywhere lists this device's scripts, the Workshop's and the
+	 * connectors' as one list; a place narrows it (Trevor, 2026-12-28, "B · places down the
+	 * side", with Add connectors under them). The places run down the side where there is room,
+	 * else they are a drop-down. Import (link, JSON, Upload File, Take a Photo) is the + in its
+	 * header. A script chosen online is saved to Recent, as Search saves it.
 	 */
 	interface Props {
 		open?: boolean;
@@ -42,34 +43,39 @@
 		onpick: (choice: ScriptChoice) => void;
 		/** Something other than a script was imported from its header. */
 		onimported?: (added: Imported) => void;
-		/** Opens on the online sources, not this device's scripts (Custom lists those itself). */
-		online?: boolean;
 	}
 
-	let { open = $bindable(false), value, onpick, onimported, online = false }: Props = $props();
+	let { open = $bindable(false), value, onpick, onimported }: Props = $props();
 
+	const EVERYWHERE = 'everywhere';
 	const DEVICE = 'device';
 	const WORKSHOP = 'workshop';
-	/** The script sites to add. */
-	const SITES = 'sites';
+	/** How many of each kind Everywhere lists while nothing is typed. */
+	const FIRST = 5;
 	/** One of those, or a connector's item. */
-	let where = $state<string>(DEVICE);
+	let place = $state<string>(EVERYWHERE);
 	let term = $state('');
 	let busy = $state(false);
+	let adding = $state(false);
 	let adder: ImportBox | undefined = $state();
 
-	const whereOptions = $derived([
+	const places = $derived([
+		{ value: EVERYWHERE, label: t('modes.scriptSheet.everywhere') },
 		{ value: DEVICE, label: t('modes.scriptSheet.device') },
-		{ value: WORKSHOP, label: t('scripts.sources.workshop') },
-		...libraryConnectors.list.map((c) => ({ value: c.item, label: c.file.name })),
-		{ value: SITES, label: t('scripts.sites.title') }
+		{ value: WORKSHOP, label: t('scripts.sources.workshop') }
+	]);
+	const connectors = $derived(
+		libraryConnectors.list.map((c) => ({ value: c.item, label: c.file.name }))
+	);
+	const placeOptions = $derived([
+		...places,
+		...connectors.map((c) => ({ ...c, group: t('modes.scriptSheet.connectors') }))
 	]);
 
-	// Each time it opens: this device's scripts, nothing typed.
+	// Each time it opens: everywhere, nothing typed.
 	$effect.pre(() => {
 		if (!open) return;
-		// Untracked: a site added here must not close the list it was added from.
-		where = online ? untrack(() => libraryConnectors.list[0]?.item ?? SITES) : DEVICE;
+		place = EVERYWHERE;
 		term = '';
 	});
 
@@ -126,75 +132,136 @@
 	}
 </script>
 
-<BottomSheet bind:open title={t('modes.scriptSheet.title')} height="85dvh">
+{#snippet placeButton(option: { value: string; label: string })}
+	<button
+		type="button"
+		class="row place"
+		aria-pressed={place === option.value}
+		onclick={() => (place = option.value)}
+	>
+		{option.label}
+	</button>
+{/snippet}
+
+{#snippet addConnectors()}
+	<Button variant="quiet" icon="add" aria-haspopup="dialog" onclick={() => (adding = true)}>
+		{t('modes.scriptSheet.addConnectors')}
+	</Button>
+{/snippet}
+
+{#snippet device()}
+	{#each GROUPS as group (group)}
+		{@const rows = deviceScripts.filter((o) => o.group === group)}
+		{@const short = place === EVERYWHERE && !term.trim() ? rows.slice(0, FIRST) : rows}
+		{#if rows.length > 0}
+			<section aria-label={t(`modes.scriptSearch.${group}`)}>
+				<h3>{t(`modes.scriptSearch.${group}`)}</h3>
+				<ul class="rows">
+					{#each short as option (option.value)}
+						<li>
+							<button
+								type="button"
+								class="row"
+								aria-pressed={option.value === value}
+								onclick={() => finish(option.value)}
+							>
+								<ScriptName name={option.label} logoRoom={false}>
+									{#snippet sub()}{[
+											option.author ? t('player.byAuthor', { author: option.author }) : undefined,
+											option.version ? t('player.version', { version: option.version }) : undefined
+										]
+											.filter(Boolean)
+											.join(' · ')}{/snippet}
+								</ScriptName>
+							</button>
+						</li>
+					{/each}
+				</ul>
+				{#if short.length < rows.length}
+					<Button variant="quiet" onclick={() => (place = DEVICE)}>
+						{t('scripts.online.showAll', { count: rows.length })}
+					</Button>
+				{/if}
+			</section>
+		{/if}
+	{/each}
+{/snippet}
+
+{#snippet online(source: string)}
+	{#key source}
+		<OnlineScripts
+			{source}
+			{term}
+			disabled={busy}
+			first={source === WORKSHOP && place === EVERYWHERE ? FIRST : undefined}
+			onall={() => (place = WORKSHOP)}
+			onpick={(l) => void pickListing(l)}
+		/>
+	{/key}
+{/snippet}
+
+<BottomSheet bind:open title={t('modes.scriptSheet.title')} height="85dvh" wide>
 	{#snippet actions()}
 		<IconButton icon="add" label={t('scripts.import.title')} onclick={() => adder?.open()} />
 	{/snippet}
 	<div class="sheet" data-testid="script-sheet">
-		<div class="find">
-			<span class="where">
-				<Select
-					label={t('modes.scriptSheet.where')}
-					hideLabel
-					value={where}
-					options={whereOptions}
-					onChange={(v) => (where = v)}
-				/>
-			</span>
-			<SearchField
-				bind:value={term}
-				label={t('modes.scriptSearch.label')}
-				placeholder={t('modes.scriptSearch.placeholder')}
-				testid="script-sheet-search"
-			/>
-		</div>
-		{#if where === DEVICE}
-			{#if deviceScripts.length === 0}
-				<NoneState icon="script" text={t('none.scripts')} />
-			{/if}
-			{#each GROUPS as group (group)}
-				{@const rows = deviceScripts.filter((o) => o.group === group)}
-				{#if rows.length > 0}
-					<section aria-label={t(`modes.scriptSearch.${group}`)}>
-						<h3>{t(`modes.scriptSearch.${group}`)}</h3>
-						<ul class="rows">
-							{#each rows as option (option.value)}
-								<li>
-									<button
-										type="button"
-										class="row"
-										aria-pressed={option.value === value}
-										onclick={() => finish(option.value)}
-									>
-										<ScriptName name={option.label}>
-											{#snippet sub()}{[
-													option.author
-														? t('player.byAuthor', { author: option.author })
-														: undefined,
-													option.version
-														? t('player.version', { version: option.version })
-														: undefined
-												]
-													.filter(Boolean)
-													.join(' · ')}{/snippet}
-										</ScriptName>
-									</button>
-								</li>
-							{/each}
-						</ul>
+		<div class="split">
+			<nav class="side" aria-label={t('modes.scriptSheet.where')}>
+				{#each places as option (option.value)}
+					{@render placeButton(option)}
+				{/each}
+				<h3>{t('modes.scriptSheet.connectors')}</h3>
+				{#each connectors as option (option.value)}
+					{@render placeButton(option)}
+				{/each}
+				{@render addConnectors()}
+			</nav>
+			<div class="found">
+				<div class="find">
+					<span class="where">
+						<Select
+							label={t('modes.scriptSheet.where')}
+							hideLabel
+							value={place}
+							options={placeOptions}
+							onChange={(v) => (place = v)}
+						/>
+					</span>
+					<SearchField
+						bind:value={term}
+						label={t('modes.scriptSearch.label')}
+						placeholder={t('modes.scriptSearch.placeholder')}
+						testid="script-sheet-search"
+					/>
+				</div>
+				{#if place === EVERYWHERE}
+					{@render device()}
+					<section aria-label={t('scripts.sources.workshop')}>
+						<h3>{t('scripts.sources.workshop')}</h3>
+						{@render online(WORKSHOP)}
 					</section>
+					<section
+						class:bare={connectors.length === 0}
+						aria-label={t('modes.scriptSheet.connectors')}
+					>
+						<h3>{t('modes.scriptSheet.connectors')}</h3>
+						<span class="add">{@render addConnectors()}</span>
+						{#if connectors.length > 0}{@render online('connectors')}{/if}
+					</section>
+				{:else if place === DEVICE}
+					{#if deviceScripts.length === 0}
+						<NoneState icon="script" text={t('none.scripts')} />
+					{/if}
+					{@render device()}
+				{:else}
+					{@render online(place)}
 				{/if}
-			{/each}
-		{:else if where === SITES}
-			<ScriptSites />
-		{:else}
-			{#key where}
-				<OnlineScripts source={where} {term} disabled={busy} onpick={(l) => void pickListing(l)} />
-			{/key}
-		{/if}
+			</div>
+		</div>
 	</div>
 </BottomSheet>
 
+<AddConnectorsDialog bind:open={adding} />
 <!-- Beside the sheet, so its dialogs stay open as the sheet closes on a pick. -->
 <ImportBox
 	bind:this={adder}
@@ -210,6 +277,7 @@
 />
 <ScriptCheckDialog
 	bind:open={checkOpen}
+	play
 	result={checking?.result}
 	source={checking?.source}
 	onconfirm={(script, source) => void save(script, source)}
@@ -217,10 +285,31 @@
 
 <style>
 	.sheet {
-		display: grid;
-		gap: var(--space-2);
-		align-content: start;
+		container: script-chooser / inline-size;
 		min-width: 0;
+	}
+	.split,
+	.found,
+	.side,
+	section {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: var(--space-2);
+		min-width: 0;
+	}
+	section {
+		gap: 0;
+	}
+	section > :global(button),
+	.add {
+		justify-self: start;
+	}
+	.add {
+		margin-block: var(--space-1);
+	}
+	.side {
+		display: none;
 	}
 	.find {
 		display: flex;
@@ -230,12 +319,34 @@
 	}
 	.where {
 		flex: 0 0 auto;
-		width: calc(14 * var(--u));
-		max-width: 50%;
+		width: calc(11 * var(--u));
+		max-width: 45%;
 	}
 	.find > :global(:last-child) {
 		flex: 1;
 		min-width: 0;
+	}
+	/* Room for the places down the side, which then hold Add connectors too. */
+	@container script-chooser (min-width: 40rem) {
+		.split {
+			grid-template-columns: calc(11 * var(--u)) minmax(0, 1fr);
+			gap: var(--space-4);
+		}
+		.side {
+			display: grid;
+			position: sticky;
+			top: 0;
+			align-self: start;
+			gap: var(--space-1);
+		}
+		.side > :global(button:last-child) {
+			justify-self: start;
+		}
+		.where,
+		.add,
+		section.bare {
+			display: none;
+		}
 	}
 	h3 {
 		margin: 0;
@@ -274,5 +385,8 @@
 	.row:focus-visible {
 		outline: 3px solid var(--focus); /* px-ok: focus ring */
 		outline-offset: -3px; /* px-ok: focus ring */
+	}
+	.place {
+		overflow-wrap: anywhere;
 	}
 </style>
