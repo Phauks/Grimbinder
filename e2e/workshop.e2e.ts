@@ -3075,6 +3075,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await expect(said).toContainText(added);
 	await reader.goto('/workshop/search');
 	await reader.getByRole('searchbox').fill(name);
+	await moreFilters(reader);
 	await pickOption(reader, filter, 'AI helped create it');
 	await expect(row).toHaveCount(0);
 	await pickOption(reader, filter, added);
