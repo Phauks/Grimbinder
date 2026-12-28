@@ -183,6 +183,11 @@
 		confirmOpen = true;
 	}
 
+	/** Leaving a group as its only member deletes it. */
+	const deletes = $derived(
+		choice.kind === 'delete' ||
+			(choice.kind === 'leave' && owner && !!people && people.members.length < 2)
+	);
 	const confirmation = $derived.by(() => {
 		const name = group?.name ?? '';
 		if (choice.kind === 'owner') {
@@ -268,6 +273,8 @@
 					{
 						value: 'delete',
 						label: t('groups.delete'),
+						divider: true,
+						danger: true,
 						onSelect: () => ask({ kind: 'delete' })
 					}
 				]
@@ -381,6 +388,7 @@
 		title={confirmation.title}
 		description={confirmation.text}
 		disabled={busy}
+		confirmPhrase={deletes ? group.name : undefined}
 		onConfirm={() => void change(() => confirmed(group.code))}
 	/>
 {/if}

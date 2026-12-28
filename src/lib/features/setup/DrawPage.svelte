@@ -497,7 +497,6 @@
 								icon="grimoire"
 								label={t('setup.grimoire')}
 								href={remindersHref(game.gameId)}
-								inApp
 							/>
 							<Button
 								variant="accent"
