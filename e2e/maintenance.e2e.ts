@@ -10,6 +10,7 @@ import {
 	type MaintenanceRequest
 } from '../src/lib/core/maintenance/maintenance.ts';
 import { ADMIN_ACT_API, type SiteActRequest } from '../src/lib/core/protocol/admin/act-protocol.ts';
+import { dayKey } from '../src/lib/features/schedule/schedule-when.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { addGameFiles } from './game-files.ts';
 import { createGame, pickOption } from './new-game.ts';
@@ -23,7 +24,7 @@ import { openTab } from './tabs.ts';
 // worker/maintenance.test.ts checks the Worker.
 
 const asked: MaintenanceRequest = {
-	startsIn: 0,
+	starts: 0,
 	takes: 45,
 	games: 'finish',
 	message: "We're moving saved games to a faster server."
@@ -103,7 +104,7 @@ test('a game on this device is never covered', async ({ page }) => {
 
 test('people hear of it before it starts, and in an online game too', async ({ page }) => {
 	await addGameFiles(page, 'out-of-place');
-	const site = await closeSite(page, planned({ startsIn: 15 }));
+	const site = await closeSite(page, planned({ starts: 15 }));
 	await page.goto('/');
 	await expect(card(page)).toContainText(/Maintenance starts at (\w+ )?\d+:\d\d/);
 	await card(page).getByRole('button', { name: 'OK' }).tap();
@@ -123,8 +124,8 @@ test('people hear of it before it starts, and in an online game too', async ({ p
 	await expect(screen(page)).toBeHidden();
 });
 
-test('an admin turns it on, changes it and turns it off', async ({ page }, testInfo) => {
-	await signIn(page, listedAdmin(testInfo, 19));
+/** The Maintenance tab as an admin finds it, and what they ask for there. */
+async function openPanel(page: Page) {
 	const site = await closeSite(page);
 	const sent: SiteActRequest[] = [];
 	await page.route(`**${ADMIN_ACT_API}`, async (route) => {
@@ -139,8 +140,14 @@ test('an admin turns it on, changes it and turns it off', async ({ page }, testI
 	});
 	await goTo(page, 'Admin', 'Server');
 	await openTab(page, 'Maintenance');
-	const panel = page.getByTestId('maintenance-panel');
 	await expect(page.getByRole('heading', { name: 'Maintenance is off' })).toBeVisible();
+	return { panel: page.getByTestId('maintenance-panel'), sent };
+}
+
+test('an admin turns it on, changes it and turns it off', async ({ page }, testInfo) => {
+	await signIn(page, listedAdmin(testInfo, 19));
+	const { panel, sent } = await openPanel(page);
+	await expect(panel.getByLabel('Date')).toBeDisabled();
 	await pickOption(page, panel.getByRole('combobox', { name: 'Starts' }), 'Now');
 	await pickOption(page, panel.getByRole('combobox', { name: 'Should take' }), '1 hour');
 	await panel.getByRole('textbox', { name: 'Message (optional)' }).fill('Moving house');
@@ -154,7 +161,7 @@ test('an admin turns it on, changes it and turns it off', async ({ page }, testI
 	await expect(screen(page)).toBeHidden();
 	expect(sent[0]).toEqual({
 		action: 'maintenance-on',
-		maintenance: { startsIn: 0, takes: 60, games: 'finish', message: 'Moving house' }
+		maintenance: { starts: 0, takes: 60, games: 'finish', message: 'Moving house' }
 	});
 	await pickOption(
 		page,
@@ -175,4 +182,59 @@ test('an admin turns it on, changes it and turns it off', async ({ page }, testI
 		.tap();
 	await expect(page.getByRole('heading', { name: 'Maintenance is off' })).toBeVisible();
 	expect(sent[2]).toEqual({ action: 'maintenance-off' });
+});
+
+// Trevor, 2026-12-28: "maintenance page should allow scheduling for a certain time, not just an
+// amount of time after the present".
+test('an admin schedules it for a date and time, and moves it', async ({ page }, testInfo) => {
+	await signIn(page, listedAdmin(testInfo, 19));
+	const { panel, sent } = await openPanel(page);
+	const daysAhead = (days: number, hour: number, minute = 0) => {
+		const d = new Date();
+		return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hour, minute).getTime();
+	};
+	const starts = panel.getByRole('combobox', { name: 'Starts' });
+	await pickOption(page, starts, 'On a date');
+	await panel.getByLabel('Date').fill(dayKey(new Date(daysAhead(3, 0))));
+	await pickOption(page, panel.getByRole('combobox', { name: 'Time' }), '9:30 PM');
+	await panel.getByRole('button', { name: 'Schedule maintenance' }).tap();
+	const asks = page.getByRole('alertdialog', { name: 'Schedule maintenance?' });
+	await expect(asks).toContainText(/closes to everyone but admins on \w+, \w+ \d+ at 9:30\sPM/);
+	await expect(asks).toContainText('told a day before');
+	await asks.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByRole('heading', { name: 'Maintenance is planned' })).toBeVisible();
+	expect(sent[0]).toMatchObject({
+		action: 'maintenance-on',
+		maintenance: { starts: { at: daysAhead(3, 21, 30) }, takes: 45 }
+	});
+
+	// Moved a day on: the time it takes goes with it.
+	await pickOption(page, starts, 'On a date');
+	await expect(panel.getByLabel('Date')).toHaveValue(dayKey(new Date(daysAhead(3, 0))));
+	await panel.getByLabel('Date').fill(dayKey(new Date(daysAhead(4, 0))));
+	await panel.getByRole('button', { name: 'Save changes' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Change when maintenance starts?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page.getByText('Changes saved')).toBeVisible();
+	expect(sent[1]).toMatchObject({
+		action: 'maintenance-change',
+		maintenance: { starts: { at: daysAhead(4, 21, 30) }, takes: 'keep' }
+	});
+	await expect(starts).toContainText('9:30');
+});
+
+test('people hear of it from a day before, not sooner', async ({ page }) => {
+	const inHours = (hours: number) => planned({ starts: { at: Date.now() + hours * 3_600_000 } });
+	const site = await closeSite(page, inHours(30));
+	const told = page.waitForResponse('**/api/auth/session');
+	await page.goto('/');
+	expect((await told).headers()).toHaveProperty(MAINTENANCE_HEADER.toLowerCase());
+	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+	await expect(card(page)).toBeHidden();
+	site.plan = inHours(23);
+	await page.evaluate(() => fetch('/api/health'));
+	await page.reload();
+	await expect(card(page)).toContainText('Maintenance starts at');
 });

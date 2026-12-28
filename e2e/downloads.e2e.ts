@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { BRAND } from '../src/lib/core/brand.ts';
 import { goTo } from './shell.ts';
 
 // Trevor (2026-12-26): "we do not properly delineate the difference in features between the PWA
@@ -94,7 +96,7 @@ test.describe('on a computer', () => {
 					{
 						version: '1.0.6',
 						at: '2026-12-30T12:00:00Z',
-						files: [{ file: 'windows', size: 11_300_000 }]
+						files: [{ file: 'windows', size: 11_300_000, hash: HASH }]
 					}
 				]
 			})
@@ -146,6 +148,20 @@ test.describe('on a computer', () => {
 			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac.*Linux/s
 		]);
 		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(4);
+		// "allow downloading of checksum file" (Trevor, 2026-12-28), as `sha256sum -c` reads it.
+		const sums = async (name: string, lines: string[]) => {
+			const got = page.waitForEvent('download');
+			await main.getByRole('button', { name: 'Download Checksums' }).click();
+			const file = await got;
+			expect(file.suggestedFilename()).toBe(name);
+			expect(await readFile(await file.path(), 'utf8')).toBe(
+				lines.map((line) => `${HASH}  ${line}\n`).join('')
+			);
+		};
+		await sums(
+			`${BRAND.fileSlug}-1.0.7-sha256.txt`,
+			['exe', 'zip', 'dmg', 'deb'].map((end) => `${BRAND.fileSlug}.${end}`)
+		);
 
 		await main.getByRole('link', { name: 'Older versions' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Older versions' })).toBeVisible();
@@ -156,6 +172,7 @@ test.describe('on a computer', () => {
 			app.getByRole('button', { name: 'Download Windows' }),
 			'/api/app/file/windows/1.0.6'
 		);
+		await sums(`${BRAND.fileSlug}-1.0.6-sha256.txt`, [`${BRAND.fileSlug}-1.0.6.exe`]);
 		await main.getByRole('link', { name: 'Downloads' }).click();
 		await expect(page).toHaveURL(/\/downloads$/);
 	});

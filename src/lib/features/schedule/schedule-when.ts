@@ -39,10 +39,16 @@ export function partsOf(at: number): { day: string; minutes: number } {
 	return { day: dayKey(d), minutes: minutes - (minutes % TIME_STEP_MINUTES) };
 }
 
+/** `hour` o'clock on the day after `now`, where the device is. */
+export function tomorrowAt(hour: number, now: number): number {
+	const day = new Date(now);
+	return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, hour).getTime();
+}
+
 /** A new game's start: 7 pm, today if that is still ahead, else tomorrow. */
 export function defaultStart(now: number): number {
 	const d = new Date(now);
 	const today = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19).getTime();
 	if (today > now) return today;
-	return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 19).getTime();
+	return tomorrowAt(19, now);
 }

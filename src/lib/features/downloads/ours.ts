@@ -1,9 +1,16 @@
-import { appFilePath, type ComputerSystem } from '#lib/core/protocol/app-files.ts';
+import {
+	appFileName,
+	appFilePath,
+	checksumLines,
+	type ComputerSystem
+} from '#lib/core/protocol/app-files.ts';
+import { BRAND } from '#lib/core/brand.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { appDownloaded } from '#lib/ui/app-here.ts';
+import { downloadFile } from '#lib/ui/download.ts';
 import { downloadInstaller, olderVersions } from '#lib/ui/installer.ts';
-import type { Kept, PastVersion } from './kept.ts';
+import type { Kept, PastVersion, SomeVersion } from './kept.ts';
 
 /** The files of our own app (plan M205), for Downloads and Older versions. */
 
@@ -27,6 +34,7 @@ type Row = keyof typeof ROWS;
 
 const row = (id: Row, version?: string): Kept => ({
 	path: appFilePath(id, version),
+	saved: appFileName(id, version),
 	system: id === 'windows-zip' ? 'windows' : id,
 	name: (t as (key: MessageKey) => string)(ROWS[id].name),
 	short: ROWS[id].short,
@@ -61,4 +69,13 @@ export async function readOlder(): Promise<PastVersion[] | undefined> {
 			return one ? [{ ...row(id, version), size: one.size, hash: one.hash }] : [];
 		})
 	}));
+}
+
+/** Whether any of a version's checksums is known. */
+export const hasChecksums = ({ files }: SomeVersion): boolean => files.some(({ hash }) => hash);
+
+/** Saves a version's checksums as a file (Trevor, 2026-12-28: "allow downloading of checksum file"). */
+export function downloadChecksums({ version, files }: SomeVersion): void {
+	const name = [BRAND.fileSlug, version, 'sha256'].filter(Boolean).join('-');
+	downloadFile(`${name}.txt`, checksumLines(files), 'text/plain');
 }

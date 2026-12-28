@@ -30,7 +30,7 @@
 		<Crumbs crumbs={[{ label: t('shell.navDownloads'), href: resolve('/downloads') }]} />
 	{/snippet}
 	{#if older?.length}
-		<VersionList versions={older} download={(file) => void openIt?.download(file)} />
+		<VersionList checksums versions={older} download={(file) => void openIt?.download(file)} />
 	{:else if asked}
 		<NoneState
 			fill
