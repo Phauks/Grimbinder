@@ -1,7 +1,7 @@
 import type { GameMode, StackedPick } from '#lib/core/modes/index.ts';
 
 /**
- * The win conditions a game mode and its special rules write for themselves, as How to win
+ * The win conditions a game mode and its special rules write for themselves, as Win Conditions
  * lists them: their Storyteller instructions, by the mode or rule's name. The usual "as
  * usual" win has no line.
  */

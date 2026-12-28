@@ -156,7 +156,7 @@ export const showcase = {
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game, a script, who runs it, and any game modes and special rules.',
-	'showcase.howToWin': 'How to win',
+	'showcase.howToWin': 'Win Conditions',
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',

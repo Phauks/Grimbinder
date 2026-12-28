@@ -6,11 +6,15 @@
 	 * lines come from the game's alignments, the game mode's lines from its own win conditions,
 	 * and the characters from the script: those whose rules change how a game is won.
 	 */
+	import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
+	import { emojiIcon } from '#lib/core/data/icons.ts';
+	import { imageColourFor } from '#lib/core/data/image-colour.ts';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { changesWin } from '#lib/core/rules/game-end/changes-win.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
+	import { colouredIcon } from '#lib/features/characters/coloured-icon.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -28,25 +32,54 @@
 		script.characters.filter((c) => changesWin(c.rules?.gameEnd, c.rules?.linkedDeath))
 	);
 	const names = $derived(script.characters.map((c) => c.name));
+
+	/** The face on a team's card, in the team's colour as a character's picture is. */
+	const FACES: Record<string, string> = {
+		good: 'smiling-face-with-halo',
+		evil: 'smiling-face-with-horns'
+	};
+	function teamPicture(team: string, tone: TeamTone | undefined): string {
+		const face = emojiIcon(FACES[team] ?? 'shield');
+		const colour = imageColourFor({ colour: 'team', strength: 1 }, team, tone);
+		return colour ? colouredIcon(face, colour) : face;
+	}
 </script>
 
 <div class="how-to-win" data-testid="how-to-win">
-	<Collapsible title={t('modes.howToWin')} storageKey="how-to-win" band="fill">
-		<dl class="lines">
+	<Collapsible title={t('modes.winConditions')} storageKey="how-to-win" band="fill">
+		<h3 class="sub">{t('modes.howToWin.normal')}</h3>
+		<!-- Each team as a character's card, so the two read like the list under them
+		     (Trevor, 2026-12-28). -->
+		<ul class="characters">
 			{#each ruleset.alignments as team (team.id)}
-				<div class="line">
-					<dt class={team.id}>{team.name}</dt>
-					<dd>{teamWins(ruleset, team)}</dd>
-				</div>
+				{@const tone = teamTone(team.id, ruleset)}
+				<li data-testid="how-to-win-team">
+					{#snippet picture()}<img
+							class="team-picture"
+							src={teamPicture(team.id, tone)}
+							alt=""
+							draggable="false"
+						/>{/snippet}
+					<CharacterPiece
+						template="row"
+						marker={{ name: team.name, team: tone ?? 'neutral', picture }}
+					>
+						{#snippet abilityText()}<AbilityText text={teamWins(ruleset, team)} {names} />{/snippet}
+					</CharacterPiece>
+				</li>
 			{/each}
-			{#each modeWins as win (win.name)}
-				<div class="line" data-testid="how-to-win-mode">
-					<dt>{win.name}</dt>
-					<dd>{win.text}</dd>
-				</div>
-			{/each}
-		</dl>
-		<h3 class="sub">{t('modes.howToWin.characters')}</h3>
+		</ul>
+		<h3 class="sub">{t('modes.howToWin.special')}</h3>
+		{#if modeWins.length}
+			<dl class="lines">
+				{#each modeWins as win (win.name)}
+					<div class="line" data-testid="how-to-win-mode">
+						<dt>{win.name}</dt>
+						<dd>{win.text}</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
 		{#if changers.length}
 			<ul class="characters" data-testid="how-to-win-characters">
 				{#each changers as c (c.id)}
@@ -57,7 +90,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
+		{:else if !modeWins.length}
 			<NoneState icon="yourCharacter" text={t('none.characters')} />
 		{/if}
 	</Collapsible>
@@ -83,14 +116,13 @@
 		font-family: var(--font-control);
 		font-weight: var(--font-control-weight);
 	}
-	dt.good {
-		color: var(--good-text);
-	}
-	dt.evil {
-		color: var(--evil-text);
-	}
 	dd {
 		margin: 0;
+	}
+	/* A character row's picture, which its ring sizes only for its own. */
+	.team-picture {
+		width: 88%;
+		height: 88%;
 	}
 	.sub {
 		margin: var(--space-2) 0 var(--space-1);

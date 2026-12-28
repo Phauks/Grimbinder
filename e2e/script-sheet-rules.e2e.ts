@@ -56,7 +56,7 @@ test("a phone in the room sees the game's special rules on its script", async ({
 	const script = phone.getByRole('tabpanel', { name: 'Script' });
 	await expect(script.getByTestId('sheet-rule')).toContainText('Stowed Away');
 	await expect(script.getByTestId('sheet-rule')).toContainText(STOWED_AWAY);
-	// How to win is on top of it, as on New game's preview (Trevor, 2026-12-23).
+	// Win Conditions is on top of it, as on New game's preview (Trevor, 2026-12-23).
 	const win = script.getByTestId('how-to-win');
 	await expect(win).toBeInViewport();
 	await expect(win).toContainText('Good');
