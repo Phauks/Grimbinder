@@ -9,6 +9,7 @@ import {
 	sourceOf,
 	type ActReason,
 	type ActRequest,
+	type AdminAction,
 	type LogLine,
 	type StoredLogLine
 } from '#lib/core/protocol/admin/act-protocol.ts';
@@ -32,6 +33,10 @@ export function doneWords({
 		? t('act.done.giveProFor', { time })
 		: t('act.done.suspendFor', { time });
 }
+
+/** What the log calls an act the sheet asked about. */
+export const loggedAs = (action: AdminAction | 'send-to-admin'): StoredLogLine['action'] =>
+	action === 'send-to-admin' ? 'sent-to-admin' : action === 'hide-item' ? 'item-hidden' : action;
 
 export function reasonWords(rule: ActReason | undefined): string {
 	if (!rule) return t('common.none');

@@ -13,7 +13,8 @@
  *
  * Triage needs a signed-in admin, one on the team (admin/team-protocol.ts)
  * (Trevor, 2026-10-22: no admin key, admin is inherent by user type); otherwise it answers 404.
- * Any other signed-in account reads its own. Kinds that ask something of the app are sent here too
+ * A moderator reads those about what people wrote or showed (worker/moderator.ts), any other
+ * signed-in account its own. Kinds that ask something of the app are sent here too
  * when they are kept private, and read on the forum's App requests board (Trevor, 2026-12-25;
  * worker/requests.ts).
  */
@@ -158,6 +159,7 @@ export type ReportSubjectKind = ReportTargetKind | 'post';
 /** What a listed report is about, for the admins. */
 export interface ReportSubject {
 	kind: ReportSubjectKind;
+	/** Empty for an account a moderator reads about. */
 	id: string;
 	/** Its name when the report came; empty when it has none. */
 	name: string;
@@ -168,11 +170,12 @@ export interface ReportSubject {
 	 * nobody signed in does, or that account is gone.
 	 */
 	account?: {
-		id: string;
+		/** Not for a moderator, like the two after the username. */
+		id?: string;
 		username?: string;
-		createdAt: number;
+		createdAt?: number;
 		/** Reports about the same account from before this one. */
-		earlier: number;
+		earlier?: number;
 		/** An admin deleted it, and Accounts can still keep it. */
 		closed?: true;
 	};
@@ -266,6 +269,8 @@ export interface Report extends Omit<
 	message?: { text: string; deleted?: true; about?: ReportedThing };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
+	/** A moderator sent it to the admins. */
+	forAdmins?: true;
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */
@@ -273,6 +278,8 @@ export interface ReportList {
 	reports: Report[];
 	/** The reader may triage (status, delete, admins). */
 	admin: boolean;
+	/** The reader is a moderator: the reports not `mine` are theirs to answer. */
+	moderator?: true;
 }
 
 export interface CreatedReport {

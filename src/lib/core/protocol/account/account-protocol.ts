@@ -6,6 +6,7 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
+import type { ModeratorState } from '#lib/core/protocol/admin/moderator-protocol.ts';
 import type { GivenPlan, WaitingGift } from '#lib/core/payments/given-plan.ts';
 import type { WaitingPromo } from '#lib/core/promo/rewards.ts';
 import type { ProfileLook } from '#lib/core/profile/look.ts';
@@ -202,7 +203,11 @@ export interface SessionInfo {
 	admin?: boolean;
 	/** Whether the account has Pro now. */
 	pro?: boolean;
-	/** On an admin's account only. */
+	/** On a moderator's account only: whether it may start. */
+	moderator?: ModeratorState;
+	/** On an admin's account only: they have yet to say they are 18 or over and agree to the rules. */
+	agrees?: boolean;
+	/** On an admin's or a moderator's account only. */
 	secondStep?: SecondStep;
 	/** Other accounts signed in on this device; only when asked who is signed in. */
 	others?: number;

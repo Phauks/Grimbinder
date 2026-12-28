@@ -10,8 +10,15 @@
 		type ReportSubject
 	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
-	/** What an admin can do about a report of harm: each asks for its reason before it is done. */
-	let { report, onAsk }: { report: Report; onAsk: (asked: Asked) => void } = $props();
+	/**
+	 * What an admin or a moderator can do about a report of harm: each asks for its reason before
+	 * it is done. A moderator closes and deletes no room, group or account, and can hand it on.
+	 */
+	let {
+		report,
+		onAsk,
+		moderator = false
+	}: { report: Report; onAsk: (asked: Asked) => void; moderator?: boolean } = $props();
 
 	const about = $derived(report.about);
 	const account = $derived(about?.account);
@@ -33,26 +40,42 @@
 	};
 	const groupRows = ({ name, closed }: ReportSubject): Row[] => [
 		{ action: 'rename-group', icon: 'edit', name, off: !!closed },
+		...(moderator ? [] : [closeRow({ name, closed })])
+	];
+	const closeRow = ({ name, closed }: Pick<ReportSubject, 'name' | 'closed'>): Row =>
 		closed
 			? { action: 'keep-group', icon: 'undo', name }
-			: { action: 'delete-group', icon: 'remove', name }
-	];
+			: { action: 'delete-group', icon: 'remove', name };
 	const rows = $derived.by((): Row[] => [
 		...(report.message ? [{ ...takesDown, off: !withMessage || account?.closed }] : []),
 		...(about?.kind === 'game'
 			? ([
 					{ action: 'end-listing', icon: 'hide', name: about.name, off: !about.name },
-					{ action: 'close-room', icon: 'callRemove', name: about.name }
+					...(moderator
+						? []
+						: [{ action: 'close-room', icon: 'callRemove', name: about.name } as const])
 				] as const)
 			: []),
 		...(about?.kind === 'group' ? groupRows(about) : []),
+		...(about?.kind === 'item'
+			? [{ action: 'hide-item', icon: 'hide', name: about.name } as const]
+			: []),
 		...(account
 			? ([
 					{ action: 'suspend', icon: 'block', name: who, off: account.closed },
 					{ action: 'clear-profile', icon: 'profile', name: who, off: account.closed }
 				] as const)
 			: []),
-		{ action: 'nothing', icon: 'check', off: isClosedStatus(report.status) }
+		{ action: 'nothing', icon: 'check', off: isClosedStatus(report.status) },
+		...(moderator
+			? [
+					{
+						action: 'send-to-admin',
+						icon: 'protected',
+						off: isClosedStatus(report.status)
+					} as const
+				]
+			: [])
 	]);
 
 	function ask({ action, name = '' }: Row) {
@@ -62,7 +85,13 @@
 			action,
 			name,
 			report: report.id,
-			...(room ? { room: about?.id } : group ? { group: about?.id } : { account: account?.id }),
+			...(room
+				? { room: about?.id }
+				: group
+					? { group: about?.id }
+					: action === 'hide-item'
+						? { item: about?.id }
+						: { account: account?.id }),
 			...(action === 'suspend' && withMessage && takesDown.action === 'delete-message'
 				? { withMessage }
 				: {})

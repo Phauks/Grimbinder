@@ -15,10 +15,10 @@
 	} from '#lib/core/protocol/reports/reports-protocol.ts';
 
 	/**
-	 * What a report is about, for the admins: who or what it is with a button that opens it, and
+	 * What a report is about, for the admins and moderators: who or what it is with a button that opens it, and
 	 * the words of a reported message. They can open no chat.
 	 */
-	let { report }: { report: Report } = $props();
+	let { report, moderator = false }: { report: Report; moderator?: boolean } = $props();
 
 	const ICONS: Record<ReportSubjectKind, IconSlot> = {
 		account: 'profile',
@@ -35,6 +35,12 @@
 		const account = about?.account;
 		if (!about || !account) return t('common.none');
 		const who = account.username ?? t('reports.noUsername');
+		if (account.earlier === undefined || account.createdAt === undefined) {
+			// All a moderator is told of the account is its username.
+			if (about.kind === 'group') return t('reports.about.owner', { name: who });
+			if (about.kind === 'post') return t('reports.about.by', { name: who });
+			return about.kind === 'game' ? t('reports.about.host', { name: who }) : '';
+		}
 		const earlier = account.earlier
 			? t('reports.about.earlier', { count: account.earlier })
 			: t('reports.about.first');
@@ -45,14 +51,14 @@
 	});
 
 	function hrefOf({ kind, id, account }: ReportSubject) {
-		if (kind === 'group') return resolve('/groups/[code]', { code: id });
+		if (kind === 'group') return moderator ? undefined : resolve('/groups/[code]', { code: id });
 		if (kind === 'item') return resolve('/workshop/[id]', { id });
 		if (kind === 'post') return resolve('/forum/[n]', { n: id });
 		if (kind === 'account')
-			return account && (`${resolve('/accounts')}#${account.id}` as ResolvedPathname);
-		return resolve('/live-games/[code]', { code: id });
+			return account?.id && (`${resolve('/accounts')}#${account.id}` as ResolvedPathname);
+		return moderator ? undefined : resolve('/live-games/[code]', { code: id });
 	}
-	const href = $derived(about && hrefOf(about));
+	const href = $derived((about && hrefOf(about)) || undefined);
 </script>
 
 {#if about}
@@ -68,9 +74,12 @@
 					>{t('reports.downloadDraft')}</Button
 				>
 			{/if}
-			<Button variant="quiet" icon="open" {href} disabled={!href}>
-				{t(`reports.about.open.${about.kind}`)}
-			</Button>
+			<!-- What only admins may open. -->
+			{#if href || !moderator}
+				<Button variant="quiet" icon="open" {href} disabled={!href}>
+					{t(`reports.about.open.${about.kind}`)}
+				</Button>
+			{/if}
 		</div>
 	</div>
 {/if}

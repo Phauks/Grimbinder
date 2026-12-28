@@ -62,7 +62,17 @@ export function navHref(path: MenuItem['path']): ResolvedPathname {
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'workshop' | 'build' | 'social' | 'you' | 'help' | 'app' | 'legal' | 'admin';
+	id:
+		| 'games'
+		| 'workshop'
+		| 'build'
+		| 'social'
+		| 'you'
+		| 'help'
+		| 'app'
+		| 'legal'
+		| 'admin'
+		| 'moderate';
 	label: MessageKey;
 	/** Its icon on the menu's rail. */
 	icon: IconSlot;
@@ -424,12 +434,13 @@ export const LEGAL_ITEMS: readonly MenuItem[] = [
 
 /**
  * The menu's rail, a line between its groups: where you play and make things, then other
- * people, you, help, the app and the legal pages, then, for admins, Admin by itself (Trevor, 2026-12-25). A page not
+ * people, you, help, the app and the legal pages, then, by itself, Admin for admins (Trevor, 2026-12-25)
+ * or Moderate for moderators (Trevor, 2026-12-27). A page not
  * `open` to everyone yet is under Admin: once it opens, Plans and Support move to App, and Discord
  * bot (after Groups) and Forum to Social.
  */
 export function menuGroups(
-	admin: boolean,
+	role: 'admin' | 'moderator' | undefined,
 	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
 	return [
@@ -469,7 +480,19 @@ export function menuGroups(
 			},
 			{ id: 'legal', label: 'shell.navSectionLegal', icon: 'lock', items: LEGAL_ITEMS }
 		],
-		...(admin
+		...(role === 'moderator'
+			? [
+					[
+						{
+							id: 'moderate' as const,
+							label: 'shell.navSectionModerate' as const,
+							icon: 'protected' as const,
+							items: [REPORTS_ITEM]
+						}
+					]
+				]
+			: []),
+		...(role === 'admin'
 			? [
 					[
 						{

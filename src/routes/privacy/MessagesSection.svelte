@@ -67,10 +67,10 @@
 		We don't keep that.
 	</p>
 	<p>
-		The app gives its admins no way to open a chat. They read a message only when someone reports
-		it, and can delete that message. If someone reports a chat's or a channel's name, an admin can
-		read that name and remove it. Messages are encrypted on their way to and from our server and in
-		its storage, but not end to end.
+		The app gives nobody who runs it a way to open a chat. Admins and moderators read a message only
+		when someone reports it, and can delete that message. If someone reports a chat's or a channel's
+		name, they can read that name and remove it. Messages are encrypted on their way to and from our
+		server and in its storage, but not end to end.
 	</p>
 	<p>
 		"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote, and

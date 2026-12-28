@@ -18,6 +18,7 @@ import {
 import { isReportRule, type ReportRule } from '#lib/core/protocol/reports/report-rules.ts';
 import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { FORUM_CHAT, reportedPost } from '#lib/core/forum/forum.ts';
+import { isItemId } from '#lib/core/workshop/workshop.ts';
 import {
 	parseMaintenanceRequest,
 	type MaintenanceRequest
@@ -60,7 +61,10 @@ export type KeyAction = 'key-made' | 'key-changed' | 'key-revoked' | 'key-status
 export type GuardAction = 'delete-stopped' | 'step-replaced';
 
 /** What an owner did to the team (worker/team.ts). */
-export type TeamAction = 'role-admin' | 'role-ended' | 'step-reset';
+export type TeamAction = 'role-admin' | 'role-moderator' | 'role-ended' | 'step-reset';
+
+/** What only a moderator does, or is kept from (worker/moderator.ts). */
+export type ModeratorLogAction = 'sent-to-admin' | 'suspend-stopped';
 
 /** What was decided about a picture the check held (worker/pictures/routes.ts). */
 export type PictureAction = 'picture-allowed' | 'picture-removed' | 'picture-locked';
@@ -124,7 +128,7 @@ export type OtherAction =
 export type AppAction = 'post-hidden' | 'picture-held';
 
 /** What each action is done to. */
-const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post'> = {
+const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'post' | 'item'> = {
 	suspend: 'account',
 	lift: 'account',
 	'clear-profile': 'account',
@@ -145,19 +149,29 @@ const TARGET: Record<AdminAction, 'account' | 'room' | 'group' | 'report' | 'pos
 	'end-stream': 'report',
 	'delete-post': 'post',
 	'put-back': 'post',
+	'hide-item': 'item',
 	nothing: 'report'
 };
 /** Done with no rule broken. */
-export const needsNoReason = (action: AdminAction): boolean =>
-	['lift', 'keep-account', 'keep-group', 'take-pro', 'take-group', 'put-back', 'nothing'].includes(
-		action
-	);
+export const needsNoReason = (action: AnyAction): boolean => NO_REASON.includes(action);
+const NO_REASON: readonly AnyAction[] = [
+	'lift',
+	'keep-account',
+	'keep-group',
+	'take-pro',
+	'take-group',
+	'put-back',
+	'nothing',
+	'send-to-admin'
+];
+/** What the sheet asks about: an admin's, or a moderator's own (moderator-protocol.ts). */
+type AnyAction = AdminAction | 'send-to-admin';
 /** What a person may also ask an admin to do for them, with no rule broken. */
-export const maybeAsked = (action: AdminAction): boolean =>
+export const maybeAsked = (action: AnyAction): boolean =>
 	action === 'clear-profile' || action === 'remove-username' || action === 'delete-account';
 
 /** What deletes someone else's things, so it asks for a code and is limited. */
-export const isDeletion = (action: AdminAction): boolean =>
+export const isDeletion = (action: AnyAction): boolean =>
 	action === 'delete-account' || action === 'delete-group';
 /** The most accounts and groups one admin may delete (Trevor, 2026-12-27). */
 export const DELETIONS_PER_HOUR = 5;
@@ -181,6 +195,7 @@ export interface ActRequest {
 	/** What in the forum it is about, as a report names it (core/forum/forum.ts `forumLine`). */
 	post?: string;
 	group?: string;
+	item?: string;
 	/** With `rename-group`: its new name. */
 	name?: string;
 	/** The report it answers, which it closes. */
@@ -205,14 +220,17 @@ export type Restored = Record<'accounts' | 'items' | 'reports' | 'games', number
 /** One line of the admin log: ids, the rule and the reason, never an email or a message. */
 export interface StoredLogLine {
 	at: number;
-	/** The admin's account; none on an `AppAction`. */
+	/** The account of who did it; none on an `AppAction`. */
 	admin?: string;
+	/** They did it as a moderator, not an admin. */
+	moderator?: true;
 	action:
-		| AdminAction
+		| Exclude<AdminAction, 'hide-item'>
 		| SiteAction
 		| KeyAction
 		| GuardAction
 		| TeamAction
+		| ModeratorLogAction
 		| PictureAction
 		| NewsAction
 		| PromoAction
@@ -311,6 +329,10 @@ export function parseAct(raw: unknown): ActRequest | undefined {
 	if (target === 'post') {
 		if (typeof input.post !== 'string' || !reportedPost(FORUM_CHAT, input.post)) return undefined;
 		act.post = input.post;
+	}
+	if (target === 'item') {
+		if (!isItemId(input.item)) return undefined;
+		act.item = input.item;
 	}
 	if (action === 'rename-group') {
 		const name = normaliseGroupName(input.name);

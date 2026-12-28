@@ -28,6 +28,8 @@ export const TOLD_ACTIONS = [
 	'end-stream',
 	'delete-post',
 	'put-back',
+	// A Workshop item; its page shows it again (worker/workshop-routes.ts).
+	'hide-item',
 	'end-listing',
 	'close-room',
 	'give-pro',

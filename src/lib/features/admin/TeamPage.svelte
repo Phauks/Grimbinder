@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { CODE_LENGTH } from '#lib/core/protocol/account/account-protocol.ts';
-	import type { Team, TeamChange, TeamMember } from '#lib/core/protocol/admin/team-protocol.ts';
+	import {
+		GIVEN_ROLES,
+		mayChoose,
+		type GivenRole,
+		type Team,
+		type TeamChange,
+		type TeamMember
+	} from '#lib/core/protocol/admin/team-protocol.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
 	import { signAccountOut } from '#lib/features/account/admin-accounts-api.ts';
@@ -12,6 +19,7 @@
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -22,10 +30,12 @@
 	import DataTable from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
 	import { nameWords } from './act-words.ts';
+	import RoleRights from './RoleRights.svelte';
 	import { changeTeam, loadTeam } from './team-api.ts';
 
 	// Team, at /team (Trevor, 2026-12-27: "What happens when I have 9 accounts and add a 10th
-	// admin?"): who runs the site. Every admin sees it; the server lets only owners change it.
+	// admin?"): who runs the site. Every admin sees it; only owners choose admins, and owners and
+	// admins choose moderators (`mayChoose`, which the server checks).
 
 	const access = $derived(adminAccess.current);
 	let team = $state.raw<Team>();
@@ -37,13 +47,25 @@
 	let asking = $state<TeamChange['action']>();
 	let signingOut = $state(false);
 	let who = $state('');
+	let role = $state<GivenRole>('moderator');
 	let code = $state('');
 	let busy = $state(false);
 
 	/** An account with no second step is the local server's, which asks for no code. */
 	const coded = $derived(account.secondStep === 'done');
 	const ready = $derived(
-		!busy && (!coded || code.length === CODE_LENGTH) && (asking !== 'add' || !!who.trim())
+		!busy &&
+			(!coded || code.length === CODE_LENGTH) &&
+			(asking !== 'add' || !!who.trim()) &&
+			(asking !== 'role' || role !== shown?.role)
+	);
+	const choosing = $derived(asking === 'add' || asking === 'role');
+	const roles = $derived(
+		GIVEN_ROLES.map((value) => ({
+			value,
+			label: t(`team.role.${value}`),
+			disabled: !mayChoose(team?.mine, value)
+		}))
 	);
 	const name = (member: TeamMember) => member.username ?? member.email;
 	const given = ({ by }: TeamMember) => (by === undefined ? t('team.cloudflare') : nameWords(by));
@@ -65,6 +87,7 @@
 	function ask(action: TeamChange['action']) {
 		who = '';
 		code = '';
+		role = action === 'role' && shown?.role === 'admin' ? 'admin' : 'moderator';
 		asking = action;
 	}
 
@@ -72,7 +95,11 @@
 		const action = asking;
 		if (!action) return;
 		const change: TeamChange =
-			action === 'add' ? { action, who } : { action, account: shown?.id ?? '' };
+			action === 'add'
+				? { action, who, role }
+				: action === 'role'
+					? { action, account: shown?.id ?? '', role }
+					: { action, account: shown?.id ?? '' };
 		busy = true;
 		try {
 			team = await changeTeam(change, coded ? code : undefined);
@@ -142,17 +169,26 @@
 		}
 	]);
 
-	/** Why an owner's row can't be pressed, or what it does. */
+	/** What may be done to the one open, and under each row why it can't be, or what it does. */
+	const own = $derived(shown?.id !== undefined && shown.id === account.user?.id);
+	const mayEnd = $derived(!!shown?.id && mayChoose(team?.mine, shown.role));
+	const mayRole = $derived(!!shown?.id && team?.mine === 'owner' && shown.role !== 'owner');
+	const mayTouch = $derived(
+		team?.mine === 'owner' || (!!shown && mayChoose(team?.mine, shown.role))
+	);
+	const mayReset = $derived(!!shown?.secondStep && !own && mayTouch);
+	const roleLine = $derived(
+		shown?.role === 'owner'
+			? t('team.removeOwner')
+			: t(team?.mine === 'owner' ? 'team.changeHelp' : 'team.ownersOnly')
+	);
 	const removeLine = $derived(
 		shown?.role === 'owner'
 			? t('team.removeOwner')
-			: team?.owner
-				? t('team.removeHelp')
-				: t('team.ownersOnly')
+			: t(mayTouch ? 'team.removeHelp' : 'team.ownersOnly')
 	);
-	const own = $derived(shown?.id !== undefined && shown.id === account.user?.id);
 	const resetLine = $derived(
-		own ? t('team.resetOwn') : team?.owner ? t('team.resetHelp') : t('team.ownersOnly')
+		t(own ? 'team.resetOwn' : mayTouch ? 'team.resetHelp' : 'team.ownersOnly')
 	);
 </script>
 
@@ -172,11 +208,11 @@
 		<div class="team">
 			<div class="tools">
 				<p class="muted" data-testid="team-note">
-					{!team || (team.owned && team.owner)
+					{!team || team.mine === 'owner'
 						? ''
 						: t(team.owned ? 'team.ownersChoose' : 'team.noOwner')}
 				</p>
-				<Button icon="add" disabled={!team?.owner} onclick={() => ask('add')}>
+				<Button icon="add" disabled={!team} onclick={() => ask('add')}>
 					{t('team.add')}
 				</Button>
 			</div>
@@ -265,15 +301,22 @@
 				icon="lock"
 				name={t('team.reset')}
 				line={resetLine}
-				onclick={team?.owner && !own && shown.secondStep ? () => ask('reset-step') : undefined}
-				state={team?.owner && !own && shown.secondStep ? forward : nothing}
+				onclick={mayReset ? () => ask('reset-step') : undefined}
+				state={mayReset ? forward : nothing}
+			/>
+			<ItemRow
+				icon="protected"
+				name={t('team.change')}
+				line={roleLine}
+				onclick={mayRole ? () => ask('role') : undefined}
+				state={mayRole ? forward : nothing}
 			/>
 			<ItemRow
 				icon="block"
 				name={t('team.remove')}
 				line={removeLine}
-				onclick={team?.owner && shown.role !== 'owner' ? () => ask('remove') : undefined}
-				state={team?.owner && shown.role !== 'owner' ? forward : nothing}
+				onclick={mayEnd ? () => ask('remove') : undefined}
+				state={mayEnd ? forward : nothing}
 			/>
 		</ul>
 	{/if}
@@ -285,7 +328,18 @@
 >
 	<div class="form" data-testid="team-change">
 		{#if asking === 'add'}<TextField label={t('team.who')} bind:value={who} />{/if}
-		<p>{t(`team.what.${asking ?? 'add'}`)}</p>
+		{#if choosing}
+			<ChoiceGroup
+				label={t('team.role')}
+				layout="joined"
+				value={role}
+				options={roles}
+				onChange={(value) => (role = value)}
+			/>
+			<RoleRights {role} />
+		{:else}
+			<p>{t(`team.what.${asking === 'reset-step' ? asking : 'remove'}`)}</p>
+		{/if}
 		{#if coded}<AdminCode bind:value={code} />{/if}
 		<p class="muted">{t('team.emailed')}</p>
 	</div>

@@ -81,6 +81,11 @@
 			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
 		},
 		{
+			age: AGES.moderator,
+			name: 'Be an admin or a moderator',
+			text: 'They read what people report, some of it private or upsetting.'
+		},
+		{
 			age: AGES.code,
 			name: 'Codes for adults',
 			text: 'A code we handed out for adults only. Other codes work at any age.'

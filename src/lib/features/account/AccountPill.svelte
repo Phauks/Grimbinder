@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
-	/** What an account is, beside its name: Admin, and Pro (Trevor, 2026-12-23: "Also show as status (Pro)"). */
-	let { admin, pro }: { admin: boolean; pro: boolean } = $props();
+	/** What an account is, beside its name: Admin or Moderator, and Pro (Trevor, 2026-12-23: "Also show as status (Pro)"). */
+	let {
+		admin,
+		moderator = false,
+		pro
+	}: { admin: boolean; moderator?: boolean; pro: boolean } = $props();
 </script>
 
-{#if admin}<small>{t('account.switch.admin')}</small>{/if}
+{#if admin || moderator}<small>{t(admin ? 'account.switch.admin' : 'team.role.moderator')}</small
+	>{/if}
 {#if pro}<small class="pro">{t('plans.pro')}</small>{/if}
 
 <style>
