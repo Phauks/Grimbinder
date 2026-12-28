@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openPane, paneIsSheet, sessionSection } from './players.ts';
+import { pageAction } from './page-actions.ts';
 
 // Trevor, 2026-12-17: "mapping a room, so you can designate a space as a couch for example, or
 // a chair ... so that the grim is more reflective of the game space" (plan M105). 2026-12-18:
@@ -237,7 +238,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(editor.getByTestId('seat')).toHaveCount(10);
 	await editor.getByRole('button', { name: 'Add a seat spot' }).tap();
 
-	// Back to Rooms by the byline: its card counts what it has.
+	// Back to Rooms by the bar's path: its card counts what it has.
 	const crumb = page.getByRole('main').getByRole('link', { name: 'Rooms' });
 	await crumb.tap();
 	await expect(cards).toHaveCount(1);
@@ -268,7 +269,7 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await page.getByRole('button', { name: 'Duplicate room' }).tap();
 	await expect(page.getByRole('heading', { level: 1, name: 'Living room copy' })).toBeVisible();
 	await expect(editor.getByTestId('seat')).toHaveCount(10);
-	await page.getByRole('button', { name: 'Delete room' }).tap();
+	await (await pageAction(page, 'Delete room')).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(cards).toHaveCount(2);
 	await expect(cards.first()).toContainText('Living room');

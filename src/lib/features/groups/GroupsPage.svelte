@@ -117,19 +117,20 @@
 {/snippet}
 
 <Page>
+	{#snippet actions()}
+		<Menu
+			icon="add"
+			disabled={account.status !== 'signed-in'}
+			label={t('groups.add')}
+			items={[
+				{ value: 'join', label: t('groups.join'), onSelect: () => startForm('join') },
+				{ value: 'new', label: t('groups.new'), onSelect: () => startForm('new') }
+			]}
+		/>
+	{/snippet}
 	<ErrorBoundary area="friends">
 		{#if account.status === 'signed-in'}
 			<PageSection title={t('groups.yours')}>
-				{#snippet aside()}
-					<Menu
-						icon="add"
-						label={t('groups.add')}
-						items={[
-							{ value: 'join', label: t('groups.join'), onSelect: () => startForm('join') },
-							{ value: 'new', label: t('groups.new'), onSelect: () => startForm('new') }
-						]}
-					/>
-				{/snippet}
 				{#if groups.data}
 					<FriendRows
 						items={groups.data}

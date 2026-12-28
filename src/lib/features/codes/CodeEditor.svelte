@@ -29,7 +29,6 @@
 	import { groups } from '#lib/features/groups/groups.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -413,10 +412,7 @@
 	</div>
 {/snippet}
 
-<Page {title}>
-	{#snippet subtitle()}
-		<Crumbs crumbs={[{ label: t('codes.title'), href: resolve('/codes') }]} />
-	{/snippet}
+<Page crumbs={[{ label: t('codes.title'), href: resolve('/codes') }]} {title}>
 	{#snippet actions()}
 		<span class="see">
 			<IconButton icon="show" label={t('codes.preview')} onclick={() => (previewing = true)} />

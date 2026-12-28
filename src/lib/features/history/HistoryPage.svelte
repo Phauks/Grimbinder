@@ -107,49 +107,45 @@
 
 <Page>
 	{#snippet toolbar()}
-		<div class="part">
-			<!-- eslint-disable-next-line grim/dropdown-choice -- two buttons, as in the mockup Trevor picked (2026-12-28) -->
-			<ChoiceGroup
-				label={t('history.part')}
-				hideLabel
-				layout="joined"
-				value={part}
-				options={[
-					{ value: 'storyteller', label: t('room.asStoryteller') },
-					{ value: 'player', label: t('room.asPlayer') }
-				]}
-				onChange={(value) => {
-					chosenPart = value;
-					game = ALL_GAMES;
-					script = '';
-				}}
-			/>
-		</div>
-		<div class="game">
-			<Select
-				label={t('history.game')}
-				hideLabel
-				value={game}
-				{options}
-				onChange={(value) => {
-					game = value;
-					script = '';
-				}}
-			>
-				{#snippet item(option)}{@render counted(option)}{/snippet}
-				{#snippet selected(option)}{@render counted(option)}{/snippet}
-			</Select>
-		</div>
-		<div class="game">
-			<Select
-				label={t('history.script')}
-				hideLabel
-				value={chosenScript}
-				options={scriptOptions}
-				disabled={!scripts.length}
-				onChange={(value) => (script = value)}
-			/>
-		</div>
+		<!-- eslint-disable-next-line grim/dropdown-choice -- two buttons, as in the mockup Trevor picked (2026-12-28) -->
+		<ChoiceGroup
+			label={t('history.part')}
+			hideLabel
+			layout="joined"
+			value={part}
+			options={[
+				{ value: 'storyteller', label: t('room.asStoryteller') },
+				{ value: 'player', label: t('room.asPlayer') }
+			]}
+			onChange={(value) => {
+				chosenPart = value;
+				game = ALL_GAMES;
+				script = '';
+			}}
+		/>
+
+		<Select
+			label={t('history.game')}
+			hideLabel
+			value={game}
+			{options}
+			onChange={(value) => {
+				game = value;
+				script = '';
+			}}
+		>
+			{#snippet item(option)}{@render counted(option)}{/snippet}
+			{#snippet selected(option)}{@render counted(option)}{/snippet}
+		</Select>
+
+		<Select
+			label={t('history.script')}
+			hideLabel
+			value={chosenScript}
+			options={scriptOptions}
+			disabled={!scripts.length}
+			onChange={(value) => (script = value)}
+		/>
 	{/snippet}
 	<Tabs
 		label={t('history.title')}
@@ -204,12 +200,6 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-2);
-	}
-	.part {
-		width: min(100%, calc(18 * var(--u)));
-	}
-	.game {
-		width: min(100%, calc(14 * var(--u)));
 	}
 	.panel {
 		display: grid;

@@ -38,13 +38,24 @@
 </script>
 
 <span class="actions">
-	<IconButton icon="copy" label={t('errors.diag.copy')} onclick={() => void copy()} />
-	<IconButton icon="download" label={t('errors.diag.download')} onclick={() => void download()} />
+	<IconButton
+		icon="copy"
+		label={t('errors.diag.copy')}
+		short={t('errors.copy')}
+		onclick={() => void copy()}
+	/>
+	<IconButton
+		icon="download"
+		label={t('errors.diag.download')}
+		short={t('downloads.download')}
+		onclick={() => void download()}
+	/>
 </span>
 
 <style>
 	/* Side by side, their tap targets touching, as a title row's icons do. */
 	.actions {
 		display: flex;
+		gap: inherit;
 	}
 </style>

@@ -144,7 +144,7 @@ test("a game scheduled from a group's page shows in that group's Coming up", asy
 	test.slow();
 	const ann = await signedIn(browser, 'grouper');
 	await ann.page.goto('/groups');
-	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('button', { name: 'Add group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const group = ann.page.getByRole('dialog', { name: 'New group' });
 	await group.getByLabel('Name').fill('Board Game Cafe');
@@ -178,7 +178,7 @@ test(
 		const ann = await signedIn(browser, 'owner');
 		const bob = await signedIn(browser, 'poster');
 		await ann.page.goto('/groups');
-		await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+		await ann.page.getByRole('button', { name: 'Add group' }).tap();
 		await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 		const group = ann.page.getByRole('dialog', { name: 'New group' });
 		await group.getByLabel('Name').fill('Board Game Cafe');
@@ -186,7 +186,7 @@ test(
 		await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
 		const groupPage = ann.page.url();
 		await bob.page.goto('/groups');
-		await bob.page.getByRole('button', { name: 'Add a group' }).tap();
+		await bob.page.getByRole('button', { name: 'Add group' }).tap();
 		await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 		const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 		await join.getByLabel('Join code').fill(groupPage.slice(-8));

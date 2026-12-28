@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { goTo, menuAt } from './shell.ts';
+import { pageAction } from './page-actions.ts';
 
 // News (plan M211; Trevor, 2026-12-27: "where we can post the videos to be watched", with
 // "scheduling news items"): an admin writes a post with its video, now, on a date or as a draft,
@@ -140,8 +141,7 @@ test('a scheduled post and a draft wait where only admins see them', async ({
 	await context.close();
 
 	await waiting.getByRole('link', { name: draft }).tap();
-	await page.getByRole('button', { name: 'More actions' }).tap();
-	await page.getByRole('menuitem', { name: 'Delete' }).tap();
+	await (await pageAction(page, 'Delete')).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/news$/);
 	await expect(page.getByRole('link', { name: draft })).toHaveCount(0);

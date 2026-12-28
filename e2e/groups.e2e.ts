@@ -4,6 +4,7 @@ import { openPlace, toPlaces } from './group-page.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
 import { accountMade, signInWithCode } from './sign-in.ts';
+import { pageAction } from './page-actions.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
@@ -18,7 +19,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await goTo(ann.page, 'Social', 'Groups');
 	await expect(ann.page).toHaveURL(/\/groups$/);
 	await expect(ann.page.getByTestId('groups-none')).toBeVisible();
-	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('button', { name: 'Add group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New group' });
 	// The server turns a stopped word down, and the name stays to be changed.
@@ -58,7 +59,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	// Bob asks with the code, typed in lower case, accepts the rules (option A picked
 	// 2026-12-19: a Rules sheet at the moment of joining) and waits for Ann.
 	await bob.page.goto('/groups');
-	await bob.page.getByRole('button', { name: 'Add a group' }).tap();
+	await bob.page.getByRole('button', { name: 'Add group' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 	await join.getByLabel('Join code').fill(code.toLowerCase());
@@ -128,8 +129,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Ann renames it.
 	await ann.page.goto(groupPage);
-	await ann.page.getByRole('button', { name: 'More actions' }).tap();
-	await ann.page.getByRole('menuitem', { name: 'Rename group' }).tap();
+	await (await pageAction(ann.page, 'Rename group')).tap();
 	const renaming = ann.page.getByRole('dialog', { name: 'Rename group' });
 	await expect(renaming.getByLabel('Name')).toHaveValue('Board Game Cafe');
 	await renaming.getByLabel('Name').fill('Lantern Street');
@@ -151,8 +151,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await bob.page.goto(groupPage);
 	await openPlace(bob.page, 'About and rules');
 	await expect(bob.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
-	await bob.page.getByRole('button', { name: 'More actions' }).tap();
-	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
+	await (await pageAction(bob.page, 'Leave group')).tap();
 	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Lantern Street?' });
 	await expect(leaving).toContainText(`${ann.username} becomes the owner.`);
 	await leaving.getByRole('button', { name: 'Confirm' }).tap();
@@ -168,7 +167,7 @@ test('a group link asks an account without a username for one before it joins', 
 }) => {
 	const ann = await signedIn(browser, 'ann');
 	await ann.page.goto('/groups');
-	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('button', { name: 'Add group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New group' });
 	await form.getByLabel('Name').fill('Board Game Cafe');
@@ -191,7 +190,7 @@ test('a group link asks an account without a username for one before it joins', 
 	await expect(naming).toBeHidden();
 	const join = page.getByRole('dialog', { name: 'Join a group' });
 	await expect(join).toHaveCount(0);
-	await page.getByRole('button', { name: 'Add a group' }).tap();
+	await page.getByRole('button', { name: 'Add group' }).tap();
 	await page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const cat = unique('cat');
 	await naming.getByLabel('Username').fill(cat);
@@ -309,8 +308,7 @@ test("a group's Back stays in the tab, and its owner types its name to delete it
 	expect(page.context().pages()).toHaveLength(1);
 	await open.tap();
 	const choose = async (name: string) => {
-		await page.getByRole('button', { name: 'More actions' }).tap();
-		await page.getByRole('menuitem', { name }).tap();
+		await (await pageAction(page, name)).tap();
 	};
 	// The only member leaving deletes it too.
 	await choose('Leave group');

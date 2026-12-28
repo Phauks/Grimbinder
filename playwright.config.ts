@@ -19,7 +19,7 @@ const OWNER_EMAILS = ['phone', 'tablet']
 /** The admins `listedAdmin` signs in as (e2e/admin.ts): 34 for each project, so a test takes a free one. */
 const ADMIN_EMAILS = ['phone', 'tablet']
 	.flatMap((project) =>
-		Array.from({ length: 34 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
+		Array.from({ length: 36 }, (_, i) => `${project}-admin-${i + 1}@example.com`)
 	)
 	.join(',');
 

@@ -17,6 +17,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
@@ -145,18 +146,20 @@
 
 <Page>
 	{#snippet toolbar()}
-		<div class="tools">
-			<SearchField
-				label={t('workshop.discover.search')}
-				placeholder={t('workshop.discover.searchShort')}
-				shortcut
-				bind:value={term}
-				oncommit={search}
-			/>
-			<Button variant="quiet" icon="categories" href={resolve('/workshop/categories')}
-				>{t('workshop.categories.title')}</Button
-			>
-		</div>
+		<SearchField
+			label={t('workshop.discover.search')}
+			placeholder={t('workshop.discover.searchShort')}
+			shortcut
+			bind:value={term}
+			oncommit={search}
+		/>
+	{/snippet}
+	{#snippet actions()}
+		<IconButton
+			icon="categories"
+			label={t('workshop.categories.title')}
+			href={resolve('/workshop/categories')}
+		/>
 	{/snippet}
 
 	{#if failed}
@@ -217,13 +220,6 @@
 </Page>
 
 <style>
-	.tools {
-		flex: 1 1 100%;
-		display: grid;
-		grid-template-columns: minmax(0, 34rem) auto;
-		justify-content: start;
-		gap: var(--space-2);
-	}
 	.front {
 		display: grid;
 		grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);

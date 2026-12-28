@@ -5,7 +5,6 @@
 	import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 	import { fitsAnyGame, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CategoryCards from './CategoryCards.svelte';
 	import { outside } from './outside.svelte.ts';
@@ -42,11 +41,9 @@
 
 <svelte:head><title>{name}</title></svelte:head>
 
-<Page title={name}>
-	{#snippet subtitle()}
-		<Crumbs
-			crumbs={[{ label: t('workshop.categories.title'), href: resolve('/workshop/categories') }]}
-		/>
-	{/snippet}
+<Page
+	crumbs={[{ label: t('workshop.categories.title'), href: resolve('/workshop/categories') }]}
+	title={name}
+>
 	<CategoryCards label={name} {cards} />
 </Page>

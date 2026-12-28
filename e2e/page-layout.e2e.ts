@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
@@ -22,87 +22,88 @@ test('About and Credits are as wide as Roadmap and Changelog', async ({ page }) 
 	expect(widths['/changelog']).toBe(widths['/roadmap']);
 });
 
-// Trevor (2026-11-12): "header is not always same on every screen, it sometimes is bigger,
-// like on the join screen". The band holds the title, and a byline only once it has words, so
-// Join's free byline line and the Library's buttons stay under it (B).
-test('the band is as tall on Join and the Library as on a page with only a title', async ({
-	page
-}) => {
-	const bandHeight = async (path: string, title: string) => {
+// Trevor (2026-11-12): "header is not always same on every screen, it sometimes is bigger, like on
+// the join screen". Trevor (2026-12-28, "E: Expanding icon"): one bar holds the path to the page,
+// its title and its controls, which keep their names on a laptop and are icons on a phone.
+const PAGES: [string, string][] = [
+	['/join-game', 'Join Game'],
+	['/library', 'Library'],
+	['/contribute', 'Contribute'],
+	['/history', 'History'],
+	['/script-builder', 'Script Builder'],
+	['/character-builder', 'Character Builder'],
+	['/game-designer', 'Game Designer'],
+	['/background-builder', 'Background Builder'],
+	['/workshop/discover', 'Discover'],
+	['/workshop/updates', 'Updates'],
+	['/workshop/search', 'Search'],
+	['/workshop/charts', 'Charts']
+];
+// These send anyone signed out to the sign-in page.
+const ADMIN_PAGES: [string, string][] = [
+	['/reports', 'Reports'],
+	['/accounts', 'Accounts'],
+	['/codes', 'Codes'],
+	['/server', 'Server'],
+	['/admin-log', 'Admin Log'],
+	['/team', 'Team'],
+	['/live-games', 'Live Games'],
+	['/game-history', 'Game History']
+];
+/** Pages whose drop-downs or search take a row of their own where the bar is too narrow. */
+const SECOND_ROW = [
+	'/history',
+	'/workshop/discover',
+	'/workshop/search',
+	'/workshop/charts',
+	'/game-history'
+];
+
+/** Opens each page and checks its bar: its height, its title, and nothing past its edges. */
+async function checkBars(page: Page, pages: [string, string][], height: number, laptop: boolean) {
+	for (const [path, title] of pages) {
 		await page.goto(path);
 		await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-		return (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
-	};
-	const about = await bandHeight('/about', 'About');
-	expect(await bandHeight('/join-game', 'Join game')).toBeCloseTo(about, 0);
-	expect(await bandHeight('/library', 'Library')).toBeCloseTo(about, 0);
-});
-
-// Trevor (2026-12-18, "A: icons on the title row"): a page's header holds icon buttons only,
-// three at most and ⋯ for the rest, on the title's row at every width. A drop-down, a search
-// or a text button belongs in the page, so the band is one row everywhere.
-test('every header keeps three icon buttons at most, on the title row', async ({
-	page
-}, testInfo) => {
-	test.slow();
-
-	const pages: [string, string][] = [
-		['/library', 'Library'],
-		['/script-builder', 'Script builder'],
-		['/character-builder', 'Character builder'],
-		['/game-designer', 'Game designer'],
-		['/background-builder', 'Background Builder'],
-		['/workshop/search', 'Search']
-	];
-	// These send anyone signed out to the sign-in page.
-	const adminPages: [string, string][] = [
-		['/reports', 'Reports'],
-		['/accounts', 'Accounts'],
-		['/codes', 'Codes'],
-		['/server', 'Server'],
-		['/admin-log', 'Admin Log'],
-		['/team', 'Team'],
-		['/live-games', 'Live games'],
-		['/game-history', 'Game history']
-	];
-	await page.goto('/about');
-	const band = (await page.getByRole('main').locator('.head-band').boundingBox())!.height;
-	for (const [path, title] of [...pages, ...adminPages]) {
-		if (path === adminPages[0][0]) await signIn(page, listedAdmin(testInfo, 18));
-		await page.goto(path);
-		const heading = page.getByRole('heading', { level: 1, name: title });
-		await expect(heading).toBeVisible();
-		const main = page.getByRole('main');
-		expect(
-			(await main.locator('.head-band').boundingBox())!.height,
-			`${path}: band as tall as About's`
-		).toBeCloseTo(band, 0);
-		// Buttons people see: a hidden file input or drop box in the row isn't one.
-		const actions = main.getByTestId('page-actions').locator('button').filter({ visible: true });
-		const count = await actions.count();
-		const more = await main
-			.getByTestId('page-actions')
-			.getByRole('button', { name: 'More actions' })
-			.count();
-		expect(count - more, `${path}: icon buttons before ⋯`).toBeLessThanOrEqual(3);
-		// Measured at once, as the Test room scrolls while its frames load.
-		const [row, ...buttons] = await main.evaluate((el) => {
-			const shown = [...el.querySelectorAll('[data-testid="page-actions"] button')].filter((b) =>
-				b.checkVisibility()
-			);
-			return [el.querySelector('h1')!, ...shown].map((item) => {
-				const { top, bottom } = item.getBoundingClientRect();
-				return { top, bottom, words: (item as HTMLElement).innerText.trim() };
-			});
-		});
-		for (const { top, bottom, words } of buttons) {
-			expect(words, `${path}: an icon, not words`).toBe('');
-			const middle = (top + bottom) / 2;
-			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.top);
-			expect(middle, `${path}: on the title's row`).toBeLessThan(row.bottom);
-		}
+		const bar = page.getByTestId('page-bar');
+		if (laptop || !SECOND_ROW.includes(path))
+			await expect
+				.poll(async () => (await bar.boundingBox())!.height, `${path}: one row`)
+				.toBeCloseTo(height, 0);
+		const found = await bar.evaluate((el, names) => {
+			const edge = el.getBoundingClientRect();
+			const controls = [
+				...el.querySelectorAll<HTMLElement>('button, a, [role="combobox"], [role="searchbox"]')
+			].filter((c) => c.checkVisibility());
+			const inActions = controls.filter((c) => c.closest('[data-testid="page-actions"]'));
+			return {
+				outside: controls
+					.filter((c) => {
+						const r = c.getBoundingClientRect();
+						return r.left < edge.left - 1 || r.right > edge.right + 1;
+					})
+					.map((c) => c.outerHTML.slice(0, 80)),
+				nameless: names ? inActions.filter((c) => !c.innerText.trim()).length : 0
+			};
+		}, laptop);
+		expect(found.outside, `${path}: controls past the bar's edge`).toEqual([]);
+		expect(found.nameless, `${path}: buttons with no name`).toBe(0);
 	}
-});
+}
+
+for (const laptop of [true, false])
+	test(`every page has the same bar ${laptop ? 'on a laptop, its buttons named' : 'here'}`, async ({
+		page
+	}, testInfo) => {
+		test.skip(laptop && testInfo.project.name === 'phone', 'A laptop is the same on both projects');
+		test.slow();
+		if (laptop) await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/about');
+		await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
+		const height = (await page.getByTestId('page-bar').boundingBox())!.height;
+		await checkBars(page, PAGES, height, laptop);
+		await signIn(page, listedAdmin(testInfo, laptop ? 35 : 36));
+		await checkBars(page, ADMIN_PAGES, height, laptop);
+	});
 
 // Trevor (2026-12-23, "I don't think library should be a card within the area, might as well
 // use full space", then "Library and the other work screens"): a work screen's content reaches
@@ -144,7 +145,7 @@ test('sections share one panel, edge to edge on a phone', async ({ page, isMobil
 		const width = await page.evaluate(() => document.documentElement.clientWidth);
 		const phone = isMobile && width < 640;
 		expect(box.x === 0 && Math.round(box.width) === width, `${path}: edge to edge`).toBe(phone);
-		const band = (await main.locator('.head-band').boundingBox())!;
+		const band = (await main.getByTestId('page-bar').boundingBox())!;
 		const gap = box.y - (band.y + band.height);
 		if (phone) expect(Math.abs(gap), `${path}: under the band`).toBeLessThan(1);
 		// The sections touch: no gap, no box of their own.

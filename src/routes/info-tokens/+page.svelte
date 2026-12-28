@@ -53,40 +53,28 @@
 
 <Page>
 	{#snippet toolbar()}
-		<div class="choose">
-			<Select
-				label={t('info-tokens.game')}
-				hideLabel
-				value={game}
-				options={gameOptions}
-				testid="info-tokens-game"
-				onChange={(value: string) => {
-					game = value;
-					keepInfoTokensGame(value);
-				}}
-			/>
-			<Select
-				label={t('info-tokens.sets')}
-				hideLabel
-				multiple
-				values={inPlay}
-				options={setOptions}
-				placeholder={t('info-tokens.setsNone')}
-				testid="info-tokens-sets"
-				onValuesChange={(ids: string[]) => infoTokenSets.setInPlay(game, ids)}
-				action={{ value: 'find', label: t('info-tokens.setsFind'), run: findSets }}
-			/>
-		</div>
+		<Select
+			label={t('info-tokens.game')}
+			hideLabel
+			value={game}
+			options={gameOptions}
+			testid="info-tokens-game"
+			onChange={(value: string) => {
+				game = value;
+				keepInfoTokensGame(value);
+			}}
+		/>
+		<Select
+			label={t('info-tokens.sets')}
+			hideLabel
+			multiple
+			values={inPlay}
+			options={setOptions}
+			placeholder={t('info-tokens.setsNone')}
+			testid="info-tokens-sets"
+			onValuesChange={(ids: string[]) => infoTokenSets.setInPlay(game, ids)}
+			action={{ value: 'find', label: t('info-tokens.setsFind'), run: findSets }}
+		/>
 	{/snippet}
 	<InfoTokensPanel {characters} {game} />
 </Page>
-
-<style>
-	/* Game, then its card sets, side by side while they fit; each on its own line on a phone. */
-	.choose {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		gap: var(--space-2);
-		inline-size: 100%;
-	}
-</style>

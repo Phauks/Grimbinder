@@ -30,6 +30,7 @@
 	<IconButton
 		icon="download"
 		label={t('modes.guide.download')}
+		short={t('downloads.download')}
 		onclick={() => (choosing = !choosing)}
 	/>
 </span>

@@ -308,6 +308,7 @@
 	{#snippet toolbar()}
 		<Select
 			label={t('room.gameHistory.period')}
+			hideLabel
 			value={period}
 			options={periods}
 			disabled={access !== 'open' || !loaded}

@@ -1,6 +1,7 @@
 /** The shared table's own words: its Filters panel and a phone's Sort by list (ui/table). */
 export const table = {
 	'table.filters': 'Filters',
+	'table.moreFilters': 'More filters',
 	'table.filtersSet': '{label} ({count} set)',
 	'table.filtersHidden': '{label} (some columns hidden)',
 	'table.filterColumn': 'Filter {column}',

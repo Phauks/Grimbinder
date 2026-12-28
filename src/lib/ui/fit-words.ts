@@ -2,8 +2,8 @@ import type { Attachment } from 'svelte/attachments';
 
 /** The smallest share of its size the text shrinks to; below it, a word breaks after all. */
 const FIT_WORDS_MIN = 0.6;
-/** The smallest share a title shrinks to for one line, about the size of the page's own text. */
-const FIT_TITLE_MIN = 0.65;
+/** The smallest share a page's title shrinks to for one line, about the size of its own text. */
+const FIT_TITLE_MIN = 0.85;
 
 /**
  * Shrinks a title's text until its longest word fits the room left for it, so a narrow

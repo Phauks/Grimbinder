@@ -139,33 +139,38 @@
 {/snippet}
 
 {#snippet bar()}
-	<div class="bar" data-testid="table-import-summary">
-		<div class="counts">
-			<span>{t('table-import.characters', { count: characters.length })}</span>
-			<span>{t('table-import.reminders', { count: count('reminder') })}</span>
-			<span class="muted">{t('table-import.out', { count: count('out') })}</span>
-		</div>
-		<!-- Always there, so nothing moves once everything has a name. -->
-		<Button variant="quiet" icon="warning" disabled={!unfinished.length} onclick={nextUnfinished}
-			>{t('table-import.unfinished', { count: unfinished.length })}</Button
-		>
-		<Button
-			icon="deal"
-			disabled={!tableImport.layout}
-			onclick={() => {
-				tableImport.toTable();
-				void goto(resolve('/open-table'));
-			}}>{t('table-import.toTable')}</Button
-		>
-		<Button variant="accent" icon="buildMode" disabled={!characters.length} onclick={make}
-			>{t('table-import.make')}</Button
-		>
-	</div>
+	<!-- Always there, so nothing moves once everything has a name. -->
+	<Button variant="quiet" icon="warning" disabled={!unfinished.length} onclick={nextUnfinished}
+		>{t('table-import.unfinished', { count: unfinished.length })}</Button
+	>
+	<Button
+		icon="deal"
+		disabled={!tableImport.layout}
+		onclick={() => {
+			tableImport.toTable();
+			void goto(resolve('/open-table'));
+		}}>{t('table-import.toTable')}</Button
+	>
+	<Button variant="accent" icon="buildMode" disabled={!characters.length} onclick={make}
+		>{t('table-import.make')}</Button
+	>
 {/snippet}
 
 {#if table}
-	<Page title={table.name || t('table-import.unnamed')} full fill toolbar={bar}>
-		{#snippet subtitle()}{t('table-import.from')}{/snippet}
+	<Page
+		crumbs={[{ label: t('table-import.from') }]}
+		title={table.name || t('table-import.unnamed')}
+		full
+		fill
+		toolbar={bar}
+	>
+		{#snippet subtitle()}<span data-testid="table-import-summary"
+				>{[
+					t('table-import.characters', { count: characters.length }),
+					t('table-import.reminders', { count: count('reminder') }),
+					t('table-import.out', { count: count('out') })
+				].join(' · ')}</span
+			>{/snippet}
 		{#snippet actions()}
 			<IconButton
 				icon="notes"
@@ -296,24 +301,6 @@
 	h2 {
 		margin: 0;
 		font-size: var(--section-title-size);
-	}
-	.bar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-		width: 100%;
-		box-sizing: border-box;
-		padding: var(--space-2) var(--space-4);
-	}
-	.counts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-4);
-		margin-inline-end: auto;
-	}
-	.muted {
-		color: var(--on-surface-muted);
 	}
 	.groups {
 		display: grid;

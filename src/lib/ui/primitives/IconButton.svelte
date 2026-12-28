@@ -4,11 +4,14 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { useLook } from '#lib/ui/themes/look.ts';
+	import { inNamedRow } from './named-buttons.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		icon: IconSlot;
 		/** Accessible name; also shown as a tooltip on hover. */
 		label: string;
+		/** The words beside the icon in a row that shows names (named-buttons.ts): part of `label`. */
+		short?: string;
 		/** The button element, e.g. to anchor a popover. */
 		ref?: HTMLButtonElement;
 		/** Drawn instead of `icon`, e.g. the account's own profile icon. */
@@ -28,6 +31,7 @@
 	let {
 		icon,
 		label,
+		short = label,
 		ref = $bindable(),
 		face,
 		href,
@@ -36,17 +40,20 @@
 		...rest
 	}: Props = $props();
 	const look = useLook();
+	const named = inNamedRow();
 	const away = $derived(!href?.startsWith('/'));
 	/** The theme's button style, for one drawn as a button. */
 	const style = $derived(outlined ? look.current.buttons : undefined);
 </script>
 
+{#snippet words()}{#if named}<span class="name">{short}</span>{/if}{/snippet}
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
 		class="icon-button"
 		data-outlined={outlined || undefined}
 		data-style={style}
+		data-named={named ? look.current.buttons : undefined}
 		{href}
 		target={away ? '_blank' : undefined}
 		rel={away ? rel : undefined}
@@ -54,7 +61,7 @@
 		title={label}
 		{...rest as HTMLAnchorAttributes}
 	>
-		{#if face}{@render face()}{:else}<Icon name={icon} />{/if}
+		{#if face}{@render face()}{:else}<Icon name={icon} />{/if}{@render words()}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
@@ -63,12 +70,13 @@
 		class="icon-button"
 		data-outlined={outlined || undefined}
 		data-style={style}
+		data-named={named ? look.current.buttons : undefined}
 		type="button"
 		aria-label={label}
 		title={label}
 		{...rest}
 	>
-		{#if face}{@render face()}{:else}<Icon name={icon} />{/if}
+		{#if face}{@render face()}{:else}<Icon name={icon} />{/if}{@render words()}
 	</button>
 {/if}
 
@@ -109,6 +117,32 @@
 	.icon-button:disabled {
 		opacity: 0.5;
 		cursor: default;
+	}
+	/* Its name beside the icon, as a quiet Button, while the row has room (fit-bar.ts). */
+	.name {
+		display: none;
+	}
+	:global([data-names]) .icon-button[data-named] {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		width: auto;
+		padding: 0 var(--space-3);
+		border-radius: var(--button-radius);
+		font: var(--button-font);
+		white-space: nowrap;
+	}
+	:global([data-names]) .icon-button[data-named]:not([aria-pressed='true']) {
+		box-shadow: var(--button-ring);
+	}
+	:global([data-names]) .icon-button[data-named='pill'] {
+		border-radius: var(--radius-full);
+	}
+	:global([data-names]) .icon-button[data-named='plate'] {
+		border-radius: 0;
+	}
+	:global([data-names]) .name {
+		display: inline;
 	}
 	/* The theme's other button styles, as Button draws them. */
 	.icon-button[data-style='pill'] {

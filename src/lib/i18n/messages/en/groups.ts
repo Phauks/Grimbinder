@@ -4,7 +4,7 @@
  */
 export const groups = {
 	'groups.title': 'Groups',
-	'groups.add': 'Add a group',
+	'groups.add': 'Add group',
 	'groups.new': 'New group',
 	'groups.join': 'Join a group',
 	'groups.name': 'Name',

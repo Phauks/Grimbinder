@@ -492,10 +492,11 @@
 		{@render screen(true)}
 	</main>
 {:else}
-	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). -->
+	<!-- Print and Share stay on the title's line at every width (Trevor, 2026-10-19). Join game,
+	     until this device is in a room, is a page of the app's like any other. -->
 	<Page
 		title={shownName ?? (join ? t('room.joinTitle') : t('player.title'))}
-		titleBelow
+		titleBelow={!join || !!joinedRoom || !!shownName}
 		actionSlots={5}
 		wide
 	>

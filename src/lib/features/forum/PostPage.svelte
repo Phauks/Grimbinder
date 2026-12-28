@@ -22,7 +22,6 @@
 	import PostHead from '#lib/features/workshop/PostHead.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -293,14 +292,13 @@
 {/snippet}
 
 {#snippet subtitle()}
-	{#if thread}
-		{@const game = gameOf(thread.post)}
-		<Crumbs crumbs={[{ label: t('forum.title'), href: resolve('/forum') }]}
-			>{[boardName(thread.post.board), thread.post.request && requestTag(thread.post.request), game]
-				.filter(Boolean)
-				.join(' · ')}</Crumbs
-		>
-	{/if}
+	{#if thread}{[
+			boardName(thread.post.board),
+			thread.post.request && requestTag(thread.post.request),
+			gameOf(thread.post)
+		]
+			.filter(Boolean)
+			.join(' · ')}{/if}
 {/snippet}
 {#snippet actions()}
 	<IconButton
@@ -316,6 +314,7 @@
 </svelte:head>
 
 <Page
+	crumbs={[{ label: t('forum.title'), href: resolve('/forum') }]}
 	title={thread ? postTitle(thread.post) : t('forum.title')}
 	subtitle={mayRead ? subtitle : undefined}
 	actions={mayRead && !kept ? actions : undefined}

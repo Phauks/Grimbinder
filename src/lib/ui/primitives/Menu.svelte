@@ -29,6 +29,8 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from './CountBadge.svelte';
 	import { onLayerOpen } from './layers.ts';
+	import { inNamedRow } from './named-buttons.ts';
+	import { useLook } from '#lib/ui/themes/look.ts';
 
 	/**
 	 * A menu behind an icon button, such as ⋯ (Trevor, 2026-10-26: "make them actual menu
@@ -38,8 +40,12 @@
 	interface Props {
 		/** The button's accessible name, also its tooltip. */
 		label: string;
+		/** The words on the button in a row that shows names (named-buttons.ts): part of `label`. */
+		short?: string;
 		icon?: IconSlot;
 		items: MenuEntry[];
+		/** Nothing to open for now, such as before signing in; the button keeps its place. */
+		disabled?: boolean;
 		/** Open; bound to open it from elsewhere (a held reminder's right-click). */
 		open?: boolean;
 		/** Where the list opens from the button: below it, or above it near a screen's foot. */
@@ -55,8 +61,10 @@
 
 	let {
 		label,
+		short = label,
 		icon = 'more',
 		items,
+		disabled = false,
 		open = $bindable(false),
 		placement = 'bottom-end',
 		trigger,
@@ -68,6 +76,8 @@
 	 * 2026-11-02: Add late player's Players list under the counts and Townsfolk).
 	 */
 	const portalTarget = usePortalTarget();
+	const look = useLook();
+	const named = inNamedRow();
 
 	// A dialog or sheet opening over the page closes the menu, as Select's list does.
 	$effect(() => {
@@ -86,9 +96,14 @@
 	<Menu.Trigger
 		aria-label={label}
 		title={label}
+		{disabled}
 		data-wide={trigger ? '' : undefined}
+		data-named={named && !trigger ? look.current.buttons : undefined}
 		{...triggerAttrs}
-		>{#if trigger}{@render trigger()}{:else}<Icon name={icon} />{/if}</Menu.Trigger
+		>{#if trigger}{@render trigger()}{:else}<span
+				class="face"
+				data-more={icon === 'more' ? '' : undefined}><Icon name={icon} /></span
+			>{#if named}<span class="name">{short}<Icon name="expand" /></span>{/if}{/if}</Menu.Trigger
 	>
 	<Portal container={portalTarget()}
 		><Menu.Positioner>
@@ -125,6 +140,39 @@
 		cursor: pointer;
 		touch-action: manipulation;
 	}
+	.face {
+		display: grid;
+	}
+	/* Its name beside the icon, or in place of the ⋯, as a quiet Button, while the row has room
+	   (fit-bar.ts). */
+	.name {
+		display: none;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	:global([data-names] [data-scope='menu'][data-part='trigger'][data-named]) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		width: auto;
+		padding: 0 var(--space-3);
+		border-radius: var(--button-radius);
+		box-shadow: var(--button-ring);
+		font: var(--button-font);
+		white-space: nowrap;
+	}
+	:global([data-names] [data-scope='menu'][data-part='trigger'][data-named='pill']) {
+		border-radius: var(--radius-full);
+	}
+	:global([data-names] [data-scope='menu'][data-part='trigger'][data-named='plate']) {
+		border-radius: 0;
+	}
+	:global([data-names]) .name {
+		display: inline-flex;
+	}
+	:global([data-names]) .face[data-more]:not(:only-child) {
+		display: none;
+	}
 	:global([data-scope='menu'][data-part='trigger'][data-wide]) {
 		display: flex;
 		align-items: center;
@@ -132,6 +180,10 @@
 	}
 	:global([data-scope='menu'][data-part='trigger']:is(:active, [data-state='open'])) {
 		background: var(--surface-selected);
+	}
+	:global([data-scope='menu'][data-part='trigger']:disabled) {
+		opacity: 0.5;
+		cursor: default;
 	}
 	:global([data-scope='menu'][data-part='trigger']:focus-visible) {
 		outline: 3px solid var(--focus);

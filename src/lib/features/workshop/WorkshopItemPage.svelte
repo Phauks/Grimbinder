@@ -27,7 +27,6 @@
 	import { languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
@@ -458,19 +457,14 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<Page {title}>
+<Page {title} crumbs={[{ label: t('scripts.heading'), href: searchHref(searched) }]}>
 	{#snippet subtitle()}
-		<!-- Always there, so the title doesn't move when the item arrives. -->
-		<Crumbs crumbs={[{ label: t('scripts.heading'), href: searchHref(searched) }]}>
-			{#if item}
-				<Icon name={kindIcon(item.kind)} />
-				{t(`workshop.kind.${item.kind}`)}{gameWords && ` · ${gameWords}`}
-			{:else if !problem}
-				<!-- The Workshop's icon, so the byline is as tall as the kind's will make it. -->
-				<Icon name="publish" />
-				<Placeholder width="7rem" />
-			{/if}
-		</Crumbs>
+		{#if item}
+			<Icon name={kindIcon(item.kind)} />
+			{t(`workshop.kind.${item.kind}`)}{gameWords && ` · ${gameWords}`}
+		{:else if !problem}
+			<Placeholder width="7rem" />
+		{/if}
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
@@ -491,6 +485,7 @@
 			<IconButton
 				icon="flag"
 				label={t('workshop.report')}
+				short={t('reports.content')}
 				disabled={!page}
 				onclick={() =>
 					reportDialog.show({

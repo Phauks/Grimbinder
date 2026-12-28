@@ -287,6 +287,7 @@
 		<IconButton
 			icon="info"
 			label={t('modes.inspect', { name: mode.name })}
+			short={t('library.action.inspect')}
 			disabled={!found}
 			onclick={() => (inspecting = true)}
 		/>

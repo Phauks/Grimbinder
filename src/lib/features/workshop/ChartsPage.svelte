@@ -27,45 +27,28 @@
 
 <Page>
 	{#snippet toolbar()}
-		<div class="filters">
-			<Select
-				label={t('workshop.charts.chart')}
-				hideLabel
-				value={chart}
-				options={chartOptions()}
-				onChange={(value) => (chart = value)}
-			/>
-			<Select
-				label={t('workshop.charts.age')}
-				hideLabel
-				value={age}
-				options={ageOptions()}
-				onChange={(value) => (age = value)}
-			/>
-			<WorkshopKindSelect value={kind} onChange={(value) => (kind = value)} />
-			<Select
-				label={t('workshop.filter.game')}
-				hideLabel
-				value={game}
-				options={gameOptions()}
-				onChange={(value) => (game = value)}
-			/>
-		</div>
+		<Select
+			label={t('workshop.charts.chart')}
+			hideLabel
+			value={chart}
+			options={chartOptions()}
+			onChange={(value) => (chart = value)}
+		/>
+		<Select
+			label={t('workshop.charts.age')}
+			hideLabel
+			value={age}
+			options={ageOptions()}
+			onChange={(value) => (age = value)}
+		/>
+		<WorkshopKindSelect value={kind} onChange={(value) => (kind = value)} />
+		<Select
+			label={t('workshop.filter.game')}
+			hideLabel
+			value={game}
+			options={gameOptions()}
+			onChange={(value) => (game = value)}
+		/>
 	{/snippet}
 	<WorkshopTable {filter} {chart} {age} />
 </Page>
-
-<style>
-	/* Four drop-downs in a row; on a phone two rows of two. */
-	.filters {
-		flex: 1 1 100%;
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 16rem));
-		gap: var(--space-2);
-	}
-	@media (max-width: 44rem) {
-		.filters {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-</style>

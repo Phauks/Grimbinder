@@ -2,7 +2,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
-	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { libraryConnectors, type LibraryConnector } from './library-connectors.svelte.ts';
@@ -10,20 +9,13 @@
 	import { keepWorkshop } from './search-sources.ts';
 
 	/**
-	 * Search's search box (`part="search"`, the page's toolbar) or its sources (`part="source"`,
-	 * at the end of the page's title row). The sources are a menu (Trevor, 2026-10-18): All
-	 * sources, the Workshop and each connector in the Library, every one on or off, then a way to
-	 * find more connectors and to make one.
+	 * Search's sources for scripts, on the page's bar: a menu (Trevor, 2026-10-18) of All sources, the
+	 * Workshop and each connector in the Library, every one on or off, then a way to find more
+	 * connectors and to make one.
 	 */
 	interface Props {
-		part: 'search' | 'source';
-		term?: string;
 		/** Whether the Workshop's scripts are searched. */
 		workshop: boolean;
-		/** The search box's hint, when Search lists more than scripts. */
-		placeholder?: string;
-		/** The sources while Search lists no scripts: there, but unusable. */
-		disabled?: boolean;
 		/** Shows the Workshop's connectors. */
 		onfindconnectors?: () => void;
 		/** The one connector searched for now, whatever is kept on (Search its scripts). */
@@ -32,16 +24,7 @@
 		onleaveonly?: () => void;
 	}
 
-	let {
-		part,
-		term = $bindable(''),
-		workshop = $bindable(),
-		placeholder,
-		disabled = false,
-		onfindconnectors,
-		only,
-		onleaveonly
-	}: Props = $props();
+	let { workshop = $bindable(), onfindconnectors, only, onleaveonly }: Props = $props();
 
 	let open = $state(false);
 	let making = $state(false);
@@ -83,99 +66,84 @@
 	}
 </script>
 
-{#if part === 'search'}
-	<div class="search">
-		<SearchField
-			bind:value={term}
-			label={t('scripts.picker.search')}
-			placeholder={placeholder ?? t('scripts.picker.searchPlaceholder')}
+<div class="source">
+	<button
+		bind:this={trigger}
+		type="button"
+		class="trigger"
+		aria-haspopup="dialog"
+		aria-expanded={open}
+		aria-label="{t('scripts.sources.label')}: {summary}"
+		onclick={() => (open = !open)}
+	>
+		<span class="summary">{summary}</span>
+		<Icon name="expand" />
+	</button>
+</div>
+<Popover bind:open anchor={trigger} title={t('scripts.sources.label')}>
+	<div class="menu" data-testid="search-sources">
+		<Toggle
+			label={t('scripts.sources.all')}
+			checked={allOn}
+			onChange={(on) => {
+				switching();
+				setWorkshop(on);
+				libraryConnectors.setOn(connectorItems, on);
+			}}
 		/>
-	</div>
-{:else}
-	<div class="source">
-		<button
-			bind:this={trigger}
-			type="button"
-			class="trigger"
-			aria-haspopup="dialog"
-			aria-expanded={open}
-			{disabled}
-			aria-label="{t('scripts.sources.label')}: {summary}"
-			onclick={() => (open = !open)}
-		>
-			<span class="summary">{summary}</span>
-			<Icon name="expand" />
-		</button>
-	</div>
-	<Popover bind:open anchor={trigger} title={t('scripts.sources.label')}>
-		<div class="menu" data-testid="search-sources">
+		<div class="members" data-testid="search-connectors">
 			<Toggle
-				label={t('scripts.sources.all')}
-				checked={allOn}
+				label={t('scripts.sources.workshop')}
+				checked={workshopOn}
 				onChange={(on) => {
 					switching();
 					setWorkshop(on);
-					libraryConnectors.setOn(connectorItems, on);
 				}}
 			/>
-			<div class="members" data-testid="search-connectors">
+			{#each connectors as connector (connector.item)}
 				<Toggle
-					label={t('scripts.sources.workshop')}
-					checked={workshopOn}
+					label={connector.file.name}
+					checked={isOn(connector)}
 					onChange={(on) => {
 						switching();
-						setWorkshop(on);
+						libraryConnectors.setOn([connector.item], on);
 					}}
 				/>
-				{#each connectors as connector (connector.item)}
-					<Toggle
-						label={connector.file.name}
-						checked={isOn(connector)}
-						onChange={(on) => {
-							switching();
-							libraryConnectors.setOn([connector.item], on);
-						}}
-					/>
-				{/each}
-			</div>
-			<div class="connector-actions">
-				<Button
-					variant="quiet"
-					icon="connector"
-					onclick={() => {
-						open = false;
-						onfindconnectors?.();
-					}}
-				>
-					{t('scripts.connectors.find')}
-				</Button>
-				<Button
-					variant="quiet"
-					icon="add"
-					onclick={() => {
-						open = false;
-						making = true;
-					}}
-				>
-					{t('scripts.connectors.new')}
-				</Button>
-			</div>
+			{/each}
 		</div>
-	</Popover>
-	{#if making}
-		<NewConnectorDialog bind:open={making} />
-	{/if}
+		<div class="connector-actions">
+			<Button
+				variant="quiet"
+				icon="connector"
+				onclick={() => {
+					open = false;
+					onfindconnectors?.();
+				}}
+			>
+				{t('scripts.connectors.find')}
+			</Button>
+			<Button
+				variant="quiet"
+				icon="add"
+				onclick={() => {
+					open = false;
+					making = true;
+				}}
+			>
+				{t('scripts.connectors.new')}
+			</Button>
+		</div>
+	</div>
+</Popover>
+{#if making}
+	<NewConnectorDialog bind:open={making} />
 {/if}
 
 <style>
-	.search {
-		flex: 1 1 100%;
-		display: grid;
-		gap: var(--space-1);
-	}
-	/* Room for the longest source name, never wider than the row. */
+	/* As wide as a drop-down beside it on the bar (PageBar). */
 	.source {
-		width: 17rem;
+		flex: 0 1 var(--tool-width, 17rem);
+		min-width: 0;
 		max-width: 100%;
 	}
 	.trigger {
@@ -195,10 +163,6 @@
 		text-align: left;
 		cursor: pointer;
 		touch-action: manipulation;
-	}
-	.trigger:disabled {
-		opacity: 0.5;
-		cursor: default;
 	}
 	.trigger[aria-expanded='true'] {
 		border-color: var(--choice-selected-border);

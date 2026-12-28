@@ -103,45 +103,41 @@
 {/snippet}
 
 {#snippet toolbar()}
-	<div class="filters">
-		<div class="search">
-			<SearchField
-				label={t('forum.search')}
-				placeholder={t('forum.search')}
-				value={forumList.search}
-				oninput={(words) => forumList.look(words)}
-				shortcut
-			/>
-		</div>
+	<SearchField
+		label={t('forum.search')}
+		placeholder={t('forum.search')}
+		value={forumList.search}
+		oninput={(words) => forumList.look(words)}
+		shortcut
+	/>
+	<Select
+		label={t('forum.board')}
+		hideLabel
+		value={forumList.hidden ? HIDDEN : (forumList.board ?? ALL)}
+		options={boards}
+		onChange={(value) =>
+			forumList.narrow({
+				board: FORUM_BOARDS.find((b) => b === value),
+				hidden: value === HIDDEN
+			})}
+	/>
+	{#if forumList.board === 'requests'}
 		<Select
-			label={t('forum.board')}
+			label={t('reports.status')}
 			hideLabel
-			value={forumList.hidden ? HIDDEN : (forumList.board ?? ALL)}
-			options={boards}
-			onChange={(value) =>
-				forumList.narrow({
-					board: FORUM_BOARDS.find((b) => b === value),
-					hidden: value === HIDDEN
-				})}
+			value={forumList.status ?? ALL}
+			options={[{ value: ALL, label: t('forum.anyStatus') }, ...statusOptions()]}
+			onChange={(value) => forumList.narrow({ status: readStatus(value) })}
 		/>
-		{#if forumList.board === 'requests'}
-			<Select
-				label={t('reports.status')}
-				hideLabel
-				value={forumList.status ?? ALL}
-				options={[{ value: ALL, label: t('forum.anyStatus') }, ...statusOptions()]}
-				onChange={(value) => forumList.narrow({ status: readStatus(value) })}
-			/>
-		{:else}
-			<Select
-				label={t('forum.game')}
-				hideLabel
-				value={forumList.game ?? ALL}
-				options={[{ value: ALL, label: t('forum.game.all') }, ...gameOptions()]}
-				onChange={(value) => forumList.narrow({ game: value === ALL ? undefined : value })}
-			/>
-		{/if}
-	</div>
+	{:else}
+		<Select
+			label={t('forum.game')}
+			hideLabel
+			value={forumList.game ?? ALL}
+			options={[{ value: ALL, label: t('forum.game.all') }, ...gameOptions()]}
+			onChange={(value) => forumList.narrow({ game: value === ALL ? undefined : value })}
+		/>
+	{/if}
 {/snippet}
 
 <Page
@@ -186,12 +182,6 @@
 />
 
 <style>
-	.filters {
-		display: grid;
-		flex: 1 1 100%;
-		grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 14rem));
-		gap: var(--space-2);
-	}
 	.pages {
 		display: flex;
 		align-items: center;
@@ -209,13 +199,5 @@
 	p {
 		margin: 0;
 		color: var(--on-surface-muted);
-	}
-	@media (max-width: 44rem) {
-		.filters {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.search {
-			grid-column: 1 / -1;
-		}
 	}
 </style>

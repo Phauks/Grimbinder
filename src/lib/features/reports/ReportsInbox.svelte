@@ -403,12 +403,14 @@
 		<IconButton
 			icon="copy"
 			label={t('reports.copyShown')}
+			short={t('reports.copy')}
 			disabled={!reading || shown.length === 0}
 			onclick={copyShown}
 		/>
 		<IconButton
 			icon="download"
 			label={t('reports.download')}
+			short={t('downloads.download')}
 			disabled={!reading || shown.length === 0}
 			onclick={downloadShown}
 		/>

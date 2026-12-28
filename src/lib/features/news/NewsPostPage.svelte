@@ -5,7 +5,6 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -49,13 +48,9 @@
 	<title>{title}</title>
 </svelte:head>
 
-{#snippet subtitle()}
-	<Crumbs crumbs={[{ label: t('news.title'), href: resolve('/news') }]}
-		>{#if live}{dayText(live.at, 'long')}{:else if post}{post.at === null
-				? t('news.draft')
-				: t('news.goesLiveAt', { when: whenLive(post) })}{/if}</Crumbs
-	>
-{/snippet}
+{#snippet subtitle()}{#if live}{dayText(live.at, 'long')}{:else if post}{post.at === null
+			? t('news.draft')
+			: t('news.goesLiveAt', { when: whenLive(post) })}{/if}{/snippet}
 {#snippet actions()}
 	<IconButton
 		icon="share"
@@ -66,6 +61,7 @@
 {/snippet}
 
 <Page
+	crumbs={[{ label: t('news.title'), href: resolve('/news') }]}
 	{title}
 	{subtitle}
 	{actions}

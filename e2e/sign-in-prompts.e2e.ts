@@ -183,7 +183,7 @@ test('the sign-in page loaded again still goes back to where it was asked for', 
 	await expectSignIn(page, '/groups');
 	await signInWithCode(page, email());
 	await expect(page).toHaveURL(/\/groups$/);
-	await expect(page.getByRole('button', { name: 'Add a group' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Add group' })).toBeEnabled();
 });
 
 test('changed Terms are accepted wherever someone signs in', async ({ page }) => {
@@ -217,7 +217,7 @@ test('changed Terms are accepted wherever someone signs in', async ({ page }) =>
 	await asks.getByRole('button', { name: 'Confirm' }).tap();
 	await signingIn;
 	await expect(page.getByTestId('sign-in')).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Add a group' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Add group' })).toBeEnabled();
 });
 
 test(

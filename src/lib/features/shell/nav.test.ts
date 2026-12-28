@@ -10,6 +10,7 @@ import {
 	menuGroups,
 	NAV_SECTIONS,
 	REPORTS_ITEM,
+	placeOf,
 	sectionOf
 } from './nav.ts';
 
@@ -90,6 +91,15 @@ describe('navigation', () => {
 		expect(sectionOf(moderates, '/reports')).toBe('moderate');
 		expect(moderates.at(-1)![0].items.map((item) => item.id)).toEqual(['reports']);
 		expect(sectionOf(moderates, '/accounts')).toBe('games');
+	});
+
+	it('gives a page’s bar its section, and none to a page the menu doesn’t list (Trevor, 2026-12-28)', () => {
+		const closed = { plans: false, support: false, forum: false, discord: false };
+		const groups = menuGroups(undefined, closed);
+		expect(placeOf(groups, '/workshop/charts')?.id).toBe('workshop');
+		expect(placeOf(groups, '/new-game')?.id).toBe('games');
+		expect(placeOf(groups, '/sheet/tb/chef')).toBeUndefined();
+		expect(placeOf(groups, '/reports')).toBeUndefined();
 	});
 
 	it('sets Admin and Alpha apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
