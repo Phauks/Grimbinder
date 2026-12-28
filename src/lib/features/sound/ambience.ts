@@ -1,5 +1,4 @@
-import { ambienceMix, ambienceUrl, loopOffset } from '#lib/core/sound/ambience.ts';
-import { keepOffline } from '#lib/features/offline/keep-offline.ts';
+import { loopOffset } from '#lib/core/sound/ambience.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { recording } from './recording.ts';
 import { soundPacks } from './sound-packs.svelte.ts';
@@ -10,8 +9,7 @@ import { audio, claimSpeaker, unlockOnFirstTap } from './sound.ts';
  * for the scene, looped (`#lib/core/sound/ambience.ts`). Never on the Storyteller's own device
  * (Trevor, 2026-10-30): the public table names it (`PublicSound`), and the Public Town tablet
  * and players' phones play it. One plays at a time; a new scene or a new choice fades in over
- * the old one. A recording is fetched when first played, so a device that never plays one
- * never downloads one; a missing one is left out.
+ * the old one. One whose pack isn't on the device is left out.
  */
 
 /** Seconds a recording takes to fade in or out. */
@@ -23,11 +21,8 @@ interface Playing {
 	source?: AudioBufferSourceNode;
 }
 
-/** Where a scene's sound is: a recording's file, or a sound pack's music while it is here. */
-function urlOf(id: string): string | undefined {
-	const mix = ambienceMix(id);
-	return mix ? ambienceUrl(mix) : soundPacks.sound(id)?.sound.audio;
-}
+/** A scene's sound: a sound pack's music, while its pack is here. */
+const urlOf = (id: string): string | undefined => soundPacks.sound(id)?.sound.audio;
 
 /** The level day and night sound previews at, under the device's volume. */
 function busLevel(): number {
@@ -43,7 +38,6 @@ export interface AmbienceCue {
 class Ambience {
 	#bus: GainNode | undefined;
 	#playing: Playing | undefined;
-	#kept = new Set<string>();
 	#paused = false;
 	#cue: AmbienceCue | undefined;
 
@@ -78,20 +72,12 @@ class Ambience {
 		if (!ctx) return;
 		// A phone or the town may get it before any tap, as after a reload.
 		if (ctx.state === 'suspended') unlockOnFirstTap();
-		this.#keepOffline(url);
 		if (!this.#bus) {
 			this.#bus = ctx.createGain();
 			this.#bus.connect(ctx.destination);
 		}
 		this.#bus.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
 		if (this.#playing?.id !== cue.id) this.#start(ctx, this.#bus, cue.id, url);
-	}
-
-	/** Stores the recording, so it plays again later on with no signal. */
-	#keepOffline(url: string): void {
-		if (this.#kept.has(url) || url.startsWith('data:')) return;
-		this.#kept.add(url);
-		keepOffline([url]);
 	}
 
 	#start(ctx: AudioContext, bus: GainNode, id: string, url: string): void {

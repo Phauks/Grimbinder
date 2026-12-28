@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openSoundSettings, playSound } from './board-menu.ts';
 import { expectMatchingIconRow } from './icon-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
+import { noteMadeSounds } from './recordings.ts';
 import { closePane, openPane, paneBar, paneButton, storytellerPane } from './players.ts';
 import { openBoardTheme } from './theme.ts';
 
@@ -487,15 +488,11 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 
 	const tabletContext = await browser.newContext({ ...testInfo.project.use });
 	const tablet = await tabletContext.newPage();
-	const heard: string[] = [];
-	tablet.on('request', (request) => {
-		const path = new URL(request.url()).pathname;
-		if (path.startsWith('/sounds/board/')) heard.push(path);
-	});
 	await tablet.goto(`/town/${code}`);
 	await expect(tablet.getByTestId('player-grim').getByTestId('grim-seat')).toHaveCount(8);
 	// The tablet has been tapped, as a table's would be, so it may play sound.
 	await tablet.getByTestId('public-town').tap();
+	await noteMadeSounds(tablet);
 
 	// Play on is in Settings > Sound (Trevor, 2026-11-19: set once, not in the pane).
 	const setPlayOn = async (choice: string) => {
@@ -515,13 +512,13 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 		await expect(settings).toBeHidden();
 	};
 	await setPlayOn('Players’ devices');
-	await playSound(page, 'Hand bell');
+	await playSound(page, 'Chime');
 	await page.waitForTimeout(500);
-	expect(heard).toEqual([]);
+	await expect(tablet.locator('html')).not.toHaveAttribute('data-made');
 	await closePane(page);
 
 	await setPlayOn('Town Square');
-	await playSound(page, 'Gallows trap');
-	await expect.poll(() => heard).toContain('/sounds/board/gallows.mp3');
+	await playSound(page, 'Buzzer');
+	await expect(tablet.locator('html')).toHaveAttribute('data-made', ' buzzer');
 	await tabletContext.close();
 });

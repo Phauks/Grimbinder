@@ -46,8 +46,7 @@ describe('precached', () => {
 		expect(FONTS_ON_USE.filter((id) => themed.has(id))).toEqual([]);
 	});
 
-	it('leaves sound recordings for the devices that play them', () => {
-		expect(precached('/sounds/ambience/night-meadow.mp3')).toBe(false);
+	it('leaves the photo text reader for the devices that use it', () => {
 		expect(precached('/ocr/eng.traineddata.gz')).toBe(false);
 	});
 
@@ -85,10 +84,9 @@ describe('precached', () => {
 });
 
 describe('cachedOnUse', () => {
-	it('covers icons, sounds and build files, not APIs or pages', () => {
+	it('covers icons and build files, not APIs or pages', () => {
 		expect(cachedOnUse('/data/icons/tb/imp.svg')).toBe(true);
 		expect(cachedOnUse('/data/flags/fr.svg')).toBe(true);
-		expect(cachedOnUse('/sounds/ambience/day-forest.mp3')).toBe(true);
 		expect(cachedOnUse('/ocr/worker.min.js')).toBe(true);
 		expect(cachedOnUse('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(true);
 		expect(cachedOnUse('/api/health')).toBe(false);

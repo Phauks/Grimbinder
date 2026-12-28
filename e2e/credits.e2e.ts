@@ -17,7 +17,6 @@ test('Credits sits beneath About and holds the credits About used to', async ({ 
 		'href',
 		/\/blob\/[0-9a-f]{40}\/NOTICE\.md$/
 	);
-	await expect(main.getByRole('heading', { name: 'Sound credits' })).toBeVisible();
 
 	// About no longer holds them.
 	await page.goto('/about');
@@ -27,34 +26,29 @@ test('Credits sits beneath About and holds the credits About used to', async ({ 
 		/\/tree\/[0-9a-f]{40}$/
 	);
 	await expect(page.getByRole('main')).not.toContainText('Noto Emoji');
-	await expect(page.getByRole('main').getByText('Sound credits')).toHaveCount(0);
 });
 
 // Trevor (2026-11-05): "make sound credit menus and other potential credit menus in that
-// area collapsible". Each list starts closed with its count, opens from its header, and
-// stays as it was left.
+// area collapsible". Each list opens and closes from its header, and stays as it was left.
 test('Each credit list opens and closes from its header and is remembered', async ({ page }) => {
 	await page.goto('/credits');
 	const main = page.getByRole('main');
-	const sound = main.getByRole('button', { name: /^Sound credits/ });
-	const day = main.getByRole('button', { name: /^Day and night sound/ });
-	const board = main.getByRole('button', { name: /^Soundboard/ });
-	await expect(sound).toHaveAttribute('aria-expanded', 'true');
-	await expect(day).toHaveAttribute('aria-expanded', 'false');
-	await expect(board).toHaveAttribute('aria-expanded', 'false');
-	await expect(main.locator('.credits li').first()).toBeHidden();
+	const fonts = main.getByRole('button', { name: /^Font credits/ });
+	const code = main.getByRole('button', { name: /^Code credits/ });
+	await expect(fonts).toHaveAttribute('aria-expanded', 'true');
+	await expect(code).toHaveAttribute('aria-expanded', 'true');
+	const font = main.getByRole('link', { name: 'Atkinson Hyperlegible Next', exact: true });
 
-	await day.click();
-	await expect(day).toHaveAttribute('aria-expanded', 'true');
-	await expect(main.locator('.credits li').first()).toBeVisible();
+	await fonts.click();
+	await expect(fonts).toHaveAttribute('aria-expanded', 'false');
+	await expect(font).toBeHidden();
 
 	await page.reload();
-	await expect(day).toHaveAttribute('aria-expanded', 'true');
-	await expect(board).toHaveAttribute('aria-expanded', 'false');
+	await expect(fonts).toHaveAttribute('aria-expanded', 'false');
+	await expect(code).toHaveAttribute('aria-expanded', 'true');
 
-	await sound.click();
-	await expect(sound).toHaveAttribute('aria-expanded', 'false');
-	await expect(day).toBeHidden();
+	await fonts.click();
+	await expect(fonts).toHaveAttribute('aria-expanded', 'true');
 });
 
 // The code libraries' licences ask for their text to go with them.
