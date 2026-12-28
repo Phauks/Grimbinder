@@ -108,8 +108,7 @@
 		{#if game}
 			<span class="playing" data-testid="channel-playing">
 				<Icon name="resume" />
-				<span aria-hidden="true">{game.here}</span>
-				<span class="visually-hidden">{t('voice-channels.playing', { count: game.here })}</span>
+				{t('voice-channels.playing', { count: game.here })}
 			</span>
 		{/if}
 		{#if here.length}
@@ -180,7 +179,7 @@
 		flex: none;
 		align-items: center;
 		gap: var(--space-1);
-		color: var(--heading);
+		font-size: 0.85rem;
 	}
 	nav {
 		display: grid;

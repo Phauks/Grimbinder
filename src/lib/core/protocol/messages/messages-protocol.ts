@@ -7,7 +7,7 @@
  *   GET  /api/messages            -> 200 MessagesResponse
  *   POST /api/messages/<action>   one of MESSAGE_ACTIONS, its body below
  *   GET  /api/messages/live       a WebSocket that sends LiveEvent
- *   POST /api/messages/voice-join, /voice-now and the socket /voice/<at>: voice channels
+ *   POST /api/messages/voice-join, /voice-now, /voice-play and the socket /voice/<at>: voice channels
  *
  * Chat ids and words travel in bodies, never in an address.
  */
@@ -19,9 +19,9 @@ export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
 /** `POST { chat }`: about to join this voice channel, or an item's call (itemCallId). -> VoiceJoined */
 export const VOICE_JOIN_API = `${MESSAGES_API}/voice-join`;
 /** `POST { chat }`: who is in each voice channel of a group's chat, or an item's call. -> ChannelsNow */
-/** Someone took a game from a voice channel to a room of their own: `{ chat, room }`. */
-export const VOICE_PLAY_API = `${MESSAGES_API}/voice-play`;
 export const VOICE_NOW_API = `${MESSAGES_API}/voice-now`;
+/** `POST { chat, room }`: the room you run has a game for the people in this voice channel. */
+export const VOICE_PLAY_API = `${MESSAGES_API}/voice-play`;
 /** A WebSocket to the channel `at` (VoiceJoined), with the messages of core/sync/voice-channel.ts. */
 export const voiceSocketApi = (at: string) => `${MESSAGES_API}/voice/${at}`;
 
