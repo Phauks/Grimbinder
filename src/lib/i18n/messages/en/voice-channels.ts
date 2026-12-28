@@ -20,6 +20,7 @@ export const voiceChannels = {
 	'voice-channels.quietCameras': 'Cameras are off, because nobody has talked for a while.',
 	'voice-channels.leftForGame': 'You left {name}.',
 	'voice-channels.play': 'Play a game',
+	'voice-channels.playSeen': "Everyone in this group's chat can see your game and join it.",
 	'voice-channels.joinGame': 'Join the game',
 	'voice-channels.playing': { one: '{count} playing', other: '{count} playing' },
 	'voice-channels.playWith': 'Play with {name}?',

@@ -597,8 +597,11 @@
 				streamed there. You must be {AGES['channel-camera']} or over to turn on your camera or share your
 				screen. If you blocked someone, or they blocked you, neither of you hears, sees or is shown the
 				other there. The group's owner can mute you, turn off your camera or take you out of the call.
-				The people who work on a Workshop item together can open a call the same way, seen and joined
-				only by them. The item's author can do there what a group's owner can.
+				When someone starts a game from a voice channel, everyone in the group's chat sees who started
+				it and how many people are in its room, and can join it. The channel keeps that and the room's
+				code until the room is empty, 12 hours at most. If you blocked whoever started it, or they blocked
+				you, you see none of it. The people who work on a Workshop item together can open a call the same
+				way, seen and joined only by them. The item's author can do there what a group's owner can.
 			</li>
 			<li>
 				A group can have Pro licenses to give its members. The group keeps who holds one, and its

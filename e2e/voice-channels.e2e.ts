@@ -176,8 +176,11 @@ test('people in a voice channel play a game together, and whoever stays goes on 
 	await enter(bob);
 	await expect(face(ann.page, bob.username)).toBeVisible();
 
-	// It opens Ann's own Room, with voice and video on.
+	// The first time, it says who sees the game; then it opens Ann's own Room, with voice on.
 	await play(ann.page).tap();
+	const told = ann.page.getByRole('alertdialog', { name: 'Play a game' });
+	await expect(told).toContainText("Everyone in this group's chat can see your game and join it.");
+	await told.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(ann.page).toHaveURL(/\/room$/);
 	await expect(ann.page.getByText('You left Lounge.')).toBeVisible();
 

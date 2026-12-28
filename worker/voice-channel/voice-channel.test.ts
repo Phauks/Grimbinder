@@ -23,6 +23,7 @@ import {
 	type ChannelGame,
 	type ChannelsNow
 } from '../../src/lib/core/sync/voice-channel.ts';
+import { GROUP_GAME_TTL_MS } from '../../src/lib/core/protocol/groups/groups-protocol.ts';
 import type { ModerationView } from '../../src/lib/core/sync/room-voice-moderation.ts';
 import type { SfuState } from '../room-voice-sync.ts';
 import { ADMIN_ACT_API } from '../../src/lib/core/protocol/admin/act-protocol.ts';
@@ -533,6 +534,15 @@ describe('the call of a Workshop item’s people', () => {
 		}
 	});
 
+	it('starts no game, which only a group’s channels do', async () => {
+		const [ann, ben] = await people(2);
+		const { id, call } = await item(ann, [ben]);
+		await accept(ben, id);
+		await join(ann, call);
+		const { code } = await openRoom(ann);
+		expect((await ann.post(VOICE_PLAY_API, { chat: call, room: code })).status).toBe(404);
+	});
+
 	it('is told to those who have the item’s draft open', async () => {
 		const [ann, ben] = await people(2);
 		const { id, call } = await item(ann, [ben]);
@@ -597,6 +607,28 @@ describe('a game started from a channel', () => {
 		expect((await play(cat, channel, other)).status).toBe(404);
 		expect((await play(ann, channel, 'nonsense!')).status).toBe(404);
 		expect(await gameNow(ben, chat, channel)).toBeUndefined();
+	});
+
+	it('is shown for 12 hours at most, though people are still in its room', async () => {
+		const [ann, ben] = await people(2);
+		const { chat, channel } = await lounge(ann, [ben]);
+		const { code } = await openRoom(ann);
+		expect((await play(ann, channel, code)).status).toBe(200);
+		const started = (ago: number) =>
+			runInDurableObject(objectOf(channel), async (_channel, { storage }) => {
+				const kept = (await storage.get<{ game: object }>('channel'))!;
+				const game = { ...kept.game, startedAt: Date.now() - ago };
+				await storage.put('channel', { ...kept, game });
+			});
+		await started(GROUP_GAME_TTL_MS - 60_000);
+		await tick(channel);
+		expect(await gameNow(ben, chat, channel)).toMatchObject({ code });
+		await started(GROUP_GAME_TTL_MS);
+		expect(await gameNow(ben, chat, channel)).toBeUndefined();
+		await tick(channel);
+		await runInDurableObject(objectOf(channel), async (_channel, { storage }) => {
+			expect(await storage.get('channel')).not.toHaveProperty('game.code');
+		});
 	});
 
 	it('is not started by someone the owner took out', async () => {

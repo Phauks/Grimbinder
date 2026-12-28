@@ -1,6 +1,6 @@
 /**
  * A game from a voice channel (Trevor, 2026-12-27: "These voice channels in groups could also be
- * converted into game rooms"): Play a game opens this device's own Room, with voice and video on,
+ * converted into game rooms"): Play a game opens this device's own Room, with voice on,
  * and then the people still in the channel are asked whether they play. Whoever doesn't goes on
  * talking there.
  */
@@ -22,10 +22,10 @@ export function askChannelToPlay(host: RoomHost): void {
 		if (!from || !code || !voiceSocket || host.status !== 'open' || !host.lobby?.open) return;
 		untrack(() => {
 			channelNow.startingFrom = undefined;
-			for (const kind of ['audio', 'video'] as const) {
-				const on: VoiceClientMessage = { type: 'voice-on', on: true, kind };
-				voiceSocket.send(on as unknown as ClientMessage);
-			}
+			// Not video: a camera in a channel asks for 18, and a game's room asks nobody, so whoever
+			// runs it turns video on.
+			const on: VoiceClientMessage = { type: 'voice-on', on: true, kind: 'audio' };
+			voiceSocket.send(on as unknown as ClientMessage);
 			call(VOICE_PLAY_API, 'POST', { chat: from.channel, room: code }).catch(() =>
 				toast(t('voice-channels.notAsked', { name: from.name }))
 			);

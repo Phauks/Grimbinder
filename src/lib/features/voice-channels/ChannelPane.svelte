@@ -5,13 +5,14 @@
 	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
 	import ChannelCallView from './ChannelCallView.svelte';
 	import ChannelTools from './ChannelTools.svelte';
 	import { goToGame, startGame } from './go-to-game.ts';
-	import { channelsTold } from './told.svelte.ts';
+	import { channelGameTold, channelsTold } from './told.svelte.ts';
 	import { whoIsIn } from './who-is-in.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 
@@ -48,7 +49,14 @@
 	/** Into the game started from here, or a new one whose people come from here. */
 	function toGame(): void {
 		if (game) goToGame(game);
-		else startGame({ channel, name, group });
+		else if (channelGameTold.done) start();
+		else telling = true;
+	}
+	/** The first time, it says who sees the game before anyone does. */
+	let telling = $state(false);
+	function start(): void {
+		channelGameTold.keep();
+		startGame({ channel, name, group });
 	}
 
 	function join(): void {
@@ -102,6 +110,13 @@
 		</p>
 	{/if}
 </section>
+
+<ConfirmDialog
+	bind:open={telling}
+	title={t('voice-channels.play')}
+	description={t('voice-channels.playSeen')}
+	onConfirm={start}
+/>
 
 <style>
 	section {

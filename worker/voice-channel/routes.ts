@@ -5,6 +5,7 @@
  * address that says nothing of the group or the item.
  */
 import {
+	groupOfChat,
 	VOICE_JOIN_API,
 	VOICE_NOW_API,
 	VOICE_PLAY_API,
@@ -49,7 +50,8 @@ export async function voiceAsked(
 	}
 	if (path === VOICE_PLAY_API) {
 		const room = typeof body.room === 'string' ? normaliseRoomCode(body.room) : null;
-		if (!room || !mine.includes(chat)) return fail(404, 'Not found');
+		// Only a group's channel: the page doesn't offer it in the call of a Workshop item's people.
+		if (!room || !groupOfChat(chat) || !mine.includes(chat)) return fail(404, 'Not found');
 		const channel = channelNamed(env, chat);
 		// Nobody else was in it, so it may have been let go of since.
 		await channel.open(chat);
