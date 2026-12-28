@@ -73,7 +73,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(end).toBeHidden();
 	await page.goto('/history');
-	const past = page.getByRole('region', { name: 'Games', exact: true }).getByRole('listitem');
+	const past = page.getByTestId('board-game');
 	await expect(async () => {
 		await lookNow(page);
 		await expect(past).toHaveCount(1, { timeout: 2000 });
@@ -88,7 +88,7 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	const pastThere = other.getByRole('region', { name: 'Games', exact: true });
 	await expect(async () => {
 		await lookNow(other);
-		await expect(pastThere.getByRole('listitem')).toHaveCount(0, { timeout: 2000 });
+		await expect(pastThere.getByText('No games', { exact: true })).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 40_000 });
 	await context.close();
 });
