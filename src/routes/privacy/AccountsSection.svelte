@@ -264,13 +264,3 @@
 		on suspensions, and when someone's role changes. We send no other email.
 	</p>
 </PageSection>
-
-<style>
-	p,
-	ul {
-		margin: 0;
-	}
-	li + li {
-		margin-top: var(--space-2);
-	}
-</style>
