@@ -53,7 +53,16 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		You: ['Profile', 'Achievements', 'History', 'Use a Code'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
-		App: ['About', 'News', 'Downloads', 'Developers', 'Changelog', 'Roadmap', 'Credits'],
+		App: [
+			'About',
+			'News',
+			'Contribute',
+			'Downloads',
+			'Developers',
+			'Changelog',
+			'Roadmap',
+			'Credits'
+		],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules']
 	};
 	for (const [section, names] of Object.entries(places)) {

@@ -3,7 +3,15 @@
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import { agoText, boardName, gameOf, hrefOf, postTitle, writerName } from './forum-text.ts';
+	import {
+		agoText,
+		boardName,
+		gameOf,
+		hrefOf,
+		postTitle,
+		requestTag,
+		writerName
+	} from './forum-text.ts';
 	import StatusPill from './StatusPill.svelte';
 
 	/**
@@ -27,7 +35,7 @@
 			<a href={hrefOf(post)}>
 				<span class="title">{postTitle(post)}</span>
 				<span class="line"
-					><b>{post.request ? t(`forum.askTag.${post.request.ask}`) : boardName(post.board)}</b
+					><b>{post.request ? requestTag(post.request) : boardName(post.board)}</b
 					>{` · ${line(post)}`}</span
 				>
 			</a>

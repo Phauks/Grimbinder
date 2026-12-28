@@ -20,6 +20,7 @@ import {
 	type RequestSent
 } from '../../src/lib/core/forum/forum.ts';
 import {
+	APPLY_KIND,
 	askOf,
 	KIND_OF,
 	parseReportDraft
@@ -60,7 +61,8 @@ async function toPost(env: RequestsEnv, asked: PrivateRequest): Promise<ForumPos
 			ask: askOf(asked.kind),
 			status: asked.status,
 			private: true,
-			...(asked.account === undefined && { signedOut: true })
+			...(asked.account === undefined && { signedOut: true }),
+			...(asked.kind === APPLY_KIND && { application: true })
 		}
 	};
 }

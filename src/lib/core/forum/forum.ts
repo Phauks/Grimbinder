@@ -102,6 +102,8 @@ export interface ForumRequest {
 	private?: true;
 	/** Sent without an account, so nobody reads a reply. */
 	signedOut?: true;
+	/** Someone asking to help (the Contribute page), not asking for anything from the app. */
+	application?: true;
 }
 
 /** What a request was sent with, for its writer and the admins. */

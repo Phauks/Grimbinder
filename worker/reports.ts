@@ -7,6 +7,7 @@ import {
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
+	APPLY_KIND,
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
 	REPORTS_API,
@@ -196,6 +197,8 @@ export async function handleReports(
 		}
 		// Sent while signed in: stored with the account, so it shows under its user.
 		const sender = await getUser(request, env);
+		// Nobody can be answered, or added to the team, without an account.
+		if (draft.kind === APPLY_KIND && !sender) return text('Sign in to apply', 401);
 		// About a message they can read: with its words as they are now, so an admin who deletes it
 		// sees what goes. Not reached, the app sends the report again later.
 		let message: ReportedMessage | undefined;

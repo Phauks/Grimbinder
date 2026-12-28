@@ -23,6 +23,7 @@ const STATIC_ROUTES = [
 	'/set-up-obs',
 	'/plans',
 	'/support-us',
+	'/contribute',
 	'/achievements',
 	'/use-a-code',
 	'/credits',

@@ -17,7 +17,7 @@
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { payments, wholeMoney } from '#lib/features/plans/payments-client.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
+	import CheckList from '#lib/ui/layout/CheckList.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
@@ -156,14 +156,7 @@
 				</PageSection>
 				{#snippet second()}
 					<PageSection title={t('support.get')} card>
-						<ul>
-							{#each perks as [name, detail] (name)}
-								<li>
-									<Icon name="check" />
-									<span><strong>{name}</strong><span class="small">{detail}</span></span>
-								</li>
-							{/each}
-						</ul>
+						<CheckList items={perks.map(([name, detail]) => ({ name, detail }))} />
 						<p class="small same">{t('support.same')}</p>
 					</PageSection>
 				{/snippet}
@@ -184,25 +177,9 @@
 	p {
 		margin: 0;
 	}
-	.give,
-	ul {
+	.give {
 		display: grid;
 		gap: var(--space-3);
-	}
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	li {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: var(--space-3);
-		align-items: start;
-	}
-	strong,
-	li .small {
-		display: block;
 	}
 	.small {
 		font-size: 0.9rem;

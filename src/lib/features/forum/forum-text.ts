@@ -24,6 +24,10 @@ export const gameOptions = () => APP_GAMES.map(({ id, name }) => ({ value: id, l
 export const askOptions = () =>
 	REQUEST_ASKS.map((value) => ({ value, label: t(`forum.ask.${value}`) }));
 
+/** What a request asks for, in a word or two. */
+export const requestTag = ({ ask, application }: ForumRequest): string =>
+	application ? t('forum.askTag.apply') : t(`forum.askTag.${ask}`);
+
 /** How far a request is: said as a report's status is, but for one that won't be built. */
 export const statusName = (status: RequestStatus): string =>
 	status === 'declined' ? t('forum.notPlanned') : t(`reports.status.${status}`);

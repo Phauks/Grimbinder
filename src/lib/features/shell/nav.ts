@@ -210,6 +210,8 @@ export const NEWS_ITEM: NavItem = place('news', '/news', 'news');
 export const APP_ITEMS: readonly NavItem[] = [
 	place('about', '/about', 'about'),
 	NEWS_ITEM,
+	// Roles to apply for and ways to help (plan M220; Trevor, 2026-12-28).
+	place('contribute', '/contribute', 'sponsor'),
 	// The app on each device and the program that hosts calls (Trevor, 2026-12-25: "call it
 	// Downloads").
 	place('downloads', '/downloads', 'download'),

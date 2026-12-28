@@ -11,7 +11,7 @@ import {
 	type ExportedReport
 } from '#lib/features/reports/report-export.ts';
 import { fetchReportScript } from '#lib/features/reports/reports-api.ts';
-import { KIND_OF } from '#lib/core/protocol/reports/reports-protocol.ts';
+import { APPLY_KIND, KIND_OF } from '#lib/core/protocol/reports/reports-protocol.ts';
 import type { MessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { copyText } from '#lib/ui/clipboard.ts';
@@ -29,7 +29,7 @@ async function exported({ post, words, sent }: ForumThread): Promise<ExportedRep
 	return {
 		report: {
 			id: report,
-			kind: KIND_OF[post.request?.ask ?? 'fix'],
+			kind: post.request?.application ? APPLY_KIND : KIND_OF[post.request?.ask ?? 'fix'],
 			title: post.title,
 			body: words.text,
 			status: post.request?.status ?? 'new',
