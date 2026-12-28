@@ -99,7 +99,13 @@
 	}
 	.drifts {
 		overflow: hidden;
-		mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			currentColor 8%,
+			currentColor 92%,
+			transparent
+		);
 	}
 	/* The second copy follows the first, so half the track is a full round. */
 	.drifts .track {
