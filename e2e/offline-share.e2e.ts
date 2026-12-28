@@ -203,6 +203,9 @@ test('an offline code names the live room, and the phone joins it once it has in
 	page,
 	browser
 }, testInfo) => {
+	// A room and two fresh phones that each store the whole app: on a busy runner the first
+	// screens alone took 6 and 9 s, and 30 s ran out while the second phone stored it.
+	test.setTimeout(90_000);
 	// Trevor, 2026-10-27: "being in offline mode should still allow for connecting to a game if
 	// they gain a connection".
 	await page.goto('/new');
