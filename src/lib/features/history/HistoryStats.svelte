@@ -10,6 +10,7 @@
 	import { finalAlive, typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import {
 		historyStats,
+		playsOfRecords,
 		winRate,
 		type CharacterStats,
 		type GameRecord,
@@ -41,6 +42,8 @@
 		type GameChoice
 	} from './history-games.ts';
 	import { tableGame } from '#lib/features/modes/table-games.ts';
+	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import PlayBreakdown from './PlayBreakdown.svelte';
 	import { matchesText, nextSort, sortRows } from './stat-rows.ts';
 
 	interface Props {
@@ -409,12 +412,15 @@
 	}
 
 	// ── Players: matched by name; across every game, or on each of one game's teams ──
+	/** The player whose own breakdown is open. */
+	let playerOf = $state<string>();
 	type PlayerColumn = 'player' | 'games' | `team:${string}` | 'wins' | 'rate' | 'deaths' | 'most';
 	let playerSort = $state<DataSort<PlayerColumn> | undefined>();
 	let playerFilter = $state('');
 	const playerColumns = $derived<DataColumn<PlayerColumn, PlayerStats>[]>([
 		{
 			id: 'player',
+			flush: true,
 			label: t('history.player'),
 			rowHeader: true,
 			width: NAME_WIDTH,
@@ -531,7 +537,7 @@
 			{#snippet cell(g, column)}
 				{#if column.id === 'game'}
 					<!-- Picks the game in the Game drop-down above, for its own stats. -->
-					<button type="button" class="game" onclick={() => onPick(g.game)}
+					<button type="button" class="open-row" onclick={() => onPick(g.game)}
 						>{gameName(g.game)}</button
 					>
 				{:else if column.id === 'most'}
@@ -703,7 +709,13 @@
 	>
 		{#snippet cell(p, column)}
 			{#if column.id === 'player'}
-				{p.name}
+				<!-- Their games as each {Role}, on each script and with the others. -->
+				<button
+					type="button"
+					class="open-row"
+					aria-haspopup="dialog"
+					onclick={() => (playerOf = p.name)}>{p.name}</button
+				>
 			{:else if column.id === 'rate'}
 				{percent(p.wins, p.decided)}
 			{:else if column.id === 'most'}
@@ -718,6 +730,14 @@
 	</DataTable>
 </PageSection>
 
+<Dialog
+	bind:open={() => !!playerOf, (on) => !on && (playerOf = undefined)}
+	title={playerOf ?? ''}
+	size="full"
+>
+	{#if playerOf}<PlayBreakdown plays={playsOfRecords(shown, playerOf)} />{/if}
+</Dialog>
+
 <style>
 	.script {
 		display: block;
@@ -727,7 +747,7 @@
 		color: var(--on-surface-muted);
 	}
 	/* A name like any other row's; the whole cell is its tap target. */
-	.game {
+	.open-row {
 		width: 100%;
 		min-height: var(--tap-target);
 		padding: 0;
