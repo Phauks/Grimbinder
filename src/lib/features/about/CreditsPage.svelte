@@ -1,20 +1,13 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
-	import { buildInfo } from '#lib/build-info.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
-	import { licenceUrl } from './report-issue.ts';
-	import FontCredits from './FontCredits.svelte';
-	import LibraryCredits from './LibraryCredits.svelte';
-	import Page from '#lib/ui/layout/Page.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
-	import { FONT_IDS } from '#lib/core/data/fonts.ts';
 	import { payments } from '#lib/features/plans/payments-client.ts';
+	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import libraries from './libraries/list.json';
-
-	const LIBRARY_COUNT = libraries.website.length + libraries.apps.length;
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
+	import Page from '#lib/ui/layout/Page.svelte';
 
 	/** Admins only, with the Support page, until that opens (plan M196). */
 	const supporters = $derived(SUPPORT_OPEN || account.admin);
@@ -27,63 +20,56 @@
 			() => (names = [])
 		);
 	});
+
+	const pages = [
+		{
+			icon: 'yourCharacter',
+			name: 'shell.creditsArt',
+			line: 'shell.creditsArt.line',
+			href: resolve('/credits/art')
+		},
+		{
+			icon: 'mic',
+			name: 'shell.creditsVoice',
+			line: 'shell.creditsVoice.line',
+			href: resolve('/credits/voice')
+		},
+		{
+			icon: 'library',
+			name: 'shell.creditsCode',
+			line: 'shell.creditsCode.line',
+			href: resolve('/credits/code')
+		}
+	] as const;
 </script>
 
-<!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28): the icons' emoji
-     set and the rest of what ships with it. Each credit list folds away from its header,
-     remembered on this device (Trevor, 2026-11-05); a new list of credits joins this stack as
-     another collapsible section. No affiliation notice or Community Created Content logo
-     (Trevor, 2026-12-17: the app is not a Blood on the Clocktower product). -->
+<!-- Beneath About in the menu's App group, out of About (Trevor, 2026-10-28). Supporters first,
+     then a page each for the rest of what ships with the app (Trevor, 2026-12-28: "Supporters as
+     a main page, and sub-pages to access those other items?"). A Workshop item carries its own
+     credits, and the licences travel with the app too, in static/licences/. No affiliation
+     notice or Community Created Content logo (Trevor, 2026-12-17: the app is not a Blood on the
+     Clocktower product). -->
 <Page title={t('shell.credits')}>
-	<!-- Everything credited here ships with the app itself; a Workshop item carries its own
-	     credits. The licences travel with the app too, in static/licences/. -->
-	<p class="icon-credit">
-		{t('shell.codeCredit')}
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a href={licenceUrl(buildInfo)} target="_blank" rel="noopener">{t('shell.codeLicence')}</a>
-	</p>
-	<p class="icon-credit">{t('shell.iconCredit')}</p>
-	<p class="icon-credit">{t('shell.uiIconCredit')}</p>
-	<p class="icon-credit">{t('shell.tuxCredit')}</p>
-	<p class="icon-credit">{t('shell.flagCredit')}</p>
-	<p class="icon-credit">{t('shell.noiseCredit')}</p>
-	<p class="icon-credit">{t('shell.captionsCredit')}</p>
-	<p class="icon-credit">{t('shell.scriptsCredit')}</p>
-	<p class="icon-credit">{t('shell.voiceCredit')}</p>
-	<!-- The lists come with the names above them, so nothing moves when those arrive. -->
+	<!-- The pages come with the names above them, so nothing moves when those arrive. -->
 	{#if !supporters || names}
-		<SectionStack edge>
-			{#if names}<SupporterCredits {names} />{/if}
-			<PageSection
-				title={t('shell.fontCredits')}
-				collapsible
-				storageKey="credits-fonts"
-				count={FONT_IDS.length}
-			>
-				<FontCredits />
-			</PageSection>
-			<PageSection
-				title={t('shell.libraryCredits')}
-				collapsible
-				storageKey="credits-libraries"
-				count={LIBRARY_COUNT}
-			>
-				<LibraryCredits />
-			</PageSection>
-		</SectionStack>
+		{#if names}<SupporterCredits {names} />{/if}
+		<ul>
+			{#each pages as page (page.href)}
+				<ItemRow icon={page.icon} name={t(page.name)} line={t(page.line)} href={page.href} wrap>
+					{#snippet state()}<Icon name="forward" />{/snippet}
+				</ItemRow>
+			{/each}
+		</ul>
 	{/if}
 </Page>
 
 <style>
-	.icon-credit {
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		column-gap: var(--space-4);
 		margin: 0;
-		font-size: 0.85rem;
-		color: var(--on-surface-muted);
-	}
-	.icon-credit a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		color: var(--heading);
+		padding: 0;
+		list-style: none;
 	}
 </style>

@@ -1,45 +1,92 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
+	import PlanMarkPill from '#lib/ui/seating/PlanMarkPill.svelte';
 
-	/** The names Supporters chose to show, on the Credits page (plan M196). Without amounts. */
+	/**
+	 * The names Supporters chose to show, at the head of the Credits page (plan M196; Trevor,
+	 * 2026-12-28: "Supporters need to get special attention", "Pictures with names"). Without
+	 * amounts.
+	 */
 	let { names }: { names: readonly string[] } = $props();
 </script>
 
-<PageSection
-	title={t('support.supporters')}
-	collapsible
-	storageKey="credits-supporters"
-	count={names.length}
->
+<section aria-labelledby="supporters-title">
+	<h2 id="supporters-title">{t('support.supporters')}</h2>
 	<p>{t('support.supporters.thanks')}</p>
 	{#if names.length}
 		<ul>
 			<!-- Two people can show the same name. -->
-			{#each names as name, i (i)}<li>{name}</li>{/each}
+			{#each names as name, i (i)}
+				<li>
+					<span class="face"><AvatarFace avatar="initials" {name} /></span>
+					<span class="name">{name}</span>
+					<PlanMarkPill mark="supporter" />
+				</li>
+			{/each}
 		</ul>
 	{:else}
 		<NoneState text={t('support.supporters.none')} />
 	{/if}
-</PageSection>
+	<Button variant="accent" href={resolve('/sponsor')}>{t('support.title')}</Button>
+</section>
 
 <style>
+	section {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		border: var(--card-border);
+		border-top: 0.4rem solid var(--plan-mark);
+		border-radius: var(--radius-md);
+		background: var(--card-background);
+		text-align: center;
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: 1.8rem;
+		color: var(--plan-mark);
+	}
 	p {
 		margin: 0;
-		font-size: 0.85rem;
 		color: var(--on-surface-muted);
 	}
+	/* Centred however many there are, three to a row on a narrow screen. */
 	ul {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-		gap: var(--space-2) var(--space-4);
-		margin: var(--space-3) 0 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		justify-self: stretch;
+		gap: var(--space-4) var(--space-2);
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	li {
-		min-width: 0;
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		gap: var(--space-2);
+		width: clamp(5.5rem, 28%, 9rem);
+	}
+	.face {
+		display: grid;
+		width: min(5rem, 100% - 0.8rem);
+		aspect-ratio: 1;
+		border-radius: var(--radius-full);
+		outline: 0.2rem solid var(--plan-mark);
+		outline-offset: 0.2rem;
+		margin: 0.4rem;
+	}
+	.name {
+		max-width: 100%;
+		color: var(--heading);
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 </style>
