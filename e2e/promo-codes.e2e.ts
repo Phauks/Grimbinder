@@ -11,6 +11,8 @@ import { openTab } from './tabs.ts';
 // worker/promo/promo.test.ts.
 
 const id = () => randomLetters().toUpperCase();
+/** The one shape every code has (Trevor, 2026-12-28). */
+const CODE = /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 
 async function adminPage(browser: Browser, testInfo: TestInfo, n: number): Promise<Page> {
 	const admin = await (await browser.newContext({ ...testInfo.project.use })).newPage();
@@ -31,7 +33,7 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 }, testInfo) => {
 	test.slow();
 	const admin = await adminPage(browser, testInfo, 30);
-	const word = `EXPO${id()}`;
+	const name = `Board game expo ${id()}`;
 	await goTo(admin, 'Admin', 'Codes');
 	await admin.getByRole('main').getByRole('link', { name: 'New Code' }).tap();
 	await expect(admin.getByRole('heading', { level: 1, name: 'New Code' })).toBeVisible();
@@ -50,27 +52,28 @@ test('an admin makes a code to share, and its link gives it to someone who signs
 	// Nothing is made without a name: it says so, on the tab the name is on.
 	await admin.getByRole('button', { name: 'Make 50 codes' }).tap();
 	await expect(admin.getByText('Give it a name.')).toBeVisible();
-	await admin.getByLabel('Name (only admins see this)').fill(`Board game expo ${word}`);
+	await admin.getByLabel('Name (only admins see this)').fill(name);
 	await admin.getByRole('combobox', { name: 'Kind' }).tap();
 	await admin.getByRole('option', { name: 'One code to share' }).tap();
-	await admin.getByRole('textbox', { name: /^Code/ }).fill(word.toLowerCase());
 	await openTab(admin, 'Words');
 	await admin.getByLabel('Heading').first().fill('Thanks for playing');
 	await admin.getByRole('button', { name: 'Make code' }).tap();
-	const details = admin.getByRole('dialog', { name: `Board game expo ${word}` });
-	await expect(details).toContainText(word);
+	const details = admin.getByRole('dialog', { name });
+	const shown = await details.getByText(CODE).innerText();
+	expect(shown).toMatch(CODE);
+	const code = shown.replaceAll('-', '');
 	await expect(details).toContainText('Nobody yet');
 
 	// The link fills the code in and shows the gift, and signing up comes back to it.
-	await page.goto(`/code#${word}`);
-	await expect(page.getByRole('textbox', { name: /^Code/ })).toHaveValue(word);
+	await page.goto(`/code#${code}`);
+	await expect(page.getByRole('textbox', { name: 'Your code' })).toHaveValue(code);
 	const gift = page.getByTestId('gift');
 	await expect(gift).toContainText('Thanks for playing');
 	await expect(gift).toContainText('1 month of Pro');
 	await page.getByRole('button', { name: 'Sign in to use it' }).tap();
 	const email = `${testInfo.project.name}-code-${id().toLowerCase()}@example.com`;
 	await signInWithCode(page, email, page.getByTestId('sign-in'));
-	await expect(page).toHaveURL(new RegExp(`/code#${word}$`));
+	await expect(page).toHaveURL(new RegExp(`/code#${code}$`));
 	const use = page.getByRole('button', { name: 'Get my gift' });
 	await expect(use).toBeEnabled();
 	await expect(gift).toContainText('Thanks for playing');
@@ -112,7 +115,6 @@ test('someone types a code from a card, which works once', async ({ page, browse
 	await openTab(admin, 'Code');
 	const name = `Cards ${id()}`;
 	await admin.getByLabel('Name (only admins see this)').fill(name);
-	await admin.getByLabel('Starts with').fill('expo');
 	await admin.getByLabel('How many codes').fill('12');
 	await openTab(admin, 'Card');
 	await admin.getByLabel('Heading').first().fill('Thanks for stopping by');
@@ -124,8 +126,8 @@ test('someone types a code from a card, which works once', async ({ page, browse
 	const lines = (await file.setEncoding('utf8').toArray()).join('').trim().split('\r\n');
 	expect(lines).toHaveLength(13);
 	const [code, link] = lines[1].split(',');
-	expect(code).toMatch(/^EXPO( [A-Z2-9]{4}){3}$/);
-	expect(new URL(link).hash).toBe(`#${code.replaceAll(' ', '')}`);
+	expect(code).toMatch(CODE);
+	expect(new URL(link).hash).toBe(`#${code.replaceAll('-', '')}`);
 
 	// Ten cards on the first page and two on the next, each with its own code.
 	await details.getByRole('button', { name: 'Print cards' }).tap();
@@ -150,15 +152,21 @@ test('someone types a code from a card, which works once', async ({ page, browse
 
 	await signIn(page, `${testInfo.project.name}-card-${id().toLowerCase()}@example.com`);
 	await goTo(page, 'You', 'Use a Code');
-	const field = page.getByRole('textbox', { name: /^Code/ });
-	await field.fill('EXPO WRNG WRNG WRNG');
-	await page.getByRole('button', { name: 'See what it gives' }).tap();
+	const field = page.getByRole('textbox', { name: 'Your code' });
+	// The last character looks it up, with nothing to press.
+	await field.pressSequentially('WRNG-WRNG-WRN');
+	await expect(page.getByText('Type all 12 letters and numbers.')).toBeVisible();
+	await field.press('G');
 	await expect(page.getByText('We don’t know this code. Check it and try again.')).toBeVisible();
 	// Typed as people do, in small letters.
-	await field.fill(code.toLowerCase());
-	await page.getByRole('button', { name: 'See what it gives' }).tap();
+	await page.getByRole('button', { name: 'Clear' }).tap();
+	await expect(field).toHaveValue('');
+	await field.pressSequentially(code.toLowerCase());
 	await page.getByRole('button', { name: 'Get my gift' }).tap();
 	await expect(page.getByTestId('gift')).toContainText('Enjoy!');
+	await page.getByRole('button', { name: 'Use another code' }).tap();
+	await expect(field).toHaveValue('');
+	await expect(page.getByRole('heading', { name: 'Where codes come from' })).toBeVisible();
 
 	const other = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await other.goto(link.replace(/^https?:\/\/[^/]+/, ''));
@@ -170,6 +178,5 @@ test('account settings lead to Use a Code', async ({ page }, testInfo) => {
 	await signIn(page, `${testInfo.project.name}-row-${id().toLowerCase()}@example.com`);
 	await page.getByTestId('account-settings').getByRole('link', { name: 'Open' }).tap();
 	await expect(page.getByRole('heading', { level: 1, name: 'Use a Code' })).toBeVisible();
-	await expect(page.getByText('Type a code to see what it gives')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'See what it gives' })).toBeDisabled();
+	await expect(page.getByRole('heading', { name: 'Where codes come from' })).toBeVisible();
 });

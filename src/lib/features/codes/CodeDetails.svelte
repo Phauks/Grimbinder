@@ -71,10 +71,11 @@
 		}
 	}
 
-	const word = $derived(
-		promo?.settings.make.kind === 'shared' ? promo.settings.make.word : undefined
+	/** The one everyone shares; a batch has its list and its cards instead. */
+	const shared = $derived(
+		details?.settings.make.kind === 'shared' ? details.codes[0]?.code : undefined
 	);
-	const link = $derived(word && promoLink(location.origin, word));
+	const link = $derived(shared && promoLink(location.origin, shared));
 	const most = $derived(promo ? usesInAll(promo.settings) : null);
 
 	function download(): void {
@@ -98,9 +99,11 @@
 		{@const { settings } = promo}
 		<div class="details" data-testid="code-details">
 			<div class="side">
-				{#if word && link}
-					<div class="qr"><QrCode value={link} label={t('codes.qr', { code: word })} /></div>
-					<p class="word">{shownCode(word)}</p>
+				{#if shared && link}
+					<div class="qr">
+						<QrCode value={link} label={t('codes.qr', { code: shownCode(shared) })} />
+					</div>
+					<p class="shared">{shownCode(shared)}</p>
 					<Button
 						variant="accent"
 						icon="copy"
@@ -199,7 +202,7 @@
 		width: 12rem;
 		justify-self: center;
 	}
-	.word {
+	.shared {
 		font-size: 1.4rem;
 		font-weight: 700;
 		letter-spacing: 0.05em;
