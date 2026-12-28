@@ -3649,10 +3649,9 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	// Ended games are listed apart from Join game (Trevor, 2026-10-16), and open to look
 	// around in without being reopened (Trevor, 2026-10-17).
 	await page.goto('/history');
-	const listed = page
-		.getByRole('region', { name: 'Games' })
-		.getByRole('link', { name: /First Round\s*Evil won/ });
-	await listed.tap();
+	const listed = page.getByTestId('board-game');
+	await expect(listed).toContainText('Evil won');
+	await listed.getByRole('link', { name: /First Round/ }).tap();
 	await expect(page).toHaveURL(board);
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Evil won');
 	// History only shows the board at an earlier point; the saved game stays as it ended.
@@ -3733,6 +3732,8 @@ test('History shows stats from ended games', async ({ page }) => {
 	// End game stays on the board (Trevor, 2026-10-17); History is in the sidebar.
 	await expect(page.getByTestId('game-over')).toBeVisible();
 	await page.goto('/history');
+	// The games come first, the stats on a second tab (Trevor, 2026-12-28).
+	await page.getByRole('tab', { name: 'Stats' }).tap();
 	// One game's own stats from the Game drop-down (Trevor, 2026-12-18).
 	await historyGame(page, 'Last Orders', 1);
 	const summary = page.getByRole('region', { name: 'Summary' });
@@ -3797,6 +3798,13 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await expect(page.getByRole('combobox', { name: 'Game', exact: true })).toHaveText(
 		/All games\s*2/
 	);
+	// The ended games name their game when there is more than one, and its winners in its words.
+	const list = page.getByTestId('board-game');
+	await expect(list.filter({ hasText: /Classic Werewolf\s*Werewolf/ })).toContainText(
+		'Villagers won'
+	);
+	await expect(list.filter({ hasText: /First Round\s*Last Orders/ })).toContainText('Evil won');
+	await page.getByRole('tab', { name: 'Stats' }).tap();
 	const summary = page.getByRole('region', { name: 'Summary' });
 	await expect(summary).toContainText(/Games\s*2\s*Different games\s*2/);
 	await expect(summary).not.toContainText('Good won');
@@ -3805,15 +3813,6 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await expect(games.getByText('Villagers 100%')).toBeVisible();
 	await expect(games.getByText('Evil 100%')).toBeVisible();
 	await expect(page.getByTestId('history-scripts')).toHaveCount(0);
-	// The ended games name their game when there is more than one, and its winners in its words.
-	const list = page.getByRole('region', { name: 'Games', exact: true });
-	await expect(
-		list.getByRole('link', { name: /Classic Werewolf\s*Werewolf · Villagers won/ })
-	).toBeVisible();
-	await expect(
-		list.getByRole('link', { name: /First Round\s*Last Orders · Evil won/ })
-	).toBeVisible();
-
 	// A game's own name in By game opens its stats: Werewolf's teams, no final 3.
 	await games.getByRole('button', { name: 'Werewolf', exact: true }).tap();
 	await expect(page.getByRole('combobox', { name: 'Game', exact: true })).toHaveText(
@@ -3823,10 +3822,15 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await expect(summary).not.toContainText('Final');
 	await expect(page.getByRole('heading', { name: 'Moderators' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Cards' })).toBeVisible();
-	await expect(list.getByRole('link')).toHaveCount(1);
-	await expect(list.getByRole('link', { name: /Classic Werewolf\s*Villagers won/ })).toBeVisible();
+	await page.getByRole('tab', { name: 'Games' }).tap();
+	await expect(list).toHaveCount(1);
+	await expect(list).toContainText('Villagers won');
+	// One game listed, so no row names it.
+	await expect(list.getByRole('link')).not.toContainText(/Classic Werewolf\s*Werewolf/);
 
 	await historyGame(page, 'All games', 2);
+	await expect(list).toHaveCount(2);
+	await page.getByRole('tab', { name: 'Stats' }).tap();
 	await expect(summary).toContainText(/Different games\s*2/);
 });
 
@@ -3920,7 +3924,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	// The same from History, which opens the board first so the picture is the board
 	// (Trevor, 2026-10-26).
 	await page.goto('/history');
-	await page.getByRole('button', { name: /^Export First Round ended/ }).tap();
+	await page.getByRole('button', { name: /^Export First Round, which ended/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Export game' })).toBeVisible();
 	await expect(page).toHaveURL(/\/game\/[^/#]+$/);
 	await expect(page.locator('.grimoire')).toBeAttached();

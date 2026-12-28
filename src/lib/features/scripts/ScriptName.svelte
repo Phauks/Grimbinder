@@ -12,8 +12,8 @@
 	 *   screen, a script's details, Share, Character selection). The logo is left out when there
 	 *   is none, or its link fails.
 	 * - `row`: a list row or a choice (Search, Saved games, Your games, Join, the script vote).
-	 *   The logo's place is kept even without one, so the names line up; `sub` is a line under
-	 *   the name, with the logo beside both.
+	 *   The logo's place is kept even without one, so the names line up (`logoRoom` false for a
+	 *   list where no row has one); `sub` is a line under the name, with the logo beside both.
 	 *
 	 * `lead` is the title's logo alone, for a Page or Dialog whose own title already holds the
 	 * name (passed to their `lead`). A logo on its own, filling a box (the board's middle, the
@@ -26,6 +26,8 @@
 		/** The script's logo (`scriptLogo`, or one synced with the room). */
 		logo?: string;
 		size?: 'title' | 'row' | 'lead';
+		/** A row keeps its logo's place without one; false when no row of the list has a logo. */
+		logoRoom?: boolean;
 		/** Shown with no name; "None" unless said. */
 		empty?: string;
 		/** The element around it; a title is an h3 unless said, a row a span. */
@@ -42,6 +44,7 @@
 		name,
 		logo,
 		size = 'row',
+		logoRoom = true,
 		empty,
 		as,
 		children,
@@ -70,7 +73,7 @@
 		data-testid={testid}
 	>
 		<!-- A row keeps the logo's box (ScriptLogo stays empty without one); a title drops it. -->
-		{#if size === 'row'}<ScriptLogo
+		{#if size === 'row' && logoRoom}<ScriptLogo
 				src={logo}
 				class="script-name-logo"
 			/>{:else if shown}<ScriptLogo src={logo} class="script-name-logo" onfail={fail} />{/if}<span
