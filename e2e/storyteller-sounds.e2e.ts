@@ -153,8 +153,9 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	const toggle = settings.getByRole('checkbox', { name: 'Allow the Storyteller to play sounds' });
 	await expect(toggle).not.toBeChecked();
 	await settings.getByText('Allow the Storyteller to play sounds', { exact: true }).tap();
-	await expect(toggle).toBeChecked();
+	// Saying yes asks about the Storyteller's own pack, over Settings.
 	await trustPack(phone);
+	await expect(toggle).toBeChecked();
 	await expect(phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
 	await phoneContext.close();
 });
