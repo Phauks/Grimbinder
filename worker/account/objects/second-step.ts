@@ -1,6 +1,7 @@
 import {
 	MAX_WRONG_CODES_PER_DAY,
-	normaliseCode
+	normaliseCode,
+	STEP_FRESH_MS
 } from '../../../src/lib/core/protocol/account/account-protocol.ts';
 import { sha256 } from '../crypto.ts';
 import { base32, newTotpKey, totpMatch } from '../totp.ts';
@@ -29,6 +30,8 @@ export const SECOND_STEP_TABLES = `
 	CREATE TABLE IF NOT EXISTS second_step_wrong (at INTEGER NOT NULL);
 	-- The sessions that passed it.
 	CREATE TABLE IF NOT EXISTS session_second_step (id TEXT PRIMARY KEY);
+	-- When each last typed a code, for what asks for a new one (stepIsFresh).
+	CREATE TABLE IF NOT EXISTS session_second_step_at (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
 `;
 
 const BACKUP_CODES = 10;
@@ -45,9 +48,46 @@ const has = (sql: SqlStorage, query: string, ...values: SqlStorageValue[]) =>
 const plainBackup = (code: string) => code.toUpperCase().replace(/[^A-Z2-7]/g, '');
 const backupHash = (code: string) => sha256(`backup:${plainBackup(code)}`);
 
+export const hasSecondStep = (sql: SqlStorage): boolean => has(sql, 'SELECT 1 FROM second_step');
+
 export function secondStepOf(sql: SqlStorage, sessionId: string): SecondStepState {
-	if (!has(sql, 'SELECT 1 FROM second_step')) return 'none';
+	if (!hasSecondStep(sql)) return 'none';
 	return has(sql, 'SELECT 1 FROM session_second_step WHERE id = ?', sessionId) ? 'passed' : 'asked';
+}
+
+/** Whether the session typed a code in the last STEP_FRESH_MS. */
+export function stepIsFresh(sql: SqlStorage, sessionId: string, now: number): boolean {
+	return has(
+		sql,
+		'SELECT 1 FROM session_second_step_at WHERE id = ? AND at > ?',
+		sessionId,
+		now - STEP_FRESH_MS
+	);
+}
+
+function passed(sql: SqlStorage, sessionId: string, now: number, keep = true): void {
+	sql.exec('INSERT OR IGNORE INTO session_second_step (id) VALUES (?)', sessionId);
+	if (!keep) return;
+	sql.exec('INSERT OR REPLACE INTO session_second_step_at (id, at) VALUES (?, ?)', sessionId, now);
+}
+
+/** Forgets the sessions that ended. */
+export function dropEndedSteps(sql: SqlStorage): void {
+	for (const table of ['session_second_step', 'session_second_step_at'])
+		sql.exec(`DELETE FROM ${table} WHERE id NOT IN (SELECT id FROM sessions)`);
+}
+
+/** As if it was never set up: an owner helps an admin who lost their app and backup codes. */
+export function clearSecondStep(sql: SqlStorage): void {
+	for (const table of [
+		'second_step',
+		'second_step_new',
+		'second_step_backup',
+		'second_step_wrong',
+		'session_second_step',
+		'session_second_step_at'
+	])
+		sql.exec(`DELETE FROM ${table}`);
 }
 
 /** A new key to show; the one in use stays until a code from this one is typed. */
@@ -89,22 +129,25 @@ export async function finishSecondStep(
 	sql.exec('DELETE FROM second_step_backup');
 	for (const hash of hashes) sql.exec('INSERT INTO second_step_backup (hash) VALUES (?)', hash);
 	sql.exec('DELETE FROM session_second_step');
-	sql.exec('INSERT INTO session_second_step (id) VALUES (?)', sessionId);
+	sql.exec('DELETE FROM session_second_step_at');
+	passed(sql, sessionId, now);
 	return codes.map((text) => text.match(/.{4}/g)!.join('-'));
 }
 
 /**
  * Passes the step on this session. After MAX_WRONG_CODES_PER_DAY wrong codes only a backup code
- * works until the day is over: no number of guesses reaches one of those.
+ * works until the day is over: no number of guesses reaches one of those. Without `keep` the code
+ * was for one act, and the next that asks (stepIsFresh) wants another.
  */
 export async function enterSecondStep(
 	sql: SqlStorage,
 	typed: string,
 	sessionId: string,
-	now: number
+	now: number,
+	keep = true
 ): Promise<SecondStepResult> {
 	const pass = (): SecondStepResult => {
-		sql.exec('INSERT OR IGNORE INTO session_second_step (id) VALUES (?)', sessionId);
+		passed(sql, sessionId, now, keep);
 		return { ok: true };
 	};
 	const code = normaliseCode(typed);

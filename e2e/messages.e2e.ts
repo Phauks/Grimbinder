@@ -6,7 +6,7 @@ import { menuAt } from './shell.ts';
 
 // Messages between accounts, outside a game (Trevor, 2026-12-22: "Improve messaging functionality
 // between accounts outside of games. Allow multi user conversations"; he picked a page of its
-// own, with friends' chats and each group's chat). Who may do what is in
+// own; a group's channels are on the group's page, group-channels.e2e.ts). Who may do what is in
 // worker/messages/messages.test.ts; these are the screens.
 
 const chatRow = (page: Page, name: string | RegExp) =>
@@ -58,6 +58,12 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await ann.page.getByRole('button', message).tap();
 	await expect(lines(ann.page)).toContainText('Good game last night!');
 
+	// Opening a chat changes the list it is in, which must not open it again.
+	let opens = 0;
+	bob.page.on('request', (request) => {
+		if (request.url().endsWith('/api/messages/open')) opens++;
+	});
+
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');
 	const menu = await menuAt(bob.page, 'Social');
@@ -87,6 +93,8 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await expect(pinned(bob.page)).not.toContainText('Same time Friday?');
 	await bob.page.keyboard.press('Escape');
 	await expect(ann.page.getByTestId('chat-pins')).toBeDisabled();
+
+	expect(opens).toBeLessThan(10);
 
 	// A message deleted by who wrote it goes for both.
 	await lineAction(bob.page, 'Same time Friday?', 'Delete');
@@ -254,135 +262,6 @@ test('friends are added to a chat or into a new one, and the chat says who comes
 		.first()
 		.tap();
 	await expect(bob.page.getByTestId('chat-asked')).toContainText("You're both in Friday crew.");
-});
-
-test("a group's owner joins its chat and turns it off", async ({ browser }) => {
-	const ann = await signedIn(browser, 'ann');
-	const made = await ann.page.request.post('/api/friends/groups/create', {
-		headers: { Origin: new URL(ann.page.url()).origin },
-		data: { name: 'Board Game Cafe' }
-	});
-	expect(made.ok()).toBe(true);
-	await ann.page.goto('/messages');
-	await chatRow(ann.page, /Board Game Cafe/)
-		.first()
-		.tap();
-	const asked = ann.page.getByTestId('chat-asked');
-	await expect(asked).toContainText('Join this chat?');
-	await asked.getByRole('button', { name: 'Join' }).tap();
-	await write(ann.page, 'Board Game Cafe', 'Tables at six');
-	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
-	const details = ann.page.getByRole('dialog', { name: 'Board Game Cafe' });
-	await details.getByText('Members can chat here').tap();
-	await ann.page.keyboard.press('Escape');
-	await expect(details).toBeHidden();
-	await expect(ann.page.getByRole('textbox', { name: 'This chat is turned off' })).toBeDisabled();
-});
-
-test("a group's owner adds a channel, and a member mutes it", async ({ browser }) => {
-	test.slow();
-	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
-	const post = async (page: Page, path: string, data: object) => {
-		const headers = { Origin: new URL(page.url()).origin };
-		const answer = await page.request.post(path, { headers, data });
-		expect(answer.ok(), path).toBe(true);
-		return answer;
-	};
-	const made = await post(ann.page, '/api/friends/groups/create', { name: 'Board Game Cafe' });
-	const { code } = (await made.json()) as { code: string };
-	const session = await (await bob.page.request.get('/api/auth/session')).json();
-	const { id } = (session as { user: { id: string } }).user;
-	await post(bob.page, '/api/friends/groups/join', { code });
-	await post(ann.page, '/api/friends/groups/approve', { code, id });
-	await bob.page.request.get('/api/friends/groups');
-
-	const joinChat = async (page: Page) => {
-		await page.goto('/messages');
-		await chatRow(page, /Board Game Cafe/)
-			.first()
-			.tap();
-		// The one yes covers every channel, and the question says so.
-		await expect(page.getByTestId('chat-asked')).toContainText(
-			'You’ll be in every channel, now and later.'
-		);
-		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
-		await expect(page.getByTestId('chat-thread')).toBeVisible();
-	};
-	/** To the list, which a phone shows in place of the chat. */
-	const toList = async (page: Page) => {
-		const back = page.getByTestId('chat-back');
-		if (await back.isVisible()) await back.tap();
-	};
-	const channelRow = (page: Page, name: string) =>
-		page.getByTestId('chat-list-channel').filter({ hasText: name });
-	await joinChat(ann.page);
-	await joinChat(bob.page);
-
-	// The owner adds a channel from the details, which open again with it in them.
-	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
-	const details = (page: Page) => page.getByRole('dialog', { name: 'Board Game Cafe' });
-	await expect(details(ann.page).getByRole('button', { name: 'Delete general' })).toBeDisabled();
-	await details(ann.page).getByRole('button', { name: 'Add channel' }).tap();
-	const naming = ann.page.getByRole('dialog', { name: 'Add channel' });
-	await naming.getByRole('textbox', { name: 'Channel name' }).fill('sunday-games');
-	await naming.getByRole('button', { name: 'Add', exact: true }).tap();
-	await expect(details(ann.page).getByTestId('chat-channels')).toContainText('sunday-games');
-	await ann.page.keyboard.press('Escape');
-	await expect(details(ann.page)).toBeHidden();
-
-	// It is a row under the group, and what is written in it is unread there.
-	await toList(ann.page);
-	await channelRow(ann.page, 'sunday-games').tap();
-	await write(ann.page, '# sunday-games', 'Who is in for Sunday?');
-	await toList(bob.page);
-	await expect(channelRow(bob.page, 'sunday-games').getByTestId('chat-unread')).toHaveText('1');
-	await expect(channelRow(bob.page, 'general').getByTestId('chat-unread')).toHaveCount(0);
-	await channelRow(bob.page, 'sunday-games').tap();
-	await expect(lines(bob.page)).toContainText('Who is in for Sunday?');
-
-	// A member mutes it for themselves, and has no way to change it.
-	await bob.page.getByRole('button', { name: 'Chat details' }).tap();
-	await expect(details(bob.page).getByRole('button', { name: 'Add channel' })).toHaveCount(0);
-	await details(bob.page).getByRole('button', { name: 'Mute sunday-games' }).tap();
-	await expect(
-		details(bob.page).getByRole('button', { name: 'Unmute sunday-games' })
-	).toBeVisible();
-	await bob.page.keyboard.press('Escape');
-	await expect(details(bob.page)).toBeHidden();
-	await toList(bob.page);
-	await expect(
-		channelRow(bob.page, 'sunday-games').getByRole('img', { name: 'Muted' })
-	).toBeVisible();
-
-	// Someone who joined before the chat had channels is told once that their yes covers them.
-	await bob.page.route('**/api/messages', async (route) => {
-		const answer = await route.fetch();
-		const { chats } = (await answer.json()) as { chats: object[] };
-		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
-	});
-	await bob.page.goto('/messages');
-	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe now has channels' });
-	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
-	await expect(async () => {
-		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
-		await expect(notice).toBeVisible({ timeout: 2000 });
-	}).toPass();
-	const known = bob.page.waitForResponse('**/api/messages/know-channels');
-	await bob.page.unroute('**/api/messages');
-	await notice.getByRole('button', { name: 'Got it' }).tap();
-	expect((await known).ok()).toBe(true);
-	await expect(notice).toBeHidden();
-
-	// Deleting it takes it, and whoever has it open, back to the group's first channel.
-	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
-	await details(ann.page).getByRole('button', { name: 'Delete sunday-games' }).tap();
-	const sure = ann.page.getByRole('alertdialog', { name: 'Delete sunday-games?' });
-	await sure.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(details(ann.page).getByTestId('chat-channels')).not.toContainText('sunday-games');
-	await ann.page.keyboard.press('Escape');
-	await expect(details(ann.page)).toBeHidden();
-	await expect(lines(ann.page)).not.toContainText('Who is in for Sunday?');
-	await expect(bob.page.getByTestId('chat-list-channel')).toHaveCount(0);
 });
 
 test('a script, a Workshop item and a game invite go as cards that open', async ({ browser }) => {

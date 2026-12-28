@@ -64,31 +64,40 @@
 	</ul>
 	<p>
 		Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer to
-		read. Only the admins can read them, and you too if you sent it signed in. The one exception is
-		a request you post on the forum's App requests board: everyone in the forum can read its title
-		and words under your username. Your contact, the page, the app version, your device, problem
-		details and any script or game you send with it stay with the admins. When a report of harmful
-		or private content, of a security problem, of a word stopped by mistake, of a Workshop item or
-		of a picture to check arrives, the admins get an email with its number and nothing it says. Your
-		IP address is used to limit how many reports can be sent each minute and is not stored with the
-		report. A report is deleted a year after we close it, or sooner when storage fills. What only
-		admins see of a request goes at the same time, when you delete the request, or two years after
-		you sent it if we never closed it.
+		read. The admins can read them, and you too if you sent it signed in. Moderators, people we
+		chose who are 18 or over and agreed to keep it private, can read reports about messages,
+		profiles, groups, public games, the forum and the Workshop, with the username each is about. We
+		never show them who sent a report, your contact or your device, or anyone's email address. The
+		one exception is a request you post on the forum's App requests board: everyone in the forum can
+		read its title and words under your username. Your contact, the page, the app version, your
+		device, problem details and any script or game you send with it stay with the admins. When a
+		report of harmful or private content, of a security problem, of a word stopped by mistake, of a
+		Workshop item or of a picture to check arrives, the admins get an email with its number and
+		nothing it says. Your IP address is used to limit how many reports can be sent each minute and
+		is not stored with the report. A report is deleted a year after we close it, or sooner when
+		storage fills. What only admins see of a request goes at the same time, when you delete the
+		request, or two years after you sent it if we never closed it.
 	</p>
 </PageSection>
 
-<PageSection title="When an admin acts on an account">
+<PageSection title="When an admin or a moderator acts on an account">
 	<p>
-		When something breaks the terms, an admin may suspend or delete an account, clear a profile,
-		take away a username, rename or delete a group, delete a reported message or recording, delete a
-		forum post, take a game off Public games or close a room. A person decides each one.
+		When something breaks the terms, an admin or a moderator may suspend an account, clear a
+		profile, rename a group, delete a reported message or forum post, hide a Workshop item or take a
+		game off Public games. A moderator suspends for 7 days at most. Only an admin may delete an
+		account or a group, take away a username, delete a recording or close a room. A person decides
+		each one.
 	</p>
 	<ul>
 		<li>
 			Your account keeps what was done, which rule was broken, whether someone reported it (never
-			who), what happened in the admin's words and when, so the app can tell you. It goes when you
-			close the notice, and a suspension when it ends. If your account is suspended or deleted, we
-			also email you the same.
+			who), what happened in our words and when, so the app can tell you. It goes when you close the
+			notice, and a suspension when it ends. If your account is suspended or deleted, we also email
+			you the same.
+		</li>
+		<li>
+			When an admin deletes an account or a group, it closes straight away and is erased seven days
+			later, so that a mistake can be undone.
 		</li>
 		<li>
 			While an account is suspended it can't send messages to other accounts, ask for or answer
@@ -97,11 +106,20 @@
 			your data and delete the account.
 		</li>
 		<li>
-			We keep a log of what admins did: the id of the account, the room's code or the report's
-			number, the action, the rule, the reason, the date and which admin it was. It holds no email
-			address and no messages. Only admins see it, and each line is deleted after a year, also when
-			the account is deleted sooner, so that we can answer a complaint and see when something keeps
-			happening. Download my data has the lines about you.
+			We keep a log of what admins and moderators did, and of what the app hid by itself: the id of
+			the account, the room's code, or the number of the report, Workshop item or forum post, the
+			action, the rule, the reason, the date and who did it. It holds no email address and no
+			messages. Only admins see it, and each line is deleted after a year, also when the account is
+			deleted sooner, so that we can answer a complaint and see when something keeps happening.
+			Download my data has the lines about you.
+		</li>
+		<li>
+			We keep a list of who is an admin or a moderator: the account, the role, who gave it and when,
+			and when they agreed to our rules, until the role ends.
+		</li>
+		<li>
+			Admins were once named by email address in a setting of ours. We keep a one-way code of each
+			such address until it is out of that setting.
 		</li>
 		<li>
 			If you sent the report while signed in, the app tells you whether we acted on it, never what

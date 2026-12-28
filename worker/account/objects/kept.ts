@@ -8,10 +8,14 @@ import type {
 	AccountUser,
 	DeviceSession
 } from '../../../src/lib/core/protocol/account/account-protocol.ts';
-import type { giftsReceived } from './gifts.ts';
-import type { OldName } from './old-names.ts';
-import type { OnPlan } from './plan-people.ts';
-import type { exportedVotes } from './votes.ts';
+import { adultSince } from './user-tables.ts';
+import { giftsGiven, giftsReceived } from './gifts.ts';
+import { readHelperAsks } from './helper-asks.ts';
+import { oldNames, type OldName } from './old-names.ts';
+import { onPlans, planPeople, type OnPlan } from './plan-people.ts';
+import { promoGiftsKept } from './promo-gifts.ts';
+import { readSubscriptions, readTrialYes } from './subscriptions.ts';
+import { exportedVotes } from './votes.ts';
 
 export interface AccountKept {
 	user: AccountUser | undefined;
@@ -20,6 +24,8 @@ export interface AccountKept {
 	subscriptions: KeptSubscription[];
 	trialAgreed: TrialYes | undefined;
 	gifts: { given: KeptGift[]; received: ReturnType<typeof giftsReceived> };
+	/** The Pro and space codes gave it. */
+	fromCodes: ReturnType<typeof promoGiftsKept>;
 	planPeople: PlanPerson[];
 	/** The friends' plans it is on, by the account that pays. */
 	onPlans: OnPlan[];
@@ -38,3 +44,18 @@ export const storedSessions = (sessions: readonly DeviceSession[]): AccountKept[
 		void current;
 		return stored;
 	});
+
+/** What its tables hold as they are. */
+export const storedRows = (sql: SqlStorage, now: number) =>
+	({
+		subscriptions: readSubscriptions(sql),
+		trialAgreed: readTrialYes(sql),
+		gifts: { given: giftsGiven(sql), received: giftsReceived(sql) },
+		fromCodes: promoGiftsKept(sql),
+		planPeople: planPeople(sql).people,
+		onPlans: onPlans(sql),
+		adultConfirmedAt: adultSince(sql),
+		oldUsernames: oldNames(sql, now),
+		helperAsks: readHelperAsks(sql),
+		storytellerRatings: exportedVotes(sql, now)
+	}) satisfies Partial<AccountKept>;

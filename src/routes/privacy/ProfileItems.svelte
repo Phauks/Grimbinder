@@ -25,8 +25,9 @@
 	it does for your pronouns. We never count, search or match people by their flags.
 </li>
 <li>
-	If someone reports a profile, an admin can clear its picture, pronouns, tag-line, details, links
-	and flags, on the account and on its devices.
+	If someone reports a profile, an admin or a moderator can clear its picture, pronouns, tag-line,
+	details, links and flags, on the account and on its devices, and take away a word that a code gave
+	it.
 </li>
 <li>
 	Your profile page shows your username, profile icon, the scripts you chose to show on it and how

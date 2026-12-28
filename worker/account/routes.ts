@@ -38,6 +38,8 @@ import {
 	type UserResponse,
 	usernameKey
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
+import type { ItemDraftEnv } from '../drafts/item-draft.ts';
+import { BRAND } from '../../src/lib/core/brand.ts';
 import { NOTICE_SEEN_API } from '../../src/lib/core/protocol/account/notices.ts';
 import {
 	bearerKey,
@@ -46,6 +48,7 @@ import {
 	type KeyScope
 } from '../../src/lib/core/protocol/account/account-keys.ts';
 import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
+import { countCodeRefused, countUsage } from '../usage/count.ts';
 import { withGiverNames } from './gift-names.ts';
 import { emailSender, signInEmail, signUpEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
@@ -96,6 +99,7 @@ export type Env = AccountEnv &
 	AdminsEnv &
 	PaymentEnv &
 	LimitsEnv &
+	ItemDraftEnv &
 	FriendsEnv & {
 		AUTH_STARTS?: RateLimit;
 		AUTH_PASSWORDS?: RateLimit;
@@ -171,6 +175,9 @@ function privacyRequired(creating: boolean): Response {
 	);
 }
 
+/** Said only to someone who has proved that the account is theirs. */
+const ACCOUNT_CLOSED = `This account is closed. If you think that’s wrong, write to ${BRAND.supportEmail}.`;
+
 /** Starts a session for `userId` and answers with the signed-in user and its cookie. */
 async function signIn(
 	request: Request,
@@ -182,6 +189,7 @@ async function signIn(
 	by: 'code' | 'link' | 'password'
 ): Promise<Response> {
 	const user = userStub(env, userId);
+	if ((await user.standing()).state === 'closed') return fail(403, ACCOUNT_CLOSED);
 	const before = await getUser(request, env);
 	const cookie = await user.createSession(
 		describeDevice(request.headers.get('User-Agent')),
@@ -412,6 +420,7 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	// Per network address, on top of the per-email limit in AccountEmail.
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
+		countCodeRefused(env);
 		return fail(429, 'Too many sign-in attempts. Wait a minute, then try again.');
 	}
 	const body = await readBody(request);
@@ -477,7 +486,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	}
 	const body = await readBody(request);
 	const email = cleanEmail(body?.email);
-	const full = noRoomForAccount(request, email && (await emailStub(env, email).ownerId()));
+	const owner = email && (await emailStub(env, email).ownerId());
+	const full = noRoomForAccount(request, owner);
 	if (full) return full;
 	const code = normaliseCode(body?.code);
 	const password = body?.password === undefined ? undefined : checkPassword(body.password);
@@ -499,6 +509,7 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (!result.ok && result.reason === 'password') return fail(400, PASSWORD_NEEDED);
 	if (!result.ok) {
 		logSecurity('sign-in-refused', { by: code ? 'code' : 'link', reason: result.reason });
+		if (owner && result.reason !== 'expired') countUsage(env, owner, 'refused');
 		return codeRefused(
 			result.reason,
 			// Only signing up brings a password, and its email has no link.
@@ -541,6 +552,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 	const { limited, userId } = await record.passwordOwner(now);
 	if (limited) {
 		logSecurity('sign-in-refused', { by: 'password', reason: 'limited' });
+		if (userId) countUsage(env, userId, 'refused');
 		return fail(
 			429,
 			'There have been too many wrong passwords for this address. Sign in with a code instead.'
@@ -554,6 +566,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 		await record.passwordFailed(now);
 		// Not whether the address has an account, which the answer keeps to itself too.
 		logSecurity('sign-in-refused', { by: 'password', reason: 'wrong' });
+		if (userId) countUsage(env, userId, 'refused');
 		return fail(401, WRONG_PASSWORD);
 	}
 	const user = userStub(env, userId);

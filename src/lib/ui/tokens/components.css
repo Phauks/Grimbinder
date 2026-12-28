@@ -29,6 +29,12 @@
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
 	/* The line of code that has a mistake (CodeArea). */
 	--code-wrong-line: color-mix(in srgb, var(--danger) 30%, transparent);
+	/* Lines taken out and put in, and the changed words in them (FileCompare). */
+	--diff-removed: color-mix(in srgb, var(--danger) 30%, transparent);
+	--diff-removed-word: color-mix(in srgb, var(--danger) 70%, transparent);
+	--diff-added: color-mix(in srgb, var(--code-string) 18%, transparent);
+	--diff-added-word: color-mix(in srgb, var(--code-string) 34%, transparent);
+	--diff-empty: color-mix(in srgb, var(--on-surface) 5%, transparent);
 
 	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
 	--glow-line: var(--heading);
@@ -285,6 +291,11 @@
 	--print-rule: silver;
 	--print-accent: rgb(107 74 16);
 
+	/* A printed gift card's own colours, the same whatever theme an admin uses (GiftCard). */
+	--gift-card-light: rgb(250 240 215);
+	--gift-card-dark: rgb(42 22 14);
+	--gift-card-gold: rgb(233 200 108);
+
 	/* The chosen player count's column in the setup sheet table: the page colour on a heading
 	   fill, a pair every theme and paper keeps at 4.5:1 (TEXT_PAIRS). --on-sheet was dark ink on
 	   the parchment paper's dark heading (Trevor, 2026-10-26). */
@@ -409,4 +420,11 @@
 
 [data-color-scheme='light'] .name-ink {
 	color: oklch(from var(--name-colour) min(l, 0.48) c h);
+}
+
+/* The same colour behind a person's name or initial, always light enough for dark letters:
+   who is where in a draft edited with others. */
+.person-colour {
+	--person-colour: oklch(from var(--name-colour) max(l, 0.76) c h);
+	--on-person-colour: rgb(29 18 14); /* colour-ok: dark on any of them */
 }

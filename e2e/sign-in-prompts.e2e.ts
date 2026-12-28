@@ -17,16 +17,20 @@ const PAGES = {
 	'/account': undefined,
 	'/friends': 'Sign in to add friends.',
 	'/groups': 'Sign in to start or join groups.',
-	'/messages': 'Sign in to message friends and groups.',
+	'/messages': 'Sign in to message friends.',
 	'/forum': 'Sign in to read and write in the forum.',
 	'/rulings': 'Sign in to ask how others would rule, and to answer them.',
 	'/workshop/mine': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
 	'/accounts': 'Only admins can see accounts.',
+	'/codes': 'Only admins can see codes.',
+	'/codes/new': 'Only admins can see codes.',
 	'/live-games': 'Only admins can see live games.',
 	'/game-history': 'Only admins can see the game history.',
-	'/server': 'Only admins can see this page.'
+	'/server': 'Only admins can see this page.',
+	'/admin-log': 'Only admins can see the admin log.',
+	'/team': 'Only admins can see the team.'
 };
 
 const ownNetwork = (page: Page) => {
@@ -80,15 +84,15 @@ test('an action that needs an account goes on once signed in', async ({ page }) 
 	await ownNetwork(page);
 	await page.goto('/join#public');
 	const schedule = page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game');
-	await expect(page).toHaveTitle(/^Join game/);
+	await expect(page).toHaveTitle(/^Join Game/);
 	await schedule.tap();
 	await expectSignIn(page, '/join#public');
-	await expect(page).toHaveTitle(/^Sign in/);
+	await expect(page).toHaveTitle(/^Sign In/);
 	// Without signing in, back where they were with nothing opened.
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join#public$/);
 	await expect(schedule).toBeFocused();
-	await expect(page).toHaveTitle(/^Join game/);
+	await expect(page).toHaveTitle(/^Join Game/);
 	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
 
 	await schedule.tap();

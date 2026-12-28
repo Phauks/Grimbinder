@@ -59,6 +59,7 @@ GET /api/v1/workshop/items/<id> · The answer · needs: list of items, required
 GET /api/v1/workshop/items/<id> · The answer · favourite: true or false, required
 GET /api/v1/workshop/items/<id> · The answer · role: text
 GET /api/v1/workshop/items/<id> · The answer · people: list, required
+GET /api/v1/workshop/items/<id> · The answer · together: true
 GET /api/v1/workshop/items/<id> · The answer · credited: list, required
 GET /api/v1/workshop/items/<id> · The answer · creditsYou: true
 GET /api/v1/workshop/items/<id> · The answer · tester: true or false, required
@@ -338,6 +339,7 @@ POST /api/v1/workshop/publish · What to send · ai: list of text, required
 POST /api/v1/workshop/publish · What to send · notes: text, required
 POST /api/v1/workshop/publish · What to send · access: text, required
 POST /api/v1/workshop/publish · What to send · update: text, required
+POST /api/v1/workshop/publish · What to send · over: version
 POST /api/v1/workshop/publish · What to send · needs: list of item IDs, required
 POST /api/v1/workshop/publish · What to send · file: the file, required
 POST /api/v1/workshop/publish · What to send · tests: tests file
@@ -368,6 +370,7 @@ POST /api/v1/workshop/publish · Reasons · needs-missing: reason
 POST /api/v1/workshop/publish · Reasons · needs-private: reason
 POST /api/v1/workshop/publish · Reasons · picture: reason
 POST /api/v1/workshop/publish · Reasons · taken-off: reason
+POST /api/v1/workshop/publish · Reasons · newer: reason
 POST /api/v1/workshop/publish needs workshop.versions:write
 POST /api/v1/workshop/publish · What to send · id: item ID, required
 POST /api/v1/workshop/publish · What to send · beta: true or false
@@ -473,6 +476,7 @@ GET /api/v1/admin/counts · The answer · days: list of days, required
 GET /api/v1/admin/counts · The answer · versions: list of versions, required
 GET /api/v1/admin/counts · The answer · errors: list of errors, required
 GET /api/v1/admin/counts · Each day · day: text, required
+GET /api/v1/admin/counts · Each day · refused: number, required
 GET /api/v1/admin/counts · Each day · started: number, required
 GET /api/v1/admin/counts · Each day · joined: number, required
 GET /api/v1/admin/counts · Each day · errors: number, required

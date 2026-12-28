@@ -70,6 +70,8 @@ export interface DayCounts {
 	started: number;
 	joined: number;
 	errors: number;
+	/** Sign-in codes not sent because one address asked for too many. */
+	refused: number;
 }
 
 export interface AppCounts {

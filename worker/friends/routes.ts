@@ -51,9 +51,10 @@ import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts'
 import { roomBlocks } from './room-blocks.ts';
 import { handleFriendScripts } from './scripts.ts';
 import { endSharing } from './shared-plan.ts';
+import { lookAgainFor, type ChannelsEnv } from '../voice-channel/look.ts';
 
 export interface FriendsEnv
-	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'> {
+	extends AccountEnv, PaymentEnv, PushEnv, DiscordEnv, Pick<ReportBoxEnv, 'REPORTS'>, ChannelsEnv {
 	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
 	/** Groups by join code (plan F6). */
 	FRIEND_GROUPS: DurableObjectNamespace<FriendGroup>;
@@ -137,10 +138,16 @@ export async function contents(
 		showsPresence(env, accountId),
 		waitingCounts(env, accountId)
 	]);
-	// Rows for accounts deleted since go, so nothing is kept about them.
+	// Rows for accounts deleted since go, so nothing is kept about them. A closed one may come back.
 	const shown = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(({ id }) => id));
 	const listed = [...book.friends, ...book.incoming, ...book.outgoing, ...book.blocked];
-	await Promise.all(listed.filter(({ id }) => !shown.has(id)).map(({ id }) => mine.forget(id)));
+	await Promise.all(
+		listed
+			.filter(({ id }) => !shown.has(id))
+			.map(async ({ id }) => {
+				if ((await userStub(env, id).standing()).state === 'gone') await mine.forget(id);
+			})
+	);
 	return {
 		friends,
 		incoming,
@@ -221,7 +228,11 @@ export async function sendRequest(
 	if (!hasUsername) return { ok: false, reason: 'no-username' };
 	const other = await nameStub(env, usernameKey(username)).holder();
 	if (other === accountId) return { ok: false, reason: 'self' };
-	if (!other || !(await friendBook(env, other).isFindable())) {
+	if (
+		!other ||
+		!(await friendBook(env, other).isFindable()) ||
+		!(await userStub(env, other).profile())
+	) {
 		return { ok: false, reason: 'not-found' };
 	}
 	return requestAccount(env, accountId, other, url);
@@ -324,7 +335,7 @@ async function friendState(
  * neither shares the other's Pro plan any more.
  */
 export async function blockAccount(
-	env: AccountEnv & BookEnv,
+	env: AccountEnv & BookEnv & Partial<ChannelsEnv>,
 	me: string,
 	other: string
 ): Promise<void> {
@@ -332,6 +343,7 @@ export async function blockAccount(
 	const theirs = friendBook(env, other);
 	await theirs.drop(me);
 	await theirs.blockedBy(me, true);
+	await lookAgainFor(env, me);
 	// Last, so a plan that can't be reached never stops a block.
 	await endSharing(env, me, other);
 }
@@ -359,7 +371,8 @@ export async function act(env: FriendsEnv, accountId: string, action: string, ot
 			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);
-			return theirs().blockedBy(accountId, false);
+			await theirs().blockedBy(accountId, false);
+			return lookAgainFor(env, accountId);
 	}
 }
 

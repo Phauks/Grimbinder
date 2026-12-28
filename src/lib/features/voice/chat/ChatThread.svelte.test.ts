@@ -84,6 +84,27 @@ describe('one chat', () => {
 		await expect.element(screen.getByTestId('pinned-lines')).not.toBeInTheDocument();
 	});
 
+	it('marks a line for its whole moment when you go there twice', async () => {
+		const line = { ...said('1', 'House rules'), pinned: true as const };
+		const chat = { ...chatWith('room', [line]), pins: [line] };
+		const screen = await render(ChatThreadTest, { call, chat });
+		const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+		const goTo = async () => {
+			await screen.getByRole('button', { name: 'Pinned messages' }).click();
+			await screen.getByTestId('pinned-lines').getByText('House rules').click();
+			await expect.element(screen.getByTestId('chat-line').first()).toHaveClass(/marked/);
+			return performance.now();
+		};
+		const first = await goTo();
+		await wait(700);
+		const second = await goTo();
+		// Past the first visit's moment, still inside the second's.
+		await wait(first + 1600 - performance.now());
+		expect(performance.now() - second).toBeLessThan(1400);
+		expect(screen.getByTestId('chat-line').first().element().className).toMatch(/marked/);
+		await expect.element(screen.getByTestId('chat-line').first()).not.toHaveClass(/marked/);
+	});
+
 	it('gives back what could not be sent while cut off', async () => {
 		const chat = chatWith('room');
 		let connected = false;

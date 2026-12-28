@@ -2,7 +2,6 @@
 import type { IconMap } from '../types.ts';
 import ph_address_book_duotone from '~icons/ph/address-book-duotone';
 import ph_anchor_duotone from '~icons/ph/anchor-duotone';
-import ph_app_window_duotone from '~icons/ph/app-window-duotone';
 import ph_archive_duotone from '~icons/ph/archive-duotone';
 import ph_armchair_duotone from '~icons/ph/armchair-duotone';
 import ph_arrow_arc_left_duotone from '~icons/ph/arrow-arc-left-duotone';
@@ -82,7 +81,6 @@ import ph_club_duotone from '~icons/ph/club-duotone';
 import ph_code_duotone from '~icons/ph/code-duotone';
 import ph_coffee_duotone from '~icons/ph/coffee-duotone';
 import ph_coin_duotone from '~icons/ph/coin-duotone';
-import ph_command_duotone from '~icons/ph/command-duotone';
 import ph_compass_duotone from '~icons/ph/compass-duotone';
 import ph_copy_duotone from '~icons/ph/copy-duotone';
 import ph_copy_simple_duotone from '~icons/ph/copy-simple-duotone';
@@ -336,7 +334,6 @@ import ph_youtube_logo_duotone from '~icons/ph/youtube-logo-duotone';
 const icons: IconMap = {
 	'ph:address-book-duotone': ph_address_book_duotone,
 	'ph:anchor-duotone': ph_anchor_duotone,
-	'ph:app-window-duotone': ph_app_window_duotone,
 	'ph:archive-duotone': ph_archive_duotone,
 	'ph:armchair-duotone': ph_armchair_duotone,
 	'ph:arrow-arc-left-duotone': ph_arrow_arc_left_duotone,
@@ -416,7 +413,6 @@ const icons: IconMap = {
 	'ph:code-duotone': ph_code_duotone,
 	'ph:coffee-duotone': ph_coffee_duotone,
 	'ph:coin-duotone': ph_coin_duotone,
-	'ph:command-duotone': ph_command_duotone,
 	'ph:compass-duotone': ph_compass_duotone,
 	'ph:copy-duotone': ph_copy_duotone,
 	'ph:copy-simple-duotone': ph_copy_simple_duotone,

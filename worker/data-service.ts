@@ -2,7 +2,7 @@
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
  * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
- * accounts (worker/messages/), questions about rulings (worker/rulings/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms
+ * accounts (worker/messages/), questions about rulings (worker/rulings/) the forum (worker/forum/) and the codes admins hand out (worker/promo/), for production and every preview of the app (worker/shared-data.ts). Live rooms
  * stay in each build: a room only lasts one game and its protocol can differ between builds.
  *
  * It has no public address: the app Worker reaches it only through the `DATA` service
@@ -45,6 +45,8 @@ import * as messages from './messages/messages.ts';
 import { listChats, type Tell } from './messages/places.ts';
 import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
+import * as voiceChannels from './messages/voice.ts';
+import { PromoBook } from './promo/book.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingPool } from './rulings/pool.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
@@ -66,6 +68,7 @@ export {
 	FriendBook,
 	FriendGroup,
 	GameLedger,
+	PromoBook,
 	ReportBox,
 	RulingDesk,
 	RulingPool,
@@ -91,6 +94,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		RULING_POOLS: DurableObjectNamespace<RulingPool>;
 		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		FORUMS: DurableObjectNamespace<Forum>;
+		PROMOS: DurableObjectNamespace<PromoBook>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -118,7 +122,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 		ScheduleList,
 		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
 	],
-	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))]
+	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))],
+	promos: [PromoBook, (env, key) => env.PROMOS.get(env.PROMOS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */
@@ -198,6 +203,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
+	showMessages(account: string, on: boolean) {
+		return messages.showMessages(this.env, account, on);
+	}
+
 	/**
 	 * The words of a message, a group's poll, a question about a ruling or something in the forum,
 	 * for a report of it.
@@ -248,6 +257,18 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	leaveGroupChat(code: string, account: string) {
 		return joining.leaveGroupChat(this.env, code, account);
+	}
+
+	voicePlace(channel: string) {
+		return voiceChannels.voicePlace(this.env, channel);
+	}
+
+	voiceChannels(account: string, chat: string) {
+		return voiceChannels.voiceChannels(this.env, account, chat);
+	}
+
+	voiceReaders(chat: string) {
+		return voiceChannels.voiceReaders(this.env, chat);
 	}
 
 	endGroupChat(code: string) {

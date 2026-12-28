@@ -160,6 +160,15 @@ export const showcase = {
 	'showcase.howToWinLine': 'How each team wins, and which characters and rules can change it.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups with games to join, where the owner approves new members.',
+	'showcase.groupChannels': 'Channels in groups',
+	'showcase.groupChannelsLine': 'Channels to chat in, sorted under headings the owner chooses.',
+	'showcase.groupThreads': 'Threads in groups',
+	'showcase.groupThreadsLine':
+		'Answer one message in a thread, apart from the rest of the channel.',
+	'showcase.voiceChannels': 'Voice channels in groups',
+	'showcase.voiceChannelsLine': 'Talk with your group while you do other things in the app.',
+	'showcase.channelGame': 'A game from a voice channel',
+	'showcase.channelGameLine': 'Play with the people you are talking to. Anyone can stay and talk.',
 	'showcase.polls': 'Polls in groups',
 	'showcase.pollsLine': 'Ask which night or game suits everyone, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',
@@ -205,6 +214,8 @@ export const showcase = {
 	'showcase.versionNumbers': 'Version numbers that say who updates',
 	'showcase.versionNumbersLine':
 		'Say who needs an update: everyone in the game, only the {Host}, or nobody.',
+	'showcase.compareVersions': 'Compare versions',
+	'showcase.compareVersionsLine': 'See what changed in a Workshop item, line by line.',
 	'showcase.aiUse': 'Whether AI was used',
 	'showcase.aiUseLine': 'Each Workshop item says if AI helped make it, and you can filter by that.',
 	'showcase.connectors': 'Connectors',
@@ -212,6 +223,11 @@ export const showcase = {
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share an item with chosen people, and let testers try the next version first.',
+	'showcase.besideCall': 'Talk while you edit together',
+	'showcase.besideCallLine': "Use a group's voice channel, or call just the people on the item.",
+	'showcase.editTogether': 'Edit together',
+	'showcase.editTogetherLine':
+		'Work on a game, game mode or special rule with others, and see their changes live.',
 	'showcase.collaborators': 'Collaborators and teams',
 	'showcase.collaboratorsLine':
 		'Invite people to work on an item, or to publish as a shared account.',
@@ -307,7 +323,7 @@ export const showcase = {
 	'showcase.answerRulings': 'Rulings',
 	'showcase.answerRulingsLine': 'Say which games you know, then answer people running them.',
 	'showcase.profile': 'Profile',
-	'showcase.messagesLine': 'Chat with friends and groups outside a game.',
+	'showcase.messagesLine': 'Chat with friends outside a game.',
 	'showcase.blocking': 'Block someone',
 	'showcase.blockingLine':
 		'They can’t message you, and you won’t see their chat or their Workshop items.',
@@ -326,6 +342,8 @@ export const showcase = {
 	'showcase.nameColourLine': 'Pick a colour for your name in captions, chat and calls.',
 	'showcase.profileLine': 'Your laurel, picture, pronouns, flags and details in every game.',
 	'showcase.friendsLine': 'Keep in touch with people you want to play with again.',
+	'showcase.useCode': 'Use a code',
+	'showcase.useCodeLine': 'Get the gift from a card or an event.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine': 'Earn them by playing, and show them on your profile.',
 	'showcase.sharedThemes': 'Themes to share',

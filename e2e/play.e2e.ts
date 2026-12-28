@@ -330,7 +330,7 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 	await expect(page).toHaveURL(/\/play$/);
 
 	// Join game is still the player view, so it doesn't ask.
-	await goTo(page, 'Play', 'Join game');
+	await goTo(page, 'Play', 'Join Game');
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(ask).toHaveCount(0);
 

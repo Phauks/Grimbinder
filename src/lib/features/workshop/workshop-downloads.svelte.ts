@@ -12,6 +12,7 @@ export const DOWNLOADS_KEY = 'grim-games:workshop:downloads:v1';
 /** The beta code entered for an item, by its id: sent with every request about it. */
 export const CODES_KEY = 'grim-games:workshop:codes:v1';
 export const PUBLISHED_KEY = 'grim-games:workshop:published:v1';
+export const STARTED_FROM_KEY = 'grim-games:workshop:started-from:v1';
 export const LANGUAGES_KEY = 'grim-games:workshop:languages:v1';
 
 /** One downloaded item: its version and where it went. */
@@ -85,6 +86,12 @@ export const downloads = new StoredRecord<Downloaded>(DOWNLOADS_KEY);
 export const published = new StoredRecord<string>(PUBLISHED_KEY);
 
 /**
+ * The version of its Workshop item each published Library item was made from, by its key, so
+ * Publish knows when someone published a newer one since. A download's is in `downloads`.
+ */
+export const startedFrom = new StoredRecord<number>(STARTED_FROM_KEY);
+
+/**
  * The languages of each Library item, by the item's key, as its tests are kept beside a game's
  * file: a download brings its version's, the Languages page changes them and Publish sends them.
  */
@@ -114,6 +121,11 @@ export function keptUnder(from: string, to: string, replaced: boolean): void {
 	forgetLanguages(from);
 	const item = published.get(from);
 	if (item === undefined) return;
-	if (!published.get(to)) published.set(to, item);
+	const version = startedFrom.get(from);
+	if (!published.get(to)) {
+		published.set(to, item);
+		if (version !== undefined) startedFrom.set(to, version);
+	}
 	published.delete(from);
+	if (version !== undefined) startedFrom.delete(from);
 }

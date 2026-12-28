@@ -19,10 +19,11 @@ import {
 } from '../../src/lib/core/protocol/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/core/protocol/account/key-addresses.ts';
 import type { KeyAction } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { emailAdmins } from '../admin-emails.ts';
 import { isAdmin } from '../admins.ts';
 import { reportBox } from '../report-box.ts';
 import { logSecurity } from '../security-log.ts';
-import { adminKeyEmail, emailSender } from './email.ts';
+import { adminKeyEmail } from './email.ts';
 import { userStub, type Authenticated } from './objects.ts';
 import { fail, json, readBody, type Env } from './routes.ts';
 
@@ -63,31 +64,6 @@ async function logAdminKey(
 	});
 }
 
-/** Emails every admin about a new or changed admin key. It is in the admin log all the same. */
-async function emailAdmins(
-	env: Env,
-	url: URL,
-	by: Authenticated,
-	key: AccountKey,
-	isNew: boolean
-): Promise<void> {
-	try {
-		const sender = emailSender(env, url);
-		const sent = await Promise.allSettled(
-			(await reportBox(env).adminEmails()).map((to) =>
-				sender.send(adminKeyEmail(to, key, by.user.username, isNew))
-			)
-		);
-		for (const one of sent) {
-			if (one.status === 'rejected') {
-				console.error('Admin key: an admin was not emailed', String(one.reason));
-			}
-		}
-	} catch (error) {
-		console.error('Admin key: the admins were not emailed', String(error));
-	}
-}
-
 /** The account's keys, for its signed-in owner. Undefined for other paths. */
 export async function handleKeys(
 	request: Request,
@@ -122,7 +98,7 @@ export async function handleKeys(
 				await user.revokeKey(made.info.id);
 				return fail(503, 'The key couldn’t be made. Try again.');
 			}
-			await emailAdmins(env, url, auth, made.info, true);
+			await emailAdmins(env, url, (to) => adminKeyEmail(to, made.info, auth.user.username, true));
 		}
 		return json(made satisfies CreateKeyResponse);
 	}
@@ -156,6 +132,8 @@ export async function handleKeys(
 	const changed = await user.updateKey(one[1], asked, now);
 	if (!changed) return fail(404, 'No such key.');
 	logSecurity('key-changed', { account, key: one[1] });
-	if (wasAdmin) await emailAdmins(env, url, auth, changed, false);
+	if (wasAdmin) {
+		await emailAdmins(env, url, (to) => adminKeyEmail(to, changed, auth.user.username, false));
+	}
 	return json({ info: changed });
 }

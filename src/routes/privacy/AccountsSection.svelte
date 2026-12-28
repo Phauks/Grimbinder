@@ -61,6 +61,15 @@
 			within {SWEEP_DAYS} days after it ends. The log of what admins did has it too, for a year.
 		</li>
 		<li>
+			Codes you use, such as one on a card we handed out: which code, when, what it gave you, and
+			whether an admin has handed over anything you had to collect. Admins see your username beside
+			it. So that nobody uses a code twice, we also keep a scrambled form of your email address and
+			account that works for that code alone. We delete who used a code a year after they used it,
+			and the scrambled form a year after the code stops working. Deleting your account removes
+			both. Pro, storage or a word by your name that a code gave you stays listed in your account,
+			also after it ends. Others see the word only if you choose to show it.
+		</li>
+		<li>
 			Your scripts: every script you add while signed in, and, if you choose to when you first sign
 			in on a device, the scripts already in its Recent list. Every device you sign in on keeps them
 			in step; you can remove them on the Account page, or stop a device syncing them in Settings,
@@ -179,6 +188,15 @@
 			the Workshop straight away, and its files within 30 days.
 		</li>
 		<li>
+			When people work on a Workshop item together, its unpublished draft is kept on our server.
+			Everyone who works on the item, its author's team included, sees the draft and each other's
+			changes as they are typed. While you have it open, they also see your username, your name's
+			colour, your picture and which part you are in. That is gone when you leave. The draft doesn't
+			keep who wrote what. Our admins see a draft only when someone reports it. It is deleted with
+			the item, or with its author's account. If you stop working on the item, you can't open the
+			draft any more, and what you wrote in it stays.
+		</li>
+		<li>
 			If you turn on Count my achievements, when you did and which achievements you have in each
 			public Workshop set, without games or when you earned them. Only percentages are shown, once {MIN_SHARING}
 			people share theirs. Turning it off deletes it.
@@ -203,13 +221,14 @@
 		you sign in or use your account; it is not used for tracking. Sign-in codes are kept as hashes
 		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
 		requests are limited per network address using Cloudflare's rate limiter; we do not store the
-		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
-		your account holds, or delete the account. Deleting it also removes your friends, messages, what you
-		wrote in slow games, rulings, forum posts, group memberships, scheduled games, Workshop items, the
-		reports you sent, the recordings made with your Pro plan, and what was recorded of you while you were
-		signed in. All of it is gone from the app immediately and from our copies within 30 days (below).
-		A report about a Workshop item or harmful content stays until we have dealt with it, with nothing
-		left in it that says who sent it.
+		address. Checking a code is limited in the same way. The <a href={resolve('/account')}
+			>Account</a
+		> page lets you download a copy of everything your account holds, or delete the account. Deleting
+		it also removes your friends, messages, what you wrote in slow games, rulings, forum posts, group
+		memberships, scheduled games, Workshop items, the reports you sent, the recordings made with your
+		Pro plan, and what was recorded of you while you were signed in. All of it is gone from the app immediately
+		and from our copies within 30 days (below). A report about a Workshop item or harmful content stays
+		until we have dealt with it, with nothing left in it that says who sent it.
 	</p>
 	<p>
 		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
@@ -223,12 +242,26 @@
 		device, remove a username that breaks the rules, or delete the account when you ask them to.
 	</p>
 	<p>
+		So we can see what the service costs and stop abuse, we also keep a few numbers for each account
+		and month: how many rooms you opened and how much call data they used, how much you store, how
+		many times you asked the Helper, how many emails we sent you, and how often a sign-in failed or
+		a limit stopped you. They don't say what you did, who was with you or where you were. To work
+		out the call data, we keep the ids of the call connections in your rooms for a week at most.
+		Admins see the numbers with a rough cost, and a mark if a number is unusual or people reported
+		you. We note which marks an admin has checked, and how much there was then. A person decides
+		what happens then, never the app alone. Each month's numbers are deleted after six months, or
+		with your account. "Download my data" holds them.
+	</p>
+	<p>
 		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
 		from {BRAND.signInEmail} through Cloudflare Email Service. We also email a code when you change your
 		email address or confirm a big change to your account, a notice when your address changes, a warning
-		before we delete an account nobody uses, and the reason if an admin suspends or deletes your account.
-		Admins also get an email when a private report arrives, or when an admin key is made or changed. We
-		send no other email.
+		before we delete an account nobody uses, and the reason if we suspend or delete your account. Admins
+		also get an email when a private report arrives, when an admin key is made or changed, when a code
+		they hand out is used up, and, so that a stolen admin account is noticed, when an admin deletes an
+		account or a group (with its id and the day it is erased), reaches the limit on deletions, restores
+		a copy, replaces or resets 2-Factor Authentication or signs another admin out, when a moderator reaches
+		the limit on suspensions, and when someone's role changes. We send no other email.
 	</p>
 </PageSection>
 

@@ -3,6 +3,7 @@ import {
 	MAX_REPORT_BYTES,
 	isReportStatus,
 	parseReportDraft,
+	parseReportDraftPath,
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
@@ -17,16 +18,19 @@ import {
 } from '../src/lib/core/protocol/reports/reports-protocol.ts';
 import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
-import { emailSender, reportEmail } from './account/email.ts';
+import { reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
-import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
+import { emailAdmins } from './admin-emails.ts';
+import { adminSignInTrusted, roleRights, type AdminsEnv } from './admins.ts';
+import { forModerator, moderatorReads } from './moderator-view.ts';
 import { forum } from './forum/api.ts';
+import { friendGroup } from './friends/groups.ts';
 import { mayReadForum } from './forum/routes.ts';
-import type { MessagesRoutesEnv } from './messages/routes.ts';
+import type { MessagesRoutesEnv } from './messages/lines.ts';
 import { reportedStream } from './stream-report.ts';
 import { reportedRecording, type RecordingReportEnv } from './record/report.ts';
-import { reportAbout, type AboutEnv } from './report-about.ts';
+import { reportAbout, reportedDraft, type AboutEnv } from './report-about.ts';
 import {
 	reportBox,
 	type ReportBox,
@@ -51,18 +55,38 @@ async function subject(
 	report: StoredReport,
 	all: readonly StoredReport[]
 ): Promise<ReportSubject> {
-	const profile = account ? await userStub(env, account).profile() : undefined;
-	if (!account || !profile) return about;
+	const [standing, group] = await Promise.all([
+		account ? userStub(env, account).standing() : undefined,
+		about.kind === 'group' ? friendGroup(env, about.id).standing() : undefined
+	]);
+	const seen: ReportSubject = { ...about, ...(group?.closing && { closed: group.closing.until }) };
+	if (!account || !standing || standing.state === 'gone') return seen;
+	const { user } = standing;
 	return {
-		...about,
+		...seen,
 		account: {
 			id: account,
-			...(profile.username ? { username: profile.username } : {}),
-			createdAt: profile.createdAt,
+			...(user.username ? { username: user.username } : {}),
+			createdAt: user.createdAt,
+			...(standing.state === 'closed' && { closed: true as const }),
 			earlier: all.filter(
 				(r) => r.about?.account === account && r.id < report.id && r.kind !== 'picture'
 			).length
 		}
+	};
+}
+
+/** The same for a moderator: of an account, its username and whether it is closed. */
+function nameOnly({ account, ...about }: ReportSubject): ReportSubject {
+	return {
+		...about,
+		id: about.kind === 'account' ? '' : about.id,
+		...(account && {
+			account: {
+				...(account.username && { username: account.username }),
+				...(account.closed && { closed: true as const })
+			}
+		})
 	};
 }
 
@@ -75,8 +99,8 @@ export async function tellAdmins(
 	now: number
 ): Promise<void> {
 	try {
-		const sender = emailSender(env, url);
-		for (const to of await box.adminsToTell(id, now)) await sender.send(reportEmail(to, id));
+		if (!(await box.worthTelling(id, now))) return;
+		await emailAdmins(env, url, (to) => reportEmail(to, id));
 	} catch (error) {
 		console.error('Report: the admins were not emailed', String(error));
 	}
@@ -91,15 +115,29 @@ export async function tellAdmins(
 async function reportList(
 	env: ReportsEnv,
 	box: DurableObjectStub<ReportBox>,
-	reader: { userId?: string; admin: boolean; ownTrusted: boolean }
+	reader: { userId: string; admin: boolean; moderator?: boolean; ownTrusted: boolean }
 ): Promise<ReportList> {
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
-	const all = await box.list(!reader.admin, true, true, reader.admin);
-	for (const stored of all) {
-		const { userId, about, ...rest } = stored;
+	const triages = reader.admin || reader.moderator === true;
+	const all = await box.list(!triages, true, true, triages);
+	const moderated = reader.moderator && (await moderatorReads(env, all, reader.userId)).readable;
+	for (const each of all) {
+		const own = each.userId !== undefined && each.userId === reader.userId;
+		// Without its sender from here on, so nothing below can name them.
+		const theirs = !!moderated && moderated.has(each.id);
+		const stored = theirs ? forModerator(each) : each;
+		const { userId, about, message, forAdmins, ...rest } = stored;
+		// It names the chat it was in.
+		delete rest.words;
 		const report: Report = rest;
-		const own = userId !== undefined && userId === reader.userId;
+		if (message && (reader.admin || theirs)) report.message = message;
+		if (forAdmins && reader.admin) report.forAdmins = true;
+		if (theirs) {
+			if (about) report.about = nameOnly(await subject(env, about, stored, all));
+			reports.push(report);
+			continue;
+		}
 		if ((!reader.admin && !own) || !PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
 			if (!names.has(userId)) {
@@ -116,10 +154,10 @@ async function reportList(
 			delete report.hasScript;
 			delete report.hasGame;
 		}
-		if (about) report.about = await subject(env, about, stored, all);
+		if (about && reader.admin) report.about = await subject(env, about, stored, all);
 		reports.push(report);
 	}
-	return { reports, admin: reader.admin };
+	return { reports, admin: reader.admin, ...(reader.moderator && { moderator: true }) };
 }
 
 /** Cookie-signed changes must come from our own pages with a JSON body (as account/routes.ts). */
@@ -181,16 +219,29 @@ export async function handleReports(
 			if (words === null) return text('Not available yet', 503);
 			if (words !== undefined) message = { chat, line, text: words };
 		}
-		const about = await reportAbout(env, draft.about, message, sender?.userId);
+		const itemDraft = await reportedDraft(env, draft.about, sender?.userId);
+		const about =
+			itemDraft?.about ?? (await reportAbout(env, draft.about, message, sender?.userId));
 		const now = Date.now();
-		const id = await box.add(draft, now, sender?.userId, message, about);
+		const id = await box.add(
+			draft,
+			now,
+			sender?.userId,
+			message,
+			about,
+			undefined,
+			itemDraft?.copy
+		);
 		if (id === undefined) return text('Full', 503);
 		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) {
 			later(tellAdmins(env, url, box, id, now));
 			// Only once the admins have the report: what enough of them hide always waits for one.
 			const post = message && reportedPost(message.chat, message.line);
 			const writer = post && sender && (await forum(env)?.flag(post, sender.userId));
-			if (writer) await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
+			if (writer) {
+				await box.addLog({ at: now, action: 'post-hidden', post: post.n, account: writer });
+				await userStub(env, writer).moderate({ tell: { at: now, hidden: post.n } });
+			}
 		}
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
@@ -199,7 +250,7 @@ export async function handleReports(
 	// account only. Answers 404 otherwise, so the routes don't advertise themselves.
 	const auth = await getUser(request, env);
 	if (!auth) return text('Not found', 404);
-	const admin = await isAdmin(env, url, auth);
+	const { admin, moderator } = await roleRights(env, url, auth);
 	const scriptId = parseReportScriptPath(url.pathname);
 	if (scriptId !== undefined && request.method === 'GET') {
 		// Like the rest of what it was sent with: for the admins and its sender. A data Worker
@@ -228,11 +279,22 @@ export async function handleReports(
 	}
 	if (!admin && url.pathname === REPORTS_API && request.method === 'GET') {
 		const ownTrusted = adminSignInTrusted(env, url);
-		return Response.json(await reportList(env, box, { userId: auth.userId, admin, ownTrusted }), {
-			headers: noStore
-		});
+		const reader = {
+			userId: auth.userId,
+			admin: false,
+			moderator: moderator === 'ready',
+			ownTrusted
+		};
+		return Response.json(await reportList(env, box, reader), { headers: noStore });
 	}
 	if (!admin) return text('Not found', 404);
+	const draftId = parseReportDraftPath(url.pathname);
+	if (draftId !== undefined && request.method === 'GET') {
+		const found = await box.itemDraft(draftId);
+		return found
+			? new Response(found, { headers: { ...noStore, 'Content-Type': 'application/json' } })
+			: text('Not found', 404);
+	}
 	if (request.method !== 'GET' && !fromApp(request, url)) {
 		return text('This request must come from the app', 403);
 	}
@@ -245,22 +307,24 @@ export async function handleReports(
 	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);
+	// The report alone, never the account it is about: that would show in its Download my data.
+	const line = { at: Date.now(), admin: auth.userId, report: id };
 	if (request.method === 'PATCH') {
 		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
 		// Closed by the decision about its picture alone (worker/pictures/routes.ts).
 		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
-		return (await box.setStatus(id, body.status))
-			? new Response(null, { status: 204, headers: noStore })
-			: text('Not found', 404);
+		if (!(await box.setStatus(id, body.status))) return text('Not found', 404);
+		await box.addLog({ ...line, action: 'report-status', status: body.status });
+		return new Response(null, { status: 204, headers: noStore });
 	}
 	if (request.method === 'DELETE') {
 		// Without its report an undecided picture is forgotten, and one the check found nothing
 		// wrong with would be online again.
 		if (await box.askedPicture(id)) return text('Decide about the picture first', 409);
-		return (await box.remove(id))
-			? new Response(null, { status: 204, headers: noStore })
-			: text('Not found', 404);
+		if (!(await box.remove(id))) return text('Not found', 404);
+		await box.addLog({ ...line, action: 'report-deleted' });
+		return new Response(null, { status: 204, headers: noStore });
 	}
 	return text('Method not allowed', 405);
 }

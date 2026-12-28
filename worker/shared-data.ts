@@ -22,6 +22,7 @@ import type {
 import type { TablePicture } from './table-pictures.ts';
 import type { PictureState } from '../src/lib/core/protocol/pictures/picture-check.ts';
 import type { MessagesAnswer, Tell } from './messages/places.ts';
+import type { VoicePlace } from './messages/voice.ts';
 import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
@@ -43,7 +44,8 @@ export type DataKind =
 	| 'workshop'
 	| 'schedule'
 	| 'schedule-list'
-	| 'forum';
+	| 'forum'
+	| 'promos';
 
 /** One method call on one shared object. */
 export interface DataCall {
@@ -79,12 +81,18 @@ export interface DataBinding {
 	messagePushDevices(line: NewLine, open: string[]): Promise<AccountDevices[]>;
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]): Promise<void>;
 	forgetMessages(account: string): Promise<void>;
+	/** Takes what a closed account wrote out of its chats, or brings it back. */
+	showMessages(account: string, on: boolean): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
 	/** Who wrote it; missing from an older data Worker. */
 	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
 	takeDownMessage(chat: string, line: string): Promise<Tell[]>;
+	/** A group's voice channels (worker/messages/voice.ts); missing from an older data Worker. */
+	voicePlace(channel: string): Promise<VoicePlace | undefined>;
+	voiceChannels(account: string, chat: string): Promise<string[]>;
+	voiceReaders(chat: string): Promise<string[]>;
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;

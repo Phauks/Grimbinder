@@ -10,7 +10,7 @@ import {
 	type WaitingGift
 } from '../../src/lib/core/payments/given-plan.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
-import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
+import { FILE_ROOM, PLANS_OPEN } from '../../src/lib/core/payments/plans.ts';
 import {
 	currentSubscriptions,
 	endAll,
@@ -19,6 +19,7 @@ import {
 	type KeptSubscription,
 	type SubscriptionStore
 } from '../../src/lib/core/payments/subscriptions.ts';
+import type { WaitingPromo } from '../../src/lib/core/promo/rewards.ts';
 import { PracticePayments } from './adapters/practice.ts';
 import { StripePayments, type StripePrices } from './adapters/stripe.ts';
 
@@ -98,8 +99,10 @@ export const adminsOnly = ({ id }: Pick<PaymentProvider, 'id'>, url: URL): boole
 
 /** An account's subscriptions, and the Pro it was given. */
 export interface PlanStore extends SubscriptionStore {
-	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift } | undefined>;
+	profile(): Promise<{ given?: GivenPlan; gift?: WaitingGift; codePro?: WaitingPromo } | undefined>;
 	gift(change: { start: true; now: number }): Promise<boolean>;
+	promo(change: { start: { open: boolean }; now: number }): Promise<boolean>;
+	promoState(): Promise<{ space: number }>;
 }
 
 /** `trial` is Pro with less of what costs us for each account, as nothing is paid for it yet. */
@@ -107,15 +110,19 @@ export type AccountPlan = 'free' | 'trial' | 'pro';
 
 /**
  * The plan the account has now. Pro is given to it, whether or not payments are on, or paid for.
- * With neither, a friend's gift that waited for that starts (core/payments/gifts.ts).
+ * With neither, a friend's gift that waited for that starts (core/payments/gifts.ts), or else Pro
+ * from a code (core/promo/), which may wait for the day Pro opens.
  */
 export async function planOf(env: PaymentEnv, url: URL, account: PlanStore): Promise<AccountPlan> {
 	const now = Date.now();
 	const profile = await account.profile();
 	if (givenNow(profile?.given, now)) return 'pro';
 	const paid = await paidPlan(env, url, account);
-	if (paid !== 'free' || !profile?.gift) return paid;
-	return (await account.gift({ start: true, now })) ? 'pro' : 'free';
+	if (paid !== 'free') return paid;
+	if (profile?.gift && (await account.gift({ start: true, now }))) return 'pro';
+	const { codePro } = profile ?? {};
+	if (!codePro || (codePro.opens && !PLANS_OPEN)) return 'free';
+	return (await account.promo({ start: { open: PLANS_OPEN }, now })) ? 'pro' : 'free';
 }
 
 /** Whether the account has Pro now, a free trial of it included. */
@@ -160,10 +167,12 @@ function planBy(subscriptions: readonly KeptSubscription[], now: number): Accoun
 
 /**
  * How many bytes of pictures and sounds the account may keep, by the plan it has now. A trial
- * keeps the free space: files stay when Pro ends, so a free week would fill it for good.
+ * keeps the free space: files stay when Pro ends, so a free week would fill it for good. Codes
+ * add to either (core/promo/).
  */
 export async function fileRoom(env: PaymentEnv, url: URL, account: PlanStore): Promise<number> {
-	return (await planOf(env, url, account)) === 'pro' ? FILE_ROOM.pro : FILE_ROOM.free;
+	const [plan, { space }] = await Promise.all([planOf(env, url, account), account.promoState()]);
+	return (plan === 'pro' ? FILE_ROOM.pro : FILE_ROOM.free) + space;
 }
 
 /**

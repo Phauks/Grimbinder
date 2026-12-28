@@ -18,6 +18,7 @@
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { draftHash } from '#lib/features/drafts/draft-link.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { modeItems } from '#lib/features/library/mode-items.ts';
 	import { playFile } from '#lib/features/library/play-file.ts';
@@ -31,12 +32,12 @@
 	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ItemAdmin from './ItemAdmin.svelte';
 	import ItemFiles from './ItemFiles.svelte';
 	import CollectDialog from './CollectDialog.svelte';
+	import ItemLinkDialog from './ItemLinkDialog.svelte';
 	import ItemFacts from './ItemFacts.svelte';
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
@@ -51,8 +52,9 @@
 	import ReviewDialog from './ReviewDialog.svelte';
 	import ShareDialog from './ShareDialog.svelte';
 	import VersionList from './VersionList.svelte';
+	import CompareDialog from './CompareDialog.svelte';
 	import VersionSelect from './VersionSelect.svelte';
-	import { codeInHash, itemLink } from './beta-link.ts';
+	import { codeInHash } from './beta-link.ts';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
@@ -63,7 +65,6 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
 		downloadItem,
@@ -112,6 +113,8 @@
 	/** The Share window, for who manages it; everyone else gets its link and QR code. */
 	let sharing = $state(false);
 	let showLink = $state(false);
+	/** Asked first, as the others see the draft while it is typed. */
+	let startingTogether = $state(false);
 	/** Entering a beta code. */
 	let entering = $state(false);
 	/** Latest or its beta, once chosen here; until then as the Library's copy follows it. */
@@ -135,6 +138,8 @@
 	let collecting = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
+	/** The files compared, from there. */
+	let seeingChanges = $state(false);
 	/** Takes it out of the Library again, asking first when something else there needs it. */
 	let library = $state<LibrarySwitch>();
 
@@ -344,8 +349,6 @@
 		recommend = answer;
 		reviewing = true;
 	}
-
-	const shareUrl = $derived(typeof location === 'undefined' ? undefined : itemLink(id));
 </script>
 
 {#snippet panel(which: ItemTab)}
@@ -374,6 +377,7 @@
 				versions={shown.versions}
 				testid="workshop-versions"
 				latest={shown.item.version}
+				compare={id}
 				onRelease={shown.role
 					? (version) => {
 							releasing = version;
@@ -480,6 +484,11 @@
 		</Crumbs>
 	{/snippet}
 	{#snippet actions()}
+		{#if page?.together}<IconButton
+				icon="edit"
+				label={t('together.edit')}
+				onclick={() => (startingTogether = true)}
+			/>{/if}
 		<IconButton
 			icon="share"
 			label={t('workshop.share')}
@@ -587,13 +596,34 @@
 </Page>
 
 <ConfirmDialog
+	bind:open={startingTogether}
+	title={t('together.startTitle', { name: item?.name ?? '' })}
+	description={t('together.startText')}
+	onConfirm={() => {
+		// The path is resolved; which item goes in the hash, which never reaches the server.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(`${resolve('/build-game')}${draftHash(id)}`);
+	}}
+/>
+<ConfirmDialog
 	bind:open={updating}
 	title={t('workshop.updateTitle', { name: item?.name ?? '' })}
 	description={t('workshop.updateBody', { version: versionLabel(have ?? 0) })}
 	onConfirm={() => void download()}
 >
 	<VersionList versions={newer} testid="workshop-whats-new" />
+	<!-- Off when the Library's version has no file left to compare with. -->
+	<Button
+		variant="quiet"
+		icon="changes"
+		disabled={!page?.versions.some((v) => v.version === have && v.kept)}
+		onclick={() => (seeingChanges = true)}>{t('workshop.compare.seeChanges')}</Button
+	>
 </ConfirmDialog>
+
+{#if page && seeingChanges && have !== undefined}
+	<CompareDialog bind:open={seeingChanges} {id} versions={page.versions} from={have} to={wanted} />
+{/if}
 
 {#if page && reviewing}
 	{@const shown = page}
@@ -658,14 +688,7 @@
 <LibrarySwitch bind:this={library} />
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
 
-<Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
-	<SharePanel
-		url={shareUrl}
-		title={item?.name ?? ''}
-		qrLabel={t('workshop.shareQr', { name: item?.name ?? '' })}
-		pending={t('workshop.shareMaking')}
-	/>
-</Dialog>
+<ItemLinkDialog bind:open={showLink} {id} name={item?.name ?? ''} />
 
 <style>
 	.logo {

@@ -44,7 +44,7 @@ describe('Supporter and Pro marks in a room', () => {
 	it('come only from the server, for those who ask', () => {
 		const asked = setLook(room(), 'alex', { showMark: true, mark: 'supporter' } as object);
 		expect(playerView(asked, 'sam').marks).toBeUndefined();
-		expect(marksAsked(asked)).toEqual(['alex', 'jo']);
+		expect([...marksAsked(asked).keys()]).toEqual(['alex', 'jo']);
 		// Sam has Pro and never asked.
 		expect(playerView(answered(), 'sam').marks).toEqual({ seats: { a: 'supporter' } });
 	});

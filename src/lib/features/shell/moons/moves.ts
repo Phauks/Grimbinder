@@ -99,6 +99,8 @@ export const MOON_MOMENTS = {
 	appStillLoading: 'spin',
 	/** The menu opens. */
 	menuOpens: 'saloon-doors',
+	/** An error screen opens, the couldn't-start one too (`npm run moons:sync`). */
+	errorOpens: 'saloon-doors',
 	/** Night falls in a game; the moons stand full until day. */
 	nightFalls: 'turn-full',
 	/** Day breaks in a game. */

@@ -32,7 +32,6 @@
 		type StackedPick
 	} from '#lib/core/modes/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
@@ -74,7 +73,7 @@
 	import { restoreChoices } from './kept-choices.ts';
 	import { openedByBack, readDraft, saveDraft } from './new-game-draft.ts';
 	import { sheetRules } from './sheet-rules.ts';
-	import HowToWin from './HowToWin.svelte';
+	import type ScriptPreview from './ScriptPreview.svelte';
 	import { modeWins } from './how-to-win.ts';
 
 	/**
@@ -426,6 +425,14 @@
 		return scripts.map((s) => fromScript(s, data).script);
 	});
 	const wins = $derived(modeWins(mode, rules));
+	/** Its code downloads beside the characters it draws, so the settings don't wait for it. */
+	let Preview = $state.raw<typeof ScriptPreview>();
+	onMount(() => {
+		import('./ScriptPreview.svelte').then(
+			(module) => (Preview = module.default),
+			(e: unknown) => reportError(e, { area: 'scripts' })
+		);
+	});
 	const previewPlayers = $derived(isStandard ? standardPlayers : (sizes?.[0] ?? total));
 
 	async function loadScripts(data: GameData): Promise<LoadedScript[]> {
@@ -668,24 +675,17 @@
 {#snippet preview()}
 	<div class="preview">
 		<PageSection title={t('modes.preview')} card scroll>
-			{#each previews as loaded, i (i)}
-				{#if previews.length > 1}<h3 class="town">
-						{t('modes.townScript', { number: i + 1 })}
-					</h3>{/if}
-				<!-- New game already shows the player counts beside the settings. -->
-				<!-- The name above the author, as players see it (Trevor, 2026-10-24). -->
-				<ScriptCopy
-					script={loaded}
+			{#if Preview && previews.length}
+				<Preview
+					scripts={previews}
 					players={previewPlayers}
-					showBreakdown={false}
-					title
+					{ruleset}
 					rules={sheetRules(mode, rules)}
-				>
-					{#snippet lead()}<HowToWin script={loaded} {ruleset} modeWins={wins} />{/snippet}
-				</ScriptCopy>
+					modeWins={wins}
+				/>
 			{:else}
 				<p class="muted" aria-busy="true">{t('scripts.details.loading')}</p>
-			{/each}
+			{/if}
 		</PageSection>
 	</div>
 {/snippet}
@@ -747,9 +747,6 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: var(--space-4);
-	}
-	.town {
-		margin: var(--space-3) 0 0;
 	}
 	/* Rows of the preview are ruled apart, as stacked rows are elsewhere (Trevor, 2026-10-22). */
 	.preview :global(li.character) {

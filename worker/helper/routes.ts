@@ -27,6 +27,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { noStore } from '../http.ts';
 import { planOf, type PaymentEnv } from '../payments/providers.ts';
 import { allowed, type LimitsEnv } from '../rate-limits.ts';
+import { countUsage } from '../usage/count.ts';
 import { draftModel, translationModel, type HelperModelEnv } from './adapters/index.ts';
 
 export type HelperEnv = AccountEnv &
@@ -131,6 +132,7 @@ export async function handleHelper(
 		);
 	try {
 		const said = await job.run();
+		if (said) countUsage(env, auth.userId, 'helper');
 		if (said) return answer({ allowed: true, left: await left(), ...said });
 	} catch (error) {
 		await account.returnHelperAsk(month);

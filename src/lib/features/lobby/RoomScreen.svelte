@@ -19,6 +19,7 @@
 	import RoomSession from './RoomSession.svelte';
 	import RoomSetupRows from './RoomSetupRows.svelte';
 	import GuestWaitingRoom from '#lib/features/waiting-room/GuestWaitingRoom.svelte';
+	import { askChannelToPlay } from '#lib/features/voice-channels/start-game.svelte.ts';
 	import { roomBefore } from './room-before.svelte.ts';
 
 	/**
@@ -31,6 +32,7 @@
 	 */
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const room = roomBefore(() => joined);
+	askChannelToPlay(room.host);
 
 	skipDropped();
 	/** Back from the setup of a game chosen here opens New game again, as it was (2026-12-23). */

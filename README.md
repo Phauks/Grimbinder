@@ -116,6 +116,14 @@ An open page asks for the newest results again every minute, and when Refresh is
 
 Admins give a problem a title and write what happened in the app: Server, then Status page. The app's server passes it on through its `STATUS` service binding, which nobody else can reach.
 
+### Load
+
+Server, then Load, shows admins how busy the server is: requests, slow and failed answers, the busiest parts, and how close Cloudflare's limits are. The figures are Cloudflare's own, read with the `CF_ANALYTICS_TOKEN` the call data uses (`worker/load.ts`), so they are a few minutes late and there are none in a local run or a Preview. The month's requests and writes are the whole Cloudflare account's, because what the plan includes is shared by everything on it; the tab counts this app's own use and says the shared total under it. The status page's checks (once a minute) and the load check are left out of the requests shown, counted by the room `health check` that only they ask, but not out of what decides a warning.
+
+Every five minutes the app's server looks at the last 15 minutes (`worker/load-check.ts`). It emails every owner and admin when something is slow, failing or close to a limit, and again when that is over: after two good checks in a row. Fewer than 50 requests say nothing. A month's allowance is emailed about once. Warning emails on the tab says what counts as slow, failing and close; that and the last check are the `load-settings` and `load-check:1` entries of the KV namespace `grim-games-site`.
+
+Each part's stores are listed by their Cloudflare namespace id in `worker/load-parts.ts`. A new Durable Object class counts as "Everything else" until its id is added there.
+
 ## Payments
 
 Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.

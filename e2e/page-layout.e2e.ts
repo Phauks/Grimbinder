@@ -58,7 +58,10 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 	const adminPages: [string, string][] = [
 		['/reports', 'Reports'],
 		['/accounts', 'Accounts'],
+		['/codes', 'Codes'],
 		['/server', 'Server'],
+		['/admin-log', 'Admin Log'],
+		['/team', 'Team'],
 		['/live-games', 'Live games'],
 		['/game-history', 'Game history']
 	];

@@ -30,7 +30,7 @@ import {
 	type WorkshopOutside
 } from '../src/lib/core/workshop/workshop-outside.ts';
 import { WORKSHOP_BLOCKED_API } from '../src/lib/core/workshop/workshop-blocked.ts';
-import { readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
+import { type CreditAnswer, readCreditAnswer } from '../src/lib/core/workshop/credited-accounts.ts';
 import { foldName, readUncredit } from '../src/lib/core/workshop/item-credits.ts';
 import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import { parsePicturePath } from '../src/lib/core/workshop/workshop-pictures.ts';
@@ -41,6 +41,7 @@ import {
 	readReply
 } from '../src/lib/core/workshop/workshop-issues.ts';
 import {
+	type InvitationAnswer,
 	readAnswer,
 	readPeopleChange,
 	WORKSHOP_ANSWER_API,
@@ -63,12 +64,16 @@ import {
 import type { KeyScope } from '../src/lib/core/protocol/account/account-keys.ts';
 import { isSuspended, nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
+import type { ItemDraftEnv } from './drafts/item-draft.ts';
+import { checkDrafts, withDrafts, teamItems } from './drafts/routes.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { PaymentEnv } from './payments/providers.ts';
 import type { ShareEnv } from './share.ts';
 import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
+import { asAdmin } from './workshop-log.ts';
+import type { WorkshopAction } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import { handleFollows } from './workshop-follow-routes.ts';
 import type { Reader } from './workshop-share.ts';
 import {
@@ -88,6 +93,7 @@ import { tellOwner } from './pictures/tell-owner.ts';
 import { refuseWords } from './stopped-words.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
+	ItemDraftEnv &
 	AdminsEnv &
 	PaymentEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
@@ -388,6 +394,9 @@ export async function handleWorkshop(
 			target === undefined
 				? await store.changeTeam(by, change, invitee, Date.now())
 				: await store.changePeople(by, target.id, change, invitee, Date.now(), room);
+		if (changed !== 'gone' && changed.ok && change.action !== 'invite') {
+			await checkDrafts(env, target ? [target.id] : await teamItems(env, accountId));
+		}
 		return changed === 'gone' ? fail(404, 'This is no longer in the Workshop.') : json(changed);
 	}
 
@@ -396,9 +405,11 @@ export async function handleWorkshop(
 		const body = await readBody(request);
 		const answer = readCreditAnswer(body) ?? readAnswer(body);
 		if (!answer) return fail(400, 'Bad request.');
-		return (await store.answer(accountId, answer))
-			? json({ ok: true })
-			: fail(404, 'This invitation no longer exists.');
+		if (!(await store.answer(accountId, answer))) {
+			return fail(404, 'This invitation no longer exists.');
+		}
+		if (!answer.accept) await checkDrafts(env, await itemsLeft(env, answer));
+		return json({ ok: true });
 	}
 
 	if (target && isItemChange(target.action) && method === 'POST') {
@@ -435,16 +446,25 @@ export async function handleWorkshop(
 		const after =
 			(await store.removeReview(accountId, target.id, review)) ??
 			((await isAdmin(env, url, auth))
-				? await store.removeReview(accountId, target.id, review, true)
+				? await asAdmin(env, store, accountId, target.id, 'review-deleted', () =>
+						store.removeReview(accountId, target.id, review, true)
+					)
 				: undefined);
 		return after ? json(after) : fail(404, 'This review no longer exists.');
 	}
 
 	if (target?.action === 'remove' && method === 'POST') {
 		// Its owner or their team takes it down; an admin may take down any item (Trevor, 2026-12-18).
+		const manages = (await store.worksOn(accountId, target.id))?.manages;
 		const removed =
-			(await store.remove(accountId, target.id)) ||
-			((await isAdmin(env, url, auth)) && (await store.remove(accountId, target.id, true)));
+			(manages || (await isAdmin(env, url, auth))) &&
+			(await withDrafts(env, [target.id], async () =>
+				manages
+					? store.remove(accountId, target.id)
+					: asAdmin(env, store, accountId, target.id, 'item-removed', () =>
+							store.remove(accountId, target.id, true)
+						)
+			));
 		return removed ? json({ ok: true }) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -452,7 +472,10 @@ export async function handleWorkshop(
 		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
 		const hidden = (await readBody(request))?.hidden;
 		if (typeof hidden !== 'boolean') return fail(400, 'Bad request.');
-		return (await store.hide(target.id, hidden))
+		const action = hidden ? 'item-hidden' : 'item-shown';
+		return (await asAdmin(env, store, accountId, target.id, action, () =>
+			store.hide(target.id, hidden)
+		))
 			? json({ hidden })
 			: fail(404, 'This is no longer in the Workshop.');
 	}
@@ -461,7 +484,9 @@ export async function handleWorkshop(
 		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
 		const name = readUncredit(await readBody(request));
 		if (!name) return fail(400, 'Bad request.');
-		return (await store.uncredit(target.id, name))
+		return (await asAdmin(env, store, accountId, target.id, 'item-credit', () =>
+			store.uncredit(target.id, name)
+		))
 			? json({ ok: true })
 			: fail(404, 'Nobody with that name is credited here.');
 	}
@@ -470,7 +495,10 @@ export async function handleWorkshop(
 		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
 		const picked = (await readBody(request))?.picked;
 		if (typeof picked !== 'boolean') return fail(400, 'Bad request.');
-		return (await store.pick(target.id, picked))
+		const action = picked ? 'item-picked' : 'item-unpicked';
+		return (await asAdmin(env, store, accountId, target.id, action, () =>
+			store.pick(target.id, picked)
+		))
 			? json({ picked })
 			: fail(404, 'Only an item that everyone can find in the Workshop can be picked.');
 	}
@@ -600,7 +628,10 @@ async function changeItem(
 	if (!parts) return fail(400, 'Bad request.');
 	const stated =
 		(await store.stateAi(accountId, id, parts)) ||
-		((await admin()) && (await store.stateAi(accountId, id, parts, true)));
+		((await admin()) &&
+			(await asAdmin(env, store, accountId, id, 'item-ai', () =>
+				store.stateAi(accountId, id, parts, true)
+			)));
 	return stated ? json({ ok: true }) : fail(404, 'This can’t be changed.');
 }
 
@@ -618,6 +649,18 @@ async function findInvitee(
 	if (!account || !(await friendBook(env, account).mayBeAskedBy(by))) return undefined;
 	const user = await userStub(env, account).profile();
 	return user?.username ? { account, name: user.username } : undefined;
+}
+
+/** The items someone no longer works on after this answer: one, or all of a team's. */
+async function itemsLeft(
+	env: WorkshopRoutesEnv,
+	answer: InvitationAnswer | CreditAnswer
+): Promise<string[]> {
+	if ('team' in answer) {
+		const team = await nameStub(env, usernameKey(answer.team)).holder();
+		return team ? teamItems(env, team) : [];
+	}
+	return 'item' in answer ? [answer.item] : [];
 }
 
 /**
@@ -675,8 +718,10 @@ async function handleIssue(
 	const { userId, user } = auth;
 	const body = await readBody(request);
 	/** Tries as this account, then again as an admin if it is one. */
-	const orAdmin = async (change: (admin: boolean) => Promise<boolean>) =>
-		(await change(false)) || ((await isAdmin(env, url, auth)) && (await change(true)));
+	const orAdmin = async (action: WorkshopAction, change: (admin: boolean) => Promise<boolean>) =>
+		(await change(false)) ||
+		((await isAdmin(env, url, auth)) &&
+			(await asAdmin(env, store, userId, id, action, () => change(true))));
 	const answer = async (number: number) => {
 		const thread = await store.issue(id, number, userId);
 		return thread ? json(thread) : gone();
@@ -701,7 +746,9 @@ async function handleIssue(
 	if (action === 'state') {
 		const open = body?.open;
 		if (typeof open !== 'boolean') return fail(400, 'Bad request.');
-		return (await orAdmin((admin) => store.setIssueOpen(userId, id, n, open, admin)))
+		return (await orAdmin(open ? 'issue-opened' : 'issue-closed', (admin) =>
+			store.setIssueOpen(userId, id, n, open, admin)
+		))
 			? answer(n)
 			: gone();
 	}
@@ -709,7 +756,9 @@ async function handleIssue(
 	if (action === 'remove') {
 		const reply = body?.reply;
 		if (reply !== undefined && typeof reply !== 'string') return fail(400, 'Bad request.');
-		return (await orAdmin((admin) => store.removeFromIssue(userId, id, n, reply, admin)))
+		return (await orAdmin('issue-deleted', (admin) =>
+			store.removeFromIssue(userId, id, n, reply, admin)
+		))
 			? json({ ok: true })
 			: gone();
 	}

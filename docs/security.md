@@ -26,21 +26,33 @@ Changing the email or password, making or changing an API key and deleting the a
 
 ## Admins
 
-- An admin is an account whose email is in `ADMIN_EMAILS`, a setting on Cloudflare. `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed the second step, and never for an API key.
+- **Owners and admins.** An owner is an account whose email is in `OWNER_EMAILS`, a setting on Cloudflare's `grim-games-data`. Owners do all an admin does, and alone choose the admins, on the Team page (`worker/team.ts`). The list keeps each admin's and moderator's account ID, who gave the role and when (`worker/account/objects/team.ts`), and a row goes when the role ends or the account is deleted. It is read on every request, so ending a role works at once, and closes any live game that admin was watching (`endWatching`).
+- Nobody can make or remove an owner in the app, and an owner's email changes there only once `OWNER_EMAILS` has the new one. If the list can't be read, owners still get in and nobody else does.
+- **`ADMIN_EMAILS`** is the older setting. While `OWNER_EMAILS` is empty, the addresses in it are the admins. Once an owner is named, each of its accounts goes on the list once and the setting counts no more for it. Open Team, check that everyone is there, then delete the setting.
+- `isAdmin` (`worker/admins.ts`) is the one check, and every admin route calls it. It answers yes only for a session that has passed 2-Factor Authentication, and never for an API key, so no key can give a role.
+- **First, the rules.** An admin chosen in the app sees nothing of the admins' until they pass 2-Factor Authentication, say they are 18 or over and agree to the rules (`mustAgree`, `worker/admins.ts`), and again when the rules change (`MODERATOR_RULES_AT`). Moderators do the same.
+- **Moderators.** An admin or an owner makes them, on the Team page. A moderator reads and answers the reports about what people wrote or showed, and nothing else (`worker/moderator.ts`).
+- The server decides which reports a moderator gets and leaves the rest out (`worker/moderator-view.ts`). Reports about children, intimate pictures, calls, streams, held pictures, security or anyone on the team are the admins' alone. So is every other report about the same thing as one of those, and one that names nothing in the app. Moderators get no account ID, email or sender, and nothing the report was sent with. "Send to an admin" takes a report off every moderator's list.
+- A moderator's act names only the report. The server works out from it which account, group, game or item is meant, so they reach no other. They suspend for 7 days at most and 10 accounts an hour, and can't delete an account or a group, close a room or put back what an admin still has to judge.
 - **Admin keys.** An admin key is the one way past that. It can only be made or changed in such a session, and reaches only what `worker/admin-keys.ts` lists: it reads the server's numbers, the lists of games without room codes or names, and feedback without who sent it, how to reach them or what they sent with it. It can change a piece of feedback's status and nothing else. Reports of harm are out of its reach.
-- An admin key ends at most 90 days after it was made or last changed, and answers 60 requests a minute. Every request checks that its account is still an admin's. Revoking it, signing out the account's other devices, a new password and a new second step each end it at once.
+- An admin key ends at most 90 days after it was made or last changed, and answers 60 requests a minute. Every request checks that its account is still an admin's. Revoking it, signing out the account's other devices, a new password and a new authenticator app each end it at once.
 - Every admin is emailed when an admin key is made or changed. The admin log keeps each key made, changed or revoked, and each status a key changed.
+- **Admin log.** Whatever an admin changes for someone else or the whole site writes a line in the ReportBox (`addLog`), with ids, the rule and the reason, never an email or someone's words, and is kept a year. It says whether an admin did it signed in, with an API key, or the app did it by itself. Reading isn't logged, watching a live game included. `scripts/admin-log.test.ts` fails on a new admin check until it is counted there. An account's own lines are in its Download my data, so a line about a report they mustn't learn of names the report alone. What is changed in Cloudflare's dashboard is in Cloudflare's own audit log.
 - Feedback holds what people wrote, so no outside AI service reads it through a key until the privacy policy names that service. Its text may also try to give orders to an AI that reads it.
-- **Second step.** A code from an authenticator app (RFC 6238: 6 digits, a new one every 30 seconds, each good once), entered once for each sign-in. Setting it up is itself a change that needs "Confirm it's you". After 10 wrong codes in a day the app's codes stop working until the day is over.
+- **2-Factor Authentication**, `second-step` in the code. Everyone with a role needs it. A code from an authenticator app (RFC 6238: 6 digits, a new one every 30 seconds, each good once), entered once for each sign-in. Setting it up is itself a change that needs "Confirm it's you". After 10 wrong codes in a day the app's codes stop working until the day is over.
 - **Backup codes.** Setting it up shows 10, each good once, for when the app is lost. They still work on a day when the app's codes have stopped.
-- With both the app and the codes lost, put another account's address in `ADMIN_EMAILS`.
+- With both the app and the codes lost, an owner resets an admin's or a moderator's 2-Factor Authentication on the Team page, and an admin a moderator's. It signs them out everywhere, and they set it up again. An owner who loses both asks the other owner, or puts another account's address in `OWNER_EMAILS`.
 - Once it is set up, the changes under "Confirm it's you" also need it passed in that session.
+- **Asked again.** Deleting someone's account or a group, restoring a backup and replacing 2-Factor Authentication need a code typed in the last 10 minutes (`askForCode`, `worker/admin-code.ts`), as an open laptop is signed in already. A new admin act that can't be taken back calls it too. Every change to the team needs a code of its own, however lately one was typed, and that code opens nothing else.
+- **Seven days to undo.** An account or a group an admin deletes closes at once: signed out, no sign-in, and nothing of it shown to anyone. What it wrote in chats, the forum and the Workshop is set aside (`worker/set-aside.ts`). The nightly job erases it once 7 days are over (`worker/account/closed.ts`), and until then any admin can keep it. The end can't be put off. What it was reported for is deleted straight away and never comes back. Someone deleting their own account waits for nothing.
+- **Limits.** One admin deletes at most 5 accounts and groups an hour, and 10 a day (`worker/admin-turns.ts`).
+- **Emails.** Every owner and admin is emailed when one of them deletes an account or a group (its ID and the day it is erased, never its name), reaches that limit, restores a backup, replaces their 2-Factor Authentication or signs another admin out everywhere, when someone's role changes or their 2-Factor Authentication is reset, and when a moderator reaches the limit on suspensions (`worker/admin-emails.ts`).
 
 ## Who may do what
 
 - Anyone with a room's code may join it. Only the device that opened it is its Storyteller, which it proves with a key made on that device. A player's phone gets only what its seat may know (`src/lib/core/sync/public-projection.ts`). The one exception is an imported table's own scripts: while they run, the host's device is sent every hidden card, and the table says so (`worker/room-table.ts`).
 - An account's data is read and changed only with its session, or with an API key for what that key covers.
-- A group's owner decides who is in it. Chats are read only by the people in them, and an admin reads one message only when someone reported it.
+- A group's owner decides who is in it. Chats are read only by the people in them, and an admin or a moderator reads one message only when someone reported it.
 - Anyone signed in can read a public report's title and description. What it was sent with, and a private report, are for the admins and whoever sent it.
 - A new route says who may call it, checks that on the server, and answers "Not found" to anyone else where the thing itself is private.
 
@@ -52,6 +64,8 @@ Changing the email or password, making or changing an API key and deleting the a
 | Messages from one device in a room        | `worker/message-limit.ts`: 300 at once, 30 a second   |
 | Size of a request                         | each route, read with `readCappedText` and its family |
 | Codes and wrong passwords                 | `account-protocol.ts`, above                          |
+| Accounts and groups one admin deletes     | `act-protocol.ts`: 5 an hour, 10 a day                |
+| Accounts one moderator suspends           | `moderator-protocol.ts`: 10 an hour                   |
 | Calls, cameras and call data              | `src/lib/core/sync/voice-limits.ts`                   |
 
 A new route that takes a body reads it with `readCappedBytes`, `readCappedText` or `readCappedJson` (`src/lib/core/sync/request-body.ts`), never `request.json()`. One that anyone can call without an account has a limit per address.
@@ -79,8 +93,8 @@ Every file is read by our own code before anyone else gets it, and is never run.
 | ------------------------ | ---------------------------------------------------- |
 | Passwords                | PBKDF2 with SHA-256, 100,000 rounds, a salt of each  |
 | Session and API key text | SHA-256 of a random token                            |
-| Second step backup codes | SHA-256 of 80 random bits                            |
-| Second step app key      | as it is, because the server works out codes from it |
+| 2-Factor backup codes    | SHA-256 of 80 random bits                            |
+| 2-Factor app key         | as it is, because the server works out codes from it |
 | Emailed codes            | SHA-256, deleted when used or after 10 minutes       |
 
 100,000 rounds is the most Cloudflare Workers allow.
@@ -98,7 +112,7 @@ Random values come from `crypto.getRandomValues`. A secret that may have been se
 
 ## The log
 
-`worker/security-log.ts` writes these beside Cloudflare's request lines, which are deleted after 7 days: signing in and out, a refused sign-in, confirming it's you and failing to, the second step set up, passed or refused, a changed email or password, an API key made, changed or revoked, sessions ended, an account deleted, and every `/api` answer of 401, 403 or 429. A line names an account by its ID. It never holds an email address, a code, a password or a key.
+`worker/security-log.ts` writes these beside Cloudflare's request lines, which are deleted after 7 days: signing in and out, a refused sign-in, confirming it's you and failing to, 2-Factor Authentication set up, passed or refused, a changed email or password, an API key made, changed or revoked, sessions ended, an account deleted, and every `/api` answer of 401, 403 or 429. A line names an account by its ID. It never holds an email address, a code, a password or a key.
 
 ## Services outside Cloudflare
 

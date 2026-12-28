@@ -23,10 +23,11 @@ import {
 } from '#lib/core/workshop/workshop.ts';
 import type { CreditedAccount, CreditRequest } from '#lib/core/workshop/credited-accounts.ts';
 import { withoutCredits } from '#lib/core/workshop/item-credits.ts';
+import { versionLabel } from '#lib/core/workshop/workshop-version.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
-import { published } from './workshop-downloads.svelte.ts';
+import { published, startedFrom } from './workshop-downloads.svelte.ts';
 import { rememberItems } from './known-items.ts';
 
 let mine = $state.raw<WorkshopMine | undefined>();
@@ -87,10 +88,13 @@ export function myPublished(): readonly WorkshopItem[] | undefined {
  * it was published as here, else the one it was downloaded as (`from`), while this account
  * published it or works on it.
  */
-export function publishedItem(itemKey: string, from?: string): WorkshopItem | undefined {
+export function publishedItem(
+	itemKey: string | undefined,
+	from?: string
+): WorkshopItem | undefined {
 	const find = (id: string | undefined) =>
 		id === undefined ? undefined : myItems.items.find((item) => item.id === id);
-	return find(published.get(itemKey)) ?? find(from);
+	return find(itemKey === undefined ? undefined : published.get(itemKey)) ?? find(from);
 }
 
 /** The accounts on the credits of an item this account works on, asked ones too. */
@@ -119,13 +123,23 @@ async function sharedFile(item: WorkshopPublish): Promise<unknown> {
 	return revisioned && isObject(checked.file) ? stampRevision(checked.file) : checked.file;
 }
 
+/** Someone published version `newest` after the one this device started from. */
+export class NewerVersion extends Error {
+	constructor(
+		readonly newest: number,
+		readonly by: string
+	) {
+		super(t('workshop.publish.newer.title', { name: by, version: versionLabel(newest) }));
+	}
+}
+
 /**
- * Publishes `item` from the Library item `itemKey`, a new one as the team `as` when given; its
- * Workshop id and version.
+ * Publishes `item` from the Library item `itemKey`, or a draft edited with others that is in no
+ * Library, a new one as the team `as` when given; its Workshop id and version.
  */
 export async function publishItem(
-	itemKey: string,
-	item: WorkshopPublish & Pick<WorkshopPublishRequest, 'accounts'>,
+	itemKey: string | undefined,
+	item: WorkshopPublish & Pick<WorkshopPublishRequest, 'accounts' | 'over'>,
 	as?: string
 ): Promise<{ id: string; version: number }> {
 	// Its credits go beside the file, where a name can still be taken off every version.
@@ -142,8 +156,12 @@ export async function publishItem(
 	if (!result.ok && result.reason === 'who') {
 		throw new Error(t('workshop.publish.refused.who', { name: result.who }));
 	}
+	if (!result.ok && result.reason === 'newer') throw new NewerVersion(result.newest, result.by);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
-	published.set(itemKey, result.id);
+	if (itemKey !== undefined) {
+		published.set(itemKey, result.id);
+		startedFrom.set(itemKey, result.version);
+	}
 	await loadMine();
 	return { id: result.id, version: result.version };
 }

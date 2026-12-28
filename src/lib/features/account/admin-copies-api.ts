@@ -8,6 +8,7 @@ import {
 	type RestoreResult,
 	type ServerCopy
 } from '#lib/core/protocol/account/admin-copies-protocol.ts';
+import { adminCode, refusalOf } from './admin-code.svelte.ts';
 
 /** A copy or a restore goes through every account, so it may take minutes. */
 const LONG = 5 * 60 * 1000;
@@ -20,7 +21,7 @@ async function call<T>(path: string, body: unknown = {}): Promise<T> {
 		body: JSON.stringify(body),
 		timeoutMs: LONG
 	});
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	if (!response.ok) throw await refusalOf(response);
 	return (await response.json()) as T;
 }
 
@@ -33,5 +34,12 @@ export const takeCopy = async (): Promise<ServerCopy> =>
 export const compareCopy = (id: string): Promise<CopyContents> =>
 	call<CopyContents>(adminCopyPath(id, 'compare'));
 
-export const restoreCopy = (id: string, asked: RestoreRequest): Promise<RestoreResult> =>
-	call<RestoreResult>(adminCopyPath(id, 'restore'), asked);
+export async function restoreCopy(
+	id: string,
+	asked: RestoreRequest,
+	code?: string
+): Promise<RestoreResult> {
+	const result = await call<RestoreResult>(adminCopyPath(id, 'restore'), { ...asked, code });
+	if (code) adminCode.taken();
+	return result;
+}

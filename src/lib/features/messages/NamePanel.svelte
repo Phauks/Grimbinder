@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
@@ -19,8 +20,9 @@
 	let { open = $bindable(), wide, naming, busy, run, onClose }: Props = $props();
 
 	let name = $state('');
+	// Only as it opens: the chat changing meanwhile, as with a new message, leaves what is typed.
 	$effect(() => {
-		if (open) name = naming.name;
+		if (open) name = untrack(() => naming.name);
 	});
 	function close(): void {
 		open = false;

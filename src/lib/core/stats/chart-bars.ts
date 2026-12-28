@@ -7,9 +7,10 @@
 /** How far back a chart looks: a number of days, or everything there is. */
 export type BarPeriod = 7 | 30 | 90 | 365 | 'all';
 
-export type BarSpan = 'day' | 'week' | 'month';
+/** `minutes` and `hour` are shorter than a day: those bars start at a time, not on a UTC day. */
+export type BarSpan = 'minutes' | 'hour' | 'day' | 'week' | 'month';
 
-/** One bar: the days from `from` to `to`, both `2026-12-23`. */
+/** One bar: the days from `from` to `to`, both `2026-12-23`, or the time it starts, twice. */
 export interface ChartBar {
 	from: string;
 	to: string;

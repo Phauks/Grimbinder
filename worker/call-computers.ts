@@ -44,6 +44,7 @@ import {
 } from './call-host.ts';
 import { loadPages } from './room-stream.ts';
 import { text } from './http.ts';
+import type { AccountEnv } from './account/objects.ts';
 import { iceServers, type RealtimeEnv } from './realtime-sfu.ts';
 import { send, voiceSockets } from './room-voice-sockets.ts';
 
@@ -218,7 +219,7 @@ export async function tellProgram(
 
 /** What a device that wants the call hears first: where to connect, or that there is no call here. */
 export async function callReady(
-	call: { ctx: DurableObjectState; env: RealtimeEnv },
+	call: { ctx: DurableObjectState; env: RealtimeEnv & AccountEnv },
 	room: RoomState
 ): Promise<(speaker: string) => VoiceServerMessage> {
 	// With no call service, room chat still works, and so does what the Storyteller held.

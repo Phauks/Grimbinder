@@ -343,3 +343,30 @@ describe('call moderation: messages', () => {
 		expect(applyModeration(reported, members, STORYTELLER, allow, 2).allowed).toEqual(['bob']);
 	});
 });
+
+describe("a group's owner in its voice channel", () => {
+	const there: VoiceMember[] = [
+		{ memberId: 'ann', seated: true, runs: true, avoids: ['cat'] },
+		{ memberId: 'bob', seated: true },
+		{ memberId: 'cat', seated: true }
+	];
+	const mute = (by: string, member: string) =>
+		applyModeration(
+			newModeration(),
+			there,
+			by,
+			{ type: 'voice-moderate', member, action: 'mute', on: true },
+			1
+		);
+
+	it('mutes people, whom nobody else can, and is never muted', () => {
+		expect(mute('ann', 'bob').muted).toEqual(['bob']);
+		expect(mute('bob', 'cat').muted).toEqual([]);
+		expect(mute('ann', 'ann').muted).toEqual([]);
+	});
+
+	it('is told of nobody they never meet', () => {
+		const both = { ...newModeration(), muted: ['bob', 'cat'] };
+		expect(moderationView(both, there, 'ann').all?.muted).toEqual(['bob']);
+	});
+});

@@ -1,6 +1,7 @@
 import type { Catalog } from '#lib/i18n/catalog.ts';
 import { account } from '#lib/i18n/messages/en/account.ts';
 import { fonts } from '#lib/i18n/messages/en/fonts.ts';
+import { codes } from '#lib/i18n/messages/en/codes.ts';
 import { common } from '#lib/i18n/messages/en/common.ts';
 import { picker } from '#lib/i18n/messages/en/picker.ts';
 import { setup } from '#lib/i18n/messages/en/setup.ts';
@@ -60,10 +61,13 @@ import { roundPages } from '#lib/i18n/messages/en/round-pages.ts';
 import { roomsDesigner } from '#lib/i18n/messages/en/rooms-designer.ts';
 import { roundTests } from '#lib/i18n/messages/en/round-tests.ts';
 import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
+import { together } from '#lib/i18n/messages/en/together.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { openTable } from '#lib/i18n/messages/en/open-table.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
+import { besideCall } from '#lib/i18n/messages/en/beside-call.ts';
+import { voiceChannels } from '#lib/i18n/messages/en/voice-channels.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { stream } from '#lib/i18n/messages/en/stream.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
@@ -102,6 +106,7 @@ import { table } from '#lib/i18n/messages/en/table.ts';
 export const en = {
 	...shell,
 	...settings,
+	...codes,
 	...common,
 	...fonts,
 	...setup,
@@ -165,6 +170,7 @@ export const en = {
 	...roundTests,
 	...dealDesigner,
 	...tableDesigner,
+	...together,
 	...elections,
 	...openTable,
 	...nominationVote,
@@ -172,6 +178,8 @@ export const en = {
 	...none,
 	...narrator,
 	...voice,
+	...besideCall,
+	...voiceChannels,
 	...stream,
 	...tableExport,
 	...tableImport,

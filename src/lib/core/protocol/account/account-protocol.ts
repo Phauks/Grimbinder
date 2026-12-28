@@ -6,7 +6,9 @@
  * string (Worker logs keep query strings); sign-in links carry their token in the URL hash,
  * which never reaches the server.
  */
+import type { ModeratorState } from '#lib/core/protocol/admin/moderator-protocol.ts';
 import type { GivenPlan, WaitingGift } from '#lib/core/payments/given-plan.ts';
+import type { WaitingPromo } from '#lib/core/promo/rewards.ts';
 import type { ProfileLook } from '#lib/core/profile/look.ts';
 import type { AccountNotice, Suspension } from './notices.ts';
 
@@ -28,6 +30,8 @@ export const MAX_WRONG_CODES_PER_DAY = 10;
  * its email, password and API keys, or deleting it (Trevor, 2026-12-22).
  */
 export const CONFIRMED_MS = 10 * 60 * 1000;
+/** How long a code of the second step counts before a deletion or a restore asks for another. */
+export const STEP_FRESH_MS = 10 * 60 * 1000;
 /** A session ends after this long unused. */
 export const SESSION_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
 /** However much it is used, a session ends this long after signing in (Trevor, 2026-12-23: "A year"). */
@@ -44,7 +48,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * asks every account to accept again, at its next sign-in or when the app next opens signed in
  * (`AccountUser.policyDue`), and no page shows it. The day a page shows is `POLICY_CHANGED` (policy-dates.ts), set with every change to its words.
  */
-export const PRIVACY_VERSION = '2027-01-27';
+export const PRIVACY_VERSION = '2027-02-02';
 /**
  * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
  * with `Secure` set, so nothing on a plain connection can plant one.
@@ -140,6 +144,10 @@ export interface AccountUser {
 	onPlan?: { from: string };
 	/** A friend's gift of Pro that starts when its other Pro ends. */
 	gift?: WaitingGift;
+	/** Pro from a code that starts later. */
+	codePro?: WaitingPromo;
+	/** The words codes let it show by its name (core/profile/plan-mark.ts), the newest first. */
+	marks?: string[];
 	/** What admins decided that the person hasn't read yet. */
 	notices?: AccountNotice[];
 	/** The Terms and privacy policy (`PRIVACY_VERSION`) it has yet to accept. */
@@ -195,7 +203,11 @@ export interface SessionInfo {
 	admin?: boolean;
 	/** Whether the account has Pro now. */
 	pro?: boolean;
-	/** On an admin's account only. */
+	/** On a moderator's account only: whether it may start. */
+	moderator?: ModeratorState;
+	/** On an admin's account only: they have yet to say they are 18 or over and agree to the rules. */
+	agrees?: boolean;
+	/** On an admin's or a moderator's account only. */
 	secondStep?: SecondStep;
 	/** Other accounts signed in on this device; only when asked who is signed in. */
 	others?: number;
@@ -259,6 +271,15 @@ export interface SecondStepRequired {
 }
 export function isSecondStepRequired(body: unknown): body is SecondStepRequired {
 	return (body as Partial<SecondStepRequired> | undefined)?.secondStep === true;
+}
+
+/** A 403 to a session that passed its second step, but not lately enough for what it asked. */
+export interface CodeRequired {
+	error: string;
+	code: true;
+}
+export function isCodeRequired(body: unknown): body is CodeRequired {
+	return (body as Partial<CodeRequired> | undefined)?.code === true;
 }
 
 /** `POST /api/auth/start` body. */

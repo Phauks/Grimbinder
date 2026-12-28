@@ -23,6 +23,14 @@ export interface PastVersion {
 	files: (Kept & { size: number; hash?: string })[];
 }
 
+/** A version as a row shows it: its day, or a word for it. */
+export interface SomeVersion {
+	version?: string;
+	at?: string;
+	when?: string;
+	files: (Kept & { size?: number })[];
+}
+
 /** A file of ours that a download can be checked against. */
 export interface Known {
 	/** Which file it is, with its version. */

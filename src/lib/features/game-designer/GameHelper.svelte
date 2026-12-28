@@ -2,6 +2,7 @@
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { changesGame, gameToSend, gameWithDraft } from '#lib/core/helper/use-draft.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { sharedDraft } from '#lib/features/drafts/shared-draft.svelte.ts';
 	import HelperPanel from '#lib/features/helper/HelperPanel.svelte';
 	import { gameTalk } from '#lib/features/helper/helper-talk.svelte.ts';
 	import { modeDraft, type ModeDraft } from './draft.svelte.ts';
@@ -58,6 +59,7 @@
 	{lines}
 	onUse={use}
 	onUndo={(before) => modeDraft.replace(before)}
+	note={sharedDraft.item && t('together.helper')}
 >
 	{#snippet row(file)}
 		<div>

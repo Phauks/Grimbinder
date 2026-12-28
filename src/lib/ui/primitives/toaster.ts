@@ -33,6 +33,11 @@ export function toast(title: string, description?: string, duration = 3000): voi
 	show({ title, description, type: 'info', duration });
 }
 
+/** Offers the person something for a moment, on a button: up for longer, so there is time to press it. */
+export function offerToast(title: string, label: string, onAccept: () => void): void {
+	show({ title, type: 'info', duration: 8000, action: { label, onClick: onAccept } });
+}
+
 let lastUndo: string | undefined;
 
 /**

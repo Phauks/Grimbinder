@@ -166,6 +166,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'first-open.e2e.ts',
 			'switch-accounts.e2e.ts',
 			'admin-accounts.e2e.ts',
+			'promo-codes.e2e.ts',
+			'team.e2e.ts',
 			'ambience.e2e.ts',
 			'api-keys-page.e2e.ts',
 			'badges.e2e.ts',
@@ -198,6 +200,8 @@ export const E2E_AREAS: E2eArea[] = [
 			'push-to-talk.e2e.ts',
 			'screen-share.e2e.ts',
 			'groups.e2e.ts',
+			'group-channels.e2e.ts',
+			'voice-channels.e2e.ts',
 			'gift-pro.e2e.ts',
 			'pro-trial.e2e.ts',
 			'shared-plan.e2e.ts',
@@ -262,6 +266,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'rulings',
 			'forum',
 			'account',
+			'codes',
 			'push',
 			'show',
 			'sound',
@@ -439,11 +444,14 @@ export const E2E_AREAS: E2eArea[] = [
 			'scripts.e2e.ts',
 			'sound-packs.e2e.ts',
 			'workshop.e2e.ts',
+			'workshop-compare.e2e.ts',
 			'workshop-discover.e2e.ts',
 			'workshop-loading.e2e.ts',
 			'workshop-numbers.e2e.ts',
 			'workshop-credits.e2e.ts',
-			'workshop-pictures.e2e.ts'
+			'workshop-pictures.e2e.ts',
+			'beside-call.e2e.ts',
+			'edit-together.e2e.ts'
 		],
 		features: [
 			'scripts',
@@ -461,6 +469,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'game-designer',
 			'reference',
 			'glossary',
+			'drafts',
 			'workshop'
 		]
 	}

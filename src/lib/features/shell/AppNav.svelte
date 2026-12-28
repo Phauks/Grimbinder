@@ -3,6 +3,7 @@
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
 	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
@@ -18,6 +19,7 @@
 		if (navDrawer.hidden) opened = true;
 	});
 	onDestroy(() => (navDrawer.sidebarMounted = false));
+	const channel = $derived(channelNow.call);
 </script>
 
 <!-- The left sidebar on wide screens. There is no app header (2026-10-22): the app's
@@ -32,6 +34,13 @@
 				>
 			</div>
 			<NavList />
+			{#if navDrawer.wide && channel?.held?.main && channel.place}
+				{#await import('#lib/features/voice-channels/ChannelBar.svelte') then { default: ChannelBar }}<ChannelBar
+						held={channel.held}
+						call={channel.held.main}
+						place={channel.place}
+					/>{/await}
+			{/if}
 			<NavAccount />
 		</div>
 	</nav>

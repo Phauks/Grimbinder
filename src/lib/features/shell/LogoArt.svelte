@@ -33,7 +33,7 @@
 		/** It is night in the game: the moons stand full. They turn as it changes. */
 		night?: boolean;
 		/** What this logo's coming on screen means, which its moons play (moons/moves.ts). */
-		moment?: Extract<MoonMoment, 'appOpens' | 'menuOpens'>;
+		moment?: Extract<MoonMoment, 'appOpens' | 'menuOpens' | 'errorOpens'>;
 	}
 
 	let { moons = false, night = false, moment }: Props = $props();

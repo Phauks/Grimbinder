@@ -32,7 +32,16 @@ export async function theMenu(page: Page) {
 
 /** The sections on the menu's rail; each shows its places beside it (Trevor, 2026-12-23). */
 export type MenuSection =
-	'Play' | 'Workshop' | 'Create' | 'Social' | 'You' | 'Help' | 'App' | 'Legal' | 'Admin';
+	| 'Play'
+	| 'Workshop'
+	| 'Create'
+	| 'Social'
+	| 'You'
+	| 'Help'
+	| 'App'
+	| 'Legal'
+	| 'Admin'
+	| 'Moderate';
 
 /** The menu with one section's places showing, opened first where it is a drawer. */
 export async function menuAt(page: Page, section: MenuSection) {

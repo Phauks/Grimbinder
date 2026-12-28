@@ -15,10 +15,14 @@ import type { GivenPlan } from '#lib/core/payments/given-plan.ts';
 import type { StoredLogLine } from '#lib/core/protocol/admin/act-protocol.ts';
 import type { ReportStatus } from '#lib/core/protocol/reports/reports-protocol.ts';
 import { isLegacyAccountId, isWordAccountId } from '#lib/core/protocol/account/account-id.ts';
+import type { Closing } from '#lib/core/protocol/account/closing.ts';
 import type { Suspension } from '#lib/core/protocol/account/notices.ts';
 
 export const ADMIN_ACCOUNTS_API = '/api/admin/accounts';
 export const ADMIN_ACCOUNTS_LIST = `${ADMIN_ACCOUNTS_API}/list`;
+
+/** A closing as admins read it: `by` is the admin's username, null when there is none now. */
+export type NamedClosing = Omit<Closing, 'by'> & { by: string | null };
 
 /** What an admin sees of one account. */
 export interface AdminAccount {
@@ -35,13 +39,15 @@ export interface AdminAccount {
 	devices: number;
 	/** When any of them was last used; undefined with none signed in. */
 	lastSeenAt?: number;
-	/** Named in ADMIN_EMAILS. */
+	/** On the team (admin/team-protocol.ts). */
 	admin: boolean;
 	/** Has Pro now, paid for or given. */
 	pro: boolean;
 	/** The Pro an admin gave it, while it lasts. */
 	given?: GivenPlan;
 	suspended?: Suspension;
+	/** An admin deleted it, and until it is erased any of them can keep it. */
+	closing?: NamedClosing;
 }
 
 /** A report about an account, as its page lists it. */

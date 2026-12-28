@@ -1,6 +1,6 @@
 /** The Support page (features/support/). */
 export const support = {
-	'support.title': 'Support us',
+	'support.title': 'Support Us',
 	'support.intro':
 		'The app is free, and stays free. Giving helps pay for calls, storage and new games.',
 	'support.give': 'Become a Supporter',
@@ -33,6 +33,7 @@ export const support = {
 	'support.credits.detail': 'Only if you want it there.',
 	'support.supporter': 'Supporter and Pro',
 	'support.mark.show': 'Show it by my name',
+	'support.mark.which': 'Mark by my name',
 	'support.mark.who': 'Shown over your seat and on your profile.',
 	'support.name': 'Name on the Credits page',
 	'support.name.who': 'Nothing shows until you type a name.',

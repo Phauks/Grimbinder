@@ -26,9 +26,18 @@ import type { EmailDelivery } from '../../src/lib/core/protocol/account/account-
 import { apiKeys } from '../../src/lib/i18n/messages/en/api-keys.ts';
 import { reports } from '../../src/lib/i18n/messages/en/reports.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
-import type { ActReason } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import {
+	DELETIONS_PER_DAY,
+	DELETIONS_PER_HOUR,
+	type ActReason
+} from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { SUSPENSIONS_PER_HOUR } from '../../src/lib/core/protocol/admin/moderator-protocol.ts';
+import type { GivenRole } from '../../src/lib/core/protocol/admin/team-protocol.ts';
+import type { RestoreResult } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
+import type { AccountEnv } from './objects.ts';
+import { countEmail } from '../usage/count.ts';
 import {
 	EMAIL_PICTURE,
 	emailHtml,
@@ -194,7 +203,7 @@ export function adminKeyEmail(
 		preview: 'If no admin did this, revoke it.',
 		heading: `An admin key was ${done}`,
 		blocks: [
-			{ text: 'It opens admin data without a second step until it ends or is revoked.' },
+			{ text: 'It opens admin data without 2-Factor Authentication until it ends or is revoked.' },
 			{
 				facts: [
 					['Name', key.name],
@@ -209,6 +218,229 @@ export function adminKeyEmail(
 				text: `If no admin ${isNew ? 'made' : 'changed'} this key, revoke it and sign out every device.`
 			}
 		]
+	});
+}
+
+/** To the admins, who asked to hear when a code they hand out is used up (worker/promo/). */
+export function usedUpEmail(to: string, name: string): Email {
+	return designed(to, {
+		subject: `${APP_NAME} code used up: ${name}`,
+		preview: 'Nobody else can use it.',
+		heading: 'A code is used up',
+		blocks: [
+			{ text: `Everyone “${name}” was for has used it.` },
+			{ button: 'Open Codes', url: `${SITE_URL}/codes`, lead: 'Open Codes:' }
+		]
+	});
+}
+
+const byline = (username: string | null) => (username ? `@${username}` : 'An admin');
+/** What to do about an act nobody meant, at the end of each email about one. */
+const notThem = (username: string | null): EmailBlock => ({
+	text: `If ${username ? `@${username}` : 'they'} didn’t do this, someone else has their account. Choose Sign out everywhere on it in Accounts.`
+});
+const openAccounts: EmailBlock = {
+	button: 'Open Accounts',
+	url: `${SITE_URL}/accounts`,
+	lead: 'Open Accounts:'
+};
+
+/**
+ * To every admin: one of them deleted an account or a group, which any of them can undo until
+ * `until`. It names the id alone, so no mailbox keeps a name once that is erased.
+ */
+export function adminDeletedEmail(
+	to: string,
+	what: { account: string } | { group: string },
+	by: string | null,
+	rule: ActReason | undefined,
+	until: number
+): Email {
+	const thing = 'group' in what ? 'A group' : 'An account';
+	return designed(to, {
+		subject: `${APP_NAME}: ${thing.toLowerCase()} was deleted`,
+		preview: `By ${byline(by)}. Any admin can undo it.`,
+		heading: `${thing} was deleted`,
+		blocks: [
+			{
+				facts: [
+					'group' in what ? ['Group code', what.group] : ['Account ID', what.account],
+					['Deleted by', byline(by)],
+					['Rule broken', rule && rule !== 'asked' ? ruleText(rule) : 'None, they asked for it'],
+					['Erased on', new Date(until).toUTCString()]
+				]
+			},
+			'group' in what
+				? {
+						text: 'Any admin can keep the group until then, from its report.'
+					}
+				: {
+						text: 'Any admin can keep the account until then, in Accounts.'
+					},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them reached the most an admin may delete (worker/admin-turns.ts). */
+export function adminStoppedEmail(to: string, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin was stopped from deleting more`,
+		preview: `${byline(by)} deleted ${DELETIONS_PER_HOUR} in an hour, or ${DELETIONS_PER_DAY} in a day.`,
+		heading: 'An admin was stopped from deleting more',
+		blocks: [
+			{ facts: [['Admin', byline(by)]] },
+			{
+				text: `An admin can delete ${DELETIONS_PER_HOUR} accounts and groups an hour, and ${DELETIONS_PER_DAY} a day.`
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them put something back from a backup (worker/admin-copies.ts). */
+export function backupRestoredEmail(
+	to: string,
+	at: number,
+	{ accounts, items, reports: count, games }: RestoreResult,
+	by: string | null
+): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: a backup was restored`,
+		preview: `By ${byline(by)}.`,
+		heading: 'A backup was restored',
+		blocks: [
+			{
+				facts: [
+					['Backup from', new Date(at).toUTCString()],
+					['Restored by', byline(by)],
+					['Accounts', String(accounts.length)],
+					['Workshop items', String(items.length)],
+					['Reports', String(count)],
+					['Games', String(games)]
+				]
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: one of them signed another out of every device, to stop a thief or as one. */
+export function adminSignedOutEmail(to: string, who: string | null, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin was signed out everywhere`,
+		preview: `By ${byline(by)}.`,
+		heading: 'An admin was signed out everywhere',
+		blocks: [
+			{
+				facts: [
+					['Admin', byline(who)],
+					['Signed out by', byline(by)]
+				]
+			},
+			openAccounts,
+			notThem(by)
+		]
+	});
+}
+
+/** To every admin: a moderator reached the most they may suspend (worker/admin-turns.ts). */
+export function suspendingStoppedEmail(to: string, by: string | null): Email {
+	const heading = 'A moderator was stopped from suspending more';
+	return designed(to, {
+		subject: `${APP_NAME}: a moderator was stopped from suspending more`,
+		preview: `${by ? `@${by}` : 'A moderator'} suspended ${SUSPENSIONS_PER_HOUR} people in an hour.`,
+		heading,
+		blocks: [
+			{ facts: [['Moderator', by ? `@${by}` : 'No username']] },
+			{ text: `A moderator can suspend ${SUSPENSIONS_PER_HOUR} people an hour.` },
+			openTeam,
+			{
+				text: `If ${by ? `@${by}` : 'they'} didn’t do this, someone else has their account. Remove it from the team.`
+			}
+		]
+	});
+}
+
+/** The team member an email is about, by account ID where they have no username. */
+interface OnTeam {
+	id: string;
+	username: string | null;
+}
+const teamName = ({ id, username }: OnTeam) => (username ? `@${username}` : id);
+const openTeam: EmailBlock = {
+	button: 'Open Team',
+	url: `${SITE_URL}/team`,
+	lead: 'Open Team:'
+};
+const notThisOwner = (username: string | null): EmailBlock => ({
+	text: `If ${username ? `@${username}` : 'they'} didn’t do this, someone else has an owner’s account. Take its address out of OWNER_EMAILS in Cloudflare.`
+});
+
+/** To every owner and admin, and who it is about: someone was given a role, or it ended. */
+export function roleEmail(
+	to: string,
+	who: OnTeam,
+	role: GivenRole,
+	by: string | null,
+	ended = false
+): Email {
+	const named = role === 'admin' ? 'an admin' : 'a moderator';
+	const heading = `Someone is ${ended ? 'no longer' : 'now'} ${named}`;
+	return designed(to, {
+		subject: `${APP_NAME}: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`,
+		preview: `${teamName(who)}, by ${byline(by)}.`,
+		heading,
+		blocks: [
+			{
+				facts: [
+					['Who', teamName(who)],
+					[ended ? 'Removed by' : 'Chosen by', byline(by)]
+				]
+			},
+			...(ended
+				? []
+				: [
+						{
+							text: `${teamName(who)} sets up 2-Factor Authentication in Account before it starts.`
+						}
+					]),
+			openTeam,
+			role === 'admin' ? notThisOwner(by) : notThem(by)
+		]
+	});
+}
+
+/** To every owner and admin: an owner cleared the second step of one who lost it. */
+export function stepResetEmail(to: string, who: OnTeam, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: 2-Factor Authentication was reset`,
+		preview: `${teamName(who)}’s, by ${byline(by)}.`,
+		heading: '2-Factor Authentication was reset',
+		blocks: [
+			{
+				facts: [
+					['Whose', teamName(who)],
+					['Reset by', byline(by)]
+				]
+			},
+			{ text: `${teamName(who)} signs in again and sets it up again in Account.` },
+			openTeam,
+			notThisOwner(by)
+		]
+	});
+}
+
+/** To every admin: one of them moved their second step to another authenticator app. */
+export function stepReplacedEmail(to: string, by: string | null): Email {
+	return designed(to, {
+		subject: `${APP_NAME}: an admin replaced their 2-Factor Authentication`,
+		preview: `${byline(by)} set up another authenticator app.`,
+		heading: 'An admin replaced their 2-Factor Authentication',
+		blocks: [{ facts: [['Admin', byline(by)]] }, openAccounts, notThem(by)]
 	});
 }
 
@@ -247,35 +479,57 @@ export function suspendedEmail(
 	});
 }
 
-/** An admin deleted the account, for a rule it broke or because its person asked. */
+/**
+ * An admin deleted the account, for a rule it broke or because its person asked: it is closed now
+ * and erased at `until`.
+ */
 export function deletedEmail(
 	to: string,
 	rule: ActReason | undefined,
 	reason: string,
-	reported: boolean
+	reported: boolean,
+	until: number
 ): Email {
 	const broken = rule && rule !== 'asked' ? rule : undefined;
+	const erased: [string, string] = ['Erased on', new Date(until).toUTCString()];
 	return designed(to, {
 		subject: `Your ${APP_NAME} account was deleted`,
 		preview: broken ? 'What happened, and how to ask us to look again.' : 'As you asked.',
 		heading: 'Your account was deleted',
 		blocks: broken
 			? [
-					{ text: `We deleted your ${APP_NAME} account, with everything saved to it.` },
 					{
-						facts: [
-							['Rule broken', ruleText(broken)],
-							['What happened', reason]
-						]
+						text: `Your ${APP_NAME} account is closed, and everything saved to it will be erased.`
 					},
+					{ facts: [['Rule broken', ruleText(broken)], ['What happened', reason], erased] },
 					lookAgain(reported)
 				]
 			: [
 					{
-						text: `We deleted your ${APP_NAME} account, with everything saved to it, as you asked.`
+						text: `Your ${APP_NAME} account is closed, as you asked, and everything saved to it will be erased.`
 					},
-					{ text: `If you didn’t ask for this, write to us at ${BRAND.supportEmail}.` }
+					{ facts: [erased] },
+					{
+						text: `If you didn’t ask for this, or want to keep it, write to ${BRAND.supportEmail} before then.`
+					}
 				]
+	});
+}
+
+/** An admin undid the deletion before the account was erased. */
+export function keptEmail(to: string): Email {
+	return designed(to, {
+		subject: `Your ${APP_NAME} account is open again`,
+		preview: 'You can sign in again.',
+		heading: 'Your account is open again',
+		blocks: [
+			{ text: 'We looked again and kept your account. You can sign in and use it as before.' },
+			{
+				text: 'Some things didn’t come back: your paid plan, scheduled games, rulings, alerts, notifications and slow game chat.'
+			},
+			{ text: 'Please set up again what you need.' },
+			{ button: 'Open the app', url: SITE_URL, lead: 'Open the app:' }
+		]
 	});
 }
 
@@ -343,8 +597,18 @@ function isLocal(url: URL): boolean {
  * `beta.grimbinder.com` (its workers.dev and per-deployment addresses), so the host name
  * can't tell a safe preview apart. A preview without the binding has no sign-in.
  */
-export function emailSender(env: EmailEnv, url: URL): EmailSender {
-	if (isLocal(url)) return new PreviewSender();
-	if (env.EMAIL && env.EMAIL_FROM) return new CloudflareSender(env.EMAIL, env.EMAIL_FROM);
+export function emailSender(env: EmailEnv & Partial<AccountEnv>, url: URL): EmailSender {
+	if (isLocal(url)) return counted(new PreviewSender(), env);
+	if (env.EMAIL && env.EMAIL_FROM)
+		return counted(new CloudflareSender(env.EMAIL, env.EMAIL_FROM), env);
 	return new NoSender();
 }
+
+/** Each email that went out is counted for the account it went to (usage/count.ts). */
+const counted = (sender: EmailSender, env: Partial<AccountEnv>): EmailSender => ({
+	delivery: sender.delivery,
+	async send(message) {
+		await sender.send(message);
+		if (env.DATA || env.ACCOUNT_EMAILS) countEmail(env as AccountEnv, message.to);
+	}
+});

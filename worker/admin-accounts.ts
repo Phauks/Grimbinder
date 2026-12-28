@@ -9,11 +9,16 @@ import {
 	type AdminAccountList,
 	type AdminAccountResponse
 } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
+import type { Closing } from '../src/lib/core/protocol/account/closing.ts';
+import { adminSignedOutEmail } from './account/email.ts';
 import { withGiverNames } from './account/gift-names.ts';
 import { directoryStub, userStub } from './account/objects.ts';
 import { getUser, type Env } from './account/routes.ts';
+import { emailAdmins } from './admin-emails.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
+import { endWatching } from './live-games.ts';
 import { reportBox } from './report-box.ts';
+import type { RoomEnv } from './room-env.ts';
 import { hasPlan } from './payments/providers.ts';
 
 /**
@@ -36,15 +41,16 @@ async function listAccounts(env: Env, url: URL): Promise<AdminAccount[]> {
 
 async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccount | null> {
 	const user = userStub(env, id);
-	const found = await user.profile();
-	if (!found) return null;
-	const profile = await withGiverNames(env, found);
+	const standing = await user.standing();
+	if (standing.state === 'gone') return null;
+	const profile = await withGiverNames(env, standing.user);
 	const [sessions, hasLook, credit, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
 		directoryStub(env)?.credit(id),
-		isAdminAccount(env, url, profile.email),
-		hasPlan(env, url, user)
+		isAdminAccount(env, url, profile),
+		// Closing it ended its plan, which the payment company may not have told us yet.
+		standing.state === 'open' && hasPlan(env, url, user)
 	]);
 	return {
 		id,
@@ -60,8 +66,18 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		admin,
 		pro,
 		...(profile.suspended && { suspended: profile.suspended }),
-		...(profile.given && { given: profile.given })
+		// With a code's name, which is only for admins.
+		...(profile.given && {
+			given: standing.user.given?.fromCode ? standing.user.given : profile.given
+		}),
+		...(standing.state === 'closed' && { closing: await namedClosing(env, standing.closing) })
 	};
+}
+
+/** With the admin's username of today in place of their account. */
+async function namedClosing(env: Env, { at, until, by, rule }: Closing) {
+	const admin = await userStub(env, by).profile();
+	return { at, until, by: admin?.username ?? null, ...(rule && { rule }) };
 }
 
 function answer(account: AdminAccount | null): Response {
@@ -76,7 +92,7 @@ function answer(account: AdminAccount | null): Response {
  */
 export async function handleAdminAccounts(
 	request: Request,
-	env: Env,
+	env: Env & RoomEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	if (url.pathname !== ADMIN_ACCOUNTS_API && !url.pathname.startsWith(`${ADMIN_ACCOUNTS_API}/`))
@@ -98,15 +114,32 @@ export async function handleAdminAccounts(
 	const target = parseAdminAccountPath(url.pathname);
 	if (!target) return text('Not found', 404);
 	const user = userStub(env, target.id);
-	if (!(await user.profile())) return text('Not found', 404);
+	const standing = await user.standing();
+	if (standing.state === 'gone') return text('Not found', 404);
+	const profile = standing.user;
 	if (target.action === 'sign-out' && request.method === 'POST') {
 		await user.endAllSessions();
+		await reportBox(env).addLog({
+			at: Date.now(),
+			admin: auth.userId,
+			action: 'signed-out',
+			account: target.id
+		});
+		// The quickest way to throw a thief out, and one a thief could use, so the admins hear.
+		if (await isAdminAccount(env, url, profile)) {
+			await endWatching(env, target.id);
+			await emailAdmins(env, url, (to) =>
+				adminSignedOutEmail(to, profile.username, auth.user.username)
+			);
+		}
 		return answer(await adminAccount(env, url, target.id));
 	}
 	if (target.action === 'record' && request.method === 'POST') {
 		const box = reportBox(env);
 		const [reports, acts] = await Promise.all([box.aboutAccount(target.id), box.log(target.id)]);
-		return Response.json({ reports, acts } satisfies AccountRecord, { headers: noStore });
+		// Opening its usage is in the admin log, but did nothing to it.
+		const done = acts.filter(({ action }) => action !== 'usage-seen');
+		return Response.json({ reports, acts: done } satisfies AccountRecord, { headers: noStore });
 	}
 	return text('Method not allowed', 405);
 }

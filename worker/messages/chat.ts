@@ -7,9 +7,18 @@ import { MESSAGE_PUSH_AGAIN_MS } from '../../src/lib/core/sync/message-push.ts';
 import {
 	LINES_PER_PAGE,
 	MESSAGE_TTL_MS,
+	type ChatHeading,
 	type ChatKind
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
-import { CHAT_TABLES, withDetails, type Row } from './chat-details.ts';
+import { ASIDE_TABLE, bringBack, dropAside } from '../set-aside.ts';
+import {
+	CHAT_TABLES,
+	dropLines,
+	dropPerson,
+	keepPerson,
+	withDetails,
+	type Row
+} from './chat-details.ts';
 import {
 	asSeen,
 	Comings,
@@ -20,6 +29,9 @@ import {
 	type CameWith,
 	type Sight
 } from './comings.ts';
+import { Layout, type Channel, type PlacedSection } from './layout.ts';
+import { summaryFor, type ChatSummary } from './summary.ts';
+import { Threads } from './threads.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -42,25 +54,16 @@ export const sightOf = ({ since, with: came }: ChatMember): Sight => ({
 	without: came?.leftOut ?? []
 });
 
-export interface Channel {
-	id: number;
-	/** Empty for none: the app then calls it by a name of its own. */
-	name: string;
-}
-
-/** A channel as one account's list shows it. */
-export interface ChannelSummary extends Channel {
-	unread: number;
-	muted: boolean;
-}
-
 export interface ChatInfo {
 	kind: ChatKind;
 	name: string;
 	/** A group's owner turned its chat off. */
 	off: boolean;
-	/** A group's channels, the first (0) first. Other chats have just that one. */
+	/** A group's channels in order, 0 its first. Other chats have just that one. */
 	channels: Channel[];
+	headings: ChatHeading[];
+	/** For a thread asked about: the channel its message is in; undefined when it has none. */
+	on?: number;
 	/** Empty for a group: its members are the group's own (worker/friends/group.ts). */
 	members: ChatMember[];
 }
@@ -73,6 +76,9 @@ export interface ChatInfo {
 export class AccountChatRoom extends DurableObject {
 	private readonly sql: SqlStorage;
 	private readonly comings: Comings;
+	/** A group's channels, and the headings they are under. */
+	private readonly layout: Layout;
+	private readonly threads: Threads;
 	private readonly typingPace = new TypingPace();
 	/** The names given lately, for the pace: a new one takes the line of the last with it. */
 	private namings: { by: string; at: number }[] = [];
@@ -81,12 +87,14 @@ export class AccountChatRoom extends DurableObject {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.comings = new Comings(this.sql);
+		this.layout = new Layout(this.sql);
+		this.threads = new Threads(this.sql);
 		this.createTables();
 	}
 
 	private createTables(): void {
 		this.comings.createTables();
-		this.sql.exec(CHAT_TABLES);
+		this.sql.exec(CHAT_TABLES + ASIDE_TABLE);
 	}
 
 	/**
@@ -217,7 +225,7 @@ export class AccountChatRoom extends DurableObject {
 			.exec<{ line: number }>("SELECT line FROM event WHERE kind = 'named'")
 			.toArray()
 			.map(({ line }) => line);
-		for (const line of lines) this.dropLines('id = ?', line);
+		for (const line of lines) dropLines(this.sql, 'id = ?', line);
 		return lines.map(String);
 	}
 
@@ -255,7 +263,8 @@ export class AccountChatRoom extends DurableObject {
 			});
 	}
 
-	async info(): Promise<ChatInfo | undefined> {
+	/** `channel`: the one asked about, a thread's below zero. */
+	async info(channel = 0): Promise<ChatInfo | undefined> {
 		const row = this.sql
 			.exec<{ kind: ChatKind; name: string; off: number }>('SELECT kind, name, off FROM info')
 			.toArray()[0];
@@ -264,46 +273,62 @@ export class AccountChatRoom extends DurableObject {
 		if (row.kind === 'several' && this.comings.tellOfHistory()) {
 			await this.happened('', Date.now(), { kind: 'history' });
 		}
+		const on = channel < 0 ? this.threads.on(-channel) : undefined;
 		return {
+			...(on === undefined ? {} : { on }),
 			kind: row.kind,
 			name: row.name,
 			off: row.off === 1,
-			channels: this.channels(),
+			channels: this.layout.channels(),
+			headings: this.layout.headings(),
 			members: this.members()
 		};
 	}
 
-	private channels(): Channel[] {
-		const named = this.sql
-			.exec<{ id: number; name: string }>('SELECT id, name FROM channel ORDER BY id')
-			.toArray();
-		return named[0]?.id === 0 ? named : [{ id: 0, name: '' }, ...named];
+	async addHeading(name: string, most: number): Promise<boolean> {
+		return this.layout.addHeading(name, most);
 	}
 
-	/** Adds a channel; undefined when there are `most` already. */
-	async addChannel(name: string, most: number): Promise<number | undefined> {
-		if (this.channels().length >= most) return undefined;
-		return this.sql
-			.exec<{ id: number }>('INSERT INTO channel (name) VALUES (?) RETURNING id', name)
-			.one().id;
+	async nameHeading(heading: number, name: string): Promise<void> {
+		this.layout.nameHeading(heading, name);
+	}
+
+	async deleteHeading(heading: number): Promise<void> {
+		this.layout.deleteHeading(heading);
+	}
+
+	async arrange(sections: PlacedSection[]): Promise<void> {
+		this.layout.arrange(sections);
+	}
+
+	async addChannel(name: string, most: number, voice?: boolean): Promise<number | undefined> {
+		return this.layout.addChannel(name, most, voice);
 	}
 
 	async nameChannel(channel: number, name: string): Promise<void> {
-		this.sql.exec(
-			`INSERT INTO channel (id, name) VALUES (?, ?)
-			ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
-			channel,
-			name
-		);
+		this.layout.nameChannel(channel, name);
 	}
 
-	/** A channel goes, with everything written in it. */
+	/** A channel goes, with everything written in it and in its threads. */
 	async deleteChannel(channel: number): Promise<void> {
-		this.dropLines('channel = ?', channel);
+		for (const one of [channel, ...this.threads.in(channel).map((root) => -root)]) {
+			dropLines(this.sql, 'channel = ?', one);
+			this.forgetReaders(one);
+		}
+		this.threads.sweep();
+		this.layout.deleteChannel(channel);
+	}
+
+	/** Nothing is kept of a thread once its last message is gone. */
+	private sweepThreads(): void {
+		for (const root of this.threads.sweep()) this.forgetReaders(-root);
+	}
+
+	/** What is kept of who read, muted or was notified of a channel or thread that is gone. */
+	private forgetReaders(channel: number): void {
 		for (const table of ['seen', 'mute', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
 		}
-		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
 	}
 
 	async mute(me: string, channel: number, on: boolean): Promise<void> {
@@ -328,7 +353,7 @@ export class AccountChatRoom extends DurableObject {
 
 	/**
 	 * Who a line in `channel` is to be pushed to: those in the chat who asked for it, don't mute
-	 * the channel, and weren't told of it since they last read it, or not for a while.
+	 * the channel (a thread's is its message's), and weren't told of it since they last read it, or not for a while.
 	 */
 	async toNotify(channel: number, now: number): Promise<string[]> {
 		return this.sql
@@ -337,10 +362,11 @@ export class AccountChatRoom extends DurableObject {
 				JOIN member ON member.id = notify.id AND member.state = 'in'
 				LEFT JOIN notified ON notified.id = notify.id AND notified.channel = ?1
 				LEFT JOIN seen ON seen.id = notify.id AND seen.channel = ?1
-				WHERE NOT EXISTS (SELECT 1 FROM mute WHERE mute.id = notify.id AND mute.channel = ?1)
+				WHERE NOT EXISTS (SELECT 1 FROM mute WHERE mute.id = notify.id AND mute.channel = ?3)
 				AND (notified.at IS NULL OR seen.at >= notified.at OR notified.at <= ?2)`,
 				channel,
-				now - MESSAGE_PUSH_AGAIN_MS
+				now - MESSAGE_PUSH_AGAIN_MS,
+				channel < 0 ? (this.threads.on(-channel) ?? channel) : channel
 			)
 			.toArray()
 			.map((row) => row.id);
@@ -447,83 +473,15 @@ export class AccountChatRoom extends DurableObject {
 		).map((line) => asSeen(line, sight));
 	}
 
-	/**
-	 * The chat as `me`'s list shows it, leaving out `hidden`'s lines: its newest line and which
-	 * channel that is in, and what is unread in each. In a channel they never opened, lines count
-	 * as unread from `since` on. A muted channel counts nothing, and its newest line shows only
-	 * when every channel is muted.
-	 */
-	async summary(
-		me: string,
-		hidden: string[],
-		sight: Sight,
-		since: number
-	): Promise<{
-		last?: ChatLine;
-		lastIn: number;
-		channels: ChannelSummary[];
-		knowsChannels: boolean;
-		notify: boolean;
-	}> {
-		// The ids as one JSON value: a statement takes only so many bound values.
-		const out = JSON.stringify(hidden);
-		const muted = new Set(
-			this.sql
-				.exec<{ channel: number }>('SELECT channel FROM mute WHERE id = ?', me)
-				.toArray()
-				.map(({ channel }) => channel)
+	/** The chat as `me`'s list shows it (summary.ts). */
+	async summary(me: string, hidden: string[], sight: Sight, since: number): Promise<ChatSummary> {
+		return summaryFor(
+			{ sql: this.sql, comings: this.comings, layout: this.layout, threads: this.threads },
+			me,
+			hidden,
+			sight,
+			since
 		);
-		const channels = this.channels().map(({ id, name }): ChannelSummary => {
-			this.sql.exec(
-				'INSERT OR IGNORE INTO seen (id, channel, at) VALUES (?, ?, ?)',
-				me,
-				id,
-				since - 1
-			);
-			if (muted.has(id)) return { id, name, unread: 0, muted: true };
-			const { n } = this.sql
-				.exec<{ n: number }>(
-					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
-					AND at > (SELECT at FROM seen WHERE id = ? AND channel = ?)
-					AND sender != ? AND sender NOT IN (SELECT value FROM json_each(?))`,
-					id,
-					...sightValues(sight),
-					me,
-					id,
-					me,
-					out
-				)
-				.one();
-			return { id, name, unread: n, muted: false };
-		});
-		const heard = channels.filter((channel) => !channel.muted);
-		const last = (heard.length ? heard : channels)
-			.flatMap(({ id: channel }) =>
-				this.sql
-					.exec<Row>(
-						`SELECT id, sender, text, at, reply_to FROM line
-						WHERE channel = ? AND ${IN_SIGHT} AND ${NOT_EVENT}
-						AND sender NOT IN (SELECT value FROM json_each(?))
-						ORDER BY id DESC LIMIT 1`,
-						channel,
-						...sightValues(sight),
-						out
-					)
-					.toArray()
-					.map((row) => ({ row, channel }))
-			)
-			.reduce<{ row: Row; channel: number } | undefined>(
-				(newest, one) => (newest && newest.row.id > one.row.id ? newest : one),
-				undefined
-			);
-		return {
-			...(last ? { last: asSeen(this.withDetails([last.row])[0], sight) } : {}),
-			lastIn: last?.channel ?? 0,
-			channels,
-			knowsChannels:
-				this.sql.exec('SELECT 1 FROM knows_channels WHERE id = ?', me).toArray().length > 0,
-			notify: this.sql.exec('SELECT 1 FROM notify WHERE id = ?', me).toArray().length > 0
-		};
 	}
 
 	/** Read a channel up to `at`; never back. */
@@ -553,6 +511,16 @@ export class AccountChatRoom extends DurableObject {
 		return this.typingPace.allows(me, now, stop);
 	}
 
+	/**
+	 * The message that the thread `channel` is on, as it is now, and the channel that is in;
+	 * undefined for a channel, and once the message is deleted.
+	 */
+	async root(channel: number): Promise<{ line: ChatLine; on: number } | undefined> {
+		const on = channel < 0 ? this.threads.on(-channel) : undefined;
+		const line = on === undefined ? undefined : this.line(on, -channel);
+		return line && { line, on: on! };
+	}
+
 	/** Adds a line, with what it leads to if it is a card; undefined when its sender has just sent too many. */
 	async send(
 		me: string,
@@ -564,6 +532,7 @@ export class AccountChatRoom extends DurableObject {
 	): Promise<ChatLine | undefined> {
 		if (this.tooFast(me, now)) return undefined;
 		const id = await this.addLine(me, text, now, replyTo ?? null, channel);
+		if (channel < 0) this.threads.written(-channel, this.threads.on(-channel) ?? 0, now);
 		if (card) {
 			this.sql.exec(
 				'INSERT INTO card (line, kind, target) VALUES (?, ?, ?)',
@@ -660,7 +629,8 @@ export class AccountChatRoom extends DurableObject {
 	async deleteLine(me: string, channel: number, id: number, any: boolean): Promise<boolean> {
 		const line = this.message(channel, id);
 		if (!line || (line.from !== me && !any)) return false;
-		this.dropLines('id = ?', id);
+		dropLines(this.sql, 'id = ?', id);
+		if (channel < 0) this.sweepThreads();
 		return true;
 	}
 
@@ -715,17 +685,6 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(channel, id);
 	}
 
-	/** Deletes the lines `where` holds for, with everything kept about them. */
-	private dropLines(where: string, value: SqlStorageValue): void {
-		for (const table of ['version', 'reaction', 'pin', 'card', 'event', 'event_who']) {
-			this.sql.exec(
-				`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`,
-				value
-			);
-		}
-		this.sql.exec(`DELETE FROM line WHERE ${where}`, value);
-	}
-
 	/** What `me` wrote and reacted, for "Download my data". */
 	async sentBy(me: string): Promise<{
 		lines: (ChatLine & { channel: string; target?: string })[];
@@ -734,8 +693,9 @@ export class AccountChatRoom extends DurableObject {
 	}> {
 		const rows = this.sql
 			.exec<Row & { channel: string; target: string | null }>(
-				`SELECT line.id, sender, text, at, reply_to, COALESCE(channel.name, '') AS channel, target
-				FROM line LEFT JOIN channel ON channel.id = line.channel
+				`SELECT line.id, sender, text, line.at, reply_to, COALESCE(channel.name, '') AS channel,
+				target FROM line LEFT JOIN thread ON thread.root = -line.channel
+				LEFT JOIN channel ON channel.id = COALESCE(thread.channel, line.channel)
 				LEFT JOIN card ON card.line = line.id
 				WHERE sender = ? AND line.${NOT_EVENT} ORDER BY line.id`,
 				me
@@ -756,16 +716,22 @@ export class AccountChatRoom extends DurableObject {
 		return { lines, reactions, events: this.comings.about(me) };
 	}
 
+	/** An admin closed `id`'s account: what `forget` deletes goes, until `on` brings it back. */
+	async show(id: string, on: boolean): Promise<void> {
+		if (on) {
+			bringBack(this.sql, id);
+			await this.alarm();
+		} else {
+			keepPerson(this.sql, id);
+			dropPerson(this.sql, this.comings, id);
+		}
+	}
+
 	/** `id`'s account was deleted: everything they wrote goes. Returns who is left. */
 	async forget(id: string): Promise<ChatMember[]> {
-		this.dropLines('sender = ?', id);
-		for (const line of this.comings.forget(id)) this.dropLines('id = ?', line);
-		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
-		const tables = ['seen', 'mute', 'knows_channels', 'notify', 'notified', 'member', 'ruler'];
-		for (const table of tables) {
-			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
-		}
-		this.sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);
+		dropAside(this.sql, id);
+		dropPerson(this.sql, this.comings, id);
+		this.sweepThreads();
 		return (await this.info())?.members ?? [];
 	}
 
@@ -779,7 +745,8 @@ export class AccountChatRoom extends DurableObject {
 	/** Lines go a year after they were sent (MESSAGE_TTL_MS), swept at most once a day. */
 	override async alarm(): Promise<void> {
 		const now = Date.now();
-		this.dropLines('at <= ?', now - MESSAGE_TTL_MS);
+		dropLines(this.sql, 'at <= ?', now - MESSAGE_TTL_MS);
+		this.sweepThreads();
 		const oldest = this.sql.exec<{ at: number | null }>('SELECT MIN(at) AS at FROM line').one().at;
 		if (oldest !== null) {
 			await this.ctx.storage.setAlarm(Math.max(oldest + MESSAGE_TTL_MS, now + DAY_MS));

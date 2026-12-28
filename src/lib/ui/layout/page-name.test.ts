@@ -10,7 +10,6 @@ const ONE_THING = [
 	// Something someone made, a person, a group or a game.
 	'src/lib/features/forum/PostPage.svelte',
 	'src/lib/features/friends/ProfilePage.svelte',
-	'src/lib/features/groups/GroupPage.svelte',
 	'src/lib/features/news/NewsPostPage.svelte',
 	'src/lib/features/player/PlayerView.svelte',
 	'src/lib/features/public-games/PublicGamePage.svelte',
@@ -23,6 +22,8 @@ const ONE_THING = [
 	'src/routes/vote/+page.svelte',
 	// The way back, to the page above it.
 	'src/lib/features/account/ApiKeysPage.svelte',
+	'src/lib/features/codes/CodeEditor.svelte',
+	'src/lib/features/downloads/OlderPage.svelte',
 	'src/lib/features/library/LanguagesPage.svelte',
 	'src/lib/features/workshop/GameCategoryPage.svelte',
 	'src/lib/features/workshop/KindCategoryPage.svelte',

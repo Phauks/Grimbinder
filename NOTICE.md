@@ -27,6 +27,10 @@ The licence gives no right to use the names "The Midnight Saloon", "Midnight Sal
 
 If you run or share a changed version, give it your own name and icons. They are all set in `src/lib/core/brand.ts`, and [docs/RENAME.md](docs/RENAME.md) has the steps. You may always say truthfully that yours is based on this project.
 
+## Not covered: the Windows and Apple logos
+
+The Downloads page marks each file with the logo of the system it is for (`src/lib/features/downloads/SystemIcon.svelte`, `src/lib/assets/windows-logo.svg`). They are trademarks of Microsoft and Apple. This project isn't affiliated with either.
+
 ## Not covered: what people make with the app
 
 Games, scripts, characters, pictures, sounds and anything else people make or publish in the Workshop belong to whoever made them, under the terms they choose. Using the app doesn't put your work under this licence.

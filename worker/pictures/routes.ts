@@ -156,7 +156,10 @@ async function pictureByLink(request: Request, env: PictureRoutesEnv, url: URL):
 		undefined,
 		account ? await accountById(env, account) : undefined
 	);
-	return id === undefined ? text('Full', 503) : reply(id);
+	if (id === undefined) return text('Full', 503);
+	// Its report alone: the account must not read in its data that an admin is looking.
+	await box.addLog({ at: Date.now(), admin: auth.userId, action: 'picture-opened', report: id });
+	return reply(id);
 }
 
 const LOGGED = {
@@ -197,7 +200,8 @@ async function adminPicture(
 	// say, whatever was sent.
 	const rule = { allow: undefined, remove: body?.rule, 'child-abuse': 'sexual' as const }[decision];
 	const now = Date.now();
-	const { account, sender } = (await box.answering(report)) ?? {};
+	const answering = await box.answering(report);
+	const [account, sender] = [answering?.about?.account, answering?.sender];
 	const user =
 		account && decision === 'child-abuse' ? await userStub(env, account).profile() : undefined;
 	const hash = await box.decidePicture(report, decision, now, {

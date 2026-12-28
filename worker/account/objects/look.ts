@@ -52,11 +52,17 @@ export function sharesRating(sql: SqlStorage): boolean {
 	return item?.shareRating === true;
 }
 
-export function readLook(sql: SqlStorage, adult: boolean): AccountLook {
+/** Nothing for an account that is closed or gone (`user` is undefined). */
+export function readLook(sql: SqlStorage, user: { adult: boolean } | undefined): AccountLook {
+	if (!user) return { ...readSharedLook(undefined), adult: false };
 	const row = profileDoc(sql);
 	const item = row && (JSON.parse(row.body) as { item?: unknown } | null)?.item;
 	const picture = pictureDoc(sql)?.rev;
-	return { ...readSharedLook(item), adult, ...(picture === undefined ? {} : { picture }) };
+	return {
+		...readSharedLook(item),
+		adult: user.adult,
+		...(picture === undefined ? {} : { picture })
+	};
 }
 
 /** What a person wrote in their Profile (features/player/player-settings.svelte.ts). */

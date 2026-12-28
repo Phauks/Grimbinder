@@ -3,6 +3,7 @@ import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
 import type {
 	WorkshopDownload,
 	WorkshopItem,
+	WorkshopKind,
 	WorkshopMine,
 	WorkshopPage,
 	WorkshopPublishRequest,
@@ -29,6 +30,7 @@ import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 import type { CreditOnAccount, FoundAccount } from './workshop-credited.ts';
+import type { NamedItem } from './workshop-written.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
 import type { CreditAnswer, CreditedAccount } from '../src/lib/core/workshop/credited-accounts.ts';
 import type { Named } from './workshop-people.ts';
@@ -64,6 +66,25 @@ export interface WorkshopWritten {
 	countedAchievements: Counted & { sets: CountedSets };
 }
 
+/** An item someone works on: its author, their team, or a collaborator who accepted. */
+export interface WorksOn {
+	kind: WorkshopKind;
+	/** Its newest version, a beta that waits for its release or not. */
+	newest: number;
+	/** Whether anyone else works on it too. */
+	others: boolean;
+	/** Whether they may take it down. */
+	manages: boolean;
+	/** It is theirs: they run the call of its people. */
+	author: boolean;
+}
+
+/** The items whose drafts an account's closing or deletion touches (workshop-closed.ts). */
+export interface ItemsWithDrafts {
+	own: string[];
+	others: string[];
+}
+
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
@@ -72,6 +93,8 @@ export interface WorkshopApi {
 	/** Other makers' games and script sites; missing from an older data Worker. */
 	outside(): Promise<WorkshopOutside>;
 	opens(id: string, reader: Reader): Promise<boolean>;
+	/** What `account` works on it as; undefined for anyone else. Missing from an older data Worker. */
+	worksOn(account: string, id: string): Promise<WorksOn | undefined>;
 	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
 	download(
 		id: string,
@@ -98,6 +121,8 @@ export interface WorkshopApi {
 	): Promise<WorkshopPublishResult>;
 	credited(id: string, account: string): Promise<CreditedAccount[]>;
 	bytesOf(account: string): Promise<number>;
+	/** What every account's items hold, those that hold anything. */
+	bytesByAuthor(): Promise<[author: string, bytes: number][]>;
 	whoseRoom(change: TakesRoom): Promise<string | undefined>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
 	uncredit(id: string, name: string): Promise<boolean>;
@@ -158,6 +183,8 @@ export interface WorkshopApi {
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	pick(id: string, picked: boolean): Promise<boolean>;
+	/** These items' names and owners, hidden ones too, for the admin log; without those gone. */
+	named(ids: string[]): Promise<NamedItem[]>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
 	/** The account has this username now. */
 	renamed(account: string, name: string): Promise<void>;
@@ -188,5 +215,9 @@ export interface WorkshopApi {
 		now: number
 	): Promise<PeopleResult>;
 	answer(account: string, answer: InvitationAnswer | CreditAnswer): Promise<boolean>;
+	/** Missing from an older data Worker. */
+	itemsWithDrafts(account: string): Promise<ItemsWithDrafts>;
+	/** Takes what a closed account did here away, or brings it back (workshop-closed.ts). */
+	show(account: string, on: boolean): Promise<void>;
 	forget(account: string): Promise<void>;
 }

@@ -262,7 +262,8 @@
 	/** Its plan, and until when if that was given to it free. */
 	function typeOf(given: GivenPlan | undefined): string {
 		const type = accountType({
-			admin: account.admin || account.secondStep !== undefined,
+			admin: account.adminAccount,
+			moderator: account.moderator !== undefined,
 			pro: account.pro
 		});
 		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
@@ -312,6 +313,13 @@
 				{#if PLANS_OPEN || account.admin || account.user?.onPlan}
 					<SubscriptionCard />
 				{/if}
+				<PageSection title={t('codes.useRows')} card>
+					<SettingRow label={t('codes.useRow')} description={t('codes.useRowLine')}>
+						{#snippet control()}<Button variant="quiet" href={resolve('/code')}
+								>{t('codes.open')}</Button
+							>{/snippet}
+					</SettingRow>
+				</PageSection>
 				<PageSection title={t('account.you.signingIn')} card>
 					<div class="rows">
 						<SettingRow

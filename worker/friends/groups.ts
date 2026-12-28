@@ -40,7 +40,8 @@ import {
 import { MAX_INVITE_TITLE } from '../../src/lib/core/protocol/friends/friends-protocol.ts';
 import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
-import { isSuspended } from '../account/objects.ts';
+import type { Closing } from '../../src/lib/core/protocol/account/closing.ts';
+import { directoryStub, isSuspended } from '../account/objects.ts';
 import { getRequester, readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup, GroupInfo } from './group.ts';
@@ -53,6 +54,7 @@ import { handlePolls } from './poll-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 import { refuseWords } from '../stopped-words.ts';
+import { lookAgainFor } from '../voice-channel/look.ts';
 
 /** A group by its code: the shared data Worker's when bound, else this Worker's own. */
 export function friendGroup(
@@ -128,6 +130,10 @@ async function memberView(
 	};
 }
 
+/** Whether an admin has it closed: it leaves everyone's list, and may come back to it. */
+const isClosed = async (group: DurableObjectStub<FriendGroup>): Promise<boolean> =>
+	(await group.standing())?.closing !== undefined;
+
 /** The account's groups, oldest first, then those it asked to join; one gone is forgotten. */
 export async function accountGroups(env: FriendsEnv, accountId: string): Promise<GroupSummary[]> {
 	const book = friendBook(env, accountId);
@@ -137,6 +143,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 		...inGroups.map(async (code): Promise<GroupSummary | undefined> => {
 			const group = friendGroup(env, code);
 			const info = await group.info();
+			if (!info && (await isClosed(group))) return undefined;
 			if (!info || !(await group.isMember(accountId))) {
 				await book.dropGroup(code);
 				return undefined;
@@ -152,6 +159,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 				await book.addGroup(code, now);
 				return memberView(env, accountId, code, info, now);
 			}
+			if (!info && (await isClosed(group))) return undefined;
 			if (!info || !(await group.hasAsked(accountId))) {
 				await book.dropGroup(code);
 				return undefined;
@@ -293,13 +301,36 @@ export async function eraseGroup(env: FriendsEnv, code: string): Promise<void> {
 	const members = await group.erase();
 	await leaveDiscord(env, code);
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
+	await directoryStub(env)?.endClosing('group', code);
+	await Promise.all(members.map((id) => lookAgainFor(env, id)));
+}
+
+/** An admin closes it: its games leave everyone's lists, and it is erased at `closing.until`. */
+export async function closeGroup(env: FriendsEnv, code: string, closing: Closing): Promise<void> {
+	const directory = directoryStub(env);
+	if (!directory) throw new Error('No list to erase the group from');
+	const group = friendGroup(env, code);
+	const { until } = await group.close(closing);
+	// Whatever breaks off after this, it is erased that night.
+	await directory.close('group', code, until);
+	await unlistFromGroup(env, code);
+	const members = await group.members();
+	await Promise.all(members.map((id) => lookAgainFor(env, id)));
+	await tellDiscord(env, [code]);
+}
+
+export async function reopenGroup(env: FriendsEnv, code: string): Promise<void> {
+	await friendGroup(env, code).reopen();
+	await directoryStub(env)?.endClosing('group', code);
+	await tellDiscord(env, [code]);
 }
 
 /** Leaving: an owner's group goes to the member in it longest, or is deleted with nobody left. */
 async function leave(env: FriendsEnv, accountId: string, code: string): Promise<void> {
 	const group = friendGroup(env, code);
-	const info = await group.info();
-	if (info?.owner === accountId && !(await group.handOver(accountId))) return eraseGroup(env, code);
+	const held = await group.standing();
+	if (held?.info.owner === accountId && !(await group.handOver(accountId)))
+		return eraseGroup(env, code);
 	// Leaving, or cancelling a request to join.
 	await dropLicenses(env, code, [accountId]);
 	await group.leave(accountId);
@@ -308,6 +339,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	await leaveDiscord(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
+	await lookAgainFor(env, accountId);
 }
 
 /** Called when an account is deleted: it leaves every group, and its own go to someone else. */
@@ -463,6 +495,8 @@ export async function handleGroups(
 			if (!(await friendGroup(env, code).handOver(accountId, body.id))) {
 				return fail(404, 'Not found');
 			}
+			// Whoever runs the group's calls changed.
+			await Promise.all([accountId, body.id].map((id) => lookAgainFor(env, id)));
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_MEMBERS_API:
@@ -483,6 +517,7 @@ export async function handleGroups(
 				await unlistFromGroup(env, code, other);
 				await leaveDiscord(env, code, other);
 				await friendBook(env, other).dropGroup(code);
+				await lookAgainFor(env, other);
 			}
 			// The owner may hold one too.
 			if (path === GROUP_LICENSE_API && typeof body?.id === 'string') {

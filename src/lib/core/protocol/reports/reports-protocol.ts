@@ -11,9 +11,10 @@
  *   DELETE /api/reports/<id>/message (admin)                      -> 204, deletes the message
  *   GET    /api/reports/<id>/game    (admin, or its sender)       -> 200 the game file
  *
- * Triage needs a signed-in admin, one whose sign-in email is in the ADMIN_EMAILS secret
+ * Triage needs a signed-in admin, one on the team (admin/team-protocol.ts)
  * (Trevor, 2026-10-22: no admin key, admin is inherent by user type); otherwise it answers 404.
- * Any other signed-in account reads its own. Kinds that ask something of the app are sent here too
+ * A moderator reads those about what people wrote or showed (worker/moderator.ts), any other
+ * signed-in account its own. Kinds that ask something of the app are sent here too
  * when they are kept private, and read on the forum's App requests board (Trevor, 2026-12-25;
  * worker/requests.ts).
  */
@@ -115,12 +116,19 @@ export const MAX_REPORT_BYTES = 4 * (REPORT_LIMITS.script + REPORT_LIMITS.game);
 
 /** In place of a line's id in a `MessageRef`: the name of the channel, or of the chat itself. */
 export const CHANNEL_NAME_LINE = 'name';
+/** The same for a heading of a group, its chat the group's: this, then the heading's number. */
+export const headingLine = (heading: number): string => `heading-${heading}`;
+/** The heading a `MessageRef`'s line names; undefined for any other line. */
+export function headingOfLine(line: string): number | undefined {
+	const found = /^heading-([1-9]\d{0,8})$/.exec(line);
+	return found ? Number(found[1]) : undefined;
+}
 /** What a group's poll has for its chat in a `MessageRef`: this, then the group's code. */
 export const POLL_CHAT = 'poll-';
 
 /**
  * A message between accounts (features/messages), as its chat counts it, or a channel's or chat's name
- * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line),
+ * (CHANNEL_NAME_LINE in place of the line) or a heading's (headingLine), or a group's poll (POLL_CHAT, its number the line),
  * or a post or reply in the forum (core/forum/forum.ts `forumLine`).
  */
 export interface MessageRef {
@@ -141,6 +149,8 @@ export interface ReportTarget {
 	id: string;
 	/** Someone in that game rather than the game: their seat, their member id or STORYTELLER. */
 	person?: string;
+	/** The item's unpublished draft (core/drafts/), from someone who works on it. */
+	draft?: true;
 }
 
 /** What a report turned out to be about; a post comes from the words reported (`MessageRef`). */
@@ -149,20 +159,28 @@ export type ReportSubjectKind = ReportTargetKind | 'post';
 /** What a listed report is about, for the admins. */
 export interface ReportSubject {
 	kind: ReportSubjectKind;
+	/** Empty for an account a moderator reads about. */
 	id: string;
 	/** Its name when the report came; empty when it has none. */
 	name: string;
+	/** An item's draft: the report has a copy of it as it was then (`reportDraftPath`). */
+	draft?: true;
 	/**
 	 * The account it is, or that answers for it: a group's owner, a game's host. Left out when
 	 * nobody signed in does, or that account is gone.
 	 */
 	account?: {
-		id: string;
+		/** Not for a moderator, like the two after the username. */
+		id?: string;
 		username?: string;
-		createdAt: number;
+		createdAt?: number;
 		/** Reports about the same account from before this one. */
-		earlier: number;
+		earlier?: number;
+		/** An admin deleted it, and Accounts can still keep it. */
+		closed?: true;
 	};
+	/** A group an admin deleted, until it is erased at this time. */
+	closed?: number;
 }
 
 /**
@@ -178,12 +196,14 @@ export const RECORDING_CHAT = 'recording';
 export const STREAM_CHAT = 'stream';
 
 /** What a `MessageRef` names, when it isn't a message. */
-export type ReportedThing = 'channel' | 'chat' | 'poll' | 'post' | 'recording' | 'stream';
+export type ReportedThing =
+	'channel' | 'heading' | 'chat' | 'poll' | 'post' | 'recording' | 'stream';
 export function reportedThing({ chat, line }: MessageRef): ReportedThing | undefined {
 	if (chat === FORUM_CHAT) return 'post';
 	if (chat === STREAM_CHAT) return 'stream';
 	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
+	if (headingOfLine(line) !== undefined) return 'heading';
 	if (line !== CHANNEL_NAME_LINE) return undefined;
 	return groupOfChat(chat) === undefined ? 'chat' : 'channel';
 }
@@ -249,6 +269,8 @@ export interface Report extends Omit<
 	message?: { text: string; deleted?: true; about?: ReportedThing };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
+	/** A moderator sent it to the admins. */
+	forAdmins?: true;
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */
@@ -256,6 +278,8 @@ export interface ReportList {
 	reports: Report[];
 	/** The reader may triage (status, delete, admins). */
 	admin: boolean;
+	/** The reader is a moderator: the reports not `mine` are theirs to answer. */
+	moderator?: true;
 }
 
 export interface CreatedReport {
@@ -336,12 +360,17 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 }
 
 function parseTarget(value: unknown): ReportTarget | undefined {
-	const { kind, id, person } = value as Record<string, unknown>;
+	const { kind, id, person, draft } = value as Record<string, unknown>;
 	const short = (text: unknown): text is string =>
 		typeof text === 'string' && text !== '' && text.length <= 80;
 	if (!(REPORT_TARGETS as readonly unknown[]).includes(kind) || !short(id)) return undefined;
 	if (person !== undefined && !short(person)) return undefined;
-	return { kind: kind as ReportTargetKind, id, ...(person === undefined ? {} : { person }) };
+	return {
+		kind: kind as ReportTargetKind,
+		id,
+		...(person === undefined ? {} : { person }),
+		...(kind === 'item' && draft === true ? { draft } : {})
+	};
 }
 
 /** A send id as the app makes them: a random UUID, or other short letters, digits and dashes. */
@@ -391,6 +420,17 @@ export function reportGamePath(id: number): string {
 /** `/api/reports/<id>/game` -> id, else undefined. */
 export function parseReportGamePath(pathname: string): number | undefined {
 	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/game$/);
+	return match ? Number(match[1]) : undefined;
+}
+
+/** Where the copy of a reported draft is read, by admins alone: it is several people's words. */
+export function reportDraftPath(id: number): string {
+	return `${REPORTS_API}/${id}/draft`;
+}
+
+/** `/api/reports/<id>/draft` -> id, else undefined. */
+export function parseReportDraftPath(pathname: string): number | undefined {
+	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/draft$/);
 	return match ? Number(match[1]) : undefined;
 }
 

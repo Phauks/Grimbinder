@@ -16,6 +16,8 @@
 		cardOver: (line: ChatLine) => boolean;
 		/** The line, for the admins to delete, in a report of it. */
 		refOf: (line: ChatLine) => MessageRef;
+		/** Opens the thread on a line; none where lines have no threads. */
+		onThread?: (line: ChatLine) => void;
 		/** A line that isn't a message (`ChatLine.event`). */
 		event?: Snippet<[ChatLine]>;
 	}
@@ -25,7 +27,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { RowPerson } from '#lib/core/protocol/friends/friends-protocol.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
-	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+	import { replyCount, type ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
@@ -127,6 +129,7 @@
 	const pins = $derived([...(chat.pins ?? lines.filter((line) => line.pinned))].reverse());
 	/** The line a reply's quote just went to, marked for a moment. */
 	let found = $state<string>();
+	let foundTimer: ReturnType<typeof setTimeout> | undefined;
 	let list = $state<HTMLOListElement>();
 
 	const nameOf = (id: string) => speakerName(call, id);
@@ -381,9 +384,9 @@
 		if (!line) return;
 		line.scrollIntoView({ block: 'center' });
 		found = id;
-		setTimeout(() => {
-			if (found === id) found = undefined;
-		}, 1500);
+		// Going there again starts its moment again.
+		clearTimeout(foundTimer);
+		foundTimer = setTimeout(() => (found = undefined), 1500);
 	}
 </script>
 
@@ -448,6 +451,7 @@
 					}}
 					onToggle={(l, emoji, on) => call.react(l.id, emoji, on)}
 					onReply={reply}
+					onThread={kept?.onThread}
 					onPin={pin}
 					onEdit={edit}
 					onHistory={history}
@@ -505,6 +509,17 @@
 			{#if chat.canSend}
 				<Button icon="reply" align="start" onclick={() => reply(line)}
 					>{t('voice.chat.reply')}</Button
+				>
+			{/if}
+			{#if kept?.onThread}
+				<Button
+					icon="reply"
+					align="start"
+					disabled={!chat.canSend && !replyCount(line)}
+					onclick={() => {
+						actionsOpen = false;
+						kept.onThread?.(line);
+					}}>{t('voice.chat.inThread')}</Button
 				>
 			{/if}
 			<Button

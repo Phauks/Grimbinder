@@ -1,6 +1,11 @@
 import { MAINTENANCE_HEADER, readMaintenance } from '#lib/core/maintenance/maintenance.ts';
+import { adminCode, refusalOf } from '#lib/features/account/admin-code.svelte.ts';
 import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
+import {
+	MODERATOR_ACT_API,
+	type ModeratorAct
+} from '#lib/core/protocol/admin/moderator-protocol.ts';
 import {
 	ADMIN_GROUPS_API,
 	type AdminGroup,
@@ -15,16 +20,24 @@ import {
 	type AdminLog
 } from '#lib/core/protocol/admin/act-protocol.ts';
 
-const post = (path: string, body: unknown) =>
+export const post = (path: string, body: unknown) =>
 	fetchWithTimeout(path, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(body)
 	});
 
-/** Does it; throws with the server's words when it can't be done. */
-export async function act(request: ActRequest): Promise<ActDone> {
-	const response = await post(ADMIN_ACT_API, request);
+/** Does it, with the code a deletion wants; throws with the server's words when it can't be done. */
+export async function act(request: ActRequest, code?: string): Promise<ActDone> {
+	const response = await post(ADMIN_ACT_API, { ...request, code });
+	if (!response.ok) throw await refusalOf(response);
+	if (code) adminCode.taken();
+	return (await response.json()) as ActDone;
+}
+
+/** What a moderator does about a report; throws as `act` does. */
+export async function moderate(request: ModeratorAct): Promise<ActDone> {
+	const response = await post(MODERATOR_ACT_API, request);
 	if (!response.ok) throw new Error(await response.text());
 	return (await response.json()) as ActDone;
 }

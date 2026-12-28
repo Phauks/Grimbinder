@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { isIos, type InstallRoute } from '#lib/core/install/install-route.ts';
-	import { appFilePath, type ComputerSystem } from '#lib/core/protocol/app-files.ts';
 	import { UPLOAD_SHARE, uploadFor } from '#lib/core/sync/call-upload.ts';
 	import { megabytes } from './megabytes.ts';
 	import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
@@ -13,41 +12,32 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import {
-		aboutInstaller,
-		downloadInstaller,
-		olderVersions,
-		type Installer
-	} from '#lib/ui/installer.ts';
-	import { appDownloaded } from '#lib/ui/app-here.ts';
+	import { aboutInstaller, type Installer } from '#lib/ui/installer.ts';
 	import { ownApp } from '#lib/ui/own-app.ts';
 	import ComparisonTable, {
 		SOON,
 		type ComparisonGroup,
 		type ComparisonRow
 	} from '#lib/ui/table/ComparisonTable.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DownloadPicture from './DownloadPicture.svelte';
 	import type { Kept, PastVersion } from './kept.ts';
+	import OpenIt from './OpenIt.svelte';
+	import { newestFiles, readOlder, thisSystem } from './ours.ts';
 	import Versions from './Versions.svelte';
+	import SupportedSystems from './SupportedSystems.svelte';
 
 	/**
 	 * Downloads: the web app and the desktop app side by side, what differs first (Trevor,
 	 * 2026-12-26: "we do not properly delineate the difference in features between the PWA and the
-	 * installed app"), each with a picture and one button. Every version and checksum is under
-	 * them on the page. The browser's install comes first, as it has the notifications and room
-	 * links; our own app (plan M205) is for hosts (Trevor picked "Browser install first, app for
-	 * hosts").
+	 * installed app"), each with a picture and one button. The newest files and their checksums are
+	 * under them, and older versions on a page of their own. The browser's install comes first, as
+	 * it has the notifications and room links; our own app (plan M205) is for hosts (Trevor picked
+	 * "Browser install first, app for hosts").
 	 */
 	type Device = 'ios' | 'android' | 'computer';
 
 	const words = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
-	/** This computer's system, from its browser. */
-	function thisSystem(): ComputerSystem {
-		if (/Windows/.test(navigator.userAgent)) return 'windows';
-		return /Mac OS X|Macintosh/.test(navigator.userAgent) ? 'mac' : 'linux';
-	}
 	const computer = thisPlatform() === 'desktop';
 	const device: Device = computer ? 'computer' : isIos(thisBrowser()) ? 'ios' : 'android';
 	const system = thisSystem();
@@ -104,54 +94,15 @@
 		}
 	];
 
-	const APP_ROWS = {
-		windows: { name: 'downloads.windows', short: 'downloads.windows', file: 'downloads.exe' },
-		'windows-zip': {
-			name: 'downloads.zipName',
-			short: 'downloads.zipWindows',
-			file: 'downloads.zip'
-		},
-		mac: { name: 'downloads.macName', short: 'downloads.macName', file: 'downloads.dmg' },
-		linux: { name: 'downloads.linux', short: 'downloads.linuxShort', file: 'downloads.deb' }
-	} as const;
-	type AppRow = keyof typeof APP_ROWS;
-	const appRow = (id: AppRow, version?: string): Kept => ({
-		path: appFilePath(id, version),
-		system: id === 'windows-zip' ? 'windows' : id,
-		name: words(APP_ROWS[id].name),
-		short: APP_ROWS[id].short,
-		file: APP_ROWS[id].file,
-		get: async () => {
-			const got = await downloadInstaller(appFilePath(id, version));
-			if (got) appDownloaded();
-			return got;
-		},
-		testid: `download-app-${id}`
-	});
-	/** This computer's first. */
-	const APP_ORDER = (Object.keys(APP_ROWS) as AppRow[]).toSorted(
-		(a, b) => Number(b.startsWith(system)) - Number(a.startsWith(system))
-	);
-	const appFiles = APP_ORDER.map((id) => appRow(id));
+	const appFiles = newestFiles();
 	const forHosts = appFiles[0];
 	const zip = system === 'windows' ? appFiles[1] : undefined;
 
 	let past = $state<PastVersion[]>([]);
-	async function readOlder(): Promise<void> {
-		past = (await olderVersions()).map(({ version, at, files: kept }) => ({
-			version,
-			at,
-			files: APP_ORDER.flatMap((id) => {
-				const one = kept.find(({ file }) => file === id);
-				return one ? [{ ...appRow(id, version), size: one.size, hash: one.hash }] : [];
-			})
-		}));
-	}
-
 	let about = $state<Record<string, Installer>>({});
 	onMount(() => {
 		if (!computer) return;
-		void readOlder();
+		void readOlder().then((older) => (past = older ?? []));
 		for (const { path } of appFiles) void aboutInstaller(path).then((said) => (about[path] = said));
 	});
 	/** "Version 1.0.7 · 9.8 MB · .exe file", as much of it as the server has said. */
@@ -163,16 +114,12 @@
 	}
 
 	let byHand = $state(false);
-	let opening = $state(false);
+	let openIt = $state<OpenIt>();
+	const download = (file: Kept) => openIt?.download(file);
 
 	function install(): void {
 		if (installApp.route) installApp.start();
 		else byHand = true;
-	}
-
-	async function download(file: Kept): Promise<void> {
-		if (await file.get()) opening = true;
-		else toast(t('downloads.cantGet'));
 	}
 </script>
 
@@ -235,6 +182,7 @@
 			>
 		{/each}
 	</div>
+	<SupportedSystems />
 	{#if computer}
 		<Versions {appFiles} {past} {about} {download} />
 	{/if}
@@ -252,13 +200,7 @@
 	<p>{t(system === 'mac' ? 'downloads.byHandMac' : 'downloads.byHand')}</p>
 </Dialog>
 
-<Dialog bind:open={opening} title={t('downloads.opening')}>
-	<ol>
-		<li>{t('downloads.openFile')}</li>
-		{#if system !== 'linux'}<li>{t(`voice.mine.first.${system}`)}</li>{/if}
-		<li>{t('downloads.then')}</li>
-	</ol>
-</Dialog>
+<OpenIt bind:this={openIt} />
 
 <style>
 	.way {
@@ -283,12 +225,6 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-2);
-	}
-	ol {
-		display: grid;
-		gap: var(--space-2);
-		margin: 0;
-		padding-inline-start: 1.4em;
 	}
 	p {
 		margin: 0;

@@ -30,6 +30,7 @@ const KEPT = [
 	/^join-rules\.text\./,
 	/^show\.fairPlay\./,
 	/^forum\.rules\.text$/,
+	/^(?:moderator|admin)\.rules\.text$/,
 	/^account\.adult\./,
 	/^voice\.record\./,
 	/^join-rules\.recorded$/,

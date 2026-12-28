@@ -49,6 +49,8 @@
 			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" },
 			// The forum's posts and replies (worker/forum/forum.ts).
 			{ "name": "FORUMS", "class_name": "Forum" },
+			// Codes admins hand out for free Pro and other gifts (worker/promo/book.ts).
+			{ "name": "PROMOS", "class_name": "PromoBook" },
 			// Questions about a ruling in a live game (worker/rulings/): each account's side,
 			// one object a question, and one for everyone who takes the general public's.
 			{ "name": "RULING_DESKS", "class_name": "RulingDesk" },
@@ -76,6 +78,7 @@
 		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] },
 		{ "tag": "v9", "new_sqlite_classes": ["Forum"] },
 		{ "tag": "v10", "new_sqlite_classes": ["RulingDesk", "RulingQuestionBox"] },
-		{ "tag": "v11", "new_sqlite_classes": ["RulingPool"] }
+		{ "tag": "v11", "new_sqlite_classes": ["RulingPool"] },
+		{ "tag": "v12", "new_sqlite_classes": ["PromoBook"] }
 	]
 }

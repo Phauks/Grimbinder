@@ -30,6 +30,7 @@ import {
 } from './room-friends.ts';
 import { pictureState } from './pictures/state.ts';
 import {
+	closeAdmin,
 	closeAll,
 	hostConnected,
 	send,
@@ -40,6 +41,7 @@ import {
 import {
 	accountsAtTable,
 	notePresence,
+	peopleHere,
 	seatAccount,
 	socketAccount,
 	speakerAccounts,
@@ -271,6 +273,11 @@ export class Room extends DurableObject<RoomEnv> {
 		return actOnRoom(this.parts, await this.load(), act, () => this.close());
 	}
 
+	/** This account watches it from Live games no longer. */
+	async endWatching(account: string): Promise<void> {
+		closeAdmin(this.ctx, account);
+	}
+
 	/** Maintenance is planned, changed or over (worker/maintenance.ts). */
 	async maintenance(now: Maintenance | undefined): Promise<void> {
 		tellRoom(this.ctx, now);
@@ -282,6 +289,11 @@ export class Room extends DurableObject<RoomEnv> {
 		change?: RoomFriendsChange
 	): Promise<RoomFriends | undefined> {
 		return (await this.load()) ? roomFriends(this.ctx, requester, change) : undefined;
+	}
+
+	/** How many people have this room open, for the voice channel its game started from. */
+	async peopleHere(): Promise<number> {
+		return (await this.load()) ? peopleHere(this.ctx) : 0;
 	}
 
 	/** Who a question about this room's game must never reach (plan M159), for its Storyteller. */

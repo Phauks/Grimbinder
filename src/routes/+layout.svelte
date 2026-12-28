@@ -8,6 +8,7 @@
 	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
 	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
+	import { startItems } from '#lib/features/about/start-items.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
 	import { recordBuild } from '#lib/features/about/seen-builds.ts';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -41,6 +42,8 @@
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import { channelNow } from '#lib/features/voice-channels/channel-now.svelte.ts';
+	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
@@ -54,7 +57,7 @@
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
-	import { locale, t } from '#lib/i18n/locale.svelte.ts';
+	import { locale } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { tellAppStreaming } from '#lib/features/push/push-way.ts';
@@ -68,7 +71,6 @@
 	import { atSignIn, signInCovers } from '#lib/features/account/sign-in-page.ts';
 	import { overlaysAside } from '#lib/ui/primitives/steps-aside.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
-	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
@@ -226,22 +228,14 @@
 		return whenIdle(warm, { within: 5000, fallback: 3000 });
 	});
 
-	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
-	// at the start: an item set to Latest on Updates waits for its Update button.
+	// Before the update screen, which is a child and asks as it mounts.
+	startItems.from(() => import('#lib/features/workshop/start-update.ts'));
+	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19), or
+	// sooner under the update screen (start-items.svelte.ts). Asked once, at the start: an item
+	// set to Latest on Updates waits for its Update button.
 	$effect(() => {
 		if (!untrack(hasWorkshopDownloads)) return;
-		const run = () =>
-			void import('#lib/features/workshop/workshop-updates.svelte.ts')
-				.then(async ({ updateLatest }) => {
-					const updated = await updateLatest();
-					if (updated === 1) toast(t('workshop.updates.autoOne'));
-					else if (updated > 1) toast(t('workshop.updates.autoMany', { count: updated }));
-				})
-				.catch(() => {
-					// Offline, or the Workshop is away: Updates checks again when opened.
-				});
-		return whenIdle(run, { within: 8000, fallback: 5000 });
+		return whenIdle(() => void startItems.start(), { within: 8000, fallback: 5000 });
 	});
 
 	// The Profile dialog loads the first time it opens (Trevor, 2026-11-15: its own dialog).
@@ -299,7 +293,7 @@
 		const toGame = navigation.to?.route.id?.startsWith('/game/[gameId]') ?? false;
 		if (
 			navigation.type !== 'leave' &&
-			updateOnNavigate(to.href, !showsAppShell(page.data), toGame)
+			updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelNow.call?.place, toGame)
 		) {
 			navigation.cancel();
 		}
@@ -316,10 +310,27 @@
 	});
 
 	// A game in progress hides the sidebar (src/lib/features/shell/shell.ts), and so
-	// does a locked draw while the phone is passed round.
+	// does a locked draw while the phone is passed round. An error screen takes the whole
+	// window too (ErrorPage).
 	const shell = $derived(
-		showsAppShell(page.data) && !lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
+		!page.error &&
+			showsAppShell(page.data) &&
+			!lockedDrawHidesShell(page.url.pathname, drawLock.lockedGame)
 	);
+
+	// A game has its own call and no room for a voice channel's buttons, so opening one leaves it:
+	// nobody is heard with no way to see it. Just after the effect: it follows what leaving changes,
+	// and the message about it draws at once, which an effect can't do to itself.
+	const channel = $derived(channelNow.call);
+	$effect(() => {
+		if (!shell && channel?.place) queueMicrotask(() => channel.leaveForGame());
+	});
+	// Out of the game, they are offered the channel again. Joining a room and choosing its game
+	// are on the way to one.
+	const onTheWay = $derived(['/join', '/new'].includes(page.route.id ?? ''));
+	$effect(() => {
+		if (shell && !onTheWay && channel?.leftFor) queueMicrotask(() => channel.offerBack());
+	});
 
 	// The site is closed for maintenance: a message over every page of the menu's, never over a
 	// game, until the person goes on offline. Admins use the site as ever (M190).
@@ -426,6 +437,20 @@
 		/>{/snippet}
 	<Toaster describe={toastText} />
 	<Announcer />
+	<!-- This device's call in a group's voice channel, on whichever page: its bar is the menu's
+	     where that shows beside the page. -->
+	{#if channel?.socket}
+		{#await import('#lib/features/voice-channels/ChannelCallHere.svelte') then { default: ChannelCallHere }}<ChannelCallHere
+			/>{/await}
+	{/if}
+	{#if shell && channel?.held?.main && channel.place && !(navDrawer.wide && !navDrawer.hidden)}
+		{#await import('#lib/features/voice-channels/ChannelBar.svelte') then { default: ChannelBar }}<ChannelBar
+				foot
+				held={channel.held}
+				call={channel.held.main}
+				place={channel.place}
+			/>{/await}
+	{/if}
 	<LazyDialog
 		load={() => import('#lib/features/settings/InstallDialog.svelte')}
 		bind:open={installApp.dialog}

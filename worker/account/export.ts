@@ -15,10 +15,13 @@ import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
 import { liveGameIndex } from '../live-games.ts';
+import { promoBook } from '../promo/api.ts';
+import type { StoredLogLine } from '../../src/lib/core/protocol/admin/act-protocol.ts';
 import { workshop } from '../workshop-api.ts';
 import { writtenInRooms } from '../room-chat-accounts.ts';
 import { accountRecordings } from '../record/export.ts';
 import { giftNames, withGiverNames } from './gift-names.ts';
+import { draftsOf } from '../drafts/routes.ts';
 import { directoryStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -55,7 +58,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		requestReplies,
 		recordings,
 		creditsName,
-		slowGames
+		role,
+		slowGames,
+		codesUsed,
+		usage
 	] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
@@ -71,7 +77,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		reportBox(env).requestRepliesBy(userId),
 		accountRecordings(env.RECORDINGS, userId),
 		directoryStub(env)?.credit(userId),
-		writtenInRooms(env, userId)
+		directoryStub(env)?.listedRole(userId),
+		writtenInRooms(env, userId),
+		promoBook(env)?.usedBy(userId),
+		directoryStub(env)?.usageOf(userId)
 	]);
 	const names = await giftNames(env, userId, [
 		...account.gifts.received.map(({ from }) => from),
@@ -87,6 +96,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			received: account.gifts.received.map(named)
 		},
 		creditsName: creditsName ?? null,
+		// Without who gave it.
+		teamRole: role ? { role: role.role, at: role.at, agreed: role.agreed } : null,
+		/** What it used each month, as admins see it (usage/book.ts). */
+		usage: usage ?? [],
 		planPeople: account.planPeople.map(({ id, at }) => ({ username: names.get(id)!, at })),
 		onPlans: account.onPlans.map(named),
 		rulings: rulings ?? {},
@@ -111,13 +124,15 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 				following: [],
 				countedAchievements: { since: null, sets: {} }
 			}),
-			team: team ?? []
+			team: team ?? [],
+			drafts: await draftsOf(env, published?.published ?? [])
 		},
 		reports,
 		requestReplies,
 		adminActions,
 		messages: messages ?? [],
 		slowGames,
+		codesUsed: codesUsed ?? [],
 		forum: posted ?? { posts: [], replies: [] },
 		...(recordings && { recordings })
 	};
@@ -128,12 +143,23 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
  * that was reported as child abuse reads as any other removal, as in the notice they were given
  * (worker/pictures/routes.ts): they must not learn from us that it was reported.
  */
+/** A code's name, which only admins see, is the reason on its lines in the log. */
+const PRIVATE_REASON: readonly StoredLogLine['action'][] = ['code-given', 'code-not-given'];
+
 async function adminActionsOn(env: Env, userId: string): Promise<object[]> {
 	const box = reportBox(env);
 	const [log, locked] = await Promise.all([box.log(userId), box.lockedAndTold(userId)]);
 	const removed = locked.map((at) => ({ at, action: 'picture-removed', rule: 'sexual' }));
 	return [
-		...log.map(({ at, action, rule, reason, days }) => ({ at, action, rule, reason, days })),
+		...log.map(({ at, action, item, post, rule, reason, days }) => ({
+			at,
+			action,
+			item,
+			post,
+			rule,
+			reason: PRIVATE_REASON.includes(action) ? undefined : reason,
+			days
+		})),
 		...removed
 	].sort((a, b) => b.at - a.at);
 }

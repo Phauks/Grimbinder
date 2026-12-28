@@ -211,6 +211,12 @@ export interface WorkshopPublish {
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
 export interface WorkshopPublishRequest extends WorkshopPublish {
 	checksum: string;
+	/**
+	 * The version of the item this one takes the place of: the one the author started from, or a
+	 * newer one they were told of. 0 when their device doesn't know, which other people's versions
+	 * alone stop. Left out, as an API key may, nothing is checked.
+	 */
+	over?: number;
 	/** Whose account each credited name is; left out, they stay as they were. */
 	accounts?: CreditAccount[];
 	/** A new item goes up as this team, which the account is on; as the account when left out. */
@@ -301,6 +307,11 @@ export interface WorkshopPage {
 	tester: boolean;
 	/** It has a beta code, so whoever was given one can enter it here. */
 	takesCode?: true;
+	/**
+	 * Whoever works on it can edit its draft with the others who do (core/drafts/): there are
+	 * some, and it is a kind that several people can edit at once.
+	 */
+	together?: true;
 	/** Its beta code, for whoever manages it. */
 	betaCode?: BetaCode;
 	reviews: WorkshopReviews;
@@ -375,6 +386,8 @@ export type WorkshopPublishResult =
 				/** It credits someone whose name was taken off it. */
 				| 'taken-off';
 	  }
+	/** Version `newest`, which `by` published, came after the one the author started from. */
+	| { ok: false; reason: 'newer'; newest: number; by: string }
 	/** `who` isn't a username it can credit: nobody's, or someone who can't be asked. */
 	| { ok: false; reason: 'who'; who: string };
 
@@ -672,6 +685,12 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	const as = readName(body.as);
 	// Only a new item chooses whose it is; a new version stays its owner's.
 	if (body.as !== undefined && (!as || body.id !== undefined)) return undefined;
+	const over = body.over;
+	if (
+		over !== undefined &&
+		(!Number.isSafeInteger(over) || (over as number) < 0 || body.id === undefined)
+	)
+		return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -694,6 +713,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		...(accounts ? { accounts } : {}),
 		...(languages ? { languages } : {}),
 		checksum: body.checksum,
+		...(over === undefined ? {} : { over: over as number }),
 		...(as ? { as } : {})
 	};
 }

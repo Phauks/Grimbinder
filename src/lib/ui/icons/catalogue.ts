@@ -49,9 +49,6 @@ export const ICON_SLOTS = {
 	/** A special rule someone added, in the Library (a game mode uses buildMode, as a character does buildCharacter). */
 	specialRule: { label: 'Special rule', choices: ['ph:stamp', 'ph:seal-check'] },
 	installApp: { label: 'Install app', choices: ['ph:device-mobile', 'ph:download-simple'] },
-	/** Whose a download is (features/downloads/SystemIcon.svelte, with Linux's own penguin). */
-	windows: { label: 'Windows', choices: ['ph:app-window'], later: true },
-	mac: { label: 'Mac', choices: ['ph:command'], later: true },
 	download: { label: 'Download', choices: ['ph:download-simple', 'ph:file-arrow-down'] },
 	open: { label: 'Open', choices: ['ph:folder-open', 'ph:folder'] },
 	notes: { label: 'Notes', choices: ['ph:note-pencil', 'ph:notepad', 'ph:feather'] },
@@ -84,6 +81,7 @@ export const ICON_SLOTS = {
 	transcript: { label: 'Transcript', choices: ['ph:closed-captioning', 'ph:subtitles'] },
 	/** Opens the room's call where it is held elsewhere, on Discord (Trevor, 2026-12-22). */
 	callOpen: { label: 'Open the call', choices: ['ph:phone-call', 'ph:phone'] },
+	callLeave: { label: 'Leave the call', choices: ['ph:phone-x', 'ph:sign-out'] },
 	callRemove: { label: 'Out of the call', choices: ['ph:phone-x', 'ph:user-minus'] },
 	reportCamera: { label: 'Report camera', choices: ['ph:flag', 'ph:warning'] },
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */

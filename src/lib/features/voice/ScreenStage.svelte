@@ -24,8 +24,10 @@
 		call: VoiceCall;
 		/** The picture is in the middle of the board instead (ScreenMiddle). */
 		middle?: boolean;
+		/** What puts the shared screen away, where there is no board under it. */
+		away?: string;
 	}
-	let { call, middle = false }: Props = $props();
+	let { call, middle = false, away }: Props = $props();
 	const screen = $derived(call.screen);
 	const faces = $derived(callFaces(facesOf(call), true));
 	const title = $derived(screenTitle(call));
@@ -68,7 +70,8 @@
 						name={sharerOf(call)}
 						screen
 					/>{/if}
-				<Button variant="quiet" onclick={() => screen.leave(true)}>{t('voice.screen.board')}</Button
+				<Button variant="quiet" onclick={() => screen.leave(true)}
+					>{away ?? t('voice.screen.board')}</Button
 				>
 				{#if stage}<FullScreenButton target={stage} />{/if}
 			</div>

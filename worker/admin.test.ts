@@ -17,6 +17,7 @@ import type { AccountRecord } from '../src/lib/core/protocol/account/admin-accou
 import { itemPath } from '../src/lib/core/workshop/workshop.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import { publish, published } from './testing/publish.ts';
+import { deleteAccount } from './account/delete.ts';
 import { deletedEmail, reportEmail, suspendedEmail } from './account/email.ts';
 import { ownedKey, peopleKey } from '../src/lib/core/record/recording.ts';
 import { RECORDING_CHAT } from '../src/lib/core/protocol/reports/reports-protocol.ts';
@@ -37,6 +38,7 @@ import {
 import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
+const UNTIL = Date.UTC(2027, 0, 4, 4, 17);
 
 /** Signed in once for every test here: an address gets only so many codes an hour. */
 let admin: ReturnType<typeof signedIn> | undefined;
@@ -96,7 +98,9 @@ describe('admin routes', () => {
 		await act(admin, { action: 'remove-username', account: target.id, rule: 'asked' });
 		await signedIn('next@example.com', 'Target');
 		await act(admin, { action: 'delete-account', account: target.id, rule: 'asked' });
-		expect((await list()).some((a) => a.id === target.id)).toBe(false);
+		// Closed until it is erased (closed.test.ts), so an admin can still find it.
+		const left = (await list()).find((a) => a.id === target.id);
+		expect(left).toMatchObject({ devices: 0, pro: false, closing: { rule: 'asked' } });
 	});
 
 	it('clear a reported profile, which its devices then hear of', async () => {
@@ -154,8 +158,9 @@ describe('admin routes', () => {
 	it('trust no admin where sign-in codes are shown on screen', async () => {
 		const env = { ...testEnv, ADMINS_TRUST_PREVIEW_SIGN_IN: undefined };
 		const local = new URL('http://localhost/');
-		expect(await isAdminAccount(env, local, ADMIN_EMAIL)).toBe(false);
-		expect(await isAdminAccount(testEnv, local, ADMIN_EMAIL)).toBe(true);
+		const admin = { id: (await theAdmin()).id, email: ADMIN_EMAIL };
+		expect(await isAdminAccount(env, local, admin)).toBe(false);
+		expect(await isAdminAccount(testEnv, local, admin)).toBe(true);
 	});
 });
 
@@ -269,7 +274,7 @@ describe('reports', () => {
 		expect(await safetyReports(admin)).toBe(before - 1);
 
 		// An account that is gone is named nowhere, and the report stays.
-		await act(admin, { action: 'delete-account', account: owner.id, rule: 'asked' });
+		expect((await owner.delete('/api/account')).ok).toBe(true);
 		expect((await byId(first))?.about).toEqual({ kind: 'account', id: '', name: '' });
 		expect(JSON.stringify(await list(admin))).not.toContain(owner.id);
 	});
@@ -278,21 +283,20 @@ describe('reports', () => {
 		const box = localReports(testEnv, 'emails');
 		const draft = { kind: 'removal', title: 'Harm', body: 'Words' } as const;
 		const now = Date.now();
-		const admins = testEnv.ADMIN_EMAILS!.split(',');
 		const add = async (at: number, kind: ReportKind = 'removal', sendId?: string) =>
 			(await box.add({ ...draft, kind, ...(sendId ? { sendId } : {}) }, at))!;
 		const sent = await add(now, 'removal', 'send-id-1');
-		expect(await box.adminsToTell(sent, now)).toEqual(admins);
+		expect(await box.worthTelling(sent, now)).toBe(true);
 		// The same report again after a lost answer, and one everyone reads.
 		expect(await add(now + 1, 'removal', 'send-id-1')).toBe(sent);
-		expect(await box.adminsToTell(sent, now + 1)).toEqual([]);
-		expect(await box.adminsToTell(await add(now + 2, 'bug'), now + 2)).toEqual([]);
+		expect(await box.worthTelling(sent, now + 1)).toBe(false);
+		expect(await box.worthTelling(await add(now + 2, 'bug'), now + 2)).toBe(false);
 
 		for (let i = 0; i < 9; i++) await add(now + 10 + i);
 		const flood = now + 30;
-		expect(await box.adminsToTell(await add(flood), flood)).toEqual([]);
+		expect(await box.worthTelling(await add(flood), flood)).toBe(false);
 		const later = flood + 2 * 60 * 60 * 1000;
-		expect(await box.adminsToTell(await add(later), later)).toEqual(admins);
+		expect(await box.worthTelling(await add(later), later)).toBe(true);
 		// The email says which report, and nothing of what is in it.
 		const { subject, text } = reportEmail(ADMIN_EMAIL, sent);
 		expect(text).toContain(`/reports#${sent}`);
@@ -694,6 +698,9 @@ describe('what an admin does about someone', () => {
 		const admin = await theAdmin();
 		const target = await signedIn('logged@example.com', 'Logged');
 		await act(admin, { action: 'delete-account', account: target.id, ...broke });
+		// Until it is erased, its name is there for whoever may want to keep it.
+		expect((await log(admin))[0].accountName).toBe('Logged');
+		await deleteAccount(testEnv, new URL(SITE), target.id);
 		const line = (await log(admin))[0];
 		expect(line).toMatchObject({
 			action: 'delete-account',
@@ -715,12 +722,12 @@ describe('what an admin does about someone', () => {
 		const suspended = suspendedEmail('a@example.com', { until, ...broke }, true).text;
 		expect(suspended).toContain('29 Dec 2026');
 		expect(suspended).toContain('Someone reported this.');
-		const deleted = deletedEmail('a@example.com', 'spam', broke.reason, false).text;
+		const deleted = deletedEmail('a@example.com', 'spam', broke.reason, false, UNTIL).text;
 		expect(deleted).toContain('We found this ourselves.');
 		for (const text of [suspended, deleted]) {
 			expect(text).toContain(broke.reason);
 			expect(text).toContain('support@');
 		}
-		expect(deletedEmail('a@example.com', 'asked', '', false).text).toContain('as you asked');
+		expect(deletedEmail('a@example.com', 'asked', '', false, UNTIL).text).toContain('as you asked');
 	});
 });

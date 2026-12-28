@@ -34,15 +34,15 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// Home is in Play, so the menu opens there.
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
-		Play: ['Home', 'Create room', 'Join game'],
-		Workshop: ['Discover', 'Search', 'Charts', 'Updates', 'My items', 'File guide', 'Library'],
+		Play: ['Home', 'Create Room', 'Join Game'],
+		Workshop: ['Discover', 'Search', 'Charts', 'Updates', 'My Items', 'File Guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [
-			'Script builder',
-			'Character builder',
-			'Game designer',
+			'Script Builder',
+			'Character Builder',
+			'Game Designer',
 			'Backgrounds',
-			'Info tokens',
+			'Info Tokens',
 			'Rooms',
 			'Character Analyzer'
 		],
@@ -50,11 +50,11 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		Social: ['Messages', 'Friends', 'Groups', 'Rulings', 'Forum'],
 		// History sits under You with Profile (Trevor, 2026-10-29), and Achievements has a page of
 		// its own there (Trevor, 2026-12-24).
-		You: ['Profile', 'Achievements', 'History'],
+		You: ['Profile', 'Achievements', 'History', 'Use a Code'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
-		Legal: ['Privacy', 'Terms', 'Age requirements', 'Security and rules']
+		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules']
 	};
 	for (const [section, names] of Object.entries(places)) {
 		await drawer.getByRole('tab', { name: section }).tap();
@@ -149,7 +149,7 @@ test.describe('on a computer', () => {
 		}
 		await expect(nav.getByTestId(/^nav-action-/)).toHaveText([
 			'Settings',
-			'Full screen',
+			'Full Screen',
 			'Feedback',
 			'Updates'
 		]);
@@ -161,7 +161,7 @@ test.describe('on a computer', () => {
 		await expect(nav.getByRole('button', { name: 'Check for updates' })).toBeVisible();
 		// Install app is at the end of App.
 		await nav.getByRole('tab', { name: 'App' }).click();
-		await expect(nav.getByTestId('nav-action-install')).toHaveText('Install app');
+		await expect(nav.getByTestId('nav-action-install')).toHaveText('Install App');
 		await nav.getByRole('button', { name: 'Submit feedback' }).click();
 		await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
 	});

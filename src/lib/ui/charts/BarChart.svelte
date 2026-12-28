@@ -3,7 +3,7 @@
 	import type { BarSpan, ChartBar } from '#lib/core/stats/chart-bars.ts';
 
 	/**
-	 * One number over time, a bar for each day, week or month (Trevor, 2026-12-23: the Server
+	 * One number over time, a bar for each few minutes, hour, day, week or month (Trevor, 2026-12-23: the Server
 	 * page's "historic data"). The highest bar says its number; pointing at another, or tapping
 	 * it, says that one's in the same line above, so nothing moves.
 	 */
@@ -30,16 +30,29 @@
 	const date = (day: string, options: Intl.DateTimeFormatOptions) =>
 		intl.date(new Date(`${day}T00:00:00Z`), { ...options, timeZone: 'UTC' });
 	const short = (day: string) => date(day, { day: 'numeric', month: 'short' });
+	/** The time a bar shorter than a day starts, where the device is. */
+	const time = (at: string) =>
+		intl.date(new Date(at), {
+			hour: 'numeric',
+			...(span === 'minutes' && { minute: '2-digit' })
+		});
+	const timed = $derived(span === 'minutes' || span === 'hour');
 	const name = (bar: ChartBar) =>
-		span === 'month'
-			? date(bar.from, { month: 'short', year: 'numeric' })
-			: span === 'week'
-				? `${short(bar.from)} - ${short(bar.to)}`
-				: short(bar.from);
+		timed
+			? time(bar.from)
+			: span === 'month'
+				? date(bar.from, { month: 'short', year: 'numeric' })
+				: span === 'week'
+					? `${short(bar.from)} - ${short(bar.to)}`
+					: short(bar.from);
 	/** Under every bar where there are few, or about five of them. */
 	const step = $derived(bars.length <= 7 ? 1 : Math.ceil(bars.length / 5));
 	const tick = (bar: ChartBar) =>
-		span === 'month' ? date(bar.from, { month: 'short' }) : short(bar.from);
+		timed
+			? time(bar.from)
+			: span === 'month'
+				? date(bar.from, { month: 'short' })
+				: short(bar.from);
 </script>
 
 <figure aria-label={label}>

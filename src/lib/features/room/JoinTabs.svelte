@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PublicGamesList from '#lib/features/public-games/PublicGamesList.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
+	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import { joinTabInHash } from './join-link.ts';
@@ -39,7 +39,11 @@
 	]}
 >
 	{#snippet panel(value)}
-		{#if value === 'private'}{@render privateTab()}{:else}<PublicGamesList />
+		{#if value === 'private'}{@render privateTab()}{:else}
+			<!-- Its table downloads with the tab, so a room's link opens sooner. -->
+			{#await import('#lib/features/public-games/PublicGamesList.svelte')}
+				<WaitingRows label={t('account.loading')} />
+			{:then { default: PublicGamesList }}<PublicGamesList />{/await}
 			<!-- Public games scheduled ahead (plan M117). -->
 			<ComingUp list="public" />{/if}
 	{/snippet}

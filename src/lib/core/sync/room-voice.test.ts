@@ -477,3 +477,35 @@ describe('a seat silenced for the day', () => {
 		expect(silenced({ ...silent, phase: 'night' }, seated, 'bob')).toBe(false);
 	});
 });
+
+describe("a group's voice channel", () => {
+	const voice = newVoiceState();
+	const bob = { memberId: 'bob', seated: true };
+
+	it('never carries anything between two people when one blocked the other', () => {
+		const people = [{ memberId: 'ann', seated: true, avoids: ['bob'] }, bob];
+		for (const kind of ['audio', 'video'] as const) {
+			expect(receives(voice, people, 'ann', 'bob', kind)).toBe(false);
+			expect(receives(voice, people, 'bob', 'ann', kind)).toBe(false);
+		}
+	});
+
+	it('carries the voice alone of someone who may not use a camera', () => {
+		const people = [{ memberId: 'ann', seated: true, voiceOnly: true as const }, bob];
+		expect(receives(voice, people, 'bob', 'ann', 'audio')).toBe(true);
+		expect(receives(voice, people, 'bob', 'ann', 'video')).toBe(false);
+		expect(cantSend(voice, people, 'ann')).toEqual(['video']);
+		expect(receives(voice, people, 'ann', 'bob', 'video')).toBe(true);
+	});
+
+	it('hides a reported camera from who reported it alone', () => {
+		const people = [
+			{ memberId: 'ann', seated: true, hides: ['bob'] },
+			bob,
+			{ memberId: 'cat', seated: true }
+		];
+		expect(receives(voice, people, 'ann', 'bob', 'video')).toBe(false);
+		expect(receives(voice, people, 'ann', 'bob', 'audio')).toBe(true);
+		expect(receives(voice, people, 'cat', 'bob', 'video')).toBe(true);
+	});
+});

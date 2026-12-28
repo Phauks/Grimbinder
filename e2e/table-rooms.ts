@@ -100,10 +100,13 @@ export async function closesForEveryone(host: Page, others: readonly Page[]): Pr
 export async function playElectionShared(page: Page): Promise<void> {
 	const on = page.getByTestId('election-play-on');
 	await expect(on).toContainText("Each player's own device");
-	// The room's join code comes in above and moves the choice, which closes a list just opened.
 	await expect(page.getByTestId('room-code').first()).toHaveText(/^\d{3} \d{3}$/);
-	await on.tap();
-	await page.getByRole('option', { name: 'This device, passed around' }).tap();
+	// What still loads above moves the choice, which closes a list just opened: open it again.
+	const shared = page.getByRole('option', { name: 'This device, passed around' });
+	await expect(async () => {
+		if (!(await shared.isVisible())) await on.tap({ timeout: 1000 });
+		await shared.tap({ timeout: 1000 });
+	}).toPass();
 }
 
 /** Back to the table: a phone's own tab, or the pane's Room or Turn beside a wide one. */

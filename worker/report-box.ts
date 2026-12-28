@@ -19,13 +19,18 @@ import {
 import type { StoredLogLine } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import type { AccountReport } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
 import type { ReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
-import { normaliseEmail } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
+import { reportTables } from './report-tables.ts';
 import * as requests from './requests.ts';
+import { recordsBetween } from './usage/reported.ts';
+import type { AccountRecord } from '../src/lib/core/protocol/admin/usage-protocol.ts';
+import { addLine, ADMIN_LOG_TABLE, dropLines, readLines } from './admin-log.ts';
 import * as trials from './payments/trial-records.ts';
 import * as pictures from './pictures/book.ts';
+import * as opened from './open-reports.ts';
+import * as turns from './admin-turns.ts';
 import type {
 	PictureState,
 	PictureVerdict
@@ -35,22 +40,8 @@ import { remote, type DataBinding } from './shared-data.ts';
 export interface ReportBoxEnv {
 	REPORTS: DurableObjectNamespace<ReportBox>;
 	DATA?: DataBinding;
-	/**
-	 * Comma-separated sign-in emails of the admins (Trevor, 2026-10-22: "set it in Cloudflare";
-	 * admin is inherent by user type, nothing to manage in the app). Set as a secret on the
-	 * Worker holding the reports, `grim-games-data`, so it stays out of this public repo and
-	 * survives deploys.
-	 */
-	ADMIN_EMAILS?: string;
 	/** Where reports are copied every night; only the shared data Worker binds it. */
 	COPIES?: R2Bucket;
-}
-
-/** Whether `email` is one of the comma-separated `list`. */
-export function listedAdmin(list: string | undefined, email: string | undefined): boolean {
-	const wanted = normaliseEmail(email);
-	if (!wanted || !list) return false;
-	return list.split(',').some((entry) => normaliseEmail(entry) === wanted);
 }
 
 /** The one ReportBox there is. */
@@ -79,10 +70,11 @@ interface Row extends Record<string, SqlStorageValue> {
 	about: string | null;
 	rule: string | null;
 	post: number | null;
+	for_admins: number | null;
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
-export type StoredAbout = Omit<ReportSubject, 'account'> & {
+export type StoredAbout = Omit<ReportSubject, 'account' | 'closed'> & {
 	/** The id of the account that answers for it. */
 	account?: string;
 };
@@ -93,6 +85,10 @@ export type StoredReport = Omit<Report, 'about'> & {
 	about?: StoredAbout;
 	/** The forum post it was sent with, which has its words (requests.ts). */
 	post?: number;
+	/** Which words it is about, the same for every report of them; with `withMessages`. */
+	words?: string;
+	/** A moderator sent it to the admins, so no moderator sees it. */
+	forAdmins?: true;
 };
 
 /** An account that is gone is no longer named in what a report is about. */
@@ -133,34 +129,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	constructor(ctx: DurableObjectState, env: ReportBoxEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
-		// admin_users held admins added in the app until 2026-10-22; no longer read, never dropped.
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS admin_users (
-				user_id TEXT PRIMARY KEY,
-				added_at INTEGER NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS reports (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				kind TEXT NOT NULL,
-				title TEXT NOT NULL,
-				body TEXT NOT NULL,
-				details TEXT,
-				contact TEXT,
-				page TEXT,
-				build TEXT,
-				device TEXT,
-				status TEXT NOT NULL DEFAULT 'new',
-				created_at INTEGER NOT NULL
-			);
-		`);
-		// What admins did (act-protocol.ts), each a StoredLogLine as JSON, kept a year (dropLog).
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS admin_log (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				at INTEGER NOT NULL,
-				line TEXT NOT NULL
-			);
-		`);
+		reportTables(this.sql);
+		this.sql.exec(ADMIN_LOG_TABLE);
 		// Player groups given Pro licenses, by code; the group holds the rest (friends/licenses.ts).
 		this.sql.exec('CREATE TABLE IF NOT EXISTS licensed_group (code TEXT PRIMARY KEY)');
 		this.sql.exec(trials.TRIAL_RECORD_TABLES);
@@ -170,43 +140,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		this.sql.exec(
 			'CREATE TABLE IF NOT EXISTS gift_left (id TEXT PRIMARY KEY, at INTEGER NOT NULL)'
 		);
-		// The sending account (Trevor, 2026-10-19: filter reports by user). Reports stored
-		// before it, and those sent signed out, have none.
-		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(reports)').toArray();
-		if (!columns.some((c) => c.name === 'user_id')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN user_id TEXT');
-		}
-		// The script it was sent from (Trevor, 2026-10-22), as TPI's JSON, and its name.
-		if (!columns.some((c) => c.name === 'script')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN script TEXT');
-			this.sql.exec('ALTER TABLE reports ADD COLUMN script_name TEXT');
-		}
-		// The app's own id for each report (outbox.svelte.ts): a report resent after a dropped
-		// connection is stored once. Older reports and older apps have none.
-		// The game it was sent from, when the Storyteller turned it on (Trevor, 2026-10-30).
-		if (!columns.some((c) => c.name === 'game')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN game TEXT');
-		}
-		// The message it is about (2026-12-22), as `ReportedMessage` JSON.
-		if (!columns.some((c) => c.name === 'message')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN message TEXT');
-		}
-		// What it is about, as `StoredAbout` JSON, and the rule broken (the Dec 22 admin review).
-		if (!columns.some((c) => c.name === 'about')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN about TEXT');
-			this.sql.exec('ALTER TABLE reports ADD COLUMN rule TEXT');
-		}
-		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
-		if (!columns.some((c) => c.name === 'closed_at')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
-		}
-		if (!columns.some((c) => c.name === 'send_id')) {
-			this.sql.exec('ALTER TABLE reports ADD COLUMN send_id TEXT');
-		}
-		this.sql.exec(
-			'CREATE UNIQUE INDEX IF NOT EXISTS reports_send_id ON reports (send_id) WHERE send_id IS NOT NULL'
-		);
 		requests.requestTables(this.sql);
+		turns.turnTables(this.sql);
 	}
 
 	async add(
@@ -215,7 +150,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		userId?: string,
 		message?: ReportedMessage,
 		about?: StoredAbout,
-		post?: number
+		post?: number,
+		itemDraft?: string
 	): Promise<number | undefined> {
 		// Sent before, and the answer was lost on the way back: the same report, not a new one.
 		if (draft.sendId) {
@@ -238,8 +174,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return this.sql
 			.exec<{ id: number }>(
 				`INSERT INTO reports (kind, title, body, details, contact, page, build, device, created_at,
-				 user_id, script, script_name, send_id, game, message, about, rule, post)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+				 user_id, script, script_name, send_id, game, message, about, rule, post, draft)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 				draft.kind,
 				// The forum has a post's words.
 				post === undefined ? draft.title : '',
@@ -258,7 +194,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				message ? JSON.stringify(message) : null,
 				about ? JSON.stringify(about) : null,
 				draft.rule ?? null,
-				post ?? null
+				post ?? null,
+				itemDraft ?? null
 			)
 			.one().id;
 	}
@@ -335,10 +272,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	/**
-	 * The admins' addresses to tell of the report stored as `id` at `now`: none for one sent
-	 * again, for the kinds everyone reads, or once `ALERTS_PER_HOUR` came in the last hour.
+	 * Whether to email the admins of the report stored as `id` at `now`: not for one sent again,
+	 * for the kinds everyone reads, or once `ALERTS_PER_HOUR` came in the last hour.
 	 */
-	async adminsToTell(id: number, now: number): Promise<string[]> {
+	async worthTelling(id: number, now: number): Promise<boolean> {
 		const recent = this.sql
 			.exec<{ id: number; created_at: number }>(
 				`SELECT id, created_at FROM reports WHERE kind IN (${PRIVATE_KINDS}) AND created_at > ?`,
@@ -346,13 +283,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			)
 			.toArray();
 		const isNew = recent.some((row) => row.id === id && row.created_at === now);
-		return !isNew || recent.length > ALERTS_PER_HOUR ? [] : this.adminEmails();
-	}
-
-	/** Every admin's address, to tell them of an admin key. */
-	async adminEmails(): Promise<string[]> {
-		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
-		return listed.filter((email): email is string => !!email);
+		return isNew && recent.length <= ALERTS_PER_HOUR;
 	}
 
 	#rows(
@@ -366,7 +297,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
 				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game,
-				 message, about, rule, post
+				 message, about, rule, post, for_admins
 				 FROM reports ${where} ORDER BY id DESC`,
 				...values
 			)
@@ -391,6 +322,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withMessages && row.message) {
 					const { text, deleted, ...ref } = JSON.parse(row.message) as ReportedMessage;
 					const about = reportedThing(ref);
+					report.words = `${ref.chat}/${ref.line}`;
 					report.message = {
 						text,
 						...(deleted ? { deleted } : {}),
@@ -400,6 +332,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withMessages && row.about) report.about = JSON.parse(row.about) as StoredAbout;
 				if (row.user_id !== null) report.userId = row.user_id;
 				if (row.post !== null) report.post = row.post;
+				if (row.for_admins) report.forAdmins = true;
 				return report;
 			});
 	}
@@ -416,6 +349,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return row.user_id === null
 			? { script: row.script }
 			: { script: row.script, userId: row.user_id };
+	}
+
+	/** The Workshop item's draft a report is about, as it was then; undefined when it is about none. */
+	async itemDraft(id: number): Promise<string | undefined> {
+		const row = this.sql
+			.exec<{ draft: string | null }>('SELECT draft FROM reports WHERE id = ?', id)
+			.toArray()[0];
+		return row?.draft ?? undefined;
 	}
 
 	/** A report's game file and its sending account's id; undefined when it has no game. */
@@ -452,40 +393,42 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	/** Whether a report is still open, who sent it, and the account it is about. */
 	async answering(
 		id: number
-	): Promise<{ open: boolean; sender?: string; account?: string } | undefined> {
+	): Promise<{ open: boolean; sender?: string; about?: StoredAbout } | undefined> {
 		const [report] = this.#rows('WHERE id = ?', [id], false, false, true);
 		return (
 			report && {
 				open: !isClosedStatus(report.status),
 				...(report.userId && { sender: report.userId }),
-				...(report.about?.account && { account: report.about.account })
+				...(report.about && { about: report.about })
 			}
 		);
 	}
 
-	/** The reports not closed yet about the same words, for one decision to answer them all. */
-	async openAbout({ chat, line }: MessageRef): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(message, '$.chat') = ?
-				 AND json_extract(message, '$.line') = ? AND status NOT IN ('done', 'declined')`,
-				chat,
-				line
-			)
-			.toArray()
-			.map(({ id }) => id);
+	/** From now on only the admins see it. */
+	async sendToAdmins(id: number): Promise<void> {
+		this.sql.exec('UPDATE reports SET for_admins = 1 WHERE id = ?', id);
 	}
 
-	/** The open reports about the group itself, for when an admin deletes it. */
+	async takeSuspension(moderator: string, now: number): Promise<turns.SuspensionTurn> {
+		return turns.takeSuspension(this.sql, moderator, now);
+	}
+
+	/** The open reports about the same words, the same group, or an item or recording (open-reports.ts). */
+	async openAbout(words: MessageRef): Promise<number[]> {
+		return opened.openAbout(this.sql, words);
+	}
+
 	async openAboutGroup(code: string): Promise<number[]> {
-		return this.sql
-			.exec<{ id: number }>(
-				`SELECT id FROM reports WHERE json_extract(about, '$.kind') = 'group'
-				 AND json_extract(about, '$.id') = ? AND status NOT IN ('done', 'declined')`,
-				code
-			)
-			.toArray()
-			.map(({ id }) => id);
+		return opened.openAboutGroup(this.sql, code);
+	}
+
+	async openThings(): Promise<opened.OpenThing[]> {
+		return opened.openThings(this.sql);
+	}
+
+	/** What was reported about each account in that time, and taken down of its. */
+	async recordsBetween(from: number, to: number): Promise<AccountRecord[]> {
+		return recordsBetween(this.sql, from, to);
 	}
 
 	/** Every report about the account, newest first, for its page. */
@@ -556,24 +499,26 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async addLog(line: StoredLogLine): Promise<void> {
-		this.sql.exec('INSERT INTO admin_log (at, line) VALUES (?, ?)', line.at, JSON.stringify(line));
+		addLine(this.sql, line);
 	}
 
-	/** What admins did, newest first: all of it, or what was about one account. */
+	/** What admins and the app did, newest first: all of it, or what was about one account. */
 	async log(account?: string): Promise<(StoredLogLine & { id: number })[]> {
-		return this.sql
-			.exec<{ id: number; line: string }>(
-				`SELECT id, line FROM admin_log
-				 WHERE ?1 IS NULL OR json_extract(line, '$.account') = ?1 ORDER BY id DESC`,
-				account ?? null
-			)
-			.toArray()
-			.map(({ id, line }) => ({ ...(JSON.parse(line) as StoredLogLine), id }));
+		return readLines(this.sql, account);
+	}
+
+	/** Counts one deletion by an admin before it is done, or says there have been too many. */
+	async takeDeletion(admin: string, now: number): Promise<turns.DeletionTurn> {
+		return turns.takeDeletion(this.sql, admin, now);
+	}
+
+	async returnDeletion(id: number): Promise<void> {
+		turns.returnDeletion(this.sql, id);
 	}
 
 	/** Deletes what admins did before `before` (worker/time-limits.ts). */
 	async dropLog(before: number): Promise<void> {
-		this.sql.exec('DELETE FROM admin_log WHERE at < ?', before);
+		dropLines(this.sql, before);
 	}
 
 	/** The requests only their writer and the admins read, the latest first. */
@@ -670,6 +615,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async pictureChecked(hash: string, state: 'fine' | 'held', now: number): Promise<PictureState> {
+		// Written down once, without whose it is: the check isn't told.
+		if (state === 'held' && !pictures.pictureState(this.sql, hash)) {
+			addLine(this.sql, { at: now, action: 'picture-held' });
+		}
 		return pictures.noteChecked(this.sql, hash, state, now);
 	}
 
@@ -780,11 +729,6 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			'reports',
 			rows.filter((row) => ids.includes(Number(row.id)))
 		);
-	}
-
-	/** Whether the account signing in with `email` is in ADMIN_EMAILS. */
-	async isAdmin(email: string): Promise<boolean> {
-		return listedAdmin(this.env.ADMIN_EMAILS, email);
 	}
 }
 

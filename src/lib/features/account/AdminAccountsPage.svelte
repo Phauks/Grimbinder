@@ -2,7 +2,14 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ActSheet, { type Asked } from '#lib/features/admin/ActSheet.svelte';
-	import { doneWords, givenWords, reasonWords, untilWords } from '#lib/features/admin/act-words.ts';
+	import {
+		doneWords,
+		givenWords,
+		nameWords,
+		reasonWords,
+		untilWords,
+		whyWords
+	} from '#lib/features/admin/act-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -13,6 +20,12 @@
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import GiveProSheet from './GiveProSheet.svelte';
 	import GivenProPanel from './GivenProPanel.svelte';
+	import AccountUsageDialog from '#lib/features/admin/AccountUsageDialog.svelte';
+	import AccountUsagePanel from '#lib/features/admin/AccountUsagePanel.svelte';
+	import { loadUsage } from '#lib/features/admin/account-usage-api.ts';
+	import { roomsWords, usd } from '#lib/features/admin/usage-words.ts';
+	import { costOf } from '#lib/core/protocol/admin/usage-costs.ts';
+	import type { UsageList } from '#lib/core/protocol/admin/usage-protocol.ts';
 	import { givenGroups } from '#lib/core/payments/given-plan.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -53,11 +66,18 @@
 	let sheet = $state<ReturnType<typeof ActSheet>>();
 	let confirmOpen = $state(false);
 
-	let tab = $state<'all' | 'given'>('all');
+	let tab = $state<'all' | 'usage' | 'given'>('all');
+	/** This month's, read when the first account opens. */
+	let usage = $state.raw<UsageList>();
+	let usageOf = $state.raw<{ account: string; name: string; month: string }>();
+	const used = $derived(
+		usage && (usage.rows.find(({ account }) => account === shown?.id)?.numbers ?? {})
+	);
 	let giveSheet = $state<ReturnType<typeof GiveProSheet>>();
 	const reasons = $derived(givenGroups(accounts ?? []).map(({ reason }) => reason));
 
 	const none = t('common.none');
+	const nameOf = (account: AdminAccount) => account.username ?? t('reports.noUsername');
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
@@ -164,11 +184,15 @@
 		record = undefined;
 		detailsOpen = true;
 		void readRecord(account.id);
+		// The row stays without numbers when they can't be read; its dialog says so.
+		if (!usage)
+			void loadUsage()
+				.then((list) => (usage = list))
+				.catch(() => {});
 	}
 
 	/** Runs once an admin did something about the open account: it, and what was done, as they are now. */
-	function done({ action }: Asked) {
-		if (action === 'delete-account') detailsOpen = false;
+	function done() {
 		void refresh().then(() => shown && readRecord(shown.id));
 	}
 
@@ -200,14 +224,20 @@
 	const givenAct = () =>
 		ownGiven ? ask('take-pro') : shown && giveSheet?.ask({ people: [shown.id] });
 
+	/** Until an admin keeps it, there is nothing else to do about a deleted account. */
+	const closed = $derived(!!shown?.closing);
 	/** What can be done about the open account; `off`: there is nothing to do it to. */
 	const actions = $derived<
-		{ action: Exclude<Asked['action'], 'lift' | 'take-pro'>; icon: IconSlot; off?: boolean }[]
+		{
+			action: Exclude<Asked['action'], 'lift' | 'take-pro' | 'keep-account' | 'keep-group'>;
+			icon: IconSlot;
+			off?: boolean;
+		}[]
 	>([
-		{ action: 'suspend', icon: 'block', off: shown?.admin },
-		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile },
-		{ action: 'remove-username', icon: 'remove', off: !shown?.username },
-		{ action: 'delete-account', icon: 'remove', off: shown?.admin }
+		{ action: 'suspend', icon: 'block', off: shown?.admin || closed },
+		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile || closed },
+		{ action: 'remove-username', icon: 'remove', off: !shown?.username || closed },
+		{ action: 'delete-account', icon: 'remove', off: shown?.admin || closed }
 	]);
 	const newest = (at: number | undefined) =>
 		at === undefined ? none : t('account.admin.newest', { date: intl.date(at) });
@@ -276,11 +306,16 @@
 			dense
 			tabs={[
 				{ value: 'all', label: t('account.admin.all') },
+				{ value: 'usage', label: t('account.usage') },
 				{ value: 'given', label: t('account.admin.givenPro') }
 			]}
 		>
 			{#snippet panel(shownTab: typeof tab)}
 				{#if shownTab === 'all'}{@render everyone()}
+				{:else if shownTab === 'usage'}<AccountUsagePanel
+						accounts={accounts ?? []}
+						onPick={(picked) => (usageOf = picked)}
+					/>
 				{:else}<GivenProPanel accounts={accounts ?? []} onDone={() => void refresh()} />{/if}
 			{/snippet}
 		</Tabs>
@@ -290,8 +325,24 @@
 <Dialog bind:open={detailsOpen} title={shown?.email ?? t('account.admin.title')} size="wide">
 	{#if shown}
 		<div class="account" data-testid="admin-account">
-			{#if shown.suspended}
-				<div class="suspended" data-testid="admin-account-suspended">
+			{#if shown.closing}
+				<div class="banner" data-testid="admin-account-closing">
+					<div>
+						<strong>{t('act.erased', { date: intl.date(shown.closing.until) })}</strong>
+						<span class="muted">
+							{t('act.closedBy', {
+								name: nameWords(shown.closing.by),
+								date: intl.date(shown.closing.at),
+								rule: reasonWords(shown.closing.rule)
+							})}
+						</span>
+					</div>
+					<Button variant="quiet" icon="undo" onclick={() => ask('keep-account')}>
+						{t('act.button.keep-account')}
+					</Button>
+				</div>
+			{:else if shown.suspended}
+				<div class="banner" data-testid="admin-account-suspended">
 					<div>
 						<strong>{untilWords(shown.suspended.until)}</strong>
 						<span class="muted">{reasonWords(shown.suspended.rule)}</span>
@@ -302,6 +353,18 @@
 				</div>
 			{/if}
 			<ul>
+				<ItemRow
+					icon="charts"
+					name={t('account.usage.thisMonth')}
+					line={used ? roomsWords(used) : none}
+					onclick={usage && shown
+						? () => (usageOf = { account: shown!.id, name: nameOf(shown!), month: usage!.month })
+						: undefined}
+				>
+					{#snippet state()}{#if usage && used}{usd(costOf(used, usage.month))}<Icon
+								name="forward"
+							/>{/if}{/snippet}
+				</ItemRow>
 				<ItemRow
 					icon="report"
 					name={t('account.admin.reports')}
@@ -324,11 +387,11 @@
 					line={ownGiven
 						? t('account.admin.givenFor', { reason: ownGiven.reason })
 						: t('act.line.give-pro')}
-					onclick={busy ? undefined : givenAct}
+					onclick={busy || closed ? undefined : givenAct}
 				>
-					{#snippet state()}{#if shown?.given}{givenWords(shown.given)}{/if}<Icon
-							name="forward"
-						/>{/snippet}
+					{#snippet state()}{#if shown?.given}{givenWords(shown.given)}{/if}{#if !closed}<Icon
+								name="forward"
+							/>{/if}{/snippet}
 				</ItemRow>
 				{#each actions as { action, icon, off } (action)}
 					<ItemRow
@@ -388,7 +451,7 @@
 			{/each}
 		{:else}
 			{#each record?.acts ?? [] as act (act.id)}
-				<ItemRow icon="history" name={doneWords(act)} line={act.reason ?? reasonWords(act.rule)}>
+				<ItemRow icon="history" name={doneWords(act)} line={act.reason ?? whyWords(act)}>
 					{#snippet state()}{date(act.at)}{/snippet}
 				</ItemRow>
 			{/each}
@@ -396,6 +459,15 @@
 	</ul>
 </Dialog>
 
+<AccountUsageDialog
+	bind:picked={usageOf}
+	onAccount={detailsOpen
+		? undefined
+		: (id) => {
+				const account = accounts?.find((a) => a.id === id);
+				if (account) open(account);
+			}}
+/>
 <ActSheet bind:this={sheet} onDone={done} />
 <GiveProSheet
 	bind:this={giveSheet}
@@ -461,17 +533,20 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	.suspended {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+	/* Its button goes under the words on a narrow screen. */
+	.banner {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
 		gap: var(--space-3);
 		padding: var(--space-3);
 		border: var(--card-border);
 		border-radius: var(--radius-md);
 	}
-	.suspended div {
+	.banner div {
 		display: grid;
+		flex: 1 1 15rem;
 	}
 	.muted {
 		font-size: 0.9em;

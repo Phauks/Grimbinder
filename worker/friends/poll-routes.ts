@@ -37,16 +37,19 @@ async function pollsFor(
 		env,
 		posters.map((id) => ({ id, at: 0 }))
 	);
-	return polls
-		.filter(({ by }) => !blocked.has(by))
-		.map(({ by: poster, ...poll }) => {
-			const by = people.find(({ id }) => id === poster);
-			return {
-				...poll,
-				...(by ? { by } : {}),
-				...(poster === me || info?.owner === me ? { mayEnd: true as const } : {})
-			};
-		});
+	return (
+		polls
+			// Without a poster it is by a closed account, as a deleted one's polls go with it.
+			.filter(({ by }) => !blocked.has(by) && people.some(({ id }) => id === by))
+			.map(({ by: poster, ...poll }) => {
+				const by = people.find(({ id }) => id === poster);
+				return {
+					...poll,
+					...(by ? { by } : {}),
+					...(poster === me || info?.owner === me ? { mayEnd: true as const } : {})
+				};
+			})
+	);
 }
 
 /** Handles a polls path for `me`; undefined for any other. */

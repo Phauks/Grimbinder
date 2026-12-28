@@ -7,7 +7,7 @@ export interface CallJoin {
 }
 
 /**
- * The room as a server with a call service: `page` can join, and is told it has. The waiting
+ * The room, or a group's voice channel, as a server with a call service: `page` can join, and is told it has. The waiting
  * room's call (worker/room-waiting.ts) reaches the Storyteller's device wrapped, and is answered
  * the same way. Returns the call messages `page` sends as it sends them, each after which call it
  * was for: `room voice-join`.
@@ -17,7 +17,7 @@ export async function withCallService(
 	onJoin?: (join: CallJoin) => void
 ): Promise<string[]> {
 	const sent: string[] = [];
-	await page.routeWebSocket(/\/api\/room/, (phone) => {
+	await page.routeWebSocket(/\/api\/(room|messages\/voice\/)/, (phone) => {
 		const room = phone.connectToServer();
 		const say = (message: object, waiting: boolean) =>
 			phone.send(JSON.stringify(waiting ? { type: 'waiting-voice', message } : message));

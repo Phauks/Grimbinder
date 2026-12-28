@@ -10,12 +10,14 @@ export {
 	AppLine,
 	DiscordGroup,
 	DiscordServerGroups,
+	ItemDraft,
 	LiveGameIndex,
 	PushKeyStore,
 	Room,
 	RoomTranscriber,
 	ScheduleRinger,
-	SharedRecap
+	SharedRecap,
+	VoiceChannel
 } from '../index.ts';
 export {
 	AccountChatRoom,
@@ -28,6 +30,7 @@ export {
 	FriendBook,
 	FriendGroup,
 	GameLedger,
+	PromoBook,
 	ReportBox,
 	RulingDesk,
 	RulingPool,

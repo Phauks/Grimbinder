@@ -108,6 +108,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'which Library items came from the Workshop (kind library-item)'
 	},
+	'grim-games:workshop:started-from:v1': {
+		home: 'synced',
+		why: 'which version each own item was last published as (kind library-item)'
+	},
 	'grim-games:workshop:codes:v1': {
 		home: 'synced',
 		why: 'the beta codes entered for Workshop items (kind library-item)'
@@ -190,6 +194,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "an imported table's own scripts, which never leave the device that runs its room"
 	},
+	'grim-games:shared-draft:v1': {
+		home: 'device',
+		why: "changes to a draft edited with others that haven't gone up yet"
+	},
 	'grim-games-scratch': { home: 'device', why: 'the scratch pad, kept on the device' },
 	'grim-games-offline-room': { home: 'device', why: 'a room script cached for offline use' },
 	'grim-games-offline-script': { home: 'device', why: 'a script cached for offline use' },
@@ -225,6 +233,18 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
+	'grim-games:voice-channels-told:v1': {
+		home: 'device',
+		why: 'whether it said who sees you in a voice channel'
+	},
+	'grim-games:channel-game-told:v1': {
+		home: 'device',
+		why: 'whether it said who sees a game started from a voice channel'
+	},
+	'grim-games:item-call-told:v1': {
+		home: 'device',
+		why: "whether it said who sees you in a Workshop item's call"
+	},
 	'grim-games:call-setup-closed:v1': {
 		home: 'device',
 		why: 'the room whose call this device stays out of for now'
@@ -319,6 +339,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },
+	'grim-games:folded-headings:v1': {
+		home: 'device',
+		why: "headings folded in a group's channels on this screen"
+	},
 	'grim-games:day-nominations:v1': {
 		home: 'device',
 		why: 'the day this device opened nominations'

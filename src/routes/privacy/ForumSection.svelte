@@ -26,8 +26,8 @@
 			Reports about a post or reply, with a copy of its words as they were when it was reported.
 		</li>
 		<li>
-			Which accounts reported a post or reply, until an admin has looked at it, so that three
-			reports mean three people. Whoever wrote it never sees who.
+			Which accounts reported a post or reply, until an admin or a moderator has looked at it, so
+			that three reports mean three people. Whoever wrote it never sees who.
 		</li>
 	</ul>
 	<p>
@@ -37,9 +37,9 @@
 		stay, under "Deleted post". A report keeps its copy as long as other reports are kept.
 	</p>
 	<p>
-		When three people report a post or reply as harmful, only its writer and the admins see it until
-		an admin has looked at it. An admin, a person, decides whether it comes back. An admin can also
-		delete a post, and we tell its writer why.
+		When three people report a post or reply as harmful, only its writer, the admins and the
+		moderators see it until one of them has looked at it. A person decides whether it comes back.
+		They can also delete a post, and we tell its writer why.
 	</p>
 	<p>
 		"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote there.

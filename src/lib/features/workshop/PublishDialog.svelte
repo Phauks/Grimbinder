@@ -27,7 +27,8 @@
 		currentLanguages,
 		helperTranslated,
 		DEFAULT_LANGUAGE,
-		progress
+		progress,
+		type ItemLanguages
 	} from '#lib/core/workshop/languages/item-languages.ts';
 	import { itemTexts } from '#lib/core/workshop/languages/item-texts.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -57,15 +58,21 @@
 	import AiUseField from './AiUseField.svelte';
 	import { type ChosenPictures, picturesOf, scriptsLogo } from './item-pictures.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
+	import NewerVersionDialog from './NewerVersionDialog.svelte';
 	import PublishCredits from './PublishCredits.svelte';
 	import PublishPictures from './PublishPictures.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { itemLanguages } from './workshop-downloads.svelte.ts';
-	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
+	import {
+		publishedFromHere,
+		versionStartedFrom,
+		workshopItemAt
+	} from './workshop-library.svelte.ts';
 	import {
 		creditedAccounts,
 		loadMine,
 		myItems,
+		NewerVersion,
 		publishedItem,
 		publishItem
 	} from './workshop-publish.svelte.ts';
@@ -81,8 +88,19 @@
 	interface Props {
 		open: boolean;
 		kind: WorkshopKind;
-		/** The Library item's key, so its next Publish is a new version of the same item. */
-		itemKey: string;
+		/**
+		 * The Library item's key, so its next Publish is a new version of the same item; left out
+		 * for a `draft`.
+		 */
+		itemKey?: string;
+		/** The draft of item `from` edited with others, in no Library (plan M214). */
+		draft?: {
+			/** The version it holds everything of. */
+			over: number;
+			languages?: ItemLanguages;
+			/** Published: the dialog closes and they go on editing. */
+			onPublished: (version: number) => void;
+		};
 		/** The file as the Library would save it. */
 		file: unknown;
 		name: string;
@@ -101,6 +119,7 @@
 		open = $bindable(),
 		kind,
 		itemKey,
+		draft,
 		file,
 		name,
 		about = '',
@@ -142,6 +161,9 @@
 	);
 	const update = $derived(picked === 'storyteller' && noStoryteller ? 'everyone' : picked);
 	let busy = $state(false);
+	/** Someone's newer version, which publishing would replace: asked about first. */
+	let newer = $state.raw<NewerVersion>();
+	let asksNewer = $state(false);
 	/** Its logo and pictures (Trevor, 2026-12-24); a script's own logo comes along until taken out. */
 	let chosen = $state.raw<ChosenPictures>({ pictures: [] });
 	let reading = $state(false);
@@ -158,7 +180,7 @@
 		rows.map(({ place, people }) => ({ place, people }));
 
 	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
-	const from = $derived(downloadedAs ?? workshopItemAt(kind, itemKey));
+	const from = $derived(downloadedAs ?? (itemKey && workshopItemAt(kind, itemKey)));
 	const earlier = $derived(publishedItem(itemKey, from));
 	const username = $derived(account.user?.username ?? '');
 	/** Who Search names as its author. */
@@ -228,7 +250,14 @@
 	 */
 	const texts = $derived(itemTexts(kind, { name: title.trim(), about: description.trim(), file }));
 	const languages = $derived(
-		currentLanguages(itemLanguages.get(itemKey) ?? { original: DEFAULT_LANGUAGE, words: {} }, texts)
+		currentLanguages(
+			draft?.languages ??
+				(itemKey === undefined ? undefined : itemLanguages.get(itemKey)) ?? {
+					original: DEFAULT_LANGUAGE,
+					words: {}
+				},
+			texts
+		)
 	);
 	const inLanguages = $derived(
 		intl.list([
@@ -276,7 +305,11 @@
 		return { ...file, name: title.trim(), author };
 	}
 
-	async function publish() {
+	/** The version this one replaces, as far as this device knows. */
+	const startedFrom = () =>
+		draft?.over ?? (earlier && ((itemKey && versionStartedFrom(earlier.id, itemKey)) || 0));
+
+	async function publish(over = startedFrom()) {
 		if (!ok || !ai) return;
 		busy = true;
 		try {
@@ -293,6 +326,7 @@
 					notes: notes.trim(),
 					access,
 					...(earlier && beta ? { beta } : {}),
+					...(over === undefined ? {} : { over }),
 					update,
 					needs,
 					file: signedFile(file),
@@ -312,12 +346,16 @@
 				earlier ? undefined : as
 			);
 			// The Library's copy is this version now, so Updates doesn't offer it.
-			if (id === from) publishedFromHere(id, version, earlier !== undefined && beta);
+			if (id === from && !draft) publishedFromHere(id, version, earlier !== undefined && beta);
 			open = false;
 			toast(t('workshop.publish.done'));
+			if (draft) return draft.onPublished(version);
 			await goto(resolve('/workshop/[id]', { id }));
 		} catch (e) {
-			toast(t('workshop.publish.failed'), errorMessage(e));
+			if (e instanceof NewerVersion) {
+				newer = e;
+				asksNewer = true;
+			} else toast(t('workshop.publish.failed'), errorMessage(e));
 		} finally {
 			busy = false;
 		}
@@ -481,6 +519,20 @@
 		/>
 	{/snippet}
 </Dialog>
+
+{#if newer && earlier}
+	<NewerVersionDialog
+		bind:open={asksNewer}
+		id={earlier.id}
+		{newer}
+		mine={{
+			file: signedFile(file),
+			languages,
+			...(checked?.state === 'sent' ? { tests: checked.tests } : {})
+		}}
+		onConfirm={() => void publish(newer?.newest)}
+	/>
+{/if}
 
 <style>
 	.form {

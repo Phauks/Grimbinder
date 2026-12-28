@@ -5,47 +5,54 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInNeeded from '#lib/features/account/SignInNeeded.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import type { FriendAccount } from '#lib/core/protocol/friends/friends-protocol.ts';
-	import { roomJoinPath } from '#lib/features/room/join-link.ts';
-	import { givenWords } from '#lib/features/admin/act-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ListAndPane from '#lib/ui/layout/ListAndPane.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
-	import GroupDiscord from './GroupDiscord.svelte';
 	import GroupFormDialog from './GroupFormDialog.svelte';
-	import GroupPolls from './GroupPolls.svelte';
-	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
-	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 	import {
+		DISCORD_BACK,
+		DISCORD_FAILED,
 		formatGroupCode,
 		groupLink,
 		normaliseGroupCode,
-		type GroupGame,
 		type GroupMembersResponse
 	} from '#lib/core/protocol/groups/groups-protocol.ts';
+	import {
+		chatAndChannel,
+		groupChatId,
+		threadRoot
+	} from '#lib/core/protocol/messages/messages-protocol.ts';
+	import { chatInHash } from '#lib/core/sync/message-push.ts';
+	import { chatOf, placesIn } from '#lib/features/messages/chat-changes.ts';
+	import { messages } from '#lib/features/messages/messages.svelte.ts';
+	import OpenChat from '#lib/features/messages/OpenChat.svelte';
+	import { channelName } from '#lib/features/messages/chat-view.ts';
+	import ChannelPane from '#lib/features/voice-channels/ChannelPane.svelte';
+	import ArrangeChannels from './ArrangeChannels.svelte';
+	import GroupAbout from './GroupAbout.svelte';
+	import { accountName, type GroupChoice } from './group-choice.ts';
+	import GroupColumn from './GroupColumn.svelte';
+	import GroupPane from './GroupPane.svelte';
+	import { ABOUT, PLAY } from './group-places.ts';
+	import GroupPlay from './GroupPlay.svelte';
 	import { groups } from './groups.svelte.ts';
 
 	/**
-	 * One group's own page (plan M119; Trevor picked it, 2026-12-18): the games its Storytellers
-	 * show in it now, each with Join (being in the group is all it takes), this member's
-	 * notifications of new games, and for its owner the requests to join, each with Approve and
-	 * Decline, and the members, each with Make owner and Remove. Share holds its join code; Leave,
-	 * and the owner's Delete, are in ⋯. An owner who leaves hands the group to the member in it
-	 * longest (Trevor, 2026-12-22).
+	 * One group's own screen (Trevor picked "The group's own screen", 2026-12-27; a page of its own
+	 * since plan M119): its games and polls, its rules and people, and its channels under their
+	 * headings, beside whichever is open where there is room, one at a time on a phone. Share holds
+	 * its join code; Leave, and the owner's Delete, are in ⋯. An owner who leaves hands the group to
+	 * the member in it longest (Trevor, 2026-12-22).
 	 */
 	let { code: param }: { code: string } = $props();
 	const code = $derived(normaliseGroupCode(param));
@@ -54,18 +61,74 @@
 	let people = $state<GroupMembersResponse>();
 	let busy = $state(false);
 	/** Leaving, deleting, or making a member the owner, waiting for its confirmation. */
-	let choice = $state.raw<
-		| { kind: 'leave' }
-		| { kind: 'delete' }
-		| { kind: 'handBack' }
-		| { kind: 'owner'; person: FriendAccount }
-	>({ kind: 'leave' });
+	let choice = $state.raw<GroupChoice>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
 	let renaming = $state(false);
 	let sharing = $state(false);
 
-	onMount(() => void groups.load());
+	let wide = $state(false);
+	let roomy = $state(false);
+	let arranging = $state(false);
+	/** What was opened: one of the group's two pages, or a channel or thread by its id. */
+	let picked = $state<string>();
+	/** The channel a thread was opened from, until the thread says so itself. */
+	let from = $state<string>();
+	const chat = $derived(
+		code ? messages.chats?.find((one) => one.id === groupChatId(code)) : undefined
+	);
+	// Beside the column something is always open. A channel deleted while open leaves the first.
+	const open = $derived.by(() => {
+		if (!picked) return wide ? PLAY : undefined;
+		const place = threadRoot(picked)
+			? (chat?.threads?.find(({ id }) => id === picked)?.on ??
+				messages.lines(picked)?.on ??
+				from ??
+				chat?.id)
+			: picked;
+		if (!place || place === PLAY || place === ABOUT || !messages.chats) return place;
+		return chatOf(messages.chats, place) ? place : chat?.id;
+	});
+	/** The open thread: beside its channel, or in the channel's place where only two fit. */
+	const thread = $derived(picked && threadRoot(picked) && !chat?.notJoined ? picked : undefined);
+	const channel = $derived(chat?.channels?.find((one) => one.id === open));
+	function openThread(id: string): void {
+		from = open;
+		picked = id;
+	}
+	const closeThread = () => (picked = open);
+	/** The open one, when it is a voice channel. */
+	const voice = $derived(channel?.voice ? channel : undefined);
+	const waitingBut = (shown: string | undefined) =>
+		(chat ? placesIn(chat) : []).reduce((n, { id, unread }) => n + (id === shown ? 0 : unread), 0);
+	const back = $derived(
+		wide
+			? undefined
+			: {
+					waiting: waitingBut(open),
+					onBack: () => (picked = undefined)
+				}
+	);
+
+	/** A notification opens the page at a channel, and Discord at where it was connected. */
+	function fromHash(): void {
+		const { hash } = location;
+		const place = chatInHash(hash);
+		if (hash === DISCORD_BACK || hash === DISCORD_FAILED) picked = ABOUT;
+		else if (code && place && chatAndChannel(place).chat === groupChatId(code)) {
+			picked = place;
+			from = undefined;
+		} else return;
+		// So that the next notification from the same channel opens it again. A failed try says so
+		// itself, then clears it (discord-failed.ts).
+		if (hash !== DISCORD_FAILED) history.replaceState(history.state, '', location.pathname);
+	}
+
+	onMount(() => {
+		fromHash();
+		void groups.load();
+		void messages.load();
+	});
 
 	const owner = $derived(group?.owner === true);
 	$effect(() => {
@@ -115,12 +178,7 @@
 		});
 	}
 
-	const nameOf = (other: FriendAccount) => other.username ?? t('friends.noUsername');
-	const ownerId = $derived(people?.members[0]?.id);
-	const licenses = $derived(people?.licenses);
-	const licensesLeft = $derived((licenses?.count ?? 0) > (licenses?.holders.length ?? 0));
-
-	function ask(next: typeof choice): void {
+	function ask(next: GroupChoice): void {
 		choice = next;
 		confirmOpen = true;
 	}
@@ -129,7 +187,7 @@
 		const name = group?.name ?? '';
 		if (choice.kind === 'owner') {
 			return {
-				title: t('groups.confirmOwner.title', { name: nameOf(choice.person) }),
+				title: t('groups.confirmOwner.title', { name: accountName(choice.person) }),
 				text: t('groups.confirmOwner.text')
 			};
 		}
@@ -152,7 +210,7 @@
 			text: !owner
 				? t('groups.confirmLeave.text')
 				: next
-					? t('groups.confirmLeave.owner', { name: nameOf(next) })
+					? t('groups.confirmLeave.owner', { name: accountName(next) })
 					: t('groups.confirmLeave.last')
 		};
 	});
@@ -171,74 +229,16 @@
 	}
 </script>
 
-{#snippet gameLabel(game: GroupGame)}
-	<span class="title">{game.title || t('friends.invites')}</span>
-	<span class="from">{t('groups.storyteller', { name: nameOf(game.storyteller) })}</span>
-{/snippet}
+<svelte:window onhashchange={fromHash} />
 
-{#snippet gameActions(game: GroupGame)}
-	<Button variant="accent" href={roomJoinPath(game.room)}>{t('friends.invites.join')}</Button>
-{/snippet}
-
-{#snippet personLabel(person: FriendAccount)}{nameOf(person)}{/snippet}
-
-{#snippet requestActions(person: FriendAccount)}
-	{#if code}
-		{@const asked = code}
-		<Button
-			variant="accent"
-			disabled={busy}
-			onclick={() => answer(() => groups.answer(asked, person.id, true))}
-			>{t('groups.approve')}</Button
-		>
-		<Button
-			variant="quiet"
-			disabled={busy}
-			onclick={() => answer(() => groups.answer(asked, person.id, false))}
-			>{t('groups.decline')}</Button
-		>
-	{/if}
-{/snippet}
-
-{#snippet memberActions(person: FriendAccount)}
-	{#if code && licenses}
-		{@const from = code}
-		{@const holds = licenses.holders.includes(person.id)}
-		<span class="pro">
-			<span aria-hidden="true">{t('groups.pro')}</span>
-			<Toggle
-				label={t('groups.proFor', { name: nameOf(person) })}
-				hideLabel
-				checked={holds}
-				disabled={busy || (!holds && !licensesLeft)}
-				onChange={(on) => answer(() => groups.license(from, person.id, on))}
-			/>
-		</span>
-	{/if}
-	{#if code && person.id !== ownerId}
-		{@const from = code}
-		<Menu
-			label={t('friends.actionsFor', { name: nameOf(person) })}
-			items={[
-				{
-					value: 'owner',
-					label: t('groups.makeOwner'),
-					disabled: busy,
-					onSelect: () => ask({ kind: 'owner', person })
-				},
-				{
-					value: 'remove',
-					label: t('groups.remove'),
-					disabled: busy,
-					onSelect: () => answer(() => groups.remove(from, person.id))
-				}
-			]}
-		/>
-	{/if}
+{#snippet beside()}
+	{#if chat && thread}<OpenChat {chat} {thread} {wide} onClose={closeThread} />{/if}
 {/snippet}
 
 <Page
-	title={group?.name ?? t('groups.title')}
+	title={t('groups.title')}
+	fill={!!group}
+	full={!!group}
 	more={[
 		{
 			value: 'report',
@@ -274,9 +274,6 @@
 			: [])
 	]}
 >
-	{#snippet subtitle()}
-		{#if group}<span class="from">{t('groups.members', { count: group.members })}</span>{/if}
-	{/snippet}
 	{#snippet actions()}
 		<IconButton
 			icon="share"
@@ -287,99 +284,61 @@
 	{/snippet}
 	<ErrorBoundary area="friends">
 		{#if group}
-			<PageSection title={t('groups.games')}>
-				<FriendRows
-					items={group.games}
-					key={(game) => game.room}
-					testid="group-games"
-					none={{ icon: 'grimoire', text: t('none.games') }}
-					person={(game) => game.storyteller}
-					label={gameLabel}
-					actions={gameActions}
-				/>
-				<GroupNotifyToggle {group} />
-			</PageSection>
-			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
-			<ComingUp list={{ group: group.code }} />
-			<GroupPolls {group} />
-			<GroupDiscord {group} />
-			<!-- What members accepted to join, and what the next asker reads (Trevor, 2026-12-18). -->
-			<PageSection title={t('join-rules.title')} collapsible storageKey="groups.rules">
-				{#snippet aside()}
-					{#if owner}
-						<IconButton
-							icon="edit"
-							label={t('join-rules.edit')}
-							onclick={() => (editingRules = true)}
-						/>
-					{/if}
+			<ListAndPane
+				bind:wide
+				bind:roomy
+				open={!!open}
+				testid="group"
+				beside={thread && chat ? beside : undefined}
+			>
+				{#snippet list()}
+					<GroupColumn
+						{group}
+						{chat}
+						{open}
+						{thread}
+						onOpen={(place) => (picked = place)}
+						onArrange={owner ? () => (arranging = true) : undefined}
+					/>
 				{/snippet}
-				{#if group.rules}<JoinRulesView rules={group.rules} updated />{:else}<NoneState
-						testid="group-rules-none"
-						icon="conduct"
-						text={t('none.rules')}
-					/>{/if}
-			</PageSection>
-			<!-- The owner has a switch beside their own name instead. -->
-			{#if group.pro && !owner}
-				<PageSection title={t('groups.pro')}>
-					<div class="mine" data-testid="group-pro">
-						<p class="from">
-							{t('groups.proMine', { howLong: givenWords(group.pro) })}
-							{t('groups.proHow')}
-							{t('groups.proSeen')}
-						</p>
-						<Button
-							variant="quiet"
-							icon="undo"
-							disabled={busy}
-							onclick={() => ask({ kind: 'handBack' })}>{t('groups.handBack')}</Button
-						>
-					</div>
-				</PageSection>
-			{/if}
-			{#if owner}
-				<PageSection title={t('groups.requestsTitle')}>
-					{#if people}
-						<FriendRows
-							items={people.requests}
-							key={(person) => person.id}
-							testid="group-requests"
-							none={{ icon: 'friends', text: t('none.requests') }}
-							person={(person) => person}
-							label={personLabel}
-							actions={requestActions}
+				{#if open === PLAY}
+					<GroupPane title={t('groups.play')} icon="resume" name={group.name} {back}>
+						<GroupPlay {group} />
+					</GroupPane>
+				{:else if open === ABOUT}
+					<GroupPane title={t('groups.about')} icon="info" name={group.name} {back}>
+						<GroupAbout
+							{group}
+							{people}
+							{busy}
+							onAnswer={answer}
+							onAsk={ask}
+							onEditRules={() => (editingRules = true)}
 						/>
-					{:else}
-						<p class="from">{t('friends.loading')}</p>
-					{/if}
-				</PageSection>
-				<PageSection title={t('groups.membersTitle')}>
-					{#if licenses}
-						<p class="from" data-testid="group-licenses">
-							{t('groups.proLicenses', {
-								held: licenses.holders.length,
-								count: licenses.count,
-								howLong: givenWords(licenses)
-							})}
-							{t('groups.proHow')}
-						</p>
-					{/if}
-					{#if people}
-						<FriendRows
-							items={people.members}
-							key={(person) => person.id}
-							testid="group-members"
-							none={{ icon: 'groups', text: t('none.people') }}
-							person={(person) => person}
-							label={personLabel}
-							actions={memberActions}
-						/>
-					{:else}
-						<p class="from">{t('friends.loading')}</p>
-					{/if}
-				</PageSection>
-			{/if}
+					</GroupPane>
+				{:else if voice && chat && group}
+					<ChannelPane
+						channel={voice.id}
+						name={channelName(chat, voice)}
+						group={group.name}
+						{wide}
+						{back}
+					/>
+				{:else if thread && chat && !roomy}
+					<OpenChat
+						{chat}
+						{thread}
+						{wide}
+						back={{
+							waiting: waitingBut(thread),
+							onBack: closeThread,
+							label: channel && t('messages.thread.back', { name: channelName(chat, channel) })
+						}}
+					/>
+				{:else if open && chat}
+					<OpenChat {chat} thread={open} {wide} {back} onThread={openThread} />
+				{/if}
+			</ListAndPane>
 		{:else if account.status !== 'signed-in'}
 			<SignInNeeded reason={t('groups.signedOut')} />
 		{:else if groups.data}
@@ -403,6 +362,7 @@
 </Dialog>
 
 {#if group && owner}
+	{#if chat}<ArrangeChannels bind:open={arranging} {wide} {chat} />{/if}
 	<GroupFormDialog bind:open={renaming} mode="rename" group={group.code} initial={group.name} />
 	<EditRulesSheet
 		bind:open={editingRules}
@@ -426,22 +386,7 @@
 {/if}
 
 <style>
-	.title {
-		display: block;
-	}
-	.pro {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		color: var(--on-surface-muted);
-	}
-	.mine {
-		display: grid;
-		justify-items: start;
-		gap: var(--space-2);
-	}
 	.from {
-		display: block;
 		margin: 0;
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;

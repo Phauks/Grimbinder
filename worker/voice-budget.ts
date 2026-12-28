@@ -16,12 +16,9 @@ import {
 } from '../src/lib/core/sync/voice-limits.ts';
 import type { VoiceServerMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import type { CallDay } from '../src/lib/core/protocol/admin/call-days-protocol.ts';
+import { askAnalytics, workerFetch, type AnalyticsEnv } from './cloudflare-analytics.ts';
 
-export interface VoiceBudgetEnv {
-	/** The Cloudflare account whose Realtime use is read. */
-	CF_ACCOUNT_ID?: string;
-	/** An API token with Account Analytics Read only; without it, use isn't checked. */
-	CF_ANALYTICS_TOKEN?: string;
+export interface VoiceBudgetEnv extends AnalyticsEnv {
 	/** Overrides for the limits; see `voiceLimitsFrom`. */
 	VOICE_MAX_WATCHERS?: string;
 	VOICE_AUDIO_ONLY_GB?: string;
@@ -34,8 +31,6 @@ export const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
 	'audio-only': { type: 'voice-cameras-off' },
 	stop: { type: 'voice-unavailable', reason: 'budget' }
 };
-
-const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql';
 
 /** How long a reading is used before Cloudflare is asked again. */
 const FRESH_MS = 5 * 60 * 1000;
@@ -68,48 +63,47 @@ const DAYS_QUERY = `query ($account: string!, $from: Date!, $to: Date!) {
 	}
 }`;
 
-interface UsageGroup {
-	dimensions?: { date?: string };
-	sum?: { egressBytes?: number };
-}
+/** One day's data by connection, a page at a time in the connections' order. */
+const SESSIONS_PAGE = 10_000;
+const SESSIONS_QUERY = `query ($account: string!, $day: Date!, $after: string!) {
+	viewer {
+		accounts(filter: { accountTag: $account }) {
+			sfu: callsUsageAdaptiveGroups(
+				limit: ${SESSIONS_PAGE}
+				filter: { date: $day, sessionId_gt: $after }
+				orderBy: [sessionId_ASC]
+			) {
+				dimensions { sessionId }
+				sum { egressBytes }
+			}
+		}
+	}
+}`;
 
-interface UsageAnswer {
-	data?: { viewer?: { accounts?: { sfu?: UsageGroup[]; turn?: UsageGroup[] }[] } };
-	errors?: unknown[] | null;
+interface UsageGroup {
+	dimensions?: { date?: string; sessionId?: string };
+	sum?: { egressBytes?: number };
 }
 
 /** Every group Cloudflare answers with, SFU and TURN; undefined when it can't be read. */
 async function readUsage(
 	env: VoiceBudgetEnv,
 	query: string,
-	period: { from: string; to: string },
+	variables: Record<string, string>,
 	fetcher: typeof fetch
 ): Promise<UsageGroup[] | undefined> {
-	if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) return undefined;
-	try {
-		const response = await fetcher(GRAPHQL, {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({ query, variables: { account: env.CF_ACCOUNT_ID, ...period } })
-		});
-		const json = (await response.json()) as UsageAnswer;
-		const account = json.data?.viewer?.accounts?.[0];
-		if (response.ok && !json.errors?.length && account)
-			return [...(account.sfu ?? []), ...(account.turn ?? [])];
-		console.error('voice budget: usage not read', response.status);
-	} catch (error) {
-		console.error('voice budget: usage not read', String(error));
-	}
-	return undefined;
+	const account = await askAnalytics<{ sfu?: UsageGroup[]; turn?: UsageGroup[] }>(
+		env,
+		'voice budget',
+		query,
+		variables,
+		fetcher
+	);
+	return account && [...(account.sfu ?? []), ...(account.turn ?? [])];
 }
 
 const bytesOf = (groups: readonly UsageGroup[]) =>
 	groups.reduce((total, group) => total + (group.sum?.egressBytes ?? 0), 0);
-
-const workerFetch: typeof fetch = (input, init) => fetch(input, init);
 
 /** The GB sent on each UTC day from `from` to `to`; none when it can't be read. */
 export async function recentCallDays(
@@ -122,6 +116,30 @@ export async function recentCallDays(
 	const byDay = Map.groupBy(groups, (group) => group.dimensions?.date ?? '');
 	byDay.delete('');
 	return [...byDay].map(([day, all]) => ({ day, gb: gbOf(bytesOf(all)) }));
+}
+
+/**
+ * The bytes our call service sent to each device's connection on one UTC day, by the id it was
+ * made with (realtime-sfu.ts `newSession`); undefined when they can't be read. Cloudflare counts
+ * from samples, so a figure is close, not exact.
+ */
+export async function callBytesOfDay(
+	env: VoiceBudgetEnv,
+	day: string,
+	fetcher = workerFetch
+): Promise<[session: string, bytes: number][] | undefined> {
+	const sent: [string, number][] = [];
+	for (let after = ''; ;) {
+		const page = await readUsage(env, SESSIONS_QUERY, { day, after }, fetcher);
+		if (!page) return undefined;
+		for (const { dimensions, sum } of page) {
+			if (dimensions?.sessionId && sum?.egressBytes)
+				sent.push([dimensions.sessionId, sum.egressBytes]);
+		}
+		const next = page.at(-1)?.dimensions?.sessionId;
+		if (page.length < SESSIONS_PAGE || !next) return sent;
+		after = next;
+	}
 }
 
 /** The last reading in this isolate, shared by the rooms it runs. */

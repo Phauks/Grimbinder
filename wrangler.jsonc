@@ -80,7 +80,11 @@
 			// The groups connected to each Discord server (worker/discord/server-groups.ts).
 			{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" },
 			// Each computer our own app runs on, for its notifications (worker/app-line.ts).
-			{ "name": "APP_LINES", "class_name": "AppLine" }
+			{ "name": "APP_LINES", "class_name": "AppLine" },
+			// Each Workshop item's draft that several people edit at once (worker/drafts/item-draft.ts).
+			{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
+			// Groups' voice channels while someone is in one (worker/voice-channel/).
+			{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
 		]
 	},
 	"migrations": [
@@ -103,11 +107,14 @@
 		// Our copies of other sites' script lists, unused since those sites became Workshop
 		// connectors and collections (Trevor, 2026-12-25: "Delete them").
 		{ "tag": "v17", "deleted_classes": ["ScriptMirror"] },
-		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] }
+		{ "tag": "v18", "new_sqlite_classes": ["AppLine"] },
+		{ "tag": "v19", "new_sqlite_classes": ["ItemDraft"] },
+		{ "tag": "v20", "new_sqlite_classes": ["VoiceChannel"] }
 	],
 	// Nightly: old data ends (worker/time-limits.ts) and the day's call figures are kept
-	// (worker/call-days.ts). Previews run no schedule.
-	"triggers": { "crons": ["17 4 * * *"] },
+	// (worker/call-days.ts). Every five minutes: whether the server keeps up
+	// (worker/load-check.ts, `LOAD_CRON`). Previews run no schedule.
+	"triggers": { "crons": ["17 4 * * *", "*/5 * * * *"] },
 	// Script share codes (worker/share.ts): per-address limits so codes can't be guessed by
 	// trying many. namespace_id is our own number; nothing to create in the dashboard
 	// (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
@@ -148,7 +155,9 @@
 		{ "name": "PICTURE_CHECKS", "namespace_id": "1016", "simple": { "limit": 30, "period": 60 } },
 		// The pictures and pieces of a table opened from a file (worker/room-table.ts), per address:
 		// one table is up to 241 requests.
-		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } }
+		{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } },
+		// Codes an admin handed out, looked up signed in or not (worker/promo/).
+		{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -233,7 +242,10 @@
 				{ "name": "DISCORD_GROUPS", "class_name": "DiscordGroup" },
 				// The groups connected to each Discord server (worker/discord/server-groups.ts).
 				{ "name": "DISCORD_SERVERS", "class_name": "DiscordServerGroups" },
-				{ "name": "APP_LINES", "class_name": "AppLine" }
+				{ "name": "APP_LINES", "class_name": "AppLine" },
+				{ "name": "ITEM_DRAFTS", "class_name": "ItemDraft" },
+				// Groups' voice channels while someone is in one (worker/voice-channel/).
+				{ "name": "VOICE_CHANNELS", "class_name": "VoiceChannel" }
 			]
 		},
 		"ratelimits": [
@@ -258,7 +270,12 @@
 			{ "name": "CONNECTOR_ASKS", "namespace_id": "1014", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "SPEED_TESTS", "namespace_id": "1015", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PICTURE_CHECKS", "namespace_id": "1016", "simple": { "limit": 30, "period": 60 } },
-			{ "name": "TABLE_PICTURES", "namespace_id": "1021", "simple": { "limit": 300, "period": 60 } }
+			{
+				"name": "TABLE_PICTURES",
+				"namespace_id": "1021",
+				"simple": { "limit": 300, "period": 60 }
+			},
+			{ "name": "PROMO_TRIES", "namespace_id": "1023", "simple": { "limit": 30, "period": 60 } }
 		]
 	}
 }

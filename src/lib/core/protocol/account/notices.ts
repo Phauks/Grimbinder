@@ -28,12 +28,15 @@ export const TOLD_ACTIONS = [
 	'end-stream',
 	'delete-post',
 	'put-back',
+	// A Workshop item; its page shows it again (worker/workshop-routes.ts).
+	'hide-item',
 	'end-listing',
 	'close-room',
 	'give-pro',
 	'take-pro',
 	'rename-group',
-	'delete-group'
+	'delete-group',
+	'keep-group'
 ] as const;
 export type ToldAction = (typeof TOLD_ACTIONS)[number];
 
@@ -55,6 +58,8 @@ export type NewNotice =
 			support?: true;
 			/** With a gift: how many months of Pro it is. */
 			months?: number;
+			/** With `give-pro`: from a code they used, whose Pro waited until now. */
+			fromCode?: true;
 			/** Someone's report led to it; never whose. Absent when the admins found it themselves. */
 			reported?: true;
 	  }

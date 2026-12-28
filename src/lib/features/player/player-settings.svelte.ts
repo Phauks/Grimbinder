@@ -8,6 +8,7 @@ import {
 	type ProfileDetail
 } from '#lib/core/profile/index.ts';
 import { parseFlagChoice, type FlagChoice } from '#lib/core/profile/flags.ts';
+import { parseMarkAsked, type MarkAsked } from '#lib/core/profile/plan-mark.ts';
 import { parseNameColour } from '#lib/core/profile/name-colour.ts';
 import { parseLinks, type ProfileLink } from '#lib/core/profile/links.ts';
 import { SHEET_BACKGROUNDS, type SheetBackground } from '#lib/ui/themes/sheet-backgrounds.ts';
@@ -80,8 +81,8 @@ export interface PlayerSettings {
 	 * same as everyone else's.
 	 */
 	nameColour?: string;
-	/** Shows that the player supports the app or has Pro by their name (Trevor, 2026-12-25). */
-	showMark?: true;
+	/** The mark the player shows by their name (Trevor, 2026-12-25; core/profile/plan-mark.ts). */
+	showMark?: MarkAsked;
 	/**
 	 * What this player puts on their seat token (plan R6), sent with their frame: always their
 	 * initials (Trevor, 2026-10-25: "always on", no setting).
@@ -321,7 +322,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		links: parseLinks(raw.links),
 		flags: parseFlagChoice(raw.flags),
 		nameColour: parseNameColour(raw.nameColour),
-		showMark: raw.showMark === true ? true : undefined,
+		showMark: parseMarkAsked(raw.showMark),
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
 		hideGuesses: raw.hideGuesses === true,
 		matchShape: raw.matchShape === true,

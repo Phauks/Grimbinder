@@ -50,9 +50,9 @@
 
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
-	// Admin shows before an admin's second step is entered too: its pages then ask for it.
+	// Admin, or Moderate, shows before the account's second step is entered too: its pages then ask for it.
 	const groups = $derived(
-		menuGroups(account.admin || !!account.secondStep, {
+		menuGroups(account.adminAccount ? 'admin' : account.moderator && 'moderator', {
 			plans: PLANS_OPEN,
 			support: SUPPORT_OPEN,
 			forum: FORUM_OPEN,
@@ -69,7 +69,8 @@
 
 	/**
 	 * What waits for an answer in a place: on Friends its Waiting for you card (plan F1, F4, F9),
-	 * on Groups the requests to join this account's own groups (plan M119).
+	 * on Groups the requests to join this account's own groups (plan M119) and the groups with
+	 * something unread.
 	 */
 	interface Waiting {
 		count: number;
@@ -89,7 +90,11 @@
 			warn: true,
 			testid: 'server-count'
 		},
-		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }
+		[GROUPS_ITEM.id]: {
+			count: friends.groupRequests + messagesWaiting.groups,
+			warn: messagesWaiting.groups > 0,
+			testid: 'groups-count'
+		}
 	});
 
 	/** The rail's tiles, each counting everything that waits in its places. */
@@ -163,7 +168,7 @@
 									onclick={() => {
 										onChoose?.();
 										installApp.start();
-									}}>{t('settings.installApp')}</Button
+									}}>{t('shell.installApp')}</Button
 								>
 							{/if}
 							<BuildLine />

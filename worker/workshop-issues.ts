@@ -134,7 +134,13 @@ export function openIssue(
 	now: number
 ): number {
 	const last = sql
-		.exec<{ n: number | null }>('SELECT MAX(n) AS n FROM issue WHERE item = ?', item)
+		.exec<{ n: number | null }>(
+			// A closed account's keep their numbers, for when it opens again (set-aside.ts).
+			`SELECT MAX(n) AS n FROM (SELECT n FROM issue WHERE item = ?1 UNION ALL
+				SELECT json_extract(held, '$.n') FROM set_aside
+				WHERE place = 'issue' AND json_extract(held, '$.item') = ?1)`,
+			item
+		)
 		.one().n;
 	const n = (last ?? 0) + 1;
 	sql.exec(

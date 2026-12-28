@@ -26,6 +26,16 @@
 			text: 'Voice and video with people you know, with or without an account.'
 		},
 		{
+			age: AGES['voice-channel'],
+			name: "Talk in a group's voice channel or a Workshop item's call",
+			text: "Everyone in the group's chat, or working on the item, can join. You may not know them all."
+		},
+		{
+			age: AGES['channel-camera'],
+			name: "Use a camera in a group's voice channel or a Workshop item's call",
+			text: 'Sharing your screen there too. We ask once, before the first time.'
+		},
+		{
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the other players.'
@@ -69,15 +79,25 @@
 			age: AGES.streaming,
 			name: 'Live streams',
 			text: 'Streaming a game, or being seen or heard on one. Anyone can watch.'
+		},
+		{
+			age: AGES.moderator,
+			name: 'Be an admin or a moderator',
+			text: 'They read what people report, some of it private or upsetting.'
+		},
+		{
+			age: AGES.code,
+			name: 'Codes for adults',
+			text: 'A code we handed out for adults only. Other codes work at any age.'
 		}
 	];
 </script>
 
 <svelte:head>
-	<title>Age requirements · {APP_NAME}</title>
+	<title>Age Requirements · {APP_NAME}</title>
 </svelte:head>
 
-<Page title="Age requirements" legal>
+<Page title="Age Requirements" legal>
 	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">
