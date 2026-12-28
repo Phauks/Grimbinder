@@ -95,7 +95,7 @@
 
 <Page title={t('codes.title')}>
 	{#snippet actions()}
-		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new')} inApp />
+		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new')} />
 	{/snippet}
 	<AdminGate text={t('codes.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable
