@@ -15,6 +15,10 @@
 			one, a way to contact you.
 		</li>
 		<li>
+			When you apply to help on the Contribute page: the role, your hours a week and what you write
+			about yourself. It is kept like a request between you and the admins, with your account.
+		</li>
+		<li>
 			If you keep a request between you and the admins, the replies you and they write under it.
 			They go when the request does.
 		</li>

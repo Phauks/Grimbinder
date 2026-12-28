@@ -28,6 +28,7 @@ export const forum = {
 	'forum.askTag.fix': 'Fix',
 	'forum.askTag.feature': 'New feature',
 	'forum.askTag.answer': 'Question',
+	'forum.askTag.apply': 'Application',
 	'forum.anyStatus': 'Any status',
 	'forum.notPlanned': 'Not planned',
 	'forum.private': 'Keep it between me and the admins',

@@ -35,7 +35,8 @@ export const REPORTS_API = '/api/reports';
  * harmful or private content someone wants taken down (Trevor, 2026-12-22; the Terms page).
  * `security` is a hole someone found, told to us before anyone else (the Security page). `word`
  * is a word the app stopped by mistake (core/words), and `picture` one the picture check held,
- * for an admin to look at (core/protocol/pictures/picture-check.ts).
+ * for an admin to look at (core/protocol/pictures/picture-check.ts). `apply` is someone asking to
+ * help (the Contribute page): a private request, read by its sender and the admins alone.
  */
 export const REPORT_KINDS = [
 	'bug',
@@ -47,9 +48,16 @@ export const REPORT_KINDS = [
 	'removal',
 	'security',
 	'word',
-	'picture'
+	'picture',
+	'apply'
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
+
+/**
+ * Asking to help. It is kept and answered as a private request, but it is about a person, not the
+ * app, so admin API keys never read it as feedback (worker/admin-keys.ts).
+ */
+export const APPLY_KIND = 'apply' satisfies ReportKind;
 
 /**
  * Kinds only the admins and the sender read, never the other signed-in accounts: a report of

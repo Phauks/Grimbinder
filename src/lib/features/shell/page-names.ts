@@ -55,6 +55,7 @@ export const PAGE_NAMES = {
 	'/support-us': 'support.title',
 	'/about': 'shell.about',
 	'/news': 'news.title',
+	'/contribute': 'contribute.title',
 	'/downloads': 'shell.navDownloads',
 	'/downloads/older-versions': 'downloads.older',
 	'/developers': 'developers.title',

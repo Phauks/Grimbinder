@@ -312,6 +312,8 @@ export const showcase = {
 	'showcase.status': 'Status page',
 	'showcase.news': 'News',
 	'showcase.newsLine': 'App updates, with videos to watch.',
+	'showcase.contribute': 'Contribute',
+	'showcase.contributeLine': 'Apply to join the team, or help right away.',
 	'showcase.diagnostics': 'Diagnostics',
 	'showcase.statusLine': 'Whether the site is working, with 90 days of history.',
 	'showcase.diagnosticsLine': "What to send when something's wrong.",

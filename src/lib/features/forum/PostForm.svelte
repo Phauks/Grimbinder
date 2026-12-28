@@ -33,6 +33,8 @@
 		editing?: boolean;
 		/** Editing a request only its writer and the admins read. */
 		kept?: boolean;
+		/** Editing an application to help, which stays one: nothing to pick it from. */
+		fixedKind?: boolean;
 		/** Sends it; throws what went wrong. */
 		onSend: (post: ForumPostRequest) => Promise<void>;
 		/** A new request was sent. */
@@ -43,6 +45,7 @@
 		start,
 		editing = false,
 		kept = false,
+		fixedKind = false,
 		onSend,
 		onRequest
 	}: Props = $props();
@@ -121,7 +124,10 @@
 				<Select
 					label={t('forum.ask')}
 					value={draft.ask}
-					options={askOptions()}
+					options={fixedKind
+						? [{ value: draft.ask, label: t('forum.askTag.apply') }]
+						: askOptions()}
+					disabled={fixedKind}
 					onChange={(value) => (draft.ask = value)}
 				/>
 			{:else}

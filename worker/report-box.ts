@@ -7,6 +7,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	isClosedStatus,
+	APPLY_KIND,
 	PRIVATE_REPORT_KINDS,
 	reportedThing,
 	REPORT_OPTIONAL_FIELDS,
@@ -573,9 +574,14 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		requests.dropUnclosed(this.sql, before);
 	}
 
-	/** `setStatus` for an admin key, which reaches no report only the admins read. */
+	/** `setStatus` for an admin key, which reaches no report it can't read. */
 	async setFeedbackStatus(id: number, status: ReportStatus): Promise<boolean> {
-		const open = this.#rows(`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS})`, [id], false, false);
+		const open = this.#rows(
+			`WHERE id = ? AND kind NOT IN (${PRIVATE_KINDS}, '${APPLY_KIND}')`,
+			[id],
+			false,
+			false
+		);
 		return open.length > 0 && this.setStatus(id, status);
 	}
 
