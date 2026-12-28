@@ -132,13 +132,3 @@
 		<li>To have a decision looked at again, write to <SupportEmail />.</li>
 	</ul>
 </PageSection>
-
-<style>
-	p,
-	ul {
-		margin: 0;
-	}
-	li + li {
-		margin-top: var(--space-2);
-	}
-</style>

@@ -11,7 +11,7 @@
 		whyWords
 	} from '#lib/features/admin/act-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import { accountType } from '#lib/features/plans/plan-names.ts';
+	import { planWord } from '#lib/features/plans/plan-names.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
@@ -27,6 +27,7 @@
 	import { costOf } from '#lib/core/protocol/admin/usage-costs.ts';
 	import type { UsageList } from '#lib/core/protocol/admin/usage-protocol.ts';
 	import { givenGroups } from '#lib/core/payments/given-plan.ts';
+	import { isAdminRole } from '#lib/core/protocol/admin/team-protocol.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -78,6 +79,7 @@
 
 	const none = t('common.none');
 	const nameOf = (account: AdminAccount) => account.username ?? t('reports.noUsername');
+	const roleWord = ({ role }: AdminAccount) => (role ? t(`team.role.${role}`) : none);
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
@@ -105,14 +107,24 @@
 			value: (a) => [a.username, a.creditsName].filter((name) => name != null)
 		},
 		{
-			id: 'type',
+			id: 'role',
 			flush: true,
-			label: t('account.admin.typeColumn'),
+			label: t('account.you.role'),
 			wider: true,
-			width: '8rem',
+			width: '6.5rem',
 			wide: true,
 			sortable: true,
-			value: accountType
+			value: roleWord
+		},
+		{
+			id: 'plan',
+			flush: true,
+			label: t('account.you.plan'),
+			wider: true,
+			width: '7rem',
+			wide: true,
+			sortable: true,
+			value: (a) => planWord(a.pro)
 		},
 		{
 			id: 'devices',
@@ -234,10 +246,10 @@
 			off?: boolean;
 		}[]
 	>([
-		{ action: 'suspend', icon: 'block', off: shown?.admin || closed },
+		{ action: 'suspend', icon: 'block', off: isAdminRole(shown?.role) || closed },
 		{ action: 'clear-profile', icon: 'profile', off: !shown?.hasProfile || closed },
 		{ action: 'remove-username', icon: 'remove', off: !shown?.username || closed },
-		{ action: 'delete-account', icon: 'remove', off: shown?.admin || closed }
+		{ action: 'delete-account', icon: 'remove', off: isAdminRole(shown?.role) || closed }
 	]);
 	const newest = (at: number | undefined) =>
 		at === undefined ? none : t('account.admin.newest', { date: intl.date(at) });
@@ -275,8 +287,10 @@
 					<span class="email">{account.email}</span>
 				{:else if column.id === 'username'}
 					{account.username ?? none}
-				{:else if column.id === 'type'}
-					{accountType(account)}
+				{:else if column.id === 'role'}
+					{roleWord(account)}
+				{:else if column.id === 'plan'}
+					{planWord(account.pro)}
 				{:else if column.id === 'devices'}
 					{account.devices}
 				{:else if column.id === 'lastUsed'}
@@ -417,8 +431,10 @@
 				<dd data-testid="admin-account-username">{shown.username ?? none}</dd>
 				<dt>{t('support.name')}</dt>
 				<dd data-testid="admin-account-credits">{shown.creditsName ?? none}</dd>
-				<dt>{t('account.you.type')}</dt>
-				<dd>{accountType(shown)}</dd>
+				<dt>{t('account.you.role')}</dt>
+				<dd data-testid="admin-account-role">{roleWord(shown)}</dd>
+				<dt>{t('account.you.plan')}</dt>
+				<dd data-testid="admin-account-plan">{planWord(shown.pro)}</dd>
 				<dt>{t('account.you.password')}</dt>
 				<dd>{shown.hasPassword ? t('account.you.passwordSet') : none}</dd>
 				<dt>{t('account.admin.lastUsed')}</dt>

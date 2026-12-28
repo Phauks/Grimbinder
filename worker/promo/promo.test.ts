@@ -51,9 +51,12 @@ async function make(change: Partial<PromoSettings> = {}): Promise<PromoDetails> 
 	expect(answer.status).toBe(200);
 	return details(((await answer.json()) as AdminPromos).made!);
 }
-let words = 0;
-/** One word for everyone. */
-const word = () => ({ kind: 'shared', word: `MOONRISE${++words}` }) as const;
+/** One code for everyone. */
+async function share(change: Partial<PromoSettings> = {}): Promise<{ id: string; code: string }> {
+	const { id, codes } = await make({ make: { kind: 'shared' }, uses: null, ...change });
+	expect(codes).toHaveLength(1);
+	return { id, code: codes[0].code };
+}
 
 const look = async (who: Device, code: string): Promise<PromoLook> =>
 	(await who.post(PROMO_LOOK_API, { code })).json();
@@ -77,11 +80,11 @@ describe('codes an admin hands out', () => {
 		expect(codes).toHaveLength(3);
 		expect(new Set(codes.map(({ code }) => code)).size).toBe(3);
 		const [{ code }, second] = codes;
-		expect(code).toMatch(/^EXPO[A-Z2-9]{12}$/);
+		expect(code).toMatch(/^[A-Z2-9]{12}$/);
 		const [ann, bob] = [await person(), await person()];
 
 		// As printed, by someone signed out, who then signs in.
-		const seen = await look(new Device(), shownCode(code, 'EXPO').toLowerCase());
+		const seen = await look(new Device(), shownCode(code).toLowerCase());
 		expect(seen).toEqual({
 			gift: { words: settings.words, rewards: settings.gives, choose: false, from: 0 }
 		});
@@ -105,71 +108,58 @@ describe('codes an admin hands out', () => {
 	});
 
 	it('count one mailbox as one person, whichever accounts it has', async () => {
-		const make1 = word();
-		await make({ make: make1, uses: null });
+		const shared = await share();
 		const [one, two] = [
 			await signedIn('ann.card@gmail.com'),
 			await signedIn('anncard+2@gmail.com')
 		];
-		expect(await states(one, make1.word)).toEqual(['done']);
+		expect(await states(one, shared.code)).toEqual(['done']);
 		// It never hears what the other account got.
-		expect(await look(two, make1.word)).toMatchObject({ refusal: 'yours' });
-		expect((await look(two, make1.word)).mine).toBeUndefined();
+		expect(await look(two, shared.code)).toMatchObject({ refusal: 'yours' });
+		expect((await look(two, shared.code)).mine).toBeUndefined();
 	});
 
 	it('stop at their number of people, their dates and their switch', async () => {
 		const now = Date.now();
-		const shared = word();
-		const { id } = await make({ make: shared, uses: null, people: 1 });
+		const shared = await share({ people: 1 });
 		const [ann, bob] = [await person(), await person()];
-		await ask({ ask: 'switch', id, on: false });
-		expect(await use(ann, shared.word)).toEqual({ refusal: 'off' });
-		await ask({ ask: 'switch', id, on: true });
-		expect(await states(ann, shared.word)).toEqual(['done']);
-		expect(await use(bob, shared.word)).toEqual({ refusal: 'used-up' });
-		const [later, over] = [word(), word()];
-		await make({ make: later, uses: null, from: now + DAY });
-		await make({ make: over, uses: null, until: now - DAY });
-		expect(await use(bob, later.word)).toEqual({ refusal: 'not-yet' });
-		expect(await use(bob, over.word)).toEqual({ refusal: 'ended' });
+		await ask({ ask: 'switch', id: shared.id, on: false });
+		expect(await use(ann, shared.code)).toEqual({ refusal: 'off' });
+		await ask({ ask: 'switch', id: shared.id, on: true });
+		expect(await states(ann, shared.code)).toEqual(['done']);
+		expect(await use(bob, shared.code)).toEqual({ refusal: 'used-up' });
+		const later = await share({ from: now + DAY });
+		const over = await share({ until: now - DAY });
+		expect(await use(bob, later.code)).toEqual({ refusal: 'not-yet' });
+		expect(await use(bob, over.code)).toEqual({ refusal: 'ended' });
 	});
 
 	it('ask of people what an admin set: 18 or over, a new account, a group', async () => {
-		const [grown, fresh, member] = [word(), word(), word()];
 		const who = await person();
-		await make({ make: grown, uses: null, adult: true });
-		expect(await use(who, grown.word)).toEqual({ refusal: 'age' });
+		const grown = await share({ adult: true });
+		expect(await use(who, grown.code)).toEqual({ refusal: 'age' });
 		await who.put('/api/account/adult', { adult: true });
-		expect(await states(who, grown.word)).toEqual(['done']);
-		await make({ make: fresh, uses: null, who: 'new', from: Date.now() });
-		expect(await use(who, fresh.word)).toEqual({ refusal: 'new' });
-		expect(await states(await person(), fresh.word)).toEqual(['done']);
-		const newToPro = word();
-		await make({ make: newToPro, uses: null, who: 'no-pro' });
-		expect(await use(who, newToPro.word)).toEqual({ refusal: 'had-pro' });
-		expect(await states(await person(), newToPro.word)).toEqual(['done']);
+		expect(await states(who, grown.code)).toEqual(['done']);
+		const fresh = await share({ who: 'new', from: Date.now() });
+		expect(await use(who, fresh.code)).toEqual({ refusal: 'new' });
+		expect(await states(await person(), fresh.code)).toEqual(['done']);
+		const newToPro = await share({ who: 'no-pro' });
+		expect(await use(who, newToPro.code)).toEqual({ refusal: 'had-pro' });
+		expect(await states(await person(), newToPro.code)).toEqual(['done']);
 		const code = await group();
-		await make({ make: member, uses: null, who: 'group', group: { code, name: '' } });
-		expect(await use(who, member.word)).toEqual({ refusal: 'group' });
+		const member = await share({ who: 'group', group: { code, name: '' } });
+		expect(await use(who, member.code)).toEqual({ refusal: 'group' });
 	});
 
 	it('stop someone guessing after a number of wrong ones, even with a right one', async () => {
-		const shared = word();
-		await make({ make: shared, uses: null });
+		const shared = await share();
 		const who = await person();
 		const book = promoBook(testEnv)!;
 		const guesser = { account: who.id, mailbox: 'guesser' };
 		for (let i = 0; i < MAX_MISSES; i++)
 			expect(await book.look(`WRONG${i}`, Date.now(), guesser)).toBe('unknown');
-		expect(await use(who, shared.word)).toEqual({ refusal: 'slow' });
-		expect(await look(who, shared.word)).toEqual({ refusal: 'slow' });
-	});
-
-	it('never read alike', async () => {
-		const shared = word();
-		await make({ make: shared, uses: null });
-		const again = await ask({ ask: 'make', settings: promoSettings({ make: shared }) });
-		expect([again.status, await again.json()]).toEqual([409, { refusal: 'taken' }]);
+		expect(await use(who, shared.code)).toEqual({ refusal: 'slow' });
+		expect(await look(who, shared.code)).toEqual({ refusal: 'slow' });
 	});
 });
 
@@ -370,7 +360,7 @@ describe('who used a code', () => {
 		const who = await person();
 		await use(who, codes[0].code);
 		const kept = JSON.stringify(await accountExport(testEnv, who.id));
-		expect(kept).toContain(shownCode(codes[0].code, 'EXPO'));
+		expect(kept).toContain(shownCode(codes[0].code));
 		expect(kept).not.toContain('Expo cards');
 		expect(await deleteAccount(testEnv, HERE, who.id)).toBeUndefined();
 		const after = await details(id);
@@ -380,20 +370,19 @@ describe('who used a code', () => {
 	});
 
 	it('goes a year after they used it, while the limits still count them', async () => {
-		const shared = word();
-		const { id } = await make({ make: shared, uses: null });
+		const shared = await share();
 		const who = await person();
 		const book = promoBook(testEnv)!;
-		await use(who, shared.word);
+		await use(who, shared.code);
 		await book.look('WRONG', Date.now(), { account: who.id, mailbox: 'someone' });
 		await book.dropBefore(Date.now() - DAY, Date.now());
-		expect((await details(id)).uses[0].account?.id).toBe(who.id);
+		expect((await details(shared.id)).uses[0].account?.id).toBe(who.id);
 
 		await book.dropBefore(Date.now() + DAY, Date.now() + DAY);
-		const after = await details(id);
+		const after = await details(shared.id);
 		expect(after).toMatchObject({ used: 1, people: 1, uses: [{ account: null, collect: [] }] });
 		expect(await book.usedBy(who.id)).toEqual([]);
-		expect(await use(who, shared.word)).toEqual({ refusal: 'yours' });
+		expect(await use(who, shared.code)).toEqual({ refusal: 'yours' });
 		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
 			expect(state.storage.sql.exec('SELECT 1 FROM miss').toArray()).toEqual([]);
 		});
@@ -402,11 +391,11 @@ describe('who used a code', () => {
 		expect(await deleteAccount(testEnv, HERE, who.id)).toBeUndefined();
 		await runInDurableObject(testEnv.PROMOS.get(testEnv.PROMOS.idFromName('all')), (_, state) => {
 			const [left] = state.storage.sql
-				.exec('SELECT person, owner FROM used WHERE promo = ?', id)
+				.exec('SELECT person, owner FROM used WHERE promo = ?', shared.id)
 				.toArray();
 			expect(left).toEqual({ person: expect.stringMatching(/^gone:/), owner: '' });
 		});
-		expect(await details(id)).toMatchObject({ used: 1, people: 1 });
+		expect(await details(shared.id)).toMatchObject({ used: 1, people: 1 });
 	});
 
 	it('goes a year after the code stopped working', async () => {

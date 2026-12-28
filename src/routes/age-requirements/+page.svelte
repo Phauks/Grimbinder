@@ -175,9 +175,6 @@
 		font-size: 1.05rem;
 		line-height: calc(1.3 * var(--line-spacing));
 	}
-	p {
-		margin: 0;
-	}
 	.younger {
 		gap: var(--space-3);
 	}

@@ -586,7 +586,6 @@
 				icon="fileGuide"
 				label={t('workshop.guide.title')}
 				href={resolve('/workshop/file-guide')}
-				inApp
 			/>
 		{/if}
 	{/snippet}

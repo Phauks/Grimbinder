@@ -78,6 +78,8 @@
 		 * Regrow laurel draws in once, not again every few seconds (Trevor, 2026-12-16).
 		 */
 		growIn?: boolean;
+		/** Its laurel grows in as the seat first shows, as when its player joins (a preview's Play). */
+		arriving?: boolean;
 		/**
 		 * The player's face in a call (online play, the On the seats view): over the token,
 		 * under the name. Told whether the seat shows a face of its own (`covers` false), so a
@@ -113,6 +115,7 @@
 		drop = false,
 		from = false,
 		growIn = true,
+		arriving = false,
 		camera,
 		stats = [],
 		pressStats = false,
@@ -128,7 +131,7 @@
 	 * just shows.
 	 */
 	let shown = untrack(() => frame?.id);
-	let growing = $state(false);
+	let growing = $state(untrack(() => arriving && framed));
 	$effect(() => {
 		const id = frame?.id;
 		if (id === shown) return;

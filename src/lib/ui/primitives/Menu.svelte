@@ -12,6 +12,8 @@
 		count?: number;
 		/** Starts a new group, with a line over it. */
 		divider?: boolean;
+		/** Deletes something for good: the row is red, as a danger button is. */
+		danger?: boolean;
 		onSelect: () => void;
 	}
 </script>
@@ -91,7 +93,10 @@
 			<Menu.Content {@attach moreGlow}>
 				{#each items as item, at (item.value)}
 					{#if item.divider && at}<Menu.Separator />{/if}
-					<Menu.Item value={item.value} disabled={item.disabled}
+					<Menu.Item
+						value={item.value}
+						disabled={item.disabled}
+						data-danger={item.danger ? '' : undefined}
 						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
 								count={item.count}
 							/>{/if}</Menu.Item
@@ -165,6 +170,13 @@
 	}
 	:global([data-scope='menu'][data-part='item'][data-highlighted]) {
 		background: var(--surface-selected);
+	}
+	/* Filled, as red words on a dark menu were hard to read (Trevor, 2026-10-22). */
+	:global([data-scope='menu'][data-part='item'][data-danger]) {
+		background: var(--danger);
+	}
+	:global([data-scope='menu'][data-part='item'][data-danger][data-highlighted]) {
+		box-shadow: inset 0 0 0 0.125rem currentcolor;
 	}
 	:global([data-scope='menu'][data-part='item'][data-disabled]) {
 		opacity: 0.5;

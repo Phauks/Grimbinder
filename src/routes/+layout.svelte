@@ -284,18 +284,18 @@
 			leaveTo(() => void goto(to.href));
 			return;
 		}
+		// Out of the app, or to a file: the browser loads that itself.
+		if (navigation.willUnload) return;
 		// This build's files are gone (a newer build replaced them): the page loads afresh, on the
 		// build the service worker holds, instead of failing (stale-build.svelte.ts).
-		if (staleBuild.current && navigation.type !== 'leave' && loadAfresh(to.href)) {
-			navigation.cancel();
+		if (staleBuild.current && loadAfresh(to.href)) {
+			// Back and forward have moved already, and cancelling would move them again.
+			if (navigation.type !== 'popstate') navigation.cancel();
 			return;
 		}
 		// Outside a game, a downloaded build takes over on the way to the next page.
 		const toGame = navigation.to?.route.id?.startsWith('/game/[gameId]') ?? false;
-		if (
-			navigation.type !== 'leave' &&
-			updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelNow.call?.place, toGame)
-		) {
+		if (updateOnNavigate(to.href, !showsAppShell(page.data) || !!channelNow.call?.place, toGame)) {
 			navigation.cancel();
 		}
 	});

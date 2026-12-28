@@ -93,6 +93,8 @@
 		 * lists run to both edges (Trevor, 2026-12-25: "use justified text format"), whatever
 		 * Settings > Text says for the rest of the app. Left aligned for someone who gave letters
 		 * or lines more room there, as uneven gaps between words make that text harder to read.
+		 * Their paragraphs and lists are also spaced here, the same on each (Trevor, 2026-12-28),
+		 * so no legal page sets its own.
 		 */
 		legal?: boolean;
 		children: Snippet;
@@ -504,6 +506,14 @@
 	}
 	.content > :global(*) {
 		min-width: 0;
+	}
+	/* A section's own gap parts its paragraphs and lists, and the items of a list of prose stand a
+	   little apart. No specificity, so a page's styled lists keep their own spacing. */
+	:global(:where(.page.legal) :where(p, ul)) {
+		margin: 0;
+	}
+	:global(:where(.page.legal) :where(ul:not([class]) > li + li)) {
+		margin-top: var(--space-2);
 	}
 	/* Long words split, so a phone's short lines don't open wide gaps. */
 	:global(:root:not([data-roomy-text])) .legal > .content :global(:is(p, li)) {

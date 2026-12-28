@@ -8,6 +8,8 @@
  * holds.
  */
 
+import { loadAt } from './load-at.ts';
+
 /** What each browser says when a module file fails to load. */
 const MISSING_MODULE = [
 	/Failed to fetch dynamically imported module/, // Chrome, Edge
@@ -71,6 +73,6 @@ export function claimFreshLoad(): boolean {
 /** Loads `href` as a new page (the service worker serves the build it holds). */
 export function loadAfresh(href: string): boolean {
 	if (!claimFreshLoad()) return false;
-	location.assign(href);
+	loadAt(href);
 	return true;
 }

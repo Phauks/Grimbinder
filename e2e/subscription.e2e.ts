@@ -14,8 +14,9 @@ test('someone buys Pro covering the fees, then ends it for a refund', async ({
 	const plan = page.getByTestId('account-plan');
 	const total = page.getByTestId('receipt-total');
 	await expect(plan).toHaveText('No paid plan');
-	const type = page.getByTestId('account-type');
-	await expect(type).toHaveText('Admin, Free Forever');
+	const type = page.getByTestId('account-plan-name');
+	await expect(type).toHaveText('Free Forever');
+	await expect(page.getByTestId('account-role')).toHaveText('Admin');
 	await page.getByRole('link', { name: 'See plans' }).tap();
 
 	await page.getByRole('button', { name: 'Get Pro' }).tap();
@@ -48,7 +49,7 @@ test('someone buys Pro covering the fees, then ends it for a refund', async ({
 	expect((await notice({ id })).status()).toBe(204);
 	await expect(plan).toHaveText(/^\$5\.70 before tax, on /);
 	await expect(page.getByText('Monthly plan')).toBeVisible();
-	await expect(type).toHaveText('Admin, Pro');
+	await expect(type).toHaveText('Pro');
 
 	// Covering stops from the next payment.
 	await page.getByRole('checkbox', { name: 'Cover the payment fees' }).uncheck({ force: true });
@@ -67,5 +68,5 @@ test('someone buys Pro covering the fees, then ends it for a refund', async ({
 	await expect(total).toContainText('$5.70');
 	await confirm.tap();
 	await expect(plan).toHaveText('No paid plan');
-	await expect(type).toHaveText('Admin, Free Forever');
+	await expect(type).toHaveText('Free Forever');
 });

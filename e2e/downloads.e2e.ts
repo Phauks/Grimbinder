@@ -90,6 +90,13 @@ test.describe('on a computer', () => {
 		const ofApp = { 'App-Version': '1.0.7', 'File-SHA256': HASH };
 		await page.route('**/api/app/file/**', file(11_400_000, ofApp));
 		await page.route('**/api/app/file/windows-zip', file(12_100_000, ofApp));
+		// One file's answer comes late.
+		let answer = () => {};
+		const late = new Promise<void>((resolve) => (answer = resolve));
+		await page.route('**/api/app/file/mac', async (route) => {
+			await late;
+			await file(11_400_000, ofApp)(route);
+		});
 		await page.route('**/api/app/versions', (route) =>
 			route.fulfill({
 				json: [
@@ -147,6 +154,10 @@ test.describe('on a computer', () => {
 		await expect(app.getByRole('listitem')).toHaveText([
 			/^1\.0\.7 Newest.*Windows\s*11\.4 MB · \.exe.*Windows zip\s*12\.1 MB · \.zip.*Mac.*Linux/s
 		]);
+		// Their file waits for every checksum, so it never leaves one out.
+		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(3);
+		await expect(main.getByRole('button', { name: 'Download Checksums' })).toBeDisabled();
+		answer();
 		await expect(main.getByTestId('downloads-checksums').getByText(HASH)).toHaveCount(4);
 		// "allow downloading of checksum file" (Trevor, 2026-12-28), as `sha256sum -c` reads it.
 		const sums = async (name: string, lines: string[]) => {

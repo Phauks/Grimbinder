@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEAST_BETWEEN_STRIKES, startSky, stepSky } from './sky.ts';
+import { LEAST_BETWEEN_STRIKES, meteorSoon, startSky, stepSky, strikeSoon } from './sky.ts';
 
 /** When each strike and shooting star began over `seconds`, at 30 frames a second. */
 function watch(seconds: number, strikes: number, meteors: number, random = () => 0) {
@@ -41,5 +41,27 @@ describe('the sky of a layered background', () => {
 		for (let t = 0; t < 10; t += 1 / 30) stepSky(sky, t, 12, 12, () => 0);
 		expect(sky.strike).toBeGreaterThan(0);
 		expect(sky.t).toBeLessThan(10);
+	});
+});
+
+describe('asking a preview for a strike or a shooting star', () => {
+	it('shows it on the next step', () => {
+		const sky = startSky(12);
+		strikeSoon(sky);
+		meteorSoon(sky);
+		stepSky(sky, 12, 3, 4, () => 0);
+		expect(sky.strike).toBe(12);
+		expect(sky.meteorStart).toBe(12);
+	});
+
+	it('still keeps strikes four seconds apart', () => {
+		const sky = startSky(12);
+		strikeSoon(sky);
+		stepSky(sky, 12, 3, 0, () => 0);
+		strikeSoon(sky);
+		stepSky(sky, 13, 3, 0, () => 0);
+		expect(sky.strike).toBe(12);
+		stepSky(sky, 12 + LEAST_BETWEEN_STRIKES, 3, 0, () => 0);
+		expect(sky.strike).toBe(12 + LEAST_BETWEEN_STRIKES);
 	});
 });

@@ -37,7 +37,6 @@
 			icon="grimoire"
 			label={t('room.board')}
 			href={resolve('/game/[gameId]', { gameId })}
-			inApp
 			data-way-back
 		/>{/snippet}
 	<WithSavedGame {gameId} area="grimoire">

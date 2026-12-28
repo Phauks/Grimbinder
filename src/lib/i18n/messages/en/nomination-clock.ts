@@ -12,6 +12,7 @@ export const nominationClock = {
 	'nomination-clock.deleteConfirm': 'Delete {name}?',
 	'nomination-clock.author': 'Author',
 	'nomination-clock.next': 'Count the next player',
+	'nomination-clock.play': 'Play a vote',
 	'nomination-clock.name': 'Name',
 	'nomination-clock.face': 'Face',
 	'nomination-clock.faceHelp': 'A round picture',

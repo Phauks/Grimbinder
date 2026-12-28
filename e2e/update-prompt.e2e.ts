@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
 import { LAUNCHED_KEY } from '../src/lib/features/about/launched.ts';
 import { toBoard, chooseScript } from './new-game.ts';
+import { fakeUpdates, type FakeWindow } from './fake-updates.ts';
 import { openSettingsDialog, goTo } from './shell.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
@@ -668,4 +669,33 @@ test('a waiting build that opens the same games still takes a board over from th
 	await page.clock.runFor(31_000);
 	await loaded;
 	expect(await page.evaluate(() => sessionStorage.getItem('taken-over'))).toBe('1');
+});
+
+// Trevor (2026-12-28): "pressing back from a group page reopens the app in a new page". The new
+// build taken on the way to a page had split the history there, so Back loaded the app again.
+test('Back after a page that took a new build stays in the app @data-check', async ({ page }) => {
+	await fakeUpdates(page);
+	let loads = 0;
+	page.on('load', () => loads++);
+	await page.goto('/');
+	await goTo(page, 'Help', 'FAQ');
+	await expect(page).toHaveURL(/\/faq$/);
+	expect(loads).toBe(1);
+	await page.evaluate(() => {
+		const { swFound, swInstalled } = window as unknown as FakeWindow;
+		swFound();
+		swInstalled();
+	});
+	await expect(page.getByTestId('update-banner')).toBeVisible();
+	await goTo(page, 'Create', 'Character Analyzer');
+	await expect(page).toHaveURL(/\/character-analyzer$/);
+	await expect.poll(() => loads).toBe(2);
+	await expect(page.getByRole('heading', { name: 'Character Analyzer', level: 1 })).toBeVisible();
+
+	await page.goBack();
+	await expect(page).toHaveURL(/\/faq$/);
+	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
+	await page.goBack();
+	await expect(page).toHaveURL(/\/$/);
+	expect(loads).toBe(2);
 });

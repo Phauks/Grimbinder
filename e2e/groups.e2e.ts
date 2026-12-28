@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
-import { openPlace } from './group-page.ts';
+import { openPlace, toPlaces } from './group-page.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
 import { accountMade, signInWithCode } from './sign-in.ts';
@@ -284,4 +284,48 @@ test('a group votes on a night in a poll and schedules the one that won', async 
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(ann.page.getByTestId('group-polls-none')).toBeVisible();
+});
+
+// Trevor (2026-12-28): "make it more difficult to delete a group, ie/ have the type the name of
+// the group? mark in red, etc."
+test("a group's Back stays in the tab, and its owner types its name to delete it", async ({
+	browser
+}) => {
+	const { page } = await signedIn(browser, 'ann');
+	await page.request.post('/api/friends/groups/create', {
+		headers: { Origin: new URL(page.url()).origin },
+		data: { name: 'Board Game Cafe' }
+	});
+	await page.goto('/groups');
+	const open = page.getByTestId('groups').getByRole('button', { name: 'Open' });
+	await open.tap();
+	await toPlaces(page);
+	// Trevor (2026-12-28): "pressing back from a group page reopens the app in a new page".
+	await page
+		.getByRole('navigation', { name: 'Board Game Cafe' })
+		.getByRole('link', { name: 'Groups' })
+		.tap();
+	await expect(page).toHaveURL(/\/groups$/);
+	expect(page.context().pages()).toHaveLength(1);
+	await open.tap();
+	const choose = async (name: string) => {
+		await page.getByRole('button', { name: 'More actions' }).tap();
+		await page.getByRole('menuitem', { name }).tap();
+	};
+	// The only member leaving deletes it too.
+	await choose('Leave group');
+	const leaving = page.getByRole('alertdialog', { name: 'Leave Board Game Cafe?' });
+	await expect(leaving.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await leaving.getByRole('button', { name: 'Cancel' }).tap();
+
+	await choose('Delete group');
+	const sure = page.getByRole('alertdialog', { name: 'Delete Board Game Cafe?' });
+	const confirm = sure.getByRole('button', { name: 'Confirm' });
+	await expect(confirm).toBeDisabled();
+	await sure.getByRole('textbox').fill('Board Game');
+	await expect(confirm).toBeDisabled();
+	await sure.getByRole('textbox').fill('board game cafe');
+	await confirm.tap();
+	await expect(page).toHaveURL(/\/groups$/);
+	await expect(page.getByTestId('groups-none')).toBeVisible();
 });

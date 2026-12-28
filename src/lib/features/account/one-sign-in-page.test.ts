@@ -26,8 +26,9 @@ describe('the one sign-in page', () => {
 	});
 
 	it('is opened by sign-in-page.ts alone, which knows the way back', () => {
-		// page-names.ts only says what the page is called.
+		// page-names.ts and the page itself only say what it is called.
 		expect(using(/['"`]\/sign-in\b/)).toEqual([
+			`${ACCOUNT}/SignInPage.svelte`,
 			`${ACCOUNT}/sign-in-page.ts`,
 			'src/lib/features/shell/page-names.ts'
 		]);

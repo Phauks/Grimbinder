@@ -79,7 +79,7 @@
 		>
 	{/snippet}
 	{#snippet actions()}
-		<IconButton icon="api" label={t('developers.title')} href={resolve('/developers')} inApp />
+		<IconButton icon="api" label={t('developers.title')} href={resolve('/developers')} />
 		{#if !account.admin}{@render newKey()}{/if}
 	{/snippet}
 	{#if account.status === 'signed-out'}<SignInNeeded reason={t('api-keys.signedOut')} />{/if}
