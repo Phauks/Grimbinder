@@ -11,8 +11,7 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { showsAppShell } from '#lib/features/shell/shell.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { momentSound } from './moment-sounds.svelte.ts';
-import { recording } from './recording.ts';
-import { audio, playSound, unlockSound } from './sound.ts';
+import { playClip, playSound } from './sound.ts';
 import { soundPacks } from './sound-packs.svelte.ts';
 
 /**
@@ -43,14 +42,7 @@ async function play(moment: AppMoment): Promise<void> {
 	if (isMadeSound(id)) return playSound(id, volume, { claim: false });
 	const built = boardSound(id);
 	const url = soundPacks.sound(id)?.sound.audio ?? (built && boardSoundUrl(built));
-	const ctx = audio();
-	if (!url || !ctx) return;
-	unlockSound();
-	const buffer = await recording(ctx, url);
-	if (!buffer) return;
-	const source = new AudioBufferSourceNode(ctx, { buffer });
-	source.connect(new GainNode(ctx, { gain: volume })).connect(ctx.destination);
-	source.start();
+	if (url) await playClip(url, volume);
 }
 
 function tapped(event: MouseEvent): void {

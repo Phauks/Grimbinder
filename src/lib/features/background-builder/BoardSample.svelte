@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
+	import LayeredPreview from '#lib/features/board/LayeredPreview.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
 
@@ -23,7 +23,7 @@
 	bind:clientHeight={height}
 	data-testid="background-sample"
 >
-	<BoardBackdrop contained own {layers} />
+	<LayeredPreview own {layers} />
 	{#if seats && width}
 		{#each ids as id, i (id)}
 			<span
