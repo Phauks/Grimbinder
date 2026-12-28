@@ -70,11 +70,17 @@
 </script>
 
 {#if showsPeople}
-	<IconButton icon="follow" label={t('together.addPeople')} onclick={showPeople} />
+	<IconButton
+		icon="follow"
+		label={t('together.addPeople')}
+		short={t('workshop.share.people')}
+		onclick={showPeople}
+	/>
 {/if}
 <IconButton
 	icon="publish"
 	label={t('workshop.publish.button')}
+	short={t('workshop.publish.confirm')}
 	disabled={!built || !sharedDraft.online || sharedDraft.reads}
 	onclick={publish}
 />

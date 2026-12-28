@@ -50,6 +50,7 @@ export const achievements = {
 	'achievements.count.signIn': 'Sign in to have your achievements counted.',
 	'achievements.count.failed': "Couldn't change whether you're counted",
 	'achievements.find': 'Find sets in the Workshop',
+	'achievements.findShort': 'Find sets',
 	'achievements.all': 'All achievements',
 	'achievements.author': 'Author',
 	'achievements.game': 'Game',

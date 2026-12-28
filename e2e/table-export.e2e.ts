@@ -5,6 +5,7 @@ import { addGameFiles } from './game-files.ts';
 import { itemAction, libraryItem, libraryTable } from './library-actions.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { newUsername, signInQuietly } from './sign-in.ts';
+import { pageAction } from './page-actions.ts';
 
 // A game saved as a table for Tabletop Simulator (Trevor, 2026-12-25): its pictures go online,
 // as Tabletop Simulator loads them from links, and go again when their owner says so.
@@ -122,8 +123,7 @@ test('an admin hides a picture by its link, and decides about it as a report', a
 
 	await signIn(page, listedAdmin(info, 25));
 	await page.goto('/reports');
-	await page.getByRole('button', { name: 'More actions' }).tap();
-	await page.getByRole('menuitem', { name: 'Hide a picture by its link' }).tap();
+	await (await pageAction(page, 'Hide a picture by its link')).tap();
 	const asks = page.getByRole('dialog', { name: 'Hide a picture by its link' });
 	await asks.getByRole('textbox', { name: 'Link to the picture' }).fill(`${baseURL}${path}`);
 	await asks.getByRole('button', { name: 'Confirm' }).tap();

@@ -341,16 +341,22 @@ export function menuGroups(
 	];
 }
 
-/** The section a page is in; Play for one the menu doesn't list (a game, a shared link). */
-export function sectionOf(groups: readonly NavSection[][], pathname: string): NavSection['id'] {
-	const section = groups
-		.flat()
-		.find((each) => each.items.some((item) => isCurrent(item, pathname)));
-	if (section) return section.id;
+/** The section a page belongs to; none for one that is in no section (a game, Settings). */
+export function placeOf(groups: readonly NavSection[][], pathname: string): NavSection | undefined {
+	const sections = groups.flat();
+	const listed = sections.find((each) => each.items.some((item) => isCurrent(item, pathname)));
+	if (listed) return listed;
+	const named = (id: NavSection['id']) => sections.find((each) => each.id === id);
 	// An item's own page is no row of the menu, but it is the Workshop's.
-	if (pathname.startsWith('/workshop/')) return 'workshop';
+	if (pathname.startsWith('/workshop/')) return named('workshop');
 	// Nor is a table being sorted into a game, which the Game designer opens next.
-	return pathname === '/import-table' ? 'build' : 'games';
+	if (pathname === '/import-table') return named('build');
+	return pathname === '/new-game' ? named('games') : undefined;
+}
+
+/** The section the menu opens on: the page's own, else Play. */
+export function sectionOf(groups: readonly NavSection[][], pathname: string): NavSection['id'] {
+	return placeOf(groups, pathname)?.id ?? 'games';
 }
 
 /** A room's own link, `/join/<code>`, keeps its short address and is still Join Game's. */

@@ -5,7 +5,6 @@
 	import GuideDownload from '#lib/features/modes/GuideDownload.svelte';
 	import GuideFields from '#lib/features/modes/GuideFields.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -61,12 +60,10 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<Page {title}>
-	{#snippet subtitle()}
-		<Crumbs
-			crumbs={[{ label: t('workshop.guide.title'), href: resolve('/workshop/file-guide') }]}
-		/>
-	{/snippet}
+<Page
+	crumbs={[{ label: t('workshop.guide.title'), href: resolve('/workshop/file-guide') }]}
+	{title}
+>
 	{#snippet actions()}
 		<GuideDownload name="{kind}-file-guide" text={(format) => kindGuideText(kind, format)} />
 	{/snippet}

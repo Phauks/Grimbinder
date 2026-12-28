@@ -22,6 +22,7 @@ import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { FRIEND_SCRIPTS_API } from '../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import { paneButton, sessionSection } from './players.ts';
+import { pageAction } from './page-actions.ts';
 
 // Friends (plan F1): two accounts, each in its own browser, find each other by username.
 // Local runs use the preview email sender, so each sign-in code is shown on screen.
@@ -129,8 +130,7 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	// Bob's name opens his profile, whose ⋯ has Block.
 	await waiting(ann.page).getByRole('link', { name: bob.username }).tap();
 	await expect(ann.page).toHaveURL(new RegExp(`/u/${bob.username}$`));
-	await ann.page.getByRole('button', { name: 'More actions' }).tap();
-	await ann.page.getByRole('menuitem', { name: 'Block' }).tap();
+	await (await pageAction(ann.page, 'Block')).tap();
 	await ann.page
 		.getByRole('alertdialog', { name: `Block ${bob.username}?` })
 		.getByRole('button', { name: 'Confirm' })
@@ -459,8 +459,7 @@ test('people from a finished game are on Recent players, with Add friend', async
 	await ann.page.goto(`/u/${bob.username}`);
 	await expect(ann.page.getByTestId('profile-games')).toHaveText('Games played: 1');
 	// Its Report goes to the site's admins (Trevor, 2026-12-22).
-	await ann.page.getByRole('button', { name: 'More actions' }).tap();
-	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
+	await (await pageAction(ann.page, 'Report')).tap();
 	await expect(
 		ann.page
 			.getByRole('dialog', { name: 'Report', exact: true })
@@ -478,10 +477,8 @@ test('people from a finished game are on Recent players, with Add friend', async
 		.tap();
 	await expect(bob.page.getByTestId('friend-recent-none')).toBeVisible();
 	await bob.page.goto(`/u/${ann.username}`);
-	await bob.page.getByRole('button', { name: 'More actions' }).tap();
-	await bob.page.getByRole('menuitem', { name: 'Unblock' }).tap();
-	await bob.page.getByRole('button', { name: 'More actions' }).tap();
-	await expect(bob.page.getByRole('menuitem', { name: 'Block', exact: true })).toBeVisible();
+	await (await pageAction(bob.page, 'Unblock')).tap();
+	await expect(await pageAction(bob.page, 'Block')).toBeVisible();
 });
 
 /** Ends the board's game from ⋯, as it stands. */
@@ -749,8 +746,7 @@ test('links show to friends, and to everyone from someone 18 or over', async ({ 
 	await expect(rows(ann.page).last()).toHaveText(/Website\s*bob\.example/);
 
 	// A report of the page takes the links Ann sees along: no admin could see them otherwise.
-	await ann.page.getByRole('button', { name: 'More actions' }).tap();
-	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
+	await (await pageAction(ann.page, 'Report')).tap();
 	const report = ann.page.getByRole('dialog', { name: 'Report', exact: true });
 	await report.getByRole('button', { name: 'See what’s sent' }).tap();
 	await expect(report).toContainText(/https:\/\/twitch\.tv\/bob\s+https:\/\/bob\.example\//);

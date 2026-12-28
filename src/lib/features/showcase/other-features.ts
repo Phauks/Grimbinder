@@ -186,7 +186,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.aiUse',
 				line: 'showcase.aiUseLine',
 				target: { page: '/workshop/search' },
-				spot: '[data-testid="search-ai"]'
+				spot: '[data-testid="more-filters"]'
 			},
 			{
 				// Another site's scripts in Search, as a Workshop item (Trevor, 2026-12-24).

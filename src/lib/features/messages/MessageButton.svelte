@@ -32,6 +32,7 @@
 <IconButton
 	icon="messages"
 	label={t('voice.chat.messageTo', { name })}
+	short={t('voice.chat.message')}
 	disabled={!to || busy}
 	onclick={() => void open()}
 />

@@ -6,12 +6,14 @@
 	import { pageName, type NamedPage } from '#lib/features/shell/page-names.ts';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
-	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
+	import { fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { stayAtSection } from '#lib/ui/stay-at-section.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import type Menu from '#lib/ui/primitives/Menu.svelte';
 	import Columns from './Columns.svelte';
+	import type { Crumb } from './crumbs.ts';
+	import PageBar from './PageBar.svelte';
 
 	interface Props {
 		/**
@@ -25,20 +27,22 @@
 		 * address whose name it takes, instead of the route's.
 		 */
 		at?: NamedPage;
-		/** Keeps the title for screen readers only (the blank Home page). */
-		hideTitle?: boolean;
 		/** Drawn in place of the title's words, which it must say as text too (the app's logo). */
 		heading?: Snippet;
 		/** Before the title, in the same heading (the locked draw's script logo). */
 		lead?: Snippet;
 		/**
-		 * The page's own buttons at the end of the title's row, at every width (Trevor,
-		 * 2026-12-18: "A, icons on the title row"): icon buttons only, three at most, each for
-		 * the page as a whole (Save, Share, Download, Refresh). A drop-down, a search or a text
-		 * button belongs in the page, beside what it acts on; the rest goes in `more`.
+		 * The pages above this one, nearest last, as links on the bar's path ("Workshop ›
+		 * Categories › Werewolf"). The sidebar's section is there already, and the title ends it.
+		 */
+		crumbs?: readonly Crumb[];
+		/**
+		 * The page's own buttons at the end of its bar (Trevor, 2026-12-28, picked "E"): IconButtons
+		 * and Menus, each for the page as a whole (Save, Share, Refresh). Their names show beside the
+		 * icons while there is room. Three at most, or a phone's title has no room left.
 		 */
 		actions?: Snippet;
-		/** The page's other actions, in a ⋯ menu after `actions`. */
+		/** The page's other actions: buttons too where three or fewer fit, else in a ⋯ menu. */
 		more?: ComponentProps<typeof Menu>['items'];
 		/**
 		 * The title on its own line under the action row, so a row of player controls and the
@@ -52,13 +56,18 @@
 		 */
 		actionSlots?: number;
 		/**
-		 * One muted line under the title: a fact about what's shown (an author, a date, the script in
-		 * play) or the way back, never a sentence saying what the page is for (Trevor, 2026-12-26).
-		 * One of the app's own pages, such as API, has none at all (Trevor, 2026-12-27: "no pages
-		 * are allowed text beneath the name of the page"): page-name.test.ts lists who may.
+		 * A fact or two about what's shown (an author, a date, the script in play), muted after the
+		 * title; with `titleBelow`, one line under it. Never a sentence saying what the page is for
+		 * (Trevor, 2026-12-26). One of the app's own pages, such as API, has none at all (Trevor,
+		 * 2026-12-27: "no pages are allowed text beneath the name of the page"): page-name.test.ts
+		 * lists who may.
 		 */
 		subtitle?: Snippet;
-		/** One row under the title for search, filters and view switches. */
+		/**
+		 * The page's search, drop-downs and view switches, on its bar before the buttons: the
+		 * controls themselves with no box round them, as the bar lays them out. Under the title only
+		 * where they don't fit beside it. More than three of them go behind a Filters button.
+		 */
 		toolbar?: Snippet;
 		/**
 		 * A column beside the content on a computer window (counts, players, the check), each
@@ -105,9 +114,9 @@
 	let {
 		title: given = '',
 		at,
-		hideTitle = false,
 		heading,
 		lead,
+		crumbs,
 		actions,
 		more,
 		titleBelow = false,
@@ -128,7 +137,7 @@
 	const named = $derived(pageName(at ?? page.route?.id));
 	const title = $derived(named ? t(named) : given);
 
-	// Before the title: the page's own `start`, else the hamburger while no sidebar shows
+	// Before the title: the hamburger while no sidebar shows
 	// (phones, tablets, a closed sidebar), since there is no app header (2026-10-22). A game's
 	// screens and every step of setting one up have no sidebar at any width, so theirs always
 	// shows and opens the drawer (Trevor, 2026-12-24, picked "A: Menu button on every step").
@@ -158,28 +167,19 @@
 <!--
 	The frame of every page reached from the sidebar (Trevor, 2026-10-17): one width and gutter
 	with no narrower variant, so About and Support match Roadmap and Changelog (Trevor, 2026-10-26);
-	the title row with its icon buttons and ⋯ at the end at every width (Trevor, 2026-12-18), then
-	an optional toolbar, then the content.
+	its bar (PageBar), then the content.
 	No Back button: the sidebar navigates. Overlays (dialogs, sheets) go beside it, not inside.
 -->
-{#snippet headingRow()}
-	<h1>
-		{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
-				class="title-text"
-				{@attach titleBelow ? fitWords(title) : fitTitle(title)}>{title}</span
-			>{/if}
-	</h1>
-{/snippet}
 <main class="page" class:wide class:fill class:full class:legal>
 	<PageMenuButton show={showMenu} noLogo={!!heading} />
-	<div class="head" class:visually-hidden={hideTitle}>
-		<header class="head-grid">
-			{#if !hideTitle}<span
+	{#if titleBelow}
+		<div class="head">
+			<header class="head-grid">
+				<span
 					class="head-band"
 					class:with-subtitle={!!subtitle && !blankSubtitle}
 					aria-hidden="true"
-				></span>{/if}
-			{#if titleBelow}
+				></span>
 				<!-- The title on the buttons' row when it fits there at full size, else under them
 			     (Trevor, 2026-11-01); the byline under both, across the page. -->
 				<div
@@ -199,37 +199,34 @@
 						showMenu
 					)}
 				>
-					{#if showMenu && !hideTitle}<span
-							class="menu-room"
-							class:with-logo={!heading}
-							aria-hidden="true"
+					{#if showMenu}<span class="menu-room" class:with-logo={!heading} aria-hidden="true"
 						></span>{/if}
-					{@render headingRow()}
-					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
-							{#if actions}{@render actions()}{/if}
-							{#if more?.length}<Menu label={t('common.morePageActions')} items={more} />{/if}
+					<h1>
+						{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
+								class="title-text"
+								{@attach fitWords(title)}>{title}</span
+							>{/if}
+					</h1>
+					{#if actions}<div class="actions" data-testid="page-actions">
+							{@render actions()}
 						</div>{/if}
 				</div>
-			{:else}
-				<div class="title-row" data-icon-row="">
-					{#if showMenu && !hideTitle}
-						<div class="start">
-							<span class="menu-room" class:with-logo={!heading} aria-hidden="true"></span>
-							{@render headingRow()}
-						</div>
-					{:else}
-						{@render headingRow()}
-					{/if}
-					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
-							{#if actions}{@render actions()}{/if}
-							{#if more?.length}<Menu label={t('common.morePageActions')} items={more} />{/if}
-						</div>{/if}
-				</div>
-			{/if}
-			{#if subtitle}<p class="subtitle" {@attach watchBlank}>{@render subtitle()}</p>{/if}
-		</header>
-	</div>
-	{#if toolbar}<div class="toolbar">{@render toolbar()}</div>{/if}
+				{#if subtitle}<p class="subtitle" {@attach watchBlank}>{@render subtitle()}</p>{/if}
+			</header>
+		</div>
+	{:else}
+		<PageBar
+			{title}
+			{heading}
+			{lead}
+			{crumbs}
+			facts={subtitle}
+			{toolbar}
+			{actions}
+			{more}
+			menuRoom={showMenu}
+		/>
+	{/if}
 	{#if side}
 		<Columns template="calc(28 * var(--u)) minmax(0, 1fr)" start={side} flow={sideFlow}>
 			<div class="content" class:columns>{@render children()}</div>
@@ -255,7 +252,7 @@
 		.content {
 			--panel-page-inset: var(--page-gutter);
 			--panel-reach: calc(-1 * var(--page-gutter));
-			--panel-lift: calc(-0.5 * var(--space-4));
+			--panel-lift: calc(-1 * var(--space-4));
 			--panel-side: 0;
 			--panel-radius: 0;
 		}
@@ -314,11 +311,9 @@
 		min-height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-inline: 0;
 		padding-bottom: 0;
+		--bar-reach: 0rem;
 		background: var(--card-background);
 		--pin-background: var(--card-background);
-	}
-	.page.full > .head {
-		padding: 0 var(--page-gutter) calc(0.5 * var(--space-4));
 	}
 	.page.full:has(:global([data-side-by-side])) {
 		min-height: calc(24 * var(--u));
@@ -392,10 +387,8 @@
 	.head-band.with-subtitle {
 		grid-row: 1 / 3;
 	}
-	/* The title, then the page's icon buttons at the end of its row, at every width. */
 	.title-row {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 	h1 {
@@ -408,54 +401,19 @@
 		margin: 0;
 		font-size: var(--page-title-size);
 	}
-	/* Beside icon buttons the title shrinks a little to stay on one line (fitTitle). A word never
-	   breaks in the middle (2026-10-23): one that wraps shrinks until its longest word fits
-	   (fitWords). Only below that, on the narrowest phone at the largest text, does a
+	/* A word never breaks in the middle (2026-10-23): one that wraps shrinks until its longest word
+	   fits (fitWords). Only below that, on the narrowest phone at the largest text, does a
 	   word break, rather than push the page sideways. */
 	.title-text {
 		min-width: 0;
 		font-size: calc(1em * var(--fit, 1));
 		overflow-wrap: break-word;
 	}
-	.start {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-width: 0;
-	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
-	}
-	.title-row[data-icon-row] {
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-	}
-	/* Icon buttons side by side, their tap targets touching: the icons keep the space between
-	   them, so the title keeps its line on a phone (the draw, Trevor 2026-11-06). */
-	.title-row[data-icon-row] .actions {
-		gap: 0;
-		flex-wrap: nowrap;
-		justify-content: flex-end;
-	}
-	/* On a phone the first icon's own tap target is the space after the title. */
-	@container page-head (max-width: 35.99rem) {
-		.title-row[data-icon-row] {
-			column-gap: 0;
-		}
-	}
-	/* Wider pages: the actions sit at the end of the title's row; the title keeps 20u at least. */
-	@container page-head (min-width: 36rem) {
-		.title-row {
-			grid-template-columns: minmax(calc(20 * var(--u)), 1fr) minmax(0, auto);
-			align-items: center;
-			gap: var(--space-3);
-		}
-		.actions {
-			justify-content: flex-end;
-		}
 	}
 	/*
 	 * `titleBelow`: the buttons alone on the first row, level with the hamburger, with the title
@@ -498,15 +456,6 @@
 		flex-wrap: nowrap;
 		justify-content: flex-end;
 		min-height: var(--tap-target);
-	}
-	.toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.toolbar > :global(*) {
-		min-width: 0;
 	}
 	.content {
 		display: grid;

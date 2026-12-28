@@ -26,6 +26,7 @@ import { chooseGame, pickOption } from './new-game.ts';
 import { goTo, mainGame, menuButton, openSettingsDialog, partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 import { answerSite, BOTC, botcAnswer, sitesInWorkshop } from './script-sites.ts';
+import { closeMoreFilters, moreFilters } from './page-actions.ts';
 
 /** Version n.0's number: each publish here is for everyone unless it says otherwise. */
 const V = (n: number) => n * FIRST_VERSION;
@@ -453,12 +454,13 @@ test('Search lists the Workshop, narrowed by kind, game and tags', async ({ brow
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toBeVisible();
 
 	// Tags offers only the special rules' own tags that items carry: never a game's or a script's.
-	await page.getByRole('combobox', { name: 'Tags' }).tap();
+	await (await moreFilters(page)).getByRole('combobox', { name: 'Tags' }).tap();
 	await expect(page.getByRole('option', { name: 'Chaotic', exact: true })).toBeVisible();
 	await expect(page.getByRole('option', { name: 'Hidden roles', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('option', { name: 'Teensy', exact: true })).toHaveCount(0);
 	await page.getByRole('option', { name: 'Beginner friendly', exact: true }).tap();
 	await page.keyboard.press('Escape');
+	await closeMoreFilters(page);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Calm`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Hush`) })).toHaveCount(0);
 
@@ -531,14 +533,18 @@ test('Characters filter by type, and a collection downloads with its characters'
 	await expect(
 		table.getByRole('link', { name: new RegExp(`^${mark} Pack.*2 characters`) })
 	).toBeVisible();
-	const type = page.getByRole('combobox', { name: 'Type' });
+	const type = (await moreFilters(page)).getByRole('combobox', { name: 'Type' });
 	await expect(type).toBeDisabled();
+	await closeMoreFilters(page);
 
 	// The table redraws as the search fills, and a tap meanwhile can miss the drop-down: pickOption
 	// opens it again until the pick shows.
 	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Characters');
+	await moreFilters(page);
 	await type.tap();
 	await page.getByRole('option', { name: 'Beasts', exact: true }).first().tap();
+	await page.keyboard.press('Escape');
+	await closeMoreFilters(page);
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Gloom`) })).toBeVisible();
 	await expect(table.getByRole('link', { name: new RegExp(`^${mark} Lamp`) })).toHaveCount(0);
 
@@ -1996,7 +2002,7 @@ test('Charts rank the items, narrowed by time in the Workshop, kind and game', a
 });
 
 // Categories (Trevor, 2026-12-18): a card for each game, then its kinds, then the items, with the
-// pages above linked on the byline.
+// pages above linked on the bar's path.
 test('Categories go from a game to its kinds to the items, and back up', async ({
 	browser,
 	page
@@ -2028,7 +2034,7 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await page.getByRole('link', { name: /^Special rules/ }).tap();
 	const row = page.getByTestId('workshop-table').getByText(name, { exact: true });
 	await expect(row).toBeVisible();
-	await crumbs.getByRole('link').last().tap();
+	await crumbs.getByRole('link', { name: 'Clocktower' }).tap();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toBeVisible();
 });
 
@@ -2999,7 +3005,7 @@ test('Publish asks whether AI was used, the page says it, Search filters by it, 
 	await reader.goto('/workshop/search');
 	await reader.getByRole('searchbox').fill(name);
 	const row = reader.getByTestId('workshop-table').getByRole('link', { name: new RegExp(name) });
-	const filter = reader.getByRole('combobox', { name: 'AI use' });
+	const filter = (await moreFilters(reader)).getByRole('combobox', { name: 'AI use' });
 	await pickOption(reader, filter, 'No AI used');
 	await expect(row).toHaveCount(0);
 	await pickOption(reader, filter, 'AI helped create it');

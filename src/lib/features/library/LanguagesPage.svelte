@@ -34,7 +34,6 @@
 	import { languageChoices, languageName } from '#lib/i18n/language-name.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Panel from '#lib/ui/layout/Panel.svelte';
@@ -244,6 +243,10 @@
 </script>
 
 <Page
+	crumbs={[
+		{ label: t('shell.navLibrary'), href: resolve('/library') },
+		...(item ? [{ label: texts[0]?.text ?? item.name }] : [])
+	]}
 	more={[
 		{
 			value: 'remove',
@@ -254,11 +257,6 @@
 		}
 	]}
 >
-	{#snippet subtitle()}
-		<Crumbs crumbs={[{ label: t('shell.navLibrary'), href: resolve('/library') }]}>
-			{#if item}{texts[0]?.text ?? item.name}{/if}
-		</Crumbs>
-	{/snippet}
 	{#if loaded && !item}
 		<NoneState icon="library" text={itemKey ? t('languages.gone') : t('none.open')} fill />
 	{:else if item}

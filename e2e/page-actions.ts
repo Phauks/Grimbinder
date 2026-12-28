@@ -1,33 +1,57 @@
 /**
- * A page's ⋯ menu at the end of its title row, where every action past its three icon buttons
- * goes (Trevor, 2026-12-18: "A, icons on the title row").
+ * A page's own actions at the end of its bar (src/lib/ui/layout/PageBar.svelte): buttons with
+ * their names where they fit, and the rest behind "More actions" (Trevor, 2026-12-28).
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** The page's own ⋯ (a builder's included). */
+const inBar = (page: Page) => page.getByTestId('page-actions');
+
+/** The page's own menu (a builder's File menu included). */
 export function pageMore(page: Page): Locator {
-	return page.getByTestId('page-actions').getByRole('button', { name: 'More actions' });
+	return inBar(page).getByRole('button', { name: /^(More actions|File)$/ });
 }
 
-/** Opens the page's ⋯ and returns its item named `name`, ready to tap. */
+/** The action named `name`, ready to press: its button in the bar, or its item in the menu there. */
 export async function pageAction(page: Page, name: string | RegExp): Promise<Locator> {
-	const item = page.getByRole('menuitem', { name, exact: typeof name === 'string' });
+	const exact = typeof name === 'string';
+	const action = inBar(page)
+		.getByRole('button', { name, exact })
+		.or(page.getByRole('menuitem', { name, exact }))
+		.filter({ visible: true });
 	await expect(async () => {
-		if (!(await item.isVisible())) await pageMore(page).click();
-		await expect(item).toBeVisible({ timeout: 2000 });
+		if (!(await action.isVisible())) await pageMore(page).click({ timeout: 2000 });
+		await expect(action).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	return item;
+	return action;
 }
 
-/** Opens the page's ⋯, checks whether its item can be used, and closes it again. */
+/** Checks whether a page's action can be used, and closes the menu it may be in. */
 export async function expectPageAction(
 	page: Page,
 	name: string | RegExp,
 	usable: boolean
 ): Promise<void> {
-	const item = await pageAction(page, name);
-	if (usable) await expect(item).toBeEnabled();
-	else await expect(item).toBeDisabled();
+	const action = await pageAction(page, name);
+	if (usable) await expect(action).toBeEnabled();
+	else await expect(action).toBeDisabled();
 	await page.keyboard.press('Escape');
-	await expect(item).toBeHidden();
+	await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+/** Opens Search's "More filters", which holds Tags, Type and AI use, and returns what it shows. */
+export async function moreFilters(page: Page): Promise<Locator> {
+	const shown = page.getByRole('dialog', { name: 'More filters' });
+	if (!(await shown.isVisible())) await page.getByRole('button', { name: /^More filters/ }).tap();
+	await expect(shown).toBeVisible();
+	return shown;
+}
+
+/** Closes "More filters" again. */
+export async function closeMoreFilters(page: Page): Promise<void> {
+	await expect(async () => {
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'More filters' })).toHaveCount(0, {
+			timeout: 1000
+		});
+	}).toPass();
 }

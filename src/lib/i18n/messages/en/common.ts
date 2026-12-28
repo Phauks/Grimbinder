@@ -33,6 +33,8 @@ export const common = {
 	'common.aboutReminder': 'About this reminder',
 	'common.moreReminderActions': 'More reminder actions',
 	'common.morePageActions': 'More actions',
+	'common.more': 'More',
+	'common.fileMenu': 'File',
 	'common.reminderNumber': 'Number',
 	'common.reminderRun': 'Token',
 	'common.hideContents': 'Hide contents',

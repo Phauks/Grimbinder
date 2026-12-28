@@ -70,14 +70,7 @@
 	}
 </script>
 
-<Page>
-	{#snippet subtitle()}
-		<span class="crumbs"
-			><a href={resolve('/account')} data-way-back>{t('api-keys.account')}</a>
-			<span aria-hidden="true">›</span>
-			{t('api-keys.title')}</span
-		>
-	{/snippet}
+<Page crumbs={[{ label: t('api-keys.account'), href: resolve('/account'), wayBack: true }]}>
 	{#snippet actions()}
 		<IconButton icon="api" label={t('developers.title')} href={resolve('/developers')} />
 		{#if !account.admin}{@render newKey()}{/if}
@@ -191,9 +184,6 @@
 		display: grid;
 		gap: var(--space-3);
 		max-width: calc(var(--u) * 80);
-	}
-	.crumbs a {
-		color: inherit;
 	}
 	.cards {
 		display: grid;

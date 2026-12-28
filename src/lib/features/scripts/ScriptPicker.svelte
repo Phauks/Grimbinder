@@ -110,7 +110,7 @@
 
 	let checkOpen = $state(false);
 
-	// The search box (toolbar) and sources (title row) live on the page (`ScriptSearchBar`).
+	// The search box and sources (`ScriptSources`) live on the page's bar.
 	const search = new ScriptSearch({
 		get workshop() {
 			return workshop;

@@ -152,6 +152,7 @@
 		<IconButton
 			icon="info"
 			label={t('modes.inspect', { name: mode.name })}
+			short={t('library.action.inspect')}
 			onclick={() => (inspecting = true)}
 		/>
 	{/snippet}

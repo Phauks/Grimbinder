@@ -253,6 +253,7 @@
 		<IconButton
 			icon="publish"
 			label={t('achievements.find')}
+			short={t('achievements.findShort')}
 			onclick={() => openSearch('achievements')}
 		/>
 	{/snippet}

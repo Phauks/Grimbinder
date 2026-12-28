@@ -160,6 +160,7 @@
 			<IconButton
 				icon="publish"
 				label={t('workshop.publish.button')}
+				short={t('workshop.publish.confirm')}
 				disabled={!draft.ready}
 				onclick={() =>
 					void withSaved((file) => {

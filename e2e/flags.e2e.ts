@@ -5,6 +5,7 @@ import { befriend, sayAdult, signedIn } from './friends.ts';
 import { openProfile } from './player-name.ts';
 import { paneButton } from './players.ts';
 import { openTab } from './tabs.ts';
+import { pageAction } from './page-actions.ts';
 
 // Trevor, 2026-12-23: "enable flag usage, next to name or with images"; "Each person picks A or
 // B" (beside the name, or a ring round the picture), and "All 18".
@@ -220,8 +221,7 @@ test('flags show to friends, and to everyone at 18 or over, only once each is tu
 	const line = ann.page.getByTestId('profile-games');
 	await expect(line.getByRole('img', { name: 'Nonbinary flag' })).toBeVisible();
 	// A report takes along the flag Ann sees: no admin could see it otherwise.
-	await ann.page.getByRole('button', { name: 'More actions' }).tap();
-	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
+	await (await pageAction(ann.page, 'Report')).tap();
 	const report = ann.page.getByRole('dialog', { name: 'Report', exact: true });
 	await report.getByRole('button', { name: 'See what’s sent' }).tap();
 	await expect(report).toContainText('Flags on the profile: Nonbinary');

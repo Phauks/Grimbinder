@@ -4,11 +4,6 @@
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { DISCORD_BOT_OPEN } from '#lib/core/discord/open.ts';
-	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
-	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
-	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
-	import { account } from '#lib/features/account/account.svelte.ts';
 	import { maintenance } from '#lib/features/maintenance/maintenance.svelte.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
@@ -28,7 +23,6 @@
 		FRIENDS_ITEM,
 		GROUPS_ITEM,
 		isCurrent,
-		menuGroups,
 		MESSAGES_ITEM,
 		navHref,
 		NEWS_ITEM,
@@ -38,6 +32,7 @@
 		SERVER_ITEM,
 		type NavSection
 	} from './nav.ts';
+	import { navGroups } from './nav-groups.ts';
 
 	interface Props {
 		/** Called after a choice, e.g. to close the drawer. */
@@ -50,15 +45,7 @@
 
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
-	// Admin, or Moderate, shows before the account's second step is entered too: its pages then ask for it.
-	const groups = $derived(
-		menuGroups(account.adminAccount ? 'admin' : account.moderator && 'moderator', {
-			plans: PLANS_OPEN,
-			support: SUPPORT_OPEN,
-			forum: FORUM_OPEN,
-			discord: DISCORD_BOT_OPEN
-		})
-	);
+	const groups = $derived(navGroups());
 	const sections = $derived(groups.flat());
 
 	/** The section picked on this page; the next page opens the menu on its own section. */

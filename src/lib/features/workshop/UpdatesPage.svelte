@@ -56,6 +56,12 @@
 <Page>
 	{#snippet actions()}
 		<IconButton
+			icon="download"
+			label={t('workshop.updates.all')}
+			disabled={onLatest.length === 0 || updates.busy.size > 0}
+			onclick={updateAll}
+		/>
+		<IconButton
 			icon="refresh"
 			label={t('workshop.updates.check')}
 			disabled={updates.status === 'loading' || followed.status === 'loading'}
@@ -64,15 +70,6 @@
 				void followed.load();
 			}}
 		/>
-	{/snippet}
-	{#snippet toolbar()}
-		<Button
-			icon="download"
-			disabled={onLatest.length === 0 || updates.busy.size > 0}
-			onclick={updateAll}
-		>
-			{t('workshop.updates.all')}
-		</Button>
 	{/snippet}
 
 	<PageSection title={t('workshop.updates.library')}>
