@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { NOTICES_API, SUPPORT_API } from '../src/lib/core/payments/payments-api.ts';
+import { CREDITS_API, NOTICES_API, SUPPORT_API } from '../src/lib/core/payments/payments-api.ts';
 import { NOTICE_SEEN_API } from '../src/lib/core/protocol/account/notices.ts';
 import { listedAdmin, signIn } from './admin.ts';
+import { withMotion } from './motion.ts';
 import { demoRoom, enter, join } from './demo-room.ts';
 import { sayAdult } from './friends.ts';
 import { openPlayers, playerRow } from './players.ts';
@@ -71,8 +72,31 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	await naming.getByLabel('Name', { exact: true }).fill(shown);
 	await naming.getByRole('button', { name: 'Show this name' }).click();
 	await expect(page.getByTestId('credits-name')).toHaveText(shown);
+	// Their picture goes there only once they turn it on, so give the profile one first.
+	await page.evaluate(async (id) => {
+		const picture =
+			'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+		const body = {
+			ref: 'picture:player',
+			type: 'application/json',
+			text: JSON.stringify({ picture })
+		};
+		await fetch(`/api/account/docs/media/${id}`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ baseRev: 0, body })
+		});
+	}, `credits-picture-${testInfo.project.name}-${testInfo.retry}`);
+	const pictured = page.getByRole('checkbox', { name: 'Picture on the Credits page' });
+	await expect(pictured).toBeEnabled();
+	if (!(await pictured.isChecked())) {
+		await page.getByText('Picture on the Credits page', { exact: true }).click();
+	}
+	await expect(pictured).toBeChecked();
 	await page.goto('/credits');
-	await expect(page.getByRole('main').getByRole('listitem').getByText(shown)).toBeVisible();
+	const own = page.getByRole('main').getByRole('listitem').filter({ hasText: shown });
+	await expect(own).toBeVisible();
+	await expect(own.locator('img')).toBeVisible();
 
 	// It can be had back, like any payment, and the name goes with it.
 	await page.goto('/account');
@@ -92,6 +116,37 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 		.click();
 	await expect(page.getByRole('heading', { name: 'Supporters' })).toBeVisible();
 	await expect(page.getByText(shown)).toHaveCount(0);
+});
+
+// Made-up members: the row is what's checked here, and who is on it in worker/payments.
+test('Pro members’ pictures drift past, or are scrolled by hand with animations off', async ({
+	page
+}, testInfo) => {
+	const pro = Array.from({ length: 24 }, (_, i) => `${CREDITS_API}/picture/member-${i}/1`);
+	await page.route(`**${CREDITS_API}`, (route) => route.fulfill({ json: { supporters: [], pro } }));
+	await page.route(`**${CREDITS_API}/picture/**`, (route) =>
+		route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>'
+		})
+	);
+	await page.goto('/account');
+	await signIn(page, listedAdmin(testInfo, 40));
+	await page.goto('/credits');
+	const gallery = page.getByTestId('pro-gallery');
+	await expect(gallery.locator('img')).toHaveCount(24);
+	// Longer than the screen, and only the row scrolls sideways.
+	expect(await gallery.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+	expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth)).toBe(true);
+
+	await withMotion(page);
+	// A second copy follows the first, so it never runs out.
+	await expect(gallery.locator('img')).toHaveCount(48);
+	const state = () =>
+		gallery.evaluate((row) => getComputedStyle(row.firstElementChild!).animationPlayState);
+	expect(await state()).toBe('running');
+	await gallery.hover();
+	await expect.poll(state).toBe('paused');
 });
 
 test('Plans points an admin on to the Support page', async ({ page }, testInfo) => {

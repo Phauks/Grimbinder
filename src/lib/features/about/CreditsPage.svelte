@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { CreditsShown } from '#lib/core/payments/payments-api.ts';
 	import { SUPPORT_OPEN } from '#lib/core/payments/support.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { payments } from '#lib/features/plans/payments-client.ts';
+	import ProGallery from '#lib/features/support/ProGallery.svelte';
 	import SupporterCredits from '#lib/features/support/SupporterCredits.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -11,13 +13,14 @@
 
 	/** Admins only, with the Support page, until that opens (plan M196). */
 	const supporters = $derived(SUPPORT_OPEN || account.admin);
-	let names = $state.raw<readonly string[]>();
+	let shown = $state.raw<CreditsShown>();
 	$effect(() => {
 		if (!supporters) return;
 		// None while the device is offline or payments are off.
+		const none = { supporters: [], pro: [] };
 		payments.credits().then(
-			(found) => (names = found?.names ?? []),
-			() => (names = [])
+			(found) => (shown = found ?? none),
+			() => (shown = none)
 		);
 	});
 
@@ -51,8 +54,11 @@
      Clocktower product). -->
 <Page>
 	<!-- The pages come with the names above them, so nothing moves when those arrive. -->
-	{#if !supporters || names}
-		{#if names}<SupporterCredits {names} />{/if}
+	{#if !supporters || shown}
+		{#if shown}
+			<SupporterCredits supporters={shown.supporters} />
+			<ProGallery pictures={shown.pro} />
+		{/if}
 		<ul>
 			{#each pages as page (page.href)}
 				<ItemRow icon={page.icon} name={t(page.name)} line={t(page.line)} href={page.href} wrap>

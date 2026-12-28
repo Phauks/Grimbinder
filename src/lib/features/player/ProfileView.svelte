@@ -28,6 +28,7 @@
 	import { supportStatus } from '#lib/features/support/support-status.svelte.ts';
 	import PlanMarkRow from '#lib/features/support/PlanMarkRow.svelte';
 	import CreditsNameRow from '#lib/features/support/CreditsNameRow.svelte';
+	import CreditsPictureRow from '#lib/features/support/CreditsPictureRow.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { ensureSignedIn } from '#lib/features/account/sign-in-page.ts';
@@ -221,6 +222,7 @@
 			<svelte:element this={group} class="group">{t('support.supporter')}</svelte:element>
 			<PlanMarkRow />
 			<CreditsNameRow />
+			<CreditsPictureRow />
 		{/if}
 		<!-- The achievements they show, and the way to all of them (Trevor, 2026-12-24: their own
 		     page), last: it only grows. -->

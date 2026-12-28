@@ -13,6 +13,7 @@
 		'storyteller-rating': 'account.adult.storytellerRating',
 		'profile-links': 'account.adult.profileLinks',
 		'profile-flags': 'account.adult.profileFlags',
+		'credits-picture': 'account.adult.creditsPicture',
 		recording: 'account.adult.recording',
 		streaming: 'account.adult.streaming',
 		'call-host': 'account.adult.callHost',

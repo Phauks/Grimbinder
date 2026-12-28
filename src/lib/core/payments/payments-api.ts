@@ -36,7 +36,7 @@ export const GIFTS_API = `${PAYMENTS_API}/gifts`;
  */
 export const SUPPORT_API = `${GIFTS_API}/support`;
 /**
- * The names Supporters show on the Credits page. `GET`: them all, as `CreditsNames`, for anyone.
+ * Who the Credits page shows. `GET`: all of them, as `CreditsShown`, for anyone.
  */
 export const CREDITS_API = `${PAYMENTS_API}/credits`;
 /**
@@ -44,6 +44,12 @@ export const CREDITS_API = `${PAYMENTS_API}/credits`;
  * `CreditsNameStatus`.
  */
 export const CREDITS_NAME_API = `${CREDITS_API}/name`;
+/**
+ * The account's profile picture on that page. `POST` `{ on }` turns it on or off and answers
+ * `CreditsNameStatus`. `GET` `/<key>/<rev>` is a picture that is on, for anyone; its key says
+ * nothing about whose it is.
+ */
+export const CREDITS_PICTURE_API = `${CREDITS_API}/picture`;
 /** `POST` `{ id }`: gives all of a gift's payment back and ends it; 409 once it is too late. */
 export const GIFT_REFUND_API = `${GIFTS_API}/refund`;
 /**
@@ -119,9 +125,11 @@ export interface GiftsStatus {
 	}[];
 }
 
-export interface CreditsNames {
-	/** From A to Z. */
-	names: readonly string[];
+export interface CreditsShown {
+	/** Supporters, from A to Z by the name each typed; `picture` is a link, when they show one. */
+	supporters: readonly { name: string; picture?: string }[];
+	/** Links to the pictures of Pro members who show theirs, without names, in no set order. */
+	pro: readonly string[];
 }
 
 export interface CreditsNameStatus {
@@ -131,6 +139,10 @@ export interface CreditsNameStatus {
 	supports: boolean;
 	/** The mark they may show by their name; absent without Pro. */
 	mark?: PlanMark;
+	/** Their picture is turned on for the Credits page. */
+	picture: boolean;
+	/** They support the app or have Pro now, so they can turn it on. */
+	mayPicture: boolean;
 }
 
 export interface PaymentsRefund {

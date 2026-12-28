@@ -5,6 +5,7 @@ import {
 	COVER_FEES_API,
 	CREDITS_API,
 	CREDITS_NAME_API,
+	CREDITS_PICTURE_API,
 	GIFT_REFUND_API,
 	GIFTS_API,
 	MANAGE_API,
@@ -13,7 +14,7 @@ import {
 	SHARED_API,
 	SHARED_LEAVE_API,
 	SUPPORT_API,
-	type CreditsNames,
+	type CreditsShown,
 	type CreditsNameStatus,
 	type GiftsStatus,
 	type PaymentsPage,
@@ -56,12 +57,13 @@ export const payments = {
 	/** Starts a payment that supports the app once, in cents. */
 	support: (amount: number) => call<PaymentsPage>(SUPPORT_API, 'POST', { amount }),
 	/** The names Supporters show on the Credits page; undefined while payments are off. */
-	credits: () => unless(404, call<CreditsNames>(CREDITS_API)),
+	credits: () => unless(404, call<CreditsShown>(CREDITS_API)),
 	/** The account's own name there; undefined while payments are off. */
 	creditsName: () => unless(404, call<CreditsNameStatus>(CREDITS_NAME_API)),
 	/** Shows this name there, or none with null. */
 	setCreditsName: (name: string | null) =>
 		call<CreditsNameStatus>(CREDITS_NAME_API, 'POST', { name }),
+	setCreditsPicture: (on: boolean) => call<CreditsNameStatus>(CREDITS_PICTURE_API, 'POST', { on }),
 	refundGift: (id: string) => call<GiftsStatus>(GIFT_REFUND_API, 'POST', { id }),
 	/** Puts a friend on the plan the account shares, or takes them off it. */
 	share: (id: string, on: boolean) => call<PaymentsStatus>(SHARED_API, 'POST', { id, on }),

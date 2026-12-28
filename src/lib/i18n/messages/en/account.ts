@@ -145,6 +145,7 @@ export const account = {
 		"Links can lead people you don't know to your other accounts. Friends see them either way.",
 	'account.adult.profileFlags':
 		"A flag can tell people you don't know something personal. You can show flags to friends at any age.",
+	'account.adult.creditsPicture': 'Anyone can see your picture on the Credits page.',
 	'account.adult.callHost': 'Every player can see your computer’s internet address.',
 	'account.adult.channelCamera': 'You may not know everyone in this call.',
 	'account.adult.recording':

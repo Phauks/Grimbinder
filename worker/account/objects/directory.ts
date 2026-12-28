@@ -87,6 +87,7 @@ export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 	}
 
 	async remove(userId: string): Promise<void> {
+		await this.setShowcase(userId, false);
 		await this.ctx.storage.delete([
 			`user:${userId}`,
 			`credit:${userId}`,
@@ -130,11 +131,45 @@ export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 		return (await this.ctx.storage.get<string>(`credit:${userId}`)) ?? null;
 	}
 
-	/** Every name on the Credits page, without whose it is. */
-	async credits(): Promise<string[]> {
+	/**
+	 * Shows the account's picture on the Credits page, under a key of its own that says nothing
+	 * about whose it is; off forgets the key, so an old link stops working.
+	 */
+	async setShowcase(userId: string, on: boolean): Promise<void> {
+		const key = await this.showcase(userId);
+		if (on && !key) {
+			const made = crypto.randomUUID();
+			await this.ctx.storage.put({ [`showcase:${userId}`]: made, [`shown:${made}`]: userId });
+		}
+		if (!on && key) await this.ctx.storage.delete([`showcase:${userId}`, `shown:${key}`]);
+	}
+
+	async showcase(userId: string): Promise<string | null> {
+		return (await this.ctx.storage.get<string>(`showcase:${userId}`)) ?? null;
+	}
+
+	/** Whose picture is at `key`; null for a key that is off, or an account that is closed. */
+	async showcaseOwner(key: string): Promise<string | null> {
+		const id = await this.ctx.storage.get<string>(`shown:${key}`);
+		if (!id) return null;
+		return (await this.closing()).some((each) => each.id === id) ? null : id;
+	}
+
+	/** Every open account on the Credits page, by its name, its picture's key or both. */
+	async credits(): Promise<{ id: string; name?: string; key?: string }[]> {
 		const closed = new Set((await this.closing()).map(({ id }) => id));
-		const names = await this.ctx.storage.list<string>({ prefix: 'credit:' });
-		return [...names].filter(([key]) => !closed.has(key.slice('credit:'.length))).map(([, n]) => n);
+		const found = new Map<string, { id: string; name?: string; key?: string }>();
+		for (const [prefix, field] of [
+			['credit:', 'name'],
+			['showcase:', 'key']
+		] as const) {
+			for (const [stored, value] of await this.ctx.storage.list<string>({ prefix })) {
+				const id = stored.slice(prefix.length);
+				if (closed.has(id)) continue;
+				found.set(id, { ...(found.get(id) ?? { id }), [field]: value });
+			}
+		}
+		return [...found.values()];
 	}
 
 	/** Whether numbers may be kept for it: hosts without an account, or one that is still there. */

@@ -24,6 +24,8 @@ export const AGES = {
 	'profile-links': 18,
 	/** Showing the flags on a profile to everyone: they can tell strangers something personal. */
 	'profile-flags': 18,
+	/** Showing your profile picture on the Credits page, which anyone can open. */
+	'credits-picture': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
 	/** Carrying a room's call on your own computer: every player can see its internet address. */
@@ -51,6 +53,7 @@ export type AdultFeature =
 	| 'storyteller-rating'
 	| 'profile-links'
 	| 'profile-flags'
+	| 'credits-picture'
 	| 'recording'
 	| 'streaming'
 	| 'call-host'
