@@ -10,7 +10,7 @@ test('a phone that drops mid-game says Offline in the game status box, which kee
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

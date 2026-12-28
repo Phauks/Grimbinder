@@ -38,7 +38,7 @@ async function openTable(page: Page, name: string): Promise<string> {
 	await expect(shown).toHaveText(/^\s*\d{3} \d{3}\s*$/);
 	const code = (await shown.textContent())!.replace(/\s/g, '');
 	await page.getByTestId('room-open-table').tap();
-	await expect(page).toHaveURL(/\/table$/);
+	await expect(page).toHaveURL(/\/open-table$/);
 	return code;
 }
 
@@ -118,9 +118,9 @@ test('opening a table stays on it when the room says something else first @data-
 			} else server.send(message);
 		});
 	});
-	await page.goto('/table');
+	await page.goto('/open-table');
 	await expect(page.getByTestId('open-table-add')).toBeEnabled();
-	await expect(page).toHaveURL(/\/table$/);
+	await expect(page).toHaveURL(/\/open-table$/);
 });
 
 test('everyone in the room moves, turns over and piles the same pieces', async ({
@@ -132,7 +132,7 @@ test('everyone in the room moves, turns over and piles the same pieces', async (
 	await expect(page.getByText('Nothing on the table')).toBeVisible();
 	// Someone who joins while the table is out comes straight to it.
 	const bob = await comes(browser, testInfo, code, 'Bob');
-	await expect(bob).toHaveURL(new RegExp(`/table#${code}$`));
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
 	for (const device of [page, bob])
 		await expect(device.getByTestId('open-table-people')).toContainText(/Ann.*Bob/s);
 
@@ -205,7 +205,7 @@ test('cards are dealt into hands only their owners see, and played from them', a
 	test.setTimeout(90_000);
 	const code = await openTable(page, 'Ann');
 	const bob = await comes(browser, testInfo, code, 'Bob');
-	await expect(bob).toHaveURL(new RegExp(`/table#${code}$`));
+	await expect(bob).toHaveURL(new RegExp(`/open-table#${code}$`));
 	await page.getByTestId('open-table-add').tap();
 	const sheet = page.getByRole('dialog', { name: 'Add a piece' });
 	await sheet.getByText('Deck', { exact: true }).tap();

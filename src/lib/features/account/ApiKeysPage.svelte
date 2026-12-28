@@ -70,7 +70,7 @@
 	}
 </script>
 
-<Page title={t('api-keys.title')}>
+<Page>
 	{#snippet subtitle()}
 		<span class="crumbs"
 			><a href={resolve('/account')} data-way-back>{t('api-keys.account')}</a>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHECKED } from '../../../routes/security/facts.ts';
+import { CHECKED } from '../../../routes/security-and-rules/facts.ts';
 import { lastUpdated, POLICY_CHANGED } from './policy-dates.ts';
 
 // Trevor (2026-12-25), of a Terms page "last updated" three weeks ahead: "Impossible date".

@@ -9,7 +9,7 @@ import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.t
 import { decodeSharedScript, encodeSharedScript } from '#lib/features/scripts/share.ts';
 
 /** Where a mode link opens: New game, which has Import. */
-export const MODE_SHARE_PATH = '/new';
+export const MODE_SHARE_PATH = '/new-game';
 const KEY = 'm';
 
 /** A mode file as it is downloaded and shared: tab-indented JSON. */

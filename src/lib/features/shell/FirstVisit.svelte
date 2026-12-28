@@ -11,7 +11,7 @@
 	const steps = $derived([
 		{
 			what: t('shell.first.start'),
-			how: t('shell.first.startHow', { createRoom: t('shell.navCreateRoom') })
+			how: t('shell.first.startHow', { createRoom: t('shell.createRoom') })
 		},
 		{ what: t('shell.first.join'), how: t('shell.first.joinHow') },
 		{ what: t('shell.first.pick'), how: t('shell.first.pickHow') }

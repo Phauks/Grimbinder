@@ -16,7 +16,7 @@ test.use({
 
 /** The Storyteller's board, its room open and the call's voice and video on. */
 async function gameWithCall(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -253,7 +253,7 @@ test('on a laptop, the top bar runs to the pane over the faces beside the board'
 	test.skip(testInfo.project.name !== 'phone');
 	await page.setViewportSize({ width: 1280, height: 720 });
 	await withCallService(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

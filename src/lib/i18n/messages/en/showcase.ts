@@ -273,7 +273,7 @@ export const showcase = {
 	'showcase.buildCharacterLine': 'Make a character with rules the app can run.',
 	'showcase.cardSets': 'Card sets',
 	'showcase.cardSetsLine': 'Sets of info token cards for any game.',
-	'showcase.buildBackground': 'Background builder',
+	'showcase.buildBackground': 'Background Builder',
 	'showcase.buildBackgroundLine':
 		'Make a board background from clouds, light, particles, your own pictures or a shader.',
 	'showcase.buildMode': 'Game designer',

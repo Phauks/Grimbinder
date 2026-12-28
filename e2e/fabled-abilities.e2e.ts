@@ -12,7 +12,7 @@ import { putReminder } from './reminder-bank.ts';
  */
 
 async function startGame(page: Page, script = 'Loose Talk') {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

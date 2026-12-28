@@ -81,7 +81,7 @@ const answerFile = (id: string, answer: unknown) => ({
 export function apiGuideText(format: GuideFormat, admin: boolean): string {
 	const { heading, code, block, fields, line, text } = guideWriter(format);
 	const version = API_VERSION;
-	heading(1, `${t('developers.title')}: ${t('developers.version', { version })}`);
+	heading(1, `${t('developers.apiName')}: ${t('developers.version', { version })}`);
 	for (const page of introPages(admin)) {
 		heading(2, page.title);
 		for (const part of page.parts) {

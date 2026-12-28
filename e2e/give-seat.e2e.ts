@@ -45,7 +45,7 @@ test('the Storyteller gives a spectator an open seat, or a player’s seat after
 }, testInfo) => {
 	test.slow();
 	const use = { ...testInfo.project.use };
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

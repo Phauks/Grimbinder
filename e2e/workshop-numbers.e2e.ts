@@ -8,7 +8,7 @@ import { openTab } from './tabs.ts';
 // all their items, with new downloads apart from updates and nobody named.
 test('a creator sees downloads on the item and for all their items', async ({ browser }) => {
 	const { page } = await signedIn(browser, 'counted');
-	await page.goto('/workshop/mine');
+	await page.goto('/workshop/my-items');
 	const origin = new URL(page.url()).origin;
 	const file = [{ id: '_meta', name: 'Counted' }, 'outlaw', 'cardcounter'];
 	const published = await page.request.post('/api/workshop/publish', {
@@ -46,7 +46,7 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 	await expect(totals).toContainText(/Downloads, all time\s*3/);
 	await expect(numbers.getByTestId('workshop-numbers-versions')).toContainText('1.0');
 
-	await page.goto('/workshop/mine');
+	await page.goto('/workshop/my-items');
 	await page.getByRole('button', { name: 'Your numbers' }).tap();
 	await expect(page).toHaveURL(/\/workshop\/mine\/numbers$/);
 	await expect(numbers.getByTestId('workshop-numbers-items')).toContainText('Counted Script');

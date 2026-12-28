@@ -125,7 +125,7 @@
 
 <svelte:window onhashchange={openLink} />
 
-<Page title={t('codes.use')}>
+<Page>
 	<form class="use" onsubmit={submit}>
 		<TextField
 			label={t('codes.code')}

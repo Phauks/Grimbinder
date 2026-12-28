@@ -128,7 +128,7 @@
 	</span>
 {/snippet}
 
-<Page title={t('admin-log.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="refresh"

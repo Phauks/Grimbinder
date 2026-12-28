@@ -33,7 +33,7 @@
 {#snippet start()}
 	<LastGameRow />
 	<!-- A room with no game yet (Trevor, 2026-12-25); a tile starts with its game. -->
-	<Button icon="room" variant="accent" href={resolve('/room')}>{t('shell.navCreateRoom')}</Button>
+	<Button icon="room" variant="accent" href={resolve('/room')}>{t('shell.createRoom')}</Button>
 {/snippet}
 {#snippet games()}<GameTiles />{/snippet}
 <Page

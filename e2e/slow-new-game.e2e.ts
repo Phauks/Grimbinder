@@ -19,7 +19,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	const code = await demoRoom(page);
 	const phone = await join(browser, { ...testInfo.project.use }, code, 'Cat');
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	const slow = page.getByRole('checkbox', { name: 'Slow game' });
 	const standIn = page.getByRole('checkbox', { name: 'Someone can run it if you’re away' });
@@ -57,7 +57,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	const list = await phone.context().newPage();
 	await expect
 		.poll(async () => {
-			await list.goto('/join');
+			await list.goto('/join-game');
 			return list.getByTestId('recent-rooms').getByRole('listitem').first().textContent();
 		})
 		.toContain('Slow game');
@@ -65,7 +65,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 	// Back drops the game: the room is the usual one again, and the card is as it was.
 	const bar = page.getByRole('navigation', { name: 'Setup', exact: true });
 	await bar.getByRole('button', { name: 'New game' }).tap();
-	await expect(page).toHaveURL(/\/new#back$/);
+	await expect(page).toHaveURL(/\/new-game#back$/);
 	await expect(slow).toBeChecked();
 	await expect(page.getByRole('combobox', { name: 'A day lasts' })).toContainText('3 days');
 	expect(await room()).toEqual([code, undefined]);
@@ -74,7 +74,7 @@ test('New game starts a slow game with everyone in the room, and Back keeps it a
 });
 
 test('a game nobody hosts says why it can’t be slow', { tag: '@data-check' }, async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const slow = page.getByRole('checkbox', { name: 'Slow game' });
 	await expect(slow).toBeEnabled();
 	await page.getByTestId('host-hint').scrollIntoViewIfNeeded();

@@ -424,7 +424,7 @@ test('text alignment switches body text between left aligned and justified', asy
 // Trevor (2026-12-25): "On pages with important legal info like terms and conditions, use
 // justified text format". Left aligned for someone who gave their text more room.
 test('legal pages are justified, unless the reader spaced their text out', async ({ page }) => {
-	for (const route of ['/terms', '/privacy', '/security', '/ages']) {
+	for (const route of ['/terms', '/privacy', '/security-and-rules', '/age-requirements']) {
 		await page.goto(route);
 		const text = page.locator('main').locator('section p, section li').first();
 		await expect(text).toHaveCSS('text-align', 'justify');

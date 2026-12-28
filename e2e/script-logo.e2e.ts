@@ -37,7 +37,7 @@ async function startGame(page: Page) {
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Storm Front');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -91,7 +91,7 @@ test("Search shows a script's own logo beside its name, and in its details", asy
 	});
 	await botcHas(page, result(1, 'Storm Front', LOGO), result(2, 'No Logo Town'));
 	await page.route(LOGO, (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
-	await page.goto('/scripts#kind=script');
+	await page.goto('/workshop/search#kind=script');
 
 	const row = (name: string) =>
 		page.getByRole('button', { name: new RegExp(`^${name}`) }).getByTestId('script-logo');
@@ -109,7 +109,7 @@ test("Search shows a script's own logo beside its name, and in its details", asy
 test("Join game shows each game's script logo beside its name", async ({ page }) => {
 	// Trevor (2026-10-18): "resume game should include script logo".
 	await startGame(page);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const row = page.getByRole('region', { name: 'Saved games' }).getByRole('listitem').first();
 	const logo = row.getByTestId('script-logo');
 	await expect(logo).toHaveAttribute('data-logo', LOGO);
@@ -131,7 +131,7 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 		.fill(JSON.stringify([{ id: '_meta', name }, 'cardcounter', 'folkhero', 'outlaw']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -202,7 +202,7 @@ test('a script that hides its title still shows its name on the grim cover when 
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -235,7 +235,7 @@ test('a script that hides its title shows only its logo on the grim cover', asyn
 		);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, name)).toBeVisible();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, name);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

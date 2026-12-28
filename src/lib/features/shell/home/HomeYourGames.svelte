@@ -64,7 +64,7 @@
 	{#snippet aside()}
 		<Button
 			variant="quiet"
-			href={`${resolve('/join')}#private` as ResolvedPathname}
+			href={`${resolve('/join-game')}#private` as ResolvedPathname}
 			aria-label={t('shell.home.allGames')}>{t('shell.home.all')}</Button
 		>
 	{/snippet}

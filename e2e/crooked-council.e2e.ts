@@ -35,7 +35,7 @@ test.beforeEach(({ page }) => addGameFiles(page, 'crooked-council'));
 test('New game picks Crooked Council, then a council is elected and enacts a card', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Crooked Council');
 	// Nothing but the game on New game (Trevor, 2026-12-18).
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);

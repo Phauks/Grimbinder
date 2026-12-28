@@ -578,14 +578,14 @@
 				label={t('modes.builder.create')}
 				onclick={() => {
 					addOpen = false;
-					void goto(resolve('/build-game'));
+					void goto(resolve('/game-designer'));
 				}}
 			/>
 		{:else if fileGuide}
 			<IconButton
 				icon="fileGuide"
 				label={t('workshop.guide.title')}
-				href={resolve('/workshop/guide')}
+				href={resolve('/workshop/file-guide')}
 				inApp
 			/>
 		{/if}

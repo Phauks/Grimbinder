@@ -116,7 +116,7 @@
 	{/if}
 {/snippet}
 
-<Page title={t('groups.title')}>
+<Page>
 	<ErrorBoundary area="friends">
 		{#if account.status === 'signed-in'}
 			<PageSection title={t('groups.yours')}>

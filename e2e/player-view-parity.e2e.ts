@@ -12,7 +12,7 @@ import { openBoardTheme } from './theme.ts';
 test("the Storyteller's player view has the players' status row and day timer", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -181,7 +181,7 @@ test("the Storyteller's player view has every button a phone in the room has", a
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -283,7 +283,7 @@ async function grimLayout(screen: Locator) {
 // "going into player view from the grim cover screen looks different than if you go into it
 // from the normal grim screen").
 test("the grim cover's Player view is the board's Script, seat for seat", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

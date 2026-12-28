@@ -51,7 +51,7 @@ async function addToLibrary(page: Page, file: typeof QUICK_QUICK): Promise<void>
 
 async function create(page: Page, file: typeof QUICK_QUICK, route: string): Promise<void> {
 	await addToLibrary(page, file);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, `${file.name} (Custom)`);
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(new RegExp(`/${route}/${file.id}$`));

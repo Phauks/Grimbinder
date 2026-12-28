@@ -31,7 +31,7 @@ const choice = (page: Page, name: string) =>
 test('Add late player seats late players where tapped and makes room in the bag', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -141,7 +141,7 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -187,7 +187,7 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 }) => {
 	// Trevor, 2026-11-15: every player has a character but the first night hasn't started.
 	// In Session, beside the game's other before-and-after items.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

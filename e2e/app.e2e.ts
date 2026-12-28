@@ -161,8 +161,8 @@ test('an old link to the Support page opens About', async ({ page }) => {
 });
 
 test('an old link to the Game designer opens it', async ({ page }) => {
-	await page.goto('/build-mode');
-	await expect(page).toHaveURL(/\/build-game$/);
+	await page.goto('/game-designer');
+	await expect(page).toHaveURL(/\/game-designer$/);
 	await expect(page.getByTestId('game-designer')).toBeVisible();
 });
 
@@ -349,7 +349,7 @@ test('About and Diagnostics are pages in the menu, neither in Settings', async (
 // Turned on by the board's +layout.ts ({ chrome: 'game' }); the board's toolbar opens the
 // app menu, and leaving asks first (src/lib/features/shell/shell.ts).
 test('a game in progress hides the sidebar, so a stray tap cannot leave it', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -388,7 +388,7 @@ test('Join game keeps the sidebar; the player view is its own screen with the me
 }) => {
 	const sidebar = page.getByRole('navigation', { name: 'Menu', exact: true });
 	for (const [path, current, gameScreen] of [
-		['/join', 'Join game', false],
+		['/join-game', 'Join game', false],
 		['/join/123456', 'Join game', true],
 		['/play', undefined, true]
 	] as const) {
@@ -503,7 +503,7 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect((await layer()).match(/linear-gradient/g)).toHaveLength(2);
 	expect(await layer()).toContain(await surface());
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

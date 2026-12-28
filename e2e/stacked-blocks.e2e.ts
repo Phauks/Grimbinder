@@ -12,15 +12,15 @@ import { openPane, closePane } from './players.ts';
 
 const ROUTES = [
 	'/',
-	'/new',
+	'/new-game',
 	'/character-analyzer#hexer',
-	'/scripts',
+	'/workshop/search',
 	'/settings',
 	'/library',
 	'/info-tokens',
-	'/build-script',
-	'/build-character',
-	'/join'
+	'/script-builder',
+	'/character-builder',
+	'/join-game'
 ];
 
 /**
@@ -133,14 +133,14 @@ test('no list of information runs together without a divider, a gap or a heading
 			await page.getByTestId('character-table').locator('[data-character]').first().waitFor();
 		seen.push(...(await undelineated(page, route)));
 	}
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await page.getByTestId('setup-special-rules').tap();
 	await page.getByRole('dialog').last().waitFor();
 	// The sheet only: Character selection behind it is a game screen, not listed above.
 	seen.push(...(await undelineated(page, 'special rules', '[role="dialog"]')));
 	// The pane's More views and a seat's sheet.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

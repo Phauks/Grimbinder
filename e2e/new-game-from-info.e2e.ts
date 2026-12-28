@@ -26,7 +26,7 @@ async function newGameFromMenu(page: Page) {
 }
 
 async function startFirstRound(page: Page, { keepSeats }: { keepSeats?: boolean } = {}) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	if (keepSeats !== undefined) await setKeepSeats(page, keepSeats);
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -151,7 +151,7 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 }) => {
 	// Trevor, 2026-12-13: "Upon creating a new game, allow storytellers to retain user seats in
 	// case ppl don't move"; in a day of games "seats had to be resat" between them.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// No game yet: nothing to keep, so the switch is off and can't be turned on.
 	const keep = page.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(keep).not.toBeChecked();
@@ -161,7 +161,7 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	await nameSeat(page, 3, 'Ben');
 
 	// The switch says whose names come along (Trevor, 2026-12-23), so a leftover one shows first.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const names = page.getByTestId('kept-names').getByTestId('player-badge');
 	await expect(names).toHaveText(['Ana', 'Ben']);
 
@@ -212,7 +212,7 @@ test("a phone in the room keeps its seat in a new game from Home's New game", as
 	await expect(status).toHaveAttribute('data-seat', '3');
 
 	// Another script, from Home's New game.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await setKeepSeats(page, true);
 	await page.getByRole('button', { name: 'Create game' }).tap();

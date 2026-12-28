@@ -12,14 +12,14 @@ test('game alerts ask for an account, then keep the games, days and times picked
 }, testInfo) => {
 	test.slow();
 	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
-	await stranger.goto('/join#public');
+	await stranger.goto('/join-game#public');
 	await stranger.getByRole('button', { name: 'Game alerts' }).tap();
-	await expect(stranger).toHaveURL(/\/sign-in#\/join/);
+	await expect(stranger).toHaveURL(/\/sign-in#\/join-game/);
 	await expect(stranger.getByText('Sign in to hear when a game opens.')).toBeVisible();
 
 	const { page } = await signedIn(browser, 'alerted', { serviceWorkers: 'allow' });
 	await fakePush(page);
-	await page.goto('/join#public');
+	await page.goto('/join-game#public');
 	await page.evaluate(async () => {
 		await navigator.serviceWorker.ready;
 	});

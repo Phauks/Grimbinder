@@ -8,13 +8,13 @@ import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
  * brought its game says which one it needs, then plays the Workshop's.
  */
 test('New game leads to the Workshop’s games', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const games = page.getByTestId('new-game-games');
 	await expect(games.getByText('Last Orders', { exact: true })).toBeVisible();
 	await expect(games.getByText('Werewolf', { exact: true })).toHaveCount(0);
 	await expect(games.getByText('Mafia', { exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Find in Workshop' }).tap();
-	await expect(page).toHaveURL(/\/scripts#kind=game$/);
+	await expect(page).toHaveURL(/\/workshop\/search#kind=game$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toHaveText('Games');
 });
 

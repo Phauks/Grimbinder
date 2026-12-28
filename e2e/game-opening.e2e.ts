@@ -8,7 +8,7 @@ import { pickScript, toBoard } from './new-game.ts';
 test('opening a game shows the spinner centred and the menu, then the board', async ({
 	page
 }, info) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

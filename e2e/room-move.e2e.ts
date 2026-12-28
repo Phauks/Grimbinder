@@ -64,7 +64,7 @@ async function follow(from: Page, button: string, to: Page, ...notes: string[]):
 }
 
 async function host(page: Page): Promise<{ board: string; code: string }> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -286,7 +286,7 @@ test('before joining, the other one opens at the room’s own page', async ({
 }, testInfo) => {
 	const { code } = await host(page);
 	const web = await side(browser, testInfo, 'browser');
-	await web.goto('/join');
+	await web.goto('/join-game');
 	const there = web.getByTestId('switch-place');
 	await expect(there).toBeDisabled();
 	const field = web.getByRole('textbox', { name: 'Room Code' });

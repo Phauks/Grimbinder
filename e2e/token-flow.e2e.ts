@@ -8,7 +8,7 @@ import { tapToSeat } from './reminder-bank.ts';
  * where its Poisoned was.
  */
 test("placing the Rattlesnake's Dead asks to take its Poisoned off", async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

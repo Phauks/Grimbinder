@@ -577,7 +577,7 @@ test('the Storyteller invites a friend, who joins from Friends', async ({ browse
 	await expect(invite).toContainText('Invites you to First Round');
 	await expect(bob.page.getByTestId('friend-waiting-count')).toHaveText('1');
 	await invite.getByRole('link', { name: 'Join' }).tap();
-	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
+	await expect(bob.page).toHaveURL(new RegExp(`/join-game#${code}$`));
 	await expect(bob.page.getByTestId('room-preview')).toContainText('First Round');
 	await bob.page.getByRole('button', { name: 'Join as player' }).tap();
 	await openProfile(bob.page);
@@ -636,7 +636,7 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 		await expect(annRow.getByRole('link', { name: 'Join' })).toBeVisible({ timeout: 2000 });
 	}).toPass();
 	await annRow.getByRole('link', { name: 'Join' }).tap();
-	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
+	await expect(bob.page).toHaveURL(new RegExp(`/join-game#${code}$`));
 	await expect(bob.page.getByTestId('room-preview')).toContainText('First Round');
 
 	// Ann hides her presence: Bob sees none of it.
@@ -821,7 +821,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await expect(count).toHaveText('1');
 	await bob.page.keyboard.press('Escape');
 	await inbox.getByRole('link', { name: 'Open' }).tap();
-	await expect(bob.page).toHaveURL(/\/scripts$/);
+	await expect(bob.page).toHaveURL(/\/workshop\/search$/);
 	// Search shows it once saved; leaving sooner would drop the save.
 	await expect(bob.page.getByText('Friend Night').first()).toBeVisible();
 	await bob.page.goto('/library');
@@ -844,7 +844,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await expect(scripts).toContainText('Friend Night');
 	await expect(stranger.getByRole('button', { name: 'Add friend' })).toHaveCount(0);
 	await scripts.getByRole('link', { name: 'Open' }).tap();
-	await expect(stranger).toHaveURL(/\/scripts$/);
+	await expect(stranger).toHaveURL(/\/workshop\/search$/);
 
 	// Published means public (Trevor, 2026-10-30): hiding from search leaves the profile open.
 	await ann.page.goto('/friends');
@@ -913,7 +913,7 @@ test('the Storyteller hands the room to a friend in it, who takes over with no c
 
 	// No Allow step: the Storyteller already chose Bob. His device runs the room now, and
 	// Ann's is put out of it, joining as a player.
-	await expect(bob.page).toHaveURL(/\/new$/);
+	await expect(bob.page).toHaveURL(/\/new-game$/);
 	await expect(ann.page).toHaveURL(new RegExp(`/join/${code}$`));
 	await expect(ann.page.getByText('This room has a new Storyteller.')).toBeVisible();
 });

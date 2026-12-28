@@ -13,7 +13,7 @@ const layers = (page: Page) => page.getByTestId('background-layers').getByRole('
 const settings = (page: Page) => page.getByTestId('layer-settings');
 
 async function open(page: Page) {
-	await page.goto('/build-background');
+	await page.goto('/background-builder');
 	await expect(page.getByTestId('background-sample')).toBeVisible();
 	await expect(layers(page)).toHaveCount(2);
 }

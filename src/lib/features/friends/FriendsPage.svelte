@@ -195,7 +195,7 @@
 	bind:open={giving}
 	to={giveTo}
 />
-<Page title={t('friends.title')}>
+<Page>
 	{#snippet actions()}
 		<IconButton
 			icon="add"

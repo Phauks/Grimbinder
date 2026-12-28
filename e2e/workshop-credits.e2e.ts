@@ -214,7 +214,7 @@ test('someone credited with their account accepts, then takes their link off', a
 	await person.goto(itemPage);
 	await expect(person.getByTestId('item-credits')).toContainText('Mei Okafor');
 	await expect(profile).toHaveCount(0);
-	await person.goto('/workshop/mine');
+	await person.goto('/workshop/my-items');
 	const asked = person.getByTestId('workshop-invitations').getByRole('listitem');
 	await expect(asked).toContainText('credits you as Mei Okafor on this script: Art.');
 	await asked.getByRole('button', { name: 'Accept' }).tap();

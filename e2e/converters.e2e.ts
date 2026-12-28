@@ -105,7 +105,7 @@ test('a converter from the Library makes a script into the same one for another 
 		.getByRole('button', { name: /^Storm Front \(Werewolf\)/ })
 		.tap();
 	await made.getByRole('button', { name: 'Play', exact: true }).tap();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(page.getByTestId('new-game-game')).toContainText('Werewolf');
 });
 

@@ -145,7 +145,7 @@ test('a script removed from the Library on one device leaves the other too', asy
 
 /** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	const picks = await openModesAndRules(page);
 	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -166,7 +166,7 @@ async function addMode(page: Page, id: string, name: string) {
 /** Opens New game again until Modes and rules offers `name`. */
 async function modeOffered(page: Page, name: string) {
 	await expect(async () => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const picks = await openModesAndRules(page);
 		await expect(
 			picks.getByTestId('game-modes').getByText(`${name} (Beta)`, { exact: true })

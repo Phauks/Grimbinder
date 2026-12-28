@@ -47,7 +47,7 @@ test('two people edit an item at once, see each other, and publish it', async ({
 	await publish.getByLabel('Updates', { exact: true }).fill('Midnight.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(owner.page.getByText(`${helper.username} published`)).toBeVisible();
-	await expect(helper.page).toHaveURL(/\/build-game#together=/);
+	await expect(helper.page).toHaveURL(/\/game-designer#together=/);
 	const sent = await owner.page.request.get(`/api/workshop/items/${id}/file`);
 	expect(await sent.text()).toContain('No talking after midnight.');
 

@@ -61,7 +61,7 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 	await page.getByRole('button', { name: 'Picture 1, full size' }).tap();
 	await loaded(page.getByTestId('workshop-picture-full'));
 
-	await page.goto('/scripts');
+	await page.goto('/workshop/search');
 	await page.getByRole('searchbox').fill(name);
 	const row = page
 		.getByTestId('workshop-table')

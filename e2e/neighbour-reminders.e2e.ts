@@ -17,7 +17,7 @@ async function addCannotDie(page: Page, seat: number) {
 test("the Schoolteacher's Cannot Die moves to her new neighbour when players move", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

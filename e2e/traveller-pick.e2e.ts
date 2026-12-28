@@ -11,7 +11,7 @@ import { addSeat } from './seating.ts';
 //.
 
 async function openRoom(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -184,7 +184,7 @@ test('Strangers choose on their phones: a tap holds one, Confirm puts it on the 
 test('a Stranger arriving with no room open is picked here', async ({ page }) => {
 	// "Add as a Stranger?" on a seat added mid-game (Trevor, 2026-11-02): with no room, Send to
 	// their phone is off and the allowed Strangers are a list to tap; the alignment waits.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

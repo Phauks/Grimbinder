@@ -43,7 +43,7 @@ async function addToLibrary(page: Page, file: ReturnType<typeof fileOf>): Promis
 }
 
 async function pickInNewGame(page: Page, id: string, name: string): Promise<void> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, `${name} (Custom)`);
 	await page.getByTestId('create-game').tap();
 	await expect(page).toHaveURL(new RegExp(`/one-night/${id}$`));

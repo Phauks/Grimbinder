@@ -67,15 +67,11 @@
 	const countOf = (value: string) => options.find((o) => o.value === value)?.count ?? 0;
 </script>
 
-<svelte:head>
-	<title>{t('history.pageTitle')}</title>
-</svelte:head>
-
 {#snippet counted(option: { value: string; label: string })}<span class="counted"
 		>{option.label}<CountBadge count={countOf(option.value)} /></span
 	>{/snippet}
 
-<Page title={t('history.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="game">
 			<Select

@@ -94,7 +94,7 @@ test('people talk beside the item they edit, in a group’s channel or on their 
 	await goTo(helper.page, 'Social', 'Messages');
 	await expect(bar(helper.page)).toContainText(name);
 	await bar(helper.page).getByRole('link').tap();
-	await expect(helper.page).toHaveURL(/\/build-game#together=/);
+	await expect(helper.page).toHaveURL(/\/game-designer#together=/);
 	await expect(inCall(helper.page)).toHaveCount(2);
 
 	// Taken off the item, they are out of its call.

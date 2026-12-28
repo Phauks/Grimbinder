@@ -56,7 +56,7 @@
 		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
 	}
 
-	/** `/build-game#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
+	/** `/game-designer#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
 	function openFromHash() {
 		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!id) return;

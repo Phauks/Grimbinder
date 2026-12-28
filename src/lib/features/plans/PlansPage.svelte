@@ -99,7 +99,7 @@
 	>
 {/snippet}
 
-<Page title={t('plans.title')}>
+<Page>
 	{#if PLANS_OPEN || account.admin}
 		<div class="plans">
 			<!-- What differs first; the rest is the same in both. -->
@@ -137,7 +137,7 @@
 			<p class="small">{t('plans.small')}</p>
 			{#if SUPPORT_OPEN || account.admin}
 				<div class="get">
-					<Button href={resolve('/sponsor')}>{t('support.more')}</Button>
+					<Button href={resolve('/support-us')}>{t('support.more')}</Button>
 				</div>
 			{/if}
 		</div>

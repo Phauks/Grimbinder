@@ -1,6 +1,6 @@
 /** The Background builder, where people make board backgrounds out of layers (M201). */
 export const backgroundBuilder = {
-	'background-builder.title': 'Background builder',
+	'background-builder.title': 'Background Builder',
 	'background-builder.name': 'Name',
 	'background-builder.unnamed': 'My background',
 	'background-builder.layers': 'Layers',

@@ -68,7 +68,7 @@
 	/**
 	 * Making a code, or changing one (plan M216; Trevor, 2026-12-27: "Make sure the whole process
 	 * can be customized"): what it gives, the code itself, who can use it and when, and the words
-	 * people see, beside how their page will look. `/codes/new#like=<id>` starts from another
+	 * people see, beside how their page will look. `/codes/new-code#like=<id>` starts from another
 	 * code's settings and `#edit=<id>` changes one.
 	 */
 	let s = $state(blankSettings(Date.now()));

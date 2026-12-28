@@ -8,13 +8,13 @@ import { expect, test } from '@playwright/test';
 test('the File guide opens a page for each kind, with its fields and an example', async ({
 	page
 }) => {
-	await page.goto('/workshop/guide');
+	await page.goto('/workshop/file-guide');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('File Guide');
 	await expect(main.getByRole('listitem')).toHaveCount(19);
 	await main.getByRole('link', { name: 'Sound packs' }).tap();
 
-	await expect(page).toHaveURL(/\/workshop\/guide\/sound-pack$/);
+	await expect(page).toHaveURL(/\/workshop\/file-guide\/sound-pack$/);
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText('Sound packs');
 	await expect(main).toContainText('JSON (.json)');
 	await expect(main).toContainText('8 MB');
@@ -31,11 +31,11 @@ test('the File guide opens a page for each kind, with its fields and an example'
 	expect(download.suggestedFilename()).toBe('sound-pack-file-guide.md');
 
 	await main.getByRole('link', { name: 'File guide' }).tap();
-	await expect(page).toHaveURL(/\/workshop\/guide$/);
+	await expect(page).toHaveURL(/\/workshop\/file-guide$/);
 });
 
 test('a kind with many parts opens as a list of them', async ({ page }) => {
-	await page.goto('/workshop/guide/game');
+	await page.goto('/workshop/file-guide/game');
 	const main = page.getByRole('main');
 	await expect(main.locator('[data-guide-field="modesAndRules"]')).toBeVisible();
 	const phases = main.locator('[data-guide-field="phases"]').first();
@@ -54,6 +54,6 @@ test('Import in the Library links to the File guide', async ({ page }) => {
 		.getByRole('dialog', { name: 'Import' })
 		.getByRole('link', { name: 'File guide' })
 		.tap();
-	await expect(page).toHaveURL(/\/workshop\/guide$/);
+	await expect(page).toHaveURL(/\/workshop\/file-guide$/);
 	await expect(page.getByRole('dialog', { name: 'Import' })).toBeHidden();
 });

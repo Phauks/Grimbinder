@@ -11,7 +11,7 @@ test('New game opens on Last Orders, which a player joins with nothing to add', 
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(page.getByTestId('new-game-game')).toHaveText('Last Orders');
 	await expect(page.getByTestId('script-choice')).toHaveText('First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -33,7 +33,7 @@ test('New game opens on Last Orders, which a player joins with nothing to add', 
 });
 
 test('a script that names no game plays Last Orders', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByTestId('script-side').getByText('Custom', { exact: true }).tap();
 	await page
 		.getByTestId('script-import')
@@ -52,7 +52,7 @@ test('a script that names no game plays Last Orders', async ({ page }) => {
 });
 
 test('the setup checks name its characters, not their ids', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await expect(page.getByTestId('script-list')).toBeVisible();
 	await chooseScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -64,12 +64,12 @@ test('the setup checks name its characters, not their ids', async ({ page }) => 
 });
 
 test('the builders and the info tokens start on Last Orders', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await expect(page.getByTestId('builder-game')).toHaveText('Last Orders');
 	const picker = page.getByTestId('character-picker');
 	await expect(picker.getByRole('button', { name: 'Barkeep', exact: true })).toBeVisible();
 
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await expect(page.getByTestId('character-game')).toHaveText('Last Orders');
 	await expect(page.getByRole('combobox', { name: 'Character type' })).toHaveText('Citizen');
 

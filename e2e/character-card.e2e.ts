@@ -16,7 +16,7 @@ test('a player’s character opens on their board, and Start game names who hasn
 	browser
 }, testInfo) => {
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

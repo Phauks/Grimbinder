@@ -140,7 +140,7 @@ test('a player shares their screen, and it takes the place of the board', async 
 	await page.context().grantPermissions(['microphone', 'camera']);
 	await connect(page, 'watcher');
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

@@ -34,7 +34,7 @@ async function closeSheet(page: Page) {
 test('the Snake Oil Seller seat offers one true and one false statement, each cycled or written on its own', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -107,7 +107,7 @@ test('the day view recommends Snake Oil Seller information until it is set for t
 }) => {
 	// Eight character picks first: past 30s on a loaded runner, as in the tests below.
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -144,7 +144,7 @@ test('ending the night offers to set the Snake Oil Seller’s information before
 }) => {
 	// Eight character picks before the night: about 15s alone, past 30s on a loaded runner.
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -193,7 +193,7 @@ test('Use these saves the statements: reopening shows them, true or false as giv
 	page
 }) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -244,7 +244,7 @@ test('earlier days’ Snake Oil Seller information sits beside today’s, which 
 	page
 }) => {
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -317,7 +317,7 @@ test('with One Day More, the Snake Oil Seller is given yesterday’s statements 
 	// Eight seats, two nights and a day: about 20s on a quiet machine, past 30s on a busy CI runner.
 	test.slow();
 	await addSpecialRules(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Loose Talk');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, 'One Day More');

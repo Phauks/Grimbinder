@@ -1,6 +1,7 @@
 /** The API page (features/developers). What it says of each call is `core/api-guide/`. */
 export const developers = {
-	'developers.title': 'API',
+	'developers.title': 'Developers',
+	'developers.apiName': 'API',
 	'developers.version': 'Version {version}',
 	'developers.versionNote':
 		'Version {version} isn’t final yet, so calls can still change. The Changelog says when they do.',

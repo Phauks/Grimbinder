@@ -29,7 +29,7 @@ const BOARD_KNOWN: Record<string, { rest: string[]; ended: string[] }> = {
 
 /** A First Round game on the board, as a Storyteller would start one. */
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -122,7 +122,15 @@ test('the players’ screen covers nothing, on paper or the theme', async ({ pag
 	}
 });
 
-for (const path of ['/', '/new', '/scripts', '/library', '/reference', '/settings', '/about']) {
+for (const path of [
+	'/',
+	'/new-game',
+	'/workshop/search',
+	'/library',
+	'/reference',
+	'/settings',
+	'/about'
+]) {
 	test(`${path} covers nothing at rest`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page.getByRole('heading').first()).toBeVisible();

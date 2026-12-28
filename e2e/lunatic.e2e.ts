@@ -10,7 +10,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
  */
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

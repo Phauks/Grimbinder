@@ -32,20 +32,20 @@
 	function duplicate() {
 		if (!room) return;
 		const copy = rooms.add(t('room.rooms.copyName', { name: title }), room.map, room.seats);
-		void goto(resolve('/room-map/[id]', { id: copy.id }));
+		void goto(resolve('/rooms/[id]', { id: copy.id }));
 	}
 
 	function remove() {
 		if (!room) return;
 		rooms.remove(room.id);
-		void goto(resolve('/room-map'));
+		void goto(resolve('/rooms'));
 	}
 </script>
 
 <Page {title} wide fill full={!!room}>
 	{#snippet subtitle()}
 		<span class="crumbs"
-			><a href={resolve('/room-map')} data-way-back>{t('room.rooms.title')}</a>
+			><a href={resolve('/rooms')} data-way-back>{t('room.rooms.title')}</a>
 			<span aria-hidden="true">›</span>
 			{title}</span
 		>

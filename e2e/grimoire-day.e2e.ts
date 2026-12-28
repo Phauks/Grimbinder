@@ -21,7 +21,7 @@ import { addSeat } from './seating.ts';
 // by hand, each with a cause from the valid ones. Nominations happen off the grimoire.
 
 async function startGame(page: Page, players = 8, script = 'First Round') {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -625,7 +625,7 @@ test('the day view names a homebrew character by its script name', async ({ page
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(libraryItem(page, 'Homebrew Day')).toBeVisible();
 
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Homebrew Day');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -1162,7 +1162,7 @@ test('the corner and Resume agree on the night or day', async ({ page }) => {
 		await closeDay(page);
 	};
 	const resumed = async (text: string) => {
-		await page.goto('/join');
+		await page.goto('/join-game');
 		await expect(
 			page.getByRole('link', { name: new RegExp(`First Round.*${text} ·`) })
 		).toBeVisible();
@@ -1498,7 +1498,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'Ferry Crossing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

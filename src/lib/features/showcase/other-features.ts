@@ -14,14 +14,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'add',
 				title: 'showcase.newGame',
 				line: 'showcase.newGameLine',
-				target: { page: '/new' }
+				target: { page: '/new-game' }
 			},
 			{
 				id: 'how-to-win',
 				icon: 'feedback',
 				title: 'showcase.howToWin',
 				line: 'showcase.howToWinLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="how-to-win"]'
 			}
 		]
@@ -44,7 +44,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'search',
 				title: 'showcase.scripts',
 				line: 'showcase.scriptsLine',
-				target: { page: '/scripts' }
+				target: { page: '/workshop/search' }
 			},
 			{
 				id: 'categories',
@@ -66,7 +66,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'charts',
 				title: 'showcase.numbers',
 				line: 'showcase.numbersLine',
-				target: { page: '/workshop/mine/numbers' }
+				target: { page: '/workshop/my-items/your-numbers' }
 			},
 			{
 				// Version locking: each item on Latest or kept (2026-12-18).
@@ -82,14 +82,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'recommend',
 				title: 'showcase.reviews',
 				line: 'showcase.reviewsLine',
-				target: { page: '/scripts' }
+				target: { page: '/workshop/search' }
 			},
 			{
 				id: 'collections',
 				icon: 'bundle',
 				title: 'showcase.collections',
 				line: 'showcase.collectionsLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -106,14 +106,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'add',
 				title: 'showcase.addFromLists',
 				line: 'showcase.addFromListsLine',
-				target: { page: '/scripts' }
+				target: { page: '/workshop/search' }
 			},
 			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
 				line: 'showcase.myItemsLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).
@@ -121,7 +121,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'accounts',
 				title: 'showcase.collaborators',
 				line: 'showcase.collaboratorsLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// The Game designer with an item's shared draft open (plan M214, Trevor, 2026-12-27).
@@ -129,7 +129,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'edit',
 				title: 'showcase.editTogether',
 				line: 'showcase.editTogetherLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// Beside that draft: a group's voice channel, or a call of the item's people (plan M215).
@@ -137,7 +137,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'sound',
 				title: 'showcase.besideCall',
 				line: 'showcase.besideCallLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// The Share window on an item's page (Trevor, 2026-12-22, mockups-13).
@@ -145,7 +145,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'share',
 				title: 'showcase.privateSharing',
 				line: 'showcase.privateSharingLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// On the Publish dialog and an item's page (Trevor, 2026-12-24, mockups-15 B).
@@ -153,7 +153,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'scanPictures',
 				title: 'showcase.itemPictures',
 				line: 'showcase.itemPicturesLine',
-				target: { page: '/scripts' }
+				target: { page: '/workshop/search' }
 			},
 			{
 				// On the Publish dialog and an item's page (Trevor, 2026-12-26, "Credit every part, as drawn").
@@ -161,7 +161,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'players',
 				title: 'showcase.itemCredits',
 				line: 'showcase.itemCreditsLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// On the Publish dialog and the Versions tab (Trevor, 2026-12-24, mockups-15).
@@ -169,7 +169,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'refresh',
 				title: 'showcase.versionNumbers',
 				line: 'showcase.versionNumbersLine',
-				target: { page: '/workshop/mine' }
+				target: { page: '/workshop/my-items' }
 			},
 			{
 				// On an item's Versions tab, and from Update (Trevor, 2026-12-27).
@@ -177,7 +177,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'changes',
 				title: 'showcase.compareVersions',
 				line: 'showcase.compareVersionsLine',
-				target: { page: '/scripts' }
+				target: { page: '/workshop/search' }
 			},
 			{
 				// Every publish says whether AI was used (Trevor, 2026-12-22, mockups-14 A).
@@ -185,7 +185,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'info',
 				title: 'showcase.aiUse',
 				line: 'showcase.aiUseLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-ai"]'
 			},
 			{
@@ -194,7 +194,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'connector',
 				title: 'showcase.connectors',
 				line: 'showcase.connectorsLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -209,7 +209,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'fileGuide',
 				title: 'showcase.fileGuide',
 				line: 'showcase.fileGuideLine',
-				target: { page: '/workshop/guide' }
+				target: { page: '/workshop/file-guide' }
 			},
 			{
 				id: 'library',
@@ -240,7 +240,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'uploadFile',
 				title: 'showcase.import',
 				line: 'showcase.importLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="script-side"]'
 			},
 			{
@@ -249,7 +249,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.almanacs',
 				line: 'showcase.almanacsLine',
-				target: { page: '/new' },
+				target: { page: '/new-game' },
 				spot: '[data-testid="script-side"]'
 			}
 		]
@@ -265,7 +265,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'buildScript',
 				title: 'showcase.buildScript',
 				line: 'showcase.buildScriptLine',
-				target: { page: '/build-script' }
+				target: { page: '/script-builder' }
 			},
 			{
 				// Rules inside a script, on with it (2026-12-22).
@@ -273,7 +273,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'fabled',
 				title: 'showcase.scriptRules',
 				line: 'showcase.scriptRulesLine',
-				target: { page: '/build-script' },
+				target: { page: '/script-builder' },
 				spot: '[data-testid="builder-rules"]'
 			},
 			{
@@ -282,7 +282,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'fonts',
 				title: 'showcase.scriptFonts',
 				line: 'showcase.scriptFontsLine',
-				target: { page: '/build-script' },
+				target: { page: '/script-builder' },
 				spot: '[data-testid="builder-fonts"]'
 			},
 			{
@@ -290,14 +290,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'buildCharacter',
 				title: 'showcase.buildCharacter',
 				line: 'showcase.buildCharacterLine',
-				target: { page: '/build-character' }
+				target: { page: '/character-builder' }
 			},
 			{
 				id: 'character-icon',
 				icon: 'appearance',
 				title: 'showcase.characterIcon',
 				line: 'showcase.characterIconLine',
-				target: { page: '/build-character' },
+				target: { page: '/character-builder' },
 				spot: '[data-testid="character-icon"]'
 			},
 			{
@@ -305,14 +305,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'background',
 				title: 'showcase.buildBackground',
 				line: 'showcase.buildBackgroundLine',
-				target: { page: '/build-background' }
+				target: { page: '/background-builder' }
 			},
 			{
 				id: 'build-game',
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
-				target: { page: '/build-game' }
+				target: { page: '/game-designer' }
 			},
 			{
 				// What a game holds, in the Game designer (M136).
@@ -320,7 +320,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'players',
 				title: 'showcase.gameContents',
 				line: 'showcase.gameContentsLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -329,7 +329,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'deal',
 				title: 'showcase.dealDesigner',
 				line: 'showcase.dealDesignerLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -338,7 +338,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'favourite',
 				title: 'showcase.playerStats',
 				line: 'showcase.playerStatsLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.setup"]'
 			},
 			{
@@ -347,7 +347,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'nominator',
 				title: 'showcase.electionDesigner',
 				line: 'showcase.electionDesignerLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -356,7 +356,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'night',
 				title: 'showcase.nightDesigner',
 				line: 'showcase.nightDesignerLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
@@ -365,7 +365,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'sound',
 				title: 'showcase.narratorPauses',
 				line: 'showcase.narratorPausesLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="step.night"]'
 			},
 			{
@@ -374,7 +374,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'glossary',
 				title: 'showcase.wordDesigner',
 				line: 'showcase.wordDesignerLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -384,7 +384,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.roundDesigner',
 				line: 'showcase.roundDesignerLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
@@ -393,7 +393,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'check',
 				title: 'showcase.gameTests',
 				line: 'showcase.gameTestsLine',
-				target: { page: '/build-game' },
+				target: { page: '/game-designer' },
 				spot: '[data-testid="designer-nav"] [data-section="tests"]'
 			},
 			{
@@ -417,7 +417,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'roomMap',
 				title: 'showcase.roomMap',
 				line: 'showcase.roomMapLine',
-				target: { page: '/room-map' }
+				target: { page: '/rooms' }
 			},
 			{
 				id: 'analyzer',
@@ -432,7 +432,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'convert',
 				title: 'showcase.converters',
 				line: 'showcase.convertersLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -488,7 +488,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'appearance',
 				title: 'showcase.art',
 				line: 'showcase.artLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -497,7 +497,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'sound',
 				title: 'showcase.soundPacks',
 				line: 'showcase.soundPacksLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -506,7 +506,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'hide',
 				title: 'showcase.dataPacks',
 				line: 'showcase.dataPacksLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -523,7 +523,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'appearance',
 				title: 'showcase.sharedThemes',
 				line: 'showcase.sharedThemesLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -532,7 +532,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'timer',
 				title: 'showcase.nominationClocks',
 				line: 'showcase.nominationClocksLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -541,7 +541,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'laurel',
 				title: 'showcase.laurels',
 				line: 'showcase.laurelsLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -550,7 +550,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'motion',
 				title: 'showcase.motions',
 				line: 'showcase.motionsLine',
-				target: { page: '/scripts' },
+				target: { page: '/workshop/search' },
 				spot: '[data-testid="search-kind"]'
 			},
 			{
@@ -566,7 +566,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'gift',
 				title: 'showcase.useCode',
 				line: 'showcase.useCodeLine',
-				target: { page: '/code' }
+				target: { page: '/use-a-code' }
 			}
 		]
 	},

@@ -24,9 +24,9 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	await addGameFiles(page, 'werewolf', 'mafia', 'imposter');
 	// One vote, ended with its 15-second final call (Trevor, 2026-10-26).
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByRole('link', { name: 'Room vote' }).tap();
-	await expect(page).toHaveURL(/\/vote$/);
+	await expect(page).toHaveURL(/\/room-vote$/);
 	const sheet = page.getByRole('main');
 	const joinCode = sheet.getByTestId('share-code');
 	await expect(joinCode).toHaveText(/^\d{3} \d{3}$/);
@@ -97,7 +97,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	await expect(ballot).toHaveCount(0);
 	// New game opens on Imposter, with only Create in place of the script: Imposter's own screen
 	// sets it up (Trevor, 2026-12-18).
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 	await expect(page.getByTestId('new-game-game')).toHaveText('Imposter');
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Create game' })).toBeVisible();

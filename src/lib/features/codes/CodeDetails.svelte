@@ -122,10 +122,10 @@
 					>
 					<Button icon="download" disabled={!details} onclick={download}>{t('codes.list')}</Button>
 				{/if}
-				<Button icon="edit" href={resolve(`/codes/new#edit=${promo.id}`)}
+				<Button icon="edit" href={resolve(`/codes/new-code#edit=${promo.id}`)}
 					>{t('codes.change')}</Button
 				>
-				<Button variant="quiet" icon="copy" href={resolve(`/codes/new#like=${promo.id}`)}
+				<Button variant="quiet" icon="copy" href={resolve(`/codes/new-code#like=${promo.id}`)}
 					>{t('codes.like')}</Button
 				>
 				<dl>

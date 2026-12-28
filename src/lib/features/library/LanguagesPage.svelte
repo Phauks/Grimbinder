@@ -244,7 +244,6 @@
 </script>
 
 <Page
-	title={t('languages.title')}
 	more={[
 		{
 			value: 'remove',
@@ -256,7 +255,7 @@
 	]}
 >
 	{#snippet subtitle()}
-		<Crumbs crumbs={[{ label: t('library.heading'), href: resolve('/library') }]}>
+		<Crumbs crumbs={[{ label: t('shell.navLibrary'), href: resolve('/library') }]}>
 			{#if item}{texts[0]?.text ?? item.name}{/if}
 		</Crumbs>
 	{/snippet}

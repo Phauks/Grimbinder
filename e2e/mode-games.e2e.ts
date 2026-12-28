@@ -29,7 +29,7 @@ test.beforeEach(({ page }) => addGameModes(page));
 
 test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	let picks = await openModesAndRules(page);
 	await expect(
 		picks.getByRole('checkbox', { name: 'Sushi Buffet (Beta)', includeHidden: true })
@@ -55,7 +55,7 @@ test(
 	'a mode written for newer rules is marked, and Inspect names its games',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		const picks = await openModesAndRules(page);
 		await picks.getByRole('button', { name: 'Import', exact: true }).tap();
 		const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
@@ -92,7 +92,7 @@ test(
 // games and modes "are the same"), and Inspect lists each changed part with the rest.
 test('a mode that changes a part of its game shows the part in Inspect', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -145,7 +145,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		(games) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify(games)),
 		[game, WEREWOLF_FILE]
 	);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// Listed under each of its categories, which load the Game drop-down (Trevor, 2026-12-17:
 	// "allow games to be categorized"; 2026-12-18: a drop-down for the category).
 	const listed = async (category: string) => {
@@ -177,7 +177,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 // a way to delineate a game as a favorite"), kept on the device.
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
 	await expect(
@@ -215,7 +215,7 @@ async function startOwnGame(page: Page, name: string, parts: Record<string, unkn
 		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
 		game
 	);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, `${name} (Custom)`);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 5);

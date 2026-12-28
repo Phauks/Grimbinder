@@ -68,7 +68,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	}
 	await drawer.getByRole('tab', { name: 'Workshop' }).tap();
 	await drawer.getByRole('link', { name: 'Search' }).tap();
-	await expect(page).toHaveURL(/\/scripts$/);
+	await expect(page).toHaveURL(/\/workshop\/search$/);
 	await expect(drawer).toBeHidden();
 
 	await menu.tap();

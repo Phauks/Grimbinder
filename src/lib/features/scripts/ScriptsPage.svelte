@@ -100,7 +100,7 @@
 		void goto(searchHref(next), { replace: true, reset: false });
 	}
 
-	/** A share link (`/scripts#c=…` and the like) loads through the usual checks, then is cleared. */
+	/** A share link (`/workshop/search#c=…` and the like) loads through the usual checks, then is cleared. */
 	async function openSharedLink() {
 		const ref = sharedRefFromHash(location.hash);
 		if (!ref) return;
@@ -121,7 +121,7 @@
 
 <svelte:window onhashchange={() => void openSharedLink()} />
 
-<Page title={t('scripts.heading')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="filters" data-testid="search-filters">
 			<ScriptSearchBar

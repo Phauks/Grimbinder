@@ -90,7 +90,7 @@
 	]);
 </script>
 
-<Page title={t('support.title')}>
+<Page>
 	{#if SUPPORT_OPEN || account.admin}
 		<div class="support">
 			<p>{t('support.intro')}</p>

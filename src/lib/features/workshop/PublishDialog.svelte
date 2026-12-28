@@ -372,7 +372,7 @@
 		<IconButton
 			icon="fileGuide"
 			label={t('workshop.guide.title')}
-			href={resolve('/workshop/guide/[kind]', { kind })}
+			href={resolve('/workshop/file-guide/[kind]', { kind })}
 			inApp
 		/>
 	{/snippet}

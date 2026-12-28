@@ -93,7 +93,7 @@
 	 * Open leaves for the feature itself. The demo game stays in its frame, the one place its
 	 * room can never open (host-storage.ts), so a part of a game leads to New game.
 	 */
-	const goes = $derived('page' in item.target ? item.target.page : '/new');
+	const goes = $derived('page' in item.target ? item.target.page : '/new-game');
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- pagePath resolves it
 	const leave = () => void goto(pagePath(goes));
 
@@ -172,7 +172,7 @@
 	{/if}
 {/snippet}
 
-<Page title={t('showcase.title')} wide fill>
+<Page wide fill>
 	<ErrorBoundary area="showcase">
 		{#if beside.current}
 			<div class="beside">

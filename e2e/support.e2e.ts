@@ -16,7 +16,7 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 }, testInfo) => {
 	// It opens nine pages, too many for the usual limit on a slow runner.
 	test.setTimeout(60_000);
-	await page.goto('/sponsor');
+	await page.goto('/support-us');
 	await expect(page.getByText("You can't support the app here yet.")).toBeVisible();
 	await expect((await menuAt(page, 'App')).getByRole('link', { name: 'Support us' })).toHaveCount(
 		0

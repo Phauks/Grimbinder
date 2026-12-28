@@ -44,7 +44,7 @@ async function expectFrontWhileHeld(page: Page, token: Locator) {
 test("the Storyteller's board token in hand is drawn over the tokens beside it", async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

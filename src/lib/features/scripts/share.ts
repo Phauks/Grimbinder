@@ -87,7 +87,7 @@ const BOTC = /^(\d{1,9})(?:\/([\w.-]{1,32}))?$/;
 
 /**
  * The hash of a script link read from a QR code (a Share screen's code, an offline code, or one
- * printed on a sheet), whichever site made it: a link to `/play` or `/scripts` whose hash names a
+ * printed on a sheet), whichever site made it: a link to `/play` or `/workshop/search` whose hash names a
  * shared script. Opened on this app's own /play, so an offline code needs no internet (Trevor,
  * 2026-10-26). Undefined for anything else.
  */
@@ -98,7 +98,9 @@ export function scannedScriptHash(text: string): string | undefined {
 	} catch {
 		return undefined;
 	}
-	if (!/\/(play|scripts)\/?$/.test(url.pathname) || !sharedRefFromHash(url.hash)) return undefined;
+	// `/scripts` is Search's address in codes printed before it moved.
+	if (!/\/(play|scripts|workshop\/search)\/?$/.test(url.pathname) || !sharedRefFromHash(url.hash))
+		return undefined;
 	return url.hash;
 }
 
@@ -150,9 +152,9 @@ export function sharedRefHash(ref: LinkedRef): string {
 
 /**
  * Where share links open: the player view (`/play`) by default, since players share
- * scripts with each other; `/scripts` loads it as a Storyteller's script instead.
+ * scripts with each other; `/workshop/search` loads it as a Storyteller's script instead.
  */
-export type SharePath = '/play' | '/scripts';
+export type SharePath = '/play' | '/workshop/search';
 
 /** An offline code's link up to this many bytes is one QR code; a longer one animates. */
 export const OFFLINE_SINGLE_MAX = 1000;
@@ -199,14 +201,14 @@ export async function offlineCode(origin: string, from: { json: unknown }): Prom
 	// the rest (Trevor, 2026-10-27: "tell people to open the grimbinder app").
 	// Downloaded when a code needs it: most screens read share links, and few show one this long.
 	const { fountainFrames } = await import('#lib/core/codes/qr-frames.ts');
-	const frames = fountainFrames(bytes)?.map((frame) => `${origin}/join#q=${frame}`);
+	const frames = fountainFrames(bytes)?.map((frame) => `${origin}/join-game#q=${frame}`);
 	return frames ? { url, frames } : { url, tooLarge: true };
 }
 
 /**
  * An offline code that also names the Storyteller's live room, when there is one: the phone
  * keeps the code and offers to join once it has internet. The room code goes in the hash,
- * before the frame (`/join#r=482913&q=GB2:...`), so the frame itself is unchanged.
+ * before the frame (`/join-game#r=482913&q=GB2:...`), so the frame itself is unchanged.
  */
 export function withOfflineRoom(code: OfflineCode, room: string | undefined): OfflineCode {
 	if (!room) return code;

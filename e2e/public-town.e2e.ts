@@ -11,7 +11,7 @@ import { openBoardTheme } from './theme.ts';
 // grim and that is it. Placed in the center of the table."
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -40,7 +40,7 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 				: real(query);
 	});
 	const tablet = await tabletContext.newPage();
-	await tablet.goto('/join');
+	await tablet.goto('/join-game');
 	const more = tablet.getByRole('button', { name: 'More ways to join' });
 	const open = tablet.getByRole('menuitem', { name: 'Public Town' });
 	await more.tap();
@@ -169,7 +169,7 @@ test("a table's tablet shows the players' grim live, with nothing to tap and no 
 
 	// Your games opens it the way it was last opened (Trevor, 2026-10-26: "shouldn't it reopen
 	// to that mode").
-	await tablet.goto('/join');
+	await tablet.goto('/join-game');
 	const recent = tablet.getByTestId('recent-rooms').getByRole('button');
 	await expect(recent).toHaveCount(1);
 	await expect(recent).toContainText('Public Town');

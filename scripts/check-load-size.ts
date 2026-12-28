@@ -20,10 +20,10 @@ import { brotliCompressSync, constants } from 'node:zlib';
 /** The most each screen may load, in KB (1,000 bytes) of Brotli. */
 export const LIMITS_KB: Readonly<Record<string, number>> = {
 	'/': 600,
-	'/join': 775,
+	'/join-game': 775,
 	'/join/[code]': 775,
 	'/play': 775,
-	'/new': 750,
+	'/new-game': 750,
 	'/game/[gameId]': 1350
 };
 
@@ -51,7 +51,7 @@ export function filesLoaded(manifest: Manifest, entries: readonly string[]): Set
 	return files;
 }
 
-/** Each route's page node, from the client app SvelteKit generates: `"/new": [12]`. */
+/** Each route's page node, from the client app SvelteKit generates: `"/new-game": [12]`. */
 export function routeNodes(app: string): Map<string, number> {
 	const nodes = new Map<string, number>();
 	const dictionary = app.slice(app.indexOf('export const dictionary'));

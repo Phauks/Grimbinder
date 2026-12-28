@@ -26,14 +26,18 @@ describe('the one sign-in page', () => {
 	});
 
 	it('is opened by sign-in-page.ts alone, which knows the way back', () => {
-		expect(using(/['"`]\/sign-in\b/)).toEqual([`${ACCOUNT}/sign-in-page.ts`]);
+		// page-names.ts only says what the page is called.
+		expect(using(/['"`]\/sign-in\b/)).toEqual([
+			`${ACCOUNT}/sign-in-page.ts`,
+			'src/lib/features/shell/page-names.ts'
+		]);
 	});
 });
 
 describe('where a loaded /sign-in goes back to', () => {
 	const from = (hash: string) => signInFrom(hash, 'https://app.example');
 	it('is the page that asked, with its own search and hash', () => {
-		expect(from('#/join?a=1#public')).toBe('/join?a=1#public');
+		expect(from('#/join-game?a=1#public')).toBe('/join-game?a=1#public');
 	});
 	it('is Home for no page, another site or itself', () => {
 		for (const hash of [

@@ -145,7 +145,6 @@
 {/snippet}
 
 <Page
-	title={t('forum.title')}
 	actions={mayRead ? actions : undefined}
 	toolbar={mayRead ? toolbar : undefined}
 	more={mayRead && account.admin ? more : undefined}

@@ -23,7 +23,7 @@ test("a seated player's message marks their seat, and the mark opens their chat"
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -75,7 +75,7 @@ test("a seated player's message marks their seat, and the mark opens their chat"
 });
 
 test('beside the board, the pane ends above the on-screen keyboard', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -107,7 +107,7 @@ test("on a short laptop the pane's rail glows where it has more views, and keeps
 }, testInfo) => {
 	test.skip(testInfo.project.name !== 'tablet', 'sets its own window size');
 	await page.setViewportSize({ width: 1366, height: 520 });
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

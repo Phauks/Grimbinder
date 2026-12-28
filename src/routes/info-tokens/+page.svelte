@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { APP_NAME } from '#lib/core/brand.ts';
 	import { onMount } from 'svelte';
 	import { isSeatable } from '#lib/core/data/index.ts';
 	import { boardGameOptions } from '#lib/features/modes/board-games.ts';
@@ -52,11 +51,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{t('info-tokens.title')} · {APP_NAME}</title>
-</svelte:head>
-
-<Page title={t('info-tokens.title')}>
+<Page>
 	{#snippet toolbar()}
 		<div class="choose">
 			<Select

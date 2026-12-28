@@ -477,7 +477,7 @@
 	}
 
 	/*
-	 * One frame of an animated code, opened by a phone's own camera app (`/join#q=...`, or
+	 * One frame of an animated code, opened by a phone's own camera app (`/join-game#q=...`, or
 	 * `#r=<room>&q=...` when it names the live room; Trevor, 2026-10-27): the scanner opens
 	 * here, with that frame already in, to read the rest.
 	 */

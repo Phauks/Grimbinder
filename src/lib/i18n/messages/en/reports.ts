@@ -1,5 +1,3 @@
-import { APP_NAME } from '#lib/core/brand.ts';
-
 /** In-app reports: the Report form and the reports inbox. */
 export const reports = {
 	'reports.title': 'Report',
@@ -102,7 +100,6 @@ export const reports = {
 	'reports.outbox.sent': 'Sent as #{id}',
 	'reports.outbox.refused': 'Not accepted',
 	'reports.inbox': 'Reports',
-	'reports.pageTitle': `Reports · ${APP_NAME}`,
 	'reports.tabs': 'Which reports',
 	'reports.tab.open': 'Open',
 	'reports.tab.look': 'Worth a look',

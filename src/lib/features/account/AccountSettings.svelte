@@ -315,7 +315,7 @@
 				{/if}
 				<PageSection title={t('codes.useRows')} card>
 					<SettingRow label={t('codes.useRow')} description={t('codes.useRowLine')}>
-						{#snippet control()}<Button variant="quiet" href={resolve('/code')}
+						{#snippet control()}<Button variant="quiet" href={resolve('/use-a-code')}
 								>{t('codes.open')}</Button
 							>{/snippet}
 					</SettingRow>

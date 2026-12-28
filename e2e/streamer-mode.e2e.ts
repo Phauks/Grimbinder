@@ -58,7 +58,7 @@ test('Streamer mode covers the join code, its link and its QR code', async ({ pa
 	await expect(shown).toHaveText(spaced);
 
 	// Join game covers what is typed.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await page.locator('#room-code').fill(code);
 	await expect(page.locator('.code-field .box').first()).toHaveText('•');
 	await expect(page.locator('#room-code')).toHaveValue(code);

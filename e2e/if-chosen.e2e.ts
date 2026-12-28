@@ -8,7 +8,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 // A killing step's "If chosen" rows (Trevor, 2026-11-03, option B): each player the kill could
 // hit, their badge once and the outcome in words, no icons.
 async function startGame(page: Page, script = 'First Round') {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

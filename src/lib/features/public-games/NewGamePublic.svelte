@@ -19,7 +19,7 @@
 	 * New game's Visibility card (Trevor, 2026-12-18: "public or private toggle"): Public lists the
 	 * game about to start in Public games, Private doesn't; and its listing, there to edit only
 	 * while it is Public. Off, kept in place and saying why (`off`), for Local, which has no
-	 * room, and for a game that can't be listed yet. `/new#public` (Public games' Host a
+	 * room, and for a game that can't be listed yet. `/new-game#public` (Public games' Host a
 	 * public game) starts with it on. Under Public, the room's language, so people find rooms in
 	 * theirs (Trevor, 2026-12-23, picked A); off while Private. Then whether spectators may join,
 	 * public or private (Trevor, 2026-12-23, picked A). Below it, "Show in (group)" for the

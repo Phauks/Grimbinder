@@ -115,7 +115,7 @@
 	}
 </script>
 
-<Page title={t('voice.recordings.title')}>
+<Page>
 	<!-- Kept in place for everyone, shown to an owner: nothing moves once the listings come. -->
 	<p class="storage" class:owner aria-hidden={!owner} data-testid="recordings-storage">
 		<span class="bar" style:--used={`${Math.min(100, (used / PRO_RECORDING_BYTES) * 100)}%`}></span>

@@ -6,7 +6,7 @@ import { confirmToken, inHand, pickLook, tapToSeat } from './reminder-bank.ts';
 // 2026-10-27), and the + glows while a reminder is dragged.
 
 async function startGame(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

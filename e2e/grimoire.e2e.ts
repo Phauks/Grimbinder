@@ -101,7 +101,7 @@ async function removeReminders(
  */
 async function startGame(page: Page, script = 'First Round', walk = false) {
 	const create = async () => {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, script);
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await toBoard(page);
@@ -372,7 +372,7 @@ async function keepPlaying(page: Page) {
 
 test('New game and Join game are screens of their own', async ({ page }) => {
 	// Home is blank for now (Trevor, 2026-10-16); the sidebar leads to each screen.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// The shared page frame: one title per page (Shared page structure).
 	await expect(page.getByRole('heading', { name: 'New game', level: 1 })).toBeVisible();
 	// The player count is Character selection's, not New game's too (Trevor, 2026-10-28).
@@ -385,7 +385,7 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 
 	// Join game lists every saved game with where it is up to, under As Storyteller,
 	// below the rooms joined as a player (Trevor, 2026-10-28).
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
 	// Players only (plan M55) sits between them.
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText([
@@ -404,7 +404,7 @@ test('Join game folds As player and As Storyteller, and boxes the room code', as
 	// Trevor, 2026-10-28: the two lists are collapsible, and the join area has a border and its
 	// own background.
 	await startGame(page);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const saved = page.getByRole('link', { name: /First Round.*Setting up/ });
 	await expect(saved).toBeVisible();
 	const storyteller = page.getByRole('button', { name: /As Storyteller/ });
@@ -457,7 +457,7 @@ test(
 		await startGame(page);
 		await startGame(page, 'Loose Talk');
 
-		await page.goto('/join');
+		await page.goto('/join-game');
 		const games = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
 		await expect(games).toHaveCount(2);
 		// Trevor (2026-10-18): one button clears the whole list, after asking.
@@ -2419,7 +2419,7 @@ test('the game toolbar opens the app menu; leaving the game asks first and keeps
 
 	await goTo(page, 'Play', 'Join Game');
 	await leave.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(page).toHaveURL(/\/join$/);
+	await expect(page).toHaveURL(/\/join-game$/);
 	await expect(page.getByRole('link', { name: /First Round.*8 seats/ }).first()).toBeVisible();
 });
 
@@ -3663,7 +3663,7 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	await history.getByRole('button', { name: 'Show' }).last().tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Evil won');
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(0);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('link', { name: /First Round/ })).toHaveCount(0);
 	await page.goto(board);
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(1);
@@ -3705,7 +3705,7 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	);
 	await reopen.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toHaveCount(0);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('link', { name: /First Round.*Setting up/ })).toBeVisible();
 });
 
@@ -3783,7 +3783,7 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await startGame(page);
 	await endAs(page, 'Evil');
 	await addGameFiles(page, 'werewolf');
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
@@ -4324,7 +4324,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 test("on a crowded table one seat's reminders never cover another's", async ({ page }) => {
 	// Fifteen players (Trevor, 2026-10-16): neighbours sit close together.
 	await roomAboveBar(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -6181,7 +6181,7 @@ test('the script name keeps clear of every seat, and a town names its mode once'
 		}
 	};
 	for (const players of [5, 9, 12, 15]) {
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await page.evaluate((mode) => {
 			localStorage.setItem('grim-games:custom-modes:v1', JSON.stringify([mode]));
 		}, trouble);
@@ -6259,7 +6259,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	page
 }) => {
 	await trackSaves(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -6453,7 +6453,7 @@ test('Join game names a game’s alternative mode beside its script', async ({ p
 			),
 		gameId
 	);
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const saved = page.getByRole('region', { name: 'Saved games' });
 	await expect(saved.getByRole('link', { name: /Loose Talk · Sushi Buffet/ })).toBeVisible();
 	// A standard game shows nothing extra.
@@ -7058,7 +7058,7 @@ test('the Storyteller is the Profile’s name, set nowhere else', async ({ page 
 	await page.keyboard.press('Escape');
 
 	// A new game starts with it.
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await startGame(page);
 	await openGameInfo(page);
 	await expect(name).toHaveText('Storyteller: Trev');
@@ -7174,7 +7174,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'I See Dead People');
@@ -7211,7 +7211,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
@@ -7248,7 +7248,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
@@ -7303,7 +7303,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await addSpecialRules(page);
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await chooseRulesOnSetup(page, 'The Ballad of Seat 7');
@@ -8115,7 +8115,7 @@ test(
 	async ({ page }) => {
 		// The optional rule: if the Beast becomes a Stranger, a Henchman becomes the Beast
 		//. It is chosen with the special rules.
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await pickScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await openBagStep(page, 'Characters');
@@ -8191,7 +8191,7 @@ async function startWithRule(
 	cast: readonly (readonly [number, string])[]
 ) {
 	await addSpecialRules(page);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await chooseRulesOnSetup(page, rule);
@@ -8340,7 +8340,7 @@ test(
 			setup: { assignment: { kind: 'bag' } },
 			rules: { nightWakes: [{ when: 'one-night', night: 1, dead: true }] }
 		};
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await page.evaluate((m) => {
 			localStorage.setItem('grim-games:custom-modes:v1', JSON.stringify([m]));
 		}, mode);

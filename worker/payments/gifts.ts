@@ -155,7 +155,7 @@ export async function handleGifts(
 		if (!canSupportWith(amount)) return text('Choose another amount.', 400);
 		if (!me?.adult) return text(`Pro is for people ${AGES.pro} or over.`, 403);
 		const own = { amount, months: supportMonths(amount) };
-		return pay(accountId, { plan, coversFees: false, own }, THANKS_HASH, '/sponsor');
+		return pay(accountId, { plan, coversFees: false, own }, THANKS_HASH, '/support-us');
 	}
 	if (path !== GIFTS_API) return text('Not found', 404);
 

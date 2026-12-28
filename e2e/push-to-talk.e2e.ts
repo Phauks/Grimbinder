@@ -28,7 +28,7 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	browser
 }, testInfo) => {
 	test.setTimeout(90_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

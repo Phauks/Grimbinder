@@ -337,7 +337,7 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 
 	// Join game is still the player view, so it doesn't ask.
 	await goTo(page, 'Play', 'Join Game');
-	await expect(page).toHaveURL(/\/join$/);
+	await expect(page).toHaveURL(/\/join-game$/);
 	await expect(ask).toHaveCount(0);
 
 	// Join game shows none of the phone's script (plan J1), so leaving it has nothing to ask.
@@ -1058,7 +1058,7 @@ test('the sheet background colours the whole player screen, its dialogs included
 	await page.goto('/about');
 	await expect(page_).toHaveCSS('background-color', 'rgb(20, 11, 11)');
 	// Join game too, until a game is open (Trevor, 2026-10-28).
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
 	await expect(page_).toHaveCSS('background-color', 'rgb(20, 11, 11)');
 });
@@ -1073,7 +1073,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 
 	// The Storyteller opens a room on another device.
 	const st = await (await browser.newContext({ ...testInfo.project.use })).newPage();
-	await st.goto('/new');
+	await st.goto('/new-game');
 	await chooseScript(page, 'First Round', st);
 	await st.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(st);

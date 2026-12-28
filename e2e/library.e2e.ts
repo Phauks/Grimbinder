@@ -483,7 +483,7 @@ test('a row dragged onto a folder moves into it, by touch too', async ({ page })
 
 test('characters and character collections are Library items too', async ({ page }) => {
 	// Trevor (2026-10-18): "designate files as scripts, characters, or character collections".
-	await page.goto('/build-character');
+	await page.goto('/character-builder');
 	await page.getByTestId('character-name').fill('Lamp Keeper');
 	await page.getByTestId('character-ability').fill('Each night, learn something.');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
@@ -886,7 +886,7 @@ test('a script shows the same details as in Search, and plays from there', async
 	await expect(await itemAction(script, 'Share')).toBeEnabled();
 	await page.keyboard.press('Escape');
 	await script.getByRole('button', { name: 'Play', exact: true }).tap();
-	await expect(page).toHaveURL(/\/new$/);
+	await expect(page).toHaveURL(/\/new-game$/);
 });
 
 test('a long script scrolls to its end in the Library', async ({ page }) => {
@@ -952,7 +952,7 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 });
 
 test('a script made in the Script builder opens there from the Library', async ({ page }) => {
-	await page.goto('/build-script');
+	await page.goto('/script-builder');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Built here');
 	for (const name of ['Barkeep', 'Outlaw']) {
 		await page.getByTestId('character-picker').getByRole('button', { name, exact: true }).tap();
@@ -968,7 +968,7 @@ test('a script made in the Script builder opens there from the Library', async (
 	await page.goto('/library');
 	await row(page, 'Built here').tap();
 	await pane(page, 'Built here').getByRole('button', { name: 'Edit', exact: true }).tap();
-	await expect(page).toHaveURL(/\/build-script$/);
+	await expect(page).toHaveURL(/\/script-builder$/);
 	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Built here');
 	await expect(page.getByTestId('count-demon')).toHaveText('1');
 });
@@ -988,7 +988,7 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	});
 
 	// Saved from Search at 1.0.0.
-	await page.goto('/scripts#kind=script');
+	await page.goto('/workshop/search#kind=script');
 	await page
 		.getByRole('table', { name: 'Scripts' })
 		.getByRole('button', { name: /^Storm Front/ })
@@ -1039,7 +1039,7 @@ test('a script edited in the Script builder is marked as a variation, with what 
 	// Trevor (2026-10-17): an edited script says it is a variation, and shows what the variation is.
 	await page.goto('/library');
 	await (await addStormFront(page)).getByRole('button', { name: 'Edit', exact: true }).tap();
-	await expect(page).toHaveURL(/\/build-script$/);
+	await expect(page).toHaveURL(/\/script-builder$/);
 	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front (no Folk Hero)');
 	await page
 		.getByTestId('character-picker')
@@ -1169,13 +1169,13 @@ test('game mode and special rule files are Library items, added and opened like 
 	await showKind(page, 'Everything');
 	await row(page, 'Tiny Mode').tap();
 	await mode.getByRole('button', { name: 'Edit', exact: true }).tap();
-	await expect(page).toHaveURL(/\/build-game/);
+	await expect(page).toHaveURL(/\/game-designer/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tiny Mode');
 
 	// Play opens New game with it chosen (Trevor, 2026-12-23: every item has one main button).
 	await page.goto('/library');
 	await (await rowAction(page, 'Tiny Mode', 'Play')).tap();
-	await expect(page).toHaveURL(/\/new/);
+	await expect(page).toHaveURL(/\/new-game/);
 	await expect(page.getByTestId('modes-and-rules')).toContainText('Tiny Mode');
 
 	// Deleted from the Library, it is gone from New game too.

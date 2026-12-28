@@ -197,7 +197,7 @@ test('people in a voice channel play a game together, and whoever stays goes on 
 	await expect(groupPlace(bob.page, 'Lounge')).toContainText('1 playing');
 	await openPlace(bob.page, 'Lounge');
 	await pane(bob.page).getByRole('button', { name: 'Join the game' }).tap();
-	await expect(bob.page).toHaveURL(/\/join#\d{6}$/);
+	await expect(bob.page).toHaveURL(/\/join-game#\d{6}$/);
 	await bob.page.getByRole('button', { name: 'Join as player' }).tap();
 	await expect(bob.page).toHaveURL(/\/room#\d{6}$/);
 	await expect(bar(bob.page)).toHaveCount(0);

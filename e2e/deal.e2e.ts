@@ -47,7 +47,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	test.slow();
 	// The Storyteller's clock, so the minute players may look can be skipped.
 	await page.clock.install();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -278,7 +278,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 test('characters set on the board give players with no phone a name tile to see theirs', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await setPlayers(page, 5);
@@ -337,7 +337,7 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	page,
 	browser
 }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
@@ -375,7 +375,7 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 // character, so their phone shows only the
 // alignment the Storyteller chose.
 test('a Stranger’s phone holds to see only "You are Evil"', async ({ page, browser }, testInfo) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

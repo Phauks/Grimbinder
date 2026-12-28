@@ -12,7 +12,7 @@ import { addGameFiles } from './game-files.ts';
 const PHONES = ['Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 
 async function hostGame(page: Page): Promise<string> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'Two Cabins');
 	// Nothing to set up on New game: the game's own screen does that.
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);

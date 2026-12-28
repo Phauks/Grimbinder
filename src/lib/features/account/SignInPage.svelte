@@ -42,11 +42,7 @@
 	});
 </script>
 
-<svelte:head>
-	<title>{t('account.signIn.pageTitle')}</title>
-</svelte:head>
-
-<Page title={t('account.switch.signIn')}>
+<Page>
 	<div class="sign-in" bind:this={top} tabindex="-1">
 		<div class="back">
 			<Button variant="quiet" icon="back" onclick={() => signInBack(ask)} data-way-back

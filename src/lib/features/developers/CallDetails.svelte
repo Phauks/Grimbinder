@@ -31,7 +31,7 @@
 	{/if}
 	{#if call.fileGuide}
 		<div>
-			<Button variant="quiet" icon="fileGuide" href={resolve('/workshop/guide')}
+			<Button variant="quiet" icon="fileGuide" href={resolve('/workshop/file-guide')}
 				>{t('workshop.guide.title')}</Button
 			>
 		</div>

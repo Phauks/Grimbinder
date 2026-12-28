@@ -10,7 +10,7 @@ import {
 	scrubUrls
 } from './app-error.ts';
 
-const at = { area: 'scripts', page: '/scripts', handled: true, now: 1_000 };
+const at = { area: 'scripts', page: '/workshop/search', handled: true, now: 1_000 };
 
 describe('scrubUrls', () => {
 	it('masks room, share, recap and account codes kept in the path', () => {

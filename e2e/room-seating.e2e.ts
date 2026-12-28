@@ -23,7 +23,7 @@ import { buildBag, setPlayers } from './bag-steps.ts';
 // players moving their own seat (Trevor, 2026-12-23); locked, a phone taps an open seat.
 
 async function openRoom(page: Page) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -200,7 +200,7 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 });
 
 test('Character selection opens Seating, and Done comes back to it', async ({ page }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
@@ -243,7 +243,7 @@ test('Character selection opens Seating, and Done comes back to it', async ({ pa
 test('a seat still waiting for its place is let go by its Cancel, with its spots', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -260,7 +260,7 @@ test('a seat still waiting for its place is let go by its Cancel, with its spots
 test('the bag draw opens Seating as Character selection does, and Done comes back to the draw', async ({
 	page
 }) => {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);

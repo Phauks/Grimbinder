@@ -45,7 +45,7 @@
 
 <svelte:window onhashchange={fromHash} />
 
-<Page title={t('messages.title')} fill={signedIn} full={signedIn}>
+<Page fill={signedIn} full={signedIn}>
 	{#snippet actions()}
 		<IconButton
 			icon="add"

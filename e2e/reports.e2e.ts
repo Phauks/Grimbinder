@@ -8,7 +8,7 @@ test('a report sent signed out reaches the inbox, where it can be triaged and de
 	page
 }, testInfo) => {
 	const title = `Problem ${Date.now()}`;
-	await page.goto('/security');
+	await page.goto('/security-and-rules');
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 
@@ -173,7 +173,7 @@ test('a signed-in account that is not an admin reads its own reports alone', asy
 }) => {
 	const title = `Signed in ${Date.now()}`;
 	await signIn(page, `sender-${Date.now()}@example.com`);
-	await page.goto('/security');
+	await page.goto('/security-and-rules');
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
@@ -216,7 +216,7 @@ test('reports copy and download as Markdown, to hand off @data-check', async ({
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const title = `Export ${Date.now()}`;
 	await signIn(page, `export-${Date.now()}@example.com`);
-	await page.goto('/security');
+	await page.goto('/security-and-rules');
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);

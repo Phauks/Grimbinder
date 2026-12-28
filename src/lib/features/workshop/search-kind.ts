@@ -1,7 +1,7 @@
 /**
  * What Search lists (Trevor, 2026-12-17, layout A): every kind of Workshop item, or one kind.
  * Scripts also searches the script sites, as Search always has. The kind is in the address
- * (`/scripts#kind=laurel`), so the menu always opens every kind (Trevor, 2026-12-25: "Always
+ * (`/workshop/search#kind=laurel`), so the menu always opens every kind (Trevor, 2026-12-25: "Always
  * opens on achievements, not all"), while Back and a reload keep the one being looked at.
  */
 import { goto } from '$app/navigation';
@@ -27,7 +27,7 @@ export function searchHref(kind: SearchKind, term = ''): ResolvedPathname {
 		...(kind === 'all' ? {} : { kind }),
 		...(term.trim() ? { find: term.trim() } : {})
 	}).toString();
-	return `${resolve('/scripts')}${asked && `#${asked}`}` as ResolvedPathname;
+	return `${resolve('/workshop/search')}${asked && `#${asked}`}` as ResolvedPathname;
 }
 
 /** Opens Search on one kind, for this visit only. */

@@ -38,7 +38,7 @@ test('a track is changed on the board players see, and the game is saved and pic
 	expect(await readJson(page)).toContain('"id": "my-game"');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseGame(page, 'My Game (Custom)');
 });
 

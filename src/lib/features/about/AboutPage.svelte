@@ -89,7 +89,7 @@
 <!-- The one About in the app: its own page in the menu's App group, since it holds no settings
      (2026-10-23; it was a Settings section before). What the app is and does comes first, then
      the version, contact and links beside it (Trevor, 2026-12-23: option A, "Front page"). -->
-<Page title={t('shell.about')}>
+<Page>
 	<div class="front">
 		<div class="logo"><AppName /></div>
 		<div class="intro">
@@ -180,8 +180,8 @@
 					</li>
 					<li class="link"><a href={resolve('/privacy')}>{t('shell.privacy')}</a></li>
 					<li class="link"><a href={resolve('/terms')}>{t('shell.terms')}</a></li>
-					<li class="link"><a href={resolve('/security')}>{t('shell.security')}</a></li>
-					<li class="link"><a href={resolve('/ages')}>{t('shell.ages')}</a></li>
+					<li class="link"><a href={resolve('/security-and-rules')}>{t('shell.security')}</a></li>
+					<li class="link"><a href={resolve('/age-requirements')}>{t('shell.ages')}</a></li>
 					<li class="link">
 						<a data-testid="status-link" href={STATUS_URL} target="_blank" rel="external noopener"
 							>{t('shell.status')}</a

@@ -20,12 +20,12 @@ const PAGES = {
 	'/messages': 'Sign in to message friends.',
 	'/forum': 'Sign in to read and write in the forum.',
 	'/rulings': 'Sign in to ask how others would rule, and to answer them.',
-	'/workshop/mine': 'Sign in to see what you’ve published.',
+	'/workshop/my-items': 'Sign in to see what you’ve published.',
 	'/account/api-keys': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'/reports': 'Sign in to read reports.',
 	'/accounts': 'Only admins can see accounts.',
 	'/codes': 'Only admins can see codes.',
-	'/codes/new': 'Only admins can see codes.',
+	'/codes/new-code': 'Only admins can see codes.',
 	'/live-games': 'Only admins can see live games.',
 	'/game-history': 'Only admins can see the game history.',
 	'/server': 'Only admins can see this page.',
@@ -82,24 +82,24 @@ test('a page that needs an account opens once signed in, and Back leaves it', as
 
 test('an action that needs an account goes on once signed in', async ({ page }) => {
 	await ownNetwork(page);
-	await page.goto('/join#public');
+	await page.goto('/join-game#public');
 	const schedule = page.getByRole('tabpanel', { name: 'Public' }).getByTestId('schedule-game');
 	await expect(page).toHaveTitle(/^Join Game/);
 	await schedule.tap();
-	await expectSignIn(page, '/join#public');
+	await expectSignIn(page, '/join-game#public');
 	await expect(page).toHaveTitle(/^Sign In/);
 	// Without signing in, back where they were with nothing opened.
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
-	await expect(page).toHaveURL(/\/join#public$/);
+	await expect(page).toHaveURL(/\/join-game#public$/);
 	await expect(schedule).toBeFocused();
 	await expect(page).toHaveTitle(/^Join Game/);
 	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
 
 	await schedule.tap();
-	await expectSignIn(page, '/join#public');
+	await expectSignIn(page, '/join-game#public');
 	await signInWithCode(page, email());
 	await expect(page.getByTestId('schedule-form')).toBeVisible();
-	await expect(page).toHaveURL(/\/join#public$/);
+	await expect(page).toHaveURL(/\/join-game#public$/);
 });
 
 test('signing in from a dialog comes back to it with what was typed', async ({ page }) => {

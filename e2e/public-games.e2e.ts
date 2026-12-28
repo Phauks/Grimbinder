@@ -48,7 +48,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(dialog).toBeHidden();
 
 	// A stranger, not signed in, finds it.
-	await page.goto('/join');
+	await page.goto('/join-game');
 	// Private, the room code, until Public is picked; then Public is the tab Join game opens on.
 	await expect(page.getByRole('tab', { name: 'Private' })).toHaveAttribute('aria-selected', 'true');
 	await page.getByRole('tab', { name: 'Public' }).tap();
@@ -80,7 +80,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await page.getByTestId('public-game-join').tap();
 	await expect(page).toHaveURL(new RegExp(`/sign-in#/public-games/${code}$`));
 	await expect(page.getByTestId('sign-in')).toBeVisible();
-	await page.goto('/join');
+	await page.goto('/join-game');
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
 
@@ -151,7 +151,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByText('This game is no longer listed.')).toBeVisible();
 	// Its way back is Join game's Public tab.
 	await page.getByRole('link', { name: 'Public games' }).tap();
-	await expect(page).toHaveURL(/\/join#public$/);
+	await expect(page).toHaveURL(/\/join-game#public$/);
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 });
 
@@ -246,7 +246,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await host.page.goto(`/workshop/${id}`);
 	await host.page.getByRole('button', { name: 'Add to Library' }).tap();
 	await expect(host.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
-	await host.page.goto('/new');
+	await host.page.goto('/new-game');
 	await chooseCustom(host.page);
 	await chooseScript(host.page, scriptName);
 	await host.page.getByRole('button', { name: 'Create game' }).tap();
@@ -307,7 +307,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	const { page } = await signedIn(browser, 'aged');
 	await page.goto('/');
 	await goTo(page, 'Legal', 'Age Requirements');
-	await expect(page).toHaveURL(/\/ages$/);
+	await expect(page).toHaveURL(/\/age-requirements$/);
 	const rules = page.getByRole('listitem');
 	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
@@ -349,7 +349,7 @@ test('without an account, the Profile keeps the 18 or over answer on the device'
 	await expect(answer).toHaveText('Not confirmed yet. Not shown on your profile.');
 	await page.getByRole('button', { name: 'I’m 18 or over' }).tap();
 	await expect(answer).toContainText('Confirmed on');
-	await page.goto('/ages');
+	await page.goto('/age-requirements');
 	await expect(answer).toContainText('Confirmed on');
 	await page.getByRole('button', { name: 'Withdraw your answer?' }).tap();
 	await page
@@ -379,7 +379,7 @@ test("New game's Visibility card sets the room's language once it is Public", as
 			})
 		)
 	);
-	await host.page.goto('/new');
+	await host.page.goto('/new-game');
 	const language = host.page.getByRole('combobox', { name: 'Language' });
 	await expect(language).toBeDisabled();
 	await host.page.getByText('Public', { exact: true }).tap();
@@ -404,7 +404,7 @@ test("New game's Public stays off when sign-in or the age question is backed out
 }) => {
 	const publicSwitch = (on: Page) =>
 		on.getByRole('checkbox', { name: 'Public', exact: true, includeHidden: true });
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await page.getByText('Public', { exact: true }).tap();
 	await expect(page.getByTestId('sign-in')).toBeVisible();
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
@@ -414,7 +414,7 @@ test("New game's Public stays off when sign-in or the age question is backed out
 
 	// Signed in but not yet asked their age: cancelling that question leaves it off too.
 	const host = await signedIn(browser, 'backedout');
-	await host.page.goto('/new');
+	await host.page.goto('/new-game');
 	await host.page.getByText('Public', { exact: true }).tap();
 	const asked = host.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
 	await asked.getByRole('button', { name: 'Cancel' }).tap();
@@ -455,7 +455,7 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 
 	// Public games says so: a crossed-out eye by the name, or a Spectators column on the widest
 	// tables (a laptop's).
-	await page.goto('/join#public');
+	await page.goto('/join-game#public');
 	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
 	await expect(row.getByRole('img', { name: 'No spectators' })).toBeVisible();
 	expect(await crampedTables(page)).toEqual([]);

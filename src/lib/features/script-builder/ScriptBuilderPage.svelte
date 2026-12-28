@@ -156,7 +156,7 @@
 	}
 
 	/**
-	 * `/build-script#edit=<scriptId>` opens that saved script here (the hash never reaches the
+	 * `/script-builder#edit=<scriptId>` opens that saved script here (the hash never reaches the
 	 * server), e.g. from the Library. Cleared once read.
 	 */
 	function openFromHash() {
@@ -431,7 +431,7 @@
 
 <svelte:window onhashchange={openFromHash} />
 
-<Page title={t('script-builder.heading')}>
+<Page>
 	{#snippet actions()}
 		<!-- Drawn by ⋯; drops still add a script anywhere on the page. -->
 		<ImportBox bind:this={adder} face="none" onloaded={useAsBase} />

@@ -15,7 +15,6 @@ import {
 	navHref,
 	PROFILE_ITEM,
 	RULINGS_ITEM,
-	type MenuItem,
 	type NavItem
 } from '#lib/features/shell/nav.ts';
 import {
@@ -41,7 +40,7 @@ const READY = 'grimbinder:lab-ready';
  * phone's sheet), or a page of the menu.
  */
 export type FrameTarget =
-	{ gameId: string; view?: PaneView | 'board' } | { page: FramePage | MenuItem['path'] };
+	{ gameId: string; view?: PaneView | 'board' } | { page: FramePage | NavItem['path'] };
 
 /** A page a frame may show: the menu's, or a page one of them opens. */
 export type FramePage = NavItem['path'] | SubPage;
@@ -50,40 +49,40 @@ export type FramePage = NavItem['path'] | SubPage;
 export type SubPage =
 	| '/account'
 	| '/account/api-keys'
-	| '/new'
+	| '/new-game'
 	| '/achievements'
-	| '/code'
+	| '/use-a-code'
 	| '/import-table'
 	| '/workshop/categories'
-	| '/workshop/mine/numbers';
+	| '/workshop/my-items/your-numbers';
 const SUB_PAGES: readonly SubPage[] = [
 	'/account',
 	'/account/api-keys',
-	'/new',
+	'/new-game',
 	'/achievements',
-	'/code',
+	'/use-a-code',
 	'/import-table',
 	'/workshop/categories',
-	'/workshop/mine/numbers'
+	'/workshop/my-items/your-numbers'
 ];
 
 /** A frame page's address. */
-export function pagePath(to: FramePage | MenuItem['path']): string {
+export function pagePath(to: FramePage | NavItem['path']): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
 		case '/achievements':
 			return resolve('/achievements');
-		case '/code':
-			return resolve('/code');
+		case '/use-a-code':
+			return resolve('/use-a-code');
 		case '/import-table':
 			return resolve('/import-table');
-		case '/new':
-			return resolve('/new');
+		case '/new-game':
+			return resolve('/new-game');
 		case '/workshop/categories':
 			return resolve('/workshop/categories');
-		case '/workshop/mine/numbers':
-			return resolve('/workshop/mine/numbers');
+		case '/workshop/my-items/your-numbers':
+			return resolve('/workshop/my-items/your-numbers');
 		default:
 			return navHref(to);
 	}

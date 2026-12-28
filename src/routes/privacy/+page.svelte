@@ -23,12 +23,8 @@
 	import SlowGamesSection from './SlowGamesSection.svelte';
 </script>
 
-<svelte:head>
-	<title>Privacy policy · {APP_NAME}</title>
-</svelte:head>
-
 <!-- One column across the page width, not a narrow reading strip (Trevor, 2026-10-16). -->
-<Page title="Privacy policy" legal>
+<Page legal>
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
@@ -490,7 +486,8 @@
 			word for it and ask for no proof. Without an account, what you say about your age stays on your
 			device. If we learn that a child under {AGES.account}
 			made an account, we delete it; if you know of one, tell us through Submit feedback.
-			<a href={resolve('/ages')}>Age requirements</a> lists every age, and what to do if you are younger.
+			<a href={resolve('/age-requirements')}>Age requirements</a> lists every age, and what to do if you
+			are younger.
 		</p>
 	</PageSection>
 	<PageSection title="Public and scheduled games">

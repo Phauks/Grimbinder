@@ -77,7 +77,7 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	browser
 }, testInfo) => {
 	test.setTimeout(150_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -173,7 +173,7 @@ test('a player asks the Storyteller for a private talk, from the board and from 
 	// Trevor, 2026-12-24: "Need to be able to select storyteller for players so they can request a
 	// private chat"; his pick "Both places".
 	test.setTimeout(120_000);
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

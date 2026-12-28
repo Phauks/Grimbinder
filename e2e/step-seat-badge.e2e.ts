@@ -24,7 +24,7 @@ async function choose(page: Page, number: number, name: string) {
 
 test("a step's seat badge moves its reminder and never opens the character", async ({ page }) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'Bad Blood');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);

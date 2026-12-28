@@ -38,7 +38,7 @@ test('a player’s phone is sent and shown its own character only', async ({
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);

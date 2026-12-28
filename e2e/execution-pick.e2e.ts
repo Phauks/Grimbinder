@@ -17,7 +17,7 @@ test.describe.configure({ timeout: 90_000 });
 
 /** A started game: one Outlaw, so the bank offers Start game, and the first night under way. */
 async function startedGame(page: Page, script = 'First Round', demon = 'Outlaw', second?: string) {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	await chooseScript(page, script);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 7);

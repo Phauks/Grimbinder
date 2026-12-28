@@ -102,7 +102,7 @@ export async function liveRoom(
 	page: Page,
 	storyteller?: string
 ): Promise<{ board: string; code: string }> {
-	await page.goto('/new');
+	await page.goto('/new-game');
 	// Named first: the game is created with the name, so leaving the board can't outrun its save.
 	if (storyteller) await nameStoryteller(page, storyteller);
 	await chooseScript(page, 'First Round');

@@ -62,7 +62,7 @@
 		if (loaded) draft.keep();
 	});
 
-	/** `/build-background#edit=<id>` opens that Library background (the hash stays on the device). */
+	/** `/background-builder#edit=<id>` opens that Library background (the hash stays on the device). */
 	function openFromHash() {
 		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!id) return;
@@ -125,7 +125,7 @@
 	</div>
 {/snippet}
 
-<Page title={t('background-builder.title')} full fill>
+<Page full fill>
 	{#snippet actions()}
 		<BuilderTools
 			save={{

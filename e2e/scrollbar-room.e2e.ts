@@ -38,7 +38,7 @@ test.describe('on a laptop with a scrollbar beside the page', () => {
 		page
 	}) => {
 		test.skip(test.info().project.name !== 'tablet', 'one laptop run is enough');
-		await page.goto('/new');
+		await page.goto('/new-game');
 		await chooseScript(page, 'First Round');
 		await page.getByRole('button', { name: 'Create game' }).click();
 		await toBoard(page);

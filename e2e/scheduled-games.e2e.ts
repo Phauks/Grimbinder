@@ -14,7 +14,7 @@ async function schedule(
 	name: string,
 	{ host = 'Me', visibility = [] as string[] } = {}
 ): Promise<string> {
-	await page.goto('/join');
+	await page.goto('/join-game');
 	const form = page.getByTestId('schedule-form');
 	await page.getByRole('tab', { name: 'Private' }).tap();
 	// Schedule is off until the page knows this device is signed in.
@@ -56,7 +56,7 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 
 	// Someone else finds it on Join game's Public tab and says they're going.
 	const player = await signedIn(browser, 'goer');
-	await player.page.goto('/join');
+	await player.page.goto('/join-game');
 	await player.page.getByRole('tab', { name: 'Public' }).tap();
 	const row = player.page.getByTestId('coming-up').locator('li').filter({ hasText: name });
 	await expect(row).toContainText(`${host.username} · 1 of 12 going`);
@@ -71,7 +71,7 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	await expect(player.page.getByTestId('scheduled-count')).toHaveText('2 of 12');
 	await expect(player.page.getByTestId('scheduled-people')).toContainText(player.username);
 	// Now on their own Coming up, on the Private tab.
-	await player.page.goto('/join');
+	await player.page.goto('/join-game');
 	await player.page.getByRole('tab', { name: 'Private' }).tap();
 	await expect(
 		player.page.getByRole('tabpanel', { name: 'Private' }).getByTestId('coming-up')
@@ -79,7 +79,7 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 
 	// The host opens it from New game: the room opens, and Join takes its people there.
 	await host.page.getByTestId('scheduled-open').tap();
-	await expect(host.page).toHaveURL(/\/new$/);
+	await expect(host.page).toHaveURL(/\/new-game$/);
 	// The host's New game opens the room and then tells the scheduled game its code, and the
 	// page asks again only every 20 s: look until the code is there, as someone going would.
 	const join = player.page.getByTestId('scheduled-join');
@@ -132,7 +132,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 		.getByRole('alertdialog', { name: 'Cancel this game?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(poster.page).toHaveURL(/\/join$/);
+	await expect(poster.page).toHaveURL(/\/join-game$/);
 	await taker.page.reload();
 	await expect(taker.page.locator('dl')).toContainText('Cancelled');
 	await expect(taker.page.getByTestId('scheduled-open')).toBeDisabled();
