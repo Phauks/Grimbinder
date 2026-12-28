@@ -207,7 +207,7 @@ export const showcase = {
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong with it.",
 	'showcase.itemPictures': 'Logos and pictures on items',
-	'showcase.itemPicturesLine': 'Give your Workshop item a logo and up to eight pictures.',
+	'showcase.itemPicturesLine': 'A logo and up to eight pictures, shown as a gallery.',
 	'showcase.itemCredits': 'Credits for every part',
 	'showcase.itemCreditsLine':
 		'Name everyone who made a Workshop item, down to one picture or one character’s flavour text.',

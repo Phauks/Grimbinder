@@ -2,9 +2,8 @@ import { expect, test } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
 import { pickOption } from './new-game.ts';
-import { openTab } from './tabs.ts';
 
-// A creator's numbers (Trevor, 2026-12-25: "Both"): a tab on each item's page and one page for
+// A creator's numbers (Trevor, 2026-12-25: "Both"): a button on each item's page and one page for
 // all their items, with new downloads apart from updates and nobody named.
 test('a creator sees downloads on the item and for all their items', async ({ browser }) => {
 	const { page } = await signedIn(browser, 'counted');
@@ -38,7 +37,7 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 	}
 
 	await page.goto(`/workshop/${id}`);
-	await openTab(page, 'Statistics');
+	await page.getByRole('button', { name: 'Statistics', exact: true }).tap();
 	const numbers = page.getByTestId('workshop-numbers');
 	const totals = numbers.getByTestId('workshop-numbers-totals');
 	await expect(totals).toContainText(/New downloads\s*2/);

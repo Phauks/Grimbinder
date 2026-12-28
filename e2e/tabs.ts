@@ -56,6 +56,14 @@ export async function openTab(page: Page | Locator, name: string) {
 	}).toPass();
 }
 
+/** Opens a Workshop item's Manage window, by its title, unless it is open already. */
+export async function openManage(page: Page) {
+	const manage = page.getByTestId('workshop-manage');
+	if (!(await manage.isVisible()))
+		await page.getByRole('button', { name: 'Manage', exact: true }).tap();
+	await expect(manage).toBeVisible();
+}
+
 /**
  * Opens the player's Notes and returns where they show: in the game screen, the pane's Players;
  * on the script's page, their own tab on a phone, or beside the chosen tab where the screen has

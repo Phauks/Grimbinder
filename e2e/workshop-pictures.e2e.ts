@@ -9,8 +9,13 @@ const PNG = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAFUlEQVR4nGM8wcXFwMDAwMDAxAADABByAOAp6i43AAAAAElFTkSuQmCC',
 	'base64'
 );
+/** A second picture, so the two are told apart. */
+const BLUE = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEElEQVR4nGMQCVgAQQxwFgA5vAYZJsxGQwAAAABJRU5ErkJggg==',
+	'base64'
+);
 
-test('a script publishes with its own logo and a picture, which its page and Search show', async ({
+test('a script publishes with its own logo and pictures, which its page and Search show', async ({
 	browser
 }) => {
 	const { page } = await signedIn(browser, 'framer');
@@ -42,10 +47,11 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 	const tiles = publish.getByTestId('publish-picture');
 	await expect(tiles).toHaveCount(1);
 	await expect(tiles.first()).toContainText('The script’s own');
-	await publish
-		.getByTestId('publish-pictures-file')
-		.setInputFiles({ name: 'board.png', mimeType: 'image/png', buffer: PNG });
-	await expect(publish.getByText('Pictures · 1 of 8')).toBeVisible();
+	await publish.getByTestId('publish-pictures-file').setInputFiles([
+		{ name: 'board.png', mimeType: 'image/png', buffer: PNG },
+		{ name: 'night.png', mimeType: 'image/png', buffer: BLUE }
+	]);
+	await expect(publish.getByText('Pictures · 2 of 8')).toBeVisible();
 	await sayNoAi(publish);
 	await publish.getByLabel('Updates', { exact: true }).fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
@@ -58,8 +64,41 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 			.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
 			.toBeGreaterThan(0);
 	await loaded(page.getByTestId('workshop-logo'));
-	await page.getByRole('button', { name: 'Picture 1, full size' }).tap();
+	// The gallery goes on by its arrows, its small pictures and a finger swiped across.
+	const gallery = page.getByTestId('workshop-gallery');
+	const stage = (n: number) => gallery.getByRole('button', { name: `Picture ${n}, full size` });
+	await expect(stage(1)).toBeVisible();
+	await gallery.getByRole('button', { name: 'Next picture' }).tap();
+	await expect(stage(2)).toBeVisible();
+	await gallery.getByRole('button', { name: 'Show picture 1' }).tap();
+	await expect(gallery).toContainText('1 of 2');
+	const finger = { pointerType: 'touch', pointerId: 7, clientY: 100 };
+	await stage(1).dispatchEvent('pointerdown', { ...finger, clientX: 300 });
+	await stage(1).dispatchEvent('pointerup', { ...finger, clientX: 100 });
+	await expect(stage(2)).toBeVisible();
+
+	// Full size, it goes on the same way, and by the arrow keys.
+	await stage(2).tap();
+	const full = page.getByRole('dialog', { name: 'Picture 2' });
 	await loaded(page.getByTestId('workshop-picture-full'));
+	await full.getByRole('button', { name: 'Next picture' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Picture 1' })).toBeVisible();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('dialog', { name: 'Picture 2' })).toBeVisible();
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+
+	// On a computer the logo stands above the column at the top right (Trevor, 2026-12-28).
+	const phone = page.viewportSize()!;
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const box = async (testid: string) => (await page.getByTestId(testid).boundingBox())!;
+	await expect
+		.poll(async () => (await box('workshop-logo')).x > (await box('workshop-gallery')).x)
+		.toBe(true);
+	const logo = await box('workshop-logo');
+	const version = (await page.getByRole('combobox', { name: 'Version' }).boundingBox())!;
+	expect(logo.x).toBeGreaterThan((await box('workshop-gallery')).x + 500);
+	expect(logo.y + logo.height).toBeLessThanOrEqual(version.y);
+	await page.setViewportSize(phone);
 
 	await page.goto('/scripts');
 	await page.getByRole('searchbox').fill(name);
@@ -76,12 +115,14 @@ test('a script publishes with its own logo and a picture, which its page and Sea
 		.tap();
 	await (await itemAction(opened, 'Publish to the Workshop')).tap();
 	const next = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
-	await expect(next.getByTestId('publish-picture')).toHaveCount(2);
+	await expect(next.getByTestId('publish-picture')).toHaveCount(3);
 	await next.getByRole('button', { name: 'Remove Logo' }).tap();
 	await expect(next.getByRole('button', { name: 'Add a logo' })).toBeVisible();
 	await next.getByLabel('Updates', { exact: true }).fill('No logo.');
 	await next.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(new RegExp(itemUrl));
-	await expect(page.getByTestId('workshop-pictures').getByRole('button')).toHaveCount(1);
+	await expect(
+		page.getByTestId('workshop-gallery').getByRole('button', { name: /^Show picture/ })
+	).toHaveCount(2);
 	await expect(page.getByTestId('workshop-logo')).toHaveCount(0);
 });
