@@ -237,6 +237,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'whether it said who sees you in a voice channel'
 	},
+	'grim-games:channel-game-told:v1': {
+		home: 'device',
+		why: 'whether it said who sees a game started from a voice channel'
+	},
 	'grim-games:item-call-told:v1': {
 		home: 'device',
 		why: "whether it said who sees you in a Workshop item's call"

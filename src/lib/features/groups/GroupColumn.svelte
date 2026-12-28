@@ -48,7 +48,10 @@
 	/** Under a folded heading, what is new, where people talk and what is open still show. */
 	const shown = (under: ChatChannel[], folded: boolean) =>
 		folded
-			? under.filter(({ id, unread }) => unread > 0 || id === open || whoIsIn.of(id).length > 0)
+			? under.filter(
+					({ id, unread }) =>
+						unread > 0 || id === open || whoIsIn.of(id).length > 0 || !!whoIsIn.game(id)
+				)
 			: under;
 
 	const talks = $derived(channels.some(({ voice }) => voice) ? chat?.id : undefined);
@@ -90,6 +93,7 @@
 
 {#snippet talk(id: string, name: string)}
 	{@const here = whoIsIn.of(id)}
+	{@const game = whoIsIn.game(id)}
 	<button
 		type="button"
 		class="row"
@@ -101,6 +105,12 @@
 	>
 		<span class="mark"><Icon name="sound" /></span>
 		<span class="name">{name}</span>
+		{#if game}
+			<span class="playing" data-testid="channel-playing">
+				<Icon name="resume" />
+				{t('voice-channels.playing', { count: game.here })}
+			</span>
+		{/if}
 		{#if here.length}
 			<span class="visually-hidden">{t('voice.call.here', { count: here.length })}</span>
 			<ChannelFaces people={here} />
@@ -164,6 +174,13 @@
 </nav>
 
 <style>
+	.playing {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: var(--space-1);
+		font-size: 0.85rem;
+	}
 	nav {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

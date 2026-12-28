@@ -18,6 +18,7 @@ import type {
 	ChannelClientMessage,
 	ChannelClosed,
 	ChannelFace,
+	ChannelGame,
 	ChannelServerMessage
 } from '#lib/core/sync/voice-channel.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
@@ -27,7 +28,7 @@ import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import type { GameCall, InChannel } from '#lib/features/voice/game-call.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { toast } from '#lib/ui/primitives/toaster.ts';
+import { offerToast, toast } from '#lib/ui/primitives/toaster.ts';
 import { channelNow } from './channel-now.svelte.ts';
 
 /** The channel a call is in, as it was called when its person joined. */
@@ -55,6 +56,12 @@ class ChannelCall implements InChannel {
 	asksAge = $state(false);
 	/** As many cameras are on as may be. */
 	camerasFull = $state(false);
+	/** The game someone started from here, while its room has people in it. */
+	game = $state.raw<ChannelGame>();
+	/** The game this person is being asked to play. */
+	asked = $state.raw<ChannelGame>();
+	/** The channel they left for a game, until they are offered the way back. */
+	leftFor = $state.raw<ChannelPlace>();
 	/** They pressed their camera's button and said they are old enough: it comes on when it may. */
 	cameraWanted = $state(false);
 
@@ -64,6 +71,8 @@ class ChannelCall implements InChannel {
 	#toldHidden: readonly string[] = [];
 	/** The server let go of a channel nobody was in for a moment, so it is joined once more. */
 	#triedAgain = false;
+	/** The game's room they were asked about here, or that was on when they came; null before word. */
+	#knownGame: string | undefined | null = null;
 	#account: string | undefined;
 	#unfollow: (() => void) | undefined;
 
@@ -85,6 +94,7 @@ class ChannelCall implements InChannel {
 	async join(place: ChannelPlace): Promise<void> {
 		if (this.in(place.channel)) return;
 		this.leave();
+		this.leftFor = undefined;
 		this.place = place;
 		this.#account = account.user?.id;
 		this.#unfollow = account.onChange((user) => user?.id !== this.#account && this.leave());
@@ -96,16 +106,41 @@ class ChannelCall implements InChannel {
 		this.#unfollow = undefined;
 		this.#hidden = [];
 		this.#triedAgain = false;
+		this.#knownGame = null;
+		this.asked = undefined;
 		this.#close();
 		this.place = undefined;
 	}
 
 	/** A game takes the whole screen, with a call of its own. */
 	leaveForGame(): void {
-		const name = this.place?.name;
-		if (name === undefined) return;
+		const { place } = this;
+		if (!place) return;
 		this.leave();
-		toast(t('voice-channels.leftForGame', { name }));
+		this.leftFor = place;
+		toast(t('voice-channels.leftForGame', { name: place.name }));
+	}
+
+	/** Out of the game: the channel they left for it, one press away. */
+	offerBack(): void {
+		const place = this.leftFor;
+		this.leftFor = undefined;
+		if (!place || this.place) return;
+		offerToast(
+			t('voice-channels.backTo', { name: place.name }),
+			t('voice-channels.join'),
+			() => void this.join(place)
+		);
+	}
+
+	/** Someone started a game from here: asked once, and never whoever started it. */
+	#hearGame(game: ChannelGame | undefined): void {
+		this.game = game;
+		const known = this.#knownGame;
+		this.#knownGame = game?.code;
+		if (this.asked && this.asked.code !== game?.code) this.asked = undefined;
+		if (!game || known === null || known === game.code) return;
+		if (game.by !== account.user?.username) this.asked = game;
 	}
 
 	#close(): void {
@@ -113,6 +148,7 @@ class ChannelCall implements InChannel {
 		this.socket = undefined;
 		this.#toldHidden = [];
 		this.people = {};
+		this.game = undefined;
 		this.owner = this.asksAge = this.camerasFull = this.cameraWanted = false;
 	}
 
@@ -149,6 +185,7 @@ class ChannelCall implements InChannel {
 			this.owner = message.owner === true;
 			this.asksAge = !message.adult;
 			this.camerasFull = message.full === true;
+			this.#hearGame(message.game);
 			this.#tellHidden();
 		} else if (message.type === 'channel-quiet') {
 			this.held?.call?.mute('video', true);

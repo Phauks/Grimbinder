@@ -5,7 +5,7 @@
  * them.
  */
 import { chatAndChannel, VOICE_NOW_API } from '#lib/core/protocol/messages/messages-protocol.ts';
-import type { ChannelFace, ChannelsNow } from '#lib/core/sync/voice-channel.ts';
+import type { ChannelFace, ChannelGame, ChannelsNow } from '#lib/core/sync/voice-channel.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { channelCall } from './channel-call.svelte.ts';
 import { channelNow } from './channel-now.svelte.ts';
@@ -29,7 +29,13 @@ export const whoIsIn = {
 	/** Everyone in `channel` this person may meet; their own channel's as its call says. */
 	of(channel: string): readonly ChannelFace[] {
 		const here = channelCall.in(channel) ? Object.values(channelCall.people) : [];
-		return here.length ? here : (now[chatAndChannel(channel).chat]?.[channel] ?? []);
+		return here.length ? here : (now[chatAndChannel(channel).chat]?.[channel]?.people ?? []);
+	},
+	/** The game started from `channel`, while people play it. */
+	game(channel: string): ChannelGame | undefined {
+		return channelCall.in(channel)
+			? channelCall.game
+			: now[chatAndChannel(channel).chat]?.[channel]?.game;
 	},
 	/** Follows the channels of the group's `chat`, or an item's call, while something shows them. */
 	watch(chat: string): () => void {

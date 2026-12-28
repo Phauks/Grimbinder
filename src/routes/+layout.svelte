@@ -319,10 +319,17 @@
 	);
 
 	// A game has its own call and no room for a voice channel's buttons, so opening one leaves it:
-	// nobody is heard with no way to see it.
+	// nobody is heard with no way to see it. Just after the effect: it follows what leaving changes,
+	// and the message about it draws at once, which an effect can't do to itself.
 	const channel = $derived(channelNow.call);
 	$effect(() => {
-		if (!shell && channel?.place) untrack(() => channel.leaveForGame());
+		if (!shell && channel?.place) queueMicrotask(() => channel.leaveForGame());
+	});
+	// Out of the game, they are offered the channel again. Joining a room and choosing its game
+	// are on the way to one.
+	const onTheWay = $derived(['/join', '/new'].includes(page.route.id ?? ''));
+	$effect(() => {
+		if (shell && !onTheWay && channel?.leftFor) queueMicrotask(() => channel.offerBack());
 	});
 
 	// The site is closed for maintenance: a message over every page of the menu's, never over a

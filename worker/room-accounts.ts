@@ -85,6 +85,20 @@ export function presentAccounts(ctx: DurableObjectState): string[] {
 	return [...new Set(accounts.filter((id) => id !== undefined))];
 }
 
+/**
+ * How many people have the room open now, as its Storyteller or a player. Whoever runs the Room
+ * before a game has a place among the people in it too (room-before.svelte.ts), and is one person.
+ */
+export function peopleHere(ctx: DurableObjectState): number {
+	const people = ctx.getWebSockets().flatMap((socket) => {
+		const who = socket.deserializeAttachment() as { role?: string; memberId?: string } | null;
+		if (socket.readyState !== WebSocket.OPEN) return [];
+		if (who?.role !== 'host' && who?.role !== 'player') return [];
+		return [socketAccount(ctx, socket) ?? who.memberId ?? HOST];
+	});
+	return new Set(people).size;
+}
+
 /** Remembers the socket's account (if any) for the Storyteller, or a player by member id. */
 export async function linkAccount(
 	ctx: DurableObjectState,

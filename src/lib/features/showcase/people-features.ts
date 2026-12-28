@@ -125,6 +125,14 @@ export const PEOPLE_FEATURES: ShowcaseGroup = {
 			target: { page: '/groups' }
 		},
 		{
+			// Play a game in a voice channel's head, and Join the game while it is on (plan M215).
+			id: 'channel-game',
+			icon: 'resume',
+			title: 'showcase.channelGame',
+			line: 'showcase.channelGameLine',
+			target: { page: '/groups' }
+		},
+		{
 			// A vote on nights, games or anything else, on a group's own page.
 			id: 'group-polls',
 			icon: 'charts',

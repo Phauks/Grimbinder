@@ -138,9 +138,10 @@ let chats: AccountChat[] = [
 
 export const sampleChats = (): MessagesResponse => ({ chats });
 
-/** Who is in the group's voice channels. */
+/** Who is in the group's voice channels, and a game started from one: its code opens no room. */
 export const sampleChannels = (): ChannelsNow => ({
-	[CAFE_TALK]: ['Ana', 'Ben', 'Dev'].map((name) => ({ username: name, icon: null }))
+	[CAFE_TALK]: { people: ['Ana', 'Ben', 'Dev'].map((name) => ({ username: name, icon: null })) },
+	[CAFE_CRAFT]: { people: [], game: { by: 'Cass', code: '', here: 6 } }
 });
 
 /** What the actions sample here are asked with; each uses its own part (`MESSAGE_ACTIONS`). */
