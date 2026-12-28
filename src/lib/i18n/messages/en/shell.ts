@@ -57,6 +57,7 @@ export const shell = {
 	'shell.navLibrary': 'Library',
 	'shell.navAccount': 'Account',
 	'shell.navSectionAdmin': 'Admin',
+	'shell.navSectionAlpha': 'Alpha',
 	'shell.navSectionModerate': 'Moderate',
 	'shell.navReports': 'Reports',
 	'shell.changelog': 'Changelog',

@@ -25,7 +25,7 @@ import {
 } from './testing/client.ts';
 
 const now: MaintenanceRequest = {
-	startsIn: 0,
+	starts: 0,
 	takes: 45,
 	games: 'finish',
 	message: 'Moving house'
@@ -68,12 +68,25 @@ describe('a site closed for maintenance', () => {
 	});
 
 	it('is announced before it starts, while everything still works', async () => {
-		await ask('maintenance-on', { ...now, startsIn: 15 });
+		await ask('maintenance-on', { ...now, starts: 15 });
 		const answer = await newRoom(new Device());
 		expect(answer.status).toBe(200);
 		const { startsIn, startsAt, backAt } = told(answer)!;
 		expect(startsIn).toBeGreaterThan(14 * 60_000);
 		expect(backAt! - startsAt).toBe(45 * 60_000);
+	});
+
+	it('can be scheduled for a date and time, and moved until then', async () => {
+		const DAY = 24 * 60 * 60_000;
+		const at = Date.now() + 3 * DAY;
+		await ask('maintenance-on', { ...now, starts: { at } });
+		const answer = await newRoom(new Device());
+		expect([answer.status, told(answer)?.startsAt]).toEqual([200, at]);
+		const moved = { ...now, starts: { at: at + DAY }, takes: 'keep' } as const;
+		expect(told(await ask('maintenance-change', moved))).toMatchObject({
+			startsAt: at + DAY,
+			backAt: at + DAY + 45 * 60_000
+		});
 	});
 
 	it('is closed by a word written by hand in Cloudflare', async () => {

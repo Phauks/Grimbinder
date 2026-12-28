@@ -96,7 +96,7 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 
 ### Maintenance
 
-An admin closes the site for a while in the app: Server, then Maintenance. Everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
+An admin closes the site for a while in the app: Server, then Maintenance. It starts now, within the hour, or on a date and time up to a year ahead, and can be moved until it starts; it always takes an admin to open the site again. People using the app are told from a day before, and people in an online game from an hour before. Once closed, everyone else gets a message over the whole app instead, with Continue offline for what works without the server, and games on one device are never interrupted. The Worker refuses `/api/` with a 503, except for signing in, admins, payment notices and, unless they are paused, online games already going (`worker/maintenance.ts`).
 
 The plan is the `maintenance` entry of the KV namespace `grim-games-site`. When the app's own admin page is what broke, add that entry in Cloudflare's dashboard (Storage & Databases, Workers KV) with any value, such as `on`, and delete it to open again. A change takes up to a minute to reach everywhere ([How KV works](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency)). Previews have no such namespace, so a fix can be tried on one meanwhile.
 
@@ -118,7 +118,7 @@ Admins give a problem a title and write what happened in the app: Server, then S
 
 ### Load
 
-Server, then Load, shows admins how busy the server is: requests, slow and failed answers, the busiest parts, and how close Cloudflare's limits are. The figures are Cloudflare's own, read with the `CF_ANALYTICS_TOKEN` the call data uses (`worker/load.ts`), so they are a few minutes late and there are none in a local run or a Preview. The month's requests and writes are the whole Cloudflare account's, because what the plan includes is shared by everything on it.
+Server, then Load, shows admins how busy the server is: requests, slow and failed answers, the busiest parts, and how close Cloudflare's limits are. The figures are Cloudflare's own, read with the `CF_ANALYTICS_TOKEN` the call data uses (`worker/load.ts`), so they are a few minutes late and there are none in a local run or a Preview. The month's requests and writes are the whole Cloudflare account's, because what the plan includes is shared by everything on it; the tab counts this app's own use and says the shared total under it. The status page's checks (once a minute) and the load check are left out of the requests shown, counted by the room `health check` that only they ask, but not out of what decides a warning.
 
 Every five minutes the app's server looks at the last 15 minutes (`worker/load-check.ts`). It emails every owner and admin when something is slow, failing or close to a limit, and again when that is over: after two good checks in a row. Fewer than 50 requests say nothing. A month's allowance is emailed about once. Warning emails on the tab says what counts as slow, failing and close; that and the last check are the `load-settings` and `load-check:1` entries of the KV namespace `grim-games-site`.
 

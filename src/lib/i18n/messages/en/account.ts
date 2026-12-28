@@ -110,10 +110,11 @@ export const account = {
 	'account.identity.title': 'Confirm it’s you',
 	'account.identity.why': 'We ask before you change how you sign in, or delete your account.',
 	'account.identity.declined': 'Nothing was changed.',
-	// An admin's second step at sign-in (Trevor, 2026-12-22).
-	'account.step.title': 'Second step',
-	'account.step.setUpFirst': 'Set up your second step to open this page.',
-	'account.step.enterFirst': 'Enter your second step to open this page.',
+	// An admin's second step at sign-in (Trevor, 2026-12-22), "2-Factor Authentication" to people
+	// (Trevor, 2026-12-28).
+	'account.step.title': '2-Factor Authentication',
+	'account.step.setUpFirst': 'Set up 2-Factor Authentication to open this page.',
+	'account.step.enterFirst': 'Enter your 2-Factor Authentication code to open this page.',
 	'account.step.notSetUp': 'Not set up. Your role needs it.',
 	'account.step.notEntered': 'Not entered on this device yet',
 	'account.step.on': 'On, with an authenticator app',

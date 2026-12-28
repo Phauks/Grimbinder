@@ -22,10 +22,14 @@ export function used({ kind, have, of }: { kind: LoadLimit; have: number; of: nu
 		return t('server.load.used', { have: intl.number(have), of: intl.number(of) });
 	if (kind === 'memory')
 		return t('server.load.usedMb', { have: intl.number(have), of: intl.number(of) });
-	const millions = have / MILLION;
-	return t('server.load.usedMillion', {
-		have: intl.number(millions, { maximumFractionDigits: millions < 10 ? 1 : 0 }),
-		of: intl.number(of / MILLION)
+	return t('server.load.usedMillion', { have: intl.number(have), of: intl.number(of / MILLION) });
+}
+
+/** What every project on the Cloudflare account used of a month's allowance, this app included. */
+export function withOthers(all: number): string {
+	const millions = all / MILLION;
+	return t('server.load.withOthers', {
+		n: intl.number(millions, { maximumFractionDigits: millions < 10 ? 1 : 0 })
 	});
 }
 

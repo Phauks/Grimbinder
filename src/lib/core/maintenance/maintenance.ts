@@ -39,15 +39,27 @@ export interface Maintenance extends MaintenancePlan {
 }
 
 export const MAX_MAINTENANCE_MESSAGE = 300;
-/** How long until it starts, and how long it should take, in minutes. */
+/** How long until it starts, unless at a time of its own, and how long it should take, in minutes. */
 export const STARTS_IN = [0, 15, 30, 60] as const;
 export const TAKES = [15, 30, 45, 60, 120, 240] as const;
 
+/** The furthest ahead it can be scheduled. */
+export const MAX_MAINTENANCE_DAYS_AHEAD = 365;
+const MAX_AHEAD_MS = MAX_MAINTENANCE_DAYS_AHEAD * 24 * 60 * 60_000;
+
+/** How long before the start people using the app are told. */
+export const TELL_APP_MS = 24 * 60 * 60_000;
+/** The same in an online game, whose people can do nothing about it sooner. */
+export const TELL_GAME_MS = 60 * 60_000;
+
 /** What an admin asks for (act-protocol.ts). */
 export interface MaintenanceRequest {
-	/** Minutes until it starts; ignored once it is planned. */
-	startsIn: (typeof STARTS_IN)[number];
-	/** Minutes it should take from its start, or from now once on; null isn't sure, `keep` is as said before. */
+	/**
+	 * Minutes until it starts, or when (Trevor, 2026-12-28: "allow scheduling for a certain time");
+	 * `keep` is as planned before. Ignored once it is on.
+	 */
+	starts: (typeof STARTS_IN)[number] | 'keep' | { at: number };
+	/** Minutes it should take from its start, or from now once on; null isn't sure, `keep` is as long as said before. */
 	takes: (typeof TAKES)[number] | null | 'keep';
 	games: RunningGames;
 	message: string;
@@ -110,26 +122,40 @@ export function readMaintenance(raw: unknown): Maintenance | undefined {
 export function parseMaintenanceRequest(raw: unknown): MaintenanceRequest | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
 	const input = raw as Record<string, unknown>;
-	const startsIn = STARTS_IN.find((each) => each === input.startsIn);
+	const at = (input.starts as { at?: unknown } | null | undefined)?.at;
+	const starts = isTime(at)
+		? { at }
+		: ([...STARTS_IN, 'keep'] as const).find((each) => each === input.starts);
 	const takes = ([...TAKES, null, 'keep'] as const).find((each) => each === input.takes);
 	const games = RUNNING_GAMES.find((each) => each === input.games);
 	const message = typeof input.message === 'string' ? input.message.trim() : undefined;
-	if (startsIn === undefined || takes === undefined || !games || message === undefined)
+	if (starts === undefined || takes === undefined || !games || message === undefined)
 		return undefined;
 	if (message.length > MAX_MAINTENANCE_MESSAGE) return undefined;
-	return { startsIn, takes, games, message };
+	return { starts, takes, games, message };
+}
+
+function startFrom(
+	starts: MaintenanceRequest['starts'],
+	before: MaintenancePlan | undefined,
+	now: number
+): number {
+	if (before && (starts === 'keep' || before.startsAt <= now)) return before.startsAt;
+	if (starts === 'keep') return now;
+	if (typeof starts === 'number') return now + starts * 60_000;
+	return Math.min(Math.max(starts.at, now), now + MAX_AHEAD_MS);
 }
 
 /** The plan an admin's request makes, changing `before` when one is set already. */
 export function planFrom(
-	{ startsIn, takes, games, message }: MaintenanceRequest,
+	{ starts, takes, games, message }: MaintenanceRequest,
 	before: MaintenancePlan | undefined,
 	now: number
 ): MaintenancePlan {
-	const startsAt = before?.startsAt ?? now + startsIn * 60_000;
+	const startsAt = startFrom(starts, before, now);
 	const backAt =
 		takes === 'keep'
-			? before?.backAt
+			? before?.backAt && before.backAt + startsAt - before.startsAt
 			: takes === null
 				? undefined
 				: Math.max(startsAt, now) + takes * 60_000;

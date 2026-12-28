@@ -132,14 +132,14 @@
 			label: t('team.name'),
 			rowHeader: true,
 			flush: true,
-			width: 'minmax(10rem, 32fr)',
+			width: 'minmax(9rem, 32fr)',
 			value: (member) => [name(member), member.email]
 		},
 		{
 			id: 'role',
 			label: t('team.role'),
 			flush: true,
-			width: 'minmax(6rem, 14fr)',
+			width: 'minmax(5.25rem, 14fr)',
 			secondLine: true,
 			value: ({ role }) => t(`team.role.${role}`)
 		},
@@ -147,7 +147,7 @@
 			id: 'step',
 			label: t('team.step'),
 			flush: true,
-			width: 'minmax(7.5rem, 17fr)',
+			width: 'minmax(9.75rem, 17fr)',
 			secondLine: true,
 			value: ({ secondStep }) => t(secondStep ? 'team.step.on' : 'team.step.off')
 		},
@@ -155,7 +155,7 @@
 			id: 'by',
 			label: t('team.by'),
 			flush: true,
-			width: 'minmax(6.5rem, 20fr)',
+			width: 'minmax(6rem, 16fr)',
 			wide: true,
 			value: given
 		},

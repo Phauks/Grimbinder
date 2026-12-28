@@ -20,10 +20,3 @@ export function lengthText(seconds: number): string {
 
 export const sizeText = (bytes: number) =>
 	t('news.size', { size: intl.number(Math.max(0.1, bytes / 1e6), { maximumFractionDigits: 1 }) });
-
-/** Nine in the morning on the day after `now`, where the device is. */
-export function tomorrowMorning(now: number): number {
-	const day = new Date(now);
-	day.setDate(day.getDate() + 1);
-	return day.setHours(9, 0, 0, 0);
-}

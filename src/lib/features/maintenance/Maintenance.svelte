@@ -19,7 +19,7 @@
 	const plan = $derived(maintenance.plan);
 	const back = $derived(plan?.backAt === undefined ? undefined : { time: clock(plan.backAt) });
 	const words = $derived.by(() => {
-		if (!plan) return undefined;
+		if (!plan || !maintenance.tells) return undefined;
 		const pause = plan.games === 'pause';
 		const soon = t('maintenance.soon', { time: clock(plan.startsAt) });
 		if (!maintenance.playing) {

@@ -4,6 +4,8 @@ import type { MessageKey } from '#lib/i18n/catalog.ts';
 /** A file on the Downloads page. */
 export interface Kept {
 	path: string;
+	/** What it is called once downloaded. */
+	saved: string;
 	/** Whose it is, for its icon. */
 	system: ComputerSystem;
 	name: string;
@@ -28,7 +30,7 @@ export interface SomeVersion {
 	version?: string;
 	at?: string;
 	when?: string;
-	files: (Kept & { size?: number })[];
+	files: (Kept & { size?: number; hash?: string })[];
 }
 
 /** A file of ours that a download can be checked against. */

@@ -43,6 +43,14 @@ export const PART_STORES: Record<Exclude<LoadPartId, 'other'>, string[]> = {
 	status: ['7e19eb9a601541dfaf7f8a86f9180d8d']
 };
 
+/**
+ * What one check of the status page asks (worker/status/check.ts, worker/health.ts), once a minute:
+ * the app's Worker four things (`/api/health` and its three parts; the home page is a file, which
+ * never reaches it), and one store of each of these parts. A quiet day is nearly all checks.
+ */
+export const SITE_ASKS = 4;
+export const CHECKED_PARTS: readonly LoadPartId[] = ['games', 'accounts', 'workshop', 'status'];
+
 /** VoiceMaker: speaking a line takes it seconds, so its speed says nothing about the server. */
 export const SLOW_ANYWAY = '30d40a1088ec4957a39f89a8ebc4c12a';
 

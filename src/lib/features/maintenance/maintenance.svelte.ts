@@ -9,6 +9,8 @@ import { untrack } from 'svelte';
 import {
 	MAINTENANCE_HEADER,
 	readMaintenance,
+	TELL_APP_MS,
+	TELL_GAME_MS,
 	tellsMaintenance,
 	type Maintenance,
 	type MaintenancePlan
@@ -26,6 +28,8 @@ const SEEN_KEY = 'grim-games:maintenance-seen';
 
 let plan = $state.raw<MaintenancePlan>();
 let on = $state(false);
+/** It starts soon enough to tell people using the app, or those in online games too. */
+let near = $state<'app' | 'game'>();
 let seen = $state.raw<readonly string[]>(readSeen());
 /** The rooms this device is in. */
 const rooms = new SvelteSet<object>();
@@ -53,6 +57,18 @@ function begin(): void {
 	}, ASK_EVERY_MS);
 }
 
+/** The longest a timer can wait, about 24 days. */
+const LONGEST_WAIT_MS = 2 ** 31 - 1;
+
+/** Waits for the start, `at` by this device's clock, and for the times to tell people before it. */
+function wait(at: number): void {
+	const left = at - Date.now();
+	if (left <= 0) return begin();
+	near = left <= TELL_GAME_MS ? 'game' : left <= TELL_APP_MS ? 'app' : undefined;
+	const next = [TELL_APP_MS, TELL_GAME_MS, 0].find((each) => each < left) ?? 0;
+	starting = setTimeout(() => wait(at), Math.min(left - next, LONGEST_WAIT_MS));
+}
+
 function hear(told: Maintenance | null | undefined): void {
 	clearTimeout(starting);
 	if (!told) {
@@ -67,8 +83,7 @@ function hear(told: Maintenance | null | undefined): void {
 	if (JSON.stringify(rest) !== JSON.stringify(plan)) plan = rest;
 	if (startsIn === 0) return begin();
 	on = false;
-	// The longest a timer can wait, about 24 days; every answer in between says it again.
-	starting = setTimeout(begin, Math.min(startsIn, 2 ** 31 - 1));
+	wait(Date.now() + startsIn);
 }
 
 watchAnswers((answer) => {
@@ -98,6 +113,10 @@ export const maintenance = {
 	/** The site is closed now. */
 	get on(): boolean {
 		return on;
+	},
+	/** People here should know of it: it is on, or starts soon. Days ahead, only its admins see it. */
+	get tells(): boolean {
+		return on || near === 'game' || (near === 'app' && !maintenance.playing);
 	},
 	get closedAtStart(): boolean {
 		return closedAtStart === true;

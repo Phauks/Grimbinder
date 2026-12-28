@@ -10,7 +10,7 @@ export const apiKeys = {
 	'api-keys.keys': 'Keys',
 	'api-keys.adminKeys': 'Admin keys',
 	'api-keys.mostDays': '{count} days at most',
-	'api-keys.noSecondStep': 'It skips your second step, so keep it as safe as your password.',
+	'api-keys.noSecondStep': 'It skips 2-Factor Authentication, so keep it as safe as your password.',
 	'api-keys.feedbackWords':
 		"Feedback holds what people wrote. Don't pass it to another company or an outside AI service.",
 	'api-keys.keysOn': 'Keys on @{name}',

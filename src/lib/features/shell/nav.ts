@@ -41,6 +41,7 @@ export interface NavSection {
 		| 'app'
 		| 'legal'
 		| 'admin'
+		| 'alpha'
 		| 'moderate';
 	label: MessageKey;
 	/** Its icon on the menu's rail. */
@@ -158,19 +159,19 @@ export const GAME_HISTORY_ITEM: NavItem = place('game-history', '/game-history',
 export const ACCOUNTS_ITEM: NavItem = place('accounts', '/accounts', 'accounts');
 
 /**
- * Free Forever beside Pro (Trevor, 2026-12-22): in the Admin group until everyone may see it
+ * Free Forever beside Pro (Trevor, 2026-12-22): in the Alpha group until everyone may see it
  * (core/payments/plans.ts `PLANS_OPEN`), then in the App group.
  */
 export const PLANS_ITEM: NavItem = place('plans', '/plans', 'support');
 
 /**
- * Giving more than Pro costs (Trevor, 2026-12-24): in the Admin group until it takes payments
+ * Giving more than Pro costs (Trevor, 2026-12-24): in the Alpha group until it takes payments
  * (core/payments/support.ts `SUPPORT_OPEN`), then in the App group after Plans.
  */
 export const SUPPORT_ITEM: NavItem = place('support', '/support-us', 'sponsor');
 
 /**
- * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Admin group until it opens
+ * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Alpha group until it opens
  * (core/forum/forum.ts `FORUM_OPEN`), then last under Social.
  */
 export const FORUM_ITEM: NavItem = place('forum', '/forum', 'forum');
@@ -186,7 +187,7 @@ export const CODES_ITEM: NavItem = place('codes', '/codes', 'gift');
 
 /**
  * Where people add the bot that posts a group's games on Discord (Trevor, 2026-12-24, option A:
- * its own row): in the Admin group until it opens (core/discord/open.ts), then after Groups.
+ * its own row): in the Alpha group until it opens (core/discord/open.ts), then after Groups.
  */
 export const DISCORD_ITEM: NavItem = place('discord', '/discord-bot', 'siteDiscord');
 
@@ -247,15 +248,25 @@ export const LEGAL_ITEMS: readonly NavItem[] = [
 
 /**
  * The menu's rail, a line between its groups: where you play and make things, then other
- * people, you, help, the app and the legal pages, then, by itself, Admin for admins (Trevor, 2026-12-25)
- * or Moderate for moderators (Trevor, 2026-12-27). A page not
- * `open` to everyone yet is under Admin: once it opens, Plans and Support move to App, and Discord
- * bot (after Groups) and Forum to Social.
+ * people, you, help, the app and the legal pages, then, apart, Admin and Alpha for admins (Trevor,
+ * 2026-12-25) or Moderate for moderators (Trevor, 2026-12-27). A page not `open` to everyone yet is
+ * under Alpha, apart from the admins' own tools (Trevor, 2026-12-28): once it opens, Plans and
+ * Support move to App, and Discord bot (after Groups) and Forum to Social. Alpha leaves the rail
+ * when nothing is waiting to open.
  */
 export function menuGroups(
 	role: 'admin' | 'moderator' | undefined,
 	open: { plans: boolean; support: boolean; forum: boolean; discord: boolean }
 ): NavSection[][] {
+	const unopened = [
+		...(open.plans ? [] : [PLANS_ITEM]),
+		...(open.support ? [] : [SUPPORT_ITEM]),
+		...(open.forum ? [] : [FORUM_ITEM]),
+		...(open.discord ? [] : [DISCORD_ITEM])
+	];
+	const alpha: NavSection[] = unopened.length
+		? [{ id: 'alpha', label: 'shell.navSectionAlpha', icon: 'alpha', items: unopened }]
+		: [];
 	return [
 		[...NAV_SECTIONS],
 		[
@@ -320,13 +331,10 @@ export function menuGroups(
 								CODES_ITEM,
 								SERVER_ITEM,
 								TEAM_ITEM,
-								ADMIN_LOG_ITEM,
-								...(open.plans ? [] : [PLANS_ITEM]),
-								...(open.support ? [] : [SUPPORT_ITEM]),
-								...(open.forum ? [] : [FORUM_ITEM]),
-								...(open.discord ? [] : [DISCORD_ITEM])
+								ADMIN_LOG_ITEM
 							]
-						}
+						},
+						...alpha
 					]
 				]
 			: [])
