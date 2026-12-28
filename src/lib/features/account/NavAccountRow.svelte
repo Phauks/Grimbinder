@@ -49,7 +49,11 @@
 		{#if user}<PersonAvatar person={user} />{:else}<Icon name="account" />{/if}
 	</span>
 	<span class="name">{account.status === 'checking' ? '' : name}</span>
-	<AccountPill admin={account.secondStep !== undefined || account.admin} pro={account.pro} />
+	<AccountPill
+		admin={account.adminAccount}
+		moderator={account.moderator !== undefined}
+		pro={account.pro}
+	/>
 	{#if user}<span class="swap"><Icon name="changeKind" /></span>{/if}
 </button>
 <LazyDialog

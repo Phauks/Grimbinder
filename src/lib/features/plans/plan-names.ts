@@ -3,9 +3,18 @@ import { peopleOn } from '#lib/core/payments/shared-plan.ts';
 import { isSupport } from '#lib/core/payments/support.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-/** An account's type is its plan (Trevor, 2026-12-23), and an admin's says so too. */
-export function accountType({ admin, pro }: { admin: boolean; pro: boolean }): string {
+/** An account's type is its plan (Trevor, 2026-12-23), and an admin's or a moderator's says so too. */
+export function accountType({
+	admin,
+	moderator = false,
+	pro
+}: {
+	admin: boolean;
+	moderator?: boolean;
+	pro: boolean;
+}): string {
 	const plan = pro ? t('plans.pro') : t('plans.free');
+	if (moderator) return t('account.you.typeModerator', { plan });
 	return admin ? t('account.you.typeAdmin', { plan }) : plan;
 }
 

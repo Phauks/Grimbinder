@@ -71,7 +71,7 @@ const GONE = 'That no longer exists.';
 const NOT_CLOSED = 'It’s already open again.';
 
 /** Something that stopped an action, in words for the admin; nothing was done. */
-class Refused extends Error {
+export class Refused extends Error {
 	constructor(
 		message: string,
 		readonly status: number
@@ -80,17 +80,20 @@ class Refused extends Error {
 	}
 }
 
-interface Acting {
+export interface Acting {
 	env: ActEnv;
 	url: URL;
 	now: number;
-	/** The admin's account. */
+	/** The account of the admin, or with `moderator` of the moderator. */
 	admin: string;
+	moderator?: true;
 	act: ActRequest;
 	/** The forum's post or reply it is about, named itself or by the report it answers. */
 	post?: ForumPlace;
 	/** The reports it answers: its own, and those about the same words in the forum. */
 	reports: number[];
+	/** Others about the same words, which stay open: only an admin may answer them. */
+	leftOpen?: number[];
 }
 /** The account that was acted on, when there is one. */
 type Done = Promise<string | undefined>;
@@ -341,7 +344,10 @@ const settles = (act: ActRequest) =>
  * What it is about in the forum, and the reports it answers: three people's reports hide a post,
  * and one look at it answers all three.
  */
-async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post' | 'reports'>> {
+export async function answers(
+	env: ActEnv,
+	act: ActRequest
+): Promise<Pick<Acting, 'post' | 'reports'>> {
 	const own = act.report === undefined ? [] : [act.report];
 	const box = reportBox(env);
 	// A deleted group leaves nothing for its other reports to act on.
@@ -356,6 +362,14 @@ async function answers(env: ActEnv, act: ActRequest): Promise<Pick<Acting, 'post
 	if (!post || !settles(act)) return { post, reports: own };
 	const same = await box.openAbout({ chat: FORUM_CHAT, line: forumLine(post) });
 	return { post, reports: [...new Set([...own, ...same])] };
+}
+
+async function hideItem({ env, act }: Acting): Done {
+	const store = workshop(env);
+	// Asked first: a report says who sent it, never whose item it is.
+	const owner = (await store?.named([act.item!]))?.[0]?.author;
+	if (!store || !(await store.hide(act.item!, true))) throw new Refused(GONE, 404);
+	return owner;
 }
 
 const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
@@ -393,6 +407,7 @@ const PERFORM: Record<AdminAction, (acting: Acting) => Done> = {
 	'end-stream': endStream,
 	'delete-post': deletePost,
 	'put-back': putBack,
+	'hide-item': hideItem,
 	nothing: async ({ env, act }) => {
 		if (!(await reportBox(env).answering(act.report!))) throw new Refused(GONE, 404);
 		return undefined;
@@ -433,11 +448,12 @@ function emailOf({ act, now }: Acting, to: string): Email | undefined {
 
 /** Closes the reports this answers and tells each one's sender, the first time only. */
 async function answerReports(
-	{ env, act, now, post, reports }: Acting,
+	{ env, act, now, post, reports, leftOpen = [] }: Acting,
 	about: string | undefined
 ): Promise<void> {
 	const box = reportBox(env);
 	const acted = act.action !== 'nothing' && act.action !== 'put-back';
+	for (const id of leftOpen) if (deletes(act)) await box.messageDeleted(id);
 	for (const id of reports) {
 		if (post && deletes(act)) await box.messageDeleted(id);
 		const report = await box.answering(id);
@@ -457,9 +473,10 @@ async function profileNow(env: ActEnv, id: string, closed: boolean) {
 		: undefined;
 }
 
-const lineOf = ({ now, admin, act }: Acting, account: string | undefined) => ({
+const lineOf = ({ now, admin, moderator, act }: Acting, account: string | undefined) => ({
 	at: now,
 	admin,
+	...(moderator && { moderator }),
 	...(account && { account }),
 	report: act.report,
 	rule: act.rule
@@ -481,7 +498,7 @@ async function deleteReported(acting: Acting, account: string | undefined): Prom
 }
 
 /** Does it, writes it down, then tells everyone who should hear. */
-async function perform(acting: Acting, { user }: AdminSession): Promise<ActDone> {
+export async function perform(acting: Acting, { user }: AdminSession): Promise<ActDone> {
 	const { env, url, now, act } = acting;
 	const profile =
 		act.account && (await profileNow(env, act.account, act.action === 'keep-account'));
@@ -492,9 +509,10 @@ async function perform(acting: Acting, { user }: AdminSession): Promise<ActDone>
 	const box = reportBox(env);
 	await box.addLog({
 		...line,
-		action: act.action,
+		action: act.action === 'hide-item' ? 'item-hidden' : act.action,
 		room: act.room,
 		group: act.group,
+		item: act.item,
 		count: act.count,
 		reason: act.reason,
 		days: act.days

@@ -13,7 +13,7 @@ import {
 } from '../../src/lib/core/protocol/account/account-protocol.ts';
 import { APP_NAME } from '../../src/lib/core/brand.ts';
 import { emailAdmins } from '../admin-emails.ts';
-import { isAdminAccount } from '../admins.ts';
+import { teamRole } from '../admins.ts';
 import { fail, json } from '../friends/routes.ts';
 import { allowed } from '../rate-limits.ts';
 import { reportBox } from '../report-box.ts';
@@ -134,7 +134,7 @@ async function confirm(
 }
 
 /**
- * `/api/account/second-step/*`, for admins' accounts: `start` a new authenticator app, `finish` with
+ * `/api/account/second-step/*`, for admins' and moderators' accounts: `start` a new authenticator app, `finish` with
  * a code from it, and `enter` one after signing in. A set-up step is replaced only by a
  * session that passed it (`needsConfirm`) in the last STEP_FRESH_MS, so an open laptop isn't
  * enough, and every admin hears of it.
@@ -146,7 +146,7 @@ async function secondStep(
 	auth: Authenticated & { userId: string },
 	action: string
 ): Promise<Response> {
-	if (!(await isAdminAccount(env, url, auth.user))) return fail(404, 'Not found.');
+	if (!(await teamRole(env, url, auth.user))) return fail(404, 'Not found.');
 	const user = userStub(env, auth.userId);
 	const now = Date.now();
 	if (action === 'start') {

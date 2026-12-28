@@ -31,6 +31,8 @@ import {
 	DELETIONS_PER_HOUR,
 	type ActReason
 } from '../../src/lib/core/protocol/admin/act-protocol.ts';
+import { SUSPENSIONS_PER_HOUR } from '../../src/lib/core/protocol/admin/moderator-protocol.ts';
+import type { GivenRole } from '../../src/lib/core/protocol/admin/team-protocol.ts';
 import type { RestoreResult } from '../../src/lib/core/protocol/account/admin-copies-protocol.ts';
 import type { Suspension } from '../../src/lib/core/protocol/account/notices.ts';
 import type { ReportRule } from '../../src/lib/core/protocol/reports/report-rules.ts';
@@ -345,6 +347,24 @@ export function adminSignedOutEmail(to: string, who: string | null, by: string |
 	});
 }
 
+/** To every admin: a moderator reached the most they may suspend (worker/admin-turns.ts). */
+export function suspendingStoppedEmail(to: string, by: string | null): Email {
+	const heading = 'A moderator was stopped from suspending more';
+	return designed(to, {
+		subject: `${APP_NAME}: a moderator was stopped from suspending more`,
+		preview: `${by ? `@${by}` : 'A moderator'} suspended ${SUSPENSIONS_PER_HOUR} people in an hour.`,
+		heading,
+		blocks: [
+			{ facts: [['Moderator', by ? `@${by}` : 'No username']] },
+			{ text: `A moderator can suspend ${SUSPENSIONS_PER_HOUR} people an hour.` },
+			openTeam,
+			{
+				text: `If ${by ? `@${by}` : 'they'} didn’t do this, someone else has their account. Remove it from the team.`
+			}
+		]
+	});
+}
+
 /** The team member an email is about, by account ID where they have no username. */
 interface OnTeam {
 	id: string;
@@ -360,14 +380,16 @@ const notThisOwner = (username: string | null): EmailBlock => ({
 	text: `If ${username ? `@${username}` : 'they'} didn’t do this, someone else has an owner’s account. Take its address out of OWNER_EMAILS in Cloudflare.`
 });
 
-/** To every owner and admin, and who it is about: an owner gave a role, or took it back. */
+/** To every owner and admin, and who it is about: someone was given a role, or it ended. */
 export function roleEmail(
 	to: string,
 	who: OnTeam,
-	role: 'admin' | undefined,
-	by: string | null
+	role: GivenRole,
+	by: string | null,
+	ended = false
 ): Email {
-	const heading = role ? 'Someone is now an admin' : 'Someone is no longer an admin';
+	const named = role === 'admin' ? 'an admin' : 'a moderator';
+	const heading = `Someone is ${ended ? 'no longer' : 'now'} ${named}`;
 	return designed(to, {
 		subject: `${APP_NAME}: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`,
 		preview: `${teamName(who)}, by ${byline(by)}.`,
@@ -376,14 +398,14 @@ export function roleEmail(
 			{
 				facts: [
 					['Who', teamName(who)],
-					[role ? 'Added by' : 'Removed by', byline(by)]
+					[ended ? 'Removed by' : 'Chosen by', byline(by)]
 				]
 			},
-			...(role
-				? [{ text: `${teamName(who)} sets up a second step in Account before it starts.` }]
-				: []),
+			...(ended
+				? []
+				: [{ text: `${teamName(who)} sets up a second step in Account before it starts.` }]),
 			openTeam,
-			notThisOwner(by)
+			role === 'admin' ? notThisOwner(by) : notThem(by)
 		]
 	});
 }

@@ -19,6 +19,7 @@
 		'channel-camera': 'account.adult.channelCamera',
 		forum: 'account.adult.forum',
 		'public-rulings': 'account.adult.publicRulings',
+		moderator: 'account.adult.moderator',
 		helper: 'account.adult.helper',
 		pro: 'account.adult.pro',
 		code: 'account.adult.code'

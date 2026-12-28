@@ -3,6 +3,7 @@ import { APP_NAME } from '#lib/core/brand.ts';
 /** In-app reports: the Report form and the reports inbox. */
 export const reports = {
 	'reports.title': 'Report',
+	'reports.sentOn': 'Sent on by a moderator',
 	'reports.kind': 'Kind',
 	'reports.kind.bug': 'Bug',
 	'reports.kind.enhancement': 'Enhancement request',
