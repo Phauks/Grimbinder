@@ -18,6 +18,7 @@ import {
 	type PaymentsRefund,
 	type PaymentsStatus
 } from '../../src/lib/core/payments/payments-api.ts';
+import { RENEWAL_GRACE_MS } from '../../src/lib/core/payments/subscriptions.ts';
 import { SUPPORT_MOST } from '../../src/lib/core/payments/support.ts';
 import type { ProfileResponse } from '../../src/lib/core/protocol/friends/friend-scripts-protocol.ts';
 import {
@@ -414,7 +415,8 @@ describe('pictures on the Credits page', () => {
 
 		const account = userStub(testEnv, person.id);
 		const [kept] = await account.subscriptions();
-		const past = Date.now() - 24 * 60 * 60 * 1000;
+		// Past the days a late renewal still counts.
+		const past = Date.now() - 2 * RENEWAL_GRACE_MS;
 		await account.keepSubscription({ ...kept, paidUntil: past }, Date.now() + 1);
 		expect((await page()).pro).toHaveLength(before);
 	});
