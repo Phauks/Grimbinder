@@ -16,7 +16,8 @@
 		</li>
 		<li>
 			When you apply to help on the Contribute page: the role, your hours a week and what you write
-			about yourself. It is kept like a request between you and the admins, with your account.
+			about yourself, with your username. Only you and the admins can read it. It goes a year after
+			we close it, or sooner if you delete it or your account.
 		</li>
 		<li>
 			If you keep a request between you and the admins, the replies you and they write under it.
