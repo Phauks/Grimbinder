@@ -100,7 +100,7 @@ for (const laptop of [true, false])
 		await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
 		const height = (await page.getByTestId('page-bar').boundingBox())!.height;
 		await checkBars(page, PAGES, height, laptop);
-		await signIn(page, listedAdmin(testInfo, 18));
+		await signIn(page, listedAdmin(testInfo, laptop ? 35 : 36));
 		await checkBars(page, ADMIN_PAGES, height, laptop);
 	});
 

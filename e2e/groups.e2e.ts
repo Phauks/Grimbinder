@@ -19,7 +19,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await goTo(ann.page, 'Social', 'Groups');
 	await expect(ann.page).toHaveURL(/\/groups$/);
 	await expect(ann.page.getByTestId('groups-none')).toBeVisible();
-	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('button', { name: 'Add group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New group' });
 	// The server turns a stopped word down, and the name stays to be changed.
@@ -59,7 +59,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	// Bob asks with the code, typed in lower case, accepts the rules (option A picked
 	// 2026-12-19: a Rules sheet at the moment of joining) and waits for Ann.
 	await bob.page.goto('/groups');
-	await bob.page.getByRole('button', { name: 'Add a group' }).tap();
+	await bob.page.getByRole('button', { name: 'Add group' }).tap();
 	await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const join = bob.page.getByRole('dialog', { name: 'Join a group' });
 	await join.getByLabel('Join code').fill(code.toLowerCase());
@@ -167,7 +167,7 @@ test('a group link asks an account without a username for one before it joins', 
 }) => {
 	const ann = await signedIn(browser, 'ann');
 	await ann.page.goto('/groups');
-	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('button', { name: 'Add group' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
 	const form = ann.page.getByRole('dialog', { name: 'New group' });
 	await form.getByLabel('Name').fill('Board Game Cafe');
@@ -190,7 +190,7 @@ test('a group link asks an account without a username for one before it joins', 
 	await expect(naming).toBeHidden();
 	const join = page.getByRole('dialog', { name: 'Join a group' });
 	await expect(join).toHaveCount(0);
-	await page.getByRole('button', { name: 'Add a group' }).tap();
+	await page.getByRole('button', { name: 'Add group' }).tap();
 	await page.getByRole('menuitem', { name: 'Join a group' }).tap();
 	const cat = unique('cat');
 	await naming.getByLabel('Username').fill(cat);
