@@ -13,7 +13,7 @@ describe("the captions' files", () => {
 
 	it('are the model that the app names, in its licence and the credits too', () => {
 		expect(readFileSync('static/licences/captions.txt', 'utf8')).toContain(MODEL.name);
-		expect(t('shell.captionsCredit')).toContain(MODEL.name);
+		expect(t('shell.captionsCredit.by')).toContain(MODEL.name);
 	});
 
 	it('run on the installed runtime', () => {
