@@ -123,6 +123,8 @@ export const ICON_SLOTS = {
 	/** Admins' Accounts page (plan S27): every account, not your own. */
 	accounts: { label: 'Accounts', choices: ['ph:user-list', 'ph:users'] },
 	/** Pro given free, on admins' Accounts page. */
+	/** The menu's pages not open to everyone yet, for admins (Trevor, 2026-12-28). */
+	alpha: { label: 'Alpha', choices: ['ph:test-tube', 'ph:flask'], later: true },
 	gift: { label: 'Given free', choices: ['ph:gift', 'ph:hand-heart'], later: true },
 	appearance: { label: 'Appearance', choices: ['ph:palette', 'ph:paint-brush'] },
 	language: { label: 'Language', choices: ['ph:translate', 'ph:globe'] },

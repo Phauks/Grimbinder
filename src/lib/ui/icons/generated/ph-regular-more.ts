@@ -113,6 +113,7 @@ import ph_stop from '~icons/ph/stop';
 import ph_subtitles from '~icons/ph/subtitles';
 import ph_sun_horizon from '~icons/ph/sun-horizon';
 import ph_tag_simple from '~icons/ph/tag-simple';
+import ph_test_tube from '~icons/ph/test-tube';
 import ph_text_align_left from '~icons/ph/text-align-left';
 import ph_textbox from '~icons/ph/textbox';
 import ph_tiktok_logo from '~icons/ph/tiktok-logo';
@@ -250,6 +251,7 @@ const icons: IconMap = {
 	'ph:subtitles': ph_subtitles,
 	'ph:sun-horizon': ph_sun_horizon,
 	'ph:tag-simple': ph_tag_simple,
+	'ph:test-tube': ph_test_tube,
 	'ph:text-align-left': ph_text_align_left,
 	'ph:textbox': ph_textbox,
 	'ph:tiktok-logo': ph_tiktok_logo,

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		byPeople,
 		LOAD_PARTS,
 		LOAD_PERIODS,
 		LOAD_SETTINGS,
@@ -29,7 +30,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadReport } from './load-api.ts';
-	import { partName, seconds, used, warningWords } from './load-words.ts';
+	import { partName, seconds, used, warningWords, withOthers } from './load-words.ts';
 	import LoadEmails from './LoadEmails.svelte';
 
 	/**
@@ -47,7 +48,7 @@
 	/** The page as it is before the figures arrive, so nothing moves when they do. */
 	const EMPTY: LoadFigures = {
 		bars: [],
-		parts: LOAD_PARTS.map((part) => ({ part, requests: 0, failed: 0 })),
+		parts: LOAD_PARTS.map((part) => ({ part, requests: 0, own: 0, failed: 0 })),
 		month: { requests: { all: 0, app: 0 }, writes: { all: 0, app: 0 } }
 	};
 	const figures = $derived(report?.figures ?? EMPTY);
@@ -89,8 +90,8 @@
 		[
 			{
 				label: t('server.load.requests'),
-				total: number(totals.requests),
-				of: (bar: LoadBar) => bar.requests,
+				total: number(figures.bars.reduce((sum, bar) => sum + byPeople(bar), 0)),
+				of: byPeople,
 				say: number,
 				bad: false
 			},
@@ -120,7 +121,7 @@
 			bars: figures.bars.map((bar) => ({ from: bar.at, to: bar.at, value: chart.of(bar) }))
 		}))
 	);
-	const mostOfAPart = $derived(Math.max(1, ...figures.parts.map(({ requests }) => requests)));
+	const mostOfAPart = $derived(Math.max(1, ...figures.parts.map(byPeople)));
 	function partLine({ usualMs, failed }: LoadPart): string {
 		if (!report?.figures) return UNKNOWN;
 		const count = number(failed);
@@ -131,20 +132,19 @@
 			? t('server.load.usuallyFailed', { time, count })
 			: t('server.load.usually', { time });
 	}
+	/**
+	 * A month's allowance is shared by every project on the Cloudflare account, so its row counts
+	 * this app's own use, and the line under it says what all of them used (Trevor, 2026-12-28).
+	 */
 	const limits = $derived(
-		limitsOf(figures).map((limit) => ({
-			...limit,
-			close: isClose(limit, settings),
-			line: known(
-				limit.kind === 'month-requests'
-					? t('server.load.byApp', { count: number(figures.month.requests.app) })
-					: limit.kind === 'month-writes'
-						? t('server.load.byApp', { count: number(figures.month.writes.app) })
-						: limit.part
-							? partName(limit.part)
-							: t('common.none')
-			)
-		}))
+		limitsOf(figures).map((limit) => {
+			const { kind, part } = limit;
+			const close = isClose(limit, settings);
+			if (kind === 'busiest' || kind === 'memory')
+				return { ...limit, close, line: known(part ? partName(part) : t('common.none')) };
+			const { all, app } = figures.month[kind === 'month-requests' ? 'requests' : 'writes'];
+			return { ...limit, have: app, close, line: known(withOthers(all)) };
+		})
 	);
 
 	/** The check runs every five minutes; without figures it can't say anything new. */
@@ -236,8 +236,8 @@
 					>
 						{#snippet state()}
 							<span class="much"
-								><span>{known(number(part.requests))}</span><Meter
-									have={part.requests}
+								><span>{known(number(byPeople(part)))}</span><Meter
+									have={byPeople(part)}
 									of={mostOfAPart}
 								/></span
 							>
