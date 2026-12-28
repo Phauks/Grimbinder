@@ -3716,6 +3716,7 @@ test('History shows stats from ended games', async ({ page }) => {
 		.getByRole('dialog', { name: 'Character for Seat 1' })
 		.getByRole('button', { name: 'Right Hand', exact: true })
 		.tap();
+	await nameSeat(sheet, 'Ana');
 	await closeSheet(page);
 	await nameStoryteller(page, 'Sam');
 	await menu(page, 'End game');
@@ -3759,6 +3760,20 @@ test('History shows stats from ended games', async ({ page }) => {
 	await filter.getByRole('searchbox', { name: 'Filter Script' }).fill('violets');
 	await page.keyboard.press('Enter');
 	await expect(scripts).toContainText('No matches.');
+	// A player pressed in Players opens their own games by character, script and the others
+	// (Trevor, 2026-12-28).
+	await page.getByTestId('history-players').getByRole('button', { name: 'Ana' }).tap();
+	const ana = page.getByRole('dialog', { name: 'Ana' });
+	await expect(ana.getByTestId('played-summary')).toContainText(/Games\s*1\s*Won\s*[01]/);
+	await expect(ana.getByTestId('play-characters')).toContainText('Right Hand');
+	await expect(ana.getByTestId('play-scripts')).toContainText('First Round');
+	await expect(ana.getByTestId('play-players')).toContainText('No players');
+	await page.keyboard.press('Escape');
+	await expect(ana).toHaveCount(0);
+	// The Script drop-down narrows the whole page to one script's games.
+	await page.getByRole('combobox', { name: 'Script', exact: true }).tap();
+	await page.getByRole('option', { name: 'First Round', exact: true }).tap();
+	await expect(summary).toContainText(/Games\s*1/);
 	// The old address still works.
 	await page.goto('/previous-games');
 	await expect(page).toHaveURL(/\/history$/);

@@ -30,10 +30,12 @@
 	interface Props {
 		/** The Game drop-down's choice: only this game's; every game when left out. */
 		game?: string;
+		/** The Script drop-down's choice: only this script's games. */
+		script?: string;
 		/** A game was deleted. */
 		onForget: () => void;
 	}
-	let { game, onForget }: Props = $props();
+	let { game, script, onForget }: Props = $props();
 
 	interface Row {
 		id: string;
@@ -42,6 +44,8 @@
 		game: string;
 		name: string;
 		logo?: string;
+		/** The script's name; a game without a board has none. */
+		script?: string;
 		/** The alternative mode and special rules, named beside the script. */
 		mode?: string;
 		endedAt: number;
@@ -84,6 +88,7 @@
 						board: true,
 						game: saved.game,
 						name: saved.scriptName ?? gameName(saved.game),
+						...(saved.scriptName ? { script: saved.scriptName } : {}),
 						...(saved.scriptLogo ? { logo: saved.scriptLogo } : {}),
 						...(mode ? { mode } : {}),
 						endedAt,
@@ -178,7 +183,9 @@
 	let sort = $state<DataSort<Column>>(NEWEST);
 	const shown = $derived(
 		sortRows(
-			rows.filter((row) => !game || row.game === game).sort((a, b) => b.endedAt - a.endedAt),
+			rows
+				.filter((row) => (!game || row.game === game) && (!script || row.script === script))
+				.sort((a, b) => b.endedAt - a.endedAt),
 			sort,
 			(row, column) =>
 				column === 'game'

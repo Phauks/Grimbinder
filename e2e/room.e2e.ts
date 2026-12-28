@@ -882,6 +882,8 @@ test("a game played on a phone is in that phone's own History, with its story", 
 	// How often they won is on the other tab (Trevor, 2026-12-28).
 	await history.getByRole('tab', { name: 'Stats' }).tap();
 	await expect(history.getByTestId('played-summary')).toContainText(/You won\s*1\s*\(100%\)/);
+	await expect(history.getByTestId('play-characters')).toContainText('Barkeep');
+	await expect(history.getByTestId('play-scripts')).toContainText('First Round');
 	await history.getByRole('tab', { name: 'Games' }).tap();
 
 	// Deleted from this phone, with a question first.
