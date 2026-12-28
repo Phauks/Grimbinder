@@ -86,7 +86,7 @@ describe('navigation', () => {
 		expect(sectionOf(moderates, '/accounts')).toBe('games');
 	});
 
-	it('sets Admin apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
+	it('sets Admin and Alpha apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
 		const rail = (admin: boolean) =>
 			menuGroups(admin ? 'admin' : undefined, {
 				plans: false,
@@ -97,7 +97,7 @@ describe('navigation', () => {
 		expect(rail(true)).toEqual([
 			['games', 'workshop', 'build'],
 			['social', 'you', 'help', 'app', 'legal'],
-			['admin']
+			['admin', 'alpha']
 		]);
 		// No line left hanging for everyone else.
 		expect(rail(false)).toEqual([
@@ -106,7 +106,7 @@ describe('navigation', () => {
 		]);
 	});
 
-	it('shows Admin to admins alone, with what isn’t open yet in it until it opens to everyone', () => {
+	it('shows Admin and Alpha to admins alone, with what isn’t open yet in Alpha', () => {
 		const ids = (admin: boolean, open: boolean, section: string) =>
 			menuGroups(admin ? 'admin' : undefined, {
 				plans: open,
@@ -118,15 +118,15 @@ describe('navigation', () => {
 				.find((s) => s.id === section)
 				?.items.map((item) => item.id);
 		expect(ids(false, false, 'admin')).toBeUndefined();
-		expect(ids(true, false, 'admin')).toEqual(
-			expect.arrayContaining(['plans', 'support', 'forum', 'discord'])
-		);
+		expect(ids(false, false, 'alpha')).toBeUndefined();
+		expect(ids(true, false, 'alpha')).toEqual(['plans', 'support', 'forum', 'discord']);
+		for (const id of ['plans', 'support', 'forum', 'discord'])
+			expect(ids(true, false, 'admin')).not.toContain(id);
+		// Gone once everything is open.
+		expect(ids(true, true, 'alpha')).toBeUndefined();
 		expect(ids(false, false, 'app')).not.toContain('plans');
 		expect(ids(false, false, 'social')).toEqual(['messages', 'friends', 'groups', 'rulings']);
-		expect(ids(true, true, 'admin')).not.toContain('plans');
-		expect(ids(true, true, 'admin')).not.toContain('forum');
 		expect(ids(false, true, 'app')?.slice(0, 2)).toEqual(['plans', 'support']);
-		expect(ids(true, true, 'admin')).not.toContain('discord');
 		expect(ids(false, true, 'social')).toEqual([
 			'messages',
 			'friends',
