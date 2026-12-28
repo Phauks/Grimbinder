@@ -37,6 +37,35 @@ test("a page whose build's files are gone loads afresh instead of failing", asyn
 	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
 });
 
+test('Back to a page whose files are gone loads it afresh in its place @data-check', async ({
+	page
+}) => {
+	await page.goto('/');
+	await goTo(page, 'Help', 'FAQ');
+	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
+	await goTo(page, 'Create', 'Character Analyzer');
+	await expect(page).toHaveURL(/\/character-analyzer$/);
+	// Loaded again here, so this page doesn't hold the FAQ's code.
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Character Analyzer', level: 1 })).toBeVisible();
+	let gone = true;
+	page.on('request', (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) gone = false;
+	});
+	await page.route('**/_app/immutable/nodes/**', (route) =>
+		gone ? route.fulfill({ status: 404, body: '' }) : route.fallback()
+	);
+	const steps = () => page.evaluate(() => history.length);
+	const before = await steps();
+	await page.goBack();
+	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
+	expect(gone).toBe(false);
+	await expect(page).toHaveURL(/\/faq$/);
+	expect(await steps()).toBe(before);
+	await page.goForward();
+	await expect(page.getByRole('heading', { name: 'Character Analyzer', level: 1 })).toBeVisible();
+});
+
 // 2026-12-22: a deploy takes a while to reach everywhere, so a first visit could get one build's
 // page and ask a place that held the other for its files. "Couldn't start" showed, and stayed.
 for (const [what, files] of [
