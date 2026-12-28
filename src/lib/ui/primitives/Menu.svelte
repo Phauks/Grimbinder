@@ -44,6 +44,8 @@
 		short?: string;
 		icon?: IconSlot;
 		items: MenuEntry[];
+		/** Nothing to open for now, such as before signing in; the button keeps its place. */
+		disabled?: boolean;
 		/** Open; bound to open it from elsewhere (a held reminder's right-click). */
 		open?: boolean;
 		/** Where the list opens from the button: below it, or above it near a screen's foot. */
@@ -62,6 +64,7 @@
 		short = label,
 		icon = 'more',
 		items,
+		disabled = false,
 		open = $bindable(false),
 		placement = 'bottom-end',
 		trigger,
@@ -93,6 +96,7 @@
 	<Menu.Trigger
 		aria-label={label}
 		title={label}
+		{disabled}
 		data-wide={trigger ? '' : undefined}
 		data-named={named && !trigger ? look.current.buttons : undefined}
 		{...triggerAttrs}
@@ -176,6 +180,10 @@
 	}
 	:global([data-scope='menu'][data-part='trigger']:is(:active, [data-state='open'])) {
 		background: var(--surface-selected);
+	}
+	:global([data-scope='menu'][data-part='trigger']:disabled) {
+		opacity: 0.5;
+		cursor: default;
 	}
 	:global([data-scope='menu'][data-part='trigger']:focus-visible) {
 		outline: 3px solid var(--focus);
