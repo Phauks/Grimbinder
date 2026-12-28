@@ -1,7 +1,7 @@
 <script lang="ts">
 	import BackgroundCustomise from '#lib/features/board/BackgroundCustomise.svelte';
 	import { choiceOf } from '#lib/features/board/backgrounds.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
+	import LayeredPreview from '#lib/features/board/LayeredPreview.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import type { BackgroundView } from './background-view.svelte.ts';
@@ -15,7 +15,7 @@
 <PageSection title={t('workshop.preview')}>
 	<div class="backdrop" data-testid="background-preview">
 		{#if bg.scene}
-			<BoardBackdrop contained layers={bg.scene.layers} />
+			<LayeredPreview layers={bg.scene.layers} />
 		{/if}
 	</div>
 	<BackgroundCustomise
