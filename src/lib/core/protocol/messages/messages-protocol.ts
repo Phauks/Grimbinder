@@ -12,12 +12,13 @@
  * Chat ids and words travel in bodies, never in an address.
  */
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+import { isItemId } from '#lib/core/workshop/item-id.ts';
 
 export const MESSAGES_API = '/api/messages';
 export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
-/** `POST { chat }`: about to join this voice channel. -> VoiceJoined */
+/** `POST { chat }`: about to join this voice channel, or an item's call (itemCallId). -> VoiceJoined */
 export const VOICE_JOIN_API = `${MESSAGES_API}/voice-join`;
-/** `POST { chat }`: who is in each voice channel of a group's chat now. -> ChannelsNow */
+/** `POST { chat }`: who is in each voice channel of a group's chat, or an item's call. -> ChannelsNow */
 export const VOICE_NOW_API = `${MESSAGES_API}/voice-now`;
 /** A WebSocket to the channel `at` (VoiceJoined), with the messages of core/sync/voice-channel.ts. */
 export const voiceSocketApi = (at: string) => `${MESSAGES_API}/voice/${at}`;
@@ -257,6 +258,17 @@ export function groupChatId(code: string): string {
 /** The group's join code in the id of its chat or a channel of it; undefined for any other chat. */
 export function groupOfChat(id: string): string | undefined {
 	return id.startsWith('g-') ? id.slice(2).split('.')[0] : undefined;
+}
+
+/** The call of the people who work on a Workshop item, by the item's id: no chat goes with it. */
+export function itemCallId(item: string): string {
+	return `item-${item}`;
+}
+
+/** The item whose people's call `id` is; undefined for any other. */
+export function itemOfCall(id: string): string | undefined {
+	const item = id.startsWith('item-') ? id.slice(5) : undefined;
+	return isItemId(item) ? item : undefined;
 }
 
 /** A channel's id: its number after the group chat's; the first, 0, has the chat's own. */

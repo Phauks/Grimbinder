@@ -218,6 +218,8 @@ export const showcase = {
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share an item with chosen people, and let testers try the next version first.',
+	'showcase.besideCall': 'Talk while you edit together',
+	'showcase.besideCallLine': "Use a group's voice channel, or call just the people on the item.",
 	'showcase.editTogether': 'Edit together',
 	'showcase.editTogetherLine':
 		'Work on a game, game mode or special rule with others, and see their changes live.',

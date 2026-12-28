@@ -16,7 +16,6 @@ import {
 	type DraftPerson,
 	type DraftRefusal,
 	type DraftToServer,
-	editsTogether,
 	readToServer,
 	TYPING_MS
 } from '../../src/lib/core/drafts/draft-protocol.ts';
@@ -33,6 +32,7 @@ import { type AccountEnv, isSuspended } from '../account/objects.ts';
 import { closeSocket, sendText } from '../room-sockets.ts';
 import { workshop, type WorksOn } from '../workshop-api.ts';
 import { picturesPass } from './pictures.ts';
+import { startsTogether, worksOn } from './works.ts';
 
 export interface ItemDraftEnv extends AccountEnv {
 	ITEM_DRAFTS: DurableObjectNamespace<ItemDraft>;
@@ -153,13 +153,12 @@ export class ItemDraft extends DurableObject<ItemDraftEnv> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	#works = async (account: string, item: string): Promise<WorksOn | undefined> =>
-		workshop(this.env)?.worksOn(account, item);
+	#works = (account: string, item: string) => worksOn(this.env, account, item);
 
 	/** Has a draft to show: the one here, or a new one from the newest version. */
 	async #start({ item, account }: DraftOpener, works: WorksOn): Promise<boolean> {
 		if (this.#about) return true;
-		if (!works.others || !editsTogether(works.kind)) return false;
+		if (!startsTogether(works)) return false;
 		const version = await workshop(this.env)?.file(item, works.newest, { account });
 		if (!version || !isObject(version.file)) return false;
 		// Someone else's opening may have made it meanwhile.
@@ -414,6 +413,11 @@ export class ItemDraft extends DurableObject<ItemDraftEnv> {
 			})
 		);
 		await this.#left();
+	}
+
+	/** Someone came to the call of the item's people or left it (voice-channel/): they ask who is in it. */
+	tellOfCall(): void {
+		for (const socket of this.#open()) send(socket, { type: 'call' });
 	}
 
 	/** The item was taken down, or its author's account deleted: nothing of the draft stays. */

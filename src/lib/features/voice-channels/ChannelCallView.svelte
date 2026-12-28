@@ -10,18 +10,18 @@
 	import OwnFace from '#lib/features/voice/OwnFace.svelte';
 	import ScreenStage from '#lib/features/voice/ScreenStage.svelte';
 	import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
-	import { watchFace } from '#lib/features/voice/watch-face.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
+	import { facesShown } from './faces-shown.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 
 	/**
 	 * The faces of a voice channel this device is in (Trevor picked them as mocked, 2026-12-27):
 	 * everyone there, sending anything or not, each with Report and Block in their ⋯, and Mute,
-	 * Turn off camera and Remove for the group's owner. A shared screen takes the faces' place.
+	 * Turn off camera and Remove for the group's owner or the item's author. A shared screen takes the faces' place.
 	 */
 	interface Props {
 		held: GameCall;
@@ -43,6 +43,8 @@
 	const screen = $derived(call.screen);
 	/** Whom the owner took out stay listed to them, to be let back in. */
 	const out = $derived(new Set(call.moderation.all?.removed));
+
+	$effect(() => facesShown.showStage());
 
 	let blocking = $state.raw<string>();
 	let confirming = $state(false);
@@ -70,7 +72,12 @@
 
 <div class="call" class:wide data-testid="channel-call">
 	{#if call.moderation.removed}
-		<NoneState as="div" fill icon="callRemove" text={t('voice-channels.removed')} />
+		<NoneState
+			as="div"
+			fill
+			icon="callRemove"
+			text={t('voice-channels.removed', { who: channelCall.runBy })}
+		/>
 	{:else if call.status === 'unavailable' || call.status === 'failed'}
 		<NoneState as="div" fill icon="callRemove" text={call.problem ?? ''} testid="call-problem" />
 	{:else if screen.shown}
@@ -85,7 +92,7 @@
 		{/if}
 		<ul {@attach moreGlow}>
 			{#each others as face (face.id)}
-				<li data-testid="channel-face" data-name={face.name} {@attach watchFace(call, face.id)}>
+				<li data-testid="channel-face" data-name={face.name} {@attach facesShown.face(face.id)}>
 					<CallFaceView
 						fill
 						{face}
