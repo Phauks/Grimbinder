@@ -28,7 +28,7 @@ describe('a code as people type it', () => {
 
 	it('goes in a link after the #, which no server is sent', () => {
 		const link = new URL(promoLink('https://example.com', 'MOONRISE'));
-		expect([link.pathname, link.search, link.hash]).toEqual(['/code', '', '#MOONRISE']);
+		expect([link.pathname, link.search, link.hash]).toEqual(['/use-a-code', '', '#MOONRISE']);
 	});
 });
 

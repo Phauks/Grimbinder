@@ -34,14 +34,14 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// Home is in Play, so the menu opens there.
 	await expect(drawer.getByRole('tab', { name: 'Play' })).toHaveAttribute('aria-selected', 'true');
 	const places = {
-		Play: ['Home', 'Create Room', 'Join Game'],
+		Play: ['Home', 'Room', 'Join Game'],
 		Workshop: ['Discover', 'Search', 'Charts', 'Updates', 'My Items', 'File Guide', 'Library'],
 		// The builders have their own section (Trevor, 2026-10-31), headed Create (2026-11-01).
 		Create: [
 			'Script Builder',
 			'Character Builder',
 			'Game Designer',
-			'Backgrounds',
+			'Background Builder',
 			'Info Tokens',
 			'Rooms',
 			'Character Analyzer'
@@ -53,7 +53,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		You: ['Profile', 'Achievements', 'History', 'Use a Code'],
 		// Apart from App, which was getting long (Trevor, 2026-12-26).
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
-		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits'],
+		App: ['About', 'News', 'Downloads', 'Developers', 'Changelog', 'Roadmap', 'Credits'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules']
 	};
 	for (const [section, names] of Object.entries(places)) {

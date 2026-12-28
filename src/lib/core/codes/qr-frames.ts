@@ -60,7 +60,7 @@ const PIECE = /^GB2:([0-9a-z]{1,7}):(\d{1,6}):(\d{1,6}):([\w-]+)$/;
 
 /**
  * A frame's text from a code the camera read: a frame is a link to this app's Join game with
- * the frame last in its hash (`/join#q=...`, or `#r=<room>&q=...`), so a phone's camera app
+ * the frame last in its hash (`/join-game#q=...`, or `#r=<room>&q=...`), so a phone's camera app
  * opens the app. Undefined for any other code.
  */
 function unwrapQrFrame(text: string): string | undefined {

@@ -353,8 +353,13 @@ export function sectionOf(groups: readonly NavSection[][], pathname: string): Na
 	return pathname === '/import-table' ? 'build' : 'games';
 }
 
+/** A room's own link, `/join/<code>`, keeps its short address and is still Join Game's. */
+const ALSO_UNDER: Partial<Record<NavItem['path'], string>> = { '/join-game': '/join/' };
+
 /** The item a page belongs to: its own path or anything under it. */
 export function isCurrent(item: Pick<NavItem, 'path'>, pathname: string): boolean {
 	if (item.path === '/') return pathname === '/';
+	const also = ALSO_UNDER[item.path];
+	if (also && pathname.startsWith(also)) return true;
 	return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }

@@ -14,7 +14,7 @@ import { toBoard, chooseScript } from './new-game.ts';
 const ROUTES = [
 	'/',
 	'/new-game',
-	'/reference',
+	'/character-analyzer',
 	'/workshop/search',
 	'/settings',
 	'/library',

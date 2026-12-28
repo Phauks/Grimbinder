@@ -65,7 +65,7 @@ test('the menu holds Help, App with the build line, and Legal; there is no foote
 		// Status opens its own site, with a new-tab mark.
 		Help: ['Features', 'FAQ', 'Status', 'Diagnostics'],
 		Legal: ['Privacy', 'Terms', 'Age Requirements', 'Security and Rules'],
-		App: ['About', 'News', 'Downloads', 'API', 'Changelog', 'Roadmap', 'Credits']
+		App: ['About', 'News', 'Downloads', 'Developers', 'Changelog', 'Roadmap', 'Credits']
 	} as const;
 	let menu;
 	for (const [section, names] of Object.entries(places)) {
@@ -161,7 +161,7 @@ test('an old link to the Support page opens About', async ({ page }) => {
 });
 
 test('an old link to the Game designer opens it', async ({ page }) => {
-	await page.goto('/game-designer');
+	await page.goto('/build-mode');
 	await expect(page).toHaveURL(/\/game-designer$/);
 	await expect(page.getByTestId('game-designer')).toBeVisible();
 });
@@ -259,7 +259,7 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await page.goto('/');
 	await goTo(page, 'Legal', 'Privacy');
 	await expect(page).toHaveURL(/\/privacy$/);
-	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Privacy', level: 1 })).toBeVisible();
 });
 
 test('the menu links the FAQ, whose button opens a report', async ({ page }) => {
@@ -305,8 +305,8 @@ test('the menu links Security and rules, whose button opens a private security r
 }) => {
 	await page.goto('/');
 	await goTo(page, 'Legal', 'Security and Rules');
-	await expect(page).toHaveURL(/\/security$/);
-	await expect(page.getByRole('heading', { name: 'Security and rules', level: 1 })).toBeVisible();
+	await expect(page).toHaveURL(/\/security-and-rules$/);
+	await expect(page.getByRole('heading', { name: 'Security and Rules', level: 1 })).toBeVisible();
 	await page.getByRole('button', { name: 'Report a security problem' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
 	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(/Security problem/);

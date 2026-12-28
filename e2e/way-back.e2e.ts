@@ -86,12 +86,18 @@ const KNOWN_COVERED: Record<string, Record<string, string[]>> = {
 };
 const known = (route: string) => KNOWN_COVERED[route]?.[test.info().project.name] ?? [];
 
-/** The heading and the tab say the page's one name (page-names.ts), as the menu's row does. */
+/**
+ * The heading and the tab say the page's one name (page-names.ts), as the menu's row does. A page
+ * that needs an account is covered by Sign In for someone signed out, which names the tab while it
+ * does, so the heading read is the one of the page underneath.
+ */
 async function expectItsName(page: Page, route: string) {
 	if (!(route in PAGE_NAMES)) return;
 	const name = en[PAGE_NAMES[route as NamedPage]] as string;
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-	await expect(page).toHaveTitle(`${name} · ${APP_NAME}`);
+	// By tag: a game screen may open under a dialog, which hides it from roles.
+	await expect(page.locator('.app-main > .current h1')).toHaveText(name);
+	const signIn = en[PAGE_NAMES['/sign-in']];
+	await expect(page).toHaveTitle(new RegExp(`^(${name}|${signIn}) · ${APP_NAME}$`));
 }
 
 for (const path of plainRoutes()) {

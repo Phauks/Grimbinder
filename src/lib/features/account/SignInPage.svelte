@@ -2,6 +2,8 @@
 	import { onMount, tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { PAGE_NAMES } from '#lib/features/shell/page-names.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { account } from './account.svelte.ts';
 	import SignInForm from './SignInForm.svelte';
@@ -42,7 +44,12 @@
 	});
 </script>
 
-<Page>
+<!-- Drawn over other pages too, where the layout names the tab for the page underneath. -->
+<svelte:head>
+	<title>{`${t(PAGE_NAMES['/sign-in'])} · ${APP_NAME}`}</title>
+</svelte:head>
+
+<Page at="/sign-in">
 	<div class="sign-in" bind:this={top} tabindex="-1">
 		<div class="back">
 			<Button variant="quiet" icon="back" onclick={() => signInBack(ask)} data-way-back

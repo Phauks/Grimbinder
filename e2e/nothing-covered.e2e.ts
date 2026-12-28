@@ -127,7 +127,7 @@ for (const path of [
 	'/new-game',
 	'/workshop/search',
 	'/library',
-	'/reference',
+	'/character-analyzer',
 	'/settings',
 	'/about'
 ]) {

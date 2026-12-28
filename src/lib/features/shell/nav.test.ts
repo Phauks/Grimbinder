@@ -26,6 +26,12 @@ describe('navigation', () => {
 		expect(isCurrent(scripts, '/')).toBe(false);
 	});
 
+	it('marks Join Game on a room’s own link', () => {
+		const join = NAV_ITEMS.find((item) => item.id === 'join')!;
+		expect(isCurrent(join, '/join/482913')).toBe(true);
+		expect(isCurrent(join, '/join-game')).toBe(true);
+	});
+
 	it('marks Home only on the landing page itself', () => {
 		const home = NAV_ITEMS.find((item) => item.id === 'home')!;
 		expect(isCurrent(home, '/')).toBe(true);

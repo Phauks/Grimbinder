@@ -2,7 +2,7 @@
 	import type { ComponentProps, Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { page } from '$app/state';
-	import { pageName } from '#lib/features/shell/page-names.ts';
+	import { pageName, type NamedPage } from '#lib/features/shell/page-names.ts';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
@@ -18,6 +18,11 @@
 		 * from page-names.ts, whatever is passed here.
 		 */
 		title?: string;
+		/**
+		 * For a page drawn over another's address, such as sign-in over the page that asked: the
+		 * address whose name it takes, instead of the route's.
+		 */
+		at?: NamedPage;
 		/** Keeps the title for screen readers only (the blank Home page). */
 		hideTitle?: boolean;
 		/** Drawn in place of the title's words, which it must say as text too (the app's logo). */
@@ -95,6 +100,7 @@
 
 	let {
 		title: given = '',
+		at,
 		hideTitle = false,
 		heading,
 		lead,
@@ -115,7 +121,7 @@
 		children
 	}: Props = $props();
 
-	const named = $derived(pageName(page.route?.id));
+	const named = $derived(pageName(at ?? page.route?.id));
 	const title = $derived(named ? t(named) : given);
 
 	// Before the title: the page's own `start`, else the hamburger while no sidebar shows

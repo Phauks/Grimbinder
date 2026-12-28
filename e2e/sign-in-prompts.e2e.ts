@@ -88,11 +88,14 @@ test('an action that needs an account goes on once signed in', async ({ page }) 
 	await schedule.tap();
 	await expectSignIn(page, '/join-game#public');
 	await expect(page).toHaveTitle(/^Sign In/);
+	// The page drawn over keeps the address it was on, and still says its own name.
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign In');
 	// Without signing in, back where they were with nothing opened.
 	await page.getByRole('button', { name: 'Back', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join-game#public$/);
 	await expect(schedule).toBeFocused();
 	await expect(page).toHaveTitle(/^Join Game/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Join Game');
 	await expect(page.getByTestId('schedule-form')).toHaveCount(0);
 
 	await schedule.tap();
