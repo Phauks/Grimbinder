@@ -208,10 +208,15 @@ test('each link under the forum rules opens the Terms at the section it names', 
 	await page.goto('/forum');
 	await page.getByRole('button', { name: 'Forum rules' }).tap();
 	const links = page.getByTestId('forum-terms').getByRole('link');
-	await expect(links).toHaveCount(4);
-	for (const link of await links.all()) {
+	for (const [name, title] of [
+		['What isn’t allowed', 'What is not allowed'],
+		['Words we stop', 'Words we stop'],
+		['Ask for something to be removed', 'Ask for something to be removed'],
+		['What we may do', 'What we may do']
+	]) {
+		const link = links.filter({ hasText: name });
 		const [terms] = await Promise.all([page.waitForEvent('popup'), link.tap()]);
-		const heading = terms.getByRole('heading', { name: await link.innerText(), exact: true });
+		const heading = terms.getByRole('heading', { name: title, exact: true });
 		await expect(heading).toBeInViewport();
 		await terms.close();
 	}

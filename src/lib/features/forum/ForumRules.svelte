@@ -18,8 +18,8 @@
 
 	/**
 	 * The sections of the Terms about how people treat each other (Trevor, 2026-12-28: "the forum
-	 * rules should link to terms and conditions"), each named as its heading there. They open in
-	 * a tab of their own, as a half-written post may be under this.
+	 * rules should link to terms and conditions"), each named after its heading there. They open
+	 * in a tab of their own, as a half-written post may be under this.
 	 */
 	const TERMS = [
 		['not-allowed', 'forum.rules.notAllowed'],

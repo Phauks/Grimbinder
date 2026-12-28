@@ -110,7 +110,7 @@ export const forum = {
 	'forum.rules': 'Forum rules',
 	'forum.rules.accept': 'Accept',
 	'forum.rules.terms': 'These parts of the Terms apply here too:',
-	'forum.rules.notAllowed': 'What is not allowed',
+	'forum.rules.notAllowed': 'What isn’t allowed',
 	'forum.rules.words': 'Words we stop',
 	'forum.rules.removal': 'Ask for something to be removed',
 	'forum.rules.mayDo': 'What we may do',
