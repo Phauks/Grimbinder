@@ -61,42 +61,45 @@
 			have permission to share.
 		</p>
 	</PageSection>
-	<PageSection title="What is not allowed">
-		<p>
-			In names, pictures, messages, chat, calls, groups, public games, the forum and the Workshop,
-			don't:
-		</p>
-		<ul>
-			<li>Harass, threaten or stalk anyone, or attack people for who they are.</li>
-			<li>
-				Share anything sexual that involves someone under 18. We remove it and report it to the
-				authorities.
-			</li>
-			<li>
-				Share intimate pictures or video of someone without their consent, including ones made or
-				changed by a computer.
-			</li>
-			<li>
-				Share pornography, or anything that encourages suicide, self-harm or an eating disorder.
-			</li>
-			<li>
-				Bully anyone, or encourage violence, dangerous stunts or taking harmful substances. Made-up
-				violence in a game's story is fine.
-			</li>
-			<li>Share someone's private details, or record a call without telling everyone in it.</li>
-			<li>Post a recording of someone who asked you not to.</li>
-			<li>
-				Stream or post the app's own screen, sound or video of people who haven't agreed to it.
-			</li>
-			<li>
-				Add links to your profile that aren't your own pages, that lead to anything on this list, or
-				that mislead people about where they go. An admin can remove them.
-			</li>
-			<li>Pretend to be someone else in a way that misleads people.</li>
-			<li>Share what the law forbids, or what someone else owns, without permission.</li>
-			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
-		</ul>
-	</PageSection>
+	<!-- The forum's rules link to the sections with an id (forum/ForumRules.svelte). -->
+	<div id="not-allowed">
+		<PageSection title="What is not allowed">
+			<p>
+				In names, pictures, messages, chat, calls, groups, public games, the forum and the Workshop,
+				don't:
+			</p>
+			<ul>
+				<li>Harass, threaten or stalk anyone, or attack people for who they are.</li>
+				<li>
+					Share anything sexual that involves someone under 18. We remove it and report it to the
+					authorities.
+				</li>
+				<li>
+					Share intimate pictures or video of someone without their consent, including ones made or
+					changed by a computer.
+				</li>
+				<li>
+					Share pornography, or anything that encourages suicide, self-harm or an eating disorder.
+				</li>
+				<li>
+					Bully anyone, or encourage violence, dangerous stunts or taking harmful substances.
+					Made-up violence in a game's story is fine.
+				</li>
+				<li>Share someone's private details, or record a call without telling everyone in it.</li>
+				<li>Post a recording of someone who asked you not to.</li>
+				<li>
+					Stream or post the app's own screen, sound or video of people who haven't agreed to it.
+				</li>
+				<li>
+					Add links to your profile that aren't your own pages, that lead to anything on this list,
+					or that mislead people about where they go. An admin can remove them.
+				</li>
+				<li>Pretend to be someone else in a way that misleads people.</li>
+				<li>Share what the law forbids, or what someone else owns, without permission.</li>
+				<li>Send spam, or try to break, overload or get around the limits of the app.</li>
+			</ul>
+		</PageSection>
+	</div>
 	<!-- The window that says a word was stopped links here. -->
 	<div id="words-we-stop">
 		<PageSection title="Words we stop">
@@ -140,54 +143,58 @@
 			{AGES.forum} or over.
 		</p>
 	</PageSection>
-	<PageSection title="Ask for something to be removed">
-		<p>
-			Anyone can ask, with or without an account. Use Report on a message, forum post, profile,
-			group, public game or Workshop item, or the button here, or write to <SupportEmail />. Say
-			what it is, where it is, what is wrong with it and how to reach you. Our admins read these.
-			Moderators can read reports about something in the app, but never your contact.
-		</p>
-		<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
-			>Report something</Button
-		>
-		<ul>
-			<li>
-				Intimate pictures or video shared without consent: we remove them, and any copies we know
-				of, within 48 hours of a valid request. For that, include your name as a signature, where
-				the picture is, a line saying you believe in good faith that the person in it did not agree
-				to it being shared, and how to reach you. Someone you trust can ask for you.
-			</li>
-			<li>
-				Work you own: say what the work is, where the copy is, and that you own it or act for the
-				owner.
-			</li>
-			<li>Anything else: a person reads each report and decides.</li>
-		</ul>
-		<p>
-			If someone is in danger, contact the emergency services first. Calls are not stored unless
-			someone chose to be recorded, and room chat only until the game ends (a week after it in a
-			slow game), so a report about them needs to say what happened.
-		</p>
-	</PageSection>
-	<PageSection title="What we may do">
-		<p>
-			When something breaks these terms, we may remove it, remove a username, rename or delete a
-			group, end a public listing, close a room, or suspend or close the account, depending on how
-			serious it is and whether it keeps happening. A person decides, never a program alone. We tell
-			you what we did and why when we have a way to reach you, unless the law stops us, and you can
-			answer with a report or by email if you think we got it wrong. We then look at it again. You
-			can also go to court.
-		</p>
-		<p>
-			One thing happens before a person looks: a forum post or reply that three people report as
-			harmful is hidden until one of us has looked at it. Then it comes back, or we delete it and
-			tell its writer why.
-		</p>
-		<p>
-			A Storyteller or a group's owner runs their own room or group: they can remove people from it
-			and set rules of their own.
-		</p>
-	</PageSection>
+	<div id="ask-for-removal">
+		<PageSection title="Ask for something to be removed">
+			<p>
+				Anyone can ask, with or without an account. Use Report on a message, forum post, profile,
+				group, public game or Workshop item, or the button here, or write to <SupportEmail />. Say
+				what it is, where it is, what is wrong with it and how to reach you. Our admins read these.
+				Moderators can read reports about something in the app, but never your contact.
+			</p>
+			<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
+				>Report something</Button
+			>
+			<ul>
+				<li>
+					Intimate pictures or video shared without consent: we remove them, and any copies we know
+					of, within 48 hours of a valid request. For that, include your name as a signature, where
+					the picture is, a line saying you believe in good faith that the person in it did not
+					agree to it being shared, and how to reach you. Someone you trust can ask for you.
+				</li>
+				<li>
+					Work you own: say what the work is, where the copy is, and that you own it or act for the
+					owner.
+				</li>
+				<li>Anything else: a person reads each report and decides.</li>
+			</ul>
+			<p>
+				If someone is in danger, contact the emergency services first. Calls are not stored unless
+				someone chose to be recorded, and room chat only until the game ends (a week after it in a
+				slow game), so a report about them needs to say what happened.
+			</p>
+		</PageSection>
+	</div>
+	<div id="what-we-may-do">
+		<PageSection title="What we may do">
+			<p>
+				When something breaks these terms, we may remove it, remove a username, rename or delete a
+				group, end a public listing, close a room, or suspend or close the account, depending on how
+				serious it is and whether it keeps happening. A person decides, never a program alone. We
+				tell you what we did and why when we have a way to reach you, unless the law stops us, and
+				you can answer with a report or by email if you think we got it wrong. We then look at it
+				again. You can also go to court.
+			</p>
+			<p>
+				One thing happens before a person looks: a forum post or reply that three people report as
+				harmful is hidden until one of us has looked at it. Then it comes back, or we delete it and
+				tell its writer why.
+			</p>
+			<p>
+				A Storyteller or a group's owner runs their own room or group: they can remove people from
+				it and set rules of their own.
+			</p>
+		</PageSection>
+	</div>
 	<PageSection title="What we can and can't promise">
 		<p>
 			The app is made by a very small team and offered as it is. It may stop working, change or lose

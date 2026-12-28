@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -37,6 +38,8 @@
 		/** Left out to only read them: accepted before. */
 		onAccept?: (rules: JoinRules | undefined) => void;
 		onCancel?: () => void;
+		/** Under the rules: where the others that apply are. */
+		more?: Snippet;
 	}
 
 	let {
@@ -50,7 +53,8 @@
 		busy = false,
 		acceptLabel,
 		onAccept,
-		onCancel
+		onCancel,
+		more
 	}: Props = $props();
 
 	const asks = $derived(!!rules || recorded || !!slow.slow);
@@ -83,6 +87,7 @@
 			</div>
 		{/if}
 		{#if rules}<JoinRulesView {rules} />{/if}
+		{@render more?.()}
 		{#if onAccept}
 			<ModalActions
 				onCancel={() => {

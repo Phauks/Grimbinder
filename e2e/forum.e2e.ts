@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { ForumThread } from '../src/lib/core/forum/forum.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { expectNothingCovered } from './occlusion.ts';
-import { forumEmail, member, sayAdult } from './forum-people.ts';
+import { forumEmail, mayWrite, member, sayAdult } from './forum-people.ts';
 import { goTo, menuAt } from './shell.ts';
 
 // The forum (Trevor, 2026-12-23: "A: In the app, one list"), for everyone signed in and old
@@ -42,6 +42,8 @@ test('someone starts a post, answers in it and marks what settled it', async ({ 
 	const form = page.getByRole('dialog', { name: 'New post' });
 	const rules = page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules).toContainText('Be kind.');
+	const terms = rules.getByTestId('forum-terms').getByRole('link');
+	await expect(terms).toHaveCount(4);
 	await rules.getByRole('button', { name: 'Accept' }).tap();
 	await expect(form.getByRole('button', { name: 'Post' })).toBeDisabled();
 	await form.getByLabel('Title').fill(title);
@@ -196,4 +198,27 @@ test('three people report a post, and it is hidden until an admin looks', async 
 	await sheet.getByRole('textbox', { name: 'What happened' }).fill('An insult.');
 	await sheet.getByRole('button', { name: 'Delete' }).tap();
 	await expect(page).toHaveURL(/\/forum$/);
+});
+
+test('each link under the forum rules opens the Terms at the section it names', async ({
+	page
+}) => {
+	await signIn(page, forumEmail());
+	await mayWrite(page);
+	await page.goto('/forum');
+	await page.getByRole('button', { name: 'Forum rules' }).tap();
+	const links = page.getByTestId('forum-terms').getByRole('link');
+	for (const [name, title] of [
+		['What isn’t allowed', 'What is not allowed'],
+		['Words we stop', 'Words we stop'],
+		['Ask for something to be removed', 'Ask for something to be removed'],
+		['What we may do', 'What we may do']
+	]) {
+		const link = links.filter({ hasText: name });
+		const [terms] = await Promise.all([page.waitForEvent('popup'), link.tap()]);
+		const heading = terms.getByRole('heading', { name: title, exact: true });
+		await expect(heading).toBeInViewport();
+		await terms.close();
+	}
+	await expect(page.getByRole('dialog', { name: 'Rules' })).toBeVisible();
 });
