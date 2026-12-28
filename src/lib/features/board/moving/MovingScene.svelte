@@ -5,6 +5,7 @@
 	import { useTask, useThrelte } from '@threlte/core';
 	import type { Layer } from '#lib/core/backgrounds/layers.ts';
 	import type { MovingMotion } from '#lib/core/backgrounds/motion.ts';
+	import type { SkyAsks } from '#lib/core/backgrounds/sky.ts';
 	import { provideClock } from './gl/clock.ts';
 	import SceneShot from './SceneShot.svelte';
 	import Layers from './scenes/Layers.svelte';
@@ -15,8 +16,10 @@
 		still: boolean;
 		paused: boolean;
 		onshot?: (url: string) => void;
+		/** A preview's asks for a strike or a shooting star now. */
+		asked?: SkyAsks;
 	}
-	let { layers, fps, still, paused, onshot }: Props = $props();
+	let { layers, fps, still, paused, onshot, asked }: Props = $props();
 	const hasShader = $derived(layers.some(({ kind }) => kind === 'shader'));
 
 	const clock = provideClock();
@@ -121,4 +124,4 @@
 </script>
 
 {#if onshot}<SceneShot {onshot} />{/if}
-<Layers {layers} />
+<Layers {layers} {asked} />

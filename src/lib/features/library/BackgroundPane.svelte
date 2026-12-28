@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { BackgroundFile } from '#lib/core/backgrounds/background-file.ts';
-	import BoardBackdrop from '#lib/features/board/BoardBackdrop.svelte';
+	import LayeredPreview from '#lib/features/board/LayeredPreview.svelte';
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { useBackground } from '#lib/features/board/use-background.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -52,7 +52,7 @@
 	}}
 >
 	<div class="backdrop" data-testid="library-background-preview">
-		<BoardBackdrop contained layers={background.scene.layers} />
+		<LayeredPreview layers={background.scene.layers} />
 	</div>
 </FilePane>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Component, ComponentProps } from 'svelte';
 	import { layersFallback, layersMove, type Layer } from '#lib/core/backgrounds/layers.ts';
+	import type { SkyAsks } from '#lib/core/backgrounds/sky.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 	import type MovingCanvasType from './MovingCanvas.svelte';
@@ -27,6 +28,8 @@
 		held?: boolean;
 		/** Told a picture of it each time it is drawn (LayerThumbs.svelte). */
 		onshot?: (url: string) => void;
+		/** A preview's asks for a strike or a shooting star now. */
+		asked?: SkyAsks;
 	}
 	let {
 		layers: given,
@@ -34,7 +37,8 @@
 		contained = false,
 		cover = false,
 		held = false,
-		onshot
+		onshot,
+		asked
 	}: Props = $props();
 
 	/** Without the shaders this device leaves out. */
@@ -90,7 +94,7 @@
 	aria-hidden="true"
 >
 	{#if MovingCanvas && layers.length}
-		<MovingCanvas {layers} fps={movingMotion.current.fps} {still} {paused} {onshot} />
+		<MovingCanvas {layers} fps={movingMotion.current.fps} {still} {paused} {onshot} {asked} />
 	{/if}
 </div>
 

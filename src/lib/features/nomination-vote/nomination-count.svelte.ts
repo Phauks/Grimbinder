@@ -19,10 +19,8 @@ import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { historyOf, tableState } from '#lib/features/room/table-state.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { Countdown } from './countdown.svelte.ts';
-import type { DialPress } from './vote-clock.ts';
+import { STEP_MS, type DialPress } from './vote-clock.ts';
 
-/** How long the clock hand rests on each player. */
-const STEP_MS = 1000;
 /** How long what came of a vote stays on the clock, unless it is closed or someone nominates. */
 const OUTCOME_MS = 8000;
 

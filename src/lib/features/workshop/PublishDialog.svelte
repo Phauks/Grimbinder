@@ -373,7 +373,6 @@
 			icon="fileGuide"
 			label={t('workshop.guide.title')}
 			href={resolve('/workshop/guide/[kind]', { kind })}
-			inApp
 		/>
 	{/snippet}
 	<div class="form">

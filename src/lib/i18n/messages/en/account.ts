@@ -29,7 +29,6 @@ export const account = {
 	'account.signIn.previewCode': 'Preview build: no email is sent. Your code is {code}.',
 	'account.signIn.checkEmail': 'Check your email. The code works for 10 minutes.',
 	'account.signIn.changeEmail': 'Change email',
-	'account.signIn.change': 'Change',
 	'account.signIn.resend': 'Send a new code',
 	'account.signIn.resendIn': 'New code in {time}',
 	'account.signIn.next': 'Next',
