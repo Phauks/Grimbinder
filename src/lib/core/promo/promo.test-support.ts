@@ -3,7 +3,7 @@ import type { PromoSettings } from './promo.ts';
 /** Settings an admin might send: a batch of 3 cards for a month of Pro. */
 export const promoSettings = (change: Partial<PromoSettings> = {}): PromoSettings => ({
 	name: 'Expo cards',
-	make: { kind: 'separate', start: 'EXPO', length: 12, count: 3 },
+	make: { kind: 'separate', count: 3 },
 	gives: [{ kind: 'pro', length: { n: 1, unit: 'month' }, starts: 'used', had: 'after' }],
 	choose: false,
 	uses: 1,

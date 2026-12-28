@@ -4,17 +4,13 @@
 	import { resolve } from '$app/paths';
 	import { ADULT_AGE } from '#lib/core/ages.ts';
 	import {
-		bareCode,
 		CARD_LOOKS,
 		CARD_SIZES,
 		MAX_PROMO_BUTTON,
 		MAX_PROMO_CODES,
 		MAX_PROMO_HEADING,
 		MAX_PROMO_MESSAGE,
-		MAX_PROMO_START,
-		PROMO_LENGTHS,
 		PROMO_WHO,
-		PROMO_WORD,
 		shownCode,
 		type PromoMakeRefusal
 	} from '#lib/core/promo/promo.ts';
@@ -48,7 +44,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import {
-		blankMake,
 		blankReward,
 		blankSettings,
 		dayOf,
@@ -117,7 +112,6 @@
 
 	const notMade = (why: PromoMakeRefusal): string =>
 		({
-			taken: t('codes.wrong.taken'),
 			group: t('codes.wrong.notYours'),
 			game: t('codes.wrong.game'),
 			item: t('codes.wrong.item')
@@ -140,7 +134,7 @@
 			await goto(resolve(`/codes#${editing ?? answer.made}`));
 		} catch (e) {
 			const why = refusalOf<PromoMakeRefusal>(e);
-			if (why) tab = why === 'taken' ? 'code' : 'gives';
+			if (why) tab = 'gives';
 			toast(t('codes.makeFailed'), why ? notMade(why) : errorMessage(e));
 		} finally {
 			busy = false;
@@ -180,15 +174,7 @@
 	};
 	const shown = $derived(s.gives.map(shownReward));
 	/** A code like the ones it will make, for the card. */
-	const sample = $derived.by(() => {
-		if (s.make.kind === 'shared') {
-			const word = s.make.word || 'MOONRISE';
-			return { code: word, shown: word };
-		}
-		const { start, length } = s.make;
-		const code = start + 'K7QM2XRD9FHTB4WN'.slice(0, length);
-		return { code, shown: shownCode(code, start) };
-	});
+	const SAMPLE = 'K7QM2XRD9FHT';
 	const got = $derived(
 		s.gives.map((reward, i) => (s.choose && i > 0 ? null : sampleResult(reward)))
 	);
@@ -209,7 +195,7 @@
 		{#if tab !== 'words'}
 			<div>
 				<h2>{t('codes.tab.card')}</h2>
-				<GiftCard card={s.card} code={sample.code} shown={sample.shown} until={s.until} />
+				<GiftCard card={s.card} code={SAMPLE} shown={shownCode(SAMPLE)} until={s.until} />
 			</div>
 		{/if}
 		<div>
@@ -283,32 +269,11 @@
 				]}
 				disabled={!!editing}
 				onChange={(kind) => {
-					if (kind !== s.make.kind) s.make = blankMake[kind]();
+					if (kind !== s.make.kind) s.make = kind === 'shared' ? { kind } : { kind, count: 50 };
 				}}
 			/>
 			{#if s.make.kind === 'separate'}
 				{@const make = s.make}
-				<div class="pair">
-					<TextField
-						label={t('codes.startsWith')}
-						bind:value={make.start}
-						filter={(text) => bareCode(text).replace(/[^A-Z0-9]/g, '')}
-						maxlength={MAX_PROMO_START}
-						disabled={!!editing}
-						plain
-					/>
-					<Select
-						label={t('codes.random')}
-						value={String(make.length)}
-						options={PROMO_LENGTHS.map((count) => ({
-							value: String(count),
-							label: t('codes.characters', { count })
-						}))}
-						disabled={!!editing}
-						onChange={(value) =>
-							(make.length = PROMO_LENGTHS.find((each) => String(each) === value) ?? 12)}
-					/>
-				</div>
 				<div class="pair">
 					<CountField
 						label={t('codes.howMany')}
@@ -324,15 +289,6 @@
 						onChange={(uses) => (s.uses = uses)}
 					/>
 				</div>
-			{:else}
-				<TextField
-					label={t('codes.code')}
-					bind:value={s.make.word}
-					filter={(text) => bareCode(text).replace(/[^A-Z0-9]/g, '')}
-					maxlength={PROMO_WORD.max}
-					disabled={!!editing}
-					plain
-				/>
 			{/if}
 		{:else if shownTab === 'limits'}
 			<Select

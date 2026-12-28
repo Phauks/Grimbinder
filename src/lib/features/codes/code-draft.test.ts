@@ -21,7 +21,7 @@ describe('a new code', () => {
 
 	it('says which tab has something to put right', () => {
 		expect(whatsWrong({ ...named, gives: [] })?.tab).toBe('gives');
-		expect(whatsWrong({ ...named, make: { kind: 'shared', word: 'ABC' } })?.tab).toBe('code');
+		expect(whatsWrong({ ...named, make: { kind: 'separate', count: 0 } })?.tab).toBe('code');
 		expect(whatsWrong({ ...named, until: named.from - 1 })?.tab).toBe('limits');
 		expect(whatsWrong({ ...named, who: 'group' })?.tab).toBe('limits');
 		const words = { ...named.words, link: 'Join us', path: 'https://elsewhere.example' };
@@ -35,10 +35,10 @@ describe('a new code', () => {
 		expect(whatsWrong({ ...named, until })).toBeUndefined();
 	});
 
-	it('starts from another code without its word or its past days', () => {
-		const old = promoSettings({ make: { kind: 'shared', word: 'MOONRISE' }, from: 5, until: 10 });
+	it('starts from another code without its past days', () => {
+		const old = promoSettings({ make: { kind: 'shared' }, from: 5, until: 10 });
 		const like = likeSettings(old, now);
-		expect(like.make).toEqual({ kind: 'shared', word: '' });
+		expect(like.make).toEqual({ kind: 'shared' });
 		expect(like.until).toBeNull();
 		expect(dayOf(like.from)).toBe('2026-12-27');
 		expect(like.gives).toEqual(old.gives);
@@ -46,11 +46,8 @@ describe('a new code', () => {
 });
 
 it('lists each code with its link', () => {
-	const settings = promoSettings({
-		make: { kind: 'separate', start: 'EXPO', length: 8, count: 1 }
-	});
-	const codes = [{ code: 'EXPOK7QM2XRD', used: 1 }];
-	expect(codeList({ codes, settings }, 'https://app.example', ['Code', 'Link', 'Used'])).toBe(
-		'Code,Link,Used\r\nEXPO K7QM 2XRD,https://app.example/code#EXPOK7QM2XRD,1\r\n'
+	const codes = [{ code: 'K7QM2XRD9FHT', used: 1 }];
+	expect(codeList({ codes }, 'https://app.example', ['Code', 'Link', 'Used'])).toBe(
+		'Code,Link,Used\r\nK7QM-2XRD-9FHT,https://app.example/code#K7QM2XRD9FHT,1\r\n'
 	);
 });

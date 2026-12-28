@@ -44,7 +44,7 @@
 			: t(`codes.state.${state}`);
 	}
 	const makeWords = ({ settings: { make } }: PromoSummary) =>
-		make.kind === 'shared' ? make.word : t('codes.count', { count: make.count });
+		make.kind === 'shared' ? t('codes.shared') : t('codes.count', { count: make.count });
 	const lastDay = ({ settings: { until } }: PromoSummary) =>
 		until === null ? t('codes.noEnd') : intl.date(until);
 

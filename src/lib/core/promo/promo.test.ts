@@ -15,20 +15,18 @@ const DAY = 24 * 60 * 60 * 1000;
 
 describe('a code as people type it', () => {
 	it('reads in any case, with spaces or dashes, and never as something else', () => {
-		expect(readCode(' expo k7qm-2xrd 9fht ')).toBe('EXPOK7QM2XRD9FHT');
+		expect(readCode(' k7qm-2xrd 9fht ')).toBe('K7QM2XRD9FHT');
 		for (const raw of ['', 'abcd', 'expo/k7qm', '<b>hello</b>', 'x'.repeat(40), 5, null])
 			expect(readCode(raw)).toBeUndefined();
 	});
 
-	it('shows in fours after what it starts with, and a shared word whole', () => {
-		expect(shownCode('EXPOK7QM2XRD9FHT', 'EXPO')).toBe('EXPO K7QM 2XRD 9FHT');
-		expect(shownCode('K7QM2XRD', '')).toBe('K7QM 2XRD');
-		expect(shownCode('MOONRISE')).toBe('MOONRISE');
+	it('shows in fours', () => {
+		expect(shownCode('K7QM2XRD9FHT')).toBe('K7QM-2XRD-9FHT');
 	});
 
 	it('goes in a link after the #, which no server is sent', () => {
-		const link = new URL(promoLink('https://example.com', 'MOONRISE'));
-		expect([link.pathname, link.search, link.hash]).toEqual(['/code', '', '#MOONRISE']);
+		const link = new URL(promoLink('https://example.com', 'K7QM2XRD9FHT'));
+		expect([link.pathname, link.search, link.hash]).toEqual(['/code', '', '#K7QM2XRD9FHT']);
 	});
 });
 
@@ -42,7 +40,7 @@ describe('an admin’s settings', () => {
 		['no name', { name: ' ' }],
 		['nothing to give', { gives: [] }],
 		['an end before its start', { from: 5, until: 5 }],
-		['a word that is too short', { make: { kind: 'shared', word: 'HEY' } as const }],
+		['no codes', { make: { kind: 'separate', count: 0 } as const }],
 		['nobody', { people: 0 }],
 		['a group’s members, with no group', { who: 'group' as const }]
 	])('are refused with %s', (_, change) => {
@@ -92,10 +90,8 @@ describe('how long a code works', () => {
 		expect(usesInAll(promoSettings())).toBe(3);
 		expect(usesInAll(promoSettings({ people: 2 }))).toBe(2);
 		expect(usesInAll(promoSettings({ uses: null }))).toBeNull();
-		const word = { kind: 'shared', word: 'MOONRISE' } as const;
-		expect(usesInAll(promoSettings({ make: word, uses: null, people: 50, perPerson: 2 }))).toBe(
-			100
-		);
+		const make = { kind: 'shared' } as const;
+		expect(usesInAll(promoSettings({ make, uses: null, people: 50, perPerson: 2 }))).toBe(100);
 	});
 
 	it('follows its dates, its switch and its uses', () => {
