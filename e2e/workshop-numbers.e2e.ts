@@ -48,7 +48,7 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 
 	await page.goto('/workshop/my-items');
 	await page.getByRole('button', { name: 'Your numbers' }).tap();
-	await expect(page).toHaveURL(/\/workshop\/mine\/numbers$/);
+	await expect(page).toHaveURL(/\/workshop\/my-items\/your-numbers$/);
 	await expect(numbers.getByTestId('workshop-numbers-items')).toContainText('Counted Script');
 	// Its row shows it alone, by version; the drop-down goes back to them all.
 	await numbers.getByRole('button', { name: 'Counted Script' }).tap();
