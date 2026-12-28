@@ -9,6 +9,9 @@ import { openPlayers, playerRow } from './players.ts';
 import { menuAt, goTo } from './shell.ts';
 import { openTab } from './tabs.ts';
 
+const DOT =
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>';
+
 // The Support page (plan M196; Trevor, 2026-12-24). Admins only until everything it
 // promises works (core/payments/support.ts `SUPPORT_OPEN`).
 
@@ -93,6 +96,11 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 		await page.getByText('Picture on the Credits page', { exact: true }).click();
 	}
 	await expect(pictured).toBeChecked();
+	// The check of pictures isn't running locally, and one it can't look at stays hidden, so the
+	// picture itself is stood in for; what the server sends is checked in worker/payments.
+	await page.route(`**${CREDITS_API}/picture/**`, (route) =>
+		route.fulfill({ contentType: 'image/svg+xml', body: DOT })
+	);
 	await page.goto('/credits');
 	const own = page.getByRole('main').getByRole('listitem').filter({ hasText: shown });
 	await expect(own).toBeVisible();
@@ -125,23 +133,20 @@ test('Pro members’ pictures drift past, or are scrolled by hand with animation
 	const pro = Array.from({ length: 24 }, (_, i) => `${CREDITS_API}/picture/member-${i}/1`);
 	await page.route(`**${CREDITS_API}`, (route) => route.fulfill({ json: { supporters: [], pro } }));
 	await page.route(`**${CREDITS_API}/picture/**`, (route) =>
-		route.fulfill({
-			contentType: 'image/svg+xml',
-			body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></svg>'
-		})
+		route.fulfill({ contentType: 'image/svg+xml', body: DOT })
 	);
 	await page.goto('/account');
-	await signIn(page, listedAdmin(testInfo, 40));
+	await signIn(page, listedAdmin(testInfo, 34));
 	await page.goto('/credits');
 	const gallery = page.getByTestId('pro-gallery');
-	await expect(gallery.locator('img')).toHaveCount(24);
+	await expect(gallery.locator('img:visible')).toHaveCount(24);
 	// Longer than the screen, and only the row scrolls sideways.
 	expect(await gallery.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
 	expect(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth)).toBe(true);
 
 	await withMotion(page);
 	// A second copy follows the first, so it never runs out.
-	await expect(gallery.locator('img')).toHaveCount(48);
+	await expect(gallery.locator('img:visible')).toHaveCount(48);
 	const state = () =>
 		gallery.evaluate((row) => getComputedStyle(row.firstElementChild!).animationPlayState);
 	expect(await state()).toBe('running');

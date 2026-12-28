@@ -30,6 +30,7 @@ import { deleteAccount } from '../account/delete.ts';
 import { accountExport } from '../account/export.ts';
 import { userStub } from '../account/objects.ts';
 import { ADMIN_EMAIL, Device, goPro, signedIn, testEnv } from '../testing/client.ts';
+import { FAIL_MARK, HELD_MARK } from '../testing/picture-checker.ts';
 import { PracticePayments } from './adapters/practice.ts';
 
 let made = 0;
@@ -335,8 +336,8 @@ describe('pictures on the Credits page', () => {
 		(await page()).supporters.find((each) => each.name === name);
 
 	let uploads = 0;
-	async function upload(person: Device): Promise<void> {
-		const text = JSON.stringify({ picture: PNG });
+	async function upload(person: Device, image = PNG): Promise<void> {
+		const text = JSON.stringify({ picture: image });
 		const body = { ref: 'picture:player', type: 'application/json', text };
 		const id = `credits-picture-${++uploads}`;
 		const kept = await person.put(`/api/account/docs/media/${id}`, { baseRev: 0, body });
@@ -362,6 +363,19 @@ describe('pictures on the Credits page', () => {
 
 		expect((await show(person, false)).status).toBe(200);
 		expect(await named('Pictured')).toEqual({ name: 'Pictured' });
+		expect((await reader.get(picture!)).status).toBe(404);
+	});
+
+	it.each([
+		['Held Back', HELD_MARK],
+		['Not Looked At', FAIL_MARK]
+	])('waits for the check to pass it: %s', async (name, mark) => {
+		const person = await adult();
+		await giveOnce(person, 500);
+		await person.post(CREDITS_NAME_API, { name });
+		await upload(person, `data:image/png;base64,${btoa(`\x89PNG\r\n\x1a\n${mark}`)}`);
+		await show(person, true);
+		const { picture } = (await named(name))!;
 		expect((await reader.get(picture!)).status).toBe(404);
 	});
 
