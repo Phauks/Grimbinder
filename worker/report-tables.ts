@@ -43,6 +43,8 @@ export function reportTables(sql: SqlStorage): void {
 	add('draft');
 	// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
 	add('closed_at', 'INTEGER');
+	// A moderator sent it on to the admins.
+	add('for_admins', 'INTEGER');
 	// The app's own id (outbox.svelte.ts): one resent after a dropped connection is stored once.
 	add('send_id');
 	sql.exec(

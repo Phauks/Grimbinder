@@ -97,7 +97,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		},
 		creditsName: creditsName ?? null,
 		// Without who gave it.
-		teamRole: role ? { role: role.role, at: role.at } : null,
+		teamRole: role ? { role: role.role, at: role.at, agreed: role.agreed } : null,
 		/** What it used each month, as admins see it (usage/book.ts). */
 		usage: usage ?? [],
 		planPeople: account.planPeople.map(({ id, at }) => ({ username: names.get(id)!, at })),

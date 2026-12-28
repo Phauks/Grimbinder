@@ -1,12 +1,12 @@
 /**
  * Who runs the site, kept in the directory (objects/directory.ts). The OWNER_EMAILS setting names
- * the owners; the admins they choose are a list here, by account, so one who changes their email
- * stays one. Until an owner is named, the addresses in ADMIN_EMAILS are the admins, as before the
+ * the owners; the admins and moderators chosen in the app are a list here, by account, so one who
+ * changes their email stays one. Until an owner is named, the addresses in ADMIN_EMAILS are the admins, as before the
  * list. From then on each of those is put on the list once and the setting counts no more for it,
  * so removing them in the app lasts and nobody has to be typed again.
  */
 import { normaliseEmail } from '../../../src/lib/core/protocol/account/account-protocol.ts';
-import type { TeamRole } from '../../../src/lib/core/protocol/admin/team-protocol.ts';
+import type { GivenRole, TeamRole } from '../../../src/lib/core/protocol/admin/team-protocol.ts';
 import { sha256 } from '../crypto.ts';
 
 /** The two settings, each a comma-separated list of sign-in emails. */
@@ -15,11 +15,13 @@ export interface TeamSettings {
 	ADMIN_EMAILS?: string;
 }
 
-/** What the list keeps about one account. `by` is the owner's account: none for the settings', null once erased. */
+/** What the list keeps about one account. `by` is whose account gave it: none for the settings', null once erased. */
 export interface TeamEntry {
-	role: Exclude<TeamRole, 'owner'>;
+	role: GivenRole;
 	by?: string | null;
 	at: number;
+	/** Their yes to the rules: which wording, and when. */
+	agreed?: { rules: number; at: number };
 }
 
 interface NamedAddress {

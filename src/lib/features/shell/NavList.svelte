@@ -50,9 +50,9 @@
 
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
-	// Admin shows before an admin's second step is entered too: its pages then ask for it.
+	// Admin, or Moderate, shows before the account's second step is entered too: its pages then ask for it.
 	const groups = $derived(
-		menuGroups(account.admin || !!account.secondStep, {
+		menuGroups(account.adminAccount ? 'admin' : account.moderator && 'moderator', {
 			plans: PLANS_OPEN,
 			support: SUPPORT_OPEN,
 			forum: FORUM_OPEN,

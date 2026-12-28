@@ -69,6 +69,15 @@ export class AccountDirectory extends DurableObject<AccountEnv & TeamSettings> {
 		return this.#team({}).entry(id);
 	}
 
+	/** An admin or a moderator said yes to the rules; false when they aren't on the list any more. */
+	async agreed(id: string, yes: NonNullable<TeamEntry['agreed']>): Promise<boolean> {
+		const team = this.#team({});
+		const entry = await team.entry(id);
+		if (!entry) return false;
+		await team.give(id, { ...entry, agreed: yes });
+		return true;
+	}
+
 	async endRole(id: string): Promise<boolean> {
 		return this.#team({}).end(id);
 	}

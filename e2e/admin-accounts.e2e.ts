@@ -406,7 +406,7 @@ test('an admin sets up a second step, and a new sign-in enters it before the adm
 	const email = listedAdmin(testInfo, 10 + testInfo.retry);
 	await signIn(page, email);
 	const status = page.getByTestId('account-second-step');
-	await expect(status).toHaveText('Not set up. Admin pages need it.');
+	await expect(status).toHaveText('Not set up. Your role needs it.');
 	await page.getByRole('button', { name: 'Set up', exact: true }).tap();
 	const dialog = page.getByRole('dialog', { name: 'Second step' });
 	await expect(

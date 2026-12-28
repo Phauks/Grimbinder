@@ -62,6 +62,7 @@ export const account = {
 	'account.you.password': 'Password',
 	'account.you.type': 'Account type',
 	'account.you.typeAdmin': 'Admin, {plan}',
+	'account.you.typeModerator': 'Moderator, {plan}',
 	'account.you.passwordSet': 'Set',
 	'account.password.title': 'Set password',
 	'account.password.label': 'New password',
@@ -115,9 +116,9 @@ export const account = {
 	'account.identity.declined': 'Nothing was changed.',
 	// An admin's second step at sign-in (Trevor, 2026-12-22).
 	'account.step.title': 'Second step',
-	'account.step.setUpFirst': 'Set up your second step to open the admin pages.',
-	'account.step.enterFirst': 'Enter your second step to open the admin pages.',
-	'account.step.notSetUp': 'Not set up. Admin pages need it.',
+	'account.step.setUpFirst': 'Set up your second step to open this page.',
+	'account.step.enterFirst': 'Enter your second step to open this page.',
+	'account.step.notSetUp': 'Not set up. Your role needs it.',
 	'account.step.notEntered': 'Not entered on this device yet',
 	'account.step.on': 'On, with an authenticator app',
 	'account.step.setUp': 'Set up',
@@ -157,6 +158,7 @@ export const account = {
 		'Live streams are for adults, because anyone can watch one and what goes out can’t be taken back.',
 	'account.adult.forum': 'You’ll be reading and writing with people you don’t know.',
 	'account.adult.publicRulings': "You'll be asking and answering people you don't know.",
+	'account.adult.moderator': "You'll read what people report, some of it upsetting.",
 	'account.adult.helper': "The companies behind the Helper's AI ask for this.",
 	'account.adult.pro': 'Paying for Pro is a contract.',
 	'account.adult.code': 'This code is for adults only.',
@@ -417,10 +419,12 @@ export const account = {
 	'account.notice.delete-postText': "Nobody can see it now. Other people's replies will stay.",
 	'account.notice.put-back': 'What you wrote in the forum is back',
 	'account.notice.put-backText':
-		'People reported it, so it was hidden. An admin looked and found nothing against our rules.',
+		'People reported it, so it was hidden. We looked and found nothing against our rules.',
+	'account.notice.hide-item': 'We hid something of yours in the Workshop',
+	'account.notice.hide-itemText': 'Only you can see it now.',
 	'account.notice.hidden': 'Something you wrote in the forum is hidden',
 	'account.notice.hiddenText':
-		'{count} people reported it, so only you and the admins see it. We’ll tell you what an admin decides.',
+		'{count} people reported it, so only you and our team see it. We’ll tell you what we decide.',
 	'account.notice.delete-recordingText':
 		"Nobody can play it any more. If you downloaded a copy, please delete it and don't share it.",
 	'account.notice.end-listing': 'We took your game off Public games',

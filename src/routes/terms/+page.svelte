@@ -144,8 +144,8 @@
 		<p>
 			Anyone can ask, with or without an account. Use Report on a message, forum post, profile,
 			group, public game or Workshop item, or the button here, or write to <SupportEmail />. Say
-			what it is, where it is, what is wrong with it and how to reach you. Only the site's admins
-			can read these.
+			what it is, where it is, what is wrong with it and how to reach you. Our admins read these.
+			Moderators can read reports about something in the app, but never your contact.
 		</p>
 		<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
 			>Report something</Button

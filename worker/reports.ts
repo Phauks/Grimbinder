@@ -22,7 +22,8 @@ import { reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { reportedPost } from '../src/lib/core/forum/forum.ts';
 import { emailAdmins } from './admin-emails.ts';
-import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
+import { adminSignInTrusted, roleRights, type AdminsEnv } from './admins.ts';
+import { forModerator, moderatorReads } from './moderator-view.ts';
 import { forum } from './forum/api.ts';
 import { friendGroup } from './friends/groups.ts';
 import { mayReadForum } from './forum/routes.ts';
@@ -75,6 +76,20 @@ async function subject(
 	};
 }
 
+/** The same for a moderator: of an account, its username and whether it is closed. */
+function nameOnly({ account, ...about }: ReportSubject): ReportSubject {
+	return {
+		...about,
+		id: about.kind === 'account' ? '' : about.id,
+		...(account && {
+			account: {
+				...(account.username && { username: account.username }),
+				...(account.closed && { closed: true as const })
+			}
+		})
+	};
+}
+
 /** Emails the admins about a new report only they read; the report is kept whether or not it goes. */
 export async function tellAdmins(
 	env: ReportsEnv,
@@ -100,15 +115,29 @@ export async function tellAdmins(
 async function reportList(
 	env: ReportsEnv,
 	box: DurableObjectStub<ReportBox>,
-	reader: { userId?: string; admin: boolean; ownTrusted: boolean }
+	reader: { userId: string; admin: boolean; moderator?: boolean; ownTrusted: boolean }
 ): Promise<ReportList> {
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
-	const all = await box.list(!reader.admin, true, true, reader.admin);
-	for (const stored of all) {
-		const { userId, about, ...rest } = stored;
+	const triages = reader.admin || reader.moderator === true;
+	const all = await box.list(!triages, true, true, triages);
+	const moderated = reader.moderator && (await moderatorReads(env, all, reader.userId)).readable;
+	for (const each of all) {
+		const own = each.userId !== undefined && each.userId === reader.userId;
+		// Without its sender from here on, so nothing below can name them.
+		const theirs = !!moderated && moderated.has(each.id);
+		const stored = theirs ? forModerator(each) : each;
+		const { userId, about, message, forAdmins, ...rest } = stored;
+		// It names the chat it was in.
+		delete rest.words;
 		const report: Report = rest;
-		const own = userId !== undefined && userId === reader.userId;
+		if (message && (reader.admin || theirs)) report.message = message;
+		if (forAdmins && reader.admin) report.forAdmins = true;
+		if (theirs) {
+			if (about) report.about = nameOnly(await subject(env, about, stored, all));
+			reports.push(report);
+			continue;
+		}
 		if ((!reader.admin && !own) || !PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
 			if (!names.has(userId)) {
@@ -125,10 +154,10 @@ async function reportList(
 			delete report.hasScript;
 			delete report.hasGame;
 		}
-		if (about) report.about = await subject(env, about, stored, all);
+		if (about && reader.admin) report.about = await subject(env, about, stored, all);
 		reports.push(report);
 	}
-	return { reports, admin: reader.admin };
+	return { reports, admin: reader.admin, ...(reader.moderator && { moderator: true }) };
 }
 
 /** Cookie-signed changes must come from our own pages with a JSON body (as account/routes.ts). */
@@ -221,7 +250,7 @@ export async function handleReports(
 	// account only. Answers 404 otherwise, so the routes don't advertise themselves.
 	const auth = await getUser(request, env);
 	if (!auth) return text('Not found', 404);
-	const admin = await isAdmin(env, url, auth);
+	const { admin, moderator } = await roleRights(env, url, auth);
 	const scriptId = parseReportScriptPath(url.pathname);
 	if (scriptId !== undefined && request.method === 'GET') {
 		// Like the rest of what it was sent with: for the admins and its sender. A data Worker
@@ -250,9 +279,13 @@ export async function handleReports(
 	}
 	if (!admin && url.pathname === REPORTS_API && request.method === 'GET') {
 		const ownTrusted = adminSignInTrusted(env, url);
-		return Response.json(await reportList(env, box, { userId: auth.userId, admin, ownTrusted }), {
-			headers: noStore
-		});
+		const reader = {
+			userId: auth.userId,
+			admin: false,
+			moderator: moderator === 'ready',
+			ownTrusted
+		};
+		return Response.json(await reportList(env, box, reader), { headers: noStore });
 	}
 	if (!admin) return text('Not found', 404);
 	const draftId = parseReportDraftPath(url.pathname);

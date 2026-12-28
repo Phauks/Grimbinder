@@ -65,7 +65,7 @@ describe('navigation', () => {
 
 	it('opens the menu on the section of the page (Trevor, 2026-12-23)', () => {
 		const closed = { plans: false, support: false, forum: false, discord: false };
-		const groups = menuGroups(false, closed);
+		const groups = menuGroups(undefined, closed);
 		expect(sectionOf(groups, '/')).toBe('games');
 		expect(sectionOf(groups, '/library')).toBe('workshop');
 		expect(sectionOf(groups, '/workshop/abc123')).toBe('workshop');
@@ -78,14 +78,22 @@ describe('navigation', () => {
 		// Pages the menu doesn't list open it on Play.
 		expect(sectionOf(groups, '/sheet/tb/chef')).toBe('games');
 		expect(sectionOf(groups, '/reports')).toBe('games');
-		expect(sectionOf(menuGroups(true, closed), '/reports')).toBe('admin');
+		expect(sectionOf(menuGroups('admin', closed), '/reports')).toBe('admin');
+		// All a moderator has of it (Trevor, 2026-12-27).
+		const moderates = menuGroups('moderator', closed);
+		expect(sectionOf(moderates, '/reports')).toBe('moderate');
+		expect(moderates.at(-1)![0].items.map((item) => item.id)).toEqual(['reports']);
+		expect(sectionOf(moderates, '/accounts')).toBe('games');
 	});
 
 	it('sets Admin apart by a line, as You is from Create (Trevor, 2026-12-25)', () => {
 		const rail = (admin: boolean) =>
-			menuGroups(admin, { plans: false, support: false, forum: false, discord: false }).map(
-				(group) => group.map((section) => section.id)
-			);
+			menuGroups(admin ? 'admin' : undefined, {
+				plans: false,
+				support: false,
+				forum: false,
+				discord: false
+			}).map((group) => group.map((section) => section.id));
 		expect(rail(true)).toEqual([
 			['games', 'workshop', 'build'],
 			['social', 'you', 'help', 'app', 'legal'],
@@ -100,7 +108,12 @@ describe('navigation', () => {
 
 	it('shows Admin to admins alone, with what isn’t open yet in it until it opens to everyone', () => {
 		const ids = (admin: boolean, open: boolean, section: string) =>
-			menuGroups(admin, { plans: open, support: open, forum: open, discord: open })
+			menuGroups(admin ? 'admin' : undefined, {
+				plans: open,
+				support: open,
+				forum: open,
+				discord: open
+			})
 				.flat()
 				.find((s) => s.id === section)
 				?.items.map((item) => item.id);

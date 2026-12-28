@@ -9,6 +9,7 @@ import { isPlaceOf } from '#lib/ui/storage-slot.ts';
 import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi, callAs } from './account-api.ts';
 import { ACCOUNT_CHANNEL } from '#lib/core/protocol/account/account-protocol.ts';
+import type { ModeratorState } from '#lib/core/protocol/admin/moderator-protocol.ts';
 import type {
 	AccountUser,
 	EmailDelivery,
@@ -24,6 +25,8 @@ let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
 let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
+let moderator = $state<ModeratorState | undefined>(undefined);
+let agrees = $state(false);
 /** Other accounts signed in on this device. */
 let others = $state(0);
 /** What this page has stored is this account's (storage-slot.ts). */
@@ -51,6 +54,8 @@ function apply(info: SessionInfo): void {
 	admin = user !== undefined && info.admin === true;
 	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
+	moderator = user && info.moderator;
+	agrees = user !== undefined && info.agrees === true;
 	if (info.others !== undefined) others = info.others;
 	// The Features page's frame shares this device's storage but plays a made-up account, which
 	// never takes a place here: nothing stored is joined to it, synced or fetched.
@@ -94,7 +99,23 @@ export const account = {
 	get pro(): boolean {
 		return pro;
 	},
-	/** What an admin's account has left to do on this device; undefined for other accounts. */
+	/** On a moderator's account, what is left to do before reading reports; else undefined. */
+	get moderator(): ModeratorState | undefined {
+		return moderator;
+	},
+	/** Whether an admin or a moderator has yet to say they are 18 or over and agree to the rules. */
+	get mustAgree(): boolean {
+		return agrees || moderator === 'agree';
+	},
+	/** Whether a moderator, or an admin chosen in the app, has a step left before any report. */
+	get waits(): boolean {
+		return agrees || moderator === 'agree' || moderator === 'step';
+	},
+	/** Whether it is an admin's, also before this device passed the second step. */
+	get adminAccount(): boolean {
+		return admin || (secondStep !== undefined && moderator === undefined);
+	},
+	/** What an admin's or a moderator's account has left to do on this device; undefined for others. */
 	get secondStep(): SecondStep | undefined {
 		return secondStep;
 	},

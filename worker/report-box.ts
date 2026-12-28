@@ -19,7 +19,6 @@ import {
 import type { StoredLogLine } from '../src/lib/core/protocol/admin/act-protocol.ts';
 import type { AccountReport } from '../src/lib/core/protocol/account/admin-accounts-protocol.ts';
 import type { ReportRule } from '../src/lib/core/protocol/reports/report-rules.ts';
-import { normaliseEmail } from '../src/lib/core/protocol/account/account-protocol.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import type { ForumWriter } from '../src/lib/core/forum/forum.ts';
 import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
@@ -41,8 +40,6 @@ import { remote, type DataBinding } from './shared-data.ts';
 export interface ReportBoxEnv {
 	REPORTS: DurableObjectNamespace<ReportBox>;
 	DATA?: DataBinding;
-	/** Only for `ReportBox.isAdmin`; the team list reads it (account/objects/team.ts). */
-	ADMIN_EMAILS?: string;
 	/** Where reports are copied every night; only the shared data Worker binds it. */
 	COPIES?: R2Bucket;
 }
@@ -73,6 +70,7 @@ interface Row extends Record<string, SqlStorageValue> {
 	about: string | null;
 	rule: string | null;
 	post: number | null;
+	for_admins: number | null;
 }
 
 /** What a report is about, as it was when the report came (report-about.ts). */
@@ -87,6 +85,10 @@ export type StoredReport = Omit<Report, 'about'> & {
 	about?: StoredAbout;
 	/** The forum post it was sent with, which has its words (requests.ts). */
 	post?: number;
+	/** Which words it is about, the same for every report of them; with `withMessages`. */
+	words?: string;
+	/** A moderator sent it to the admins, so no moderator sees it. */
+	forAdmins?: true;
 };
 
 /** An account that is gone is no longer named in what a report is about. */
@@ -295,7 +297,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
 				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game,
-				 message, about, rule, post
+				 message, about, rule, post, for_admins
 				 FROM reports ${where} ORDER BY id DESC`,
 				...values
 			)
@@ -320,6 +322,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withMessages && row.message) {
 					const { text, deleted, ...ref } = JSON.parse(row.message) as ReportedMessage;
 					const about = reportedThing(ref);
+					report.words = `${ref.chat}/${ref.line}`;
 					report.message = {
 						text,
 						...(deleted ? { deleted } : {}),
@@ -329,6 +332,7 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withMessages && row.about) report.about = JSON.parse(row.about) as StoredAbout;
 				if (row.user_id !== null) report.userId = row.user_id;
 				if (row.post !== null) report.post = row.post;
+				if (row.for_admins) report.forAdmins = true;
 				return report;
 			});
 	}
@@ -398,6 +402,15 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				...(report.about && { about: report.about })
 			}
 		);
+	}
+
+	/** From now on only the admins see it. */
+	async sendToAdmins(id: number): Promise<void> {
+		this.sql.exec('UPDATE reports SET for_admins = 1 WHERE id = ?', id);
+	}
+
+	async takeSuspension(moderator: string, now: number): Promise<turns.SuspensionTurn> {
+		return turns.takeSuspension(this.sql, moderator, now);
 	}
 
 	/** The open reports about the same words, the same group, or an item or recording (open-reports.ts). */
@@ -716,16 +729,6 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			'reports',
 			rows.filter((row) => ids.includes(Number(row.id)))
 		);
-	}
-
-	/**
-	 * Asked only by the app from before the team list, which runs for a minute beside a newer data
-	 * Worker while a release arrives. Goes with the next release.
-	 */
-	async isAdmin(email: string): Promise<boolean> {
-		const wanted = normaliseEmail(email);
-		const listed = (this.env.ADMIN_EMAILS ?? '').split(',').map(normaliseEmail);
-		return !!wanted && listed.includes(wanted);
 	}
 }
 

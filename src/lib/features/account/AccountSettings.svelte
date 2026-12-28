@@ -262,7 +262,8 @@
 	/** Its plan, and until when if that was given to it free. */
 	function typeOf(given: GivenPlan | undefined): string {
 		const type = accountType({
-			admin: account.admin || account.secondStep !== undefined,
+			admin: account.adminAccount,
+			moderator: account.moderator !== undefined,
 			pro: account.pro
 		});
 		return given ? t('plans.given.type', { type, howLong: givenWords(given) }) : type;
