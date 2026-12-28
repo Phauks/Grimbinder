@@ -129,7 +129,7 @@ test('an admin makes an admin key apart from other keys, and the admin log has i
 	await make.tap();
 
 	const made = page.getByRole('dialog', { name });
-	await expect(made).toContainText('It skips your second step');
+	await expect(made).toContainText('It skips 2-Factor Authentication');
 	await expect(made).toContainText("Don't pass it to another company");
 	await made.getByRole('button', { name: 'Done' }).tap();
 	const card = page.getByTestId('key-card').filter({ hasText: name });
