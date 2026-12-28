@@ -65,7 +65,7 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	await chooseCustom(page);
 	await expect(list(page)).toContainText('No scripts');
 	expect(await top()).toBeCloseTo(before, 0);
-	for (const name of ['Upload File', 'Take a Photo', 'Find scripts online']) {
+	for (const name of ['Upload File', 'Take a Photo', 'Find scripts']) {
 		const size = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
 		expect(size.width).toBeGreaterThanOrEqual(43.5);
 		expect(size.height).toBeGreaterThanOrEqual(43.5);

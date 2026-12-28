@@ -64,13 +64,16 @@
 		term?: string;
 		/** Whether the Workshop's scripts are searched, beside the Library's connectors. */
 		workshop?: boolean;
+		/** Searches this connector alone, by its item. */
+		only?: string;
 	}
 
 	let {
 		onchoose,
 		busy = $bindable(false),
 		term = $bindable(''),
-		workshop = true
+		workshop = true,
+		only
 	}: Props = $props();
 
 	/** The row tapped; undefined shows the most recently saved script. */
@@ -113,10 +116,10 @@
 	// The search box and sources (`ScriptSources`) live on the page's bar.
 	const search = new ScriptSearch({
 		get workshop() {
-			return workshop;
+			return workshop && !only;
 		},
 		get connectors() {
-			return libraryConnectors.on;
+			return only ? libraryConnectors.list.filter((c) => c.item === only) : libraryConnectors.on;
 		},
 		get term() {
 			return term;

@@ -5,9 +5,9 @@
 	import { libraryConnectors } from './library-connectors.svelte.ts';
 
 	/**
-	 * The script sites people can add, each a Workshop connector with its own Add button: Search's
-	 * empty list, and "Add a script site" in Choose a script (Trevor, 2026-12-24, picked "A:
-	 * Offered in the list"). No site is built in, so this is how the first one is found.
+	 * The script sites people can add, each a Workshop connector with its own Add button, on
+	 * Search's empty list (Trevor, 2026-12-24, picked "A: Offered in the list"). No site is built
+	 * in, so this is how the first one is found.
 	 */
 
 	const added = $derived(new Set(libraryConnectors.list.map((c) => c.item)));

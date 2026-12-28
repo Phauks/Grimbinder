@@ -8,6 +8,7 @@
 	import ImportBoxLater from '#lib/features/scripts/ImportBoxLater.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
@@ -280,12 +281,7 @@
 	// The chosen script's source page opens from here (Trevor, 2026-10-22).
 	const shownSource = $derived(chosen?.source);
 	let sheetOpen = $state(false);
-	/** Custom lists this device's scripts itself, so its search starts online. */
-	let sheetOnline = $state(false);
-	function findScripts(online: boolean) {
-		sheetOnline = online;
-		sheetOpen = true;
-	}
+	const findScripts = () => (sheetOpen = true);
 	function picked(choice: ScriptChoice) {
 		pickedCollection = undefined;
 		onChange(choice);
@@ -301,7 +297,7 @@
 		action={{
 			value: '__find__',
 			label: t('modes.collection.findMore'),
-			run: () => findScripts(false)
+			run: findScripts
 		}}
 		testid="script-collection"
 	/>
@@ -348,12 +344,11 @@
 					disabled={importing}
 					onclick={() => importer?.takePhoto()}
 				/>
-				<IconButton
-					icon="search"
-					label={t('modes.scriptSide.online')}
-					aria-haspopup="dialog"
-					onclick={() => findScripts(true)}
-				/>
+				<span class="find">
+					<Button icon="search" aria-haspopup="dialog" onclick={findScripts}>
+						{t('modes.scriptSide.online')}
+					</Button>
+				</span>
 			</div>
 		{:else}
 			{@render collectionSelect()}
@@ -426,7 +421,6 @@
 	load={() => import('./ScriptChooser.svelte')}
 	bind:open={sheetOpen}
 	{value}
-	online={sheetOnline}
 	onpick={picked}
 	{onimported}
 />
@@ -453,7 +447,7 @@
 		--choice-list-height: calc(4.5 * (var(--tap-target) + 1px));
 		min-width: 0;
 	}
-	/* In the Collection drop-down's place and height: the field, then three icon buttons. */
+	/* In the Collection drop-down's place and height: the field, two icon buttons, Find scripts. */
 	.import {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) repeat(3, auto);
