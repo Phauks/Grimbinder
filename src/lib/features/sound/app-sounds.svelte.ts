@@ -1,10 +1,5 @@
 import { page } from '$app/state';
-import {
-	boardSound,
-	boardSoundUrl,
-	isMadeSound,
-	type AppMoment
-} from '#lib/core/sound/soundboard.ts';
+import { isMadeSound, type AppMoment } from '#lib/core/sound/soundboard.ts';
 import { APP_NOTIFIED } from '#lib/core/sync/invite-push.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -41,8 +36,7 @@ async function play(moment: AppMoment): Promise<void> {
 	const volume = preferences.current.soundVolume;
 	if (!id || volume <= 0 || !outsideGame() || soundPacks.skipped(id)) return;
 	if (isMadeSound(id)) return playSound(id, volume, { claim: false });
-	const built = boardSound(id);
-	const url = soundPacks.sound(id)?.sound.audio ?? (built && boardSoundUrl(built));
+	const url = soundPacks.sound(id)?.sound.audio;
 	const ctx = audio();
 	if (!url || !ctx) return;
 	unlockSound();

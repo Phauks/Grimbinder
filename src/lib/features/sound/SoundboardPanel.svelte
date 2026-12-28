@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
+	import { MADE_SOUNDS } from '#lib/core/sound/soundboard.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -16,7 +16,7 @@
 	 * set in Settings > Sound, so this is for a sound the Storyteller wants now.
 	 */
 
-	let chosen = $state(BOARD_SOUNDS[0].id);
+	let chosen = $state<string>(MADE_SOUNDS[0]);
 	const playing = $derived(soundboard.isPlaying(chosen) && !soundboard.paused);
 	const pausable = $derived(
 		soundboard.paused ||

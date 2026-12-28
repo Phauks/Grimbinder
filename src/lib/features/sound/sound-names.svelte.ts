@@ -1,6 +1,5 @@
 import {
-	boardSound,
-	GAME_SOUNDS,
+	MADE_SOUNDS,
 	isMadeSound,
 	isSoundMoment,
 	type MomentGroup,
@@ -22,7 +21,7 @@ export function soundName(id: string): string {
 			? t('settings.packSound', { pack: found.pack.name, sound: found.sound.name })
 			: t('settings.packGone');
 	}
-	return boardSound(id)?.name ?? id;
+	return id;
 }
 
 /**
@@ -33,7 +32,7 @@ export function soundOptions(withNone: boolean): { value: string; label: string 
 	const packed = soundPacks.packs.flatMap((pack) =>
 		pack.sounds.map((sound) => packSoundId(pack.id, sound.id))
 	);
-	return [...(withNone ? ['none'] : []), ...GAME_SOUNDS, ...packed].map((value) => ({
+	return [...(withNone ? ['none'] : []), ...MADE_SOUNDS, ...packed].map((value) => ({
 		value,
 		label: soundName(value)
 	}));

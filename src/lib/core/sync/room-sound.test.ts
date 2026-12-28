@@ -72,11 +72,15 @@ describe('parsePublicSound', () => {
 		expect(
 			parsePublicSound({
 				on: 'phones',
-				ambience: { id: 'night-meadow', level: 3 },
+				ambience: { id: 'pack:harbour:night', level: 3 },
 				timerSound: 'bell',
 				extra: true
 			})
-		).toEqual({ on: 'phones', ambience: { id: 'night-meadow', level: 1 }, timerSound: 'bell' });
+		).toEqual({
+			on: 'phones',
+			ambience: { id: 'pack:harbour:night', level: 1 },
+			timerSound: 'bell'
+		});
 	});
 
 	it('drops a recording the app doesn’t have', () => {
@@ -86,7 +90,9 @@ describe('parsePublicSound', () => {
 	});
 
 	it('is nothing without devices to play it', () => {
-		expect(parsePublicSound({ ambience: { id: 'night-meadow', level: 0.5 } })).toBeUndefined();
+		expect(
+			parsePublicSound({ ambience: { id: 'pack:harbour:night', level: 0.5 } })
+		).toBeUndefined();
 		expect(parsePublicSound({ on: 'device' })).toBeUndefined();
 		expect(parsePublicSound(null)).toBeUndefined();
 	});

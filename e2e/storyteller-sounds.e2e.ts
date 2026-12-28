@@ -7,7 +7,14 @@ import { openSettingsDialog } from './shell.ts';
 import { openCogSettings, openProfile, setPlayerName } from './player-name.ts';
 import { pickExecuted, startExecution } from './execution.ts';
 import { openSoundSettings, playSound } from './board-menu.ts';
-import { recording } from './recordings.ts';
+import {
+	addSoundPack,
+	noteMadeSounds,
+	noteRecordings,
+	played,
+	recording,
+	trustPack
+} from './recordings.ts';
 
 // Players opt in or out of the Storyteller's sounds on their phone (Trevor, 2026-11-14: "make
 // it so that players can opt in or out of this feature ... have them just approve and be able
@@ -28,6 +35,19 @@ async function roomGame(page: Page): Promise<{ board: string; code: string }> {
 	return { board, code };
 }
 
+const BELL = recording('dusk-bell.wav');
+const MUSIC = recording('Music_Night.wav', 300);
+
+/**
+ * Adds the sound pack Harbour, a bell for Dusk and five minutes of night music, and leaves
+ * Settings > Sound open. The music makes it larger than one value the room stores.
+ */
+async function addHarbour(page: Page): Promise<Locator> {
+	const settings = await openSoundSettings(page);
+	await addSoundPack(page, settings, 'Harbour', [BELL, MUSIC]);
+	return settings;
+}
+
 /** Turns on day and night sound for players' phones alone, in the board's Settings > Sound. */
 async function soundOnPhones(page: Page): Promise<void> {
 	await openSettingsDialog(page);
@@ -39,6 +59,16 @@ async function soundOnPhones(page: Page): Promise<void> {
 	await settings.getByText('Play during the game', { exact: true }).tap();
 	await settings.getByRole('combobox', { name: 'Play on' }).tap();
 	await page.getByRole('option', { name: 'Players’ devices', exact: true }).tap();
+	await settings.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(settings).toBeHidden();
+}
+
+/** `soundOnPhones`, with Harbour's music as the night's sound. */
+async function musicOnPhones(page: Page): Promise<void> {
+	await soundOnPhones(page);
+	const settings = await addHarbour(page);
+	await settings.getByRole('combobox', { name: 'Night sound' }).tap();
+	await page.getByRole('option', { name: 'Harbour · Music Night', exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
 }
@@ -76,7 +106,7 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	// A whole room, a night and a reload: about 17 seconds here, over 30 on a busy runner.
 	test.setTimeout(60_000);
 	const { code } = await roomGame(page);
-	await soundOnPhones(page);
+	await musicOnPhones(page);
 
 	// A phone that has never answered.
 	const phoneContext = await browser.newContext({
@@ -84,11 +114,6 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
-	const fetched: string[] = [];
-	phone.on('request', (request) => {
-		const path = new URL(request.url()).pathname;
-		if (path.startsWith('/sounds/ambience/')) fetched.push(path);
-	});
 	await phone.goto(`/join/${code}`);
 	const question = phone.getByRole('alertdialog', {
 		name: 'Allow the Storyteller to play sounds on this device?'
@@ -106,16 +131,17 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	await expect(name).toBeHidden();
 	await expect(question).toBeHidden();
 
-	// No: the night's recording never reaches this phone.
+	// No: the night's recording never reaches this phone, which isn't asked to load it either.
 	await startNight(page);
 	await phone.waitForTimeout(1000);
-	expect(fetched).toEqual([]);
+	await expect(phone.getByRole('dialog', { name: 'This game uses' })).toBeHidden();
 
 	// The answer is kept: back in the room, nobody asks again.
 	await phone.reload();
 	await expectInRoom(phone);
 	await phone.waitForTimeout(500);
 	await expect(question).toBeHidden();
+	await noteRecordings(phone);
 
 	// Settings > Sound changes it, and the night's recording starts at once. The cog opens
 	// Theme, whose own cog opens Settings (Trevor, 2026-11-18).
@@ -128,7 +154,8 @@ test('a player is asked on joining, plays nothing until they say yes, and is not
 	await expect(toggle).not.toBeChecked();
 	await settings.getByText('Allow the Storyteller to play sounds', { exact: true }).tap();
 	await expect(toggle).toBeChecked();
-	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await trustPack(phone);
+	await expect(phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
 	await phoneContext.close();
 });
 
@@ -137,24 +164,21 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	browser
 }, testInfo) => {
 	const { code } = await roomGame(page);
-	await soundOnPhones(page);
+	await musicOnPhones(page);
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
 		storageState: neverAsked(testInfo)
 	});
 	const phone = await phoneContext.newPage();
-	const fetched: string[] = [];
-	phone.on('request', (request) => {
-		const path = new URL(request.url()).pathname;
-		if (path.startsWith('/sounds/ambience/')) fetched.push(path);
-	});
 	await phone.goto(`/join/${code}`);
 	const name = phone.getByRole('dialog', { name: 'Your name' });
 	await name.getByRole('textbox').fill('Dana');
 	await name.getByRole('button', { name: 'Save' }).tap();
 	await expect(name).toBeHidden();
+	await trustPack(phone);
+	await noteRecordings(phone);
 	await startNight(page);
-	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
+	await expect(phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
 	await phoneContext.close();
 });
 
@@ -163,7 +187,7 @@ test('a player who has a name is asked about the sounds alone', async ({
 	browser
 }, testInfo) => {
 	const { code } = await roomGame(page);
-	await soundOnPhones(page);
+	await musicOnPhones(page);
 	const phoneContext = await browser.newContext({
 		...testInfo.project.use,
 		storageState: neverAsked(testInfo)
@@ -181,38 +205,6 @@ test('a player who has a name is asked about the sounds alone', async ({
 	await expect(phone.getByRole('dialog', { name: 'Your name' })).toBeHidden();
 	await phoneContext.close();
 });
-
-const BELL = recording('dusk-bell.wav');
-const MUSIC = recording('Music_Night.wav', 300);
-/** That a page unpacked a recording to play, as `noteRecordings` notes it. */
-const played = (file: { buffer: Buffer }) => new RegExp(` ${file.buffer.length} `);
-
-/**
- * Adds the sound pack Harbour, a bell for Dusk and five minutes of night music, and leaves
- * Settings > Sound open. The music makes it larger than one value the room stores.
- */
-async function addHarbour(page: Page): Promise<Locator> {
-	const settings = await openSoundSettings(page);
-	await settings.getByTestId('sound-packs').getByRole('button', { name: 'Add sound pack' }).tap();
-	const add = page.getByRole('dialog', { name: 'Add sound pack' });
-	await add.getByTestId('sound-pack-files').setInputFiles([BELL, MUSIC]);
-	await add.getByRole('textbox', { name: 'Name' }).fill('Harbour');
-	await add.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(add).toBeHidden();
-	return settings;
-}
-
-/** Notes on the page the size of each recording it unpacks to play. */
-async function noteRecordings(page: Page): Promise<void> {
-	await page.evaluate(() => {
-		const decode = BaseAudioContext.prototype.decodeAudioData;
-		BaseAudioContext.prototype.decodeAudioData = function (...args) {
-			const noted = document.documentElement.dataset;
-			noted.decoded = `${noted.decoded ?? ''} ${args[0].byteLength} `;
-			return decode.apply(this, args);
-		};
-	});
-}
 
 // A pack's recordings stayed on the device that added it, so phones were silent whenever the
 // Storyteller put one of its sounds on a moment (found 2026-12-22). The room carries the pack to
@@ -242,7 +234,7 @@ test(
 			const loaded: string[] = [];
 			phone.on('request', (request) => {
 				const path = new URL(request.url()).pathname;
-				if (/^\/sounds\/board\/|\/sounds\/[0-9a-f]{64}$/.test(path)) loaded.push(path);
+				if (/\/sounds\/[0-9a-f]{64}$/.test(path)) loaded.push(path);
 			});
 			await phone.goto(`/join/${code}`);
 			const ask = phone.getByRole('dialog', { name: 'This game uses' });
@@ -263,13 +255,14 @@ test(
 		await expect
 			.poll(() => trusting.loaded)
 			.toEqual([expect.stringMatching(new RegExp(`^/api/room/${code}/sounds/[0-9a-f]{64}$`))]);
+		for (const { phone } of [wary, trusting]) await noteMadeSounds(phone);
 		await noteRecordings(trusting.phone);
 
 		await startNight(page);
-		await expect.poll(() => wary.loaded).toContain('/sounds/board/temple-bell.mp3');
+		await expect(wary.phone.locator('html')).toHaveAttribute('data-made', /bell/);
 		await expect(trusting.phone.locator('html')).toHaveAttribute('data-decoded', played(BELL));
 		await expect(trusting.phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
-		expect(trusting.loaded).not.toContain('/sounds/board/temple-bell.mp3');
+		await expect(trusting.phone.locator('html')).not.toHaveAttribute('data-made', /bell/);
 		await wary.context.close();
 		await trusting.context.close();
 	}
@@ -306,8 +299,8 @@ test(
 		const { board, code } = await roomGame(page);
 		const settings = await openSoundSettings(page);
 		for (const [moment, sound] of [
-			['A player joins', 'Hand bell'],
-			['You die', 'Train bell']
+			['A player joins', 'Chime'],
+			['You die', 'Buzzer']
 		]) {
 			await settings.getByRole('combobox', { name: moment, exact: true }).tap();
 			await page.getByRole('option', { name: sound, exact: true }).tap();
@@ -318,18 +311,14 @@ test(
 		const joins = async (name: string) => {
 			const context = await browser.newContext({ ...testInfo.project.use });
 			const phone = await context.newPage();
-			const heard: string[] = [];
-			phone.on('request', (request) => {
-				const file = /^\/sounds\/board\/(.*)\.mp3$/.exec(new URL(request.url()).pathname);
-				if (file) heard.push(file[1]);
-			});
 			await phone.goto(`/join/${code}`);
 			await expectInRoom(phone);
 			const profile = await openProfile(phone);
 			await setPlayerName(phone, name);
 			await phone.keyboard.press('Escape');
 			await expect(profile).toBeHidden();
-			return { context, heard };
+			await noteMadeSounds(phone);
+			return { context, heard: phone.locator('html') };
 		};
 		const alex = await joins('Alex');
 		await page.goto(`${board}/players`);
@@ -344,14 +333,15 @@ test(
 		await page.keyboard.press('Escape');
 		await expect(sheet).toBeHidden();
 		const sam = await joins('Sam');
-		await expect.poll(() => alex.heard).toContain('hand-bell');
+		await expect(alex.heard).toHaveAttribute('data-made', /chime/);
 
 		await startExecution(page);
 		await pickExecuted(page, 'Seat 1');
-		await expect.poll(() => sam.heard).toContain('gallows');
-		await expect.poll(() => alex.heard, { timeout: 10_000 }).toContain('train-bell');
-		expect(alex.heard).toContain('gallows');
-		expect(sam.heard).not.toContain('train-bell');
+		// The execution is the bell, everyone's; the buzzer is the executed player's own.
+		await expect(sam.heard).toHaveAttribute('data-made', /bell/);
+		await expect(alex.heard).toHaveAttribute('data-made', /buzzer/, { timeout: 10_000 });
+		await expect(alex.heard).toHaveAttribute('data-made', /bell/);
+		await expect(sam.heard).not.toHaveAttribute('data-made', /buzzer/);
 		await alex.context.close();
 		await sam.context.close();
 	}

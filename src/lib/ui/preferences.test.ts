@@ -101,11 +101,11 @@ describe('parsePreferences', () => {
 			momentSounds: {
 				...DEFAULT_PREFERENCES.momentSounds,
 				dusk: 'none',
-				dawn: 'hand-bell',
-				execution: 'gallows',
+				dawn: 'chime',
+				execution: 'pack:harbour:trap',
 				timeUp: 'buzzer',
 				townCall: 'none',
-				gameEnd: 'heartbeat'
+				gameEnd: 'pack:harbour:drum'
 			},
 			soundOutput: 'phones',
 			speaker: 'abc123',
@@ -184,7 +184,7 @@ describe('parsePreferences', () => {
 		const moments = parsePreferences({}).momentSounds;
 		expect(moments.townCall).toBe('clocktower');
 		expect(moments.timeUp).toBe('bell');
-		expect(moments.execution).toBe('gallows');
+		expect(moments.execution).toBe('bell');
 		expect(parsePreferences({ momentSounds: { townCall: 'gong' } }).momentSounds.townCall).toBe(
 			'clocktower'
 		);
@@ -195,19 +195,19 @@ describe('parsePreferences', () => {
 		const prefs = parsePreferences({});
 		expect(prefs.ambienceOn).toBe(false);
 		expect(prefs.ambienceLevel).toBe(0.6);
-		expect(prefs.nightAmbience).toBe('night-meadow');
-		expect(prefs.dayAmbience).toBe('day-forest');
+		expect(prefs.nightAmbience).toBe('none');
+		expect(prefs.dayAmbience).toBe('none');
 		const chosen = parsePreferences({
 			ambienceOn: true,
 			ambienceLevel: 9,
 			nightAmbience: 'pack:wildheart-fires:fire-crackle',
-			dayAmbience: 'night-meadow'
+			dayAmbience: 'day-forest'
 		});
 		expect(chosen.ambienceOn).toBe(true);
 		expect(chosen.ambienceLevel).toBe(1);
 		expect(chosen.nightAmbience).toBe('pack:wildheart-fires:fire-crackle');
-		// A night recording is not offered in the day.
-		expect(chosen.dayAmbience).toBe('day-forest');
+		// A sound the app no longer has is none.
+		expect(chosen.dayAmbience).toBe('none');
 	});
 });
 

@@ -85,8 +85,6 @@ describe('packsPlayed', () => {
 				button: 'pack:clicks:tap'
 			})
 		).toEqual(['harbour', 'birds']);
-		expect(packsPlayed(DEFAULT_MOMENT_SOUNDS, ['night-meadow', 'pack:themes:night'])).toEqual([
-			'themes'
-		]);
+		expect(packsPlayed(DEFAULT_MOMENT_SOUNDS, ['none', 'pack:themes:night'])).toEqual(['themes']);
 	});
 });

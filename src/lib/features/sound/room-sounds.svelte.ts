@@ -1,11 +1,11 @@
 import { untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
-import { isAmbienceId } from '#lib/core/sound/ambience.ts';
 import {
 	hearsAmbience,
 	hearsSound,
 	isGameSound,
+	isPackSoundId,
 	type SoundListener
 } from '#lib/core/sound/soundboard.ts';
 import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
@@ -50,7 +50,7 @@ export function gameSound(phase: PlayersPhase | undefined): PublicSound {
 			: undefined;
 	return {
 		on: prefs.soundOutput,
-		...(isAmbienceId(chosenAmbience)
+		...(isPackSoundId(chosenAmbience)
 			? { ambience: { id: chosenAmbience, level: prefs.ambienceLevel } }
 			: {}),
 		...chosen('timerSound', prefs.momentSounds.timeUp),

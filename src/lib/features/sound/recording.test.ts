@@ -10,17 +10,14 @@ function fakeContext(seconds: number) {
 	return { ctx: { decodeAudioData } as unknown as BaseAudioContext, decodeAudioData };
 }
 
-/** Each test its own URLs, as the cache lives for the page (the module). */
+/** Each test its own recordings, as the cache lives for the page (the module). */
 let run = 0;
-const url = (name: string) => `/sounds/${run}/${name}.mp3`;
+const url = (name: string) => `data:audio/ogg;base64,${btoa(`${run}-${name}`)}`;
 
 describe('recording', () => {
 	beforeEach(() => {
 		run++;
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response(new ArrayBuffer(8)))
-		);
+		vi.stubGlobal('fetch', vi.fn());
 	});
 	afterEach(() => vi.unstubAllGlobals());
 
@@ -59,18 +56,11 @@ describe('recording', () => {
 		expect(decodeAudioData).toHaveBeenCalledTimes(4);
 	});
 
-	it('is undefined, and tried again next time, when a recording cannot be fetched', async () => {
+	it('is undefined, and tried again next time, when a recording cannot be decoded', async () => {
 		const { ctx, decodeAudioData } = fakeContext(12);
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response(null, { status: 404 }))
-		);
-		expect(await recording(ctx, url('missing'))).toBeUndefined();
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response(new ArrayBuffer(8)))
-		);
-		expect(await recording(ctx, url('missing'))).toBeDefined();
-		expect(decodeAudioData).toHaveBeenCalledTimes(1);
+		decodeAudioData.mockRejectedValueOnce(new Error('not audio'));
+		expect(await recording(ctx, url('broken'))).toBeUndefined();
+		expect(await recording(ctx, url('broken'))).toBeDefined();
+		expect(decodeAudioData).toHaveBeenCalledTimes(2);
 	});
 });

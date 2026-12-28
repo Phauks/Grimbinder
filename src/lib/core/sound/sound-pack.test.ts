@@ -1,4 +1,4 @@
-import { isAmbienceId, parseAmbience } from './ambience.ts';
+import { parseAmbience } from './ambience.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	isPackSoundId,
@@ -183,9 +183,7 @@ describe('a pack’s music', () => {
 	});
 
 	it('is kept as a scene’s sound while its pack is away', () => {
-		expect(parseAmbience('night', 'pack:themes:music-night')).toBe('pack:themes:music-night');
-		expect(isAmbienceId('pack:themes:music-night')).toBe(true);
-		expect(isAmbienceId('night-somewhere')).toBe(false);
+		expect(parseAmbience('pack:themes:music-night')).toBe('pack:themes:music-night');
 	});
 
 	it('takes a recording as long as a pack may be', () => {

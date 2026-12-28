@@ -1,6 +1,6 @@
-import { isAmbienceId } from '#lib/core/sound/ambience.ts';
 import {
 	hearsSound,
+	isPackSoundId,
 	isSoundMoment,
 	parseSoundOutput,
 	type SoundMoment,
@@ -116,7 +116,7 @@ export function parsePublicSound(raw: unknown): PublicSound | undefined {
 	if (ambience && typeof ambience === 'object') {
 		const { id, level } = ambience as Record<string, unknown>;
 		if (
-			isAmbienceId(id) &&
+			isPackSoundId(id) &&
 			id.length <= ID_MAX &&
 			typeof level === 'number' &&
 			Number.isFinite(level)
