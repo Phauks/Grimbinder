@@ -1822,10 +1822,7 @@ async function openTab(page: Page, name: string) {
 	await expect(tab.or(more).first()).toBeVisible();
 	if (await tab.isVisible()) return tab.tap();
 	await more.tap();
-	await page
-		.getByRole('dialog', { name: 'More tabs' })
-		.getByRole('button', { name: new RegExp(`^${name}`) })
-		.tap();
+	await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).tap();
 }
 
 const runName = (name: string, testInfo: TestInfo) =>

@@ -10,6 +10,8 @@
 		disabled?: boolean;
 		/** How many it holds, in a badge after its label; none for 0. */
 		count?: number;
+		/** The count in the accent colour, when it needs attention. */
+		warn?: boolean;
 		/** Starts a new group, with a line over it. */
 		divider?: boolean;
 		onSelect: () => void;
@@ -94,6 +96,7 @@
 					<Menu.Item value={item.value} disabled={item.disabled}
 						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
 								count={item.count}
+								warn={item.warn}
 							/>{/if}</Menu.Item
 					>
 				{/each}

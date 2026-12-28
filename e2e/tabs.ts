@@ -49,7 +49,8 @@ export async function openTab(page: Page | Locator, name: string) {
 	await expect(async () => {
 		if (!(await tab.count())) {
 			await page.getByRole('button', { name: 'More tabs' }).tap({ timeout: 5000 });
-			await page.getByRole('dialog', { name: 'More tabs' }).getByRole('button', { name }).tap();
+			// Its count follows its name in the row.
+			await page.getByRole('menuitem', { name: new RegExp(`^${name}(?![a-z])`) }).tap();
 		}
 		await tab.tap({ timeout: 5000 });
 	}).toPass();
