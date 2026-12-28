@@ -217,7 +217,18 @@ test('each link under the forum rules opens the Terms at the section it names', 
 		const link = links.filter({ hasText: name });
 		const [terms] = await Promise.all([page.waitForEvent('popup'), link.tap()]);
 		const heading = terms.getByRole('heading', { name: title, exact: true });
-		await expect(heading).toBeInViewport();
+		await expect(heading).toBeInViewport({ ratio: 1 });
+		const top = async () => (await heading.boundingBox())!.y;
+		await expect.poll(top).toBeGreaterThan(24);
+		// It stays there when the text above it wraps differently, as when the font loads late, in
+		// a browser that doesn't hold the text in place itself.
+		await terms.evaluate(() => {
+			document.documentElement.style.overflowAnchor = 'none';
+			document.querySelector('main')!.style.letterSpacing = '0.1em';
+		});
+		await terms.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+		expect(await top()).toBeGreaterThan(24);
+		await expect(heading).toBeInViewport({ ratio: 1 });
 		await terms.close();
 	}
 	await expect(page.getByRole('dialog', { name: 'Rules' })).toBeVisible();

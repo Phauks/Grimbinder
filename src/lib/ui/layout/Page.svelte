@@ -1,10 +1,12 @@
 <script lang="ts">
-	import type { ComponentProps, Snippet } from 'svelte';
+	import { onDestroy, type ComponentProps, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
+	import { afterNavigate } from '$app/navigation';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { fitTitle, fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
+	import { stayAtSection } from '#lib/ui/stay-at-section.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import Columns from './Columns.svelte';
@@ -128,6 +130,14 @@
 		observer.observe(node, { childList: true, subtree: true, characterData: true });
 		return () => observer.disconnect();
 	};
+
+	// A link to a section of a legal page (the forum rules' links to the Terms) stays on it.
+	let leaveSection = () => {};
+	afterNavigate(({ to }) => {
+		leaveSection();
+		leaveSection = legal && to?.url.hash ? stayAtSection(to.url.hash) : () => {};
+	});
+	onDestroy(() => leaveSection());
 </script>
 
 <!--
