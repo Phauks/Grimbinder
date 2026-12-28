@@ -21,11 +21,16 @@ export function searchKindIn(hash: string): SearchKind {
 export const searchTermIn = (hash: string): string =>
 	new URLSearchParams(hash.replace(/^#/, '')).get('find') ?? '';
 
-/** Search's address, on one kind and with `term` typed. */
-export function searchHref(kind: SearchKind, term = ''): ResolvedPathname {
+/** The one connector an address asks Scripts to search, by its item; '' for the usual sources. */
+export const searchFromIn = (hash: string): string =>
+	new URLSearchParams(hash.replace(/^#/, '')).get('from') ?? '';
+
+/** Search's address, on one kind, with `term` typed and, for Scripts, one connector `from`. */
+export function searchHref(kind: SearchKind, term = '', from = ''): ResolvedPathname {
 	const asked = new URLSearchParams({
 		...(kind === 'all' ? {} : { kind }),
-		...(term.trim() ? { find: term.trim() } : {})
+		...(term.trim() ? { find: term.trim() } : {}),
+		...(from ? { from } : {})
 	}).toString();
 	return `${resolve('/workshop/search')}${asked && `#${asked}`}` as ResolvedPathname;
 }

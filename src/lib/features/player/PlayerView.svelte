@@ -739,6 +739,7 @@
 <LazyDialog
 	load={() => import('#lib/features/scripts/ScriptCheckDialog.svelte')}
 	bind:open={checkOpen}
+	play
 	result={checking}
 	source={checkingSource}
 	onconfirm={(script, source) => void useScript(script, source)}

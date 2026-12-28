@@ -50,6 +50,8 @@ export interface PickerRow {
 	 * only name them): Type and Chars show "None" until the script is opened.
 	 */
 	unsized?: true;
+	/** Set when no game here has its characters, so it is converted to be played. */
+	unknown?: true;
 	/** Every character on the script, for the preview. */
 	entries: ScriptEntry[];
 	/** Votes ("Likes") on its site. */
@@ -137,6 +139,7 @@ export function unknownRow(
 		kind: entries.length <= TEENSYVILLE_MAX_CHARACTERS ? 'Teensyville' : 'Full',
 		characters: 0,
 		unsized: true,
+		unknown: true,
 		entries,
 		haystack: foldForSearch([name, author, ...entries.map((e) => e.name ?? e.id)].join('\n'))
 	};

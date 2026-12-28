@@ -5,7 +5,7 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import { libraryConnectors } from './library-connectors.svelte.ts';
+	import { libraryConnectors, type LibraryConnector } from './library-connectors.svelte.ts';
 	import NewConnectorDialog from './NewConnectorDialog.svelte';
 	import { keepWorkshop } from './search-sources.ts';
 
@@ -26,6 +26,10 @@
 		disabled?: boolean;
 		/** Shows the Workshop's connectors. */
 		onfindconnectors?: () => void;
+		/** The one connector searched for now, whatever is kept on (Search its scripts). */
+		only?: LibraryConnector;
+		/** A source was switched, so `only` no longer holds. */
+		onleaveonly?: () => void;
 	}
 
 	let {
@@ -34,19 +38,23 @@
 		workshop = $bindable(),
 		placeholder,
 		disabled = false,
-		onfindconnectors
+		onfindconnectors,
+		only,
+		onleaveonly
 	}: Props = $props();
 
 	let open = $state(false);
 	let making = $state(false);
 	const connectors = $derived(libraryConnectors.list);
 	const connectorItems = $derived(connectors.map((c) => c.item));
-	const connectorsOn = $derived(libraryConnectors.on);
+	const connectorsOn = $derived(only ? [only] : libraryConnectors.on);
+	const workshopOn = $derived(workshop && !only);
+	const isOn = (c: LibraryConnector) => (only ? c.item === only.item : c.on);
 	let trigger = $state<HTMLButtonElement>();
 
-	const allOn = $derived(workshop && connectors.every((c) => c.on));
+	const allOn = $derived(workshopOn && connectors.every(isOn));
 	const names = $derived([
-		...(workshop ? [t('scripts.sources.workshop')] : []),
+		...(workshopOn ? [t('scripts.sources.workshop')] : []),
 		...connectorsOn.map((c) => c.file.name)
 	]);
 	const summary = $derived(
@@ -62,6 +70,16 @@
 	function setWorkshop(on: boolean) {
 		workshop = on;
 		keepWorkshop(on);
+	}
+
+	/** Switching a source starts from what the menu shows, which is then what is kept. */
+	function switching() {
+		if (!only) return;
+		const { item } = only;
+		setWorkshop(false);
+		libraryConnectors.setOn(connectorItems, false);
+		libraryConnectors.setOn([item], true);
+		onleaveonly?.();
 	}
 </script>
 
@@ -95,17 +113,28 @@
 				label={t('scripts.sources.all')}
 				checked={allOn}
 				onChange={(on) => {
+					switching();
 					setWorkshop(on);
 					libraryConnectors.setOn(connectorItems, on);
 				}}
 			/>
 			<div class="members" data-testid="search-connectors">
-				<Toggle label={t('scripts.sources.workshop')} checked={workshop} onChange={setWorkshop} />
+				<Toggle
+					label={t('scripts.sources.workshop')}
+					checked={workshopOn}
+					onChange={(on) => {
+						switching();
+						setWorkshop(on);
+					}}
+				/>
 				{#each connectors as connector (connector.item)}
 					<Toggle
 						label={connector.file.name}
-						checked={connector.on}
-						onChange={(on) => libraryConnectors.setOn([connector.item], on)}
+						checked={isOn(connector)}
+						onChange={(on) => {
+							switching();
+							libraryConnectors.setOn([connector.item], on);
+						}}
 					/>
 				{/each}
 			</div>

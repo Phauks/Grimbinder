@@ -1483,6 +1483,50 @@ test('a connector that only names its scripts loads one when it is opened, then 
 	await expect(save).toHaveAttribute('aria-pressed', 'true');
 });
 
+// Trevor, 2026-12-28: a connector's page goes straight to its scripts.
+test('a connector’s Search its scripts adds it and searches it alone', async ({ browser }) => {
+	const { page } = await signedIn(browser, 'seeker');
+	const mark = `Sq${Date.now().toString(36)}`;
+	const published = await post(page, '/api/workshop/publish', {
+		kind: 'connector',
+		name: `${mark} Lists`,
+		about: '',
+		game: 'wildheart-last-orders',
+		tags: [],
+		notes: 'First version.',
+		access: 'everyone',
+		needs: [],
+		file: {
+			id: `connector-${mark}`,
+			name: `${mark} Lists`,
+			reads: 'scripts',
+			url: 'https://example.org/scripts.json'
+		}
+	});
+	expect(published.body.ok).toBe(true);
+	await page.route(
+		`**/api/workshop/items/${published.body.id}/versions/${V(1)}/connector`,
+		(route) =>
+			route.fulfill({
+				json: {
+					version: V(1),
+					scripts: [
+						{
+							name: `${mark} Night`,
+							author: '',
+							json: [{ id: '_meta', name: `${mark} Night` }, 'barkeep', 'outlaw']
+						}
+					]
+				}
+			})
+	);
+	await page.goto(`/workshop/${published.body.id}`);
+	await page.getByRole('button', { name: 'Search its scripts' }).tap();
+	await expect(page).toHaveURL(/\/workshop\/search#kind=script&from=/);
+	await expect(page.getByRole('table', { name: 'Scripts' })).toContainText(`${mark} Night`);
+	await expect(page.getByRole('button', { name: `Sources: ${mark} Lists` })).toBeVisible();
+});
+
 test('a new connector needs an https link to another site, then goes to Publish', async ({
 	browser
 }) => {
