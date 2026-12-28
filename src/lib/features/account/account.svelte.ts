@@ -10,6 +10,7 @@ import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi, callAs } from './account-api.ts';
 import { ACCOUNT_CHANNEL } from '#lib/core/protocol/account/account-protocol.ts';
 import type { ModeratorState } from '#lib/core/protocol/admin/moderator-protocol.ts';
+import type { TeamRole } from '#lib/core/protocol/admin/team-protocol.ts';
 import type {
 	AccountUser,
 	EmailDelivery,
@@ -23,6 +24,7 @@ let status = $state<AccountStatus>('checking');
 let user = $state.raw<AccountUser | undefined>(undefined);
 let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
+let role = $state<TeamRole | undefined>(undefined);
 let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
 let moderator = $state<ModeratorState | undefined>(undefined);
@@ -52,6 +54,7 @@ function apply(info: SessionInfo): void {
 	user = info.user ?? undefined;
 	delivery = info.delivery;
 	admin = user !== undefined && info.admin === true;
+	role = user && info.role;
 	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
 	moderator = user && info.moderator;
@@ -90,6 +93,10 @@ export const account = {
 	/** Whether the signed-in account is an admin (it can open the reports inbox). */
 	get admin(): boolean {
 		return admin;
+	},
+	/** The account's role on the team; undefined off it. */
+	get role(): TeamRole | undefined {
+		return role;
 	},
 	/** Whether the last answer on this device was an admin's, before this visit's arrives. */
 	get adminHere(): boolean {

@@ -294,7 +294,7 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	await expect(told).toContainText(thanks);
 	await told.getByRole('button', { name: 'Done' }).tap();
 	await expect(told).toBeHidden();
-	await expect(page.getByTestId('account-type')).toContainText('Pro. Free until');
+	await expect(page.getByTestId('account-plan-name')).toContainText('Pro. Free until');
 
 	// The whole group at once: it leaves the list, and the plan leaves the account.
 	await group.tap();
@@ -307,7 +307,7 @@ test('an admin gives two people Pro for the same thing, and takes it back from t
 	await expect(group).toHaveCount(0);
 	await page.reload();
 	await expect(page.getByRole('dialog', { name: 'The Pro we gave you has ended' })).toBeVisible();
-	await expect(page.getByTestId('account-type')).toContainText('Free Forever');
+	await expect(page.getByTestId('account-plan-name')).toContainText('Free Forever');
 
 	await admin.context().close();
 });
