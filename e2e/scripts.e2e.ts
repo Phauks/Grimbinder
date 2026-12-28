@@ -716,13 +716,14 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
 
-	// Still offered after a reload, and never saved.
+	// Still offered after a reload, and never saved. The connector lists it too, further down.
 	await page.goto('/new-game');
 	await expect(collection).toHaveText('Last Orders');
 	await expect(field).toHaveText('First Round');
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
-	await expect(sheet.getByRole('button').filter({ hasText: 'Big Town' })).toHaveCount(1);
+	const recent = sheet.getByRole('region', { name: 'Recent' });
+	await expect(recent.getByRole('button').filter({ hasText: 'Big Town' })).toHaveCount(1);
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	await page.goto('/workshop/search#kind=script');
