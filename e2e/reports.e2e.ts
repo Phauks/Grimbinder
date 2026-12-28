@@ -99,7 +99,8 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 }, testInfo) => {
 	// Admin is inherent by user type (Trevor, 2026-10-22): no Admins list, no Only mine.
 	await signIn(page, listedAdmin(testInfo, 2));
-	await expect(page.getByTestId('account-type')).toHaveText('Admin, Free Forever');
+	await expect(page.getByTestId('account-plan-name')).toHaveText('Free Forever');
+	await expect(page.getByTestId('account-role')).toHaveText('Admin');
 	// Admins have Reports in the menu (Trevor, 2026-10-18).
 	await goTo(page, 'Admin', 'Reports');
 	await expect(page).toHaveURL(/\/reports$/);
@@ -165,6 +166,8 @@ test('a report of harm waits on Open with its time left, and opens the account i
 	await expect(about).toContainText('No earlier reports');
 	await about.getByRole('link', { name: 'Account' }).tap();
 	await expect(page.getByTestId('admin-account-username')).toHaveText(username);
+	await expect(page.getByTestId('admin-account-role')).toHaveText('None');
+	await expect(page.getByTestId('admin-account-plan')).toHaveText('Free Forever');
 });
 
 test('a signed-in account that is not an admin reads its own reports alone', async ({
@@ -186,7 +189,8 @@ test('a signed-in account that is not an admin reads its own reports alone', asy
 	const other = await browser.newContext();
 	const reader = await other.newPage();
 	await signIn(reader, `reader-${Date.now()}@example.com`);
-	await expect(reader.getByTestId('account-type')).toHaveText('Free Forever');
+	await expect(reader.getByTestId('account-plan-name')).toHaveText('Free Forever');
+	await expect(reader.getByTestId('account-role')).toHaveCount(0);
 	const menu = await openMenu(reader);
 	await expect(menu.getByRole('tab', { name: 'You' })).toBeVisible();
 	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);

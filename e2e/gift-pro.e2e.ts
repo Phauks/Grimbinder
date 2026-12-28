@@ -61,7 +61,7 @@ test('someone buys Pro for a friend, who is told, then has it refunded', async (
 	await expect(told).toContainText(/How long\s*1 year, until /);
 	await told.getByRole('button', { name: 'Done' }).tap();
 	await expect(told).toBeHidden();
-	await expect(bob.page.getByTestId('account-type')).toHaveText(
+	await expect(bob.page.getByTestId('account-plan-name')).toHaveText(
 		new RegExp(`^Pro\\. Until .+, a gift from ${gifter}$`)
 	);
 

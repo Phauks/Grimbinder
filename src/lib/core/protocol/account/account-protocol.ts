@@ -7,6 +7,7 @@
  * which never reaches the server.
  */
 import type { ModeratorState } from '#lib/core/protocol/admin/moderator-protocol.ts';
+import type { TeamRole } from '#lib/core/protocol/admin/team-protocol.ts';
 import type { GivenPlan, WaitingGift } from '#lib/core/payments/given-plan.ts';
 import type { WaitingPromo } from '#lib/core/promo/rewards.ts';
 import type { ProfileLook } from '#lib/core/profile/look.ts';
@@ -199,8 +200,10 @@ export const USERNAME_MAX = 24;
 export interface SessionInfo {
 	user: AccountUser | null;
 	delivery: EmailDelivery;
-	/** The account's type: an admin can open the reports inbox (Trevor, 2026-10-18). */
+	/** Whether this session has admin rights: an admin can open the reports inbox. */
 	admin?: boolean;
+	/** The account's role, kept apart from its plan; absent off the team. */
+	role?: TeamRole;
 	/** Whether the account has Pro now. */
 	pro?: boolean;
 	/** On a moderator's account only: whether it may start. */
