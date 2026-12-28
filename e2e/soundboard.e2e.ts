@@ -3,34 +3,42 @@ import { expect, test } from '@playwright/test';
 import { openSoundSettings, playSound } from './board-menu.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
+import { addSoundPack, noteRecordings, played, recording } from './recordings.ts';
 
 // The game's sounds (Trevor, 2026-11-19: "lets identify the full sound flow and what it should
 // do"): each moment of a game plays its own sound, on by default and set in Settings > Sound,
 // and the pane's More, Sounds plays one sound now (option D: "i don't think we need all these
 // sounds in this manner").
 
+const BELL = recording('dusk-bell.wav');
+const LONG = recording('rain.wav', 300);
+
 test('the pane plays one picked sound, and Start game plays the Dusk sound', async ({ page }) => {
-	const fetched: string[] = [];
-	page.on('request', (request) => {
-		const path = new URL(request.url()).pathname;
-		if (path.startsWith('/sounds/board/')) fetched.push(path);
-	});
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	await page.goto('/new-game');
 	await pickScript(page, 'First Round');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
+	await noteRecordings(page);
 
 	// Not beside the day timer, which has Back to town.
 	await expect(
 		page.locator('.toolbar-timer').getByRole('button', { name: 'Soundboard' })
 	).toHaveCount(0);
-	// Nothing is fetched until a sound is played.
-	expect(fetched).toEqual([]);
-	const sounds = await playSound(page, 'Heartbeat');
-	await expect.poll(() => fetched).toContain('/sounds/board/heartbeat.mp3');
-	// Playing, Play becomes Stop; a heartbeat loops until stopped.
+
+	// The app has no recordings of its own: its made sounds, and a pack's.
+	const added = await openSoundSettings(page);
+	await expect(added.getByRole('combobox', { name: 'Dusk' })).toContainText('Bell');
+	await addSoundPack(page, added, 'Harbour', [BELL, LONG]);
+	await added.getByRole('button', { name: 'Use Harbour for game moments' }).tap();
+	await added.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(added).toBeHidden();
+	// Nothing is unpacked until a sound is played.
+	await expect(page.locator('html')).not.toHaveAttribute('data-decoded');
+	const sounds = await playSound(page, 'Harbour · Rain');
+	await expect(page.locator('html')).toHaveAttribute('data-decoded', played(LONG));
+	// Playing, Play becomes Stop.
 	const stop = sounds.getByRole('button', { name: 'Stop', exact: true });
 	await expect(stop).toBeVisible();
 	await page.waitForTimeout(1500);
@@ -57,7 +65,9 @@ test('the pane plays one picked sound, and Start game plays the Dusk sound', asy
 
 	// Every moment has its sound in Settings > Sound, on by default.
 	const settings = await openSoundSettings(page);
-	await expect(settings.getByRole('combobox', { name: 'Dusk' })).toContainText('Temple bell');
+	await expect(settings.getByRole('combobox', { name: 'Dusk' })).toContainText(
+		'Harbour · Dusk bell'
+	);
 	await expect(settings.getByRole('combobox', { name: 'Dusk' })).toBeEnabled();
 	for (const moment of ['Dawn', 'Execution', 'Timer sound', 'Back to town', 'Game end'])
 		await expect(settings.getByRole('combobox', { name: moment })).toBeVisible();
@@ -84,5 +94,5 @@ test('the pane plays one picked sound, and Start game plays the Dusk sound', asy
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 
 	// The first night begins: Dusk's sound plays.
-	await expect.poll(() => fetched).toContain('/sounds/board/temple-bell.mp3');
+	await expect(page.locator('html')).toHaveAttribute('data-decoded', played(BELL));
 });

@@ -97,7 +97,6 @@ export const shell = {
 		'Call captions: Moonshine Tiny by Moonshine AI, on ONNX Runtime by Microsoft, both MIT License.',
 	'shell.scriptsCredit':
 		'Table scripts: Fengari by Benoit Giannangeli and Daurnimator, and Lua by PUC-Rio, MIT License.',
-	'shell.soundCredits': 'Sound credits',
 	'shell.fontCredits': 'Font credits',
 	'shell.libraryCredits': 'Code credits',
 	'shell.librariesWebsite': 'Website',

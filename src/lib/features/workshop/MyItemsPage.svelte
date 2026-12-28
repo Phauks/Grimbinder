@@ -27,7 +27,7 @@
 			icon="charts"
 			label={t('workshop.numbers.title')}
 			disabled={account.status !== 'signed-in'}
-			onclick={() => void goto(resolve('/workshop/my-items/your-numbers'))}
+			onclick={() => void goto(resolve('/workshop/my-items/your-statistics'))}
 		/>
 		<IconButton
 			icon="refresh"

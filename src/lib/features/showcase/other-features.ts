@@ -66,7 +66,7 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				icon: 'charts',
 				title: 'showcase.numbers',
 				line: 'showcase.numbersLine',
-				target: { page: '/workshop/my-items/your-numbers' }
+				target: { page: '/workshop/my-items/your-statistics' }
 			},
 			{
 				// Version locking: each item on Latest or kept (2026-12-18).

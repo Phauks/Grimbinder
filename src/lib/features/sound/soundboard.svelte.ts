@@ -1,18 +1,13 @@
 import type { Player } from 'tone';
 import {
-	BOARD_SOUNDS,
-	boardSound,
-	boardSoundUrl,
 	DEFAULT_MOMENT_SOUNDS,
 	FOLLOW_AFTER_SECONDS,
 	isGameSound,
 	isMadeSound,
 	MADE_SOUND_SECONDS,
-	soundLoops,
 	type SoundMoment
 } from '#lib/core/sound/soundboard.ts';
 import type { SoundFor, TownSoundCommand } from '#lib/core/sync/room-sound.ts';
-import { keepOffline } from '#lib/features/offline/keep-offline.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { ambience } from './ambience.ts';
 import { recording } from './recording.ts';
@@ -100,7 +95,6 @@ class Soundboard {
 	#pending: string | undefined;
 	#held: Held | undefined;
 	#bus: import('tone').Gain | undefined;
-	#keptOffline = false;
 	/** Sounds waiting for the one playing to end, oldest first. */
 	#next: (() => void)[] = [];
 	/** Ends that wait when the sound playing is a long one, or a made one. */
@@ -243,17 +237,11 @@ class Soundboard {
 		}
 		if (this.#heard && !preview && soundPacks.skipped(id)) return;
 		const packed = soundPacks.sound(id)?.sound;
-		const sound = boardSound(id);
-		const url = packed ? packed.audio : sound && boardSoundUrl(sound);
+		const url = packed?.audio;
 		const ctx = audio();
 		if (!url || !ctx || (this.#level() <= 0 && this.#heard)) return;
 		if (this.#heard) claimSpeaker();
 		unlockSound();
-		if (!this.#keptOffline) {
-			// Every sound, so a game later on with no signal can still play them all.
-			this.#keptOffline = true;
-			keepOffline(BOARD_SOUNDS.map(boardSoundUrl));
-		}
 		this.#pending = id;
 		this.#mark();
 		const [Tone, data] = await Promise.all([tone(ctx), recording(ctx, url)]);
@@ -285,7 +273,7 @@ class Soundboard {
 	#start(Tone: Tone, ctx: AudioContext, { id, data, at }: Held): void {
 		this.#bus ??= new Tone.Gain(this.#level()).toDestination();
 		const player = new Tone.Player(data).connect(this.#bus);
-		player.loop = soundLoops(id) || soundPacks.sound(id)?.sound.loop === true;
+		player.loop = soundPacks.sound(id)?.sound.loop === true;
 		player.fadeOut = FADE;
 		const voice: Voice = { id, player, data, startedAt: ctx.currentTime - at };
 		player.onstop = () => {

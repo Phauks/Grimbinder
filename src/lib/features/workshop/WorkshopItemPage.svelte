@@ -3,6 +3,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { loadScript } from '#lib/core/data/script.ts';
 	import { newestFor, type WorkshopItem, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
 	import {
@@ -34,26 +35,23 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import ItemAdmin from './ItemAdmin.svelte';
-	import ItemFiles from './ItemFiles.svelte';
 	import CollectDialog from './CollectDialog.svelte';
 	import ItemLinkDialog from './ItemLinkDialog.svelte';
 	import ItemFacts from './ItemFacts.svelte';
-	import ItemFeedback from './ItemFeedback.svelte';
+	import ItemGet from './ItemGet.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
-	import WorkshopNumbers from './WorkshopNumbers.svelte';
 	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemCredits from './ItemCredits.svelte';
-	import ItemPictures from './ItemPictures.svelte';
+	import ItemGallery from './ItemGallery.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import ItemWaiting from './ItemWaiting.svelte';
+	import ItemWindows from './ItemWindows.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
 	import ShareDialog from './ShareDialog.svelte';
 	import VersionList from './VersionList.svelte';
 	import CompareDialog from './CompareDialog.svelte';
-	import VersionSelect from './VersionSelect.svelte';
 	import { codeInHash } from './beta-link.ts';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
@@ -64,6 +62,7 @@
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
@@ -103,11 +102,18 @@
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	/**
-	 * Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). Numbers
-	 * and Admin are there for who works on it and the app's admins (Trevor, 2026-12-25).
+	 * Overview, what changed with each version's files, then what people say (Trevor, 2026-12-28).
+	 * Statistics and Manage are buttons by the title, for who works on it and the app's admins.
 	 */
-	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions' | 'numbers' | 'admin';
+	type ItemTab = 'overview' | 'versions' | 'reviews' | 'issues';
 	let tab = $state<ItemTab>('overview');
+	let seeingNumbers = $state(false);
+	let managing = $state(false);
+	/** The version whose files are on show. */
+	let filesOf = $state(0);
+	let seeingFiles = $state(false);
+	/** A phone's row has no room for the tabs' counts. */
+	const narrow = new MediaQuery('max-width: 40rem');
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	/** The Share window, for who manages it; everyone else gets its link and QR code. */
@@ -199,19 +205,14 @@
 	/** The version Download and Play get: the newest, or for a tester on it the newest beta. */
 	const wanted = $derived(page ? newestFor(page, beta) : (item?.version ?? 0));
 	const current = $derived(item !== undefined && have === wanted);
-	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>([
-		{ value: 'overview', label: t('workshop.overview') },
-		{ value: 'files', label: t('workshop.files') },
-		{ value: 'reviews', label: t('workshop.reviews'), count: page?.reviews.count },
-		{ value: 'issues', label: t('workshop.issues'), count: page?.issues.open },
-		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length },
-		...(administers
-			? [
-					{ value: 'numbers' as const, label: t('workshop.numbers') },
-					{ value: 'admin' as const, label: t('workshop.admin') }
-				]
-			: [])
-	]);
+	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>(
+		[
+			{ value: 'overview' as const, label: t('workshop.overview') },
+			{ value: 'versions' as const, label: t('workshop.versions'), count: page?.versions.length },
+			{ value: 'reviews' as const, label: t('workshop.reviews'), count: page?.reviews.count },
+			{ value: 'issues' as const, label: t('workshop.issues'), count: page?.issues.open }
+		].map((one) => (narrow.current ? { value: one.value, label: one.label } : one))
+	);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
 	/** The versions after the Library's, newest first, for Update's list. */
@@ -354,9 +355,7 @@
 {#snippet panel(which: ItemTab)}
 	{#if page}
 		{@const shown = page}
-		{#if which === 'files'}
-			<ItemFiles item={shown.item} versions={shown.versions} hidden={shown.hidden} />
-		{:else if which === 'reviews'}
+		{#if which === 'reviews'}
 			<ItemReviews
 				item={shown.item}
 				reviews={shown.reviews}
@@ -378,26 +377,17 @@
 				testid="workshop-versions"
 				latest={shown.item.version}
 				compare={id}
+				hidden={shown.hidden}
+				onFiles={(version) => {
+					filesOf = version;
+					seeingFiles = true;
+				}}
 				onRelease={shown.role
 					? (version) => {
 							releasing = version;
 							askRelease = true;
 						}
 					: undefined}
-			/>
-		{:else if which === 'numbers'}
-			<WorkshopNumbers {id} />
-		{:else if which === 'admin'}
-			<ItemAdmin
-				page={shown}
-				onHidden={(hidden) => (page = page && { ...page, hidden })}
-				onPicked={(picked) => (page = page && { ...page, item: { ...page.item, picked } })}
-				onChanged={load}
-				onLeft={() => {
-					tab = 'overview';
-					page = undefined;
-					void load();
-				}}
 			/>
 		{:else}
 			{@const section = {
@@ -421,7 +411,6 @@
 				{:else}
 					<NoneState icon="info" text={t('none.about')} />
 				{/if}
-				<ItemPictures item={shown.item} accounts={shown.credited} />
 			</PageSection>
 			<ItemCredits
 				item={shown.item}
@@ -442,9 +431,17 @@
 			{/if}
 		{/if}
 	{:else if which === 'overview'}
-		<ItemWaiting {item} about={words?.about} preview={kindPage?.above !== undefined} />
+		<ItemWaiting {item} about={words?.about} />
 	{:else}
 		<WaitingRows label={t('workshop.loading')} />
+	{/if}
+{/snippet}
+
+{#snippet preview()}
+	{#if page && kindPage?.preview}
+		<kindPage.preview {id} item={page.item} hidden={page.hidden} {view} needs={page.needs} />
+	{:else}
+		<Placeholder lines={8} />
 	{/if}
 {/snippet}
 
@@ -462,14 +459,6 @@
 <svelte:head><title>{title}</title></svelte:head>
 
 <Page {title}>
-	{#snippet lead()}
-		{#if item?.logo}<img
-				class="logo"
-				src={picturePath(item.id, item.logo)}
-				alt=""
-				data-testid="workshop-logo"
-			/>{/if}
-	{/snippet}
 	{#snippet subtitle()}
 		<!-- Always there, so the title doesn't move when the item arrives. -->
 		<Crumbs crumbs={[{ label: t('scripts.heading'), href: searchHref(searched) }]}>
@@ -484,88 +473,33 @@
 		</Crumbs>
 	{/snippet}
 	{#snippet actions()}
-		{#if page?.together}<IconButton
-				icon="edit"
-				label={t('together.edit')}
-				onclick={() => (startingTogether = true)}
-			/>{/if}
 		<IconButton
 			icon="share"
 			label={t('workshop.share')}
 			disabled={!page}
 			onclick={() => (manages ? (sharing = true) : (showLink = true))}
 		/>
-		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
-		<IconButton
-			icon="flag"
-			label={t('workshop.report')}
-			disabled={!page}
-			onclick={() =>
-				reportDialog.show({
-					kind: 'workshop',
-					title: item ? `${item.name}: ` : undefined,
-					about: item && { kind: 'item', id: item.id }
-				})}
-		/>
-	{/snippet}
-	{#snippet side()}
-		<div class="side">
-			<VersionSelect {page} {beta} onChange={follow} onEnterCode={() => (entering = true)} />
-			<div class="buttons">
-				{#if current && item}
-					<Button
-						icon="check"
-						aria-pressed="true"
-						title={t('workshop.removeItem')}
-						disabled={busy}
-						onclick={() => library?.remove(item)}
-						>{t(kindPage?.subscribes ? 'workshop.subscribed' : 'workshop.inLibrary')}</Button
-					>
-				{:else}
-					<Button
-						icon="download"
-						disabled={!page || busy || page.hidden}
-						onclick={() => (newer.length ? (updating = true) : void download())}
-					>
-						{have === undefined || !item
-							? kindPage?.subscribes
-								? t('workshop.subscribe')
-								: t('workshop.download')
-							: t(have > wanted ? 'workshop.getVersion' : 'workshop.update', {
-									version: versionLabel(wanted)
-								})}
-					</Button>
-				{/if}
-				{#if view}
-					{@const own = view}
-					<Button
-						variant="accent"
-						icon={own.icon}
-						disabled={busy || !own.ready()}
-						onclick={() => void own.act(async () => current || (await download()))}
-						>{own.label()}</Button
-					>
-				{:else}
-					<Button
-						variant="accent"
-						icon="quickPlay"
-						disabled={!page || busy || !playable || page.hidden}
-						onclick={() => void play()}>{t('workshop.play')}</Button
-					>
-				{/if}
-			</div>
-			{#if !problem || page}
-				<ItemFacts {page} {item} {wanted} {languages} gameNameOf={itemGameName} />
-				<ItemFeedback
-					{page}
-					{item}
-					onReview={() => writeReview()}
-					onFavourite={toggleFavourite}
-					onCollect={() => (collecting = true)}
-					onIssue={() => (newIssue = true)}
-				/>
-			{/if}
-		</div>
+		{#if administers}
+			<IconButton
+				icon="charts"
+				label={t('workshop.numbers')}
+				onclick={() => (seeingNumbers = true)}
+			/>
+			<IconButton icon="settings" label={t('workshop.manage')} onclick={() => (managing = true)} />
+		{:else}
+			<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
+			<IconButton
+				icon="flag"
+				label={t('workshop.report')}
+				disabled={!page}
+				onclick={() =>
+					reportDialog.show({
+						kind: 'workshop',
+						title: item ? `${item.name}: ` : undefined,
+						about: item && { kind: 'item', id: item.id }
+					})}
+			/>
+		{/if}
 	{/snippet}
 
 	{#if problem}
@@ -578,22 +512,100 @@
 			{/if}
 		{/if}
 	{:else}
-		{#if page?.hidden}
-			<p class="hidden-note" data-testid="workshop-hidden">
-				<Icon name="hide" />
-				{t('workshop.hiddenNote')}
-			</p>
-		{/if}
-		{#if workshopBlocked.item(id) && !showBlocked}
-			<div class="blocked" data-testid="workshop-blocked">
-				<p>{t('workshop.blocked')}</p>
-				<Button onclick={() => (showBlocked = true)}>{t('workshop.blocked.show')}</Button>
+		<!--
+			A computer: the gallery and tabs, with the logo, Play and the facts in a column at the
+			right (Trevor, 2026-12-28, picked "C" and "that logo can show above the top right").
+			Narrower: one column, the logo and gallery first, then Play, the tabs and the facts.
+		-->
+		<div class="layout">
+			<div class="side" {@attach moreGlow}>
+				{#if item?.logo}<img
+						class="logo"
+						src={picturePath(item.id, item.logo)}
+						alt=""
+						data-testid="workshop-logo"
+					/>{/if}
+				<div class="getting">
+					<ItemGet
+						{page}
+						{item}
+						{beta}
+						{have}
+						{wanted}
+						{busy}
+						{view}
+						subscribes={kindPage?.subscribes === true}
+						{playable}
+						onFollow={follow}
+						onEnterCode={() => (entering = true)}
+						onGet={() => (newer.length ? (updating = true) : void download())}
+						onRemove={(removing) => library?.remove(removing)}
+						ensureAdded={async () => current || (await download())}
+						onPlay={() => void play()}
+						onTogether={() => (startingTogether = true)}
+						onFavourite={toggleFavourite}
+						onCollect={() => (collecting = true)}
+					/>
+				</div>
+				<div class="about-item">
+					<ItemFacts {page} {item} {wanted} {languages} gameNameOf={itemGameName} />
+				</div>
 			</div>
-		{:else}
-			<Tabs bind:value={tab} {tabs} {panel} label={t('workshop.tabs')} />
-		{/if}
+			<div class="main">
+				{#if page?.hidden}
+					<p class="hidden-note" data-testid="workshop-hidden">
+						<Icon name="hide" />
+						{t('workshop.hiddenNote')}
+					</p>
+				{/if}
+				{#if workshopBlocked.item(id) && !showBlocked}
+					<div class="blocked" data-testid="workshop-blocked">
+						<p>{t('workshop.blocked')}</p>
+						<Button onclick={() => (showBlocked = true)}>{t('workshop.blocked.show')}</Button>
+					</div>
+				{:else}
+					{#if item}
+						<div class="slides">
+							<ItemGallery
+								{item}
+								accounts={page?.credited}
+								preview={kindPage?.preview ? preview : undefined}
+							/>
+						</div>
+					{/if}
+					<div class="tabs">
+						<Tabs
+							bind:value={tab}
+							{tabs}
+							{panel}
+							label={t('workshop.tabs')}
+							dense={narrow.current}
+						/>
+					</div>
+				{/if}
+			</div>
+		</div>
 	{/if}
 </Page>
+
+<ItemWindows
+	{id}
+	{page}
+	{administers}
+	bind:statistics={seeingNumbers}
+	bind:manage={managing}
+	bind:files={seeingFiles}
+	version={filesOf}
+	onHidden={(hidden) => (page = page && { ...page, hidden })}
+	onPicked={(picked) => (page = page && { ...page, item: { ...page.item, picked } })}
+	onChanged={load}
+	onLeft={() => {
+		managing = false;
+		tab = 'overview';
+		page = undefined;
+		void load();
+	}}
+/>
 
 <ConfirmDialog
 	bind:open={startingTogether}
@@ -691,12 +703,68 @@
 <ItemLinkDialog bind:open={showLink} {id} name={item?.name ?? ''} />
 
 <style>
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+	}
+	/* One column: the two columns' own boxes step aside, so their parts can take turns. */
+	.side,
+	.main {
+		display: contents;
+	}
 	.logo {
-		flex: none;
-		height: 2.6rem;
-		max-width: 6rem;
-		margin-inline-end: var(--space-3);
+		order: 1;
+		justify-self: center;
+		width: 100%;
+		height: calc(5 * var(--u));
 		object-fit: contain;
+	}
+	.hidden-note,
+	.blocked,
+	.slides {
+		order: 2;
+	}
+	.getting {
+		order: 3;
+	}
+	.tabs {
+		order: 4;
+	}
+	.about-item {
+		order: 5;
+	}
+	.layout > * > * {
+		min-width: 0;
+	}
+	@media (min-width: 75rem) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) calc(20 * var(--u));
+			align-items: start;
+			column-gap: var(--space-5);
+		}
+		.side,
+		.main {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			align-content: start;
+			gap: var(--space-4);
+			grid-row: 1;
+		}
+		/* The column stays beside whatever is read under the gallery. */
+		.side {
+			grid-column: 2;
+			position: sticky;
+			top: var(--space-4);
+			max-height: calc(var(--screen-height) - var(--space-5));
+			overflow-y: auto;
+		}
+		.main {
+			grid-column: 1;
+		}
+		.logo {
+			height: calc(8 * var(--u));
+		}
 	}
 	.blocked {
 		display: grid;
@@ -707,20 +775,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		margin: 0 0 var(--space-3);
+		margin: 0;
 		color: var(--on-surface-muted);
 	}
 	.problem {
 		margin: 0 0 var(--space-3);
-	}
-	.side {
-		display: grid;
-		gap: var(--space-3);
-	}
-	.buttons {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-2);
 	}
 	.about {
 		margin: 0;

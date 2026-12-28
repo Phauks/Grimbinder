@@ -5,7 +5,7 @@
 export const MOVED_PAGES: Readonly<Record<string, string>> = {
 	'/scripts': '/workshop/search',
 	'/workshop/mine': '/workshop/my-items',
-	'/workshop/mine/numbers': '/workshop/my-items/your-numbers',
+	'/workshop/mine/numbers': '/workshop/my-items/your-statistics',
 	'/workshop/guide': '/workshop/file-guide',
 	'/build-script': '/script-builder',
 	'/build-character': '/character-builder',

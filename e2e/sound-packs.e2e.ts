@@ -32,7 +32,7 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	await expect(packs.getByText('2 sounds')).toBeVisible();
 	// Its sounds are offered to every moment, under the pack's name.
 	const dusk = await momentChoice(page, 'Dusk');
-	await expect(dusk).toContainText('Temple bell');
+	await expect(dusk).toContainText('Bell');
 	await packs.getByRole('button', { name: 'Use Harbour for game moments' }).tap();
 	await expect(dusk).toContainText('Harbour · Dusk bell');
 	// A moment no sound in the pack names keeps its own.

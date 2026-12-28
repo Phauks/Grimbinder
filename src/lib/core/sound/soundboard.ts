@@ -2,108 +2,10 @@
  * The game's sounds (Trevor, 2026-11-19: "lets identify the full sound flow and what it should
  * do"): the moments of a game play a sound by themselves (Dusk, Dawn, an execution, time up,
  * Back to town, the game's end), and the Storyteller can play any of them at a tap from the
- * pane's Sounds. One list serves both: the four sounds made on the device and the recordings
- * Trevor kept from a listening page (2026-10-26), each public domain or CC0 and credited in
- * About. The recordings live in `static/sounds/board/` and are fetched when first played.
+ * pane's Sounds. The app's own are the four made on the device; every recording is a sound
+ * pack's, from the Workshop or the person's own (Trevor, 2026-12-28: "Move them to the
+ * Workshop").
  */
-
-export interface BoardSound {
-	/** Also its file name in `BOARD_SOUND_PATH`, with `.mp3`. */
-	id: string;
-	/** What it is, as its button and the drop-downs show it. */
-	name: string;
-	/** Where it was recorded, when the source says. */
-	place?: string;
-	/** Who recorded it, when the source names them. */
-	recordist?: string;
-	source: 'Internet Archive' | 'SSE Library';
-	page: string;
-	licence: 'Public domain' | 'CC0';
-	/** Plays until stopped, as a heartbeat does. */
-	loop?: boolean;
-}
-
-const BOARD_SOUND_PATH = '/sounds/board';
-
-const ARCHIVE = 'https://archive.org/details/';
-
-/** A Radio Aporee recording on the Internet Archive, marked public domain by its recordist. */
-function aporee(
-	id: string,
-	name: string,
-	place: string,
-	item: string,
-	recordist: string
-): BoardSound {
-	return {
-		id,
-		name,
-		place,
-		recordist,
-		source: 'Internet Archive',
-		page: ARCHIVE + item,
-		licence: 'Public domain'
-	};
-}
-
-/** A sound effect from USC's film collection, released as CC0 in the SSE Library. */
-function sse(id: string, name: string, collection: string): BoardSound {
-	return {
-		id,
-		name,
-		source: 'SSE Library',
-		page: `${ARCHIVE}SSE_Library_${collection}`,
-		licence: 'CC0'
-	};
-}
-
-export const BOARD_SOUNDS: readonly BoardSound[] = [
-	aporee(
-		'village-bell',
-		'Village church bell',
-		'Bastendorf, Luxembourg',
-		'aporee_14369_16722',
-		'Frank Schulte'
-	),
-	aporee(
-		'morning-bell',
-		'Morning church bell',
-		'Stalos, Crete',
-		'aporee_44696_50799',
-		'alas23/sala'
-	),
-	aporee(
-		'remembrance-bells',
-		'Cathedral bells',
-		'Worcester Cathedral, England',
-		'aporee_52873_60406',
-		'David J. Pitt'
-	),
-	aporee('temple-bell', 'Temple bell', 'Guryongsa, Korea', 'aporee_54764_62624', 'abyssence'),
-	aporee(
-		'shipyard-gong',
-		'Shipyard gong',
-		'Dunkirk, France',
-		'aporee_63069_72550',
-		'Jean-François Cavro'
-	),
-	sse('hand-bell', 'Hand bell', 'BELLS'),
-	sse('ships-bells', "Ship's bells", 'BELLS'),
-	sse('train-bell', 'Train bell', 'BELLS'),
-	sse('gallows', 'Gallows trap', 'WOOD'),
-	sse('horrified-crowd', 'Horrified crowd', 'CROWDS'),
-	{ ...sse('heartbeat', 'Heartbeat', 'HUMAN'), loop: true },
-	{ ...sse('fast-heartbeat', 'Fast heartbeat', 'HUMAN'), loop: true }
-];
-
-/** A sound's URL. */
-export function boardSoundUrl(sound: BoardSound): string {
-	return `${BOARD_SOUND_PATH}/${sound.id}.mp3`;
-}
-
-export function boardSound(id: string): BoardSound | undefined {
-	return BOARD_SOUNDS.find((sound) => sound.id === id);
-}
 
 /**
  * The sounds made on the device with the Web Audio API (plan U1), so no file is fetched: a
@@ -116,9 +18,9 @@ export function isMadeSound(id: unknown): id is MadeSound {
 	return (MADE_SOUNDS as readonly unknown[]).includes(id);
 }
 
-/** A sound the game can play: made, one of the app's recordings, or a sound pack's. */
+/** A sound the game can play: made, or a sound pack's. */
 export function isGameSound(id: unknown): id is string {
-	return isMadeSound(id) || (typeof id === 'string' && !!boardSound(id)) || isPackSoundId(id);
+	return isMadeSound(id) || isPackSoundId(id);
 }
 
 /** How long each made sound rings, in seconds. */
@@ -128,17 +30,6 @@ export const MADE_SOUND_SECONDS: Readonly<Record<MadeSound, number>> = {
 	clocktower: 16.2,
 	buzzer: 1.4
 };
-
-/** Every sound, made first, as the drop-downs list them. */
-export const GAME_SOUNDS: readonly string[] = [
-	...MADE_SOUNDS,
-	...BOARD_SOUNDS.map((sound) => sound.id)
-];
-
-/** Whether a sound plays until stopped. */
-export function soundLoops(id: string): boolean {
-	return boardSound(id)?.loop === true;
-}
 
 /**
  * The moments that play a sound by themselves, by who hears them (Trevor, 2026-12-22, from a
@@ -190,15 +81,15 @@ export type MomentSound = string | 'none';
  */
 export const DEFAULT_MOMENT_SOUNDS: Readonly<Record<SoundMoment, MomentSound>> = {
 	gameStart: 'none',
-	dusk: 'temple-bell',
-	dawn: 'morning-bell',
+	dusk: 'bell',
+	dawn: 'chime',
 	playerDies: 'none',
 	playerVotes: 'none',
-	execution: 'gallows',
+	execution: 'bell',
 	timerStart: 'none',
 	timeUp: 'bell',
 	townCall: 'clocktower',
-	gameEnd: 'remembrance-bells',
+	gameEnd: 'clocktower',
 	playerJoins: 'none',
 	playerLeaves: 'none',
 	youVote: 'none',

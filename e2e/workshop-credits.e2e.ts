@@ -4,7 +4,7 @@ import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { itemAction, libraryItem } from './library-actions.ts';
 import { sayNoAi } from './publish-dialog.ts';
-import { openTab } from './tabs.ts';
+import { openManage } from './tabs.ts';
 
 // Who made each part of a Workshop item (Trevor, 2026-12-26: "Credit every part, as drawn").
 
@@ -159,7 +159,7 @@ test('an admin takes a name off every version, and the author can’t put it bac
 	const admin = await (await browser.newContext(testInfo.project.use)).newPage();
 	await signIn(admin, listedAdmin(testInfo, 21));
 	await admin.goto(itemPage);
-	await openTab(admin, 'Admin');
+	await openManage(admin);
 	await admin.getByRole('button', { name: 'Take a name off' }).tap();
 	const takeOff = admin.getByRole('alertdialog', { name: 'Take a name off' });
 	await takeOff.getByRole('combobox', { name: 'Person' }).tap();

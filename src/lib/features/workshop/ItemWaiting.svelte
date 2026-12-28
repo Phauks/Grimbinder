@@ -5,22 +5,18 @@
 	import WaitingRows from '#lib/ui/layout/WaitingRows.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Placeholder from '#lib/ui/primitives/Placeholder.svelte';
-	import ItemPictures from './ItemPictures.svelte';
 
 	/**
 	 * An item's Overview while its page loads, in the shape it will have (Trevor, 2026-12-25):
-	 * its description and pictures when the list it was opened from brought them, else soft bars.
+	 * its description when the list it was opened from brought it, else soft bars.
 	 */
 	interface Props {
 		item: WorkshopItem | undefined;
 		about: string | undefined;
-		/** Its kind shows a preview above About, which needs its file. */
-		preview: boolean;
 	}
-	let { item, about, preview }: Props = $props();
+	let { item, about }: Props = $props();
 </script>
 
-{#if preview}<Placeholder lines={8} />{/if}
 <PageSection title={t('workshop.about')}>
 	{#if about}
 		<p class="about">{about}</p>
@@ -33,7 +29,6 @@
 			{/each}
 		</div>
 	{/if}
-	{#if item}<ItemPictures {item} />{/if}
 </PageSection>
 <PageSection title={t('workshop.needs')}>
 	{#if item?.needs.length === 0}

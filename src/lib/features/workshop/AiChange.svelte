@@ -11,7 +11,7 @@
 	import { stateAi } from './workshop-api.ts';
 
 	/**
-	 * Changing what an item says about AI, on its page's Admin tab. Whoever works on it changes it
+	 * Changing what an item says about AI, from its page's Manage. Whoever works on it changes it
 	 * without a new version (one from before Publish asked says nothing), and an admin corrects a
 	 * false one after a report.
 	 */

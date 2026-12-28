@@ -54,7 +54,7 @@ export type SubPage =
 	| '/use-a-code'
 	| '/import-table'
 	| '/workshop/categories'
-	| '/workshop/my-items/your-numbers';
+	| '/workshop/my-items/your-statistics';
 const SUB_PAGES: readonly SubPage[] = [
 	'/account',
 	'/account/api-keys',
@@ -63,7 +63,7 @@ const SUB_PAGES: readonly SubPage[] = [
 	'/use-a-code',
 	'/import-table',
 	'/workshop/categories',
-	'/workshop/my-items/your-numbers'
+	'/workshop/my-items/your-statistics'
 ];
 
 /** A frame page's address. */
@@ -81,8 +81,8 @@ export function pagePath(to: FramePage | NavItem['path']): string {
 			return resolve('/new-game');
 		case '/workshop/categories':
 			return resolve('/workshop/categories');
-		case '/workshop/my-items/your-numbers':
-			return resolve('/workshop/my-items/your-numbers');
+		case '/workshop/my-items/your-statistics':
+			return resolve('/workshop/my-items/your-statistics');
 		default:
 			return navHref(to);
 	}

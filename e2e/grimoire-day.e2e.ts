@@ -544,7 +544,7 @@ test(
 		await timerSound.tap();
 		await expect(page.getByRole('option').first()).toHaveText('None');
 		await expect(page.getByRole('option', { name: 'Clock tower chimes' })).toBeVisible();
-		await expect(page.getByRole('option', { name: 'Gallows trap' })).toBeAttached();
+		await expect(page.getByRole('option', { name: 'Buzzer' })).toBeAttached();
 		await page.getByRole('option', { name: 'Chime', exact: true }).tap();
 		await expect(timerSound).toContainText('Chime');
 		// "When timer is over, don't always make noise" (Trevor, 2026-11-15): None.

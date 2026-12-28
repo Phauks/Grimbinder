@@ -2,9 +2,8 @@ import { expect, test } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { signedIn } from './friends.ts';
 import { pickOption } from './new-game.ts';
-import { openTab } from './tabs.ts';
 
-// A creator's numbers (Trevor, 2026-12-25: "Both"): a tab on each item's page and one page for
+// A creator's numbers (Trevor, 2026-12-25: "Both"): a button on each item's page and one page for
 // all their items, with new downloads apart from updates and nobody named.
 test('a creator sees downloads on the item and for all their items', async ({ browser }) => {
 	const { page } = await signedIn(browser, 'counted');
@@ -38,7 +37,7 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 	}
 
 	await page.goto(`/workshop/${id}`);
-	await openTab(page, 'Numbers');
+	await page.getByRole('button', { name: 'Statistics', exact: true }).tap();
 	const numbers = page.getByTestId('workshop-numbers');
 	const totals = numbers.getByTestId('workshop-numbers-totals');
 	await expect(totals).toContainText(/New downloads\s*2/);
@@ -47,8 +46,8 @@ test('a creator sees downloads on the item and for all their items', async ({ br
 	await expect(numbers.getByTestId('workshop-numbers-versions')).toContainText('1.0');
 
 	await page.goto('/workshop/my-items');
-	await page.getByRole('button', { name: 'Your numbers' }).tap();
-	await expect(page).toHaveURL(/\/workshop\/my-items\/your-numbers$/);
+	await page.getByRole('button', { name: 'Your Statistics' }).tap();
+	await expect(page).toHaveURL(/\/workshop\/my-items\/your-statistics$/);
 	await expect(numbers.getByTestId('workshop-numbers-items')).toContainText('Counted Script');
 	// Its row shows it alone, by version; the drop-down goes back to them all.
 	await numbers.getByRole('button', { name: 'Counted Script' }).tap();

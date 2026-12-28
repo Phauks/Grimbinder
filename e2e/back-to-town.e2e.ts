@@ -200,11 +200,6 @@ test('Back to town sends the sound set for it in Settings, or none', async ({
 
 	const phoneContext = await browser.newContext({ ...testInfo.project.use });
 	const phone = await phoneContext.newPage();
-	const fetched: string[] = [];
-	phone.on('request', (request) => {
-		const path = new URL(request.url()).pathname;
-		if (path.startsWith('/sounds/board/')) fetched.push(path);
-	});
 	await phone.addInitScript(() => {
 		const calls: string[] = [];
 		(window as unknown as { alerts: string[] }).alerts = calls;
@@ -248,7 +243,6 @@ test('Back to town sends the sound set for it in Settings, or none', async ({
 	expect(await phone.evaluate(() => (window as unknown as { alerts: string[] }).alerts)).toEqual([
 		'vibrate'
 	]);
-	expect(fetched).toEqual([]);
 	await phoneContext.close();
 });
 

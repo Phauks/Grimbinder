@@ -1,15 +1,14 @@
 /**
- * Recorded sounds (plans U3 and U6): fetched when first played, decoded, and shared by day and
- * night sound and the soundboard. Undefined when a recording can't be fetched or decoded, as
- * offline before it was ever stored, so it is left out.
+ * Recorded sounds (plans U3 and U6): a sound pack's, decoded when first played, and shared by
+ * day and night sound and the soundboard. Undefined when one can't be decoded, so it is left
+ * out.
  *
  * A decoded recording is raw samples: a two-minute day or night recording is about 42 MB, ten
  * times its file. Only the ones played most recently are kept, up to `KEEP_BYTES`, so a game's
  * day and night pair and the soundboard stay ready while every other recording heard or previewed
- * once is let go; one played again is decoded again (under a second) from the stored file.
+ * once is let go; one played again is decoded again (under a second).
  */
 import { dataUrlBlob } from '#lib/ui/data-url.ts';
-import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 /** About two day or night recordings and a few soundboard sounds. */
 export const KEEP_BYTES = 100_000_000;
@@ -34,14 +33,6 @@ function trim(keep: string): void {
 	}
 }
 
-/** A recording's file: one a sound pack holds, or one of the app's, fetched. */
-async function fileOf(url: string): Promise<ArrayBuffer> {
-	if (url.startsWith('data:')) return dataUrlBlob(url).arrayBuffer();
-	const response = await fetchWithTimeout(url, { timeoutMs: SLOW_FETCH_TIMEOUT_MS });
-	if (!response.ok) throw new Error(`${response.status} for ${url}`);
-	return response.arrayBuffer();
-}
-
 export function recording(ctx: BaseAudioContext, url: string): Promise<AudioBuffer | undefined> {
 	let buffer = decoded.get(url);
 	if (buffer) {
@@ -55,7 +46,8 @@ export function recording(ctx: BaseAudioContext, url: string): Promise<AudioBuff
 		}
 		return buffer;
 	}
-	buffer = fileOf(url)
+	buffer = dataUrlBlob(url)
+		.arrayBuffer()
 		.then((data) => ctx.decodeAudioData(data))
 		.then((data) => {
 			if (decoded.get(url) === buffer) {

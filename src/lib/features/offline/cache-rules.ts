@@ -56,8 +56,6 @@ export const FONTS_ON_USE = [
 	'bebas-neue'
 ] as const;
 const CHOSEN_FONTS = new RegExp(`/(${FONTS_ON_USE.join('|')})-[^/]*\\.woff2$`);
-/** Sound recordings, stored once a device turns on what plays them. */
-const SOUNDS = '/sounds/';
 /** Strong noise removal in calls (voice/voice-filter.ts, about 200 KB), stored once picked. */
 const NOISE_MODEL = /\/(gtcrn|workletProcessor)[^/]*\.(wasm|js)$/;
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
@@ -80,7 +78,6 @@ export function precached(path: string): boolean {
 	if (path.startsWith(FLAGS)) return false;
 	if (path.endsWith('.woff')) return false;
 	if (CHOSEN_FONTS.test(path)) return false;
-	if (path.startsWith(SOUNDS)) return false;
 	if (path.startsWith(OCR)) return false;
 	if (NOISE_MODEL.test(path)) return false;
 	if (CAPTIONS.test(path)) return false;
@@ -99,7 +96,6 @@ export function cachedOnUse(path: string): boolean {
 		path.startsWith(ICONS_AT) ||
 		path.startsWith(FLAGS) ||
 		path.startsWith('/_app/immutable/') ||
-		path.startsWith(SOUNDS) ||
 		path.startsWith(OCR) ||
 		BLUR.test(path)
 	);

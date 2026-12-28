@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NOTICES_API, SUPPORT_API } from '../src/lib/core/payments/payments-api.ts';
+import { NOTICE_SEEN_API } from '../src/lib/core/protocol/account/notices.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { demoRoom, enter, join } from './demo-room.ts';
 import { sayAdult } from './friends.ts';
@@ -54,7 +55,10 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 	await page.goto('/account');
 	const thanks = page.getByRole('dialog', { name: 'Thank you for supporting us' });
 	await expect(thanks).toContainText('1 year');
+	// Leaving before the server hears Done brings the notice back over the next screen.
+	const heard = page.waitForResponse((response) => response.url().endsWith(NOTICE_SEEN_API));
 	await thanks.getByRole('button', { name: 'Done' }).click();
+	await heard;
 	await expect(page.getByTestId('account-plan')).toContainText('for supporting the app');
 
 	// Their name goes on the Credits page only once they type it.
