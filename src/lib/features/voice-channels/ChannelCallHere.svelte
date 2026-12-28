@@ -7,6 +7,7 @@
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import AskToPlay from './AskToPlay.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
 	import { facesShown } from './faces-shown.svelte.ts';
 
@@ -82,3 +83,4 @@
 
 {#if call}<CallAudio {call} />{/if}
 <CallSetup gameCall={held} />
+<AskToPlay />

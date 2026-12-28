@@ -80,6 +80,19 @@ export interface ChannelFace {
 	icon: string | null;
 }
 
+/**
+ * A game someone took from a channel to a room of their own (Trevor, 2026-12-27: "could also be
+ * converted into game rooms"), for as long as that room has people in it.
+ */
+export interface ChannelGame {
+	/** Who started it, by username. */
+	by: string;
+	/** The room's code. */
+	code: string;
+	/** How many are in the room. */
+	here: number;
+}
+
 /** Why a channel let someone go, or never let them in. */
 export type ChannelClosed =
 	/** Not in the group's chat any more, or the channel is gone. */
@@ -113,6 +126,8 @@ export type ChannelServerMessage =
 			adult?: true;
 			/** As many cameras are on as may be, and theirs isn't one. */
 			full?: true;
+			/** The game started from here, unless this person and its starter are kept apart. */
+			game?: ChannelGame;
 	  }
 	/** Cameras went off, as nobody had talked for a while. */
 	| { type: 'channel-quiet' }
@@ -154,5 +169,11 @@ const CALL_MESSAGES: ReadonlySet<unknown> = new Set([
 export const isChannelCallMessage = (raw: unknown): boolean =>
 	typeof raw === 'object' && raw !== null && CALL_MESSAGES.has((raw as { type?: unknown }).type);
 
-/** Who is in each of a group's voice channels now, by channel id, as its reader may know. */
-export type ChannelsNow = Record<string, ChannelFace[]>;
+/** Who is in a voice channel now, and in the game started from it. */
+export interface ChannelNow {
+	people: ChannelFace[];
+	game?: ChannelGame;
+}
+
+/** Each of a group's voice channels now, by channel id, as its reader may know. */
+export type ChannelsNow = Record<string, ChannelNow>;

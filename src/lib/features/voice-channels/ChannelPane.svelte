@@ -5,10 +5,12 @@
 	import ChatHead, { type ChatBack } from '#lib/features/voice/chat/ChatHead.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { channelCall } from './channel-call.svelte.ts';
 	import ChannelCallView from './ChannelCallView.svelte';
 	import ChannelTools from './ChannelTools.svelte';
+	import { goToGame, startGame } from './go-to-game.ts';
 	import { channelsTold } from './told.svelte.ts';
 	import { whoIsIn } from './who-is-in.svelte.ts';
 	import { moreGlow } from '#lib/ui/more-glow.ts';
@@ -31,8 +33,23 @@
 	// The list of channels isn't beside it on a phone.
 	$effect(() => whoIsIn.watch(chatAndChannel(channel).chat));
 	const here = $derived(whoIsIn.of(channel));
+	const game = $derived(whoIsIn.game(channel));
 	const joined = $derived(channelCall.in(channel));
 	const held = $derived(joined ? channelCall.held : undefined);
+
+	/** In one line on a phone too, where the bar below names the group. */
+	const subtitle = $derived.by(() => {
+		if (game) return t('voice-channels.playing', { count: game.here });
+		if (!here.length) return group;
+		if (!wide) return t('voice.call.here', { count: here.length });
+		return t('voice-channels.here', { group, count: here.length });
+	});
+	const toGameLabel = $derived(t(game ? 'voice-channels.joinGame' : 'voice-channels.play'));
+	/** Into the game started from here, or a new one whose people come from here. */
+	function toGame(): void {
+		if (game) goToGame(game);
+		else startGame({ channel, name, group });
+	}
 
 	function join(): void {
 		void channelCall.join({ channel, name, group }).then(() => channelsTold.keep());
@@ -40,13 +57,22 @@
 </script>
 
 <section aria-label={name} data-testid="channel-pane">
-	<ChatHead
-		title={name}
-		subtitle={here.length ? t('voice-channels.here', { group, count: here.length }) : group}
-		icon="sound"
-		{back}
-	>
-		{#snippet end()}{#if held?.main}<ChannelTools {held} call={held.main} />{/if}{/snippet}
+	<ChatHead title={name} {subtitle} icon="sound" {back}>
+		{#snippet end()}
+			{#if wide}
+				<Button icon="resume" disabled={!game && !held?.main} onclick={toGame}>{toGameLabel}</Button
+				>
+			{:else}
+				<IconButton
+					outlined
+					icon="resume"
+					label={toGameLabel}
+					disabled={!game && !held?.main}
+					onclick={toGame}
+				/>
+			{/if}
+			{#if held?.main}<ChannelTools {held} call={held.main} />{/if}
+		{/snippet}
 	</ChatHead>
 	{#if held?.main}
 		<ChannelCallView {held} call={held.main} {wide} />

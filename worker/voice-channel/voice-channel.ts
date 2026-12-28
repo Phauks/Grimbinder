@@ -11,7 +11,7 @@ import {
 	SPOKE_EVERY_MS,
 	standingOf,
 	type ChannelClosed,
-	type ChannelFace,
+	type ChannelNow,
 	type ChannelPerson,
 	type ChannelServerMessage
 } from '../../src/lib/core/sync/voice-channel.ts';
@@ -27,6 +27,7 @@ import { loadModeration } from '../room-voice-moderation.ts';
 import { restCameras } from '../room-voice-rest.ts';
 import { voiceBudget } from '../voice-budget.ts';
 import { camerasOn, facesFor, facesSeenBy, roomOfPeople, speakerId } from './people.ts';
+import { gameNow, gameOf, gameSeenBy, type KeptGame } from './game.ts';
 import { placeFor, tellOfCall, type CallPlacesEnv } from './place.ts';
 
 export type VoiceChannelEnv = RoomEnv & CallPlacesEnv;
@@ -38,6 +39,8 @@ const MAX_MESSAGE = 256 * 1024;
 const TELL_AFTER_MS = 1000;
 
 interface Kept {
+	/** The game started from here, while its room has people in it. */
+	game?: KeptGame;
 	/** The channel's id (channelId), or a Workshop item's call's (itemCallId). */
 	channel: string;
 	/** Makes speaker ids nobody can trace to an account; new each time the channel is empty. */
@@ -106,11 +109,45 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		await this.ctx.storage.setAlarm(Date.now() + CHANNEL_CHECK_MS);
 	}
 
-	/** Who is here now, for `account`, who blocked or is blocked by `apart`. */
-	async who(account: string, apart: string[]): Promise<ChannelFace[]> {
+	/** Who is here now, for `account`, who blocked or is blocked by `apart`, and their game. */
+	async who(account: string, apart: string[]): Promise<ChannelNow> {
 		const out = (await loadModeration(this.ctx))?.removed ?? [];
-		const here = ((await this.kept())?.people ?? []).filter((each) => !out.includes(each.id));
-		return facesSeenBy(here, account, apart);
+		const kept = await this.kept();
+		const here = (kept?.people ?? []).filter((each) => !out.includes(each.id));
+		return { people: facesSeenBy(here, account, apart), ...gameSeenBy(kept?.game, account, apart) };
+	}
+
+	/**
+	 * `account` opened room `code` for a game with the people here, as its route has checked they
+	 * may be here: everyone is asked whether they play, and nobody is moved. False unless they run
+	 * that room, or once the owner took them out.
+	 */
+	async play(account: string, code: string): Promise<boolean> {
+		const salt = (await this.kept())?.salt;
+		const out = (await loadModeration(this.ctx))?.removed ?? [];
+		if (!salt || out.includes(await speakerId(salt, account))) return false;
+		const game = await gameOf(this.env, account, code);
+		if (!game) return false;
+		const kept = await this.change((now) => ({ ...now, game }));
+		if (!kept) return false;
+		await this.changed(kept);
+		return true;
+	}
+
+	/** Its game goes once its room has nobody in it, or its starter may not be here any more. */
+	private async checkGame(): Promise<void> {
+		const { game, channel } = (await this.kept()) ?? {};
+		if (!game || !channel) return;
+		const place = await placeFor(this.env, channel, [game.account]);
+		const now = place?.joined.includes(game.account) ? await gameNow(this.env, game) : undefined;
+		const next = await this.change((kept) => {
+			// Another game started meanwhile.
+			if (kept.game?.code !== game.code) return kept;
+			const next = { ...kept, game: now };
+			if (!now) delete next.game;
+			return next;
+		});
+		if (next && next.game?.here !== game.here) await this.changed(next);
 	}
 
 	override async fetch(request: Request): Promise<Response> {
@@ -254,7 +291,7 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 		}
 	}
 
-	private async tellPeople({ people }: Kept): Promise<void> {
+	private async tellPeople({ people, game }: Kept): Promise<void> {
 		const cameras = camerasOn(people, await voice.loadSfu(this.ctx));
 		const out = (await loadModeration(this.ctx))?.removed ?? [];
 		for (const ws of this.ctx.getWebSockets()) {
@@ -271,7 +308,8 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 				),
 				...(me.owner && { owner: true as const }),
 				...(me.adult && { adult: true as const }),
-				...(me.adult && voiceOnly && { full: true as const })
+				...(me.adult && voiceOnly && { full: true as const }),
+				...gameSeenBy(game, me.account, me.apart)
 			});
 		}
 	}
@@ -369,8 +407,13 @@ export class VoiceChannel extends DurableObject<VoiceChannelEnv> {
 
 	override async alarm(): Promise<void> {
 		const kept = await this.kept();
-		if (!kept?.people.length) return this.forget();
+		if (!kept?.people.length && !kept?.game) return this.forget();
 		await this.ctx.storage.setAlarm(Date.now() + CHANNEL_CHECK_MS);
+		await this.checkGame().catch((error: unknown) =>
+			console.error('Voice channel: its game was not checked', String(error))
+		);
+		// Everyone is playing, or went: there is no call to look after.
+		if (!kept.people.length) return;
 		const step = quietStep(Date.now() - kept.spokeAt);
 		if (step === 'end') {
 			return this.remove(

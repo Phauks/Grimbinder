@@ -16,6 +16,7 @@ import {
 	MESSAGES_LIVE_API,
 	VOICE_JOIN_API,
 	VOICE_NOW_API,
+	VOICE_PLAY_API,
 	voiceSocketApi,
 	type MessageAction
 } from '../../src/lib/core/protocol/messages/messages-protocol.ts';
@@ -99,7 +100,7 @@ export async function handleMessages(
 	}
 	const action = path.slice(MESSAGES_API.length + 1);
 	const listing = path === MESSAGES_API && request.method === 'GET';
-	const voice = [VOICE_JOIN_API, VOICE_NOW_API].includes(path);
+	const voice = [VOICE_JOIN_API, VOICE_NOW_API, VOICE_PLAY_API].includes(path);
 	if (!listing && !(request.method === 'POST' && (voice || isMessageAction(action)))) {
 		return fail(404, 'Not found');
 	}

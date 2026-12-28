@@ -19,6 +19,8 @@ export const MESSAGES_LIVE_API = `${MESSAGES_API}/live`;
 /** `POST { chat }`: about to join this voice channel, or an item's call (itemCallId). -> VoiceJoined */
 export const VOICE_JOIN_API = `${MESSAGES_API}/voice-join`;
 /** `POST { chat }`: who is in each voice channel of a group's chat, or an item's call. -> ChannelsNow */
+/** Someone took a game from a voice channel to a room of their own: `{ chat, room }`. */
+export const VOICE_PLAY_API = `${MESSAGES_API}/voice-play`;
 export const VOICE_NOW_API = `${MESSAGES_API}/voice-now`;
 /** A WebSocket to the channel `at` (VoiceJoined), with the messages of core/sync/voice-channel.ts. */
 export const voiceSocketApi = (at: string) => `${MESSAGES_API}/voice/${at}`;

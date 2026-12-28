@@ -8,6 +8,7 @@ import {
 	MESSAGES_LIVE_API,
 	VOICE_JOIN_API,
 	VOICE_NOW_API,
+	VOICE_PLAY_API,
 	voiceSocketApi,
 	type LiveEvent,
 	type MessagesResponse,
@@ -19,6 +20,7 @@ import {
 	QUIET_CAMERAS_MS,
 	QUIET_END_MS,
 	type ChannelFace,
+	type ChannelGame,
 	type ChannelsNow
 } from '../../src/lib/core/sync/voice-channel.ts';
 import type { ModerationView } from '../../src/lib/core/sync/room-voice-moderation.ts';
@@ -28,7 +30,7 @@ import lastOrders from '../../src/lib/core/data/games/last-orders.game.json' wit
 import { draftPath } from '../../src/lib/core/drafts/draft-protocol.ts';
 import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
 import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
-import { Device, RoomPhone, signedIn, SITE, testEnv } from '../testing/client.ts';
+import { Device, openRoom, RoomPhone, signedIn, SITE, testEnv } from '../testing/client.ts';
 import { published } from '../testing/publish.ts';
 
 /**
@@ -73,7 +75,13 @@ async function lounge(owner: Person, members: Person[]) {
 }
 
 const say = (phone: RoomPhone, message: object) => phone.sendRaw(JSON.stringify(message));
-type State = { people: Record<string, ChannelFace>; owner?: true; adult?: true; full?: true };
+type State = {
+	people: Record<string, ChannelFace>;
+	owner?: true;
+	adult?: true;
+	full?: true;
+	game?: ChannelGame;
+};
 const stateOf = (phone: RoomPhone) => phone.last('channel-state') as unknown as State | undefined;
 const named = (phone: RoomPhone) =>
 	Object.values(stateOf(phone)?.people ?? {})
@@ -93,8 +101,8 @@ async function join(who: Person, channel: string): Promise<RoomPhone> {
 	return phone;
 }
 const now = async (who: Person, chat: string, channel: string) =>
-	(await post<ChannelsNow>(who, VOICE_NOW_API, { chat }))[channel]
-		?.map((face) => face.username)
+	(await post<ChannelsNow>(who, VOICE_NOW_API, { chat }))[channel]?.people
+		.map((face) => face.username)
 		.sort();
 const objectOf = (channel: string) =>
 	testEnv.VOICE_CHANNELS.get(testEnv.VOICE_CHANNELS.idFromName(channel));
@@ -535,5 +543,85 @@ describe('the call of a Workshop item’s people', () => {
 		await join(ann, call);
 		await draft.until(() => draft.last('call'), 'word of the call');
 		expect(JSON.stringify(draft.last('call'))).toBe('{"type":"call"}');
+	});
+});
+
+describe('a game started from a channel', () => {
+	const gameNow = async (who: Person, chat: string, channel: string) =>
+		(await post<ChannelsNow>(who, VOICE_NOW_API, { chat }))[channel]?.game;
+	const play = (who: Person, chat: string, room: string) =>
+		who.post(VOICE_PLAY_API, { chat, room });
+	const tick = (channel: string) => runDurableObjectAlarm(objectOf(channel));
+
+	it('asks everyone there, and says how many play until its room is empty', async () => {
+		const [ann, ben] = await people(2);
+		const { chat, channel } = await lounge(ann, [ben]);
+		const b = await join(ben, channel);
+		const { code, host } = await openRoom(ann);
+		// As whoever runs the Room before a game is: in it with a place of their own.
+		const own = await RoomPhone.connect(code, 'player', undefined, ann);
+		await own.until(() => own.last('player-view'), 'their own place');
+		expect((await play(ann, channel, code)).status).toBe(200);
+		const game = { by: ann.name, code, here: 1 };
+		await b.until(() => stateOf(b)?.game, 'the question');
+		expect(stateOf(b)!.game).toEqual(game);
+		// Nobody was moved.
+		expect(named(b)).toEqual([ben.name]);
+		expect(b.closed).toBeFalsy();
+
+		const player = await RoomPhone.connect(code, 'player', undefined, ben);
+		await player.until(() => player.last('player-view'), 'joining');
+		b.close();
+		await tick(channel);
+		expect(await gameNow(ben, chat, channel)).toEqual({ ...game, here: 2 });
+
+		player.close();
+		own.close();
+		host.close();
+		await expect.poll(() => testEnv.ROOMS.get(testEnv.ROOMS.idFromName(code)).peopleHere()).toBe(0);
+		await tick(channel);
+		expect(await gameNow(ben, chat, channel)).toBeUndefined();
+		await tick(channel);
+		await runInDurableObject(objectOf(channel), async (_channel, { storage }) => {
+			expect([...(await storage.list()).keys()]).toEqual([]);
+		});
+	});
+
+	it('takes only a room its starter runs, from someone who may be in the channel', async () => {
+		const [ann, ben, cat] = await people(3);
+		const { chat, channel } = await lounge(ann, [ben]);
+		await join(ann, channel);
+		const { code } = await openRoom(ann);
+		const { code: other } = await openRoom(cat);
+		expect((await play(ben, channel, code)).status).toBe(409);
+		expect((await play(cat, channel, other)).status).toBe(404);
+		expect((await play(ann, channel, 'nonsense!')).status).toBe(404);
+		expect(await gameNow(ben, chat, channel)).toBeUndefined();
+	});
+
+	it('is not started by someone the owner took out', async () => {
+		const [ann, ben] = await people(2);
+		const { chat, channel } = await lounge(ann, [ben]);
+		const a = await join(ann, channel);
+		await join(ben, channel);
+		await a.until(() => named(a).length === 2, 'the second person');
+		say(a, { type: 'voice-moderate', member: speaker(a, ben), action: 'remove', on: true });
+		await expect.poll(() => now(ann, chat, channel)).toEqual([ann.name]);
+		const { code } = await openRoom(ben);
+		expect((await play(ben, channel, code)).status).toBe(409);
+		expect(stateOf(a)!.game).toBeUndefined();
+	});
+
+	it('is kept from whoever blocked its starter', async () => {
+		const [ann, ben, cat] = await people(3);
+		const { chat, channel } = await lounge(ann, [ben, cat]);
+		await post(ben, '/api/friends/block', { username: ann.name });
+		const b = await join(ben, channel);
+		const c = await join(cat, channel);
+		const { code } = await openRoom(ann);
+		expect((await play(ann, channel, code)).status).toBe(200);
+		await c.until(() => stateOf(c)?.game, 'the question');
+		expect(stateOf(b)!.game).toBeUndefined();
+		expect(await gameNow(ben, chat, channel)).toBeUndefined();
 	});
 });
