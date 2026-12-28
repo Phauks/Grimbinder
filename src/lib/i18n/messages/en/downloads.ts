@@ -65,6 +65,7 @@ export const downloads = {
 	'downloads.dmg': '.dmg',
 	'downloads.deb': '.deb',
 	'downloads.zip': '.zip',
+	'downloads.txt': '.txt',
 	'downloads.size': '{size} MB',
 	'downloads.version': 'Version {version}',
 	'downloads.get': 'Download {file}',
