@@ -7,6 +7,9 @@ import { countedHands, votesOfHands, type NominationVoteView } from '#lib/core/s
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 
+/** How long the clock hand rests on each player. */
+export const STEP_MS = 1000;
+
 /** What the board draws of a vote: the same on a phone, Public Town and the Storyteller's. */
 export type ShownVote = Omit<NominationVoteView, 'voteId'> & { voteId?: string };
 

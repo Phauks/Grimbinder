@@ -10,7 +10,7 @@ export async function accountType(
 	url: URL,
 	userId: string,
 	auth: Authenticated
-): Promise<Pick<SessionInfo, 'admin' | 'moderator' | 'secondStep' | 'pro'>> {
+): Promise<Pick<SessionInfo, 'admin' | 'role' | 'moderator' | 'secondStep' | 'pro'>> {
 	const [rights, pro] = await Promise.all([
 		roleRights(env, url, auth),
 		hasPlan(env, url, userStub(env, userId))

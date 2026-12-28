@@ -14,17 +14,13 @@
 		/** Drawn instead of `icon`, e.g. the account's own profile icon. */
 		face?: Snippet;
 		/**
-		 * An outside page (the wiki) opened in a new tab: drawn as a link with the same look and
-		 * hover as every icon button, such as the dialog's X (Trevor, 2026-10-20).
+		 * A link with the same look and hover as every icon button, such as the dialog's X (Trevor,
+		 * 2026-10-20): a route of this app, resolved by the caller, opens in this tab (the board from
+		 * Players and Share, Trevor 2026-12-18), an outside page in a new one.
 		 */
 		href?: string;
 		/** The link's `rel`; `noopener` unless given (e.g. `noopener noreferrer`). */
 		rel?: string;
-		/**
-		 * `href` is a route of this app, resolved by the caller, opened in this tab (the board
-		 * from Players and Share, Trevor 2026-12-18).
-		 */
-		inApp?: boolean;
 		/** Drawn with the quiet Button's edge, so it reads as something to tap (Trevor, 2026-10-20). */
 		outlined?: boolean;
 	}
@@ -36,25 +32,24 @@
 		face,
 		href,
 		rel = 'noopener',
-		inApp = false,
 		outlined = false,
 		...rest
 	}: Props = $props();
 	const look = useLook();
+	const away = $derived(!href?.startsWith('/'));
 	/** The theme's button style, for one drawn as a button. */
 	const style = $derived(outlined ? look.current.buttons : undefined);
 </script>
 
 {#if href}
-	<!-- An outside page in a new tab, or an app route the caller resolved (`inApp`). -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
 		class="icon-button"
 		data-outlined={outlined || undefined}
 		data-style={style}
 		{href}
-		target={inApp ? undefined : '_blank'}
-		rel={inApp ? undefined : rel}
+		target={away ? '_blank' : undefined}
+		rel={away ? rel : undefined}
 		aria-label={label}
 		title={label}
 		{...rest as HTMLAnchorAttributes}

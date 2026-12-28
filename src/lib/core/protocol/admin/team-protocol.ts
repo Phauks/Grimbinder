@@ -18,6 +18,10 @@ export const GIVEN_ROLES = ['moderator', 'admin'] as const;
 export type GivenRole = (typeof GIVEN_ROLES)[number];
 export type TeamRole = 'owner' | GivenRole;
 
+/** An owner has every right an admin has; a moderator has not. */
+export const isAdminRole = (role: TeamRole | undefined): boolean =>
+	role === 'owner' || role === 'admin';
+
 /** Whether one with role `by` may give, change or end `role`: only owners choose admins. */
 export const mayChoose = (by: TeamRole | undefined, role: TeamRole): boolean =>
 	role !== 'owner' && (by === 'owner' || (by === 'admin' && role === 'moderator'));

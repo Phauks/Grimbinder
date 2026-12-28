@@ -1,18 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import { countedHands } from '#lib/core/sync/room-nomination-vote.ts';
-	import type { ShownVote } from '#lib/features/nomination-vote/vote-clock.ts';
+	import { COUNTDOWN_MS, countedHands } from '#lib/core/sync/room-nomination-vote.ts';
+	import { STEP_MS, type ShownVote } from '#lib/features/nomination-vote/vote-clock.ts';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
-	import { PackPlayer } from '#lib/features/sound/pack-player.svelte.ts';
+	import { claimSpeaker, playClip, unlockSound } from '#lib/features/sound/sound.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import PreviewCorner from '#lib/ui/layout/PreviewCorner.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
 	import type { ClockLook } from './clock-look.ts';
 
 	/**
 	 * A nomination clock at work: the board's own vote over a small ring of seats, on the
-	 * clock's Workshop and Library pages and beside its maker. A tap counts the next player, so
-	 * the hand can be seen moving, and plays the clock's sound for that vote here.
+	 * clock's Workshop and Library pages and beside its maker. A tap on the clock counts the next
+	 * player; Play runs a whole vote by itself (Trevor, 2026-12-28): the 3, 2, 1, the hand going
+	 * round, and what came of it. Both play the clock's sounds here.
 	 */
 	interface Props {
 		clock: ClockLook;
@@ -40,27 +44,94 @@
 			y: 50 + (p.y - 50) * 0.92
 		}))
 	);
-	const vote = $derived<ShownVote>({
+	/** How long a played vote's result stays before the preview is as it was. */
+	const RESULT_MS = 4000;
+
+	/** A whole vote running by itself: where its count is, and whether its result shows. */
+	let played = $state.raw<{ id: string; step: number; over: boolean }>();
+	let plays = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let clip: AudioBufferSourceNode | undefined;
+	let heard = 0;
+
+	const base = {
 		nominator: ids[1],
 		nominee: ids[6],
 		order,
-		counted,
 		hands,
 		needed: NEEDED,
 		counting: 'sequence'
+	} as const;
+	const vote = $derived<ShownVote>({
+		...base,
+		counted: played ? played.step : counted,
+		...(played ? { voteId: played.id, startsIn: COUNTDOWN_MS } : {}),
+		...(played?.over ? { outcome: { result: 'on-the-block' } } : {})
 	});
 
-	const player = new PackPlayer();
-	$effect(() => () => player.stop());
+	/** The clock's sound for the count getting from one player to another. */
+	function sound(from: number, to: number) {
+		const had = countedHands({ ...base, counted: from }).length;
+		const now = countedHands({ ...base, counted: to }).length;
+		const audio = clock.sounds?.[now === NEEDED && clock.sounds.enough ? 'enough' : 'vote'];
+		if (now <= had || !audio) return;
+		quiet();
+		const mine = heard;
+		void playClip(audio).then((playing) => {
+			if (mine === heard) clip = playing;
+			else playing?.stop();
+		});
+	}
+
+	function quiet() {
+		heard++;
+		clip?.stop();
+		clip = undefined;
+	}
+
+	/** Ends a played vote; its last sound may ring out. */
+	function end() {
+		clearTimeout(timer);
+		played = undefined;
+	}
+
+	function stop() {
+		end();
+		quiet();
+	}
+	$effect(() => () => stop());
+	// A count set from outside (the maker showing a stage) ends a played vote.
+	$effect(() => {
+		void counted;
+		untrack(end);
+	});
+
+	function step(id: string, at: number) {
+		played = { id, step: at, over: false };
+		sound(at - 1, at);
+		timer = setTimeout(() => {
+			if (at < COUNT) return step(id, at + 1);
+			played = { id, step: at, over: true };
+			timer = setTimeout(end, RESULT_MS);
+		}, STEP_MS);
+	}
+
+	function play() {
+		stop();
+		// In the tap, so the sounds that follow are allowed.
+		claimSpeaker();
+		unlockSound();
+		const id = `preview-${++plays}`;
+		played = { id, step: 0, over: false };
+		timer = setTimeout(() => step(id, 1), COUNTDOWN_MS);
+	}
 
 	function next() {
-		const had = countedHands(vote).length;
+		end();
+		claimSpeaker();
+		const from = counted;
 		counted = (counted + 1) % (COUNT + 1);
-		const now = countedHands(vote).length;
-		const sound = now === NEEDED && clock.sounds?.enough ? 'enough' : 'vote';
-		const audio = clock.sounds?.[sound];
-		player.stop();
-		if (now > had && audio) player.hear({ id: sound, name: sound, audio });
+		sound(from, counted);
 	}
 </script>
 
@@ -87,9 +158,18 @@
 				press={{
 					icon: 'timerStart',
 					label: t('nomination-clock.next'),
-					act: next
+					act: next,
+					disabled: !!played && !played.over
 				}}
 			/>{/if}
+		<PreviewCorner>
+			<IconButton
+				outlined
+				icon={played ? 'soundStop' : 'timerStart'}
+				label={t(played ? 'common.stop' : 'nomination-clock.play')}
+				onclick={played ? stop : play}
+			/>
+		</PreviewCorner>
 	</div>
 </div>
 

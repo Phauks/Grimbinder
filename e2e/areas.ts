@@ -302,6 +302,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'nomination-clock.e2e.ts',
 			'nomination-vote.e2e.ts',
 			'nominations.e2e.ts',
+			'preview-play.e2e.ts',
 			'players-only.e2e.ts',
 			'players-status.e2e.ts',
 			'setup-back.e2e.ts',

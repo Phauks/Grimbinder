@@ -5,7 +5,7 @@
  * from reports.ts so the account routes can ask too (Trevor, 2026-10-18: Account settings
  * shows the plan, and Admin) without importing it.
  */
-import type { TeamRole } from '../src/lib/core/protocol/admin/team-protocol.ts';
+import { isAdminRole, type TeamRole } from '../src/lib/core/protocol/admin/team-protocol.ts';
 import { emailSender, type EmailEnv } from './account/email.ts';
 import { directoryStub, userStub, type AccountEnv } from './account/objects.ts';
 import type { TeamSettings } from './account/objects/team.ts';
@@ -53,8 +53,6 @@ export async function teamRole(
 export const namesOwner = async (env: AdminsEnv, email: string): Promise<boolean> =>
 	(await directoryStub(env)?.namesOwner(email, settings(env))) ?? false;
 
-const isAdminRole = (role: TeamRole | undefined): boolean => role === 'owner' || role === 'admin';
-
 /** Whether the account is an admin's, or an owner's; a moderator's is not. */
 export async function isAdminAccount(
 	env: AdminsEnv,
@@ -98,12 +96,13 @@ export async function roleRights(
 	env: AdminsEnv,
 	url: URL,
 	auth: Authenticated
-): Promise<Pick<SessionInfo, 'admin' | 'moderator' | 'agrees' | 'secondStep'>> {
+): Promise<Pick<SessionInfo, 'admin' | 'role' | 'moderator' | 'agrees' | 'secondStep'>> {
 	const role = await teamRole(env, url, auth.user);
 	if (!role) return { admin: false };
 	const passed = passedStep(env, auth);
 	const agrees = passed && (await mustAgree(env, role, auth.user));
 	return {
+		role,
 		admin: passed && isAdminRole(role) && !agrees,
 		...(role === 'moderator' && {
 			moderator: agrees ? ('agree' as const) : passed ? ('ready' as const) : ('step' as const)

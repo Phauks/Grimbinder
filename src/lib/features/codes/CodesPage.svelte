@@ -44,7 +44,7 @@
 			: t(`codes.state.${state}`);
 	}
 	const makeWords = ({ settings: { make } }: PromoSummary) =>
-		make.kind === 'shared' ? make.word : t('codes.count', { count: make.count });
+		make.kind === 'shared' ? t('codes.shared') : t('codes.count', { count: make.count });
 	const lastDay = ({ settings: { until } }: PromoSummary) =>
 		until === null ? t('codes.noEnd') : intl.date(until);
 
@@ -95,7 +95,7 @@
 
 <Page title={t('codes.title')}>
 	{#snippet actions()}
-		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new')} inApp />
+		<IconButton icon="add" label={t('codes.new')} href={resolve('/codes/new')} />
 	{/snippet}
 	<AdminGate text={t('codes.adminsOnly')} {failed} onRetry={() => void load()}>
 		<DataTable

@@ -1,5 +1,6 @@
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import type { MadeSound } from '#lib/core/sound/soundboard.ts';
+import { recording } from './recording.ts';
 
 /**
  * Every sound the app makes, in one place (plan U1, Trevor 2026-10-26: "consolidation of
@@ -77,6 +78,25 @@ export function claimSpeaker(): void {
 export function unlockSound(): void {
 	const ctx = audio();
 	if (ctx?.state === 'suspended') void ctx.resume().catch(() => {});
+}
+
+/**
+ * Plays one recording over whatever else plays, and says what is playing it, to stop. It may
+ * be called after a tap rather than in one (a preview's count), once `unlockSound` ran in it.
+ */
+export async function playClip(
+	url: string,
+	volume = preferences.current.soundVolume
+): Promise<AudioBufferSourceNode | undefined> {
+	const ctx = volume > 0 ? audio() : undefined;
+	if (!ctx) return undefined;
+	unlockSound();
+	const buffer = await recording(ctx, url);
+	if (!buffer) return undefined;
+	const source = new AudioBufferSourceNode(ctx, { buffer });
+	source.connect(new GainNode(ctx, { gain: volume })).connect(ctx.destination);
+	source.start();
+	return source;
 }
 
 /** What the sound now playing is made of, so the next one can cut it off. */
