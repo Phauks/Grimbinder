@@ -21,6 +21,13 @@ async function agreeToRules(page: Page, line: string): Promise<void> {
 	await rules.getByRole('button', { name: 'Agree' }).tap();
 }
 
+/** Shows only `name` in the team, whose list is longer in these tests than a page of it. */
+async function findByName(page: Page, name: string): Promise<void> {
+	const names = await openFilter(page.getByTestId('team'), 'Name');
+	await names.getByLabel('Search Name', { exact: true }).fill(name);
+	await names.getByRole('button', { name: 'Close' }).tap();
+}
+
 test('an owner adds an admin and removes them again, each with a code', async ({
 	page,
 	browser
@@ -59,6 +66,7 @@ test('an owner adds an admin and removes them again, each with a code', async ({
 	await add.tap();
 	await expect(adding).toBeHidden();
 
+	await findByName(page, name);
 	await team.getByRole('button', { name }).first().tap();
 	const member = page.getByRole('dialog', { name });
 	await expect(member).toContainText('Admin');
@@ -108,10 +116,7 @@ test('an admin sees the team, and may add only moderators', async ({ page, brows
 	await adding.getByLabel('Username or email').fill(moderator);
 	await adding.getByRole('button', { name: 'Add to the team' }).tap();
 	await expect(adding).toBeHidden();
-	// The list is longer here than a page of it.
-	const names = await openFilter(page.getByTestId('team'), 'Name');
-	await names.getByLabel('Search Name', { exact: true }).fill(moderator);
-	await names.getByRole('button', { name: 'Close' }).tap();
+	await findByName(page, moderator);
 	await expect(page.getByTestId('team').getByRole('rowheader')).toContainText(moderator);
 });
 

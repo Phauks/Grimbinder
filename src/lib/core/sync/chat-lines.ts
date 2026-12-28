@@ -41,14 +41,26 @@ export interface ChatLine extends ChatMessage {
 	report?: { picture: string; count: number };
 	/** A script, game invite or Workshop item, in an account's chat (features/messages). */
 	card?: ChatCard;
+	/** Who wrote in the thread on it and how many messages each, in a group's chat (features/messages). */
+	replies?: Record<string, number>;
 	/** Someone came or went, or the chat got a name (features/messages): not a message. */
 	event?: ChatEvent;
 	/** From someone this device's person blocked: its words show only when asked for. */
 	covered?: true;
 }
 
-/** `line` without how the people in `blocked` reacted. */
-export function withoutReactionsOf(line: ChatLine, blocked: ReadonlySet<string>): ChatLine {
+/** How many messages are in the thread on `line`. */
+export const replyCount = (line: Pick<ChatLine, 'replies'>): number =>
+	Object.values(line.replies ?? {}).reduce((sum, n) => sum + n, 0);
+
+/** `line` without how the people in `blocked` reacted, or their messages in its thread. */
+export function withoutReactionsOf(from: ChatLine, blocked: ReadonlySet<string>): ChatLine {
+	const line = { ...from };
+	if (line.replies) {
+		line.replies = Object.fromEntries(
+			Object.entries(line.replies).filter(([who]) => !blocked.has(who))
+		);
+	}
 	if (!line.reactions) return line;
 	const reactions = Object.fromEntries(
 		Object.entries(line.reactions)

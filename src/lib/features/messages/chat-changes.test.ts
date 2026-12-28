@@ -8,7 +8,8 @@ import {
 	listLine,
 	listRead,
 	putEarlier,
-	putLine
+	putLine,
+	threadsChanged
 } from './chat-changes.ts';
 import type {
 	AccountChat,
@@ -169,6 +170,40 @@ describe("a group's channels in the list", () => {
 		expect(read[0]).toMatchObject({ unread: 1, channels: channels(1, 0) });
 		expect(read[1].unread).toBe(4);
 		expect(listRead(read, 'a')[1].unread).toBe(0);
+	});
+});
+
+describe('a thread in the list', () => {
+	const on = { me: 'me', shown: false };
+	const thread = 'g-1.t7';
+	const group = chat('g-1', {
+		kind: 'group',
+		last: line(9),
+		channels: [{ id: 'g-1', name: '', unread: 1 }],
+		threads: [{ id: thread, name: 'line 7', unread: 0, on: 'g-1' }],
+		unread: 1
+	});
+
+	it('counts what is new in it, and is read apart from its channel', () => {
+		const [now] = listLine([group], thread, line(10), person('ann'), on);
+		expect(now).toMatchObject({ unread: 2, lastIn: thread, threads: [{ unread: 1 }] });
+		expect(listRead([now], thread)[0]).toMatchObject({ unread: 1, threads: [{ unread: 0 }] });
+	});
+
+	it('is called what its message says now', () => {
+		const changed = line(7, 'ann', { text: 'Something else' });
+		const [now] = listLine([group], 'g-1', changed, person('ann'), on);
+		expect(now.threads).toMatchObject([{ id: thread, name: 'Something else' }]);
+		expect(now.unread).toBe(1);
+	});
+
+	it('is asked for when it is new, loses a message, or loses the one it is on', () => {
+		expect(threadsChanged([group], thread)).toBe(false);
+		expect(threadsChanged([group], 'g-1.t8')).toBe(true);
+		expect(threadsChanged([group], thread, '10')).toBe(true);
+		expect(threadsChanged([group], 'g-1', '7')).toBe(true);
+		expect(threadsChanged([group], 'g-1', '9')).toBe(false);
+		expect(chatOf([group], 'g-1.t8')).toBe(group);
 	});
 });
 

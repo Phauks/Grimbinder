@@ -8,6 +8,8 @@
 		/** Unread messages in the other chats. */
 		waiting: number;
 		onBack: () => void;
+		/** Where it goes, when that isn't the list. */
+		label?: string;
 	}
 </script>
 
@@ -46,14 +48,15 @@
 		profiles,
 		end
 	}: Props = $props();
+	const backTo = $derived(back?.label ?? t('voice.chat.back'));
 </script>
 
 <header class="head">
 	{#if back}
 		<BackButton
 			label={back.waiting
-				? t('voice.chat.withUnread', { name: t('voice.chat.back'), count: back.waiting })
-				: t('voice.chat.back')}
+				? t('voice.chat.withUnread', { name: backTo, count: back.waiting })
+				: backTo}
 			hideLabel
 			count={back.waiting}
 			class="to-list"

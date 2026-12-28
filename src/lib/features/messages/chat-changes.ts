@@ -6,7 +6,10 @@
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import {
 	chatAndChannel,
+	threadId,
+	threadName,
 	type AccountChat,
+	type ChatChannel,
 	type ChatPerson,
 	type OpenedChat
 } from '#lib/core/protocol/messages/messages-protocol.ts';
@@ -76,21 +79,62 @@ export function putEarlier(opened: OpenedChat, page: OpenedChat): OpenedChat {
 	};
 }
 
-/** The chat an id is of, itself or one of its channels; undefined when it has no such channel. */
+/** `opened`, a thread, with the message it is on as it is now; without one once it is deleted. */
+export function putRoot(
+	opened: OpenedChat,
+	root: ChatLine | undefined,
+	by?: ChatPerson
+): OpenedChat {
+	const next = { ...opened, people: by ? withPerson(opened.people, by) : opened.people };
+	if (root) next.root = root;
+	else delete next.root;
+	return next;
+}
+
+/** Everywhere a chat can be written in: its channels, and the threads on their messages. */
+export const placesIn = (chat: AccountChat): ChatChannel[] => [
+	...(chat.channels ?? []),
+	...(chat.threads ?? [])
+];
+
+/** The thread on a message, when it is listed under the message's channel. */
+const threadOn = (chat: AccountChat | undefined, id: string, line: string) =>
+	chat?.threads?.find((thread) => thread.id === threadId(id, line));
+
+/** Whether the list must be asked for again: a thread came to it, or something was deleted in one. */
+export function threadsChanged(
+	chats: readonly AccountChat[],
+	id: string,
+	deleted?: string
+): boolean {
+	const chat = chatOf(chats, id);
+	if (deleted !== undefined && threadOn(chat, id, deleted)) return true;
+	if (chatAndChannel(id).channel >= 0) return false;
+	return deleted !== undefined || !chat?.threads?.some((thread) => thread.id === id);
+}
+
+/**
+ * The chat an id is of, itself or one of its channels; undefined when it has no such channel.
+ * A thread is always there to open: only the newest are listed.
+ */
 export function chatOf(chats: readonly AccountChat[], id: string): AccountChat | undefined {
 	const { chat, channel } = chatAndChannel(id);
 	const found = chats.find((other) => other.id === chat);
-	return !channel || found?.channels?.some((other) => other.id === id) ? found : undefined;
+	return channel <= 0 || found?.channels?.some((other) => other.id === id) ? found : undefined;
 }
 
 /** `chat` with `count` more lines unread in the channel or chat `id`; none left with 0. */
 function countUnread(chat: AccountChat, id: string, count: number): AccountChat {
 	const add = (unread: number) => (count ? unread + count : 0);
 	if (!chat.channels) return { ...chat, unread: add(chat.unread) };
-	const channels = chat.channels.map((channel) =>
-		channel.id === id ? { ...channel, unread: add(channel.unread) } : channel
-	);
-	return { ...chat, channels, unread: channels.reduce((sum, { unread }) => sum + unread, 0) };
+	const counted = (places: ChatChannel[]) =>
+		places.map((place) => (place.id === id ? { ...place, unread: add(place.unread) } : place));
+	const next = {
+		...chat,
+		channels: counted(chat.channels),
+		...(chat.threads ? { threads: counted(chat.threads) } : {})
+	};
+	return { ...next, unread: placesIn(next).reduce((sum, { unread }) => sum + unread, 0) };
 }
 
 /** The list once the chat or channel `id` is read. */
@@ -111,9 +155,20 @@ export function listLine(
 	by: ChatPerson,
 	{ me, shown }: { me: string | undefined; shown: boolean }
 ): AccountChat[] {
-	const chat = chatOf(chats, id);
-	if (!chat || line.event || chat.channels?.find((channel) => channel.id === id)?.muted)
+	const held = chatOf(chats, id);
+	if (!held || line.event || placesIn(held).find((place) => place.id === id)?.muted)
 		return [...chats];
+	// A thread is called what its message says, also once that is changed.
+	const thread = threadOn(held, id, line.id);
+	const chat = thread
+		? {
+				...held,
+				threads: held.threads?.map((one) =>
+					one === thread ? { ...one, name: threadName(line.text) } : one
+				)
+			}
+		: held;
+	if (thread) chats = chats.map((other) => (other === held ? chat : other));
 	const newest = chat.last;
 	if (newest && order(line) < order(newest)) return [...chats];
 	const isNew = !newest || order(line) > order(newest);

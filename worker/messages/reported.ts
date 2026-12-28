@@ -5,7 +5,15 @@ import {
 	headingOfLine
 } from '../../src/lib/core/protocol/reports/reports-protocol.ts';
 import { WHOLE } from './comings.ts';
-import { chatRoom, lineIn, placeOf, readersOf, type MessagesEnv, type Tell } from './places.ts';
+import {
+	chatRoom,
+	lineIn,
+	placeOf,
+	readersOf,
+	tellRoot,
+	type MessagesEnv,
+	type Tell
+} from './places.ts';
 
 /** The words of a line `me` can read, or a channel's, heading's or chat's name, for a report of it. */
 export async function messageSeenBy(
@@ -50,8 +58,9 @@ export async function messageAuthor(
 export async function takeDownMessage(env: MessagesEnv, id: string, line: string): Promise<Tell[]> {
 	const { chat: of, channel } = chatAndChannel(id);
 	const chat = chatRoom(env, of);
-	const [info, number] = [await chat.info(), lineIn(line)];
-	if (!info?.channels.some((each) => each.id === channel)) return [];
+	const [info, number] = [await chat.info(channel), lineIn(line)];
+	const inThread = info?.on !== undefined;
+	if (!info || (!inThread && !info.channels.some((each) => each.id === channel))) return [];
 	const readers = () => readersOf({ kind: info.kind, chat, members: info.members }, Date.now());
 	const heading = headingOfLine(line);
 	if (heading !== undefined) {
@@ -59,6 +68,7 @@ export async function takeDownMessage(env: MessagesEnv, id: string, line: string
 		return [{ to: await readers(), event: { type: 'list' } }];
 	}
 	if (line === CHANNEL_NAME_LINE) {
+		if (inThread) return [];
 		const gone = info.kind === 'several' ? await chat.dropName() : [];
 		if (info.kind !== 'several') await chat.nameChannel(channel, '');
 		const to = await readers();
@@ -68,5 +78,9 @@ export async function takeDownMessage(env: MessagesEnv, id: string, line: string
 		];
 	}
 	if (number === undefined || !(await chat.deleteLine('', channel, number, true))) return [];
-	return [{ to: await readers(), event: { type: 'deleted', chat: id, line } }];
+	const to = await readers();
+	return [
+		{ to, event: { type: 'deleted', chat: id, line } },
+		...(await tellRoot(env, chat, of, channel, to))
+	];
 }

@@ -60,11 +60,12 @@
 		ask you into a new chat with the same people. Someone who joins a group's chat sees its earlier messages.
 		Everyone in a group's chat sees when someone joins or leaves it. A group's chat can have several channels:
 		saying yes to the chat covers all of them, and any added later, and leaving it leaves them all. A
-		group's owner can delete any message in its chat, add, rename and delete channels, and turn the chat
-		off. Deleting a channel deletes its messages the same way as deleting your own, and a message someone
-		reported stays with the report. You can block whoever wrote a message, and then you don't see what
-		they write. While you write, the people who would get your message see that you are typing, not what.
-		We don't keep that.
+		message in a channel can have a thread of replies, which everyone in the chat can read. The replies
+		stay if that message is deleted, and go with the channel. A group's owner can delete any message in
+		its chat, add, rename and delete channels, and turn the chat off. Deleting a channel deletes its messages
+		the same way as deleting your own, and a message someone reported stays with the report. You can block
+		whoever wrote a message, and then you don't see what they write. While you write, the people who would
+		get your message see that you are typing, not what. We don't keep that.
 	</p>
 	<p>
 		The app gives nobody who runs it a way to open a chat. Admins and moderators read a message only
