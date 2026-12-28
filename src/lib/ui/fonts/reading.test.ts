@@ -15,6 +15,7 @@ const FIXED_ROOM = [
 	'FontPreview.svelte',
 	'FontSelect.svelte',
 	'GenericGuessToken.svelte',
+	'GiftCard.svelte',
 	'InfoTokenTile.svelte',
 	'QrCode.svelte',
 	'RailTabs.svelte',

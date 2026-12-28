@@ -113,17 +113,39 @@ test('someone types a code from a card, which works once', async ({ page, browse
 	const name = `Cards ${id()}`;
 	await admin.getByLabel('Name (only admins see this)').fill(name);
 	await admin.getByLabel('Starts with').fill('expo');
-	await admin.getByLabel('How many codes').fill('2');
-	await admin.getByRole('button', { name: 'Make 2 codes' }).tap();
+	await admin.getByLabel('How many codes').fill('12');
+	await openTab(admin, 'Card');
+	await admin.getByLabel('Heading').first().fill('Thanks for stopping by');
+	await admin.getByRole('button', { name: 'Make 12 codes' }).tap();
 	const details = admin.getByRole('dialog', { name });
 	const download = admin.waitForEvent('download');
 	await details.getByRole('button', { name: 'Download list' }).tap();
 	const file = await (await download).createReadStream();
 	const lines = (await file.setEncoding('utf8').toArray()).join('').trim().split('\r\n');
-	expect(lines).toHaveLength(3);
+	expect(lines).toHaveLength(13);
 	const [code, link] = lines[1].split(',');
 	expect(code).toMatch(/^EXPO( [A-Z2-9]{4}){3}$/);
 	expect(new URL(link).hash).toBe(`#${code.replaceAll(' ', '')}`);
+
+	// Ten cards on the first page and two on the next, each with its own code.
+	await details.getByRole('button', { name: 'Print cards' }).tap();
+	const print = admin.getByRole('dialog', { name: 'Print cards' });
+	await expect(print).toContainText('2 pages');
+	await expect(print.getByTestId('gift-card')).toHaveCount(10);
+	await expect(print.getByTestId('gift-card').first()).toContainText('Thanks for stopping by');
+	await expect(print.getByTestId('gift-card').first()).toContainText('Free promotion.');
+	// The dialog stays closed: what would be on paper is read as the browser is asked to print.
+	await admin.evaluate(() => {
+		window.print = () => {
+			const cards = [...document.querySelectorAll('.print-root [data-testid="gift-card"]')];
+			document.body.dataset.printed = cards.map((card) => card.textContent).join();
+			window.dispatchEvent(new Event('afterprint'));
+		};
+	});
+	await print.getByRole('button', { name: 'Print', exact: true }).tap();
+	await expect(print).toBeHidden();
+	const printed = (await admin.locator('body').getAttribute('data-printed')) ?? '';
+	expect(lines.slice(1).filter((line) => printed.includes(line.split(',')[0]))).toHaveLength(12);
 	await admin.context().close();
 
 	await signIn(page, `${testInfo.project.name}-card-${id().toLowerCase()}@example.com`);

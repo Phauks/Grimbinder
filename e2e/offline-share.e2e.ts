@@ -93,8 +93,9 @@ test('Join game opens though the connection dropped as it loaded', async ({ page
 		dropped();
 	});
 	await page.goto('/join');
+	// The page can show before it asks for the data: it stays once that ask has failed too.
+	await expect.poll(() => failed, { timeout: 20_000 }).toBeGreaterThan(0);
 	await expect(page.getByRole('button', { name: 'Scan a code' })).toBeVisible({ timeout: 20_000 });
-	expect(failed).toBeGreaterThan(0);
 });
 
 test('a long script goes across as an animated code', async ({ page, browser }, testInfo) => {
@@ -203,6 +204,9 @@ test('an offline code names the live room, and the phone joins it once it has in
 	page,
 	browser
 }, testInfo) => {
+	// A room and two fresh phones that each store the whole app: on a busy runner the first
+	// screens alone took 6 and 9 s, and 30 s ran out while the second phone stored it.
+	test.setTimeout(90_000);
 	// Trevor, 2026-10-27: "being in offline mode should still allow for connecting to a game if
 	// they gain a connection".
 	await page.goto('/new');

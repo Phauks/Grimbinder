@@ -3,7 +3,7 @@ import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { toChatList } from './storyteller-chat.ts';
-import { openTab } from './tabs.ts';
+import { openTab, playerFrame } from './tabs.ts';
 import { escapeFrom } from './overlays.ts';
 
 // Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"): the list
@@ -37,6 +37,9 @@ async function joinSeated(
 	const context = await browser.newContext({ ...testInfo.project.use });
 	const phone = await context.newPage();
 	await phone.goto(`/join/${code}`);
+	// The cog's place changes as the room's script turns the page into the game screen
+	// (takeFirstSeat).
+	await expect(playerFrame(phone).first()).toBeVisible();
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');

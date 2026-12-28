@@ -81,7 +81,7 @@ export function blankReward(kind: RewardKind): Reward {
 	return blanks[kind];
 }
 
-export type EditorTab = 'gives' | 'code' | 'limits' | 'words';
+export type EditorTab = 'gives' | 'code' | 'limits' | 'card' | 'words';
 
 /** The first thing to put right, and the tab it is on; undefined when the code can be made. */
 export function whatsWrong(s: PromoSettings): { tab: EditorTab; words: string } | undefined {
