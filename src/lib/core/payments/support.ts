@@ -9,6 +9,11 @@ import { PRO_MONTH } from './plans.ts';
 /**
  * Whether everyone sees the Support page. Only admins do until it takes payments and everything
  * it promises works.
+ *
+ * Owed before it opens (privacy read of the Credits pictures, 2026-12-28):
+ * - a Report on every Credits page picture, beside a name or not, that works without an account;
+ * - the privacy page's words for Credits names and pictures, and the age requirements row;
+ * - keeping the public list for about a minute: each visit reads up to 140 accounts.
  */
 export const SUPPORT_OPEN: boolean = false;
 

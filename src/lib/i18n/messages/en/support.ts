@@ -41,6 +41,7 @@ export const support = {
 	'support.name.field': 'Name',
 	'support.name.about':
 		'The Credits page is public. It lists your name, without the amount, until you remove it.',
+	'support.name.picture': 'Your picture will show beside it.',
 	'support.name.show': 'Show this name',
 	'support.name.remove': 'Remove my name',
 	'support.name.failed': 'Couldn’t change your name on the Credits page',

@@ -96,6 +96,10 @@ test('an admin supports the app once and has it back, and nobody else sees it ye
 		await page.getByText('Picture on the Credits page', { exact: true }).click();
 	}
 	await expect(pictured).toBeChecked();
+	// The name window says the picture comes with the name.
+	await page.getByRole('button', { name: 'Edit your Credits page name' }).click();
+	await expect(naming).toContainText('Your picture will show beside it.');
+	await naming.getByRole('button', { name: 'Cancel' }).click();
 	// The check of pictures isn't running locally, and one it can't look at stays hidden, so the
 	// picture itself is stood in for; what the server sends is checked in worker/payments.
 	await page.route(`**${CREDITS_API}/picture/**`, (route) =>
