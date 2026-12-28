@@ -34,7 +34,9 @@ const ONE_THING = [
 it("puts no text under the name of the app's own pages", () => {
 	const found = globSync('src/**/*.svelte').filter((file) => {
 		const source = readFileSync(file, 'utf8');
-		return /<Page[\s>]/.test(source) && /\{#snippet subtitle\(|\bsubtitle=|\{subtitle\}/.test(source);
+		return (
+			/<Page[\s>]/.test(source) && /\{#snippet subtitle\(|\bsubtitle=|\{subtitle\}/.test(source)
+		);
 	});
 	expect(found.sort()).toEqual([...ONE_THING].sort());
 });
