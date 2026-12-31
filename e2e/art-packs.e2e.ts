@@ -108,6 +108,24 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 	await expect(outlawIcon(page)).toHaveAttribute('src', own);
 });
 
+test('Import takes an art pack over 1 MB @data-check', async ({ page }) => {
+	await page.goto('/library');
+	const pack = {
+		kind: 'art-pack',
+		format: 1,
+		id: 'inked',
+		name: 'Inked',
+		pictures: { outlaw: `data:image/png;base64,${PNG.toString('base64')}` }
+	};
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'inked.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(pack).padEnd(1_500_000))
+	});
+	const row = page.getByTestId('library-table').getByRole('button', { name: /^Inked/ });
+	await expect(row).toHaveAttribute('data-kind', 'art');
+});
+
 test("the Storyteller's art is offered to phones, which choose it", async ({
 	page,
 	browser
