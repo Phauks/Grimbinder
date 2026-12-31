@@ -27,7 +27,10 @@ const fontTokens = ['--button-font', '--seat-font'];
  * The coding font: the device's own monospace, the same in every theme and not a role anyone
  * picks (ui/base.css, the Game designer's `code-font`; Trevor, 2026-11-01).
  */
-const fixedFonts = ['--font-code'];
+const codeFont = '--font-code';
+/** A game's sidebar's section headings: a script name's lettering, or the headings font someone chose (ui/layout/book-look.svelte.ts). */
+const bookFont = '--book-lettering';
+const fixedFonts = [codeFont, bookFont];
 const usesRole = (value: string) =>
 	[...roleVariables, ...fontTokens, ...fixedFonts].some((name) => value.includes(`var(${name})`));
 

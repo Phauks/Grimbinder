@@ -41,11 +41,6 @@
 		/** With `panels`: the grid's columns, and which of them is the content's. */
 		columns?: { widths: string; content: number };
 		/**
-		 * The pane on its own panel colour up to its edge, as a sheet's, rather than over the
-		 * screen's background (the board's pane, Trevor 2026-11-16).
-		 */
-		solid?: boolean;
-		/**
 		 * Beside, the content scrolls in its own column too, in the room given, so the screen or
 		 * dialog round it doesn't scroll as well (Trevor, 2026-11-18: notes stopped short and
 		 * "we have two scrollbars"): one scroll bar for each column, each reaching the bottom.
@@ -61,13 +56,20 @@
 		pane,
 		panels,
 		columns,
-		solid = false,
 		ownScroll = false,
 		children
 	}: Props = $props();
 	const ONE: readonly BesidePanel[] = [{ id: 'pane', label: '', side: 'right', column: 2 }];
 	const placed = $derived(placement && pane ? (panels ?? ONE) : []);
 	const on = $derived(placed.length ? placement : undefined);
+	/** The sides on which another panel's column is right next to this one's. */
+	const meets = (panel: BesidePanel) =>
+		([-1, 1] as const)
+			.filter((step) =>
+				placed.some((other) => other.side === panel.side && other.column === panel.column + step)
+			)
+			.map((step) => (step < 0 ? 'left' : 'right'))
+			.join(' ') || undefined;
 	const halves = $derived(on === 'side' && placed.some((panel) => panel.half));
 
 	let box = $state<HTMLElement>();
@@ -129,7 +131,6 @@
 	bind:this={box}
 	data-beside={on}
 	data-halves={halves || undefined}
-	data-solid={solid || undefined}
 	data-own-scroll={(on && ownScroll) || undefined}
 	style:--beside-room={room}
 	style:--columns={on === 'side' ? columns?.widths : undefined}
@@ -148,6 +149,7 @@
 			data-panel={panel.id}
 			data-side={panel.side}
 			data-half={panel.half}
+			data-meets={on === 'side' ? meets(panel) : undefined}
 			style:--column={on === 'side' && columns ? panel.column : undefined}
 		>
 			{@render pane?.(panels && panel.id)}
@@ -276,12 +278,6 @@
 	   scroll bar (base.css) would only stand empty beside the pane's. */
 	:global(html:has(.beside[data-beside='side'][data-own-scroll])) {
 		scrollbar-gutter: auto;
-	}
-	/* A solid pane fills a pinned header with its own colour, not the page's backdrop, which
-	   showed as a dark box round a pill once the pane scrolled (Trevor, 2026-11-19). */
-	.beside[data-solid] > .pane {
-		--pin-background: var(--dialog-background, var(--surface));
-		background: var(--dialog-background, var(--surface));
 	}
 	.beside[data-beside='under'] > .pane {
 		border-top: 1px solid var(--border); /* px-ok: a hairline, as the bar's */

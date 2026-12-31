@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { ICON_SETS, ICON_SLOTS, isIconChoice, type IconSlot } from '#lib/ui/icons/catalogue.ts';
 import { readFileSync } from 'node:fs';
 import { contrastRatio, parseHex, resolveToken } from '#lib/core/themes/contrast.ts';
+import { daylight } from './daylight/theme.ts';
+import { ledgerMaterials, ledgerPage } from './ledger/theme.ts';
 import { THEMES } from './registry.ts';
+import type { Theme } from './types.ts';
 import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
 import { EDGE_PAIRS } from '#lib/core/themes/tokens.test-support.ts';
 import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
 
 const components = readFileSync('src/lib/ui/tokens/components.css', 'utf8');
+
+describe("the ledger's leather tabs", () => {
+	it.each(['--book-tab-1', '--book-tab-2', '--book-tab-3'] as const)('can be read on %s', (tab) => {
+		const ink = ledgerMaterials['--book-tab-ink'];
+		expect(contrastRatio(ink, ledgerMaterials[tab])).toBeGreaterThanOrEqual(4.5);
+	});
+});
 
 describe('contrast helpers', () => {
 	it('match the WCAG reference values', () => {
@@ -16,7 +26,16 @@ describe('contrast helpers', () => {
 	});
 });
 
-describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_, theme) => {
+// The game's sidebar is a page of its own colours in every theme.
+const LEDGER: Theme = {
+	...daylight,
+	id: 'ledger',
+	tokens: { ...daylight.tokens, ...ledgerPage },
+	components: { ...daylight.components, ...ledgerMaterials }
+};
+const LOOKS = [...THEMES, LEDGER];
+
+describe.each(LOOKS.map((theme) => [theme.id, theme] as const))('theme %s', (_, theme) => {
 	const table = { ...theme.palette, ...theme.tokens };
 
 	it('defines every semantic token', () => {
@@ -69,6 +88,7 @@ describe.each(THEMES.map((theme) => [theme.id, theme] as const))('theme %s', (_,
 		const colour = (token: string) => resolveToken(token, table);
 		const back = parseHex(colour(behind));
 		const bubble = (name: string) => {
+			if (theme.components?.[name as '--x']) return theme.components[name as '--x'];
 			const mix = new RegExp(`${name}: color-mix\\(in srgb, var\\((--[\\w-]+)\\) (\\d+)%`).exec(
 				components
 			);

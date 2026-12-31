@@ -2,6 +2,7 @@
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { createListCollection, Select } from '@ark-ui/svelte/select';
 	import { Portal } from '@ark-ui/svelte/portal';
+	import { useOverlayLook } from './overlay-look.ts';
 	import { usePortalTarget } from './portal-target.ts';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -114,6 +115,7 @@
 	 * 2026-11-02: Add late player's Players list under the counts and Townsfolk).
 	 */
 	const portalTarget = usePortalTarget();
+	const overlayLook = useOverlayLook();
 
 	/** The value of the "None" option; never a real option's. */
 	const NONE = '\u0000none' as T;
@@ -255,7 +257,7 @@
 	</Select.Control>
 	<Portal container={portalTarget()}
 		><Select.Positioner>
-			<Select.Content {@attach moreGlow}>
+			<Select.Content {...overlayLook()} {@attach moreGlow}>
 				{#each groups as group, i (i)}
 					{#if group.title}
 						<Select.ItemGroup>

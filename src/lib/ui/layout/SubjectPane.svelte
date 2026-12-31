@@ -1,11 +1,14 @@
 <script lang="ts" generics="S extends string, V extends string">
 	import { untrack, type Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import { setOverlayLook } from '#lib/ui/primitives/overlay-look.ts';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { bookLook } from './book-look.svelte.ts';
+	import './book.css';
 	import type { PaneChoice } from './pane-choice.svelte.ts';
 
 	/**
@@ -74,6 +77,8 @@
 			.map(({ value, label, icon }) => ({ value, label, icon }));
 		untrack(() => layout.offer(now));
 	});
+	const look = bookLook();
+	setOverlayLook(() => look.current);
 	const alone = $derived(only && layout.face(only));
 	function viewIn(subject: S): V | undefined {
 		const own = inside(subject).map((view) => view.value);
@@ -83,6 +88,9 @@
 
 <div
 	class="subject-pane"
+	data-look="book"
+	data-alone={!!only || undefined}
+	{...look.current}
 	data-beside={choice.beside || undefined}
 	data-testid={only ? `${testid}-${only}-panel` : testid}
 >
@@ -179,26 +187,9 @@
 	.subject-pane :global([data-scope='tabs'][data-part='root'] > :has(> [data-part='list'])) {
 		margin-inline: calc(var(--pane-gutter, 0rem) - var(--band-reach));
 	}
-	.subject-pane > :global(.rail-tabs[data-along='left'] > * > [data-part='list']) {
-		margin-inline-start: calc(var(--pane-gutter, 0rem) - var(--band-reach));
-	}
 	.subject-pane > :global(.rail-tabs[data-along='top'] > * > [data-part='list']) {
 		margin-inline: calc(var(--pane-gutter, 0rem) - var(--band-reach));
 		margin-bottom: var(--space-1);
-	}
-	/* On a window too short for every view under the head, the rail starts at the pane's top with
-	   the head beside it, so a small laptop still shows them all (plan M159). */
-	@media (max-height: 47rem) {
-		[data-beside='side'] > .head {
-			margin-inline-start: calc(
-				var(--pane-gutter, 0rem) - var(--band-reach) + 4.25 * var(--u) + var(--space-2)
-			);
-		}
-		[data-beside='side'] > .head + :global(.rail-tabs > * > [data-part='list']) {
-			margin-top: calc(
-				-1 * (var(--tap-target) + var(--space-2))
-			); /* overlap-ok: the head leaves the rail's column free */
-		}
 	}
 	.subject > :global([data-scope='tabs'][data-part='root']) {
 		display: flex;
