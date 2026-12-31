@@ -90,6 +90,8 @@ export const showcase = {
 	'showcase.call': 'Call',
 	'showcase.callLine':
 		'Turn voice, video and chat on for everyone, and choose who can message whom.',
+	'showcase.callWhere': 'Where faces show',
+	'showcase.callWhereLine': 'On the seats, beside the board or in a row under it.',
 	'showcase.callBlur': 'Blur my background',
 	'showcase.callBlurLine': 'Hide what’s behind you on camera.',
 	'showcase.callFloat': 'Call over your other tabs',

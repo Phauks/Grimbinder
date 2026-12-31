@@ -56,7 +56,7 @@
 		position: relative;
 		isolation: isolate;
 		overflow: hidden;
-		height: var(--panel-room, var(--fit-height, 75dvh));
+		height: calc(var(--panel-room, var(--fit-height, 75dvh)) - var(--under-board, 0rem));
 		border-radius: var(--radius-md);
 	}
 	.turned :global(.grimoire) {
