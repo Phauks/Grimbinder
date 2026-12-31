@@ -50,7 +50,7 @@
 		inset-block-start: 50%;
 		translate: 0 -50%;
 		margin-inline: auto;
-		inline-size: 50%;
+		inline-size: min(50%, var(--spotlight-most, 50%));
 		display: grid;
 		justify-items: center;
 		gap: var(--space-1);

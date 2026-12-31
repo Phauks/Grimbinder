@@ -7,8 +7,10 @@
 	import { dragReorder } from '#lib/ui/drag-reorder.ts';
 	import { arrangeFaces, callFaces, ownFace, type CallFace } from './call-faces.ts';
 	import { facesOf } from './faces-of.ts';
+	import { callSettings } from './call-settings.svelte.ts';
 	import CallFaceView from './CallFaceView.svelte';
 	import OwnFace from './OwnFace.svelte';
+	import { callRow } from './call-row.ts';
 	import CallRemovedState from './moderation/CallRemovedState.svelte';
 	import ReportCameraButton from './moderation/ReportCameraButton.svelte';
 	import { watchFace } from './watch-face.ts';
@@ -18,16 +20,19 @@
 	 * The Beside the board view (Trevor, 2026-12-17: "videos on the right side"): a column of
 	 * faces beside the board, your own last, and a tap
 	 * shows one big above them, with Back to small (on a phone, over the board: SpotlightFace). `column` where there is room, two across;
-	 * `narrow` on a phone, one across, scrolling.
+	 * `narrow` on a phone, one across, scrolling; `row` under the board (call-row.ts), its big
+	 * face over the board as on a phone.
 	 *
 	 * Shown only while the room's call is on: the Storyteller starts and ends it with the Voice
 	 * and Video switches in the pane's Call view (CallSwitch).
 	 */
 	interface Props {
 		call: VoiceCall;
-		layout: 'narrow' | 'column';
+		layout: 'narrow' | 'column' | 'row';
+		/** A `row` swiped sideways rather than put on two lines. */
+		swiped?: boolean;
 	}
-	let { call, layout }: Props = $props();
+	let { call, layout, swiped = false }: Props = $props();
 
 	const all = $derived(callFaces(facesOf(call), false));
 	const faces = $derived(arrangeFaces(all, call.placed.pinned, call.placed.order, call.spotlit));
@@ -40,6 +45,17 @@
 	const own = $derived(ownFace(facesOf(call)));
 	const spotlit = $derived(all.find((face) => face.id === call.spotlit));
 	const unavailable = $derived(call.status === 'unavailable' || call.status === 'failed');
+
+	/** The panel's width, and the least a face takes of a row with its gap (`.least`). */
+	let width = $state(0);
+	let least = $state(0);
+	const count = $derived(all.length + 1);
+	/** The most faces there have been, so the board doesn't move as someone leaves. */
+	let most = $state(0);
+	$effect.pre(() => {
+		if (count > most) most = count;
+	});
+	const row = $derived(callRow(most, width, least, swiped));
 
 	function nameOf(face: CallFace): string {
 		return face.id === 'storyteller'
@@ -54,7 +70,16 @@
 	}
 </script>
 
-<section class="call {layout}" aria-label={t('voice.call.title')} data-testid="call-panel">
+<section
+	class="call {layout}"
+	class:two={row.rows === 2}
+	class:even={callSettings.current.shape !== 'video'}
+	style:--across={row.across}
+	aria-label={t('voice.call.title')}
+	data-testid="call-panel"
+	bind:clientWidth={width}
+>
+	{#if layout === 'row'}<span class="least" bind:clientWidth={least}></span>{/if}
 	{#if call.on}
 		{#if call.moderation.removed}
 			<CallRemovedState {call} />
@@ -130,6 +155,43 @@
 	}
 	.narrow .tiles {
 		grid-template-columns: 1fr;
+	}
+	/* Under the board: every face as wide as its row allows, between a least and a most, in the
+	   middle; past that it scrolls sideways. */
+	.row {
+		--least: calc(5.25 * var(--u));
+		--most: calc(8.5 * var(--u));
+		position: relative;
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: var(--space-1);
+	}
+	.row.two {
+		--most: calc(7 * var(--u));
+	}
+	/* A circle or square is as tall as it is wide, so it is narrower for the same height. */
+	.row.even {
+		--most: calc(6.5 * var(--u));
+	}
+	.row.two.even {
+		--most: calc(5.25 * var(--u));
+	}
+	.least {
+		position: absolute;
+		visibility: hidden;
+		inline-size: calc(var(--least) + var(--space-1));
+	}
+	.row .tiles {
+		grid-template-columns: repeat(
+			var(--across),
+			clamp(
+				var(--least),
+				(100% - (var(--across) - 1) * var(--space-1)) / var(--across),
+				var(--most)
+			)
+		);
+		justify-content: safe center;
+		align-items: center;
 	}
 	li {
 		position: relative;

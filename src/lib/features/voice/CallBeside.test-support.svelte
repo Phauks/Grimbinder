@@ -13,8 +13,10 @@
 		middle?: boolean;
 		/** The board has a vote open. */
 		vote?: boolean;
+		/** The board is a phone's width. */
+		narrow?: boolean;
 	}
-	let { socket, people, middle = false, vote = false }: Props = $props();
+	let { socket, people, middle = false, vote = false, narrow = false }: Props = $props();
 	const gameCall = followGameCall(
 		() => ({ socket, code: 'ABCDEFGHI' }),
 		'player',
@@ -33,10 +35,10 @@
 	}
 </script>
 
-<div style:--u="1rem" style:inline-size="70rem">
+<div style:--u="1rem" style:--space-1="0.25rem" style:inline-size={narrow ? '24rem' : '70rem'}>
 	{#if gameCall.call && heard(gameCall.call)}
 		<CallBeside {middle}
-			><div data-testid="board" style:min-block-size="10rem">
+			><div data-testid="board" style:min-block-size="25rem">
 				<CallBesideMiddle {vote} {middle} />
 			</div></CallBeside
 		>
