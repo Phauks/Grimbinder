@@ -38,6 +38,7 @@ import {
 import { dropOldFiles, saveWorkshop, type ItemSummary } from './copies/workshop.ts';
 import type { ItemsWithDrafts, WorkshopApi, WorkshopWritten, WorksOn } from './workshop-api.ts';
 import { listedGameNames, type NamesRead } from './workshop-game-names.ts';
+import { closeUpAt } from './workshop-close-up.ts';
 import { listedOutside, type OutsideRead } from './workshop-outside.ts';
 import { itemIds, madeBy, namedItems, type NamedItem, writtenBy } from './workshop-written.ts';
 import type { BlockedWork } from '../src/lib/core/workshop/workshop-blocked.ts';
@@ -321,6 +322,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			...(found.limited ? { limited: true as const } : {}),
 			checksum: found.checksum
 		};
+	}
+
+	/** What a version's picture shows of it in use, for whoever may look at its file. */
+	async closeUp(
+		id: string,
+		version?: number,
+		reader: Reader = {}
+	): ReturnType<WorkshopApi['closeUp']> {
+		const row = this.row(id);
+		const may = this.open(row, reader);
+		const found = row && may && keptVersion(this.sql, id, version, may.tester);
+		return found && closeUpAt(this.sql, this.files, row, found.version);
 	}
 
 	/**

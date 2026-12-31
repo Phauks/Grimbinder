@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
 	SIDEBAR,
+	USUAL_SIZES,
+	columnWidths,
 	fitArrangement,
 	isUsual,
 	movePanel,
 	readArrangement,
+	readSizes,
+	resizeColumn,
+	splitColumn,
 	roomToMove,
 	spotsFor,
+	topShare,
 	usualArrangement,
+	widthLimits,
 	type Arrangement
 } from './arrangement.ts';
 
@@ -116,5 +123,61 @@ describe('a remembered arrangement', () => {
 		{ left: [], right: [[SIDEBAR, 'chat', 'notes']] }
 	])('is the usual one for %j', (raw) => {
 		expect(readArrangement(raw, views)).toEqual(usual);
+	});
+});
+
+describe('resizing', () => {
+	it('gives only a resized column a width of its own', () => {
+		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 25);
+		expect(columnWidths(chatLeft, WIDE, sizes)).toEqual([25, undefined]);
+		expect(columnWidths(chatLeft, WIDE, resizeColumn(sizes, ['chat'], undefined))).toEqual([
+			undefined,
+			undefined
+		]);
+	});
+
+	it('lets a column grow until the board has the least it needs', () => {
+		const { now, least, most } = widthLimits(chatLeft, 0, WIDE, USUAL_SIZES);
+		expect(now).toBe(20);
+		expect(least).toBe(18);
+		// 120 rem, less the board's 33, the sidebar's 36 and a gap beside each column.
+		expect(most).toBe(120 - 33 - 36 - 2);
+	});
+
+	it('never lets a narrow screen make the sidebar wider than it has room for', () => {
+		const { now, most } = widthLimits(usual, 0, SMALL, USUAL_SIZES);
+		expect(most).toBeGreaterThanOrEqual(now);
+		expect(most).toBeLessThanOrEqual(SMALL - 33);
+	});
+
+	it('takes a wide column back before a panel has to go', () => {
+		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 45);
+		expect(fitArrangement(chatLeft, LAPTOP, sizes)).toEqual(chatLeft);
+		const [chat] = columnWidths(chatLeft, LAPTOP, sizes);
+		expect(chat).toBeGreaterThanOrEqual(20);
+		expect(chat).toBeLessThan(45);
+	});
+
+	it('goes by the sidebar in a column it shares', () => {
+		const shared: Arrangement<View> = { left: [], right: [['chat', SIDEBAR]] };
+		const sizes = resizeColumn(USUAL_SIZES, ['chat'], 19);
+		expect(columnWidths(shared, LAPTOP, sizes)).toEqual([undefined]);
+	});
+
+	it('splits a shared column, leaving each panel a quarter at least', () => {
+		const column = ['chat', 'notes'] as const;
+		expect(topShare(column, USUAL_SIZES)).toBe(0.5);
+		expect(topShare(column, splitColumn(USUAL_SIZES, column, 0.7))).toBe(0.7);
+		expect(topShare(column, splitColumn(USUAL_SIZES, column, 0.95))).toBe(0.75);
+	});
+
+	it('reads back only sizes it can use', () => {
+		const views: View[] = ['chat', 'notes'];
+		const kept = {
+			widths: { chat: 25, night: 30, notes: 'wide' },
+			shares: { chat: 0.6, notes: 2 }
+		};
+		expect(readSizes(kept, views)).toEqual({ widths: { chat: 25 }, shares: { chat: 0.6 } });
+		expect(readSizes(undefined, views)).toEqual(USUAL_SIZES);
 	});
 });
