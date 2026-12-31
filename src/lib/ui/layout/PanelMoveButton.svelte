@@ -5,8 +5,8 @@
 
 	/**
 	 * Moves the panels beside a game's board (PanelMover, plan M225), on its top bar next to the
-	 * pane's own window. Only where the pane is beside the board; under it, or on a phone, there
-	 * is no room to put anything elsewhere.
+	 * pane's own window. Only where the pane is beside the board with room to spare; an upright
+	 * tablet or a phone has none to put anything elsewhere.
 	 */
 	let { choice }: { choice: PaneChoice<string, V> } = $props();
 	const layout = $derived(choice.layout);
@@ -20,7 +20,7 @@
 	});
 </script>
 
-{#if choice.beside === 'side'}
+{#if choice.beside === 'side' && layout.offered}
 	<IconButton
 		bind:ref={button}
 		icon="movePanels"

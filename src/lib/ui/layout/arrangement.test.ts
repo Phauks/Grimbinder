@@ -5,6 +5,7 @@ import {
 	isUsual,
 	movePanel,
 	readArrangement,
+	roomToMove,
 	spotsFor,
 	usualArrangement,
 	type Arrangement
@@ -17,6 +18,10 @@ const chatLeft: Arrangement<View> = { left: [['chat']], right: [[SIDEBAR]] };
 const [SMALL, LAPTOP, WIDE] = [1024 / 16, 1440 / 16, 1920 / 16];
 
 describe('moving a panel', () => {
+	it('needs a laptop or a tablet on its side', () => {
+		expect([800 / 16, 900 / 16, SMALL, LAPTOP].map(roomToMove)).toEqual([false, false, true, true]);
+	});
+
 	it('takes a view out to a column by the board, on either side', () => {
 		expect(movePanel(usual, 'chat', { kind: 'side', side: 'left' })).toEqual(chatLeft);
 		expect(movePanel(usual, 'chat', { kind: 'side', side: 'right' })).toEqual({

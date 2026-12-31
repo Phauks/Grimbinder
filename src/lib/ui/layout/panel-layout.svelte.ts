@@ -8,6 +8,7 @@ import {
 	movePanel,
 	panelsIn,
 	readArrangement,
+	roomToMove,
 	spotsFor,
 	usualArrangement,
 	type Arrangement,
@@ -36,8 +37,16 @@ export class PanelLayout<V extends string> {
 	/** The screen's width in rem while the sidebar is beside the board; 0 where it isn't. */
 	room = $state(0);
 	#faces = $state.raw<readonly PanelFace<V>[]>([]);
+	/** Whether the screen has room to move any (an upright tablet hasn't). */
+	readonly offered = $derived(roomToMove(this.room));
+	#moving = $state(false);
 	/** Panels are being moved (PanelMover). */
-	moving = $state(false);
+	get moving(): boolean {
+		return this.#moving && this.offered;
+	}
+	set moving(on: boolean) {
+		this.#moving = on;
+	}
 
 	/** `views` can be taken out; without a `key` nothing is remembered. */
 	constructor(key: string | undefined, views: readonly V[]) {

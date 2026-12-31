@@ -34,6 +34,14 @@ export function sidebarWidth(room: number): number {
 	return Math.max(0.3 * room, Math.min(26, 0.45 * room));
 }
 
+/**
+ * Whether panels can be moved on a screen `room` rem wide: only where the board beside the
+ * sidebar has the room it needs, which its top bar needs too for the button that moves them.
+ */
+export function roomToMove(room: number): boolean {
+	return room - sidebarWidth(room) - GAP >= BOARD_LEAST;
+}
+
 /** The screen as it is until someone moves a panel. */
 export function usualArrangement<V extends string>(): Arrangement<V> {
 	return { left: [], right: [[SIDEBAR]] };
