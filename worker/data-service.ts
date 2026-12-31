@@ -38,6 +38,8 @@ import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
 import { readTablePicture } from './table-pictures.ts';
 import { Workshop } from './workshop.ts';
+import { closeUpFor } from './workshop-close-up.ts';
+import type { Reader } from './workshop-share.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as joining from './messages/joining.ts';
@@ -314,6 +316,12 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	tablePicture(folder: string, hash: string) {
 		return readTablePicture(this.env.ACCOUNT_FILES, folder, hash);
+	}
+
+	closeUp(id: string, version?: number, reader?: Reader) {
+		const { WORKSHOPS, WORKSHOP_FILES } = this.env;
+		const store = WORKSHOPS.get(WORKSHOPS.idFromName('all'));
+		return closeUpFor(store, WORKSHOP_FILES, id, version, reader);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */
