@@ -34,7 +34,7 @@ test('"You are" asks for a character, then shows its token and ability', async (
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown.getByRole('heading')).toHaveText('You are');
 	await expect(shown.getByRole('img', { name: /Piano Player token/ })).toBeVisible();
-	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
+	await expect(shown).toContainText('Learn how many of your two nearest living');
 	// The name and ability are the Script tab's row, under the token (Trevor, 2026-11-02).
 	await expect(shown.getByTestId('shown-character').locator('.ring-row')).toHaveCount(1);
 });
@@ -48,7 +48,7 @@ test('a shown card fills the screen with its words, never past it', async ({ pag
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const shown = page.getByTestId('show-to-player');
 	const caption = shown.getByTestId('shown-character').locator('.caption');
-	await expect(caption).toContainText('Learn a number: how many');
+	await expect(caption).toContainText('Learn how many');
 	// The ability grows past its old largest size (1.5rem, 24px).
 	await expect
 		.poll(() => caption.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
@@ -98,7 +98,7 @@ test('a shown character stops growing before its name is cut or a word breaks', 
 	await page.getByRole('button', { name: 'Barkeep', exact: true }).tap();
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const caption = page.getByTestId('shown-character').locator('.caption');
-	await expect(caption).toContainText('a Citizen character');
+	await expect(caption).toContainText('1 Citizen character');
 	const name = caption.locator('.band-name');
 	await expect.poll(() => name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 	// "Citizen" stays whole on one line.
@@ -212,7 +212,7 @@ test('with "Show characters as tokens" off, a shown character is only its script
 	await page.getByRole('button', { name: 'Confirm' }).tap();
 	const shown = page.getByTestId('show-to-player');
 	await expect(shown.getByTestId('shown-rows').locator('.ring-row')).toHaveCount(2);
-	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
+	await expect(shown).toContainText('Learn how many of your two nearest living');
 	await expect(shown.getByTestId('shown-characters')).toHaveCount(0);
 	await expect(shown.getByTestId('shown-character')).toHaveCount(0);
 });
@@ -229,8 +229,8 @@ test('"This player is" shows several characters, e.g. for the Hypnotist', async 
 	const shown = page.getByTestId('show-to-player');
 	// Several characters are the standard rows, name and ability (Trevor, 2026-11-14).
 	await expect(shown.getByTestId('shown-rows').locator('.ring-row')).toHaveCount(2);
-	await expect(shown).toContainText('Learn a number: how many of your two nearest living');
-	await expect(shown).toContainText('Nights 2+: Pick 1 player. They die.');
+	await expect(shown).toContainText('Learn how many of your two nearest living');
+	await expect(shown).toContainText('Nights 2+: Select 1 player. They die.');
 	await expect(shown.getByTestId('shown-character')).toHaveCount(0);
 	expect(await shown.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

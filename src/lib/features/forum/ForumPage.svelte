@@ -108,7 +108,6 @@
 		placeholder={t('forum.search')}
 		value={forumList.search}
 		oninput={(words) => forumList.look(words)}
-		shortcut
 	/>
 	<Select
 		label={t('forum.board')}

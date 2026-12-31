@@ -43,7 +43,6 @@
 	import { gameTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -468,6 +467,14 @@
 							onSelect: () => (shareOpen = true)
 						}
 					]}
+			own={helperOn() && !three
+				? {
+						value: 'helper',
+						icon: 'assistance',
+						label: t('helper.title'),
+						onSelect: () => (helperOpen = true)
+					}
+				: undefined}
 		>
 			{#if together}<SharedDraftTools
 					bind:this={sharedTools}
@@ -476,11 +483,6 @@
 					built={wholeBuilt}
 					tests={draft.tests}
 					showsPeople={!helperOn() || three}
-				/>{/if}
-			{#if helperOn() && !three}<IconButton
-					icon="assistance"
-					label={t('helper.title')}
-					onclick={() => (helperOpen = true)}
 				/>{/if}
 		</BuilderTools>
 	{/snippet}

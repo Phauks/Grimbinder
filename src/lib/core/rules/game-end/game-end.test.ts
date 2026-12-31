@@ -158,6 +158,19 @@ describe('Folk Hero', () => {
 		expect(ends(TB, [dead(4, 'circuitjudge')]).ends).toMatchObject([{ rule: 'executed-loses' }]);
 	});
 
+	// Trevor, 2026-12-29: "couldn't it just be When you are executed: Your team loses."
+	it('executed and saved: its team still loses, that day only', () => {
+		const cast = ['barkeep', 'crookedjudge', 'pianoplayer', 'deputy', 'folkhero', 'outlaw'];
+		const saved = (s: string[]): Command => ({
+			type: 'Execute',
+			seatId: s[4],
+			savedBy: 'crookedjudge'
+		});
+		const { ends: e, seats } = ends(cast, [saved]);
+		expect(e).toMatchObject([{ rule: 'executed-loses', winner: 'evil', seats: [seats[4]] }]);
+		expect(ends(cast, [saved, newDay]).ends).toEqual([]);
+	});
+
 	it('killed another way: the game goes on', () => {
 		expect(ends(TB, [dead(4, 'quickdraw')]).ends).toEqual([]);
 	});

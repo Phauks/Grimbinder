@@ -12,17 +12,16 @@
 
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import CampaignScripts from '#lib/features/modes/CampaignScripts.svelte';
 	import type { GameData } from '#lib/core/data/index.ts';
-	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
@@ -30,9 +29,6 @@
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import DataTable, { type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import type { DataColumn } from '#lib/ui/table/data-column.ts';
-	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
-	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
-	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderActions from './FolderActions.svelte';
 	import { entry, rowEntries, type ItemActions } from './item-actions.ts';
@@ -50,7 +46,8 @@
 	import LibraryCell, { type ColumnId, type Row, type RowKind } from './LibraryCell.svelte';
 	import { libraryColumns } from './library-columns.ts';
 	import { characterCollections } from './library-collections.svelte.ts';
-	import { LibraryContents } from './library-contents.svelte.ts';
+	import { LibraryContents, loadLibrary } from './library-contents.svelte.ts';
+	import { libraryItemIn } from './library-link.ts';
 	import {
 		collectionKey,
 		folderSize,
@@ -97,11 +94,7 @@
 	let data = $state.raw<GameData>();
 
 	onMount(() => {
-		void restoreScripts();
-		void characterArt.load();
-		void nominationClocks.load();
-		void libraryBackgrounds.load();
-		loadOfficialData().then(
+		loadLibrary().then(
 			(d) => (data = d),
 			(e) => reportError(e, { area: 'library', notify: false })
 		);
@@ -261,6 +254,12 @@
 	let openKey = $state<string>();
 	/** The open item while it is there: deleted here or elsewhere, nothing is open. */
 	const openItemKey = $derived(allItems.some((item) => item.key === openKey) ? openKey : undefined);
+	// Opened at one item, from the app's search: from the top of the Library, so the list has it.
+	const asked = $derived(onpick ? undefined : libraryItemIn(page.url.hash));
+	$effect(() => {
+		const key = asked;
+		if (key) untrack(() => (openKey = key));
+	});
 	const paneOpen = {
 		get open() {
 			return openItemKey !== undefined;
@@ -482,7 +481,6 @@
 			{/if}
 			<SearchField
 				bind:value={term}
-				shortcut={!onpick}
 				label={t('library.search')}
 				placeholder={t('library.searchPlaceholder')}
 			/>

@@ -14,13 +14,13 @@
 		settingsHeaderButtons,
 		settingsSections
 	} from './registry.ts';
-	import './sections/index.ts';
+	import SettingsIndex from './SettingsIndex.svelte';
 	import { settingsDialog } from './settings-dialog.svelte.ts';
 	import { installApp } from './install-app.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import { searchSettings, type SettingEntry } from './settings-search.ts';
-	import { readSettings, revealSetting } from './settings-search-dom.ts';
+	import { revealSetting } from './settings-search-dom.ts';
 
 	const all = $derived(settingsSections());
 	// App settings first, then the games' (Trevor, 2026-12-18).
@@ -41,12 +41,10 @@
 		if (content) content.scrollTop = 0;
 	});
 
-	// Search across every section (Trevor, 2026-10-27). The settings are read from the
-	// sections themselves, drawn once out of sight when a search starts, so a result is always
-	// what Settings shows, in the language in use; read again after a language change.
+	// Search across every section (Trevor, 2026-10-27), once they are read (SettingsIndex); read
+	// again after a language change.
 	let query = $state('');
 	let found = $state<SettingEntry[] | null>(null);
-	let indexHost = $state<HTMLElement>();
 	const searching = $derived(query.trim() !== '');
 	const results = $derived(found ? searchSettings(found, query) : []);
 	$effect(() => {
@@ -58,10 +56,6 @@
 		query = '';
 		found = null;
 		settingsDialog.reveal = null;
-	});
-	$effect(() => {
-		const host = indexHost;
-		if (host) void tick().then(() => (found = readSettings(host)));
 	});
 
 	// A setting asked for by name (`showSetting`), once its section has drawn.
@@ -178,13 +172,7 @@
 			</section>
 		{/if}
 	</div>
-	{#if searching && !found}<div class="index" hidden inert bind:this={indexHost}>
-			{#each sections as section (section.id)}
-				<div data-section={section.id} data-section-label={sectionLabel(section.label, say)}>
-					<section.component {...section.props} />
-				</div>
-			{/each}
-		</div>{/if}
+	{#if searching && !found}<SettingsIndex onread={(all) => (found = all)} />{/if}
 </Dialog>
 
 <ConfirmDialog

@@ -17,6 +17,7 @@ import {
 } from './script-sites.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { crampedTables, openFilter } from './tables.ts';
+import { searchWorkshop } from './page-actions.ts';
 
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
@@ -290,7 +291,7 @@ test('a BotC Scripts link typed in Search is listed, then saved', async ({ page 
 			: listOf([])
 	);
 	await page.goto('/workshop/search#kind=script');
-	await page.getByLabel('Search scripts').fill('https://botcscripts.com/script/42');
+	await searchWorkshop(page, 'https://botcscripts.com/script/42');
 	// It is listed as its own row; Save is in its details' header.
 	await page.getByRole('button', { name: /^Storm Front/ }).tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
@@ -595,7 +596,7 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	if (!phone) await expect(first.locator('[data-col="likes"]')).toHaveText('5');
 
 	// A search waits for a pause in typing.
-	await page.getByLabel('Search scripts').pressSequentially('storm');
+	await searchWorkshop(page, 'storm');
 	await expect(status).toHaveText('1 on BotC Scripts · most votes');
 
 	// One Filters button in the header row: Teensyville scripts with the Outlaw.
@@ -933,7 +934,7 @@ test('a long list is drawn a page at a time as it scrolls', async ({ page }) => 
 	await rows.last().scrollIntoViewIfNeeded();
 	await expect(rows).toHaveCount(250);
 	// A new search starts again at one page.
-	await page.getByLabel('Search scripts').fill('1');
+	await searchWorkshop(page, '1');
 	await expect(page.getByTestId('picker-status')).toHaveText('133 scripts');
 	await expect(rows).toHaveCount(100);
 });
@@ -974,7 +975,7 @@ test('a site that only names its scripts loads each one when it is opened, and l
 	});
 	await page.goto('/workshop/search#kind=script');
 	await expect(page.getByTestId('picker-status')).toHaveText('2 scripts');
-	await page.getByLabel('Search scripts').fill('salt');
+	await searchWorkshop(page, 'salt');
 	await expect(page.getByTestId('picker-status')).toHaveText('1 script');
 	expect(asked).toEqual([]);
 	await page
@@ -1281,10 +1282,10 @@ test('with no script site yet, the list offers the ones to add, and adding one l
 	await noSidewaysScroll(page);
 	await page.screenshot({ path: test.info().outputPath('script-sites.png') });
 	// Typing searches what there is, which says it found none.
-	await page.getByLabel('Search scripts').fill('storm');
+	await searchWorkshop(page, 'storm');
 	await expect(sites).toHaveCount(0);
 	await expect(page.getByTestId('picker-status')).toHaveText('None');
-	await page.getByLabel('Search scripts').fill('');
+	await searchWorkshop(page, '');
 	await sites.getByRole('button', { name: 'Add BotC Scripts' }).tap();
 	await expect(
 		page.getByRole('table', { name: 'Scripts' }).getByRole('button', { name: /^Storm Front/ })

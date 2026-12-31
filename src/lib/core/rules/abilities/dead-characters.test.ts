@@ -44,7 +44,7 @@ describe('actsWhenDead', () => {
 			expect(actsWhenDead(plainGame(), id, testGameCharacters())).toBe(false);
 	});
 
-	it('only lists characters whose ability speaks of their death', () => {
+	it('only lists characters whose ability speaks of their death or execution', () => {
 		const abilities = new Map(data.characters.map((c) => [c.id, c.ability]));
 		for (const id of [
 			'sceptic',
@@ -69,7 +69,7 @@ describe('actsWhenDead', () => {
 			'revenant'
 		]) {
 			expect(actsWhenDead(plainGame(), id, testGameCharacters())).toBe(true);
-			expect(abilities.get(id)).toMatch(/die|dead|kills you/i);
+			expect(abilities.get(id)).toMatch(/die|dead|kills you|you are executed/i);
 		}
 	});
 });
