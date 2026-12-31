@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { adult, befriend, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { menuAt } from './shell.ts';
+import { paneButton } from './players.ts';
 import { signInWithCode } from './sign-in.ts';
 
 // Asking for a ruling during a game (plan M159, Trevor 2026-12-23: "make sure people sign off, and
@@ -187,4 +188,80 @@ test('signed out during a game, Rulings signs in and comes back to the board', a
 	await signInWithCode(page, email, page, undefined, { joins: false });
 	await expect(page).toHaveURL(new RegExp(`${board}$`));
 	await expect(pane.getByLabel('Question', { exact: true })).toBeVisible();
+});
+
+// Trevor, 2026-12-31: nobody had signed up, so his question had nowhere to go ("Both").
+test('with nobody from the general public to ask, a question goes to the forum instead', async ({
+	browser
+}) => {
+	test.slow();
+	const { page } = await signedIn(browser, 'ann');
+	await adult(page);
+	// Other tests here sign people up on the same server.
+	await page.route('**/api/rulings/people', (route) =>
+		route.fulfill({ json: { friends: [], groups: [], public: 0 } })
+	);
+	const { board } = await liveRoom(page);
+	await page.goto(board);
+	await paneView(page, 'Rulings', 'More');
+	const pane = page.getByTestId('pane-rulings');
+	const question = pane.getByLabel('Question', { exact: true });
+	const text = `Can the dead nominate? ${Date.now()}`;
+	await question.fill(text);
+	await pane.getByTestId('ruling-choose-people').tap();
+	const people = page.getByRole('dialog', { name: 'Choose people' });
+	await expect(people.getByRole('checkbox', { name: 'Ask the general public' })).toBeDisabled();
+	await expect(people).toContainText(
+		'Nobody from the general public is taking questions about Last Orders yet.'
+	);
+	await people.getByRole('button', { name: 'Post in the forum' }).tap();
+	await expect(people).toBeHidden();
+
+	const form = page.getByRole('dialog', { name: 'New post' });
+	await expect(form.getByRole('combobox', { name: 'Board' })).toHaveText('Rulings');
+	await expect(form.getByRole('combobox', { name: 'Game' })).toHaveText('Last Orders');
+	await expect(form.getByLabel('Title')).toHaveValue(text);
+	await expect(form).toContainText('Your players can read it too.');
+	await form.getByRole('button', { name: 'Post' }).tap();
+	await page.getByRole('dialog', { name: 'Rules' }).getByRole('button', { name: 'Accept' }).tap();
+	await expect(form).toBeHidden();
+	await expect(question).toHaveValue('');
+	await page.getByRole('button', { name: 'Open', exact: true }).tap();
+	// The game is still going on, so leaving it asks as always.
+	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
+	await leave.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page).toHaveURL(/\/forum\/\d+$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(text);
+});
+
+test('once a game ends, its Storyteller is asked once to take questions about it', async ({
+	browser
+}) => {
+	test.slow();
+	const { page } = await signedIn(browser, 'ann');
+	const { board } = await liveRoom(page);
+	await page.goto(board);
+	const invite = page.getByTestId('ruling-invite');
+	await expect(page.getByRole('button', { name: /^Seat 1/ }).first()).toBeVisible();
+	await expect(invite).toHaveCount(0);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(invite).toContainText('Take questions about Last Orders');
+	await invite.getByRole('button', { name: 'Yes, ask me' }).tap();
+	await sayAdult(page);
+	await expect(invite).toHaveCount(0);
+
+	await page.goto('/rulings');
+	await page.getByRole('button', { name: 'Who can ask me' }).tap();
+	const who = page.getByTestId('who-can-ask');
+	await expect(who.getByRole('combobox', { name: 'Games I know' })).toHaveText('Last Orders');
+	const yes = who.getByRole('checkbox', { name: /^General public/ });
+	await expect(yes).toBeChecked();
+	// Off again, and it isn't asked twice about one game.
+	await who.getByText('General public', { exact: true }).tap();
+	await expect(yes).not.toBeChecked();
+	await page.goto(board);
+	await expect(page.getByRole('button', { name: /^Seat 1/ }).first()).toBeVisible();
+	await expect(invite).toHaveCount(0);
 });
