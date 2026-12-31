@@ -105,6 +105,28 @@ test("a Last Orders board has the game's own wallpaper, blue at night, until ano
 	await expect(wall).toHaveCount(0);
 });
 
+test('in a light theme, the logo and the script name on the board turn light over a background', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.evaluate(() =>
+		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ themeId: 'daylight' }))
+	);
+	await page.goto('/new-game');
+	await pickScript(page, 'First Round');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+	const name = page.locator('.board').getByTestId('board-name').locator('.text');
+	const logo = page.getByTestId('game-logo').locator('svg').first();
+	// Daylight's light gold over a picture, and its dark brown on its own pale board.
+	for (const ink of [name, logo]) await expect(ink).toHaveCSS('color', 'rgb(231, 200, 115)');
+	const dialog = await openBoardTheme(page, 'Background');
+	const tiles = dialog.getByRole('group', { name: 'Background', exact: true });
+	await tiles.getByRole('button', { name: 'None', exact: true }).tap();
+	for (const ink of [name, logo]) await expect(ink).toHaveCSS('color', 'rgb(106, 61, 16)');
+});
+
 test('more backgrounds come from the Workshop', async ({ page }) => {
 	// The app has none built in (Trevor, 2026-12-25: "Workshop only, like the laurels").
 	await page.goto('/new-game');

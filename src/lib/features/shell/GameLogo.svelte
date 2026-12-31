@@ -36,15 +36,16 @@
 		flex: 1 1 0;
 		align-items: center;
 		min-width: 0;
-		color: var(--heading);
 		container: game-logo / inline-size;
 	}
 	.end {
 		justify-content: flex-end;
 	}
+	/* Its colour is set here, where data-on-board swaps the ink for one that reads on a picture. */
 	.whole,
 	.moons {
 		display: none;
+		color: var(--heading);
 	}
 	.moons {
 		--logo-height: calc(1.6 * var(--u));
