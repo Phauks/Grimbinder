@@ -99,8 +99,9 @@ export async function askHelper(
 	return best && answerOf(best);
 }
 
-const answerOf = ({ reply, draft, byHand }: HelperAnswer): HelperAnswer => ({
+const answerOf = ({ reply, draft, missing, byHand }: HelperAnswer): HelperAnswer => ({
 	reply,
 	...(draft ? { draft } : {}),
+	missing,
 	byHand
 });
