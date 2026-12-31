@@ -145,6 +145,10 @@ describe('what a device keeps about surveys', () => {
 		expect(back.moments['came-back']).toEqual({ count: 1, at: NOW });
 		expect(back.opened).toBe(NOW);
 		expect(opened(record(), NOW).moments).toEqual({});
+		// Opened again that day, with nothing noted since: nothing to change.
+		expect(opened(record(), NOW)).toEqual(record());
+		const did = record({ moments: { finished: { count: 1, at: NOW - 1 } } });
+		expect(opened(did, NOW).opened).toBe(NOW);
 	});
 
 	it('reads back as it was kept, and as nothing when damaged', () => {

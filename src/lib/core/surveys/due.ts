@@ -39,7 +39,7 @@ export interface SurveyRecord {
 	seed: number;
 	/** The app was used here before it noted moments, so a first time might not be one. */
 	old: boolean;
-	/** When the app was last opened. */
+	/** When the app was last opened, to the day unless something was noted since. */
 	opened: number;
 	moments: Partial<Record<SurveyDid, Moment>>;
 	mine: Readonly<Record<string, MySurvey>>;
@@ -82,8 +82,13 @@ export function withMoment(record: SurveyRecord, did: SurveyDid, now: number): S
 	return { ...record, moments: { ...record.moments, [did]: { count, at: now } } };
 }
 
-/** The app opened: after a long time away, that is a moment too. */
+/**
+ * The app opened: after a long time away, that is a moment too. Nothing changes when it was open
+ * earlier that day with nothing noted since, so opening a link alone leaves the device as it was.
+ */
 export function opened(record: SurveyRecord, now: number): SurveyRecord {
+	const newer = Object.values(record.moments).some(({ at }) => at >= record.opened);
+	if (!newer && now - record.opened < DAY_MS) return record;
 	const back = now - record.opened >= AWAY_MS;
 	return { ...(back ? withMoment(record, 'came-back', now) : record), opened: now };
 }
