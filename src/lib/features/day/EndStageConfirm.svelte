@@ -19,5 +19,6 @@
 	bind:open={phase.askEnd}
 	title={t(phase.stage?.kind === 'night' ? 'day.slow.endNight' : 'day.slow.endDay')}
 	description={t(phase.stage?.kind === 'night' ? 'day.slow.endNightHelp' : 'day.slow.endDayHelp')}
+	boardInView
 	onConfirm={end}
 />

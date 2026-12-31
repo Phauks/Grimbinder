@@ -128,6 +128,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
 	/** People may share a screen in the call, or not. */
 	| { type: 'voice-screens'; on: boolean }
+	/** People may send quick emoji in the call, or not. */
+	| { type: 'voice-reactions'; on: boolean }
 	/** The call is on Discord, at `link` (call-link.ts), or back in the app with none. */
 	| { type: 'voice-discord'; link?: string }
 	/**
@@ -273,6 +275,8 @@ export type VoiceServerMessage =
 			chat?: true;
 			/** This device may send a quick emoji reaction now. */
 			react?: true;
+			/** Quick emoji are off for the whole room, so no device has the button. */
+			noReactions?: true;
 			/** People may share a screen (`voice-screens`), and this device may now. */
 			screens?: true;
 			mayShare?: true;
@@ -360,6 +364,7 @@ const CLIENT_TYPES = new Set([
 	'voice-react',
 	'voice-screen',
 	'voice-screens',
+	'voice-reactions',
 	'voice-mirror',
 	'voice-on',
 	'voice-discord',
@@ -539,6 +544,8 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		}
 		case 'voice-screens':
 			return typeof m.on === 'boolean' ? { type: 'voice-screens', on: m.on } : null;
+		case 'voice-reactions':
+			return typeof m.on === 'boolean' ? { type: 'voice-reactions', on: m.on } : null;
 		case 'voice-screen': {
 			if (typeof m.on !== 'boolean') return null;
 			if (m.member === undefined) return { type: 'voice-screen', on: m.on };

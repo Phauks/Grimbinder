@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openPane, paneIsSheet, sessionSection } from './players.ts';
+import { openPane, paneIsSheet } from './players.ts';
 import { pageAction } from './page-actions.ts';
 
 // Trevor, 2026-12-17: "mapping a room, so you can designate a space as a couch for example, or
@@ -16,20 +16,19 @@ async function startGame(page: Page) {
 }
 
 /**
- * The room map's tools, from Session's Room map (Trevor, 2026-12-23: "A: In Session, with a
- * picture"): in the pane beside the board, or on a phone a sheet, which its top bar opens again.
+ * The room map's tools, from Seats' Room map (Trevor, 2026-12-28: "room map should be
+ * integrated with seating section, not session"): in the pane beside the board, or on a phone a sheet, which its top bar opens again.
  */
 async function roomMapTools(page: Page): Promise<Locator> {
 	const tools = page.getByTestId('room-map-tools').filter({ visible: true });
 	if (await tools.count()) return tools;
 	const bar = page.locator('[role="toolbar"][aria-label="Binder"].seating');
 	if (await bar.count()) await bar.getByRole('button', { name: 'Room map' }).tap();
-	else
-		await (
-			await sessionSection(page, 'Room map')
-		)
-			.getByRole('button', { name: /^(Edit map|Set up your room)$/ })
-			.tap();
+	else {
+		const seats = (await openPane(page, 'Seats')).getByTestId('pane-seats');
+		// Open by itself for a game round a table.
+		await seats.getByRole('button', { name: /^(Edit map|Set up your room)$/ }).tap();
+	}
 	await expect(tools).toBeVisible();
 	return tools;
 }
@@ -41,12 +40,12 @@ async function closeMapSheet(page: Page) {
 	await expect(sheet).toBeHidden();
 }
 
-/** Done with the room map: the pane's Session beside the board, a phone's top bar. */
+/** Done with the room map: the pane's Seats beside the board, a phone's top bar. */
 async function leaveRoomMap(page: Page) {
 	await closeMapSheet(page);
 	const tools = (await paneIsSheet(page))
 		? page.getByRole('toolbar', { name: 'Binder' })
-		: page.getByTestId('pane-session');
+		: page.getByTestId('pane-seats');
 	await tools.getByRole('button', { name: 'Done' }).tap();
 }
 
@@ -183,9 +182,9 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await expect(room).toContainText('None');
 });
 
-// Trevor, 2026-12-23: "room map needs better showcasing"; he picked "A: In Session, with a
-// picture": the room as it is, open by itself round a table, with the room the game is played in.
-test('Session shows the room’s picture, and moves the game to another room', async ({ page }) => {
+// Trevor, 2026-12-23: "room map needs better showcasing", with a picture; in Seats since
+// 2026-12-28 ("integrated with seating section, not session"): the room as it is, open by itself round a table, with the room the game is played in.
+test('Seats shows the room’s picture, and moves the game to another room', async ({ page }) => {
 	await page.goto('/rooms');
 	const editor = page.getByTestId('room-map-editor');
 	for (const name of ['Living room', 'Pub back room']) {
@@ -206,7 +205,7 @@ test('Session shows the room’s picture, and moves the game to another room', a
 	await createGame(page);
 
 	// Open already, with a disc for each seat.
-	const map = (await openPane(page, 'Session')).getByTestId('pane-room-map');
+	const map = (await openPane(page, 'Seats')).getByTestId('pane-room-map');
 	await expect(map.getByTestId('room-preview')).toBeVisible();
 	await expect(map.locator('.blocker')).toHaveCount(1);
 	await expect(map.locator('.seat')).toHaveCount(await page.getByTestId('seat').count());

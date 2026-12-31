@@ -18,10 +18,11 @@
 	 * game has it on). In the middle of a phone's bottom bar on every tab (Trevor, 2026-12-22,
 	 * picked "A: Middle of the bottom bar"), and in the top bar where the pane is beside the
 	 * board. Before this device is in the call they set how it joins; in it they turn each on and
-	 * off, and either way are remembered for the next game. Each stays in place, disabled, while
-	 * the Storyteller has the call's voice or video off (CallSwitch) or in a browser that can't send
-	 * cameras in calls (send-media.ts), the microphone while others are muted for a nomination, and
-	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
+	 * off, and either way are remembered for the next game. While the room has voice, video or
+	 * reactions off (CallSwitch), its button is gone (Trevor, 2026-12-28: "Don't show the icons for
+	 * video if video is off, same for voice"); the tabs beside them keep their places. Each stays in
+	 * place, disabled, in a browser that can't send cameras in calls (send-media.ts), the microphone
+	 * while others are muted for a nomination, and says Joining until this device is in. One that is off is filled, so a glance tells; the
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
 	 * Beside them, React sends a quick emoji (Trevor, 2026-12-23), shown on this person's face and
@@ -77,6 +78,13 @@
 	}
 
 	const waiting = $derived(callWaiting(call));
+
+	/** Set up whatever the room has on, and before its call is on (a waiting room), both keep their place. */
+	const has = $derived({
+		audio: only ? only === 'audio' : !call.on || call.room.voice,
+		video: only ? only === 'video' : !call.on || call.room.video,
+		react: !only && react && call.reactions.on
+	});
 	interface Control {
 		/** Turned off by this person. */
 		off: boolean;
@@ -159,14 +167,7 @@
 	{/if}
 {/snippet}
 
-<span
-	class="controls"
-	class:bar
-	class:three={!only && react}
-	class:one-button={!!call.discord}
-	data-in-toolbar={!bar || undefined}
-	data-testid="call-controls"
->
+<span class="controls" class:bar data-in-toolbar={!bar || undefined} data-testid="call-controls">
 	{#if call.discord}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- an https address, checked (call-link.ts) -->
 		{#if bar}<a
@@ -181,11 +182,9 @@
 			>{/if}
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{:else}
-		{#if only !== 'video'}{@render control('audio', mic)}{/if}
-		{#if only !== 'audio'}{@render control('video', camera)}{/if}
-		{#if !only && react}
-			<ReactButton {call} {bar} />
-		{/if}
+		{#if has.audio}{@render control('audio', mic)}{/if}
+		{#if has.video}{@render control('video', camera)}{/if}
+		{#if has.react}<ReactButton {call} {bar} />{/if}
 	{/if}
 </span>
 
@@ -197,16 +196,11 @@
 	}
 	.controls.bar {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
 		gap: 0;
 		inline-size: 100%;
 		block-size: 100%;
-	}
-	.controls.bar.three {
-		grid-template-columns: 1fr 1fr 1fr;
-	}
-	.controls.bar.one-button {
-		grid-template-columns: 1fr;
 	}
 	.one {
 		display: inline-flex;
