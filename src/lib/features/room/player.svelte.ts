@@ -13,6 +13,7 @@ import { sameFlags, shownFlags } from '#lib/core/profile/flags.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import type { PlayerView, SharedGrimoire, WaitingView } from '#lib/core/sync/room.ts';
+import { withPictures } from '#lib/core/sync/grimoire-pictures.ts';
 import type { SlowTerms } from '#lib/core/sync/slow-game.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
@@ -72,8 +73,15 @@ export class RoomPlayer {
 	get script(): Script | undefined {
 		const sent = this.#script;
 		if (!sent) return undefined;
-		const file = sent.file;
-		return scriptForPhone(sent.script, !file?.own || trusted(this.code, file.hash));
+		return scriptForPhone(sent.script, this.#trustsScript(sent));
+	}
+	#trustsScript({ file }: ScriptView): boolean {
+		return !file?.own || trusted(this.code, file.hash);
+	}
+	/** A grimoire with the script's pictures it was sent without (grimoire-pictures.ts). */
+	#whole(sent: SharedGrimoire): SharedGrimoire {
+		const script = this.#script;
+		return withPictures(sent, script?.script, !!script && this.#trustsScript(script));
 	}
 	/**
 	 * Whether joining may keep the game's script in this device's Library: not when it holds
@@ -97,11 +105,20 @@ export class RoomPlayer {
 		);
 	}
 	/** The finished grimoire, once the Storyteller shares it after the game (plan R5). */
-	revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire }>();
+	readonly revealed = $derived.by(() => {
+		const sent = this.#revealed;
+		return sent && { ...sent, grimoire: this.#whole(sent.grimoire) };
+	});
+	#revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire }>();
 	/** The whole grimoire, live, while the Storyteller gives this phone Grim view (2026-11-16). */
-	grimView = $state.raw<SharedGrimoire>();
+	readonly grimView = $derived.by(() => this.#grimView && this.#whole(this.#grimView));
+	#grimView = $state.raw<SharedGrimoire>();
 	/** The Grimoire this player looks at for their night step (`view.nightInfo`), and which it is. */
-	nightGrimoire = $state.raw<{ id: string; grimoire: SharedGrimoire }>();
+	readonly nightGrimoire = $derived.by(() => {
+		const sent = this.#nightGrimoire;
+		return sent && { ...sent, grimoire: this.#whole(sent.grimoire) };
+	});
+	#nightGrimoire = $state.raw<{ id: string; grimoire: SharedGrimoire }>();
 	/**
 	 * Times the Storyteller handed this phone's account the room (plan F14): each one opens
 	 * Room transfer with no code (JoinPanel).
@@ -232,12 +249,12 @@ export class RoomPlayer {
 					// The Storyteller's app is newer: offer its build (Trevor, 2026-10-26: nudge, never block).
 					if (isNewerBuild(m.storytellerBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
 					// The game runs again, or a new one began: the finished grimoire goes.
-					if (!m.ended) this.revealed = undefined;
+					if (!m.ended) this.#revealed = undefined;
 					this.#keepPlayed(m);
 					// Grim view taken away: the grimoire goes at once.
-					if (!m.grimView) this.grimView = undefined;
+					if (!m.grimView) this.#grimView = undefined;
 					// Closed, taken back or dawn: the night step's Grimoire goes at once.
-					if (m.nightInfo?.id !== this.nightGrimoire?.id) this.nightGrimoire = undefined;
+					if (m.nightInfo?.id !== this.#nightGrimoire?.id) this.#nightGrimoire = undefined;
 					const storyteller = m.public?.storytellerName?.trim();
 					const storytellerLook = m.public?.storyteller;
 					const travellers = travellersInPlay(m.public?.seats ?? []);
@@ -257,14 +274,14 @@ export class RoomPlayer {
 					this.#script = m;
 					if (this.view) this.#keepPlayed(this.view);
 				} else if (m.type === 'grimoire') {
-					if (this.view?.grimView) this.grimView = m.grimoire;
+					if (this.view?.grimView) this.#grimView = m.grimoire;
 				} else if (m.type === 'night-grimoire') {
-					this.nightGrimoire = { id: m.id, grimoire: m.grimoire };
+					this.#nightGrimoire = { id: m.id, grimoire: m.grimoire };
 				} else if (m.type === 'reveal') {
-					this.revealed = { gameId: m.gameId, grimoire: m.grimoire };
-					this.#keepShared(m.gameId, m.grimoire);
+					this.#revealed = { gameId: m.gameId, grimoire: m.grimoire };
+					this.#keepShared(m.gameId, this.#whole(m.grimoire));
 				} else if (m.type === 'unreveal') {
-					if (this.revealed?.gameId === m.gameId) this.revealed = undefined;
+					if (this.#revealed?.gameId === m.gameId) this.#revealed = undefined;
 					this.#keepShared(m.gameId, undefined);
 				} else if (m.type === 'call-town') {
 					hearGameSound(m.sound, 'townCall', { buzz: true });
