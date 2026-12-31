@@ -69,7 +69,9 @@ test("Public Town keeps the Storyteller's seat places and board shape", async ({
 	const town = tablet.getByTestId('player-grim');
 	const seats = town.getByTestId('grim-seat');
 	await expect(seats).toHaveCount(8);
+	// The seats have the town over its line of game info (Trevor, 2026-12-31).
 	const townBox = (await town.boundingBox())!;
+	townBox.height = (await town.getByTestId('script-title').boundingBox())!.y - townBox.y;
 	expect(townBox.width / townBox.height).toBeLessThan(aspect);
 
 	// On by default here: the town is the board's shape, centred, with space above and below.
