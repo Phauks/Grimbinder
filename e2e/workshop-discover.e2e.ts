@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FIRST_GAME } from '../src/lib/core/data/games/first-game.ts';
 import type { WorkshopItem, WorkshopPage } from '../src/lib/core/workshop/workshop.ts';
-import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_KINDS, workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { FIRST_VERSION } from '../src/lib/core/workshop/workshop-version.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
@@ -260,4 +260,18 @@ test('a card and an item page show the item in use, or its icon when that can’
 	await page.goto(`/workshop/${large.id}`);
 	const slide = page.getByTestId('workshop-close-up');
 	await expect(slide.locator('[data-close-up="board"]')).toContainText('Fox');
+});
+
+// How It Fits Together (plan M223; Trevor, 2026-12-31).
+test('How it fits shows every kind of item and opens Search on one', async ({ page }) => {
+	await page.route('**/api/workshop/items', (route) => route.fulfill({ json: { items: all } }));
+	await page.goto('/workshop/discover');
+	await page.getByRole('link', { name: 'How it fits' }).tap();
+	await expect(page).toHaveURL(/\/workshop\/how-it-fits-together$/);
+	const kinds = page.getByRole('main').locator('[data-kind]');
+	await expect(kinds).toHaveCount(WORKSHOP_KINDS.length);
+	const rule = page.getByRole('link', { name: 'Special rules' });
+	await expect(rule).toContainText('7');
+	await rule.tap();
+	await expect(page).toHaveURL(/\/workshop\/search#kind=special-rule$/);
 });
