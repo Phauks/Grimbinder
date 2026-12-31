@@ -5,7 +5,7 @@ import { needsRedrawing, redrawn } from './room-script-pictures.ts';
 
 const svg = (size: string) =>
 	`data:image/svg+xml;base64,${btoa(
-		`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 400 400"><circle cx="200" cy="200" r="150" fill="#0070b0"/></svg>`
+		`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 400 400"><circle cx="200" cy="200" r="150"/></svg>`
 	)}`;
 const PNG =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
