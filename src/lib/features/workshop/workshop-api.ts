@@ -18,6 +18,7 @@ import {
 	type WorkshopGameNames,
 	type WorkshopGameNamesList
 } from '#lib/core/workshop/workshop-game-names.ts';
+import type { CloseUp, WorkshopCloseUp } from '#lib/core/workshop/close-up-kinds.ts';
 import { WORKSHOP_OUTSIDE_API, type WorkshopOutside } from '#lib/core/workshop/workshop-outside.ts';
 import { type BlockedWork, WORKSHOP_BLOCKED_API } from '#lib/core/workshop/workshop-blocked.ts';
 import type { AiPart } from '#lib/core/workshop/workshop-ai.ts';
@@ -113,6 +114,11 @@ async function checked(download: WorkshopDownload): Promise<WorkshopDownload> {
 /** The newest version's file, or a kept older one's, not counted: a script's details in Search. */
 export async function fetchItemFile(id: string, version?: number): Promise<WorkshopDownload> {
 	return checked(await callItem<WorkshopDownload>(id, itemPath(id, 'file', version)));
+}
+
+/** What an item's picture shows of it in use; null when there is nothing to see. */
+export async function fetchCloseUp(id: string, version?: number): Promise<CloseUp | null> {
+	return (await callItem<WorkshopCloseUp>(id, itemPath(id, 'close-up', version))).closeUp;
 }
 
 /**

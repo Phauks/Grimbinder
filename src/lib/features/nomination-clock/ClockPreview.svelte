@@ -22,9 +22,11 @@
 		clock: ClockLook;
 		/** How many players the count has passed. */
 		counted?: number;
+		/** Only a picture of the vote as it is, with nothing to press. */
+		still?: boolean;
 	}
 
-	let { clock, counted = $bindable(5) }: Props = $props();
+	let { clock, counted = $bindable(5), still = false }: Props = $props();
 
 	const COUNT = 8;
 	const NEEDED = 4;
@@ -155,21 +157,25 @@
 				board={{ width, height }}
 				{clock}
 				pair
-				press={{
-					icon: 'timerStart',
-					label: t('nomination-clock.next'),
-					act: next,
-					disabled: !!played && !played.over
-				}}
+				press={still
+					? undefined
+					: {
+							icon: 'timerStart',
+							label: t('nomination-clock.next'),
+							act: next,
+							disabled: !!played && !played.over
+						}}
 			/>{/if}
-		<PreviewCorner>
-			<IconButton
-				outlined
-				icon={played ? 'soundStop' : 'timerStart'}
-				label={t(played ? 'common.stop' : 'nomination-clock.play')}
-				onclick={played ? stop : play}
-			/>
-		</PreviewCorner>
+		{#if !still}
+			<PreviewCorner>
+				<IconButton
+					outlined
+					icon={played ? 'soundStop' : 'timerStart'}
+					label={t(played ? 'common.stop' : 'nomination-clock.play')}
+					onclick={played ? stop : play}
+				/>
+			</PreviewCorner>
+		{/if}
 	</div>
 </div>
 
