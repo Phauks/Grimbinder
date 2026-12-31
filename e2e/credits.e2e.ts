@@ -39,6 +39,7 @@ test('Credits sits beneath About, with a page for each kind of thing', async ({ 
 	// About no longer holds them.
 	await page.goto('/about');
 	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
+	await expect(page.getByTestId('about-maker')).toHaveText('Made by Wildheart');
 	await expect(page.getByRole('main').getByRole('link', { name: 'Source code' })).toHaveAttribute(
 		'href',
 		/\/tree\/[0-9a-f]{40}$/

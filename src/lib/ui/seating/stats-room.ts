@@ -21,6 +21,8 @@ export interface StatsRoom {
 	nameSize: number;
 	nameOffset: number;
 	rootFont: number;
+	/** Which seats, in order, have pronouns under the name: their stats sit lower. */
+	pronouns?: readonly boolean[];
 }
 
 const PER_ROW = 2;
@@ -30,7 +32,8 @@ const LEAST_FONT = 0.65;
 const LINE = 1.35;
 
 /** How far the pill's top is under the token's centre, as a share of the token. */
-const topShare = ({ nameSize, nameOffset }: StatsRoom) => 0.5 + 0.07 * nameSize + nameOffset;
+const topShare = ({ nameSize, nameOffset, pronouns }: StatsRoom) =>
+	0.5 + (pronouns?.includes(true) ? 0.175 : 0.07) * nameSize + nameOffset;
 
 /** The pill's height in px. */
 function pillHeight(size: number, { count, rootFont }: StatsRoom): number {

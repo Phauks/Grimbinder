@@ -3,6 +3,7 @@
 	import { AGES } from '#lib/core/ages.ts';
 	import { rulingPush } from '#lib/features/friends/invite-push.svelte.ts';
 	import { pushBlockedNote } from '#lib/features/push/blocked-note.ts';
+	import { switchRulingPush } from '#lib/features/push/switch.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
@@ -68,12 +69,7 @@
 		change('public', on, async () => {
 			if (!on || (await ensureAdult('public-rulings'))) await rulings.agree('public', on);
 		});
-	const notify = (on: boolean) =>
-		change('notify', on, async () => {
-			if (!on) await rulingPush.turnOff();
-			else if (!(await rulingPush.turnOn()) && !rulingPush.blocked)
-				toast(t('rulings.who.notifyFailed'));
-		});
+	const notify = (on: boolean) => change('notify', on, () => switchRulingPush(on));
 </script>
 
 <div class="who" data-testid="who-can-ask">

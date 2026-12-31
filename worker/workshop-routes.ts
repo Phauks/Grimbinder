@@ -99,6 +99,8 @@ export type WorkshopRoutesEnv = FriendsEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
 		/** What a caller may have connectors ask their sites (`workshop-connector.ts`). */
 		CONNECTOR_ASKS: RateLimit;
+		/** Pictures of items in use, a page of them at a time. */
+		CLOSE_UPS: RateLimit;
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
 		/** The app's own files: the official characters a published file is checked against. */
@@ -220,6 +222,18 @@ export async function handleWorkshop(
 		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
 		const file = await asReader((reader) => store.file(target.id, target.version, reader));
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'close-up') {
+		if (method !== 'GET') return fail(405, 'Method not allowed');
+		if (!(await allowed(env, env.CLOSE_UPS, caller))) return fail(429, TOO_MANY);
+		const shown = await asReader((reader) => store.closeUp(target.id, target.version, reader));
+		if (!shown) return fail(404, 'This is no longer in the Workshop.');
+		// One version's never changes; a day, so one taken down goes. The newest may be another soon.
+		const seconds = target.version === undefined ? 3600 : 86_400;
+		return Response.json(shown, {
+			headers: { 'Cache-Control': `private, max-age=${seconds}` }
+		});
 	}
 
 	if (target?.action === 'connector' || target?.action === 'linked') {

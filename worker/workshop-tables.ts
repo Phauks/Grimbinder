@@ -12,6 +12,7 @@ import { DAILY_TABLE } from './workshop-daily.ts';
 import { PEOPLE_TABLE } from './workshop-people.ts';
 import { REVIEW_TABLE } from './workshop-reviews.ts';
 import { ASIDE_TABLE } from './set-aside.ts';
+import { CLOSE_UP_TABLE } from './workshop-close-up.ts';
 
 /** Where an item version's file and tests are kept in R2. */
 export function fileKey(id: string, version: number): string {
@@ -59,6 +60,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 	sql.exec(RETIRED_TABLE);
 	sql.exec(FOLLOW_TABLE);
 	sql.exec(COUNT_TABLES);
+	sql.exec(CLOSE_UP_TABLE);
 	sql.exec(`
 		CREATE TABLE IF NOT EXISTS item (
 			id TEXT PRIMARY KEY,

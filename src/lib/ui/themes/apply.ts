@@ -1,6 +1,11 @@
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
-import { fontVariables, loadFont } from '#lib/ui/fonts/catalogue.ts';
-import { resolveFonts, type Preferences } from '#lib/ui/preferences.ts';
+import { fontVariables, loadFont, titleVariables } from '#lib/ui/fonts/catalogue.ts';
+import {
+	resolveFonts,
+	resolveTitleFont,
+	TITLE_FONT,
+	type Preferences
+} from '#lib/ui/preferences.ts';
 import { tokenVariables } from '#lib/ui/token/token-appearance.ts';
 import { colorFor } from './colors.ts';
 import type { CssVariable, Theme } from './types.ts';
@@ -19,6 +24,7 @@ export function applyAppearance(
 	root = document.documentElement
 ) {
 	const fonts = resolveFonts(prefs, theme, made);
+	const title = resolveTitleFont(prefs, theme, made);
 	const variables: Record<CssVariable, string> = {
 		...theme.palette,
 		...theme.tokens,
@@ -26,6 +32,7 @@ export function applyAppearance(
 		...prefs.colors,
 		...tokenVariables(prefs.tokenAppearance),
 		...fontVariables(fonts, prefs.boldText),
+		...titleVariables(title, fonts.heading, prefs.boldText),
 		'--text-scale': String(prefs.textScale),
 		'--letter-spacing': `${prefs.letterSpacing}em`,
 		// WCAG 1.4.12 asks for 0.16em between words where letters get 0.12em.
@@ -43,6 +50,7 @@ export function applyAppearance(
 	written = Object.keys(variables) as CssVariable[];
 
 	root.dataset.theme = theme.id;
+	root.toggleAttribute('data-sign-titles', title === TITLE_FONT);
 	root.dataset.textAlign = prefs.textAlign;
 	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
 	root.toggleAttribute('data-roomy-text', prefs.letterSpacing > 0 || prefs.lineSpacing > 1);
@@ -54,5 +62,5 @@ export function applyAppearance(
 	const themeColor = root.ownerDocument.querySelector('meta[name="theme-color"]');
 	themeColor?.setAttribute('content', colorFor(theme, prefs.colors, '--surface'));
 	// Only the fonts in use are fetched; Settings loads the rest for its previews.
-	for (const font of new Set(Object.values(fonts))) void loadFont(font);
+	for (const font of new Set([title, ...Object.values(fonts)])) void loadFont(font);
 }

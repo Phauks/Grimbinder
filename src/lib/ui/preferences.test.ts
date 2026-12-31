@@ -8,6 +8,7 @@ import {
 	parsePreferences,
 	resolveFonts,
 	resolveLetteringFont,
+	resolveTitleFont,
 	resolveIcon,
 	preferencesFor,
 	withChange,
@@ -308,6 +309,17 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 		expect(mark('First Round', prefs({ creatorFonts: false }), grimoire, made)).toBe('rye');
 		const themed = { ...grimoire, fonts: { ...grimoire.fonts, heading: 'lexend' as const } };
 		expect(mark('First Round', prefs(), themed)).toBe('lexend');
+	});
+
+	it('sets page and section titles in sign capitals until someone chose another font', () => {
+		const made = { heading: 'creepster' } as const;
+		expect(resolveTitleFont(prefs(), grimoire)).toBe('josefin-sans');
+		expect(resolveTitleFont(prefs({ fonts: { heading: 'andika' } }), grimoire, made)).toBe(
+			'andika'
+		);
+		expect(resolveTitleFont(prefs(), grimoire, made)).toBe('creepster');
+		const themed = { ...grimoire, fonts: { ...grimoire.fonts, heading: 'lexend' as const } };
+		expect(resolveTitleFont(prefs(), themed)).toBe('lexend');
 	});
 
 	it('applies the icon weight after the slot override', () => {

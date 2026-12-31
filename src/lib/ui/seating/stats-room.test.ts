@@ -18,6 +18,11 @@ describe('the room stats take under a name', () => {
 		expect(reachBelow(80, room(3))).toBeGreaterThan(reachBelow(80, room(2)));
 	});
 
+	it('starts lower where pronouns are under the name', () => {
+		const lower = { ...room(2), pronouns: [false, true] };
+		expect(reachBelow(80, lower) - reachBelow(80, room(2))).toBeCloseTo(0.105 * 80);
+	});
+
 	it('is kept on the town at the foot of the ring', () => {
 		const { size, points } = sharedSeats(
 			seats(8),

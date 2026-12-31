@@ -10,10 +10,11 @@
 	you there, and its own privacy policy applies.
 </li>
 <li>
-	Your pronouns, if you add them, show to the people in your games. Your friends and your profile
-	page show them only if you turn on "Also show to friends and on my profile page". Clearing them
-	takes them away from your profile and your friends at once, and from a game you are in as soon as
-	your device is connected to it. We never use them for anything else.
+	Your pronouns, if you add them, show to the people in your games: under your name on the board and
+	on the shared town screen, and in your profile. Your friends and your profile page show them only
+	if you turn on "Also show to friends and on my profile page". Clearing them takes them away from
+	your profile and your friends at once, and from a game you are in as soon as your device is
+	connected to it. We never use them for anything else.
 </li>
 <li>
 	Your flags, if you choose any, show to the people playing in your games. A flag can say something

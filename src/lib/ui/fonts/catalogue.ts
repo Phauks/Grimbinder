@@ -15,7 +15,7 @@ export interface FontInfo {
 	/** Fallbacks used while the font loads or if it fails. */
 	fallback: string;
 	/** Weight used when this font sets short names and titles; only weights that ship are used. */
-	displayWeight: 400 | 600;
+	displayWeight: 400 | 600 | 700;
 	/** The heavier weight Bolder text sets those in, where the font ships one. */
 	boldWeight?: 700;
 	/** Shown under the font's name in the picker. */
@@ -209,6 +209,15 @@ export const FONTS: Record<FontId, FontInfo> = {
 		note: 'Saloon sign',
 		by: 'Sorkin Type Co',
 		load: () => import('@fontsource/rye/400.css')
+	},
+	'josefin-sans': {
+		id: 'josefin-sans',
+		family: 'Josefin Sans',
+		fallback: sans,
+		displayWeight: 700,
+		note: 'Sign capitals',
+		by: 'The Josefin Sans Project Authors',
+		load: () => import('@fontsource/josefin-sans/700.css')
 	}
 };
 
@@ -365,4 +374,18 @@ export function fontVariables(
 		}
 	}
 	return variables;
+}
+
+/** Page and section titles' font; letters it lacks are in the headings' font. */
+export function titleVariables(
+	title: FontId,
+	heading: FontId,
+	bold = false
+): Record<`--${string}`, string> {
+	const { displayWeight, boldWeight } = FONTS[title];
+	return {
+		'--font-title':
+			title === heading ? fontStack(title) : `'${FONTS[title].family}', ${fontStack(heading)}`,
+		'--font-title-weight': String(bold ? (boldWeight ?? displayWeight) : displayWeight)
+	};
 }

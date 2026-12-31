@@ -3,11 +3,13 @@
  * New game can start, and those that left the app for the Workshop, which open their page there
  * until this device has them. Loaded once Home shows, as it reads every game the app has.
  */
-import { ICONS_PATH } from '#lib/core/data/icons.ts';
 import { FIRST_GAME } from '#lib/core/data/games/first-game.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { movedGame, movedItemId } from '#lib/core/data/ruleset/moved-games.ts';
+import { movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
+import { closeUpOf } from '#lib/core/workshop/close-up.ts';
+import type { CloseUp } from '#lib/core/workshop/close-up-kinds.ts';
+import { FIRST_GAME_CLOSE_UP } from '#lib/core/workshop/first-game-close-up.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { favouriteGames } from '#lib/features/modes/favourite-games.svelte.ts';
 import {
@@ -25,8 +27,9 @@ export interface HomeGame {
 	value: string;
 	name: string;
 	players: PlayerRange;
-	/** Up to three of its characters' pictures, the middle one largest; none shows `icon`. */
-	pictures: readonly string[];
+	/** What its tile shows of it in play; a Workshop game's is fetched. */
+	closeUp?: CloseUp;
+	/** Shown when it has no close-up, or one on its way can't be had. */
 	icon: IconSlot;
 	/** Its Workshop item, for a game this device hasn't got: the tile opens its page. */
 	item?: string;
@@ -43,16 +46,6 @@ const FIRST: readonly string[] = [
 	'fake-artist',
 	'two-rooms'
 ];
-
-/** Each game's characters to draw, by icon (`static/data/icons`), until games have logos (M180). */
-export const PICTURES: Readonly<Record<string, readonly string[]>> = {
-	werewolf: ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
-	mafia: ['emoji/detective', 'emoji/person-in-tuxedo', 'emoji/health-worker'],
-	'one-night': ['emoji/footprints', 'emoji/cowboy-hat-face', 'emoji/purse'],
-	'cheese-thief': ['emoji/farmer', 'emoji/pie', 'emoji/clown-face'],
-	'ultimate-werewolf': ['emoji/crystal-ball', 'emoji/wolf', 'emoji/house-with-garden'],
-	'last-orders': ['emoji/musical-keyboard', 'emoji/beer-mug', 'emoji/bullseye']
-};
 
 /** How many play each game that left the app, as its Workshop file says. */
 const MOVED_PLAYERS: Readonly<Record<string, PlayerRange>> = {
@@ -76,7 +69,7 @@ const KIND_ICONS: Readonly<Record<TableKindId, IconSlot>> = {
 	quick: 'hide',
 	rooms: 'home'
 };
-/** The icon of a game that left the app and has no pictures. */
+/** The icon of a game that left the app, until its close-up is here. */
 const MOVED_ICONS: Readonly<Record<string, IconSlot>> = {
 	'crooked-council': KIND_ICONS.election,
 	'dry-county': KIND_ICONS.bluff,
@@ -91,35 +84,19 @@ const MOVED_ICONS: Readonly<Record<string, IconSlot>> = {
 	'two-rooms': KIND_ICONS.rooms
 };
 
-/** Workshop games that were never in the app, by item, and what `PICTURES` calls each. */
-const WORKSHOP_GAMES: Readonly<Record<string, string>> = { f82v5fq3hi: 'last-orders' };
-
-/** A game file's own characters' pictures, or its roles', its first three that have one. */
-function ownPictures(id: string): string[] {
+/** Each game file's close-up, picked out once: Home asks again whenever it opens. */
+const picked = new WeakMap<object, CloseUp | undefined>();
+function ownCloseUp(id: string): CloseUp | undefined {
 	const file = customGames.all.find((g) => g.id === id);
-	const characters = file && 'characters' in file ? file.characters : undefined;
-	const roles = file && 'types' in file.game ? file.game.types : [];
-	return (characters ?? roles ?? [])
-		.flatMap((entry) => {
-			const image = (entry as { image?: unknown }).image;
-			const first = Array.isArray(image) ? image[0] : image;
-			return typeof first === 'string' && first ? [first] : [];
-		})
-		.slice(0, 3);
+	if (!file) return undefined;
+	if (!picked.has(file)) picked.set(file, closeUpOf('game', file));
+	return picked.get(file);
 }
 
-/** What a game in the Library shows when it has no pictures: its kind's icon. */
+/** What a game in the Library shows when it can't be drawn: its kind's icon. */
 function ownIcon(id: string | undefined): IconSlot {
 	const kind = tableKindOf(customGames.tables.find((g) => g.id === id)?.game);
 	return kind ? KIND_ICONS[kind] : 'grimoire';
-}
-
-const appPictures = (id: string) => (PICTURES[id] ?? []).map((icon) => `${ICONS_PATH}/${icon}.svg`);
-
-/** What stands for a Workshop game that has no logo: its characters, or an icon. */
-export function workshopGameArt(item: string): Pick<HomeGame, 'pictures' | 'icon'> {
-	const id = WORKSHOP_GAMES[item] ?? movedItemId(item) ?? '';
-	return { pictures: appPictures(id), icon: MOVED_ICONS[id] ?? 'grimoire' };
 }
 
 /** A game that left the app, while the Library hasn't got it. */
@@ -129,7 +106,7 @@ function workshopGame(id: string): HomeGame | undefined {
 	if (!moved || !players || customGames.all.some((g) => g.id === moved.id)) return undefined;
 	const { name, item } = moved;
 	const icon = MOVED_ICONS[id] ?? 'grimoire';
-	return { value: id, name, players, pictures: appPictures(id), icon, item };
+	return { value: id, name, players, icon, item };
 }
 
 function homeGame(value: string): HomeGame | undefined {
@@ -139,7 +116,7 @@ function homeGame(value: string): HomeGame | undefined {
 			value,
 			name: FIRST_GAME.name,
 			players: playersOfGame(value) ?? FIRST_GAME.players,
-			pictures: appPictures('last-orders'),
+			closeUp: FIRST_GAME_CLOSE_UP,
 			icon: 'grimoire'
 		};
 	const own = ownGameIdOf(value);
@@ -152,7 +129,7 @@ function homeGame(value: string): HomeGame | undefined {
 		value,
 		name: game.name,
 		players,
-		pictures: own === undefined ? appPictures(value) : ownPictures(own),
+		closeUp: own === undefined ? undefined : ownCloseUp(own),
 		icon: ownIcon(own)
 	};
 }

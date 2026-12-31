@@ -9,6 +9,7 @@
 	import { rootRem, type BesidePlacement } from './beside.ts';
 	import { SIDEBAR, type Side } from './arrangement.ts';
 	import type { BesidePanel } from './BesidePane.svelte';
+	import PanelEdge from './PanelEdge.svelte';
 	import type { PanelLayout } from './panel-layout.svelte.ts';
 
 	/**
@@ -127,30 +128,50 @@
 	const columns = $derived.by(() => {
 		const inside = (side: Side) =>
 			(layout?.shown[side] ?? (side === 'right' ? [[SIDEBAR]] : []))
-				.map((column) => column.filter((panel) => panel !== SIDEBAR || !(wide || out)))
-				.filter((column) => column.length);
+				.map((column, at) => ({
+					at,
+					all: column,
+					panels: column.filter((panel) => panel !== SIDEBAR || !(wide || out))
+				}))
+				.filter(({ panels }) => panels.length);
 		return { left: inside('left'), right: inside('right') };
 	});
 	const panels = $derived(
 		(['left', 'right'] as const).flatMap((side) =>
-			columns[side].flatMap((column, i) =>
-				column.map((id, at): BesidePanel => ({
-					id,
-					label: id === SIDEBAR ? label : (layout?.face(id)?.label ?? ''),
-					side,
-					column: i + 1 + (side === 'right' ? columns.left.length + 1 : 0),
-					half: column.length < 2 ? undefined : at ? 'under' : 'over'
-				}))
-			)
+			columns[side].flatMap(({ panels, all }, i) => {
+				const top = panels.length < 2 ? undefined : layout?.share(all);
+				return panels.map((id, at): BesidePanel => {
+					const placed = {
+						id,
+						label: id === SIDEBAR ? label : (layout?.face(id)?.label ?? ''),
+						side,
+						column: i + 1 + (side === 'right' ? columns.left.length + 1 : 0)
+					};
+					if (top === undefined) return placed;
+					return at
+						? { ...placed, half: 'under', from: top, share: 1 - top }
+						: { ...placed, half: 'over', from: 0, share: top };
+				});
+			})
 		)
 	);
 	const widths = (side: Side) =>
-		columns[side].map((column) =>
-			column.some((panel) => panel === SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)'
-		);
+		columns[side].map(({ panels, at }) => {
+			const width = layout?.width(side, at);
+			if (width !== undefined) return `${width}rem`;
+			return panels.some((panel) => panel === SIDEBAR) ? 'var(--pane-width)' : 'var(--panel-width)';
+		});
 	/** What a side's columns take, for a card kept over the board alone. */
 	const takes = (side: Side) =>
 		widths(side).length ? `calc(${widths(side).join(' + ')})` : undefined;
+
+	/** The height two panels have between them, in px. */
+	const tall = (panels: readonly string[]) =>
+		panels.reduce(
+			(sum, id) =>
+				sum + (screen?.querySelector(`[data-panel="${id}"]`)?.getBoundingClientRect().height ?? 0),
+			0
+		) || 1;
 
 	/** What draws the pane's own window, downloaded when it is first opened. */
 	async function windowView() {
@@ -189,6 +210,19 @@
 		/>{/await}{/if}
 
 {#snippet sidebar()}{@render pane()}{/snippet}
+{#snippet panelEdge({ id, side }: BesidePanel, which: 'side' | 'line')}
+	{@const column = columns[side].find(({ panels }) => panels.some((panel) => panel === id))}
+	{#if layout && column}
+		<PanelEdge
+			quiet
+			{layout}
+			{side}
+			at={column.at}
+			column={column.all}
+			split={which === 'line' ? () => tall(column.panels) : undefined}
+		/>
+	{/if}
+{/snippet}
 {#snippet panel(id?: string)}{@render pane(id === SIDEBAR ? undefined : (id as V))}{/snippet}
 
 <!-- One structure whatever the screen, so turning a tablet never mounts the board again. On a
@@ -222,6 +256,7 @@
 			room={placement && foot ? 'var(--room-above)' : room}
 			pane={placement && panels.length ? panel : undefined}
 			{panels}
+			edge={layout ? panelEdge : undefined}
 			columns={{
 				widths: [...widths('left'), 'minmax(0, 1fr)', ...widths('right')].join(' '),
 				content: columns.left.length + 1

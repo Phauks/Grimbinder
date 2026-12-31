@@ -9,21 +9,23 @@ interface SeatExtras {
 	flags?: ShownFlags;
 	mark?: PlanMark;
 	slow: boolean;
+	pronouns?: string;
 }
 
 /**
- * What a seat's player brings to it on a player's grim: their own picture, the flags and mark they show,
- * and the signal bars of a slow connection in the call. Called while the screen starts, for its
+ * What a seat's player brings to it on a player's grim: their own picture, the flags, mark and
+ * pronouns they show, and the signal bars of a slow connection in the call. Called while the screen starts, for its
  * call.
  */
 export function seatExtras(source: () => GrimSource) {
 	const gameCall = gameCallOf();
 	return ({ seatId }: PublicSeat): SeatExtras => {
-		const { flags, mark } = seatProfile(source(), seatId);
+		const { flags, mark, pronouns } = seatProfile(source(), seatId);
 		return {
 			picture: seatPicture(source(), seatId),
 			flags,
 			mark,
+			pronouns,
 			slow: !!gameCall?.slowSeats.includes(seatId)
 		};
 	};

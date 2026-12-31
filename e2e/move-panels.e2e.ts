@@ -120,6 +120,62 @@ test.describe('on a laptop', () => {
 		expect((await box(panel(page, 'sidebar'))).x).toBeGreaterThan(900);
 	});
 
+	test('dragging an edge resizes a panel, and pressing it twice undoes that', async ({ page }) => {
+		await demoRoom(page);
+		const sidebar = panel(page, 'sidebar');
+		const usual = await box(sidebar);
+		const pull = async (x: number, dx: number) => {
+			await page.mouse.move(x, 450);
+			await page.mouse.down();
+			await page.mouse.move(x + dx, 450, { steps: 4 });
+			await page.mouse.up();
+		};
+		const width = async () => (await box(sidebar)).width;
+		// In the gap beside it.
+		await pull(usual.x - 8, -100);
+		await expect.poll(width).toBeCloseTo(usual.width + 100, 0);
+		await page.reload();
+		await expect.poll(width).toBeCloseTo(usual.width + 100, 0);
+		await page.mouse.dblclick(usual.x - 108, 450);
+		await expect.poll(width).toBeCloseTo(usual.width, 0);
+
+		// As far as it goes, the board keeps the room it needs.
+		await pull(usual.x - 8, -900);
+		await expect.poll(width).toBeGreaterThan(usual.width + 100);
+		expect((await box(sidebar)).x).toBeGreaterThanOrEqual(33 * 16);
+	});
+
+	test('Move panels has grips for the keyboard, for width and for a shared column', async ({
+		page
+	}) => {
+		await demoRoom(page);
+		await move(page).click();
+		for (const [id, place] of [
+			['chat', 'Left of the board'],
+			['notes', 'Below Chat']
+		]) {
+			await chip(page, id).getByRole('button').click();
+			await page.getByRole('menuitem', { name: place }).click();
+		}
+		const width = mover(page).getByRole('separator', { name: 'Width of Chat' });
+		const before = await box(panel(page, 'chat'));
+		await width.press('ArrowRight');
+		await expect
+			.poll(async () => (await box(panel(page, 'chat'))).width)
+			.toBeCloseTo(before.width + 16, 0);
+		const height = mover(page).getByRole('separator', { name: 'Height of Chat' });
+		await expect(height).toHaveAttribute('aria-valuenow', '50');
+		await height.press('ArrowDown');
+		await expect(height).toHaveAttribute('aria-valuenow', '55');
+		const chat = await box(panel(page, 'chat'));
+		const notes = await box(panel(page, 'notes'));
+		expect(chat.height / (chat.height + notes.height)).toBeCloseTo(0.55, 2);
+		expect(Math.abs(notes.y - chat.height)).toBeLessThan(2);
+		// A finger has room to take hold of one.
+		expect((await box(width)).width).toBeGreaterThanOrEqual(44);
+		expect((await box(height)).height).toBeGreaterThanOrEqual(44);
+	});
+
 	test('a player keeps Chat beside their grim while they read the script', async ({
 		page,
 		browser

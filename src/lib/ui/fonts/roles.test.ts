@@ -17,7 +17,9 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
 	.filter((file) => /\.(svelte|css)$/.test(file))
 	.map((file) => [relative(SRC, join(SRC, file)), readFileSync(join(SRC, file), 'utf8')] as const);
 
-const roleVariables = FONT_ROLES.map(fontVariable);
+/** Page and section titles: the headings' role, in sign capitals until someone picks for it. */
+const titleFont = ['--font-title', '--font-title-weight'];
+const roleVariables = [...FONT_ROLES.map(fontVariable), titleFont[0]];
 const weightVariables = FONT_ROLES.filter((r) => FONT_ROLE_INFO[r].length === 'short').map(
 	fontWeightVariable
 );
@@ -69,7 +71,12 @@ describe('font roles', () => {
 	});
 
 	it('refers only to role variables that exist', () => {
-		const known = new Set<string>([...roleVariables, ...weightVariables, ...fixedFonts]);
+		const known = new Set<string>([
+			...roleVariables,
+			...weightVariables,
+			titleFont[1],
+			...fixedFonts
+		]);
 		for (const [path, text] of files) {
 			for (const [name] of text.matchAll(/--font-[\w-]+/g)) {
 				expect(known.has(name), `${path}: ${name}`).toBe(true);

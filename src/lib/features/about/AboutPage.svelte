@@ -94,6 +94,7 @@
 		<div class="logo"><AppName /></div>
 		<div class="intro">
 			<p class="lead">{t('about.intro')}</p>
+			<p class="muted" data-testid="about-maker">{t('about.madeBy')}</p>
 			<div class="row">
 				<Button variant="accent" icon="preview" href={resolve('/features')}
 					>{t('about.features')}</Button

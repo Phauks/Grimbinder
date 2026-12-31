@@ -127,16 +127,26 @@
 	/*
 	 * Scrolling what is under the list closes it, so it never rides along over a scroll box's
 	 * edge (Trevor, 2026-10-23: it "eventually shows up beneath the area"). Scrolling the list
-	 * itself doesn't.
+	 * itself doesn't, nor does the browser moving a page whose height changed as it filled in.
 	 */
+	let control = $state<Element | null>(null);
 	$effect(() => {
 		if (!open) return;
+		const heights = new WeakMap<Element, number>();
+		for (let box = control?.parentElement; box; box = box.parentElement)
+			heights.set(box, box.scrollHeight);
 		const close = (event: Event) => {
 			const target = event.target;
 			if (target instanceof Element && target.closest("[data-scope='select'][data-part='content']"))
 				return;
 			// Long words in a text field slide back to their start as this list takes the focus.
 			if (target instanceof HTMLInputElement) return;
+			const box = target instanceof Element ? target : document.documentElement;
+			const height = heights.get(box);
+			if (height !== undefined && height !== box.scrollHeight) {
+				heights.set(box, box.scrollHeight);
+				return;
+			}
 			open = false;
 		};
 		addEventListener('scroll', close, { capture: true, passive: true });
@@ -239,7 +249,7 @@
 	{#if !labelledBy}
 		<Select.Label class={hideLabel || icon ? 'visually-hidden' : undefined}>{label}</Select.Label>
 	{/if}
-	<Select.Control>
+	<Select.Control bind:ref={control}>
 		{#if icon}
 			<Select.Trigger>
 				{#snippet asChild(props)}

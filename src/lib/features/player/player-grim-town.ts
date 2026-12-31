@@ -101,20 +101,26 @@ export function seatPicture(
 /**
  * What a seat's player says about themselves: their tag-line and details, from wherever their
  * picture comes (2026-11-01), and their flags and mark, which only the people playing have
- * (core/sync/room-flags.ts), so none on a display or in another room's town.
+ * (core/sync/room-flags.ts), so none on a display or in another room's town. `pronouns` are the
+ * ones under the name on the seat: for the people playing and on Public Town (Trevor,
+ * 2026-12-31), not for a spectator, who finds them in the profile.
  */
 export function seatProfile(
 	{ town, player, display }: GrimSource,
 	seatId: SeatId
-): { words?: ProfileWords; flags?: ShownFlags; mark?: PlanMark } {
-	if (!town)
+): { words?: ProfileWords; pronouns?: string; flags?: ShownFlags; mark?: PlanMark } {
+	if (!town) {
+		const words = player?.view?.profiles?.[seatId];
 		return {
-			words: player?.view?.profiles?.[seatId],
+			words,
+			pronouns: player?.view?.me.seatId ? words?.pronouns : undefined,
 			flags: player?.view?.flags?.seats[seatId],
 			mark: player?.view?.marks?.seats[seatId]
 		};
-	const words = town.profiles?.[seatId];
-	if (town.roomCode || display) return { words };
+	}
+	const sent = town.profiles?.[seatId];
+	if (town.roomCode || display) return { words: sent, pronouns: sent?.pronouns };
 	const member = roomHost().members.find((m) => m.seatId === seatId);
-	return { words: words ?? (member && wordsOf(member)), flags: member?.flags, mark: member?.mark };
+	const words = sent ?? (member && wordsOf(member));
+	return { words, pronouns: words?.pronouns, flags: member?.flags, mark: member?.mark };
 }
