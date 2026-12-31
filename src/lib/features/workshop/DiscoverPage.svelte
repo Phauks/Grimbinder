@@ -156,6 +156,11 @@
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
+			icon="info"
+			label={t('workshop.fits.open')}
+			href={resolve('/workshop/how-it-fits-together')}
+		/>
+		<IconButton
 			icon="categories"
 			label={t('workshop.categories.title')}
 			href={resolve('/workshop/categories')}

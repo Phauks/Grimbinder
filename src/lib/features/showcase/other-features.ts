@@ -10,6 +10,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupGames',
 		items: [
 			{
+				// On Home until a first game, and always on the FAQ (plan M223).
+				id: 'tour',
+				icon: 'resume',
+				title: 'showcase.tour',
+				line: 'showcase.tourLine',
+				target: { page: '/faq' },
+				spot: '[data-testid="take-tour"]'
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',
@@ -45,6 +54,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.scripts',
 				line: 'showcase.scriptsLine',
 				target: { page: '/workshop/search' }
+			},
+			{
+				// Trevor, 2026-12-31, picked "A: How It Fits Together" (plan M223).
+				id: 'how-it-fits',
+				icon: 'info',
+				title: 'showcase.fits',
+				line: 'showcase.fitsLine',
+				target: { page: '/workshop/how-it-fits-together' }
 			},
 			{
 				id: 'categories',

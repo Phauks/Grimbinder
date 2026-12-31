@@ -11,6 +11,7 @@ import type { ClientMessage } from '#lib/core/sync/room.ts';
 import type { VoiceClientMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { LobbyPerson, RoomPlace } from '#lib/core/sync/room-lobby.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
+import { sampleRoom } from '#lib/features/showcase/samples/sample-room.ts';
 import { ownRoom, type OwnRoom } from '#lib/features/room/own-room.svelte.ts';
 import { randomKey } from '#lib/features/room/room-socket.svelte.ts';
 import { roomSetup, type Location } from '#lib/features/room/room-setup.svelte.ts';
@@ -18,6 +19,8 @@ import { roomSetup, type Location } from '#lib/features/room/room-setup.svelte.t
 export interface RoomBefore extends OwnRoom {
 	/** This device runs the room, or will once it is open: it chooses the game. */
 	readonly runs: boolean;
+	/** Made-up people round the table, in the Features page's or the tour's frame. */
+	readonly sample: boolean;
 	readonly place: Location;
 	/** Everyone here, in the order they joined; none with no room. */
 	readonly people: readonly LobbyPerson[];
@@ -45,6 +48,7 @@ export interface RoomBefore extends OwnRoom {
 /** `joined` is the room code this device came with (the URL hash); none to open its own. */
 export function roomBefore(joined: () => string | undefined): RoomBefore {
 	const host = roomHost();
+	const sample = sampleRoom();
 	const code = $derived(
 		joined() ?? (roomSetup.current.place === 'person' ? undefined : (host.passed ?? host.code))
 	);
@@ -115,6 +119,7 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	});
 
 	const people = $derived.by((): readonly LobbyPerson[] => {
+		if (sample) return sample.people;
 		if (!code) return [];
 		if (view?.lobby?.open) return view.lobby.people;
 		if (!room.hosting) return [];
@@ -156,8 +161,9 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 		get hosting() {
 			return room.hosting;
 		},
+		sample: !!sample,
 		get code() {
-			return code;
+			return sample?.code ?? code;
 		},
 		get player() {
 			return room.player;
