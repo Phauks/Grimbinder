@@ -68,9 +68,9 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 	await expect(tick).not.toBeChecked();
 	await tick.tap();
 	await people.getByRole('button', { name: 'Done' }).tap();
-	const grim = pane.getByRole('checkbox', { name: 'Show the grim' });
+	const grim = pane.getByRole('checkbox', { name: 'Share Storyteller View' });
 	await expect(grim).not.toBeChecked();
-	await pane.getByText('Show the grim', { exact: true }).tap();
+	await pane.getByText('Share Storyteller View', { exact: true }).tap();
 	await expect(grim).toBeChecked();
 	await pane.getByRole('button', { name: 'Ask 1 person' }).tap();
 	const open = pane.getByTestId('open-ruling');

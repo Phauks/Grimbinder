@@ -213,7 +213,6 @@
 				label={t('achievements.search')}
 				placeholder={t('achievements.search')}
 				bind:value={search}
-				shortcut
 			/>
 			{#if !wide.current}
 				<Select

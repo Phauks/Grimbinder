@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { pageName, type NamedPage } from '#lib/features/shell/page-names.ts';
 	import PageMenuButton from '#lib/features/shell/PageMenuButton.svelte';
+	import { showsAppShell } from '#lib/features/shell/shell.ts';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { fitWords } from '#lib/ui/fit-words.ts';
 	import { oneRow } from '#lib/ui/one-row.ts';
@@ -108,6 +109,11 @@
 		 * so no legal page sets its own.
 		 */
 		legal?: boolean;
+		/**
+		 * The page's bar has the app's search open already, in its `toolbar` (SearchBox): the
+		 * Workshop's Search and Discover. Every other page has its icon at the end of the bar.
+		 */
+		searchOpen?: boolean;
 		children: Snippet;
 	}
 
@@ -131,6 +137,7 @@
 		fill = false,
 		full = false,
 		legal = false,
+		searchOpen = false,
 		children
 	}: Props = $props();
 
@@ -224,6 +231,7 @@
 			{toolbar}
 			{actions}
 			{more}
+			search={!searchOpen && !locked && showsAppShell(page.data)}
 			menuRoom={showMenu}
 		/>
 	{/if}

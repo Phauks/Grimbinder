@@ -54,11 +54,14 @@ function executedSubjects(
 			});
 		});
 	}
+	// Only today's: one they lived through on an earlier day was judged then.
+	const saved = (s: SeatId) =>
+		!!rule.evenIfSaved &&
+		game.today.entries.some((e) => e.kind === 'execution' && e.seatId === s && !!e.savedBy);
+	const died = (s: SeatId) =>
+		!!game.seats[s].dead && isExecution(game, game.seats[s].deathCause, characters);
 	return subjects
-		.filter(
-			(s) =>
-				game.seats[s].dead && isExecution(game, game.seats[s].deathCause, characters) && carries(s)
-		)
+		.filter((s) => (died(s) || saved(s)) && carries(s))
 		.map((s) => ({ seats: [s], subject: s, tag: s }));
 }
 

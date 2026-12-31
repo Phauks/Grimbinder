@@ -9,6 +9,7 @@ import {
 } from './room-lobby.ts';
 import { openParty, partyHostMessage } from './room-party.ts';
 import { leaveRoom, removeMember } from './room-removed.ts';
+import { completeTransfer } from './room-transfer.ts';
 import {
 	gameOver,
 	hostView,
@@ -97,6 +98,25 @@ describe('the room before a game', () => {
 		state = lobbyHostMessage(gameOver(state, 'g1'), { type: 'lobby', place: 'online' });
 		expect(state.lobby?.open).toBe(true);
 		expect(publish(state, 'g1', table('a')).lobby?.open).toBe(true);
+	});
+
+	it('gives whoever runs the room no seat, though nobody said who the Storyteller is', () => {
+		let state = lobbyHostMessage(room('Ana', 'Ben'), { type: 'lobby', place: 'online', by: 'ana' });
+		state = publish(state, 'g1', table('a', 'b'));
+		expect(state.lobby?.storyteller).toBeUndefined();
+		expect(hostView(state).members.map((m) => m.memberId)).toEqual(['ben']);
+		// Their name on a seat, as Keep seats may leave it, seats nobody.
+		expect(seat(state, 'ana', 'a' as SeatId)).toBe(state);
+		expect(seat(state, 'ben', 'b' as SeatId)).not.toBe(state);
+		// In a game the app runs, they play too.
+		const app = publish(state, 'g2', { ...table('a', 'b'), appRuns: true });
+		expect(hostView(app).members.map((m) => m.memberId)).toEqual(['ana', 'ben']);
+		expect(hostView(seat(app, 'ana', 'a' as SeatId)).members[0]?.seatId).toBe('a');
+		// Handed to somebody else, whoever ran it may play.
+		const handed = completeTransfer(state, KEY);
+		expect(hostView(handed).members.map((m) => m.memberId)).toEqual(['ana', 'ben']);
+		const mine = completeTransfer(state, KEY, { same: true });
+		expect(hostView(mine).members.map((m) => m.memberId)).toEqual(['ben']);
 	});
 
 	it('closes when a game played from its own file opens', () => {

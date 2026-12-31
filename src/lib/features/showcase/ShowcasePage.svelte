@@ -6,7 +6,8 @@
 <script lang="ts">
 	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { onMount, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { describeThrown } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -54,6 +55,8 @@
 		left = { group, selected };
 	});
 
+	/** Side by side: the window has room for the list beside a tablet's screen. */
+	const beside = new MediaQuery('min-width: 60rem', false);
 	const item = $derived(all.find((i) => i.id === selected) ?? all[0]);
 	const siblings = $derived(groupOf(item).items);
 	const at = $derived(siblings.indexOf(item));
@@ -65,10 +68,13 @@
 		group = groupOf(row).id;
 		open = !beside.current;
 	}
+	// Opened at one feature, from the app's search.
+	$effect(() => {
+		const asked = all.find((row) => row.id === page.url.hash.slice(1));
+		if (asked) untrack(() => pick(asked));
+	});
 	const step = (by: number) => pick(siblings[(at + by + siblings.length) % siblings.length]);
 
-	/** Side by side: the window has room for the list beside a tablet's screen. */
-	const beside = new MediaQuery('min-width: 60rem', false);
 	let frame = $state<HTMLIFrameElement>();
 	let width = $state(0);
 	let height = $state(0);
@@ -135,7 +141,6 @@
 		label={t('showcase.search')}
 		placeholder={t('showcase.search')}
 		bind:value={query}
-		shortcut
 		testid="showcase-search"
 	/>
 {/snippet}

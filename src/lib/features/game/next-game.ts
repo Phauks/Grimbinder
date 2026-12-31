@@ -1,5 +1,6 @@
 import type { Game, GameId } from '#lib/core/model/index.ts';
 import { openSession, type GameStore } from '#lib/core/engine/index.ts';
+import { nameKey } from '#lib/core/sync/room-names.ts';
 import { writeStored } from '#lib/ui/stored.ts';
 
 /**
@@ -57,6 +58,19 @@ export async function lastGameSeats(
 /** The names left off, for New game's Keep seats turned off: the seat count stays. */
 export function withoutNames(next: NextGame): NextGame {
 	return { ...next, names: next.names.map(() => undefined) };
+}
+
+/**
+ * One name left off, its seat kept: the person running the next game, who played in the last
+ * one, has no seat in it (Trevor, 2026-12-28 and 2026-12-31).
+ */
+export function withoutName(next: NextGame, name: string): NextGame {
+	return { ...next, names: next.names.map((n) => (sameName(n, name) ? undefined : n)) };
+}
+
+/** Whether two names are one person's, as the room matches them to seats: any case or spacing. */
+export function sameName(a = '', b = ''): boolean {
+	return nameKey(a) !== '' && nameKey(a) === nameKey(b);
 }
 
 export function setNextGame(next: NextGame): void {

@@ -394,7 +394,7 @@ test('the script tab lists characters by type with their abilities', async ({ pa
 	await expect(page.getByRole('heading', { name: 'Strangers', exact: true })).toBeVisible();
 	await expect(page.locator('[data-character="fallguy"]')).toContainText('Recommended');
 	const empath = page.locator('[data-character="pianoplayer"]');
-	await expect(empath).toContainText('Learn a number: how many of your two nearest living');
+	await expect(empath).toContainText('Learn how many of your two nearest living');
 	await empath.getByRole('button', { name: /Piano Player/ }).tap();
 	await expect(page.getByRole('dialog', { name: 'Piano Player' })).toBeVisible();
 	await page.keyboard.press('Escape');

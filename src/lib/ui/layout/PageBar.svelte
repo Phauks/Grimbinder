@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps, Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import AppSearch from '#lib/features/search/AppSearch.svelte';
 	import { navDrawer } from '#lib/features/shell/nav-drawer.svelte.ts';
 	import { navGroups } from '#lib/features/shell/nav-groups.ts';
 	import { placeOf } from '#lib/features/shell/nav.ts';
@@ -30,10 +31,15 @@
 		toolbar?: Snippet;
 		actions?: Snippet;
 		more?: ComponentProps<typeof Menu>['items'];
+		/** The app's search at the end; false where the page has it open already, or isn't the app's. */
+		search: boolean;
 		/** Keeps room at the start for the hamburger, and the logo beside it. */
 		menuRoom: boolean;
 	}
-	let { title, heading, lead, crumbs, facts, toolbar, actions, more, menuRoom }: Props = $props();
+	let { title, heading, lead, crumbs, facts, toolbar, actions, more, search, menuRoom }: Props =
+		$props();
+	/** The search is open over the page's own controls. */
+	let searching = $state(false);
 
 	nameButtons();
 
@@ -85,9 +91,11 @@
 			>{/if}
 	</h1>
 	{#if facts}<p class="facts" data-testid="page-facts">{@render facts()}</p>{/if}
-	{#if toolbar}<div class="toolbar" data-testid="page-toolbar">{@render toolbar()}</div>{/if}
+	{#if toolbar}<div class="toolbar" inert={searching} data-testid="page-toolbar">
+			{@render toolbar()}
+		</div>{/if}
 	{#if actions || more?.length}
-		<div class="actions" data-testid="page-actions">
+		<div class="actions" inert={searching} data-testid="page-actions">
 			{#if actions}{@render actions()}{/if}
 			{#if more?.length}
 				{#if more.length <= SPELLED}<div class="spelled">
@@ -104,6 +112,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if search}<div class="search"><AppSearch bind:open={searching} /></div>{/if}
 </header>
 
 <style>
@@ -112,6 +121,7 @@
 		   as wide as it is at its usual height (PageMenuButton). */
 		--bar-start: var(--page-gutter);
 		--bar-end: var(--page-gutter);
+		position: relative;
 		display: flex;
 		flex: none;
 		align-items: center;
@@ -201,6 +211,10 @@
 		font-size: 1.2rem;
 		line-height: calc(1.2 * var(--line-spacing));
 	}
+	/* Beside its controls the title fits whole (fit-bar.ts measured it), so they give way, not it. */
+	.bar:not(:global([data-stacked])) h1 {
+		flex: none;
+	}
 	/* Stays on one line by shrinking a little (fitTitle), then wraps between words. */
 	.title-text {
 		min-width: 0;
@@ -246,11 +260,11 @@
 		height: var(--tap-target);
 	}
 	/* A search box takes what is left of the row. */
-	.toolbar:has(> :global(.search-field)) {
+	.toolbar:has(> :global(:is(.search-field, .search-box))) {
 		flex: 1 1 auto;
 		justify-content: flex-end;
 	}
-	.toolbar > :global(.search-field) {
+	.toolbar > :global(:is(.search-field, .search-box)) {
 		flex: 0 1 calc(26 * var(--u));
 		min-width: calc(13 * var(--u));
 	}
@@ -258,14 +272,23 @@
 		flex: none;
 		margin-inline-start: auto;
 	}
-	.toolbar + .actions {
+	.search {
+		flex: none;
+		margin-inline-start: auto;
+	}
+	.toolbar + .actions,
+	:is(.toolbar, .actions) + .search {
 		margin-inline-start: 0;
 	}
 	/* Icons alone touch, their own tap targets the space between them. */
 	.bar:global([data-names]) :is(.actions, .spelled) {
 		gap: var(--space-2);
 	}
+	.bar:not(:global([data-names])) .actions + .search {
+		margin-inline-start: calc(-1 * var(--space-3)); /* overlap-ok: takes back the bar's gap */
+	}
 	/* The last icon's own tap target is part of the space at the end. */
+	.bar:has(.search),
 	.bar:not(:global([data-names])):has(.actions) {
 		--bar-end: calc(var(--page-gutter) - 0.5 * var(--space-4));
 	}
@@ -293,7 +316,7 @@
 	.bar:global([data-stacked]) :is(h1, .above) {
 		margin-inline-start: 0;
 	}
-	.bar:global([data-stacked]) .actions {
+	.bar:global([data-stacked]) :is(.actions, .search) {
 		order: 1;
 	}
 	.bar:global([data-stacked]) .above {
@@ -332,18 +355,18 @@
 			min-width: 0;
 		}
 	}
-	.bar:global([data-stacked]) .toolbar > :global(.search-field) {
+	.bar:global([data-stacked]) .toolbar > :global(:is(.search-field, .search-box)) {
 		flex: 1 1 calc(13 * var(--u));
 	}
 
 	@media (max-width: 40rem) {
-		.bar:global([data-stacked]) .toolbar > :global(.search-field) {
+		.bar:global([data-stacked]) .toolbar > :global(:is(.search-field, .search-box)) {
 			flex-basis: calc(9 * var(--u));
 			min-width: calc(9 * var(--u));
 		}
 		/* Beside the search box, before the drop-downs' row. */
 		.bar:global([data-stacked])
-			.toolbar:has(> :global(.search-field))
+			.toolbar:has(> :global(:is(.search-field, .search-box)))
 			> :global(:is([data-scope='select'][data-part='root'], [data-scope='radio-group'])) {
 			order: 1;
 		}
@@ -371,7 +394,7 @@
 		--tool-width: calc(8.5 * var(--u));
 		flex: none;
 	}
-	.bar:global([data-measuring]) .toolbar > :global(.search-field) {
+	.bar:global([data-measuring]) .toolbar > :global(:is(.search-field, .search-box)) {
 		flex-basis: calc(13 * var(--u));
 	}
 	.bar:global([data-measuring][data-stacked]) :is(.above, .facts, .toolbar) {

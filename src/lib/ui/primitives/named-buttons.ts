@@ -13,7 +13,12 @@ export function nameButtons(): void {
 	setContext(KEY, true);
 }
 
+/** Called inside such a row by a part whose buttons stay icons (the search at the end of the bar). */
+export function plainButtons(): void {
+	setContext(KEY, false);
+}
+
 /** Called by a button while it is set up: whether it is in such a row. */
 export function inNamedRow(): boolean {
-	return getContext<true | undefined>(KEY) ?? false;
+	return getContext<boolean | undefined>(KEY) ?? false;
 }

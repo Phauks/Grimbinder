@@ -214,10 +214,15 @@ export function closeLobby(room: RoomState): RoomState {
 
 /**
  * Whether this member is the Storyteller's own place in the Room, now that a game with a board
- * is on: they run it from its grimoire, so they are not listed among its players.
+ * is on: they run it from its grimoire, so they are not listed among its players, nor seated.
+ * Nobody need have said who the Storyteller is, as with a game started from New game's own
+ * screen or a board: it is whoever runs the room (Trevor, 2026-12-28: "I was hosting a game but
+ * it said wildheart also had a seat"). In a game the app runs, they play like everyone else.
  */
 export function isStorytellersOwn(room: RoomState, memberId: string): boolean {
-	return !!room.gameId && !room.lobby?.open && room.lobby?.storyteller === memberId;
+	const { lobby } = room;
+	if (!room.gameId || !lobby || lobby.open || room.public?.appRuns) return false;
+	return (lobby.storyteller ?? lobby.runner) === memberId;
 }
 
 /** Someone left or was removed: they are no longer the Storyteller, or asked to be. */

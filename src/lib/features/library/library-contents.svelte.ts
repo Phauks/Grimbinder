@@ -10,8 +10,12 @@ import { fieldsFromEntry, previewCharacter } from '#lib/core/rules/character-bui
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
-import { recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
+import { recentScripts, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
+import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 import { describeSource } from '#lib/features/scripts/saved-scripts.ts';
 import {
 	localListings,
@@ -32,6 +36,16 @@ export interface Item extends LibraryItem {
 	sub: string;
 	/** Characters: shown as a badge (names always show as badges). */
 	character?: Character;
+}
+
+/** Reads what the Library lists from this device, and a signed-in account's own scripts. */
+export async function loadLibrary(): Promise<GameData> {
+	void restoreScripts();
+	void characterArt.load();
+	void nominationClocks.load();
+	void libraryBackgrounds.load();
+	if (account.user && profileScripts.status === 'idle') void profileScripts.refresh();
+	return loadOfficialData();
 }
 
 export class LibraryContents {

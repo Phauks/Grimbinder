@@ -113,6 +113,8 @@
 	let selectedOnly = $state(false);
 	let saving = $state(false);
 	let clearOpen = $state(false);
+	let shareOpen = $state(false);
+	let share = $state<ShareControl>();
 	let openOpen = $state(false);
 	let libraryBrowser = $state<LibraryBrowser>();
 	/** A script waiting to replace the builder's changes once confirmed. */
@@ -469,15 +471,25 @@
 					onSelect: () => buildCharacter()
 				}
 			]}
-		>
-			<ShareControl
-				what="script"
-				title={d.name || t('common.none')}
-				author={d.author}
-				version={d.scriptVersion}
-				target={shareTarget}
-			/>
-		</BuilderTools>
+			own={{
+				value: 'share',
+				icon: 'share',
+				label: t('scripts.share.button.script'),
+				disabled: !shareTarget,
+				warm: () => share?.warm(),
+				onSelect: () => (shareOpen = true)
+			}}
+		/>
+		<ShareControl
+			bind:this={share}
+			bind:open={shareOpen}
+			button={false}
+			what="script"
+			title={d.name || t('common.none')}
+			author={d.author}
+			version={d.scriptVersion}
+			target={shareTarget}
+		/>
 	{/snippet}
 
 	{#snippet side()}
@@ -564,7 +576,7 @@
 					{/each}
 				</div>
 				<div class="find">
-					<CharacterSearchBox bind:query shortcut />
+					<CharacterSearchBox bind:query />
 					<IconButton
 						icon="selectedOnly"
 						label={t('script-builder.selectedOnly')}
