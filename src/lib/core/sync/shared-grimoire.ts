@@ -38,7 +38,7 @@ export interface SharedGrimoire {
 	ended?: unknown;
 }
 
-/** A whole game's history with a homebrew script: well above `MAX_SCRIPT_BYTES`. */
+/** A whole game's history with a homebrew script. It is sent again on every change. */
 export const MAX_GRIMOIRE_BYTES = 1024 * 1024;
 
 /** A light shape check of a grimoire for viewers: they check the saved game themselves. */

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	nominationVoteMessage,
 	nightInfoMessage,
-	MAX_GRIMOIRE_BYTES,
+	MAX_HOST_MESSAGE_BYTES,
 	MAX_SCRIPT_BYTES,
 	messageFits,
 	parseClientMessage,
@@ -358,7 +358,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	private async receive(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
-		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
+		const limit = who?.role === 'host' ? MAX_SCRIPT_BYTES : MAX_HOST_MESSAGE_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
 		const message = parseClientMessage(raw);
 		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;

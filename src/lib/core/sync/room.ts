@@ -35,7 +35,7 @@ import { mayMessage, withoutMessages, type PlayerMessage } from './room-messages
 import { deskChats, ownChat } from './storyteller-chat.ts';
 import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { seatPresence } from './seat-presence.ts';
-import { grimViewersOf } from './shared-grimoire.ts';
+import { grimViewersOf, MAX_GRIMOIRE_BYTES } from './shared-grimoire.ts';
 import { slowPlayView, type SlowRoomState } from './slow-room.ts';
 import { slowHostView, slowNominees } from './slow-votes.ts';
 import { standInView, type StandInRoom } from './room-stand-in.ts';
@@ -666,18 +666,22 @@ export function setChoosing(room: RoomState, on: unknown): RoomState {
 /** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 
+/** What the Storyteller's device may send in any other message, and a device's answer in a call. */
+export const MAX_HOST_MESSAGE_BYTES = 256 * 1024;
+
 /** The Storyteller's messages that may carry a whole grimoire, or a table's large decks. */
 const GRIMOIRE_MESSAGES = ['grimoire', 'grim-view', 'reveal', 'night-info', 'table-script-change'];
 
 /**
  * Whether the room takes a message of `length` from this device: a phone's are small but for
- * its answer in a call (`FULL_OFFER`), and only the Storyteller's grimoire may pass a script's
- * limit.
+ * its answer in a call (`FULL_OFFER`), and only the Storyteller's script and grimoire may be
+ * larger.
  */
 export function messageFits(length: number, type: string, host: boolean): boolean {
-	if (type === 'voice-answer') return length <= MAX_SCRIPT_BYTES;
+	if (type === 'voice-answer') return length <= MAX_HOST_MESSAGE_BYTES;
 	if (!host) return length <= MAX_MESSAGE_BYTES;
-	return length <= MAX_SCRIPT_BYTES || GRIMOIRE_MESSAGES.includes(type);
+	if (type === 'script') return length <= MAX_SCRIPT_BYTES;
+	return length <= (GRIMOIRE_MESSAGES.includes(type) ? MAX_GRIMOIRE_BYTES : MAX_HOST_MESSAGE_BYTES);
 }
 
 export function parseClientMessage(raw: string): ClientMessage | null {

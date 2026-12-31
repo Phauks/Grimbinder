@@ -659,4 +659,14 @@ describe('a script’s languages in a room', () => {
 		const big = { original: 'en', words: { es: { name: long } } };
 		expect(scriptToSend({ ...script, languages: big })).toEqual(script);
 	});
+
+	it('are followed by its pictures, so the script itself always goes', () => {
+		const character = { id: 'lamp', name: 'Lamp', team: 'townsfolk' as const, ability: 'Shines.' };
+		const custom = (image?: string) => ({
+			...script,
+			entries: [{ kind: 'custom' as const, character: { ...character, ...(image && { image }) } }]
+		});
+		const large = `data:image/png;base64,${'A'.repeat(MAX_SCRIPT_BYTES)}`;
+		expect(scriptToSend(custom(large) as never)).toEqual(custom());
+	});
 });
